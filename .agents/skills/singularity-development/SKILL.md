@@ -14,6 +14,8 @@ description: "开发、修复和打包 Singularity（剑与火）的 Cocos / Tap
 - 涉及平台能力、入口、存储或浏览器试玩时，读取 `docs/development/platform-adapters.md`；按其中的 TapTap／HTML 差异表检查已有适配，不把资源预览或玩法档位当成运行平台。
 - 打包、版本或发布任务必须读 `docs/development/build-profiles.md` 与 `src/cocos/release/README.md`，并检查当前脚本的真实参数。规范要求与脚本实现状态分别报告。
 - UI / HUD / 交互改动读取仓库 `.agents/skills/singularity-ui-design/SKILL.md`，按其中的设计规范执行。
+- 章节开放、主线阶段、成长上限和自动任务续接读取仓库 `.agents/skills/singularity-chapter-design/SKILL.md`。
+- Boss 阶段、招式节奏、动作或特效改动读取仓库 `.agents/skills/singularity-boss-design/SKILL.md`。
 
 ## 实现与验证
 

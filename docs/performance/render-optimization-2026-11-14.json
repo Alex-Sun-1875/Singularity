@@ -5,7 +5,7 @@
   "scope": "主工程 Cocos Creator 3.8.8 / TapTap 小游戏，保留现有60FPS设置、分辨率、材质、阴影、模型拓扑和操作布局。Web/模拟器数据不能替代 TapTap 手机验收。",
   "implementation": [
     {
-      "file": "src/cocos/assets/scripts/features/actors/runtime/HeroBodyBatches.ts",
+      "file": "src/cocos/assets/scripts/actors/runtime/HeroBodyBatches.ts",
       "change": "以公开 Mesh.merge 合并相同骨骼/材质/局部变换/顶点布局的稳定衣物，保留原节点和资源，原生 SkinnedMeshRenderer；面部、头发、头罩和武器不参与。原始材质属性、动画、阴影、三角形保留。",
       "observedFrozenHeroDraws": {
         "before": 38,
@@ -17,8 +17,8 @@
     {
       "files": [
         "src/cocos/assets/scripts/shared/ui/HudFrameGeometry.ts",
-        "src/cocos/assets/scripts/features/journey/runtime/QuestTracker.ts",
-        "src/cocos/assets/scripts/features/automation/runtime/AutomationHud.ts"
+        "src/cocos/assets/scripts/journey/runtime/QuestTracker.ts",
+        "src/cocos/assets/scripts/automation/runtime/AutomationHud.ts"
       ],
       "change": "把HUD相邻装饰底板的相同几何提交到已有阴影Graphics，原节点生命周期和输入区域保持。未修改内存会话维护的DoubleGoldFrame/UiSkin资源层。"
     },
@@ -465,7 +465,7 @@
               0.12871,
               0.15643
             ],
-            "file": "src/cocos/assets/scripts/features/world/runtime/SceneBuilder.ts:637",
+            "file": "src/cocos/assets/scripts/world/runtime/SceneBuilder.ts:637",
             "note": "有PhysicsSystem.raycastClosest；和前两项存在重叠。低帧>20ms时advance会分步。"
           }
         ]
@@ -483,7 +483,7 @@
               0.22782,
               0.2579
             ],
-            "file": "src/cocos/assets/scripts/features/actors/runtime/FlatActors.ts:307",
+            "file": "src/cocos/assets/scripts/actors/runtime/FlatActors.ts:307",
             "work": "遍历状态槽、位置/朝向、动画采样、图集帧UV、受击色与材质状态；未在更新入口按视口跳过远处怪物。"
           },
           {
@@ -492,7 +492,7 @@
               0.13801,
               0.16493
             ],
-            "file": "src/cocos/assets/scripts/features/actors/runtime/Actors.ts:354",
+            "file": "src/cocos/assets/scripts/actors/runtime/Actors.ts:354",
             "note": "不含引擎自身骨骼动画和渲染成本，不能作为完整主角CPU。"
           }
         ]

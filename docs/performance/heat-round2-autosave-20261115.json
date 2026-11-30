@@ -9,19 +9,19 @@
       "behavior": "空菜单使用独立 gameplay 状态键；正常模拟 revision 不再触发发型枚举、骰盘视图、空骰盘销毁和空菜单清理。肖像竖屏提示也只清理一次；保留前台登录提示和当前导航修复。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/equipment/common/EquipmentDice.ts",
+      "file": "src/cocos/assets/scripts/equipment/common/EquipmentDice.ts",
       "behavior": "先检查是否存在待处理装备骰；没有时避免每帧装备可用性、敌人威胁和本地化文案计算。仍即时打开真实待处理装备骰。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/automation/common/AutomationRoute.ts",
+      "file": "src/cocos/assets/scripts/automation/common/AutomationRoute.ts",
       "behavior": "同次引导刷新以一个广度优先树服务所有猎区候选。每次刷新重新读取等级和门禁，避免跨刷新陈旧缓存；原先可达攻击位置修复保留。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/journey/common/JourneyGuide.ts",
+      "file": "src/cocos/assets/scripts/journey/common/JourneyGuide.ts",
       "behavior": "先筛等级，再复用共享区域路线树；目标选择、局部碰撞寻路和移动敌人重查保持原语义。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/persistence/common/AutoSavePolicy.ts",
+      "file": "src/cocos/assets/scripts/persistence/common/AutoSavePolicy.ts",
       "behavior": "正常 dirty 进度15秒兜底；经验、金币、击败与掉落在首个请求后三秒内合并，连续请求不顺延截止；关键事件批次及时提交，失败两秒重试。"
     }
   ],

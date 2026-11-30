@@ -31,8 +31,8 @@
         "assets/scripts/app/Hud.ts:358",
         "assets/scripts/app/ChapterGame.ts:202",
         "assets/scripts/app/ChapterGame.ts:247",
-        "assets/scripts/features/world/runtime/FlatWorldLayers.ts",
-        "assets/scripts/features/actors/runtime/Player3DActors.ts"
+        "assets/scripts/world/runtime/FlatWorldLayers.ts",
+        "assets/scripts/actors/runtime/Player3DActors.ts"
       ],
       "assessment": "渲染阶段统计是 JS 渲染提交路径，不是 GPU 利用率。透明表面、UI Graphics/不同纹理与材质可能切断合批；必须结合实际批次、遮挡及 GPU 时间确认。",
       "next": "保持帧率和画面，优先核查批次切断、透明重叠、屏幕外提交和阴影投射对象范围。"
@@ -84,8 +84,8 @@
       },
       "sites": [
         "assets/scripts/app/ChapterGame.ts:921",
-        "assets/scripts/features/journey/common/JourneyGuide.ts:39",
-        "assets/scripts/features/automation/common/AutomationRoute.ts:5"
+        "assets/scripts/journey/common/JourneyGuide.ts:39",
+        "assets/scripts/automation/common/AutomationRoute.ts:5"
       ],
       "assessment": "相同玩家位置和解锁条件下仍重复遍历区域图。本地 25 次更新执行 49,950 次出口条件检查；这是合成状态的调用计数，不代表手机 CPU 毫秒。已有 guidancePath 只缓存地图内几何路径，没有缓存猎区筛选使用的区域图可达性。",
       "next": "复用同一次可达区域搜索；在区域、等级、门禁条件变化时失效，不缓存动态敌人目标/本地寻路终点。"
@@ -104,7 +104,7 @@
       "sites": [
         "assets/scripts/core/GameSession.ts:436",
         "assets/scripts/app/ChapterGame.ts:900",
-        "assets/scripts/features/persistence/common/SaveStore.ts:47",
+        "assets/scripts/persistence/common/SaveStore.ts:47",
         "assets/scripts/platform/PlatformServices.ts"
       ],
       "assessment": "0.3.44 已减少全量序列化与校验分配；同步写入、双槽及读回验证仍有原生桥接成本。不能据旧包样本推算新包剩余百分比。",
@@ -125,10 +125,10 @@
         "profileActionFrames": 0
       },
       "sites": [
-        "assets/scripts/features/actors/runtime/Player3DActors.ts:32",
-        "assets/scripts/features/actors/runtime/FlatActors.ts:334",
+        "assets/scripts/actors/runtime/Player3DActors.ts:32",
+        "assets/scripts/actors/runtime/FlatActors.ts:334",
         "assets/scripts/core/GameSession.ts:448",
-        "assets/scripts/features/combat/runtime/Effects.ts:318"
+        "assets/scripts/combat/runtime/Effects.ts:318"
       ],
       "assessment": "这些包含必要玩法工作；当前 profile 多为静止，不能从它推断持续战斗热点或直接停更屏幕外敌人。需要区分玩法模拟与纯画面更新。",
       "next": "新包分别采移动、连续战斗和静止；优先让屏幕外纯呈现免更新，并检查现有池峰值、粒子数量和骨骼开销。"

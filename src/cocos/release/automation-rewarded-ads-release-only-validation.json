@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-18",
+  "checks": [
+    {
+      "platform": "HTML",
+      "profile": "dev",
+      "adGate": false,
+      "passed": true
+    },
+    {
+      "platform": "HTML",
+      "profile": "test",
+      "adGate": false,
+      "passed": true
+    },
+    {
+      "platform": "HTML",
+      "profile": "release",
+      "adGate": false,
+      "passed": true
+    },
+    {
+      "platform": "TapTap",
+      "profile": "dev",
+      "adGate": false,
+      "passed": true
+    },
+    {
+      "platform": "TapTap",
+      "profile": "test",
+      "adGate": false,
+      "passed": true
+    },
+    {
+      "platform": "TapTap",
+      "profile": "release",
+      "adGate": true,
+      "passed": true
+    }
+  ],
+  "sharedTime": {
+    "grantSeconds": 1800,
+    "consumedAcrossModes": 900,
+    "remainingBeforeExpiration": 900,
+    "pausedTimeCharged": 0,
+    "expirationPausesWithoutAutoplay": true,
+    "passed": true
+  },
+  "backend": {
+    "accountAvailable": true,
+    "mediaCount": 0,
+    "matchingGameOptions": 0,
+    "tapGameId": "1046344",
+    "tapGameOnlinePage": "尚未发布",
+    "mediaSubmitted": false,
+    "placementCreated": false,
+    "adUnitIdConfigured": false,
+    "evidenceScreenshot": "src/cocos/test-results/automation-rewarded-ads/dirichlet-media-association.jpg"
+  },
+  "actualNativePlayback": "blocked-no-real-placement",
+  "mobileVisualAcceptance": "pending",
+  "sourceSha256": {
+    "assets/scripts/platform/TapAdConfig.ts": "507406be674f39dbabef150d56e7cd26dc8a29dbe40ce90bcfac731f02f8e9df",
+    "assets/scripts/app/ChapterGame.ts": "e9c94f456a635dbb2238323fc345a0e9a084933ec04458870caedc100bf4b0f8"
+  },
+  "checksRun": [
+    {
+      "command": "npm run check",
+      "passed": true
+    },
+    {
+      "command": "npm --prefix src/cocos run check:core",
+      "passed": true
+    },
+    {
+      "command": "npm test",
+      "passed": 181,
+      "failed": 0
+    }
+  ],
+  "delivery": {
+    "packageCreated": false,
+    "versionChanged": false,
+    "uploaded": false,
+    "reason": "No real adUnitId: required TapTap game association is unavailable."
+  }
+}

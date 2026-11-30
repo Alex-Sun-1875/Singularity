@@ -43,11 +43,12 @@ export class PreparationControls {
   const detail=ui.text(n,options.description,0,h*s.descriptionY*u,(w-2*D.contentInsets.text)*u,s.descriptionHeight*u,C.ink,s.descriptionFont*u);detail.horizontalAlign=Label.HorizontalAlign.CENTER;
   if(options.badge)P.badge(ui,n,options.badge.label,(w/2-s.badgeRight)*u,(h/2-s.badgeTop)*u,s.badgeWidth,options.badge.tone);return n;
  }
- static attributeRow(ui:RpgPanel,options:{y:number;height:number;label:string;icon:string;before:number;after:number;decrease:PreparationAction;increase:PreparationAction;centerX?:number}){
+ static attributeRow(ui:RpgPanel,options:{y:number;height:number;label:string;primaryLabel?:string;icon:string;before:number;after:number;decrease:PreparationAction;increase:PreparationAction;centerX?:number}){
   const u=ui.scale,s=D.attributeRow,cx=options.centerX??s.centerX,y=options.y,before=options.before,after=options.after,x=(offset:number)=>cx+offset;
   const image=P.art(ui,ui.panel,'attribute-row',ui.x(cx),ui.y(y),s.width,options.height,true);
   P.art(ui,ui.panel,options.icon,ui.x(x(s.iconX)),ui.y(y),s.iconWidth,s.iconHeight);
-  text(ui,options.label,x(s.nameX),y,s.nameWidth,s.nameHeight,D.typography.attributeName,C.ink,Label.HorizontalAlign.CENTER);
+  text(ui,options.label,x(s.nameX),y-(options.primaryLabel?s.primaryNameRise:0),s.nameWidth,s.nameHeight,D.typography.attributeName,C.ink,Label.HorizontalAlign.CENTER);
+  if(options.primaryLabel)text(ui,options.primaryLabel,x(s.nameX),y+s.primaryLabelOffset,s.nameWidth,s.primaryLabelHeight,D.typography.small,F.color(D.colorRoles.selected),Label.HorizontalAlign.CENTER);
   P.separator(ui,ui.panel,ui.x(x(s.separatorX)),ui.y(y),s.separatorHeight);
   text(ui,String(before),x(s.beforeX),y,s.beforeWidth,s.nameHeight,D.typography.number,C.ink,Label.HorizontalAlign.RIGHT);
   text(ui,'→',x(s.arrowX),y,s.arrowWidth,s.nameHeight,s.arrowFont,C.ink,Label.HorizontalAlign.CENTER);

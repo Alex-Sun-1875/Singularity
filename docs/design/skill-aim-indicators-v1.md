@@ -13,7 +13,7 @@
 
 ## 实现与复用
 
-`features/combat/runtime/SkillAimIndicators.ts` 复用 Cocos 3.8.8 内置透明 unlit 材质、顶点色和动态网格，以原生透明度渐变近似设计中的柔化，不使用屏幕模糊、DOM、位图下载或新依赖。角色射程与落点各用一个网格，最多两个 MeshRenderer；缓冲区复用，位置、半径和镜头比例未变化时不重新上传网格。所有顶点采样当前地面／桥面高度，使用深度测试且不写深度；HUD保持现有层级。
+`combat/runtime/SkillAimIndicators.ts` 复用 Cocos 3.8.8 内置透明 unlit 材质、顶点色和动态网格，以原生透明度渐变近似设计中的柔化，不使用屏幕模糊、DOM、位图下载或新依赖。角色射程与落点各用一个网格，最多两个 MeshRenderer；缓冲区复用，位置、半径和镜头比例未变化时不重新上传网格。所有顶点采样当前地面／桥面高度，使用深度测试且不写深度；HUD保持现有层级。
 
 颜色集中于 `FeedbackPalette` 的 `aim.*` 语义，并通过 `FeedbackView` 读取。`Effects` 负责瞄准期间的更新、池化和销毁；`ChapterGame.clearInput` 清理输入时同时清理瞄准提示。现有粒子、弹道、人物动作和帧率设置不变。
 

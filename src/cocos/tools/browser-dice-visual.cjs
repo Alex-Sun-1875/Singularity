@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const isolated=process.env.DICE_PANEL_ISOLATED==='1';
-const panelSource=isolated?require('typescript').transpileModule(fs.readFileSync(path.resolve(__dirname,'../assets/scripts/features/dice/runtime/DicePanel.ts'),'utf8'),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2020}}).outputText:null;
+const panelSource=isolated?require('typescript').transpileModule(fs.readFileSync(path.resolve(__dirname,'../assets/scripts/dice/runtime/DicePanel.ts'),'utf8'),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2020}}).outputText:null;
 
 (async()=>{
  const out=path.resolve(__dirname,'../test-results');fs.mkdirSync(out,{recursive:true});

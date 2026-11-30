@@ -36,7 +36,7 @@
 
 命中和闪避为派生战斗属性，不在存档中另存可任意加点的字段。新增的动作、弹体和技能命中快照为可选字段，旧档不需要清库或重发奖励；恢复仍按原规则清除在途输入和弹体，不重放伤害。新快照校验实际属性允许的命中上界，并验证多段技能缓存结果与确定性抽样一致，拒绝伪造命中值或把MISS缓存改成命中。
 
-复用位置：`features/combat/common/CombatAccuracy.ts`集中规则和抽样，`PureCombat`与`GameSession`接入实际伤害，`EnemyCombat`传递攻击身份，`CombatPersistence`校验新增快照。复用现有属性／装备、随机函数和MISS表现，不增加依赖。
+复用位置：`combat/common/CombatAccuracy.ts`集中规则和抽样，`PureCombat`与`GameSession`接入实际伤害，`EnemyCombat`传递攻击身份，`CombatPersistence`校验新增快照。复用现有属性／装备、随机函数和MISS表现，不增加依赖。
 
 ## 验证记录
 

@@ -9,7 +9,7 @@
 | 本轮新批次 | 30 | 19普通敌、11Boss；30/30静态审阅、安装及v3受控实际渲染检查已通过；自然主线遍历不在此验收范围 |
 | 完整模板映射 | 36 | 24普通敌、12Boss；32个新身份与4个保留身份都有明确映射 |
 
-[运行资产索引](../../src/cocos/assets/resources/flat2d/characters/campaign-v1-index.json)记录36项映射、30个新资源目录、图集/manifest哈希与动作键。[安装报告](../../source-art/encounters/cloud-world-v2/actor-production-v1/runtime-installation.json)记录373个既有人物、旧敌人与两个代表小样文件的前后哈希一致；没有覆盖这些资源。
+[资产安装索引](../../source-art/encounters/cloud-world-v2/actor-production-v1/campaign-v1-index.json)记录36项映射、30个新资源目录、图集和 manifest 哈希及动作键。[安装报告](../../source-art/encounters/cloud-world-v2/actor-production-v1/runtime-installation.json)记录373个既有人物、旧敌人与两个代表小样文件的前后哈希一致，没有覆盖这些资源。
 
 ## 源与处理
 

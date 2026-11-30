@@ -1,0 +1,223 @@
+{
+  "url": "http://127.0.0.1:7469/?view=2d&player=3d",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "opening inn plays a single 76.8-second loop",
+      "data": {
+        "state": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.009314666667779288,
+          "currentTime": 0.052399999976158185,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "sources": 1
+      }
+    },
+    {
+      "name": "town entry and return retain playback position",
+      "data": [
+        {
+          "to": "S01",
+          "before": {
+            "path": "audio/music/first-light-road",
+            "enabled": true,
+            "failed": false,
+            "loaded": true,
+            "loading": false,
+            "requested": true,
+            "suspended": false,
+            "playing": true,
+            "volume": 0.009314666667779288,
+            "currentTime": 0.05459999999404008,
+            "duration": 76.826122,
+            "loop": true
+          },
+          "after": {
+            "path": "audio/music/first-light-road",
+            "enabled": true,
+            "failed": false,
+            "loaded": true,
+            "loading": false,
+            "requested": true,
+            "suspended": false,
+            "playing": true,
+            "volume": 0.0933146666677793,
+            "currentTime": 0.5017999999821185,
+            "duration": 76.826122,
+            "loop": true
+          }
+        },
+        {
+          "to": "S01-T1",
+          "before": {
+            "path": "audio/music/first-light-road",
+            "enabled": true,
+            "failed": false,
+            "loaded": true,
+            "loading": false,
+            "requested": true,
+            "suspended": false,
+            "playing": true,
+            "volume": 0.0933146666677793,
+            "currentTime": 0.5025999999940396,
+            "duration": 76.826122,
+            "loop": true
+          },
+          "after": {
+            "path": "audio/music/first-light-road",
+            "enabled": true,
+            "failed": false,
+            "loaded": true,
+            "loading": false,
+            "requested": true,
+            "suspended": false,
+            "playing": true,
+            "volume": 0.11817866667111715,
+            "currentTime": 0.6346999999880794,
+            "duration": 76.826122,
+            "loop": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "a real combat hit leaves the road loop playing",
+      "data": {
+        "before": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.11817866667111715,
+          "currentTime": 0.6356999999880797,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "after": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.14744800000111266,
+          "currentTime": 0.7926999999880797,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "settled": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.28,
+          "currentTime": 5.844799999982119,
+          "duration": 76.826122,
+          "loop": true
+        }
+      }
+    },
+    {
+      "name": "mute and suspension resume from the current position",
+      "data": {
+        "muted": {
+          "path": "audio/music/first-light-road",
+          "enabled": false,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": false,
+          "volume": 0,
+          "currentTime": 5.846099999994039,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "resumed": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0,
+          "currentTime": 5.849599999994038,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "paused": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": true,
+          "playing": false,
+          "volume": 0,
+          "currentTime": 5.850299999982117,
+          "duration": 76.826122,
+          "loop": true
+        },
+        "foreground": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.01245066667000453,
+          "currentTime": 5.9041999999582755,
+          "duration": 76.826122,
+          "loop": true
+        }
+      }
+    },
+    {
+      "name": "the Cocos player wraps without stopping",
+      "data": {
+        "seek": 76.476122,
+        "after": {
+          "path": "audio/music/first-light-road",
+          "enabled": true,
+          "failed": false,
+          "loaded": true,
+          "loading": false,
+          "requested": true,
+          "suspended": false,
+          "playing": true,
+          "volume": 0.07466666666666669,
+          "currentTime": 0.0020999999940389813,
+          "duration": 76.826122,
+          "loop": true
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "scope": "Normal test Web build. Actual area rebuild through the standard travel API, actual keyboard hit against a controlled target, and synthetic lifecycle suspend/resume."
+}

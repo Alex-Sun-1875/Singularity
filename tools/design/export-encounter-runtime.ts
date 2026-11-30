@@ -1,10 +1,10 @@
 /** Read the actual Cocos catalog, not the legacy story JSON. */
-import {AREAS} from '../../src/cocos/assets/scripts/features/world/data/WorldData';
-import {EQUIPMENT} from '../../src/cocos/assets/scripts/features/equipment/data/Equipment';
-import {COMBAT_SKILL_LIST} from '../../src/cocos/assets/scripts/features/combat/data/PureSkills';
-import {CAMPAIGN_BOSSES,CAMPAIGN_COMMON_ENEMIES,MAIN_XP_EVENTS} from '../../src/cocos/assets/scripts/features/campaign/data/Campaign';
-import {CAMPAIGN_EVENT_LIST} from '../../src/cocos/assets/scripts/features/campaign/data/CampaignEvents';
-import {Navigation} from '../../src/cocos/assets/scripts/features/navigation/runtime/Navigation';
+import {AREAS} from '../../src/cocos/assets/scripts/world/data/WorldData';
+import {EQUIPMENT} from '../../src/cocos/assets/scripts/equipment/data/Equipment';
+import {COMBAT_SKILL_LIST} from '../../src/cocos/assets/scripts/combat/data/PureSkills';
+import {CAMPAIGN_BOSSES,CAMPAIGN_COMMON_ENEMIES,MAIN_XP_EVENTS} from '../../src/cocos/assets/scripts/campaign/data/Campaign';
+import {CAMPAIGN_EVENT_LIST} from '../../src/cocos/assets/scripts/campaign/data/CampaignEvents';
+import {Navigation} from '../../src/cocos/assets/scripts/navigation/runtime/Navigation';
 import {writeFileSync, mkdirSync,readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 const target=process.argv[2] ? resolve(process.argv[2]) : resolve(__dirname,'../../source-art/encounters/cloud-world-v2');

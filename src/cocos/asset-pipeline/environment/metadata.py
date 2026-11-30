@@ -28,5 +28,7 @@ for file in base.rglob('*'):
  elif file.suffix=='.bin':meta.update(ver='1.0.3',importer='buffer',files=['.bin','.json'])
  else:meta.update(ver='2.0.1',importer='json',files=['.json'])
  file.with_name(file.name+'.meta').write_text(json.dumps(meta,indent=2))
-p=ROOT/'assets/scripts/features/world/runtime/EnvironmentAssets.ts'
-p.with_name(p.name+'.meta').write_text(json.dumps({'ver':'4.0.24','importer':'typescript','imported':True,'uuid':uid(p),'files':[],'subMetas':{},'userData':{}},indent=2))
+p=ROOT/'assets/scripts/world/runtime/EnvironmentAssets.ts'
+script_meta=p.with_name(p.name+'.meta')
+if not script_meta.exists():
+ script_meta.write_text(json.dumps({'ver':'4.0.24','importer':'typescript','imported':True,'uuid':uid(p),'files':[],'subMetas':{},'userData':{}},indent=2))

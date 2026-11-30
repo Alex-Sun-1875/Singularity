@@ -36,9 +36,12 @@ export class UiSkin {
  /** HUD medallions own their border; crop the painted tile's baked square rim. */
  static hudSkillFrame(path:string,owner?:Node,group=''):Promise<SpriteFrame>{
   if(!path.startsWith('ui/combat-relief/'))return this.frame(path,0,owner);
-  const name=path.slice('ui/combat-relief/'.length),index=HUD_SKILL_ATLAS_ICONS[group]?.indexOf(name)??-1;
-  const sourcePath=index<0?path.replace('ui/combat-relief/','ui/combat-relief/hud-circular/'):`ui/combat-relief/hud-circular/atlases/${group.toLowerCase()}`;
-  return this.hudSkillFrames.get(path+':'+(index<0?'':group),owner,()=>{
+  const name=path.slice('ui/combat-relief/'.length);
+  const atlasGroup=HUD_SKILL_ATLAS_ICONS[group]?.includes(name)?group:name.startsWith('rpg-')?
+   Object.keys(HUD_SKILL_ATLAS_ICONS).find(candidate=>HUD_SKILL_ATLAS_ICONS[candidate].includes(name)):undefined;
+  const index=atlasGroup?HUD_SKILL_ATLAS_ICONS[atlasGroup].indexOf(name):-1;
+  const sourcePath=atlasGroup?`ui/combat-relief/hud-circular/atlases/${atlasGroup.toLowerCase()}`:path.replace('ui/combat-relief/','ui/combat-relief/hud-circular/');
+  return this.hudSkillFrames.get(path+':'+(atlasGroup??''),owner,()=>{
    // Ordinary Cocos texture + SpriteFrame regions. Tiles retain all authored
    // RGBA pixels and the same fractional crop; alternative skills still load
    // their original images. No runtime atlas packing or engine overrides.

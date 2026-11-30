@@ -49,7 +49,7 @@
 
 ## 实现位置与验收范围
 
-品质容量与宝石等级在 `features/gems/data/Gems.ts` 集中配置；`common/GemWorkshop.ts` 处理操作门槛、培养转移、待领余额及当前规则重放。`runtime/GemPanel.ts` 和词库提供实际孔数、等级说明、培养转移和领取界面，`GameSession` 接入实际属性与持久化。
+品质容量与宝石等级在 `gems/data/Gems.ts` 集中配置；`common/GemWorkshop.ts` 处理操作门槛、培养转移、待领余额及当前规则重放。`runtime/GemPanel.ts` 和词库提供实际孔数、等级说明、培养转移和领取界面，`GameSession` 接入实际属性与持久化。
 
 复用现有类型检查、150项回归和临时规则／浏览器探针。验证需覆盖六种品质、Ⅰ—Ⅴ级门槛、当前高低品质培养转移、金币满时分次退款、预览无副作用、重复领取拒绝、当前档保存恢复及手机横屏真实操作。受控存档和浏览器验证不替代自然成长配平或TapTap真机验收；证据归档于 `src/cocos/test-results/gems-quality-v2/`。
 

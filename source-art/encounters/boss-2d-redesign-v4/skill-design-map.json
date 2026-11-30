@@ -1,0 +1,844 @@
+{
+  "scope": "当前六场 Boss 第一、第二与最终阶段实际轮换中的招式",
+  "source": "src/cocos/assets/scripts/features/combat/data/BossEncounters.ts",
+  "status": "设计映射",
+  "encounters": [
+    {
+      "id": "BOSS_R1",
+      "name": "灰披队长",
+      "moves": [
+        {
+          "move": "sweep",
+          "label": "锤横扫",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            }
+          ]
+        },
+        {
+          "move": "charge",
+          "label": "盾冲",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            }
+          ]
+        },
+        {
+          "move": "hammer-fault",
+          "label": "裂隘重锤",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "铜红方向裂地"
+            }
+          ]
+        },
+        {
+          "move": "hammer-combo",
+          "label": "回身连锤",
+          "stages": [
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            },
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "盾冲 · 裂地",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "铜红方向裂地"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BOSS_R2",
+      "name": "守桥铠卫",
+      "moves": [
+        {
+          "move": "shield-sweep",
+          "label": "收盾横扫",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            }
+          ]
+        },
+        {
+          "move": "shield-rush",
+          "label": "盾锋突击",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            }
+          ]
+        },
+        {
+          "move": "bridge-quake",
+          "label": "破桥震荡",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "shockwave",
+              "element": "lightning",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "蓝白电锋"
+            }
+          ]
+        },
+        {
+          "move": "arc-volley",
+          "label": "电弧齐射",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "volley",
+              "element": "lightning",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "电弧齐射"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "盾锋 · 环震",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            },
+            {
+              "cue": "shockwave",
+              "element": "lightning",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "蓝白电锋"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SIDE_C2_FORGE",
+      "name": "夺料机首",
+      "moves": [
+        {
+          "move": "double-hammer",
+          "label": "双锤落地",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "vent",
+              "element": "physical",
+              "geometry": [
+                "rectangle",
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "圆形锁点和落地砂浪"
+            }
+          ]
+        },
+        {
+          "move": "pressure-ring",
+          "label": "冷光泄压",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "shockwave",
+              "element": "arcane",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "环形碎尘波锋"
+            }
+          ]
+        },
+        {
+          "move": "reclaim-rush",
+          "label": "矿机突进",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            }
+          ]
+        },
+        {
+          "move": "furnace-vent",
+          "label": "熔炉喷发",
+          "stages": [
+            1
+          ],
+          "steps": [
+            {
+              "cue": "vent",
+              "element": "fire",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": true,
+              "design": "熔炉火舌和低位余焰"
+            }
+          ]
+        },
+        {
+          "move": "furnace-overload",
+          "label": "熔炉过载",
+          "stages": [
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "vent",
+              "element": "fire",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": true,
+              "design": "熔炉火舌和低位余焰"
+            },
+            {
+              "cue": "vent",
+              "element": "fire",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": true,
+              "design": "熔炉火舌和低位余焰"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "泄压 · 喷发",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "shockwave",
+              "element": "arcane",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "环形碎尘波锋"
+            },
+            {
+              "cue": "vent",
+              "element": "fire",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": true,
+              "design": "熔炉火舌和低位余焰"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SIDE_C2_ORDERS",
+      "name": "井链号令卫",
+      "moves": [
+        {
+          "move": "three-blades",
+          "label": "第一剑→第二剑→第三剑",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "紫色窄刃和线形地面前缘"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle",
+                "fan"
+              ],
+              "sustained": false,
+              "design": "紫色窄刃和线形地面前缘"
+            }
+          ]
+        },
+        {
+          "move": "oath-cut",
+          "label": "守誓追斩",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "紫色窄刃和线形地面前缘"
+            }
+          ]
+        },
+        {
+          "move": "command-chain",
+          "label": "号令链锁",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "chains",
+              "element": "arcane",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "紫色链锁外环和菱形锁点"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "侧移 · 追斩",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "reposition",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "侧移接招"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "紫色窄刃和线形地面前缘"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SIDE_C2_BRIDGE",
+      "name": "截路督军",
+      "moves": [
+        {
+          "move": "sweep",
+          "label": "锤横扫",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            }
+          ]
+        },
+        {
+          "move": "charge",
+          "label": "盾冲",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            }
+          ]
+        },
+        {
+          "move": "barricade-impact",
+          "label": "碎桥锤击",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "vent",
+              "element": "physical",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": false,
+              "design": "圆形锁点和落地砂浪"
+            }
+          ]
+        },
+        {
+          "move": "barricade-counter",
+          "label": "拒马回击",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "金白盾击"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "半透明金白刃弧"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "拦截 · 回击",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "直线冲锋"
+            },
+            {
+              "cue": "fault",
+              "element": "physical",
+              "geometry": [
+                "rectangle"
+              ],
+              "sustained": false,
+              "design": "铜红方向裂地"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BEAST_RIDGEBREAKER",
+      "name": "裂脊兽",
+      "moves": [
+        {
+          "move": "ridge-sweep",
+          "label": "裂岩横扫",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "sweep",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "近身横扫"
+            }
+          ]
+        },
+        {
+          "move": "ridge-charge",
+          "label": "刨地冲撞",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "前扑爪风和身后砂尘"
+            }
+          ]
+        },
+        {
+          "move": "ridge-quake",
+          "label": "踏地震波",
+          "stages": [
+            1,
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "shockwave",
+              "element": "physical",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "环形碎尘波锋"
+            }
+          ]
+        },
+        {
+          "move": "ridge-double",
+          "label": "前扑追击 · 重踏",
+          "stages": [
+            2,
+            3
+          ],
+          "steps": [
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "前扑爪风和身后砂尘"
+            },
+            {
+              "cue": "vent",
+              "element": "physical",
+              "geometry": [
+                "circle"
+              ],
+              "sustained": false,
+              "design": "圆形锁点和落地砂浪"
+            }
+          ]
+        },
+        {
+          "move": "last-stand",
+          "label": "蓄力回血 · 可打断",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "heal",
+              "element": "physical",
+              "geometry": [
+                "none"
+              ],
+              "sustained": false,
+              "design": "绿金回复引导"
+            }
+          ]
+        },
+        {
+          "move": "final-combo",
+          "label": "震地 · 前扑",
+          "stages": [
+            3
+          ],
+          "steps": [
+            {
+              "cue": "shockwave",
+              "element": "physical",
+              "geometry": [
+                "ring"
+              ],
+              "sustained": false,
+              "design": "环形碎尘波锋"
+            },
+            {
+              "cue": "rush",
+              "element": "physical",
+              "geometry": [
+                "fan"
+              ],
+              "sustained": false,
+              "design": "前扑爪风和身后砂尘"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

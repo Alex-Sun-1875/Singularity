@@ -4,14 +4,15 @@ import {gameResources} from '../shared/assets/GameResources';
 import {PREPARATION_SKINS,PREPARATION_DESIGN as D} from '../shared/ui/PreparationTheme';
 import {UI_FRAME_LAYOUT} from '../shared/ui/UiChrome';
 import {UiSkin} from '../shared/ui/UiSkin';
-import {COMBAT_SKILL_LIST} from '../features/combat/data/PureSkills';
-import {preloadCombatSkillIcons} from '../features/progression/runtime/SkillBook';
-import {EquipmentArt} from '../features/equipment/runtime/EquipmentArt';
-import {EQUIPMENT} from '../features/equipment/data/Equipment';
-import {shopProducts} from '../features/trading/data/Shops';
-import {SUPPLIES} from '../features/equipment/data/Supplies';
-import {gemArtworkPath} from '../features/gems/runtime/GemArtwork';
-import {GEM_TIERS} from '../features/gems/data/Gems';
+import {COMBAT_SKILL_LIST} from '../combat/data/PureSkills';
+import {preloadCombatSkillIcons} from '../progression/runtime/SkillBook';
+import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
+import {EQUIPMENT} from '../equipment/data/Equipment';
+import {shopProducts} from '../trading/data/Shops';
+import {SUPPLIES} from '../equipment/data/Supplies';
+import {gemArtworkPath} from '../gems/runtime/GemArtwork';
+import {GEM_TIERS} from '../gems/data/Gems';
+import {ACHIEVEMENT_ICONS} from '../achievements/runtime/AchievementPanel';
 
 const ROOT='ui/quiet-bronze/';
 const skins=(names:RegExp)=>Object.entries(PREPARATION_SKINS).filter(([name])=>names.test(name)).map(([,skin])=>skin.asset);
@@ -68,9 +69,9 @@ export class PreparationResources {
  async prepare(game:GameSession){await Promise.all([this.preloadCommon(),this.preloadTextures(characterChrome),this.preloadTextures(equipmentChrome,-1),this.preloadSkills(game),this.preloadOwned(game)]);}
  /** A newly selected family is prepared before replacing the complete current page. */
  async family(game:GameSession,family:string){if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;await Promise.all([this.preloadSkills(game,family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'])]);}
- needs(menu:string){return ['attributes','inventory','equipment','profession','checks','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
+ needs(menu:string){return ['attributes','inventory','equipment','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
  async page(game:GameSession,menu:string,merchant=''){
-  const art=menu==='attributes'?characterChrome:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?skillChrome:characterChrome)]:equipmentChrome;
+  const art=menu==='attributes'?characterChrome:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?skillChrome:characterChrome)]:equipmentChrome;
   await Promise.all([this.preloadCommon(),this.preloadTextures(art),...(workshopPage(menu)?[this.preloadWorkshop()]:[]),
    ...(menu.startsWith('shop')?[this.preloadShop(merchant)]:[]),
    ...(menu==='gems'||menu.startsWith('gems:')?[this.preloadGemArtwork()]:[]),

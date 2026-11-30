@@ -444,7 +444,7 @@
     "key": "navigationWasm",
     "value": true,
     "requires": "engineWasmSubpackage=true",
-    "generated": "src/cocos/assets/scripts/features/navigation/runtime/NavigationWasmConfig.ts",
+    "generated": "src/cocos/assets/scripts/navigation/runtime/NavigationWasmConfig.ts",
     "disable": "将navigationWasm设为false并通过现有构建脚本重新构建。",
     "runtimeFallback": "平台无WASM、分包/初始化失败、非法地图或内核异常时使用TS；不更改玩法。"
   },

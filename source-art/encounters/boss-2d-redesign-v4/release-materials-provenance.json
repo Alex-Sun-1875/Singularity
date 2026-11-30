@@ -1,0 +1,13 @@
+{
+  "source": "release-materials-source.png",
+  "sourceSha256": "18c1d09f296f10c3292d30c278131ebf211f57f4d3009821d7f83486cf024429",
+  "generation": "OpenAI image_gen 内置工具，真实透明背景",
+  "prompt": "release-materials-prompt.txt",
+  "sourceDimensions": [1254, 1254],
+  "cells": ["碎矿", "湿缆", "铁屑", "风尘", "炉渣", "潮电", "刻纹光", "幽链", "冠刃", "火锋", "泄压波", "银刃"],
+  "existingArt": "火锋与泄压波沿用 boss-brushwork-v7 的绘制层，银刃取已有弧刃贴图并调整银灰色相。",
+  "preparation": "pack-runtime-atlas.py 裁九宫格的独立 RGBA 内容，羽化边缘，追加至原图集下方，保留原 1024×1024 像素区域。",
+  "atlasSha256": "818dec30c4815a46b5ad8b52fa9978c70fc94ded233d3e9cf4b5e4738e5406b2",
+  "review": "Cocos 横屏逐场检查 10 个开放遭遇与 6 个未开放模板的抬手和代表释放帧。各自的释放材质已显示，抬手阶段地面预警为空。TapTap 真机和用户美术确认待验收。",
+  "localRuntimeEvidence": "src/cocos/test-results/boss-release-materials/browser.json"
+}

@@ -1,0 +1,22 @@
+{
+  "reviewedOn": "2026-11-21",
+  "revision": "bridge-warden-motion-v20-facing",
+  "atlasSha256": "227c541e61f7f5ede480902099368ba801b4f86b0a7f4eb50925285f9b270239",
+  "artCheck": {
+    "directionCount": 8,
+    "frameCount": 32,
+    "findings": [
+      "正面迈步帧的脸与站姿、举锤同向，整身帧统一脚底锚点。",
+      "八个方向均有两个完整迈步姿势，右侧站姿和举锤脚边的半透明底色已清理。"
+    ]
+  },
+  "playbackCheck": {
+    "profile": "web-mobile test",
+    "durationSeconds": 30,
+    "video": "src/cocos/test-results/bridge-warden-facing/02-bridge-warden.mp4",
+    "movingDirectionsObserved": ["upright", "right", "downright", "down", "upleft", "up"],
+    "releaseEventsChecked": 19,
+    "maxDelayFromReleaseToDrawMs": 6,
+    "tapTapDevice": "待验收"
+  }
+}

@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 ROOT=Path(__file__).resolve().parents[2]
-source=(ROOT/'src/cocos/assets/scripts/features/combat/data/PureSkills.ts').read_text(encoding='utf8')
+source=(ROOT/'src/cocos/assets/scripts/combat/data/PureSkills.ts').read_text(encoding='utf8')
 skills=json.JSONDecoder().raw_decode(source.split('export const COMBAT_SKILL_LIST:CombatSkillDef[] = ',1)[1])[0]
 rank_source={d['id']:d['ranks'] for d in skills}
 tables={}

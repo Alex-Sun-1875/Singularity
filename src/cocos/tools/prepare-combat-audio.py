@@ -109,10 +109,10 @@ def main():
                     durationSeconds=len(samples)/44100,sampleRate=44100,channels=1,bitDepth=16,
                     bytes=target.stat().st_size,peak=float(np.max(np.abs(decoded))),clippingSamples=int(np.count_nonzero(np.abs(decoded)>=1)),
                     maximumQuantizationError=error,sha256=sha,**provenance))
-    for path in (PROJECT/'assets/scripts/features/audio/common',):
+    for path in (PROJECT/'assets/scripts/audio/common',):
         path.mkdir(parents=True,exist_ok=True);meta(path,'directory')
     for file in ('common/CombatAudioCues.ts','runtime/CombatAudio.ts'):
-        path=PROJECT/'assets/scripts/features/audio'/file
+        path=PROJECT/'assets/scripts/audio'/file
         if path.exists():meta(path,'typescript')
     record=dict(production='PCM16 conversion of the accepted individual V7 source clips; elemental clips are the exact V6 sources carried into V7. Bow armor is generated with its already-auditioned V7 material API.',
                 sampleRateChoice='44.1kHz mono retains the accepted steel transients and electrical sizzle; no runtime synthesis or extra audio dependency.',

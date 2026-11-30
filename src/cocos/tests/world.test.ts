@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, R1_ROADS, getArea } from '../assets/scripts/features/world/data/WorldData';
+import { AREAS, R1_ROADS, getArea } from '../assets/scripts/world/data/WorldData';
 import type { AreaDef, Point, WorldQuery } from '../assets/scripts/core/Contracts';
-import { Navigation } from '../assets/scripts/features/navigation/runtime/Navigation';
+import { Navigation } from '../assets/scripts/navigation/runtime/Navigation';
 import { GameSession } from '../assets/scripts/core/GameSession';
-import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/features/campaign/data/Campaign';
-import {CAMPAIGN_EVENTS} from '../assets/scripts/features/campaign/data/CampaignEvents';
-import {awardXp,cumulativeXp} from '../assets/scripts/features/progression/common/Progression';
-import {CAMPAIGN_ROADS} from '../assets/scripts/features/world/data/CampaignGeography';
-import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/features/campaign/data/EarlyChapterContent';
+import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/campaign/data/Campaign';
+import {CAMPAIGN_EVENTS} from '../assets/scripts/campaign/data/CampaignEvents';
+import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
+import {CAMPAIGN_ROADS} from '../assets/scripts/world/data/CampaignGeography';
+import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/campaign/data/EarlyChapterContent';
 
 const expectedRoads = `01-02 01-03 01-04 01-20 02-18 02-19 03-04 03-19 04-07 04-08 05-19 05-06 05-07 06-14 06-15 07-08 07-13 07-14 07-17 08-09 08-11 09-10 09-20 10-11 11-12 11-17 12-13 12-16 13-14 13-16 13-17 14-15 15-16`.split(' ').map(edge => edge.split('-').map(id => `S${id}`).sort().join('|')).sort();
 const edge = (a: string, b: string) => [a, b].sort().join('|');
@@ -153,9 +153,9 @@ test('rendered movement navigation can approach actual content and every return 
 
 test('encounters leave safe entrances, NPC positions and checkpoints and keep the captain solo', () => {
   for (const area of Object.values(AREAS)) {
-    const ordinary=area.enemies.filter(enemy=>earlyEnemyActive(enemy.id,{}));
+    const ordinary=area.enemies.filter(enemy=>earlyEnemyActive(enemy.id,{},{}));
     assert.ok(ordinary.filter(enemy=>!enemy.respawnSeconds).length <= 8 && ordinary.length <= 29, `${area.id} keeps the original fixed encounter and hunting budgets before any optional trigger`);
-    const latent=area.enemies.filter(enemy=>!earlyEnemyActive(enemy.id,{}));
+    const latent=area.enemies.filter(enemy=>!earlyEnemyActive(enemy.id,{},{}));
     assert.ok(latent.every(enemy=>EARLY_CONTENT_PACKS.some(pack=>pack.area===area.id&&pack.enemies.some(def=>def.id===enemy.id))),`${area.id} only adds declared, dormant optional packs`);
     const triggers=Object.fromEntries(EARLY_CONTENT_PACKS.filter(pack=>pack.area===area.id).flatMap(pack=>pack.requires.map(key=>[key,true])));
     let present=ordinary.map(enemy=>({...enemy,hp:1}));
@@ -180,7 +180,7 @@ test('encounters leave safe entrances, NPC positions and checkpoints and keep th
   }
 });
 
-test('the existing S08 pass guard supplies one real kill drop and T1 is a safe opening checkpoint', () => {
+test('S08 rolls equipment once for clearing its fixed enemies and T1 is a safe opening checkpoint', () => {
   const pass = getArea('S08'), eligible = Object.values(AREAS).flatMap(area => area.enemies.filter(enemy => enemy.id.includes('warden')).map(enemy => ({area:area.id,...enemy})));
   assert.deepEqual(eligible.map(enemy => [enemy.area,enemy.id,enemy.kind]), [['S08','s08-pass-warden','raider']]);
   assert.equal(pass.enemies.filter(enemy=>!enemy.templateId?.startsWith('BEAST_')).length,3,'the retained human encounter contains one controller and two melee enemies');
@@ -188,10 +188,17 @@ test('the existing S08 pass guard supplies one real kill drop and T1 is a safe o
   const game = new GameSession(73013,{move:(from,delta) => ({x:from.x+delta.x,z:from.z+delta.z}),visible:(from,to) => nav.visible(from,to),height:() => 0});
   game.enter(pass,{x:35,z:-7});
   const guard = game.state.enemies.find(enemy => enemy.id === 's08-pass-warden')!;
-  for (let n = 0; n < 200 && guard.hp > 0; n++) game.advance(.05,{x:0,z:0,aim:Math.atan2(guard.x-game.state.player.x,guard.z-game.state.player.z),attack:true});
+  for (let n = 0; n < 300 && guard.hp > 0 && game.state.status !== 'dead'; n++) {
+    const player=game.state.player,x=guard.x-player.x,z=guard.z-player.z,distance=Math.hypot(x,z);
+    if(player.hp<player.maxHp*.5)game.useConsumable('health');
+    game.advance(.05,{x:distance>1.4?x/distance:0,z:distance>1.4?z/distance:0,aim:Math.atan2(x,z),attack:true});
+  }
   assert.equal(guard.hp,0,'normal sword attacks defeat the actual content guard');
   assert.ok(game.state.receipts['kill:S08:s08-pass-warden']);
-  assert.ok(game.state.dropRolls['pass:S08:s08-pass-warden'],'the eligible first kill actually records its random result');
+  assert.equal(Object.keys(game.state.dropRolls).length,0,'the guard alone does not roll equipment');
+  for(const enemy of game.state.enemies)if(!enemy.respawnSeconds)enemy.hp=0;
+  const rolls=game.advance(.02,{x:0,z:0}).filter(event=>event.type==='loot_roll'&&String(event.id).startsWith('regional:'));
+  assert.equal(rolls.length,1,'clearing the fixed enemies rolls once');
   const first = JSON.stringify(game.state.dropRolls);
   game.enter(pass);game.advance(.05,{x:0,z:0});
   assert.equal(JSON.stringify(game.state.dropRolls),first,'reentering the pass does not roll again');

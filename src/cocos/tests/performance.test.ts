@@ -13,7 +13,7 @@ const {assertSourcePolicy,assertBuildPolicy,assertEnginePolicy,assertMinigameEnt
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {useBakedAnimation} from '../assets/scripts/features/actors/common/AnimationMode';
+import {useBakedAnimation} from '../assets/scripts/actors/common/AnimationMode';
 test('moving ranged attacks retain one evaluator through ready combat gaps and release it for exploration',()=>{
  const mode={realtime:false};
  assert.equal(useBakedAnimation(mode,false,false),true);

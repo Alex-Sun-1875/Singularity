@@ -1,0 +1,7195 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:7469/?view=2d&player=3d",
+  "started": "2026-11-18T15:57:10.734Z",
+  "stages": [
+    {
+      "name": "actual-begin-inn-and-lazy-three-clip-residency",
+      "started": "2026-11-18T15:57:11.163Z",
+      "data": {
+        "identity": {
+          "failure": "",
+          "html": true,
+          "tap": false,
+          "profile": "test"
+        },
+        "initialArea": {
+          "id": "S01-T1",
+          "kind": "interior"
+        },
+        "music": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "town",
+          "active": "town",
+          "available": "town",
+          "transitionCount": 1,
+          "phaseSeekCount": 0,
+          "lastTransition": {
+            "sequence": 1,
+            "to": "town",
+            "phaseSeek": false,
+            "reason": "initial"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "scene": "town",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.043512000004450484,
+              "currentTime": 0.23529999995231599,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        }
+      },
+      "result": "passed",
+      "finished": "2026-11-18T15:57:18.884Z"
+    },
+    {
+      "name": "scene-kinds-overrides-and-release-after-crossfade",
+      "started": "2026-11-18T15:57:18.885Z",
+      "data": [
+        {
+          "fixture": {
+            "areaId": "S03",
+            "areaKind": "wild",
+            "expected": "wild"
+          },
+          "scene": "wild",
+          "transition": {
+            "sequence": 2,
+            "from": "town",
+            "to": "wild",
+            "phaseSeek": true,
+            "outgoingTime": 0.44789999997615837,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 0.44789999997615837,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S11",
+            "areaKind": "ruin",
+            "expected": "ruins"
+          },
+          "scene": "ruins",
+          "transition": {
+            "sequence": 3,
+            "from": "wild",
+            "to": "ruins",
+            "phaseSeek": true,
+            "outgoingTime": 1.3967000000476846,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 1.3967000000476846,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "U1-01",
+            "areaKind": "underground",
+            "expected": "ruins"
+          },
+          "scene": "ruins",
+          "transition": {
+            "sequence": 3,
+            "from": "wild",
+            "to": "ruins",
+            "phaseSeek": true,
+            "outgoingTime": 1.3967000000476846,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 1.3967000000476846,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S06",
+            "areaKind": "camp",
+            "expected": "town"
+          },
+          "scene": "town",
+          "transition": {
+            "sequence": 4,
+            "from": "ruins",
+            "to": "town",
+            "phaseSeek": true,
+            "outgoingTime": 3.1964000000953687,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 3.1964000000953687,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S09",
+            "areaKind": "camp",
+            "expected": "wild"
+          },
+          "scene": "wild",
+          "transition": {
+            "sequence": 5,
+            "from": "town",
+            "to": "wild",
+            "phaseSeek": true,
+            "outgoingTime": 5.231200000166894,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 5.231200000166894,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S14",
+            "areaKind": "town",
+            "expected": "ruins"
+          },
+          "scene": "ruins",
+          "transition": {
+            "sequence": 6,
+            "from": "wild",
+            "to": "ruins",
+            "phaseSeek": true,
+            "outgoingTime": 7.478900000214579,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 7.478900000214579,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S01",
+            "areaKind": "town",
+            "expected": "town"
+          },
+          "scene": "town",
+          "transition": {
+            "sequence": 7,
+            "from": "ruins",
+            "to": "town",
+            "phaseSeek": true,
+            "outgoingTime": 9.945600000143052,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 9.945600000143052,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        },
+        {
+          "fixture": {
+            "areaId": "S01-T2",
+            "areaKind": "interior",
+            "expected": "town"
+          },
+          "scene": "town",
+          "transition": {
+            "sequence": 7,
+            "from": "ruins",
+            "to": "town",
+            "phaseSeek": true,
+            "outgoingTime": 9.945600000143052,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 9.945600000143052,
+            "reason": "phase-seek-requested"
+          },
+          "resident": 3
+        }
+      ],
+      "result": "passed",
+      "finished": "2026-11-18T15:57:31.117Z"
+    },
+    {
+      "name": "rapid-scene-changes-ignore-late-load",
+      "started": "2026-11-18T15:57:31.117Z",
+      "data": {
+        "delayedRequests": 1,
+        "music": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "town",
+          "active": "town",
+          "available": "town",
+          "transitionCount": 7,
+          "phaseSeekCount": 6,
+          "lastTransition": {
+            "sequence": 7,
+            "from": "ruins",
+            "to": "town",
+            "phaseSeek": true,
+            "outgoingTime": 9.945600000143052,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 9.945600000143052,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S01",
+          "scene": "town",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.28,
+              "currentTime": 14.02540000009537,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 7.478900000214579,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        }
+      },
+      "result": "passed",
+      "finished": "2026-11-18T15:57:32.679Z"
+    },
+    {
+      "name": "mute-scene-change-and-suspend-resume",
+      "started": "2026-11-18T15:57:32.680Z",
+      "data": {
+        "before": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "ruins",
+          "active": "ruins",
+          "available": "ruins",
+          "transitionCount": 8,
+          "phaseSeekCount": 7,
+          "lastTransition": {
+            "sequence": 8,
+            "from": "town",
+            "to": "ruins",
+            "phaseSeek": true,
+            "outgoingTime": 14.191300000071529,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 14.191300000071529,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S11",
+          "scene": "ruins",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 9.945600000143052,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.019980799997329716,
+              "currentTime": 14.373600000143053,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "after": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "ruins",
+          "active": "ruins",
+          "available": "ruins",
+          "transitionCount": 8,
+          "phaseSeekCount": 7,
+          "lastTransition": {
+            "sequence": 8,
+            "from": "town",
+            "to": "ruins",
+            "phaseSeek": true,
+            "outgoingTime": 14.191300000071529,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 14.191300000071529,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S11",
+          "scene": "ruins",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 9.945600000143052,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0,
+              "currentTime": 14.380900000095366,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "note": "Diagnostic lifecycle hooks, not an actual OS background interruption."
+      },
+      "result": "passed",
+      "finished": "2026-11-18T15:57:33.795Z"
+    },
+    {
+      "name": "real-keyj-hit-enters-combat",
+      "started": "2026-11-18T15:57:33.796Z",
+      "data": {
+        "music": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "combat",
+          "active": "combat",
+          "available": "combat",
+          "transitionCount": 10,
+          "phaseSeekCount": 9,
+          "lastTransition": {
+            "sequence": 10,
+            "from": "town",
+            "to": "combat",
+            "phaseSeek": true,
+            "outgoingTime": 15.488000000238419,
+            "outgoingDuration": 72.045714,
+            "incomingDuration": 72.045714,
+            "targetTime": 15.488000000238419,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0.7,
+          "peacefulFor": 0,
+          "battleQualified": true,
+          "contextArea": "S01-T1",
+          "scene": "town",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.10131519999821981,
+              "currentTime": 15.49350000023842,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 14.191300000071529,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.0031920000044504803,
+              "currentTime": 15.49110000026226,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "fixture": "Recovery-held stationary target; real input, damage and normal engagement derivation. No normal progression claim."
+      },
+      "result": "passed",
+      "finished": "2026-11-18T15:57:34.533Z"
+    },
+    {
+      "name": "natural-settle-new-full-aftermath-once",
+      "started": "2026-11-18T15:57:34.534Z",
+      "data": {
+        "started": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "aftermath",
+          "active": "aftermath",
+          "available": "aftermath",
+          "transitionCount": 11,
+          "phaseSeekCount": 9,
+          "lastTransition": {
+            "sequence": 11,
+            "from": "combat",
+            "to": "aftermath",
+            "phaseSeek": false,
+            "targetTime": 0,
+            "reason": "aftermath-from-start"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 4,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "scene": "town",
+          "aftermathCount": 1,
+          "aftermathCompleted": 0,
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 16.037600000262263,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 14.191300000071529,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.2675493333244324,
+              "currentTime": 20.572500000238417,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.012450666675567627,
+              "currentTime": 0.05099999999999838,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "after": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "town",
+          "active": "town",
+          "available": "town",
+          "transitionCount": 12,
+          "phaseSeekCount": 9,
+          "lastTransition": {
+            "sequence": 12,
+            "from": "aftermath",
+            "to": "town",
+            "phaseSeek": false,
+            "targetTime": 0,
+            "reason": "theme-return"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "scene": "town",
+          "aftermathCount": 1,
+          "aftermathCompleted": 1,
+          "aftermathFinishReason": "tail",
+          "sourceCount": 5,
+          "residentClipCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "town",
+              "path": "audio/music/journey-town",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.28,
+              "currentTime": 1.536599999904631,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "wild",
+              "path": "audio/music/journey-wild",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 5.231200000166894,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "ruins",
+              "path": "audio/music/journey-ruins",
+              "loaded": false,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 14.191300000071529,
+              "duration": 0,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/journey-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 22.018700000286103,
+              "duration": 72.045714,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/journey-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "note": "Target removal is a fixture action. Natural quietSince/settled expiry and full real-time 15s musical release, no seeking or accelerated dt."
+      },
+      "result": "passed",
+      "finished": "2026-11-18T15:57:54.652Z"
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "networkFailures": [],
+  "httpErrors": [],
+  "scope": "Real normal-test Cocos HTML playback. Scene IDs/types are diagnostic context fixtures, not evidence of map traversal. J input and engagement are real over a controlled target. No device/listening acceptance.",
+  "history": [
+    {
+      "at": 7762.699999928474,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 7795.899999976158,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 7837.600000023842,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 7879.100000023842,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 7915.299999952316,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 7962.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 7995.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8037.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8079.100000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8129,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8159.100000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8195.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8236,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8278.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8329.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8359.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8395.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8435.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8478.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8528.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8559.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8596.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8635.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8680.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 8717.199999928474,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 8758,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 8795.399999976158,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 8845.299999952316,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 8879.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 1
+    },
+    {
+      "at": 8929,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8957.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 8995.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9045.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9078.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9128.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9158.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9195.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9236.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9278.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9328.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9362.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9396.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9438.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9478.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9517.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9562.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9595.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9645.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9678.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9722.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9762.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9796.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 9845.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 9879.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 9925.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 9956.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 9995.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10045.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10080.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10128.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10161.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10195.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10237.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10278.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10316.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10363.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10395.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10441,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10478.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10518.5,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10562.100000023842,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10595.199999928474,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10645.299999952316,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 10679.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 1
+    },
+    {
+      "at": 10723.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10762,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10795.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10845.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10878.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10925.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10956.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 10995.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11045.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11078.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11125.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11156.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11195.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11245.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11278.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11328.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11358.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11395.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11437.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11478.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11516.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11561.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11595.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11640.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11678.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11718.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11761.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11795.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11845.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11878.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11921.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11961.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 11995.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12045,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12078.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12120.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12162.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12195.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12245.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12276.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12321.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12362.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12395.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12445.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12475.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12521.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 12557.899999976158,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 12595.199999928474,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 12645,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 12678.399999976158,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 12723.100000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 1
+    },
+    {
+      "at": 12761.899999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12795.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12844.899999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12878.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12926,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12957.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 12995.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13045.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13078.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13126.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13156.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13195.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13245,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13278.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13328.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13361.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13395.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13438.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13478.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13516.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13561.899999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13595.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13641.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13678.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13718.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13762,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13795.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13842.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13878.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13921.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13961.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 13995.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14045.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14078.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14124.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14161.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14195.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14245,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14278.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14323.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14361.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14395.5,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14444.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14478.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14522.699999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14562.199999928474,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14595.299999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14644.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14678.399999976158,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14724.799999952316,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 14761.600000023842,
+      "scene": "wild",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14795.399999976158,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14845.399999976158,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14878.299999952316,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14924.100000023842,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14955.699999928474,
+      "scene": "ruins",
+      "active": "wild",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 14995.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15044.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15078.5,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15121.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15161.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15195.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15245,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15278.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15325.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15361.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15395.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15441.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15478.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15518.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15562.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15595.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15642.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15678.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15719,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15762.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15795.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15842.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15878.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15918.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15961.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 15995.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16044.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16078.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16120.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16161.5,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16195.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16244.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16278.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16320,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16361.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16395.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16442.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16477.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16517.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16561.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16595.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16641.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16678.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16718.5,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16761.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16795.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16841.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16878.5,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16917.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16961.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 16995.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17041.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17078.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17120.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17161.600000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17195.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17244.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 17277.299999952316,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 17328.199999928474,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 17357.899999976158,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 17396.5,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 17435.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 1
+    },
+    {
+      "at": 17477.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17528,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17561.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17595.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17640.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17678,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17717.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17761.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17795.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17842.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17878.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17919.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17961.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 17997.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18045.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18076.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18123.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18162,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18195.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18244.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18278.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18324.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18361.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18395.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18444.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18477.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18525.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18555.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18595.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18645,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18678,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18728.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18758.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18795.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18835.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18878.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18928.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18958.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 18995.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19037,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19078,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19128.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19162.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19196.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19242.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19278.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19320.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19361.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19396.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19446.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19478.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19523.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19563.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19595.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19645.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19678.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19715.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19756.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19796.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19846.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19879,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 19915.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 19955.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20005.699999928474,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20036.899999976158,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20078.199999928474,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20129.799999952316,
+      "scene": "wild",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20165.299999952316,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20196.799999952316,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20239.199999928474,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20278.199999928474,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20316.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20361.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20397.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20442.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20480,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20519.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20563,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20595.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20643,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20678.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20722.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20763.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20796.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20844.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20878.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20923.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20961.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 20995.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21045.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21077.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21129.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21157.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21195.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21236,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21279.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21329.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21362.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21395.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21438.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21477.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21516,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 21562.100000023842,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 21595.299999952316,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 21640.600000023842,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 21675.799999952316,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 21718.799999952316,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21761.5,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21795.399999976158,
+      "scene": "ruins",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 21843.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 1
+    },
+    {
+      "at": 21878.100000023842,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 21920.899999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 21961.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 21995.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 22044.799999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22078.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22121.699999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22161.299999952316,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22195.199999928474,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22245.399999976158,
+      "scene": "ruins",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 0
+    },
+    {
+      "at": 22278.100000023842,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22325,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22356.199999928474,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22407.199999928474,
+      "scene": "town",
+      "active": "ruins",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22445.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 22478,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 22528.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 22558.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 4,
+      "audible": 2
+    },
+    {
+      "at": 22595.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22671.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22675.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22727.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22821.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22841.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22879.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22915.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22962.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 22995.899999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23045.600000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23078.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23120.100000023842,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23162,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23195.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23245.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23278.399999976158,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23321.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23363.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23395.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23445.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23478.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23521.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23561.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23595.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23645.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23676,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23725,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23761.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23795.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23845.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23878.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 23915.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23955.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 23995.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24044.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24078.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24129.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24158.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24195.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24237.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24278.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24315.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24361.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24395.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24438.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24478.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24517,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24561.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24595.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24638.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24678,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24716.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24762.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24795.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24840.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24878.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24916.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24961.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 24995.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25041.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25078.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25120.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25162.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25195.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25245.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25275.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25321.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25362.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25395.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25446,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25479.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25523.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25562.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25595.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25645.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25679.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25728.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25759.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25796.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25838.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25880.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25916.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25964.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 25997.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26040.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26077.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26118.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26162.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26197.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26242.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26279.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26319.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26364.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26396.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26447.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26479.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26520.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26564,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26597.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26645.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26680.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26725,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26756.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26797.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26847,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26881.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26930.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 26959.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27006.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27037.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27078.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27116.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27161.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27195.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27240.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27278.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27318.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27362.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27395.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27445.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27478.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27521.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27562.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27595.899999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27645.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27678.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27726.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27756.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27795.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27846.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27880.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27915.199999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27959.399999976158,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 27996.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28036,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28078.799999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28128.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28162.699999928474,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28196.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28237.100000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28280.299999952316,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28316.600000023842,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28363.5,
+      "scene": "town",
+      "active": "combat",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 28396.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28441.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28478,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28519.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28565.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28596.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28647.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28675.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28720.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28764,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28796.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28846.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28879.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28922.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28961.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 28995.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29045.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29078.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29123.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29161.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29195.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29246.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29279.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29331.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29356.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29395.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29448,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29478.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29530,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29559.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29597.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29638.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29678.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29717.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29763.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29796,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29841.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 29879.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 29920.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 29961.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 29995.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30046.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30079,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30123.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30155.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30198.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30245.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30280.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30315.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30356.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30396.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30448.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30478.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30515.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30557.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30596.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30635.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30679.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30730.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30762.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30795.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30838.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30879.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30915.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30963.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 30995.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31039.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31079.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31115.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31165.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31196.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31240.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31278.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31318,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31367.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31398.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31441.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31479.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31518.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31563.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31597.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31647.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31675.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31722.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31762.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31797.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31846.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31882.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31923.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31962.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 31995.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32048,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32079.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32129,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32159,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32197.899999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32237.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32278.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32331,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32363.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32395.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32439.100000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32478.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32517,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32564.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32598.399999976158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32641.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32680.600000023842,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32715.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32761.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32797.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32846,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32880,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32915.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32961.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 32995.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33046.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33078,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33124.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33163.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33198.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33245.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33278.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33324.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33355.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33397.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33445.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33479.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33515.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33556.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33596.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33647.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33680.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33730.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33759.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33795.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33836.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33879.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33915.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33964.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 33996.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34039.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34079.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34116.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34163.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34196.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34241.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34279,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34319.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34363.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34397.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34446.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34478.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34522.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34562.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34597.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34646.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34680.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34725.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34756.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34795.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34845,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34881.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34915.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34958.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 34995.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35044.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35078.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35129.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35158.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35195.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35236.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35277.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35328,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35363.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35395.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35439.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35479.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35515.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35563.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35595.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35640.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35679.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35719.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35762.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35795.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35844.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35879,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35924.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35955.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 35995.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36045.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36078.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36128.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36158,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36197.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36236.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36279,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36329.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36363.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36395.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36438.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36478.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36515.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36562.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36597.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36639.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36681.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36718.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36765.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36797.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36847.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36876,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36922.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36962.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 36996.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37047.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37080.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37124.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37156.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37197.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37247.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37280.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37329.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37357.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37401.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37446.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37478.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37528,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37559.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37595.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37645,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37679.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37728.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37763.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37798.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37839.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37878.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37917.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37963,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 37997.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38047,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38075.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38121.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38163.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38196.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38246.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38279.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38323.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38363.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38397,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38447.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38478.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38529.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38557.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38597.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38648.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38680.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38730.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38764.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38797,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38839.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38878.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38916.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38963.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 38997.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39041.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39078,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39118.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39163.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39196.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39246.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39280.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39322.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39363.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39396.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39446.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39480.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39515.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39555.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39596.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39649,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39680.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39715.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39759.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39795.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39838.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39879.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39915.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39963.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 39996.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40040.39999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40078.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40116.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40161.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40195.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40242.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40280,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40315.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40363.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40397.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40442.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40479.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40515.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40561.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40596.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40646.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40680.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40725,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40756.10000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40796.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40845.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40879.199999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40929.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40958.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 40995.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41037.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41080,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41129.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41162.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41196.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41239.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41279.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41316.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41363.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41396.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41440.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41477.699999928474,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41518,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41563.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41597,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41647,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41678.60000002384,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41720.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41763.89999997616,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41796.299999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41846.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41880.5,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41924.799999952316,
+      "scene": "town",
+      "active": "aftermath",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 41956.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 41995.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42046.10000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42078.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42128.89999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42158.89999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42195.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42236.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42279.60000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42329.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42359.10000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42396.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42435.89999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42478.799999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42529.10000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42564.10000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42596.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42640.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42679,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42717.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42763.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42795.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42842.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42878.60000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42920.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42963.60000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 42995.60000002384,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43045.5,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43077.89999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43121.699999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43161.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43195.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43245.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43276.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43323.89999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43362.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43397.39999997616,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 2
+    },
+    {
+      "at": 43436.299999952316,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    },
+    {
+      "at": 43479.199999928474,
+      "scene": "town",
+      "active": "town",
+      "resident": 3,
+      "audible": 1
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "total": 6,
+    "maxAudible": 2,
+    "maxResident": 4,
+    "console": 0,
+    "pageErrors": 0,
+    "networkFailures": 0,
+    "httpErrors": 0
+  },
+  "finished": "2026-11-18T15:57:54.715Z"
+}

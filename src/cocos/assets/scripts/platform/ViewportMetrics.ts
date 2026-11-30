@@ -1,5 +1,5 @@
 import {game,Game,screen} from 'cc';
-import {readTapAPI} from './RuntimePlatform';
+import {isHtmlRuntime,readTapAPI} from './RuntimePlatform';
 
 type MenuRect=Readonly<{left:number;top:number;right:number;bottom:number;windowWidth:number;windowHeight:number}>;
 type Metrics=Readonly<{windowSize:Readonly<{width:number;height:number}>;devicePixelRatio:number;menuRect:MenuRect|null}>;
@@ -40,6 +40,8 @@ export function retainViewportMetrics():()=>void{
  if(owners++===0){
   invalidate();
   screen.on('window-resize',invalidate);
+  // Embedded Web exports can resize without a Cocos event when the frame uses percentage sizing.
+  if(isHtmlRuntime)globalThis.addEventListener('resize',invalidate);
   game.on(Game.EVENT_SHOW,invalidate);
   const tap=readTapAPI<{onMenuButtonBoundingClientRectWeightChange?(run:()=>void):void;offMenuButtonBoundingClientRectWeightChange?(run:()=>void):void}>();
   if(tap?.onMenuButtonBoundingClientRectWeightChange&&tap.offMenuButtonBoundingClientRectWeightChange){
@@ -51,6 +53,7 @@ export function retainViewportMetrics():()=>void{
   if(released)return;released=true;
   if(--owners===0){
    screen.off('window-resize',invalidate);
+   if(isHtmlRuntime)globalThis.removeEventListener('resize',invalidate);
    game.off(Game.EVENT_SHOW,invalidate);
    releaseMenuChanges?.();releaseMenuChanges=undefined;
    invalidate();

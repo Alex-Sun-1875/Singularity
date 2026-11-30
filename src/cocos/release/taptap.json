@@ -8,11 +8,61 @@
   "packs": [
     {
       "path": "ui/quiet-bronze",
-      "name": "panel-art"
+      "name": "panel-art",
+      "excludeFiles": [
+        "button-medallion-v8.png",
+        "button-medallion-v10.png",
+        "character-room-v2.png",
+        "compass-bronze-texture.png",
+        "compass-bronze-texture.provenance.json",
+        "compass-frame-v8.png",
+        "compass-frame-v10.png",
+        "compass-tool-rail-v8.png",
+        "forge-room-v2.png",
+        "prep-card-selected-v2.png",
+        "prep-hero-narrow-v2.png",
+        "prep-hero-v2.png",
+        "prep-inspect-common-sword-v7.png",
+        "prep-inspect-staff-v2.png",
+        "prep-inspect-sword-v2.png",
+        "raphael-portrait-v2.png",
+        "rpg-approved-hero-scene-v3.png",
+        "rpg-equipment-showcase-sword-v5.png",
+        "rpg-outer-frame-v3.png"
+      ]
+    },
+    {
+      "path": "ui/treasure-v2",
+      "name": "treasure-art"
     },
     {
       "path": "ui/combat-relief",
-      "name": "skill-icons"
+      "name": "skill-icons",
+      "excludeFiles": [
+        "hud-circular/atlases/provenance.json",
+        "hud-circular/provenance.json",
+        "hud-circular/rpg-bow-01.png",
+        "hud-circular/rpg-bow-02.png",
+        "hud-circular/rpg-bow-05.png",
+        "hud-circular/rpg-bow-06-painted-v5.png",
+        "hud-circular/rpg-bow-07-painted-v5.png",
+        "hud-circular/rpg-com-01.png",
+        "hud-circular/rpg-fir-01.png",
+        "hud-circular/rpg-fir-02.png",
+        "hud-circular/rpg-fir-03.png",
+        "hud-circular/rpg-fir-04.png",
+        "hud-circular/rpg-fir-05.png",
+        "hud-circular/rpg-thu-01.png",
+        "hud-circular/rpg-thu-02.png",
+        "hud-circular/rpg-thu-04.png",
+        "hud-circular/rpg-thu-05.png",
+        "hud-circular/rpg-thu-06.png",
+        "hud-circular/rpg-war-01.png",
+        "hud-circular/rpg-war-02.png",
+        "hud-circular/rpg-war-03.png",
+        "hud-circular/rpg-war-04.png",
+        "hud-circular/rpg-war-05.png"
+      ]
     },
     {
       "path": "atlas",
@@ -22,9 +72,7 @@
       "path": "audio/music",
       "name": "background-music",
       "includeFiles": [
-        "embers-story-light-explore.mp3",
-        "embers-story-light-combat.mp3",
-        "embers-oaths-aftermath.mp3"
+        "first-light-road.mp3"
       ]
     },
     {
@@ -42,8 +90,11 @@
       "path": "equipment",
       "name": "equipment-art",
       "excludeFiles": [
+        "supplies-v1/health-bottle.png",
+        "supplies-v1/focus-bottle.png",
         "v3/bow-progression.png",
         "v3/jewelry-progression.png",
+        "v3/oath-progression.png",
         "v3/oath-progression-v3b.png",
         "v3/seeker-progression.png",
         "v3/staff-progression.png",
@@ -53,7 +104,56 @@
     },
     {
       "path": "vfx",
-      "name": "combat-vfx"
+      "name": "combat-vfx",
+      "includeFiles": [
+        "kenney/circle_03.png",
+        "kenney/dirt_01.png",
+        "kenney/flame_02.png",
+        "kenney/light_01.png",
+        "kenney/magic_01.png",
+        "kenney/magic_03.png",
+        "kenney/scorch_01.png",
+        "kenney/slash_02.png",
+        "kenney/smoke_04.png",
+        "kenney/spark_01.png",
+        "kenney/star_01.png",
+        "kenney/trace_01.png",
+        "production/fire-contact-fan-v30.png",
+        "production/fire-field-flow-v30.png",
+        "production/fire-field-v30.effect",
+        "production/fire-flow-noise-v24.png",
+        "production/fire-ground-jets-v27.png",
+        "production/fire-ground-v27.effect",
+        "production/fire-impact-v34.effect",
+        "production/fire-jet-seal-v27.png",
+        "production/fire-lance-v30.png",
+        "production/fire-meteor-burst-v32.png",
+        "production/fire-meteor-reference-tail-v33.png",
+        "production/fire-meteor-seal-colour-v37.png",
+        "production/fire-meteor-seal-light-v37.png",
+        "production/fire-seal-v35r2.effect",
+        "production/fire-sprites-v30.effect",
+        "production/fire-tongues-v1.png",
+        "production/melee-material-v3/steel-ribbon.png",
+        "production/meteor-rock-v9.json",
+        "production/meteor-rock-v9.png",
+        "production/meteor-rock-warm-v28.png",
+        "production/ribbon-soft-v1.png",
+        "production/ribbon-white-v1.png",
+        "production/shield-unified-v1.effect",
+        "production/thunder-ground-v1/haze.png",
+        "production/thunder-ground-v1/residual0.png",
+        "production/thunder-ground-v1/residual1.png",
+        "production/thunder-ground-v1/residual2.png",
+        "production/thunder-ground-v1/residual3.png",
+        "production/thunder-reference-strip-v1.png",
+        "production/warrior-flow-v1.png",
+        "production/warrior-pressure-wave-v2.effect",
+        "production/warrior-silver-wave-v1.png",
+        "production/warrior-ultimate-flow-v38.png",
+        "production/warrior-ultimate-v38.effect",
+        "production/warrior-white-v1.png"
+      ]
     },
     {
       "path": "flat2d/maps",
@@ -63,8 +163,18 @@
       ]
     },
     {
+      "path": "flat2d/npcs",
+      "name": "npc-art"
+    },
+    {
       "path": "flat2d/world",
       "name": "painted-props",
+      "excludeFiles": [
+        "coverage.json",
+        "manifest-natural-v3.json",
+        "manifest.json",
+        "sources.json"
+      ],
       "includeImages": [
         "water-v1.png",
         "small-props-natural-v3.png",
@@ -131,7 +241,13 @@
     },
     {
       "path": "actors/props-native",
-      "name": "native-weapons"
+      "name": "native-weapons",
+      "excludeFiles": [
+        "stowed-greatsword/stowed-greatsword.fbx",
+        "stowed-oath-sword/stowed-oath-sword.fbx",
+        "stowed-sword/stowed-sword.fbx",
+        "wand/wand.fbx"
+      ]
     },
     {
       "path": "ui/loading",
@@ -148,6 +264,13 @@
     {
       "path": "ui/boss-awareness",
       "name": "boss-art"
+    },
+    {
+      "path": "chapters/chapter-01/bosses/hrag",
+      "name": "boss-hrag",
+      "excludeFiles": [
+        "appearance/hrag-base.glb"
+      ]
     }
   ],
   "collections": [
@@ -155,9 +278,36 @@
       "path": "flat2d/characters",
       "namePrefix": "cast-",
       "exclude": [
+        "boss-r3",
+        "boss-r4",
         "raphael"
       ],
       "referencedImagesOnly": true
+    },
+    {
+      "path": "chapters/chapter-01/bosses",
+      "namePrefix": "boss-",
+      "exclude": ["hrag"],
+      "referencedImagesOnly": true,
+      "additionalImages": ["vfx/*.png"]
+    },
+    {
+      "path": "chapters/chapter-02/bosses",
+      "namePrefix": "boss-",
+      "referencedImagesOnly": true,
+      "additionalImages": ["vfx/*.png"]
+    },
+    {
+      "path": "chapters/chapter-03/bosses",
+      "namePrefix": "boss-",
+      "referencedImagesOnly": true,
+      "additionalImages": ["vfx/*.png"]
+    },
+    {
+      "path": "chapters/chapter-04/bosses",
+      "namePrefix": "boss-",
+      "referencedImagesOnly": true,
+      "additionalImages": ["vfx/*.png"]
     }
   ],
   "excludedResourceTrees": [
@@ -171,6 +321,7 @@
     "surfaces"
   ],
   "excludedResourceFiles": [
+    "ui/icons/provenance.json",
     "audio/sword.wav",
     "audio/arrow.wav",
     "audio/impact-flesh.wav",
@@ -185,6 +336,8 @@
     "flat2d/hero-head-face-v3.png",
     "flat2d/hero-head-soft-geralt-v3.png",
     "flat2d/hero-reference.png",
+    "vfx/production/boss-materials-v4.png",
+    "vfx/production/boss-brushwork-v7.png",
     "audio/step.wav",
     "audio/hit.wav",
     "audio/spell.wav",
@@ -195,6 +348,10 @@
   ],
   "note": "Only the current painted world and native 3D hero ship in this profile. Historical art and models remain in the source project. No account credentials belong in this file.",
   "selectivePacks": [
+    {
+      "name": "boss-portraits",
+      "sources": ["chapters/chapter-*/bosses/*/portrait.png"]
+    },
     {
       "name": "boot-ui",
       "sources": [
@@ -245,6 +402,7 @@
       "sources": [
         "vfx/kenney/*.png",
         "vfx/production/fire-tongues-v1.png",
+        "shared/vfx/boss-ground/atlas.png",
         "vfx/production/ribbon-white-v1.png",
         "vfx/production/ribbon-soft-v1.png",
         "vfx/production/shield-unified-*",

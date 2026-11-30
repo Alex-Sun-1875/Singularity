@@ -15,28 +15,72 @@ TYPES='''export type EnemyDamageElement='physical'|'fire'|'lightning'|'arcane';
 export interface EnemyGeometry {
  kind:'fan'|'rectangle'|'circle'|'ring'|'line'|'none';origin:'caster'|'lockedTarget'|'arenaPoint';
  radiusMetres?:number;innerRadiusMetres?:number;angleDegrees?:number;gapAngleDegrees?:number;gapDirectionDegrees?:number;
- widthMetres?:number;lengthMetres?:number;offsetX?:number;offsetZ?:number;arenaPoint?:{x:number;z:number};onlyBelowHp?:number;
+ widthMetres?:number;startWidthMetres?:number;lengthMetres?:number;offsetX?:number;offsetZ?:number;arenaPoint?:{x:number;z:number};onlyBelowHp?:number;
+ angleOffsetDegrees?:number;aimFromOffset?:true;
 }
 export type EnemyStatusDef={kind:'slow';percent:number;seconds:number}|{kind:'burn';baseDamagePerSecond:number;seconds:number};
-export interface EnemyAttackableAnchor {kind:'stake'|'mirrorFrame'|'chainLock';placement:'casterFront'|'zoneEnd'|'zoneCenter';offsetMetres?:number;hp:number;radius:number;directHitsOnly:true;reward:false;expiresWithZone?:true;expiresWithStep?:true;interruptOwner?:true}
-export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false}
+export interface EnemyAttackableAnchor {kind:'stake'|'mirrorFrame'|'chainLock';placement:'casterFront'|'zoneEnd'|'zoneCenter';offsetMetres?:number;hp:number;radius:number;directHitsOnly:true;reward:false;expiresWithZone?:true;expiresWithStep?:true;interruptOwner?:true;interruptSeconds?:number}
+export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;previousSpeed?:number|readonly number[];range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false|{turnRadiansPerSecond:number};trackLaunch?:true}
 export interface EnemyZoneDef {duration:number;tickInterval:number;tickBaseDamage:number;element:EnemyDamageElement;maxTicks:number;maxActivePerOwner:number;status?:EnemyStatusDef;attackableAnchor?:EnemyAttackableAnchor;hitOncePerTarget?:boolean;blocksMovement:false}
-export interface EnemySelfMove {mode:'charge'|'visibleReposition';distance:number;duration:number;collisionStops:true;collisionStaggerSeconds?:number}
+export interface EnemySelfMove {mode:'charge'|'visibleReposition';distance:number;duration:number;collisionStops:true;collisionStaggerSeconds?:number;easeTravel?:true;stopShortOfTarget?:number;allowStationary?:true}
 export interface EnemySupportDef {effect:'nextWindupReduction'|'rallyApproach';radius:number;maxAffected:number;hasteSeconds?:number;minWindup?:number;duration:number;excludeSelf:true;affectsExistingOnly:true}
+export type BossCooldownGroup='signature'|'movement'|'fireMark';
+export type BossPhase=0|1|2;
+export type BossWeaponHand='left'|'right';
+export interface BossFollowUp {
+ minRange?:number;maxRange?:number;minAngleDegrees?:number;maxAngleDegrees?:number;maxTurnDegrees?:number;
+ maxHealth?:number;minPhase?:BossPhase;escape?:true;otherwise?:'skip';
+}
 export interface EnemyAttackStep {
  id:string;windup:number;lock:number;active:number;baseDamage:number;element:EnemyDamageElement;geometry:EnemyGeometry[];
  maxHitsPerTarget:1;requiresLineOfSight:true;requiresSameLayer:true;targetTracking:'untilFinalLock';
  projectile?:EnemyProjectileDef;zone?:EnemyZoneDef;selfMove?:EnemySelfMove;support?:EnemySupportDef;attackableAnchor?:EnemyAttackableAnchor;
+ bossCue?:'sweep'|'rush'|'fault'|'shockwave'|'vent'|'chains'|'volley'|'reposition'|'heal';
+ waveThicknessMetres?:number;
+ extendOffscreenWindup?:false;
+ advanceDuringWindup?:true;
+ keepLockedAim?:true;
+ bossBrush?:'hammer'|'thunder'|'furnace'|'chain'|'shield'|'counter'|'claws'|'sand';
+ bossFireWall?:true;
+ bossPoseVariant?:0|1|2;
+ bossFollowUp?:BossFollowUp;
+ bossWindupMove?:{mode:'side'|'back'|'forward';distance:number;start?:number};
+ bossContactWidth?:number;
+ bossSweptContact?:true;
+ bossFacingOffsetDegrees?:number;
+ bossLeadSeconds?:number;
+ bossFireMark?:true;
+ bossEndsChain?:true;
+ bossFastTell?:true;
+ selfHealFraction?:number;
+ bossRequiredWeapons?:BossWeaponHand|'either'|'both';
+ bossThrowWeapon?:BossWeaponHand;
+ bossRage?:{duration:number;maximum:number;hitExtension:number;poiseScale:number};
 }
 export interface EnemyAttackDef {
  id:string;label:string;legacyKind:'swing'|'charge'|'shot'|'short';pose:'attack_sword'|'attack_bow'|'spell'|'interact';
  minRange:number;maxRange:number;steps:EnemyAttackStep[];recovery:number;interruptible:boolean;cooldown?:number;requiresLivingAllies?:boolean;
+ bossSignature?:true;bossMaxConsecutive?:number;
+ bossCadence?:'short'|'combo';bossFinalRecovery?:number;
+ saveOnly?:true;
+}
+export interface BossAppearance {
+ flatAsset:string;skeletalAsset:string;flatPoseAliases?:Readonly<Record<string,string>>;
+ flatMotion?:{reach:number;brace:number;twist:number;lift?:number};
+ flatAirborne?:number;
+ steadyCamera?:{nearMetres:number;deadZoneMetres:number};
+ flatTransitions?:{start:string;charge:string;chargeFollow:string;chargeRecover?:string;sweep?:string;volley?:string};
+ flatGlide?:boolean;flatLowBody?:boolean;fireField?:true;
 }
 export interface EnemyCombatProfile {
- id:string;name:string;route:'legacy'|'profile';body:'human'|'machine'|'beast';hurtRadius?:number;solidBody?:boolean;recoveryDamageMultiplier?:number;movement:{speed:number;turnRate:number;preferredRange:number;awarenessRange:number;damagedAwarenessRange:number;stationary?:true;facingPoint?:{x:number;z:number}};
+ id:string;name:string;route:'legacy'|'profile';body:'human'|'machine'|'beast';hurtRadius?:number;solidBody?:boolean;recoveryDamageMultiplier?:number;staggerDamageMultiplier?:number;movement:{speed:number;turnRate:number;preferredRange:number;awarenessRange:number;damagedAwarenessRange:number;stationary?:true;facingPoint?:{x:number;z:number}};
  defense?:{guardArcDegrees:number;frontalDamageMultiplier:number;breakOpenSeconds:number};
  attackSlotCost:number;cycle:string[];attacks:Record<string,EnemyAttackDef>;
  halfHealth?:{threshold:number;once:boolean;queuedAttackId?:string;followUpAfter?:Record<string,string>};
+ bossEncounter?:{secondPhaseCycle:string[];arenaRadius:number;accent:string;scale:number;tone?:[number,number,number];finalPhase?:{threshold:number;cycle:string[];opener?:string}};
+ bossAppearance?:BossAppearance;
+ bossThrownWeapons?:true;
+ bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedPressureId?:string};
  policy:{playerForcedDisplacement:0;hitReactionMovesEnemy:boolean;teleport:false;spawnReinforcements:false;idleBetweenMoves:number;offscreenTellSeconds:number};
  source:{catalog:string;catalogSha256:string;description:string;adapterTuning:string[]};
 }
@@ -170,15 +214,27 @@ def prepare():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     text=json.dumps(profiles,ensure_ascii=False,indent=2)
     (OUTPUT/'enemy-combat-profiles.json').write_text(text+'\n','utf-8')
-    ts='/** Prepared by tools/design/prepare-enemy-combat.py. Adapter tuning is explicitly separated from authored damage/timings. */\n'+"import {MONSTER_COMBAT_PROFILES,installHuntProfiles} from '../../world/data/MonsterEcology';\nimport {applyEarlyChapterBosses} from './EarlyChapterBosses';\n"+TYPES+'export const ENEMY_COMBAT_PROFILES:Record<string,EnemyCombatProfile> = {\n  ...MONSTER_COMBAT_PROFILES,'+text[1:]+';\ninstallHuntProfiles(ENEMY_COMBAT_PROFILES);\napplyEarlyChapterBosses(ENEMY_COMBAT_PROFILES);\nfor(const profile of Object.values(ENEMY_COMBAT_PROFILES))profile.policy.hitReactionMovesEnemy=!profile.movement.stationary&&!profile.solidBody;\n'
+    ts=(
+        '/** Prepared by tools/design/prepare-enemy-combat.py. Adapter tuning is explicitly separated from authored damage/timings. */\n'
+        "import {MONSTER_COMBAT_PROFILES,installHuntProfiles} from '../../world/data/MonsterEcology';\n"
+        "import {applyEarlyChapterProfiles} from './EarlyChapterProfiles';\n"
+        "import {installBossEncounters} from '../../chapters/data/BossEncounters';\n"
+        "import {tuneOrdinaryEnemyAttacks} from './OrdinaryEnemyAttacks';\n"+TYPES+
+        'export const ENEMY_COMBAT_PROFILES:Record<string,EnemyCombatProfile> = {\n  ...MONSTER_COMBAT_PROFILES,'+text[1:]+';\n'
+        'installHuntProfiles(ENEMY_COMBAT_PROFILES);\n'
+        'applyEarlyChapterProfiles(ENEMY_COMBAT_PROFILES);\n'
+        'installBossEncounters(ENEMY_COMBAT_PROFILES);\n'
+        'tuneOrdinaryEnemyAttacks(ENEMY_COMBAT_PROFILES);\n'
+        'for(const profile of Object.values(ENEMY_COMBAT_PROFILES))profile.policy.hitReactionMovesEnemy=!profile.movement.stationary&&!profile.solidBody;\n'
+    )
     (OUTPUT/'EnemyCombat.ts.preview').write_text(ts,'utf-8',newline='\n')
-    report=dict(status='data-validated-runtime-acceptance-separate',profiles=36,common=24,bosses=12,moves=sum(len(p['attacks'])for p in profiles.values()),steps=sum(len(m['steps'])for p in profiles.values()for m in p['attacks'].values()),sourceSha256=source_hash,validation=['exact36 canonical identities','valid cycle references','lock window within authored windup','positive active window','one target hit per step union','wall/same-layer legality','no forced player displacement or teleport','no reinforcement spawn','no retired player skill IDs'],runtimeConsumer='src/cocos/assets/scripts/features/combat/common/EnemyCombat.ts',runtimeWiring='Not evaluated by this data exporter: core integration and live mechanism probes are separate evidence',artAcceptance='Not evaluated by this data exporter: independently generated pilots and runtime silhouette/gait reviews are separate evidence')
+    report=dict(status='data-validated-runtime-acceptance-separate',profiles=36,common=24,bosses=12,moves=sum(len(p['attacks'])for p in profiles.values()),steps=sum(len(m['steps'])for p in profiles.values()for m in p['attacks'].values()),sourceSha256=source_hash,validation=['exact36 canonical identities','valid cycle references','lock window within authored windup','positive active window','one target hit per step union','wall/same-layer legality','no forced player displacement or teleport','no reinforcement spawn','no retired player skill IDs'],runtimeConsumer='src/cocos/assets/scripts/combat/common/EnemyCombat.ts',runtimeWiring='Not evaluated by this data exporter: core integration and live mechanism probes are separate evidence',artAcceptance='Not evaluated by this data exporter: independently generated pilots and runtime silhouette/gait reviews are separate evidence')
     (OUTPUT/'profile-validation.json').write_text(json.dumps(report,indent=2)+'\n','utf-8')
     return ts,report
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--install',action='store_true');args=parser.parse_args();ts,report=prepare()
-    if args.install:(ROOT/'src/cocos/assets/scripts/features/combat/data/EnemyCombat.ts').write_text(ts,'utf-8',newline='\n')
+    if args.install:(ROOT/'src/cocos/assets/scripts/combat/data/EnemyCombat.ts').write_text(ts,'utf-8',newline='\n')
     print(json.dumps(report))
 
 if __name__=='__main__':main()

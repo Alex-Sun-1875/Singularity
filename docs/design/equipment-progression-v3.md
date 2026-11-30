@@ -6,7 +6,7 @@
 
 ## 当前边界与交付
 
-- 权威目录仍是 `src/cocos/assets/scripts/features/equipment/data/Equipment.ts` 的 19 项：7 武器、7 防具、2 首饰、3 一次性符咒。历史 `docs/interactions/equipment-and-crafting.md` 的 40 永久装备是完整愿景，不是当前已实现清单。
+- 权威目录仍是 `src/cocos/assets/scripts/equipment/data/Equipment.ts` 的 19 项：7 武器、7 防具、2 首饰、3 一次性符咒。历史 `docs/interactions/equipment-and-crafting.md` 的 40 永久装备是完整愿景，不是当前已实现清单。
 - 本轮装备原画为 7 张透明 PNG：15 款独立武器、15 套可见防具、5 档各一戒一项链（10 个首饰）。运行时图谱共 35 条设计记录，不向存档或实际领奖目录注入未来物品。
 - `ART_*` 是美术记录键，不是可装备 ID。仅 `existingIds` 映射真实目录；没有映射的一律标“设计款·后续区域”，不给装备按钮、掉落或购买入口。
 - 3 张符咒继续沿用原资源，它们是一次性消耗品，不借首饰/法器设计转成永久装备。

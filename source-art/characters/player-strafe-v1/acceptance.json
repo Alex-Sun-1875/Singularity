@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-20",
+  "status": "Internal visual review completed; user acceptance pending",
+  "platform": "HTML test preview, Cocos 3.8.8; not a TapTap device validation",
+  "reference": "Mesh2Motion CC0 authored strafe-left/right, retargeted to the production Raphael skeleton",
+  "visualReview": "Reviewed back/front/side consecutive poses, both legs lifting and receiving weight, direct reversal, stop/restart, native running transitions, and bow lower-body yaw compensation. Rejected procedural world-foot planner is absent.",
+  "footage": {
+    "file": "test-results/ranged-footwork/authored-strafe-gameplay-60s.mp4",
+    "fps": 60,
+    "seconds": 60,
+    "scene": "S01",
+    "character": "Temporary training role, normal skill cooldowns; no regular save modified"
+  },
+  "coverage": {
+    "mage": {
+      "frames": 1800,
+      "seconds": 30,
+      "errors": [],
+      "lateralWeight": {
+        "left": 0.9999999993838017,
+        "right": 0.9999799435785445
+      }
+    },
+    "bow": {
+      "frames": 1800,
+      "seconds": 30,
+      "errors": [],
+      "lateralWeight": {
+        "left": 0.9998552909951601,
+        "right": 0.9999799435785445
+      }
+    }
+  },
+  "regressions": {
+    "eightDirectionSweep": "Both roles: continuous phase and correct input directions across 1440 frames each; no stretched leg bones; no reversed knees in 1348 active-layer frames per role.",
+    "warrior": "Run, melee chain, dodge, four active skills and ultimate: ranged movement/stationary/brace weights remain zero.",
+    "fire": "All five skills x four facing directions x five movement modes: 100 cases; 20s continuous chain with 15 releases; 3629 charge frames and 45 projectile births sampled at final free-hand pose; jet preview origin error zero.",
+    "typecheck": "npm run check passed",
+    "build": "Final test HTML build passed",
+    "device": "Not performed for this animation change."
+  },
+  "sourceSHA256": {
+    "src\\cocos\\assets\\scripts\\features\\actors\\runtime\\Actors.ts": "6b628a1297354f69bdf9080429a742782f876adc064bdd7b9dce2a58a6a19b78",
+    "src\\cocos\\assets\\scripts\\features\\actors\\runtime\\PlayerCombatLocomotion.ts": "c92d692023e5b518e13998cb5b625758692356f34222a3625ff38cbb71d4281a"
+  }
+}

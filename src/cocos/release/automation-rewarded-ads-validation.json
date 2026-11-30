@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-18",
+  "entry": "commented-out",
+  "checks": [
+    {
+      "name": "disabled adapter does not create a native ad for an empty ID or HTML",
+      "passed": true
+    },
+    {
+      "name": "show success does not award; strict completed close settles once and removes listeners",
+      "passed": true
+    },
+    {
+      "name": "missing or truthy non-boolean isEnded cannot reward",
+      "passed": true
+    },
+    {
+      "name": "load, show and native errors return failure with paired cleanup",
+      "passed": true
+    },
+    {
+      "name": "timeout or backgrounded load cannot show after a late load completion",
+      "passed": true
+    },
+    {
+      "name": "native video hide/show preserves a completed close; dispose invalidates pending callbacks",
+      "passed": true
+    },
+    {
+      "name": "shared bank awards exactly 1800 seconds and rejects duplicate grant ordinals",
+      "passed": true
+    },
+    {
+      "name": "normal pauses preserve exact unused time and crash cannot refund consumption",
+      "passed": true
+    },
+    {
+      "name": "failed and ambiguous reward writes retry the same reward once without another ad",
+      "passed": true
+    },
+    {
+      "name": "failed time reservation stops use and retry retains unused reserved time",
+      "passed": true
+    },
+    {
+      "name": "corrupt or unreadable time record is preserved and never overwritten with zero",
+      "passed": true
+    },
+    {
+      "name": "shipped commented entry leaves normal quest/idle start stop and resume unchanged",
+      "passed": true
+    },
+    {
+      "name": "enabled in-memory entry gates both modes, shares their clock and never prompts on Stop",
+      "passed": true
+    },
+    {
+      "name": "ordinary navigation is not gated and elapsed time is not charged while suspended",
+      "passed": true
+    },
+    {
+      "name": "app grants a completed native result once, saves before Start and does not auto-start on return",
+      "passed": true
+    }
+  ],
+  "total": 15,
+  "platformPlayback": "not-verified",
+  "mobileVisualAcceptance": "pending-before-enable",
+  "notes": [
+    "Only the in-memory probe enables the source hook; the repository entry remains commented.",
+    "No real ad ID, native playback, package or upload was used."
+  ],
+  "checksRun": [
+    {
+      "command": "npm run check",
+      "passed": true
+    },
+    {
+      "command": "npm --prefix src/cocos run check:core",
+      "passed": true
+    },
+    {
+      "command": "npm test",
+      "tests": 181,
+      "passed": 181,
+      "failed": 0
+    }
+  ],
+  "sourceSha256": {
+    "src/cocos/assets/scripts/app/ChapterGame.ts": "154855fb026a1992c25e6fdb8dc4f6f9624a842c23f70def07f13e68b91e81a0",
+    "src/cocos/assets/scripts/platform/PlatformServices.ts": "54a145cb08e63ecce2f71899d0105af267f8fba51a78a846867dbd0879fe20a8",
+    "src/cocos/assets/scripts/platform/TapAdConfig.ts": "78ea8e683aec95603d8cc06e36dbf3975a177a78c433314db1283a662e88eaca",
+    "src/cocos/assets/scripts/platform/TapRewardedVideo.ts": "fad0bec2c72ae2efdc21e12ed3cc487a120478041cfbfea0de1a75938ef2675d",
+    "src/cocos/assets/scripts/features/automation/common/AutomationTimeBank.ts": "56289d75ca39984d382d1c804b25e963883139901e9820371d6a4adf98756cd0",
+    "src/cocos/assets/scripts/features/automation/common/Automation.ts": "941d66d74d579427826c62d920a3fd222d81a385b4858a748358868afa49867e",
+    "src/cocos/assets/scripts/features/automation/runtime/AutomationUnlockPanel.ts": "977ba64971a2d02bd2abf8b939c228931b0d03b823ebee8ada8552db1996717e",
+    "src/cocos/assets/scripts/features/automation/locales/AutomationAdText.ts": "ef1fdaf663fc560118f9bce4c87ef0e167f0f8e92d6809554700b5558cd9f8ac",
+    "src/cocos/assets/scripts/features/automation/locales/index.ts": "4a19a5c9c166c0f297495c9174472eaf8190e071b9e1187f6801d1aba3517d50"
+  },
+  "limitations": [
+    "Real adUnitId is empty; no real TapTap ad was displayed.",
+    "Entry is commented out; no billable automation flow is exposed.",
+    "Mobile visual, touch and native lifecycle acceptance are pending before enabling.",
+    "Abrupt process termination can lose up to 15 seconds of pre-reserved time.",
+    "The balance is local, without server reward verification or account cloud sync."
+  ]
+}

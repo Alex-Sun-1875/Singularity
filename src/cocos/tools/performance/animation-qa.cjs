@@ -10,9 +10,9 @@ module.exports=async function verifyAnimation({requireMasked=false}={}){
  const bindings=state=>{const e=state._clipEval;return (e?._trackEvalStatues?.length??0)+(e?._exoticAnimationEvaluator?._nodeEvaluations??[]).reduce((n,v)=>n+['_position','_rotation','_scale'].filter(k=>!!v[k]).length,0);};
  cc.director.pause();
  try{for(const kind of ['walk','run','brace']){
-  const source=kind==='brace'?layer.braceRoot:layer.sampleRoot,state=kind==='brace'?layer.staffBrace:layer.samples[kind],joints=kind==='brace'?layer.braceJoints:layer.joints;
+  const source=kind==='brace'?layer.braceRoot:kind==='run'?layer.runRoot:layer.sampleRoot,state=kind==='brace'?layer.staffBrace:layer.samples[kind],joints=kind==='brace'?layer.braceJoints:layer.joints;
   if(!source||!state){if(kind==='brace')continue;throw Error('Missing stride sampler: '+kind);}
-  const paths=joints.map(j=>pathOf(j.sample,source)),kept=new Set(paths),left=cc.instantiate(source),right=cc.instantiate(source),mask={joints:[]};
+  const paths=joints.map(j=>pathOf(kind==='run'?j.runSample:j.sample,source)),kept=new Set(paths),left=cc.instantiate(source),right=cc.instantiate(source),mask={joints:[]};
   const visit=(node,path='')=>{if(!kept.has(path))mask.joints.push({path,enabled:false});for(const child of node.children)visit(child,path?path+'/'+child.name:child.name);};visit(right);
   const full=new cc.AnimationState(state.clip),filtered=new cc.AnimationState(state.clip),savedTime=state.time;
   try{

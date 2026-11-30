@@ -1,0 +1,52 @@
+{
+  "generator": "OpenAI built-in image_gen",
+  "date": "2026-11-21",
+  "sourceGameArt": "src/cocos/assets/resources/flat2d/characters/boss-r2/atlas.png",
+  "inputs": [
+    {
+      "file": "source-art/chapters/chapter-02/bosses/bridge-warden/transitions/turn-source.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "sha256": "2894718d365dd09c4875b513600cc21357320cc33bd730543f75c6fd859c2407",
+      "prompt": "Create a NEW 3 columns by 2 rows transparent turn-around sprite sheet for one exact character, the blue steel gray-haired bridge guardian just shown with war hammer in his right hand and a tall pointed cathedral shield on his left. Each cell is one isolated full-body STANDING neutral guard, same identity and same painted blue-toned weathered armor/cloth and hair, same scale and height, no axes, labels, shadows, panel lines or background. This sheet fills missing DIAGONAL DIRECTIONS. IMPORTANT: camera slightly raised and all rotations physically truthful, unlike straight sideways poses. Top left is perfectly full FRONT looking into camera, symmetric face, nose pointing toward us from center. Top middle is a left-facing front 3/4 angle; we see front of chest and face, nose and toes pointing down-left screen, hand on the shield's real side. Top right is opposite front 3/4 angle, nose and toes pointing down-right screen. Bottom left is a left-facing rear 3/4 angle, we mostly see his cape and back with a little of his left profile, nose and feet pointing up-left screen. Bottom middle is a right-facing rear 3/4 angle, we mostly see cape and back with a little of his right profile, nose and feet pointing up-right screen. Bottom right exactly full back, cape and rear head centered, toes pointing straight screen up. Make nose direction obvious in front rows and keep the handed equipment physically consistent. Each of the six equally spaced sprites fully visible from top of head to sole of boots, clean transparent gaps. No copying a profile angle in a three-quarter cell.",
+      "selectedDirections": [
+        "down",
+        "downright",
+        "upleft",
+        "upright"
+      ]
+    },
+    {
+      "file": "source-art/chapters/chapter-02/bosses/bridge-warden/transitions/front-left-source.png",
+      "size": [
+        1145,
+        1374
+      ],
+      "sha256": "fe83185d1d0437e44ab54893a2a9bb166c6c6a20fb5299e1debf0ecd50b4ddbd",
+      "prompt": "Create exactly ONE full body cutout of this blue steel Bridge Warden, intermediate angle halfway between the image's straight front left reference and the true screen-left profile right reference. He looks diagonally DOWN AND TO THE LEFT in the final picture. His nose points to the LEFT edge of the image, as does the tip of his forward boot. Viewer sees the LEFT-POINTING nose and most of the face (including far eyebrow), as well as the front plane of his torso; it is a front 3/4 view, not a rear view, not a right-facing view. Shield always on his real left, hammer on his real right: follow the referenced handedness, especially the left-facing profile reference, no mirroring. Match existing face, short swept gray hair, beard, dark blue-gray steel plates, weathered blue cloak, cathedral-pattern heater shield, heavy blue steel hammer. World of Warcraft-like realistic hand-painted 2D isometric RPG asset finish, same lighting and slightly raised gameplay camera as the original. Neutral standing braced ready pose, legs and both feet visible, the entire original shield and hammer visible, modest margins, true transparent background, no words or shadows, one character only.",
+      "selectedDirections": [
+        "downleft"
+      ]
+    }
+  ],
+  "runtime": {
+    "file": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v1.png",
+    "size": [
+      1536,
+      1032
+    ],
+    "sha256": "ea836ccb5aa25df05ea659cb52f33c4b8ba6ff362716ba1f026bcd9c8b6cb6cb",
+    "frameCount": 96,
+    "directions": 8,
+    "tool": "tools/design/build-bridge-warden-transitions.py",
+    "treatment": "Foot registration, palette adjustment, silhouette warp, frame exposure mapping and trimmed atlas packing."
+  },
+  "review": {
+    "generation": "complete",
+    "visual": "Directional silhouette, equipment and atlas-frame contact sheet reviewed. The left-front candidate in the multi-view sheet faced right and was replaced with the isolated cutout.",
+    "gameplay": "Cocos web-mobile test. 30-second in-game recording. All 3 startup, 5 drive, and 5 plant exposure indices appeared. The charged contact and subsequent wave released at the existing gameplay events. Directional pose selection reviewed both during target tracking and after attack lock.",
+    "tapTapDevice": "pending"
+  }
+}

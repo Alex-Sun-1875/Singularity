@@ -368,7 +368,7 @@ def main():
                     deviceAcceptance='Pending TapTap and target-device audition; no platform claim.',
                     sampleRate=RATE, bitDepth=24, mp3Encoder=encoder,
                     sections=[dict(name='basic',startSeconds=0,endSeconds=4),dict(name='signature',startSeconds=4,endSeconds=8),dict(name='critical',startSeconds=8,endSeconds=11),dict(name='kill',startSeconds=11,endSeconds=15)],
-                    timingSources=['features/combat/common/MeleeCombo.ts: sword releases .12/.12/.22s', 'features/combat/common/CombatActionTiming.ts: sword ultimate .18s, fire secondary .30s, thunder groups .25s'],
+                    timingSources=['combat/common/MeleeCombo.ts: sword releases .12/.12/.22s', 'combat/common/CombatActionTiming.ts: sword ultimate .18s, fire secondary .30s, thunder groups .25s'],
                     assets=[], demos=[])
     hashes = set()
     variation_groups = {}

@@ -49,7 +49,7 @@ for kind,hue in [('focus',.38),('stamina',.105),('mana',.60)]:
     result.resize((128,128),Image.Resampling.LANCZOS).save(target)
     metadata(target,RES/'ui/icons/potion-focus.png.meta');outputs.append(str(target.relative_to(ROOT)))
 
-module=ROOT/'src/cocos/assets/scripts/features/combat/common/ClassResource.ts'
+module=ROOT/'src/cocos/assets/scripts/combat/common/ClassResource.ts'
 metadata_path=module.with_suffix('.ts.meta')
 if not metadata_path.exists():
     data=json.loads((module.parent/'MeleeCombo.ts.meta').read_text(encoding='utf-8'))

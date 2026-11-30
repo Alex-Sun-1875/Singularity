@@ -1,0 +1,173 @@
+{
+  "ver": "2.3.14",
+  "importer": "gltf",
+  "imported": true,
+  "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62",
+  "files": [
+    "__original-animation-0.bin",
+    "__original-animation-1.bin"
+  ],
+  "subMetas": {
+    "a1231": {
+      "importer": "gltf-mesh",
+      "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@a1231",
+      "displayName": "",
+      "id": "a1231",
+      "name": "StrafeMotionCarrier.mesh",
+      "userData": {
+        "gltfIndex": 0,
+        "triangleCount": 1
+      },
+      "ver": "1.1.1",
+      "imported": true,
+      "files": [
+        ".bin",
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "24b63": {
+      "importer": "gltf-animation",
+      "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@24b63",
+      "displayName": "",
+      "id": "24b63",
+      "name": "strafe_left.animation",
+      "userData": {
+        "gltfIndex": 0,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 1
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "7a662": {
+      "importer": "gltf-animation",
+      "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@7a662",
+      "displayName": "",
+      "id": "7a662",
+      "name": "strafe_right.animation",
+      "userData": {
+        "gltfIndex": 1,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 1
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "8536b": {
+      "importer": "gltf-skeleton",
+      "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@8536b",
+      "displayName": "",
+      "id": "8536b",
+      "name": "raphael_Native65.skeleton",
+      "userData": {
+        "gltfIndex": 0,
+        "jointsLength": 67
+      },
+      "ver": "1.0.1",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "e0460": {
+      "importer": "gltf-scene",
+      "uuid": "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@e0460",
+      "displayName": "",
+      "id": "e0460",
+      "name": "strafe-native.prefab",
+      "userData": {
+        "gltfIndex": 0
+      },
+      "ver": "1.0.14",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "imageMetas": [],
+    "animationImportSettings": [
+      {
+        "name": "strafe_left",
+        "duration": 1,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "strafe_left",
+            "from": 0,
+            "to": 1,
+            "wrapMode": 2,
+            "previousId": "24b63"
+          }
+        ]
+      },
+      {
+        "name": "strafe_right",
+        "duration": 1,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "strafe_right",
+            "from": 0,
+            "to": 1,
+            "wrapMode": 2,
+            "previousId": "7a662"
+          }
+        ]
+      }
+    ],
+    "lods": {
+      "enable": false,
+      "hasBuiltinLOD": false,
+      "options": [
+        {
+          "screenRatio": 0.25,
+          "faceCount": 1
+        },
+        {
+          "screenRatio": 0.125,
+          "faceCount": 0.25
+        },
+        {
+          "screenRatio": 0.01,
+          "faceCount": 0.1
+        }
+      ]
+    },
+    "assetFinder": {
+      "meshes": [
+        "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@a1231"
+      ],
+      "skeletons": [
+        "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@8536b"
+      ],
+      "textures": [],
+      "materials": [],
+      "scenes": [
+        "3c5c4dba-8fcd-453c-83e4-2bc33b64ff62@e0460"
+      ]
+    }
+  }
+}

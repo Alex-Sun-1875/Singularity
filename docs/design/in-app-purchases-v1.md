@@ -22,7 +22,7 @@
 
 实施前 UI 的 `sockets` 是人物头、胸、手、脚、项链、戒指及主副手的穿戴位置，不是宝石孔。当时数据、工坊与存档均没有五孔宝石接口；本次作为新系统接入，不把历史概念或视觉占位视作旧功能。
 
-核对入口：[装备定义](../../src/cocos/assets/scripts/features/equipment/data/Equipment.ts)、[穿戴位置](../../src/cocos/assets/scripts/features/equipment/runtime/EquipmentPanels.ts)、[强化数据](../../src/cocos/assets/scripts/features/crafting/data/EquipmentForging.ts)、[强化事务](../../src/cocos/assets/scripts/features/crafting/common/EquipmentForging.ts)、[工坊界面](../../src/cocos/assets/scripts/features/crafting/runtime/ForgeWorkshop.ts)、[普通狩猎产出](../../src/cocos/assets/scripts/features/campaign/data/CampaignLoot.ts)、[存档校验](../../src/cocos/assets/scripts/features/persistence/common/CombatPersistence.ts)。历史依据见[精炼与镶嵌规划](equipment-forging-and-gold-v1.md#精炼与镶嵌)。
+核对入口：[装备定义](../../src/cocos/assets/scripts/equipment/data/Equipment.ts)、[穿戴位置](../../src/cocos/assets/scripts/equipment/runtime/EquipmentPanels.ts)、[强化数据](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)、[强化事务](../../src/cocos/assets/scripts/crafting/common/EquipmentForging.ts)、[工坊界面](../../src/cocos/assets/scripts/crafting/runtime/ForgeWorkshop.ts)、[普通狩猎产出](../../src/cocos/assets/scripts/campaign/data/CampaignLoot.ts)、[存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts)。历史依据见[精炼与镶嵌规划](equipment-forging-and-gold-v1.md#精炼与镶嵌)。
 
 ## 值得保留的材料商品
 
@@ -99,13 +99,13 @@
 
 外观不列入当前商品表，不增加收费入口、不制作占位商品、不改现有免费发型。仅保留未来契约方向：稳定 `appearanceId`、适用对象、拥有来源、穿戴状态、应用／卸下和账号恢复。展示与战斗数值分离；购买或恢复外观不能触发装备属性变化。
 
-`features/appearance/common/AppearanceContracts.ts` 已定义纯数据和服务契约，供未来会话与角色呈现层接入；没有注册空服务、制作商品或返回假成功。商业模块未来仅提供已验证授权，不直接改人物模型或战斗规则。
+`appearance/common/AppearanceContracts.ts` 已定义纯数据和服务契约，供未来会话与角色呈现层接入；没有注册空服务、制作商品或返回假成功。商业模块未来仅提供已验证授权，不直接改人物模型或战斗规则。
 
 ## 平台订单与存档边界
 
 当前登录未建立稳定业务账号，本机存档未完成按账号隔离，也无跨设备进度同步；双槽与 checksum 用于损坏检测，不是付费防篡改。材料售卖上线前必须完成稳定账号、服务端订单／余额／消费流水、旅程版本与防回滚，不能仅在本地写购买回执。
 
-未来模块继续沿用 `features/commerce/common/` 的商品与发货契约、`data/` 与 `locales/` 的展示内容、`runtime/` 的管理界面，通过 `PlatformServices` 组合 `platform/` 的支付适配。强化、镶嵌和合成规则不读取平台支付回调。外观模块独立，当前不作为收款功能启用。
+未来模块继续沿用 `commerce/common/` 的商品与发货契约、`data/` 与 `locales/` 的展示内容、`runtime/` 的管理界面，通过 `PlatformServices` 组合 `platform/` 的支付适配。强化、镶嵌和合成规则不读取平台支付回调。外观模块独立，当前不作为收款功能启用。
 
 TapTap普通小游戏采用官方道具直购，由服务端生成签名、核实支付结果并发货；客户端成功回调只触发查单。以 AppID、支付环境和业务订单号组成订单唯一键，内部发货／消费ID幂等；不能假定平台提供独立交易号。订单与材料余额可靠入账后才标记已发货，本地保存失败可继续同步同一结果。[官方IAP指引](https://developer.taptap.cn/minigameapidoc/quick-start/monetization/IAP-game/)、[道具直购](https://developer.taptap.cn/minigameapidoc/dev/tutorial/open-capabilities/payment/iap/)、[发货协议](https://developer.taptap.cn/minigameapidoc/dev/server/payment/goods-deliver-notify/)、[订单查询](https://developer.taptap.cn/minigameapidoc/dev/server/payment/order/)
 

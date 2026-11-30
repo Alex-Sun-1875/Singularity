@@ -1,0 +1,62 @@
+{
+  "image": "atlas.png",
+  "frameWidth": 163,
+  "frameHeight": 252,
+  "columns": 2,
+  "origin": [
+    81,
+    246
+  ],
+  "directions": [
+    "down"
+  ],
+  "alphaBounds": [
+    [
+      58,
+      6,
+      137,
+      246
+    ],
+    [
+      6,
+      6,
+      107,
+      246
+    ],
+    [
+      17,
+      6,
+      99,
+      246
+    ],
+    [
+      53,
+      6,
+      157,
+      246
+    ]
+  ],
+  "alphaThreshold": 0.025,
+  "camera": {
+    "worldUnitsPerPixel": 0.00654167
+  },
+  "actions": {
+    "idle": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true,
+      "absoluteFrameIndices": true
+    },
+    "walk": {
+      "frameIndices": [
+        1,
+        2,
+        3,
+        2
+      ],
+      "fps": 5,
+      "loop": true,
+      "absoluteFrameIndices": true
+    }
+  }
+}

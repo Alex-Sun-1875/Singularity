@@ -1,0 +1,100 @@
+{
+  "reviewedOn": "2026-11-21",
+  "method": "Pillow 与 NumPy 色彩校准；以各方向的站姿和相邻正方向原画提取暖色、冷色和中性材料参考；同组斜向帧共用校色值。",
+  "comparison": "src/cocos/test-results/boss-color-pass/boss-palette-comparison.png",
+  "profile": "web-mobile test",
+  "alphaRectsAnchorsAndActionsMatchBaseline": true,
+  "tapTapDevice": "待验收",
+  "verified": [
+    {
+      "bossAsset": "captain/grey-full",
+      "revision": "grey-whole-body-v2-palette",
+      "atlasSha256": "ecb0ce02c71777883860615ddd6944530eb0e856f34982410f54752d3790c0bd",
+      "video": "src/cocos/test-results/boss-color-pass/01-grey-captain.mp4",
+      "seconds": 30,
+      "slotCount": 70,
+      "constantMaterialTint": "255,255,255",
+      "releaseEventsChecked": 4
+    },
+    {
+      "bossAsset": "boss-r2",
+      "revision": "bridge-warden-motion-v22-palette",
+      "atlasSha256": "db3832f6013abb15b0ed197d62d975b510cf83e6f5b2802f8d73e06ef8b9ae0d",
+      "video": "src/cocos/test-results/boss-color-pass/02-bridge-warden.mp4",
+      "seconds": 30,
+      "slotCount": 32,
+      "constantMaterialTint": "255,255,255",
+      "releaseEventsChecked": 6
+    },
+    {
+      "bossAsset": "elite-05/reclaimer-full",
+      "revision": "forge-whole-body-v2-palette",
+      "atlasSha256": "b53dd2d234a83162fc4940dc5f69ff43520a92e545e106ae2b86cfb281db5ee8",
+      "video": "src/cocos/test-results/boss-color-pass/03-cargo-reclaimer.mp4",
+      "seconds": 30,
+      "slotCount": 32,
+      "constantMaterialTint": "1.2,1.03,0.86",
+      "releaseEventsChecked": 6
+    },
+    {
+      "bossAsset": "elite-06/chainwell-full",
+      "revision": "chain-whole-body-v2-palette",
+      "atlasSha256": "ebb8b35548c8def7c5801e37a7636625bcc7998d0714e3048c96269663646581",
+      "video": "src/cocos/test-results/boss-color-pass/04-chainwell-warden.mp4",
+      "seconds": 30,
+      "slotCount": 16,
+      "constantMaterialTint": "1.04,1.03,1.25",
+      "releaseEventsChecked": 6
+    },
+    {
+      "bossAsset": "captain/roadblock-full",
+      "revision": "roadblock-whole-body-v2-palette",
+      "atlasSha256": "bc255c91eafe6d5cc61462d1e282a44b6350695c990384c7f496c3de8997bea5",
+      "video": "src/cocos/test-results/boss-color-pass/05-roadblock-warlord.mp4",
+      "seconds": 30,
+      "slotCount": 70,
+      "constantMaterialTint": "1.22,1.09,0.89",
+      "releaseEventsChecked": 9
+    },
+    {
+      "bossAsset": "ridgebreaker/ridge-full",
+      "revision": "ridge-whole-body-v2-palette",
+      "atlasSha256": "f09e6a5a4fb1e8db283a4e93e43d7cf375089cd88ac35238d6597b0b1c034829",
+      "video": "src/cocos/test-results/boss-color-pass/06-ridgebreaker.mp4",
+      "seconds": 30,
+      "slotCount": 48,
+      "constantMaterialTint": "1.02,1.13,1.04",
+      "releaseEventsChecked": 7
+    },
+    {
+      "bossAsset": "boss-r3/ash-full",
+      "revision": "ash-whole-body-v2-palette",
+      "atlasSha256": "9911ba667d10374e309d6efe04accb189394f6309e049fe277714650761d9efa",
+      "video": "src/cocos/test-results/boss-color-pass/07-ash-tide-commander.mp4",
+      "seconds": 30,
+      "slotCount": 28,
+      "constantMaterialTint": "255,255,255",
+      "releaseEventsChecked": 6
+    },
+    {
+      "bossAsset": "boss-r4/crown-full",
+      "revision": "crown-whole-body-v2-palette",
+      "atlasSha256": "6fa149dfbd7c35cc9ffcccfc62b47ca54289e8756572a12b939c24ef03c3f3a9",
+      "video": "src/cocos/test-results/boss-color-pass/08-black-crown-commander.mp4",
+      "seconds": 30,
+      "slotCount": 32,
+      "constantMaterialTint": "255,255,255",
+      "releaseEventsChecked": 3
+    },
+    {
+      "bossAsset": "elite-06/oath-sentinel",
+      "revision": "oath-whole-body-v2-palette",
+      "atlasSha256": "29edb19a802152bd4348c0b3589b1c2d928f259e3e90cfb5356a15bc39c3de6e",
+      "video": "src/cocos/test-results/boss-color-pass/09-oath-sentinel.mp4",
+      "seconds": 30,
+      "slotCount": 48,
+      "constantMaterialTint": "255,255,255",
+      "releaseEventsChecked": 16
+    }
+  ]
+}

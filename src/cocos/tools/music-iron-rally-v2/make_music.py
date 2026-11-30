@@ -33,6 +33,10 @@ TITLE = '铁誓进军'
 TONALITY = 'D minor with A-major dominant'
 AFTERMATH_SECONDS = 16.
 FIXED_MASTER_GAINS = {}
+TARGET_LUFS = {'explore': -20.5, 'combat': -19.5, 'aftermath': -22.}
+MODE_LABELS = {'explore':'行进','combat':'交战','aftermath':'战后'}
+METER = '4/4'
+AFTERMATH_BARS = 8
 
 
 def load(name, path):
@@ -225,7 +229,7 @@ def export(ffmpeg, mode):
             begin=round(note.beat*BEAT*RATE);count=min(len(stereo),len(audio)-begin)
             audio[begin:begin+count]+=stereo[:count]
         audio[-round(1.1*RATE):]*=np.linspace(1,0,round(1.1*RATE))[:,None]
-    target = -20.5 if mode=='explore' else -19.5 if mode=='combat' else -22.
+    target = TARGET_LUFS[mode]
     master=OUT/f'music-{mode}-master.flac';asset=RUNTIME/(TRACKS[mode]+'.mp3')
     with tempfile.TemporaryDirectory(prefix='sword-fire-iron-rally-') as temp:
         temp=Path(temp);raw=temp/'raw.wav';wavfile.write(raw,RATE,audio)
@@ -239,17 +243,17 @@ def export(ffmpeg, mode):
         codec='libmp3lame' if 'libmp3lame' in encoders else 'mp3_mf'
         encoded=temp/'encoded.mp3'
         helpers.command((ffmpeg,'-v','error','-nostdin','-y','-i',master,'-c:a',codec,'-b:a','160k','-ar',RATE,
-                         '-metadata','title='+TITLE+' · '+{'explore':'行进','combat':'交战','aftermath':'战后'}[mode],encoded))
+                         '-metadata','title='+TITLE+' · '+MODE_LABELS[mode],encoded))
         helpers.command((ffmpeg,'-v','error','-nostdin','-y','-i',encoded,'-c:a','copy',asset))
         measured=helpers.measure(ffmpeg,asset)
         if float(measured['input_tp'])>-1 or not np.isfinite(audio).all():
             raise ValueError('Unsafe music export')
     helpers.write_meta(asset)
-    helpers.write_json(OUT/f'music-{mode}-score.json',dict(mode=mode,bpm=BPM,meter='4/4',bars=32 if is_loop else 8,
+    helpers.write_json(OUT/f'music-{mode}-score.json',dict(mode=mode,bpm=BPM,meter=METER,bars=BARS if is_loop else AFTERMATH_BARS,
         key=TONALITY,seconds=seconds,notes=[asdict(n) for n in notes]))
     report=dict(mode=mode,path=asset.relative_to(ROOT).as_posix(),resourcePath='audio/music/'+TRACKS[mode],sha256=digest(asset),
         master=master.relative_to(ROOT).as_posix(),masterSha256=digest(master),runtimeBytes=asset.stat().st_size,
-        bpm=BPM,bars=32 if is_loop else 8,authoredSeconds=seconds,loop=is_loop,tailWrappedNotes=wraps,
+        bpm=BPM,bars=BARS if is_loop else AFTERMATH_BARS,authoredSeconds=seconds,loop=is_loop,tailWrappedNotes=wraps,
         integratedLufs=float(measured['input_i']),truePeakDbtp=float(measured['input_tp']),scalarGain=gain,
         pcm=legacy.audio_metrics(audio),boundaryStep=float(np.max(np.abs(audio[-1]-audio[0]))),
         maximumAdjacentStep=float(np.max(np.abs(np.diff(audio,axis=0)))))

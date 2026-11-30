@@ -1,5 +1,18 @@
 # 第一章战斗特效 v3
 
+## 敌方弹道与 Boss 地面效果（2026-11-24）
+
+Boss 起手由抬手、转向等整身动作表达。地面贴图、弹道和波锋在释放后按真实攻击范围推进。灰披队长的两片灰岩材质直接取自用户确认稿的释放画面，沿原有判定揭露，石面保留低对比裂纹、断面阴影和自然透明边，前缘附少量低尘。[灰披队长素材来源](../../source-art/encounters/boss-2d-redesign-v4/captain-fracture-strips-provenance.json)
+
+通用裂痕和碎岩波头使用早期云端 OpenAI image_gen 的图层。火、雷与奥术用各自的透明波锋和短尾，圆弧波沿实际伤害环分段贴合地形。冷却、目标和接触事件由现有战斗状态提供。[通用灰岩素材来源](../../source-art/encounters/boss-2d-redesign-v4/fracture-layers-provenance.json)
+
+其余 15 位首领分别使用潮电、炉渣、幽链、火锋、风尘等贴图。波锋和落点在技能实际生效时贴合地形，箭矢沿已飞过的距离保留短尾，持续伤害区域沿实际存续时间消退。新材质复用同一动态网格和图集。[释放材质的来源与提示词](../../source-art/encounters/boss-2d-redesign-v4/release-materials-provenance.json)
+
+- Cocos 使用项目现有的施放与受击事件，让释放、命中和清理与实际战斗状态同步。[星火施法生命周期](https://doc-sce.taptap.cn/guides/OrderAndAbilityLifecycle.html)
+- Cocos 3.8 提供原生粒子与尾迹。此处复用现有的动态地面网格、Line 池和敌方箭体池，以及项目已有的首领贴图与 Kenney CC0 粒子资源。地面效果保持在原有单批次预算内。[Cocos 3.8 粒子 API](https://docs.cocos.com/creator/3.8/api/en/class/ParticleSystem) · [首领贴图来源](../../source-art/encounters/boss-2d-redesign-v4/provenance.json) · [Kenney Particle Pack](https://kenney.nl/assets/particle-pack)
+
+## 玩家技能迭代记录
+
 2026-11-11 火系普攻与五个技能的最新重做见 [火系表现 v7](fire-vfx-v7.md)，方向为用户确认的亮火核、翻卷爆燃与暗红外焰。v4 观感已被用户否定；下方火系素材及截图保留为历史。
 
 2026-11-10 后续已实现[按技能实际范围绘制的连击与火系优化](../design/skill-vfx-range-integration-v1.md)：共享近战刃面、三段原生骨骼动作、透明火舌，以及圆盘／矩形／走廊边界约束。下文保留2026-11-08材质迭代的阶段数据。

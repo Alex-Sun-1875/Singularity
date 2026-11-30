@@ -191,10 +191,10 @@ test/release 同样没有每日任务配额，正常自动任务的选择后恢�
 
 ## 现有实现依据
 
-- [成长预算与等级曲线](../../src/cocos/assets/scripts/features/progression/data/CampaignProgression.ts)
-- [共享与挂机经验结算](../../src/cocos/assets/scripts/features/progression/common/HuntingExperience.ts)
-- [经验配置](../../src/cocos/assets/scripts/features/progression/data/HuntingExperience.ts)
-- [现有主任务数据](../../src/cocos/assets/scripts/features/journey/data/ChapterJourney.ts)与[任务收据校验](../../src/cocos/assets/scripts/features/journey/common/ChapterJourney.ts)
-- [现有野外支线](../../src/cocos/assets/scripts/features/campaign/data/FieldQuests.ts)与[第二章三条补充支线](../../src/cocos/assets/scripts/features/campaign/data/ChapterTwoSideQuests.ts)
-- [自动任务执行](../../src/cocos/assets/scripts/features/automation/common/Automation.ts)、[任务引导](../../src/cocos/assets/scripts/features/journey/common/JourneyGuide.ts)与[会话交互结算](../../src/cocos/assets/scripts/core/GameSession.ts)
+- [成长预算与等级曲线](../../src/cocos/assets/scripts/progression/data/CampaignProgression.ts)
+- [共享与挂机经验结算](../../src/cocos/assets/scripts/progression/common/HuntingExperience.ts)
+- [经验配置](../../src/cocos/assets/scripts/progression/data/HuntingExperience.ts)
+- [现有主任务数据](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts)与[任务收据校验](../../src/cocos/assets/scripts/journey/common/ChapterJourney.ts)
+- [现有野外支线](../../src/cocos/assets/scripts/campaign/data/FieldQuests.ts)与[第二章三条补充支线](../../src/cocos/assets/scripts/chapters/chapter-02/data/ChapterTwoSideQuests.ts)
+- [自动任务执行](../../src/cocos/assets/scripts/automation/common/Automation.ts)、[任务引导](../../src/cocos/assets/scripts/journey/common/JourneyGuide.ts)与[会话交互结算](../../src/cocos/assets/scripts/core/GameSession.ts)
 - [第二章多解法与故事边界](chapter-two-adventure-v1.md)、[章节与任务整合](chapter-story-task-integration-v1.md)

@@ -18,9 +18,9 @@
 - 分开记录完整上传包、首包、可玩前资源、内存与帧率。内部体积预算不是平台限制；Web 预览和本地转换结果不是 TapTap 真机结论。发布相关改动应复用现有检查并覆盖实际变动的入口、触控、生命周期、存档与资源加载，不默认扩写测试。
 - AppID 必须来自真实小游戏项目；无 AppID 时只制作并标注本地审计结果。上传、提审和公开发布按用户授权范围执行，平台或真机尚未验证的部分如实列出。
 
-代码按功能组织于 `assets/scripts/features/<功能>/`，其中 `common/` 放不依赖引擎的规则与契约、`data/` 放内容、`runtime/` 放 Cocos 呈现、`locales/` 放该功能词条。`core/` 仅维护跨功能状态与会话编排，`app/` 组合功能，`shared/` 维护资源、输入、UI 和国际化公共能力，`platform/` 适配平台；保持已确认的 v5 角色身份与 v3 地理基线。目录、依赖和生成工具规则见[功能模块架构](../../docs/architecture/cocos-feature-modules.md)。
+代码域直接放在 `assets/scripts/`，例如 `combat/`、`world/`、`journey/`。章内地图、主线、剧情和遭遇配置放在 `chapters/chapter-XX/`。Boss 配置和专属演出放在该章 `bosses/<boss-name>/`，例如 `bosses/bridge-warden/`。形象和特效资源沿用 `assets/resources/chapters/` 下的相同短名，资源索引把稳定的 Boss ID 映射到目录。`core/` 维护跨域状态与会话，`app/` 组合各域，`shared/` 提供资源、输入、界面和国际化，`platform/` 适配运行平台。目录与生成工具见[源码与章节目录](../../docs/architecture/cocos-feature-modules.md)。
 
-所有剧情过场统一在 `features/cinematics/`，复用公共字幕、镜头、动效、播放与恢复流程，不在玩法类中另画对白框。对齐已确认的 [v4 稿](../../source-art/ui/cinematic-dialogue-v4/cinematic-dialogue-proposal-v4.png)：保持原字号和居中排版、底部渐变字幕、右上“跳过剧情”、右下“继续”；箭头按实际字形中线以几何绘制，取消悬浮皇冠，并在真实场景验收。新文案随功能维护语义键与词库；过场和剧情回看使用统一翻译，语言偏好通过现有平台存储保存，不依赖 DOM 或 URL。
+所有剧情过场统一在 `cinematics/`，复用公共字幕、镜头、动效、播放与恢复流程，不在玩法类中另画对白框。对齐已确认的 [v4 稿](../../source-art/ui/cinematic-dialogue-v4/cinematic-dialogue-proposal-v4.png)：保持原字号和居中排版、底部渐变字幕、右上“跳过剧情”、右下“继续”；箭头按实际字形中线以几何绘制，取消悬浮皇冠，并在真实场景验收。新文案随功能维护语义键与词库；过场和剧情回看使用统一翻译，语言偏好通过现有平台存储保存，不依赖 DOM 或 URL。
 
 2026-11-17 用户确认：自动升到80级仅适用于dev档位；test/release新旅程从1级正常成长，默认HTML与test=max参数不能绕过档位，80级方案使用新规则存档，不迁移旧成长存档。
 

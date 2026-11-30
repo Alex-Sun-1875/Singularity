@@ -1,0 +1,21 @@
+{
+  "reviewedOn": "2026-11-21",
+  "revision": "bridge-warden-motion-v19-whole",
+  "atlasSha256": "e3f64639f028c9a41ed62a9fc8f8efbe3633f14a1ba34fbb2194af779433b26b",
+  "artCheck": {
+    "framesReviewed": 16,
+    "directions": 8,
+    "findings": [
+      "八个方向的举锤和落锤整身帧均为连续轮廓，脚底在两张姿势中使用同一支点。",
+      "网页版实战抽查正面、背面和侧面，确认肩甲、肘部、持锤手和披风连贯。"
+    ],
+    "simplifiedMotion": "出招使用举锤与落锤两张姿势，四个斜向以整身站姿随角色移动。"
+  },
+  "playbackCheck": {
+    "profile": "web-mobile test",
+    "recording": "src/cocos/test-results/bridge-warden-whole-body/02-bridge-warden.mp4",
+    "renderedReleaseEventsChecked": 19,
+    "maxDelayFromReleaseToDrawMs": 7,
+    "tapTapDevice": "待验收"
+  }
+}

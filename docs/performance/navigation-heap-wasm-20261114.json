@@ -10,7 +10,7 @@
     "note": "WASM 原型仅迁移 A* 网格搜索。首次未知边仍回调原有 JS 碰撞/视线，Math.hypot 也复用宿主以保持 f64 分数与路线；不能据此断言完整导航 WASM 实现没有价值。"
   },
   "implementation": {
-    "file": "src/cocos/assets/scripts/features/navigation/runtime/Navigation.ts",
+    "file": "src/cocos/assets/scripts/navigation/runtime/Navigation.ts",
     "changes": [
       "以 TinyQueue 的 ISC 二叉堆 sift 实现为基础，适配索引与 decrease-key，替代开放列表逐次线性扫描和 splice。",
       "同分按原始入队顺序比较；保留邻居顺序、Math.hypot、双精度、20,000 次展开上限、碰撞/视线与缓存语义。",

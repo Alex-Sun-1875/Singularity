@@ -44,13 +44,13 @@
 
 ## 保存与接入边界
 
-`features/gems/data/Gems.ts` 集中五孔、阶段、规格、属性和费用；`common/GemWorkshop.ts` 管理报价、事务、免费来源与校验；`runtime/GemPanel.ts` 与 `locales/` 管理真实界面和中英文词条。宝石库存独立于旧装备库存。五孔、主副手等价和既有掉落来源重放属于本作规则，沿用锻造事务方式实现；界面复用 Cocos 与项目公共组件。目录与脚本均有 Cocos 元数据，没有新增第三方依赖。
+`gems/data/Gems.ts` 集中五孔、阶段、规格、属性和费用；`common/GemWorkshop.ts` 管理报价、事务、免费来源与校验；`runtime/GemPanel.ts` 与 `locales/` 管理真实界面和中英文词条。宝石库存独立于旧装备库存。五孔、主副手等价和既有掉落来源重放属于本作规则，沿用锻造事务方式实现；界面复用 Cocos 与项目公共组件。目录与脚本均有 Cocos 元数据，没有新增第三方依赖。
 
 报价绑定材料、金币、进度、操作与修订状态；旧报价或重复点击不重扣。整个操作先作用于副本，再一起提交材料、孔、晶质、金币与事务。存档按来源和事务重放校验，保留现有双槽、写后核对与失败重试。合法旧档缺少 `gems` 时迁移为空材料、空培养，保留金币、装备和任务；无法通过删掉宝石字段来抹去已有交易回执。
 
 普通狩猎按出生槽累计计数，不逐杀扩张日志；任务／Boss奖励记录与操作记录分别最多4096条，达到容量后拒绝继续新增对应记录并保留当前进度，后续需实现安全归档。这是本地账本容量边界，不是付费次数上限或平台限制。所有本地校验用于拒绝损坏和非法快照，不替代服务端付费安全。
 
-外观在 `features/appearance/common/AppearanceContracts.ts` 预留定义、授权、穿戴及恢复契约，不注册空服务。材料购买在 `features/commerce/common/PurchaseContracts.ts` 预留商品、账号归属、订单、环境与服务接口，未配置商品价格、未开放购买按钮、未调用支付 API。未来必须补齐稳定账号、服务端余额／消费、旅程防回滚、平台资质与真实支付验收，不能把本次客户端养成当作内购上线。
+外观在 `appearance/common/AppearanceContracts.ts` 预留定义、授权、穿戴及恢复契约，不注册空服务。材料购买在 `commerce/common/PurchaseContracts.ts` 预留商品、账号归属、订单、环境与服务接口，未配置商品价格、未开放购买按钮、未调用支付 API。未来必须补齐稳定账号、服务端余额／消费、旅程防回滚、平台资质与真实支付验收，不能把本次客户端养成当作内购上线。
 
 UI 复用项目暗金管理面板和原有滚动列表；没有增加 UI 库或生成美术资源。依据项目[UI规范](../../.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)和[Cocos ScrollView说明](https://docs.cocos.com/creator/3.8/manual/en/ui-system/components/editor/scrollview.html)。
 

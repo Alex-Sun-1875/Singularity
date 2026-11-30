@@ -1,0 +1,148 @@
+{
+  "date": "2026-11-21",
+  "generator": "OpenAI built-in image_gen",
+  "prompt": "Create one production 2 by 2 spritesheet, transparent background, with four DISTINCT full-body combat animation poses of exactly the blue steel Bridge Warden from the reference. Keep his recognizable gray-haired face, painted medieval texture, body proportions, large pointed cathedral-window shield in LEFT hand, small chunky war hammer in RIGHT hand, consistent front-view portrait orientation, slightly raised 2D game camera, and consistent boots grounding. Each cell is an independent centered full figure with clear transparent margins including instruments upraised. Top left: hammer windup, draw the RIGHT forearm outward and raise the hammer above the right shoulder; elbow and shoulder flex separately, shield low. Top right: the hammer strike follows down and across the front at belt height, right hand clearly gripping handle, upper body rotates while leading foot plants. Bottom left: electric projectile release gesture, RIGHT forearm extends explicitly outward well away from torso and hammer points toward the facing target, shield remains left; draw no magic, projectiles or trails. Bottom right: immediate hit reaction, head and right shoulder jerk back and to the side, back heel loaded, shield dragged diagonally across body, both equipments retained. Separate poses with clear gaps, no boxes, no text, no colored backgrounds, no duplicate weapons, no blur. Strongly different hand and arm positions with same body identity.",
+  "art": {
+    "path": "source-art/encounters/bridge-warden-motion-v2/front-actions.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "sha256": "8d6a82f291f88e2470ad223bcdcb96683124ee6c8c8141da88bfa99a6fc68c1b"
+  },
+  "atlas": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v2.png",
+    "size": [
+      1536,
+      1491
+    ],
+    "sha256": "82121977f17ba4f2d8b4b416d43e06458465927e57280dd4fd5945caaf11bdf0",
+    "frames": 128,
+    "directions": 8
+  },
+  "legRegistration": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v3.png",
+    "size": [1536, 1550],
+    "sha256": "547d061c191ad72168fb85536234856d9b33daffaab9d982d8fe4084be2877c2",
+    "frames": 128,
+    "directions": 8,
+    "production": "Deterministic recomposition of existing sprites with build-bridge-warden-transitions.py. Grounded poses reuse the direction's lower legs, steps and the shield lunge keep distinct foot placements, and every frame is resized on the same canvas before packing.",
+    "review": "Atlas verification checked 80 grounded poses for identical lower-leg pixels and 24 step and lunge keys for distinct foot placement. The Cocos Web-mobile test build loaded transitions-v3 in the 30-second combat verification. TapTap device review is pending."
+  },
+  "singleLegSilhouette": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v4.png",
+    "size": [1536, 1551],
+    "sha256": "0773c1dd546e7f3d674a9339424807fa2b8fdc1445601ab6bbd8b3f69d47586e",
+    "production": "The existing sprites are recomposed with one leg silhouette per atlas frame. Runtime blending uses the same coverage rule and blends only paint in the overlapping upper body.",
+    "review": "Compared both sides of the handoff in the Cocos Web-mobile renderer for a turn, a step, and a shield lunge. The v3 build reproduced the extra leg pixels. All six v4 samples matched their respective single-pose leg pixels exactly. The 30-second battle capture was also reviewed. TapTap device review is pending."
+  },
+  "turnToStep": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v5.png",
+    "size": [1536, 1550],
+    "sha256": "5d80d810c32979b0deb676639fcd7475fc0a35e8747b740dc7abb800027d6799",
+    "frames": 136,
+    "production": "The existing directional sprites supply a new toe-off key per heading and fixed-band foot anchors. Locomotion lines up the anchors by translation while drawing one silhouette. The guard step carries its remaining travel distance into the walk cycle.",
+    "review": "Three guard-to-walk joins used the shared landing key and carried the observed travel distance in the 30-second Cocos Web-mobile capture. Intermediate GPU samples for turning, walking and shield rush retained single-pose leg coverage. TapTap device review is pending."
+  },
+  "compactFullBody": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v6.png",
+    "size": [1536, 1538],
+    "sha256": "7fa6963955e195f3b70f424cfa6130469878d46080e6a8abc84cb132f92da47e",
+    "frames": 136,
+    "production": "The original directional art and front attack paintings are registered at the feet as complete silhouettes. Compact walking poses use one continuous coordinate map per frame. The Cocos shader translates and samples a single full-body frame.",
+    "review": "All 136 packed silhouettes keep the upper body connected to the lower body. At packed resolution the boot span stays within three pixels of each heading's idle span or narrower. Cocos Web-mobile GPU captures checked the full silhouette at mid-turn, mid-step, a shield lunge, and both front and side hammer swings. The 30-second battle capture was reviewed at the walk and swing frames. TapTap device review is pending."
+  },
+  "plantedStepAndArmor": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v7.png",
+    "size": [1536, 1071],
+    "sha256": "4999a0ae25bf83c59b03d7f6825fc4db0b92e7a8eae0587ef46eb9b7a6607dd0",
+    "production": "Guard-step and walk reuse the same compact stance per direction. The shader applies alternating contact and swing offsets below the knee, driven by world movement. Hammer poses reuse the same armor paint with localized arm motion. Directional neutral tones are matched to the front armor.",
+    "review": "The Cocos Web-mobile capture was checked for alternating heel lift and landing. The GPU check reported a stable upper-body crop while boot pixels moved, one silhouette at mid-transition, and one material tint through the fight. Front idle and raised-hammer torso pixels matched in the atlas. TapTap device review is pending."
+  },
+  "continuousActions": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v8.png",
+    "size": [1536, 153],
+    "sha256": "afdf3f6ff7c54c328274866c0808a93fa55cd1abf27a6c2dcae2ffb2f7416c80",
+    "production": "The original eight directional paintings each serve all poses for that heading. The manifest stores displacements keyframed for the torso and weapon arm, and the renderer continuously evaluates them on one silhouette.",
+    "review": "The 30-second Cocos Web-mobile battle capture showed continuous intermediate motion for the shield and hammer. The combat trace recorded 517 mapped recovery samples without generic-pose fallback. Footstep and material stability checks passed. A fast turn still has the visible handoff of eight-direction painted views. TapTap device review is pending."
+  },
+  "isolatedSkillHand": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v9.png",
+    "size": [1536, 153],
+    "sha256": "9c759cbde977e75d989c19b8b41fcec8a85ef0403c7aec14116e75751ab95449",
+    "production": "Eight glove-and-hammer cutouts use hand-drawn selection polygons on the existing painted stances. A static cuff fills the area behind each wrist. Skill pose keys rotate the cutout around the wrist while the clothing, shield and rest of the stance use their fixed body artwork.",
+    "review": "All eight isolated wrist gestures visually reviewed in the source art preview. Cocos Web-mobile GPU comparisons confirmed identical body pixels and changes limited to the hand in the shield lunge and the front and side hammer gestures. A 30-second battle and a cropped close-up were reviewed. TapTap device review is pending."
+  },
+  "raisedHammer": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v10.png",
+    "size": [1536, 153],
+    "sha256": "9511f2b4dc2a50e00564d9c4a48a713e352bee1e73658f90ca46a457826e922c",
+    "production": "The moving layer includes the forearm and hammer. The elbow is the pivot when visible, or the pivot sits behind the shield rim in the left view. The fixed upper arm behind the joint preserves the connection. The skill frames hold the raised hammer before swinging or pointing it at release.",
+    "review": "The forearm cutout's opaque-pixel center rose 32 to 50 source pixels across the eight views. The 30-second Cocos Web-mobile capture showed raised holds followed by four swing contacts at skill release. GPU checks showed stable body pixels through the lunge, front and side swings, and lightning cast. TapTap device review is pending."
+  },
+  "overShoulderHammer": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v11.png",
+    "size": [1536, 153],
+    "sha256": "7fd6ade559fc5021ea64037b329fd94587dceb0c321b70b2065185b8acdbacb2",
+    "production": "The upper arm and forearm use jointed cutouts derived from the existing character paintings. The shoulder lifts the elbow and the elbow bends the hammer over the shoulder. Two concealed arms reuse matching armor artwork behind the original shield and cape. The render quad allows the hammer arc to go beyond the resting bounds while keeping the base artwork at its original scale.",
+    "review": "All eight views reviewed in the art preview. At full raise the forearm cutout's opaque-pixel center is 31 to 52 source pixels above its shoulder pivot. The 30-second Cocos Web-mobile capture showed four shoulder-raised holds followed by swings at release. GPU captures confirmed that the body layer stayed identical and the hammer was visible above the shoulder. TapTap device review is pending."
+  },
+  "connectedDownstrike": {
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v12.png",
+    "size": [1536, 153],
+    "sha256": "a0e53838c1e98327fd64f40364762a88fa5cd9bdec403352a163765f357fe8c7",
+    "production": "Original shoulder pixels bridge the torso and upper arm, and both arm pieces share the elbow cutout. Eight hammer head anchors define the downswing in projected sprite space. The shader maps each piece to its joint, using foreshortening along the limb with a separate hammer head segment.",
+    "review": "Intermediate frames for the eight views retain a connected shoulder, elbow and weapon silhouette. GPU checks in the Cocos Web-mobile test build confirmed the downswing lane and identical torso pixels in the front and side casts. The thirty-second battle capture shows four raised holds followed by downward strikes on the contact beat. TapTap device review is pending."
+  },
+  "forwardHammerLift": {
+    "revision": "bridge-warden-motion-v13",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/manifest.json",
+    "art": "Reuses the existing transitions-v12 atlas. The manifest stores separate shoulder, elbow and hammer head poses in the eight painted views. The shoulder patch follows the moving joint and blends into the torso. Per-direction elbow bends guide the arm through the forward gather, overhead lift, impact and spell release.",
+    "review": "Checked the joint silhouettes at intermediate poses in all eight views. Cocos Web-mobile GPU captures confirmed localized shoulder movement and identical body pixels outside the shoulder region. A front-facing combat close-up and a separate thirty-second fight show the overhead lift and downward strike at the contact beat. TapTap device review is pending."
+  },
+  "smoothHammerRelease": {
+    "revision": "bridge-warden-motion-v14",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v14.png",
+    "size": [1536, 179],
+    "sha256": "8889c5eb67d309dd47c82a4175c8a3e05603772060f2fc3c39edb60b6023e9c9",
+    "art": "Extracted an independent rigid pauldron from the existing paintings. Separate shoulder, elbow and hammer trajectories ease out of the overhead pose. Re-authored the front and back elbows and kept the far arm behind the cape in the back view. The torso and cape use their original fixed coordinate space.",
+    "review": "Intermediate silhouettes sampled in all eight views. Cocos Web-mobile GPU checks found identical body pixels when rendering each attack without the moving arm and pauldron, while the pauldron moved in both main views. The front and back combat samples each recorded ten intermediate renders before contact. A thirty-second battle capture and a side-by-side close-up were reviewed. TapTap device review is pending."
+  },
+  "connectedArmSilhouette": {
+    "revision": "bridge-warden-motion-v15",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v15.png",
+    "size": [1536, 211],
+    "sha256": "7cc3e449265e135a069e9f41237fbebb18ca03f43327b23d46d822a1a792eb33",
+    "art": "Traced the original arm silhouettes in the front, back, back-right and right views. Each pair of arm cutouts overlaps using the same original elbow pixels. Separate shoulder plate and socket masks cover the join. Scraps outside the stationary body are removed at atlas build time. The back view reveals the outside shoulder beside the cape while the forearm passes behind it.",
+    "review": "Compared the overhead pose and the marked downswing poses in all eight views. Checked the front and back joins in close-up frames from Cocos Web-mobile combat. Isolated body renders match across the strike, and game contact and hit effects follow the existing release beat. The thirty-second capture and the close-up both decoded successfully. TapTap device review is pending."
+  },
+  "sideChestCoverage": {
+    "revision": "bridge-warden-motion-v16",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v16.png",
+    "size": [1536, 211],
+    "sha256": "ebbf993fb428d8dc7aaa3c944fbe5beff86073a10d3bf6afa332207bea4245f4",
+    "art": "Restored the right-facing torso pixels enclosed by the shoulder and chest patch where the original painting was opaque. The added area uses the adjacent stationary fabric and armor colors, and is opaque beneath the moving arm.",
+    "review": "The packed right-facing torso has no enclosed alpha holes. Compared the right-facing Arc Volley windup against the previous Cocos Web-mobile combat capture and checked the new cast through release. The thirty-second recording and side close-up were verified. TapTap device review is pending."
+  },
+  "raisedSleeveVolume": {
+    "revision": "bridge-warden-motion-v17",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/manifest.json",
+    "art": "Reuses the transitions-v16 atlas. The raised poses extend the projected upper arm. The shader opens the sleeve and bracer across their axes as the arm lifts, tapering the change before the glove. A radius-limited remap samples the shared original elbow texture through the bend.",
+    "review": "Reviewed intermediate poses in all eight views and the two marked overhead views in Cocos Web-mobile combat. Compared the front shield rush and back hammer windup with the previous capture. GPU checks isolated the stationary body during the strike, and the thirty-second capture confirmed contact timing. TapTap device review is pending."
+  },
+  "articulatedHammerArm": {
+    "revision": "bridge-warden-motion-v18",
+    "path": "src/cocos/assets/resources/flat2d/characters/boss-r2/transitions-v18.png",
+    "size": [1536, 221],
+    "sha256": "ed695866fc40e538e2108652260c10467dfc5987b40a5d06d9e33f5de6c7ae00",
+    "art": "Marked the wrist at the cuff of each source pose and traced the existing fist, handle and hammer as one rigid cutout. Forearm and grip cells share the same source registration. Re-authored the front and back shoulder-to-elbow paths so the upper arm visibly lifts and follows through. The forearm is solved against the wrist and the rigid grip at the endpoints. The stroke interpolates the keyed rotation through the wrist crossing.",
+    "review": "Reviewed the front and back arm through lift, overhead hold, impact and recovery in the Cocos Web-mobile capture. Both swings moved the elbow 61 source pixels vertically from the raised key to contact, and the wrist-to-hammer distance remained fixed through the sampled poses. The thirty-second battle and a slowed front/back close-up were verified. TapTap device review is pending."
+  },
+  "sourceArt": "source-art/chapters/chapter-02/bosses/bridge-warden/transitions",
+  "production": "Front arm and impact keys are generated. Other views keep the existing painted directional silhouettes and move the weapon arm with localized pixel displacement. Offline registration and packing use build-bridge-warden-transitions.py. Runtime pose blending keeps the foot anchor.",
+  "review": {
+    "art": "Front actions selected and registered. Separate diagonal generation had an opaque background and inconsistent gaze and was excluded. All packed sightline rows visually reviewed.",
+    "web": "Verified in the Cocos web-mobile test build and on the 30-second combat capture. Shield lunge and wave execute at their battle events. Hammer and lightning release poses use distinct keys. Eligible damage events entered the recoil pose in the render of that game frame. 195 rule and build tests passed.",
+    "tapTap": "Pending"
+  }
+}

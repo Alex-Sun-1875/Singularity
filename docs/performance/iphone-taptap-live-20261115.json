@@ -38,19 +38,19 @@
           "line": 495
         },
         {
-          "file": "src/cocos/assets/scripts/features/combat/runtime/CombatImpactFeedback.ts",
+          "file": "src/cocos/assets/scripts/combat/runtime/CombatImpactFeedback.ts",
           "line": 47
         },
         {
-          "file": "src/cocos/assets/scripts/features/world/runtime/FlatWorldLayers.ts",
+          "file": "src/cocos/assets/scripts/world/runtime/FlatWorldLayers.ts",
           "line": 240
         },
         {
-          "file": "src/cocos/assets/scripts/features/combat/runtime/EnemyCombatFeedback.ts",
+          "file": "src/cocos/assets/scripts/combat/runtime/EnemyCombatFeedback.ts",
           "line": 83
         },
         {
-          "file": "src/cocos/assets/scripts/features/journey/runtime/TaskPresence.ts",
+          "file": "src/cocos/assets/scripts/journey/runtime/TaskPresence.ts",
           "line": 35
         }
       ],
@@ -62,7 +62,7 @@
       "name": "稳定音量仍每帧写入",
       "evidence": "BackgroundMusic.update在稳定音量0.28时仍每帧写AudioSource.volume；引擎setter继续写原生player并读回。窗口缓存后的调用栈中，775/2949个样本经过该更新入口。",
       "location": {
-        "file": "src/cocos/assets/scripts/features/audio/runtime/BackgroundMusic.ts",
+        "file": "src/cocos/assets/scripts/audio/runtime/BackgroundMusic.ts",
         "line": 61
       },
       "optimization": "在业务音频层记录上次实际提交音量，相同值不重复写；淡入淡出到达足够接近目标时吸附到目标，并停止重复提交。保留静音、开关、暂停、恢复和淡变行为。",

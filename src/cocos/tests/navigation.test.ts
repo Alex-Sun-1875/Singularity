@@ -1,12 +1,15 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {Navigation} from '../assets/scripts/features/navigation/runtime/Navigation';
+import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,Point,WorldQuery} from '../assets/scripts/core/Contracts';
-import {getArea,AREAS} from '../assets/scripts/features/world/data/WorldData';
-import {journeyGuidance} from '../assets/scripts/features/journey/common/JourneyGuide';
-import {JOURNEY_TASKS} from '../assets/scripts/features/journey/data/ChapterJourney';
-import {Automation} from '../assets/scripts/features/automation/common/Automation';
-import {availableRoutes,enemyApproachPath} from '../assets/scripts/features/automation/common/AutomationRoute';
+import {getArea,AREAS} from '../assets/scripts/world/data/WorldData';
+import {journeyGuidance} from '../assets/scripts/journey/common/JourneyGuide';
+import {JOURNEY_TASKS,PLAYABLE_CHAPTERS,journeyBossKey} from '../assets/scripts/journey/data/ChapterJourney';
+import {CAMPAIGN_STAGES,campaignStageKey,type CampaignStage} from '../assets/scripts/journey/data/CampaignStages';
+import {CAMPAIGN_PHASES,PLAYER_MAX_XP} from '../assets/scripts/progression/data/CampaignProgression';
+import {awardXp} from '../assets/scripts/progression/common/Progression';
+import {Automation} from '../assets/scripts/automation/common/Automation';
+import {availableRoutes,enemyApproachPath} from '../assets/scripts/automation/common/AutomationRoute';
 test('navigation routes around the physical wall and respects both sides of the door',()=>{
  const nav=new Navigation(30,30,[{x:0,z:0,width:2,depth:18,height:3}]);
  const path=nav.path({x:-5,z:0},{x:5,z:0});assert.ok(path.length>2);
@@ -118,4 +121,105 @@ test('map travel rejects combat, projectiles and unfinished interactions; failur
  game.state.projectiles.push({owner:'enemy',x:29,z:-30,remaining:1} as any);assert.equal(ready(),false);game.state.projectiles=[];
  game.state.enemies.push({id:'nearby',x:29,z:-30,hp:10,kind:'raider',phase:'approach'} as any);assert.equal(ready(),false);game.state.enemies=[];
  const before=game.snapshot();assert.equal(game.fastTravel(town),true);game.enter(town,town.spawn,true);game.completeFastTravel(false);assert.deepEqual(game.snapshot(),before);assert.equal(ready(),true);
+});
+
+test('quest automation waits for a passing projectile, then continues across maps',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const origin={x:0,z:0};
+ const exit={...origin,id:'east',to:'S04',label:'east',entry:origin};
+ const onward={...origin,id:'onward',to:'S07',label:'onward',entry:origin};
+ const town={...getArea('S01'),spawn:origin,enemies:[],exits:[exit]};
+ const pass={...getArea('S04'),spawn:origin,enemies:[],exits:[onward]};
+ const areas={S01:town,S04:pass,S07:getArea('S07')};
+ const game=new GameSession(4,world);game.enter(town);
+ const automation=new Automation();automation.setMode('quest');
+ automation.navigate({area:'S07',point:origin,label:'mill',stageId:'c1-mill'},true);
+ game.state.projectiles.push({id:'passing-shot',kind:'crossbow',owner:'enemy',x:0,z:1,angle:0,speed:8,remaining:4,damage:1,weapon:'crossbow',hits:[],leg:'out',returning:false,charged:false,pierce:1,age:0});
+ assert.equal(game.travel(exit).some(e=>e.type==='travel'),false,'safety rule applies to manual travel too');
+ const step=automation.update(game,world,areas,.05);
+ assert.equal(step.travel,undefined);assert.equal(automation.active,true);
+ for(let i=0;i<10;i++)game.advance(.05,step.input);
+ assert.equal(game.exitThreat(),undefined);
+ assert.equal(automation.update(game,world,areas,.05).travel,exit);
+ assert.equal(game.travel(exit).some(e=>e.type==='travel'),true);
+ game.enter(pass,origin);automation.refreshArea();
+ assert.equal(automation.destination?.area,'S07');assert.equal(automation.update(game,world,areas,.05).travel,onward);
+});
+
+test('automatic combat drinks at the end of the current swing before chaining another',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const origin={x:0,z:0};
+ const area:AreaDef={...getArea('S01'),spawn:origin,objects:[],exits:[],enemies:[{id:'opponent',kind:'raider',x:0,z:.8}]};
+ for(const mode of ['quest','idle'] as const){
+  const game=new GameSession(5,world);game.enter(area);
+  const {state}=game,player=state.player,enemy=state.enemies[0];
+  enemy.hp=enemy.maxHp=500;enemy.phase='recovery';enemy.phaseTime=60;
+  state.combat.activeSlots.fill(null);state.combat.ultimate=null;delete state.progression.learned.COM_02;
+  const auto=new Automation();auto.setMode(mode);
+  if(mode==='quest')auto.navigate({area:area.id,point:enemy,label:'opponent',enemyId:enemy.id,stageId:'c1-mill'},true);
+  for(let i=0;i<100&&state.action?.comboStage!==3;i++)game.advance(.02,{x:0,z:0,attack:true,aim:0});
+  const swing=state.action;assert.equal(swing?.comboStage,3);
+  const lowHealth=Math.floor(player.maxHp*.45),stock=player.healthPotions;
+  player.hp=lowHealth;
+  for(let i=0;i<30&&state.action===swing;i++){
+   const step=auto.update(game,world,{[area.id]:area},.02);
+   assert.equal(player.healthPotions,stock,'the current swing completes normally before drinking');
+   game.advance(.02,step.input,mode==='idle');
+  }
+  assert.equal(state.action,null,'automation leaves a gap after the third swing');
+  const step=auto.update(game,world,{[area.id]:area},.02);
+  assert.ok(player.hp>lowHealth);assert.equal(player.healthPotions,stock-1);
+  assert.equal(state.cooldowns.consumable,8);
+  const events=game.advance(.02,step.input,mode==='idle');
+  assert.equal(events.filter(e=>e.type==='consumable'&&e.health).length,1);
+  player.hp=lowHealth;
+  auto.update(game,world,{[area.id]:area},.02);
+  assert.equal(player.healthPotions,stock-1,'shared cooldown still applies');
+  assert.equal(auto.active,true);
+ }
+});
+
+test('capped task automation waits and selects newly opened main story before an old tracked task',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const origin={x:0,z:0};
+ const relay={...origin,id:'new-story-relay',action:'checkpoint',label:'新主线入口',description:'新主线入口',radius:2};
+ const area:AreaDef={...getArea('H01'),spawn:origin,enemies:[],objects:[relay]};
+ const areas={...AREAS,H01:area};
+ const game=new GameSession(32,world);
+ awardXp(game.state.progression,'test:level-cap',PLAYER_MAX_XP);
+ game.state.progression.skillPoints=0;game.enter(area);
+ for(const stage of CAMPAIGN_STAGES)game.state.receipts[campaignStageKey(stage.id)]=true;
+ const oldTask=JOURNEY_TASKS.find(task=>task.chapter===2)!;
+ const auto=new Automation();auto.setMode('quest',oldTask.id);
+ const waiting=auto.update(game,world,areas,.05);
+ assert.equal(waiting.save,true);
+ assert.equal(auto.active,false);
+ assert.ok(game.highlandErrands.view(),'old repeatable errands are available');
+ assert.equal(game.journey.canResumeNewMainStory(),false,'the same content does not restart automation');
+
+ const next:CampaignStage={id:'test-new-main',chapter:2,area:area.id,name:'新主线',story:'测试开放新阶段',experience:0,targetTotalXp:0,actions:[{kind:'action',area:area.id,action:relay.action,flag:'test:new-main'}]};
+ const phase=CAMPAIGN_PHASES[2] as {released:boolean};
+ const preview={...PLAYABLE_CHAPTERS[1],id:3,level:21,endLevel:30} as unknown as typeof PLAYABLE_CHAPTERS[number];
+ CAMPAIGN_STAGES.push(next);
+ try{
+  assert.equal(game.journey.canResumeNewMainStory(),true,'additional story in the same chapter can resume');
+  next.chapter=3;
+  assert.equal(game.journey.canResumeNewMainStory(),false,'unreleased chapters are ignored');
+  phase.released=true;PLAYABLE_CHAPTERS.push(preview);
+  assert.equal(game.journey.canResumeNewMainStory(),false,'unmet chapter prerequisites block resume');
+  game.state.receipts[journeyBossKey(2)]=true;
+  assert.equal(game.journey.canResumeNewMainStory(),true,'the old cap is sufficient to enter the next chapter');
+  const guide=journeyGuidance(game,areas,world,oldTask.id,'task',2,{automatic:true,finite:true});
+  assert.equal(guide?.destination.stageId,next.id);
+  assert.equal(guide?.destination.objectId,relay.id);
+  assert.equal(guide?.destination.taskId,undefined);
+  auto.setMode('quest',oldTask.id);
+  assert.equal(auto.update(game,world,areas,.05).interact,relay.id);
+  assert.ok(game.journey.clearMainStoryWait());
+  assert.equal(game.journey.canResumeNewMainStory(),false,'explicit stop cancels the saved wait');
+ }finally{
+  if(phase.released)PLAYABLE_CHAPTERS.pop();
+  phase.released=false;
+  CAMPAIGN_STAGES.pop();
+ }
 });

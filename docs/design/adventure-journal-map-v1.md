@@ -26,7 +26,7 @@
 
 ## 接入契约
 
-`features/journey/common/AdventureJournal.ts`提供只读快照：
+`journey/common/AdventureJournal.ts`提供只读快照：
 
 - `journalEntries(game)`：章节、主线、已知支线、到访地点与已读故事条目。
 - `journalEntry(game,id)`：一个条目的简介、纯文本分节、时间线、地图目标与显式操作。

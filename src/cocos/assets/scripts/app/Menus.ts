@@ -1,57 +1,79 @@
-import {renderShopPanel,shopGreeting} from '../features/trading/runtime/ShopPanel';
-import {tradingText} from '../features/trading/locales/TradingText';
-import {CAMPAIGN_MAX_LEVEL} from '../features/progression/data/CampaignProgression';
-import {tacticsText} from '../features/combat/locales/TacticsText';
-import {trainingText} from '../features/debug/locales';
+import {renderShopPanel,shopGreeting} from '../trading/runtime/ShopPanel';
+import {tradingText} from '../trading/locales/TradingText';
+import {CAMPAIGN_MAX_LEVEL} from '../progression/data/CampaignProgression';
+import {tacticsText} from '../combat/locales/TacticsText';
+import {trainingText} from '../debug/locales';
 import {BUILD_INFO} from './BuildInfo';
 import {currentLocale} from '../shared/i18n/Localization';
-import {cinematicText as ct} from '../features/cinematics/locales';
+import {cinematicText as ct} from '../cinematics/locales';
 import type {GameSession} from '../core/GameSession';
-import {EQUIPMENT,MERCHANTS,canonicalMerchant,type EquipmentSlot} from '../features/equipment/data/Equipment';
-import {getArea,AREAS} from '../features/world/data/WorldData';
-import {campaignPrerequisiteTargets} from '../features/campaign/common/CampaignNavigation';
+import {EQUIPMENT,MERCHANTS,canonicalMerchant,type EquipmentSlot} from '../equipment/data/Equipment';
+import {getArea,AREAS} from '../world/data/WorldData';
+import {campaignPrerequisiteTargets} from '../campaign/common/CampaignNavigation';
 import {Hud} from './Hud';
-import {ACTION_NAMES} from '../features/progression/common/SkillChecks';
-import {equipmentOutcome,bonusText} from '../features/equipment/common/EquipmentDice';
-import {SKILL_CHECKS} from '../features/progression/data/SkillChecks';
-import {COMBAT_RULES} from '../features/combat/data/PureSkills';
-import {renderCharacterPanel} from '../features/equipment/runtime/CharacterPanel';
-import {renderCombatPanel,discardCombatSkillPreview} from '../features/progression/runtime/CombatPanel';
-import {renderJourney} from '../features/journey/runtime/JourneyPanel';
-import {adventureJournalRoute} from '../features/journey/common/AdventureJournalRoutes';
-import {chapterForArea} from '../features/journey/data/ChapterJourney';
-import {taskPanelText} from '../features/journey/locales/TaskPanelText';
-import {renderForging} from '../features/crafting/runtime/ForgingPanel';
-import {renderGemPanel} from '../features/gems/runtime/GemPanel';
-import {redemptionText} from '../features/redemption/locales';
-import {renderPetPanel} from '../features/pets/runtime/PetPanel';
-import {petUiText} from '../features/pets/locales/PetUiText';
-import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../features/equipment/runtime/EquipmentPanels';
-import {renderEquipmentDismantling} from '../features/equipment/runtime/EquipmentDismantlingPanel';
-import {CAMPAIGN_SCENES,campaignScene} from '../features/cinematics/data/CampaignScenes';
-import {HUNTING_GROUNDS} from '../features/world/data/MonsterEcology';
+import {ACTION_NAMES} from '../progression/common/SkillChecks';
+import {equipmentOutcome,bonusText} from '../equipment/common/EquipmentDice';
+import {SKILL_CHECKS} from '../progression/data/SkillChecks';
+import {COMBAT_RULES} from '../combat/data/PureSkills';
+import {renderCharacterPanel} from '../equipment/runtime/CharacterPanel';
+import {renderCombatPanel,discardCombatSkillPreview} from '../progression/runtime/CombatPanel';
+import {renderJourney} from '../journey/runtime/JourneyPanel';
+import {adventureJournalRoute} from '../journey/common/AdventureJournalRoutes';
+import {specialQuestNotices} from '../journey/common/AdventureJournal';
+import {isArtifactClue} from '../treasure/data/TreasureCatalog';
+import {journalUiText} from '../journey/locales/AdventureJournalUiText';
+import {chapterForArea} from '../journey/data/ChapterJourney';
+import {taskPanelText} from '../journey/locales/TaskPanelText';
+import {renderForging} from '../crafting/runtime/ForgingPanel';
+import {renderGemPanel} from '../gems/runtime/GemPanel';
+import {redemptionText} from '../redemption/locales';
+import {renderPetPanel} from '../pets/runtime/PetPanel';
+import {petUiText} from '../pets/locales/PetUiText';
+import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../equipment/runtime/EquipmentPanels';
+import {renderEquipmentDismantling} from '../equipment/runtime/EquipmentDismantlingPanel';
+import {CAMPAIGN_SCENES,campaignScene} from '../cinematics/data/CampaignScenes';
+import {HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS} from '../world/data/MonsterEcology';
 import {sys} from 'cc';
 import type {MenuRow} from '../shared/ui/MenuPanel';
 import {UI_SETTINGS_REFERENCE} from '../shared/ui/UiChrome';
-import {showJourneyStart,type JourneyStartState} from '../features/journey/runtime/JourneyStartScreen';
-import {startMenuText as startText} from '../features/journey/locales/StartMenuText';
-import {renderProfessionPanel,renderAllocationPanel,discardPreparationPreview} from '../features/progression/runtime/PreparationPanels';
-import {automationText as autoText} from '../features/automation/locales';
-import {worldText} from '../features/world/locales';
-import {campaignText} from '../features/campaign/locales';
-import {chapterTwoChoiceHint} from '../features/campaign/common/ChapterTwoEncounters';
-import {encounterText} from '../features/campaign/locales/ChapterTwoEncounterText';
-import {SIDE_QUESTS} from '../features/journey/runtime/SideQuestPanel';
-export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,musicLabel='背景音乐：开',skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false}){
+import {showJourneyStart,type JourneyStartState} from '../journey/runtime/JourneyStartScreen';
+import {startMenuText as startText} from '../journey/locales/StartMenuText';
+import {renderProfessionPanel,renderAllocationPanel,discardPreparationPreview} from '../progression/runtime/PreparationPanels';
+import {automationText as autoText} from '../automation/locales';
+import {worldText} from '../world/locales';
+import {campaignText} from '../campaign/locales';
+import {chapterTwoChoiceHint} from '../chapters/chapter-02/common/ChapterTwoEncounters';
+import {encounterText} from '../chapters/chapter-02/locales/ChapterTwoEncounterText';
+import {SIDE_QUESTS} from '../journey/runtime/SideQuestPanel';
+import {HIGHLAND_ERRAND_DIALOGUE} from '../chapters/chapter-02/common/HighlandErrands';
+import {HIGHLAND_PATROL_FORGE,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
+import {showHomewardRingForge} from '../journey/runtime/HomewardRingForgePanel';
+import {showAchievements} from '../achievements/runtime/AchievementPanel';
+export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false}){
  const s=game.state,d=s.dialogue;
  if(menu!=='checks')discardCombatSkillPreview(game);
  if(menu!=='attributes')discardAttributePreview(game);
  if(!menu.startsWith('allocation:'))discardPreparationPreview(game);
  if(menu==='title'){showJourneyStart(hud,loading,failure,guestTest,start);return;}
  if(menu==='confirm-new'){hud.show(startText('restart.title'),startText('restart.body')+(start.restartError?'\n\n'+start.restartError:''),[{label:startText('restart.confirm'),action:'confirm-new'},{back:true,label:startText('restart.cancel'),action:'cancel-new'}],false,{dismissOnBackdrop:false});return;}
- if(d&&!start.fromTitle){const hints=d.options.map(o=>chapterTwoChoiceHint(d.id,o.id)).filter((hint):hint is string=>!!hint),body=d.text+(hints.length?'\n\n'+hints.map(hint=>encounterText('ui.choiceHint',{hint})).join('\n'):'');hud.show(d.speaker,body,d.options.map(o=>({label:o.label,action:'choice:'+o.id})));return;}
+ if(menu==='special-quests'){
+  const rows=specialQuestNotices(game).map(notice=>({label:notice.title,detail:journalUiText(notice.artifact?'artifactQuest':'secretQuest'),action:'special-quest:'+notice.id}));
+  hud.showList(journalUiText('specialQuests'),'',rows,[{back:true,label:journalUiText('specialBack'),action:'close'}],hud.touchTargetSize,{placement:'left',quiet:true});return;
+ }
+ if(d&&!start.fromTitle){
+  if(d.id===HIGHLAND_PATROL_FORGE){
+   const recipe=game.highlandErrands.patrol.forgeView();
+   if(recipe){showHomewardRingForge(hud,recipe,d.options);return;}
+  }
+  const hints=d.options.map(o=>chapterTwoChoiceHint(d.id,o.id)).filter((hint):hint is string=>!!hint);
+  const body=d.text+(hints.length?'\n\n'+hints.map(hint=>encounterText('ui.choiceHint',{hint})).join('\n'):'');
+  const optional=d.id===HIGHLAND_ERRAND_DIALOGUE||isHighlandPatrolDialogue(d.id);
+  const actions=d.options.map(option=>({label:option.label,action:'choice:'+option.id,back:optional&&option.id==='leave'}));
+  hud.show(d.speaker,body,actions);return;
+ }
  if(s.status==='dead'&&!start.fromTitle){hud.show('旅途尚未结束','返回最近检查点。已击败的敌人、证据与战利品仍然保留。',[{label:'返回检查点',action:'retry'},{label:startText('menu'),action:'title'}]);return;}
  if(!menu){hud.clearModal();return;}
+ if(menu==='achievements'){showAchievements(hud,game);return;}
  const journalRequest=adventureJournalRoute(menu,chapterForArea(s.area));
  if(menu==='journal'||journalRequest){hud.journal(game,visited,journalRequest);return;}
  if(renderPetPanel(hud,game,menu))return;
@@ -91,7 +113,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  }
  if(menu==='hunting'){
   const high=s.progression.level>=11,ids=high?['H03','H04','H07','H17','S02','S08']:['S02','S03','S04','S08','S17'];
-  hud.showList('出发狩猎','旅店与石桥镇是安全区。第一猎区：出旅店 → 石桥镇东侧通道 → 南渡码头。抵达后，兽群就在落点西北侧。\n普通怪28秒、群首50秒补充；离开刷新点20米后刷新。任务与刷怪都能升级、获得武器。',ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪${id==='H17'?' · 可选巨兽首领':''} · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}]);return;
+  hud.showList('出发狩猎',`旅店与石桥镇是安全区。第一猎区：出旅店 → 石桥镇东侧通道 → 南渡码头。抵达后，兽群就在落点西北侧。\n同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。任务与刷怪都能升级、获得武器。`,ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪${id==='H17'?' · 可选巨兽首领':''} · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}]);return;
  }
  if(menu==='campaign-log'){const scenes=CAMPAIGN_SCENES.filter(d=>s.receipts[`campaign:seen:${d.id}`]);hud.showList(ct('ui.logTitle'),ct('ui.logDescription'),scenes.map(d=>({label:ct(d.title),detail:ct('ui.chapter',{chapter:d.chapter,area:getArea(d.area).name}),action:'campaign-log:'+d.id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:ct('ui.return'),action:'close'}]);return;}
  if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${ct(b.speaker)}: ${ct(b.text)}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
@@ -100,7 +122,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(menu==='map'){hud.atlas(game,visited);return;}
  if(menu==='navigation'){
   const area=getArea(s.area),p=s.player,metres=(q:{x:number;z:number})=>Math.ceil(Math.hypot(p.x-q.x,p.z-q.z));
-  const rows=[...area.objects.filter(o=>game.interactionVisible(o)&&(o.action!=='journey_task'||game.journey.currentTask()?.id===o.eventId&&game.journey.currentTask()?.goal==='observe')).map(o=>({label:o.label,detail:`${metres(o)}米 · 抵达后自动打开交互`,action:'auto:object:'+o.id})),...area.exits.map(e=>({label:e.label,detail:game.exitRequirement(e)??`${metres(e)}米 · 自动步行并通过出口`,action:'auto:exit:'+e.id,disabled:!!game.exitRequirement(e)}))];
+  const rows=[...area.objects.filter(o=>!isArtifactClue(o)&&game.interactionVisible(o)&&(o.action!=='journey_task'||game.journey.currentTask()?.id===o.eventId&&game.journey.currentTask()?.goal==='observe')).map(o=>({label:o.label,detail:`${metres(o)}米 · 抵达后自动打开交互`,action:'auto:object:'+o.id})),...area.exits.map(e=>({label:e.label,detail:game.exitRequirement(e)??`${metres(e)}米 · 自动步行并通过出口`,action:'auto:exit:'+e.id,disabled:!!game.exitRequirement(e)}))];
   hud.showList('前往场景目标','移动可随时接管，抵达目标后自动打开交互。',rows,[{label:tradingText('title'),action:'services'},{label:'打开地图',action:'map'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{placement:'left',width:sys.isMobile?620:500,quiet:true});return;
  }
  if(menu==='checks'){renderCombatPanel(hud,game,'skills');return;}
@@ -123,13 +145,15 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙与陷阱用于延缓追击，护盾和机动技能用于应对危险。\n脱战后可随时更换装备。职业技能位置固定，不支持替换；安全检查点可以技能加点、装备强化与重配属性。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。随机属性通过装备强化追加，可从背包装备养成入口查看。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
+ if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙与陷阱用于延缓追击，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。装备强化可在安全检查点或洛恩工坊进行。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。随机属性通过装备强化追加，可从背包装备养成入口查看。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
  if(menu==='settings'){
+  const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;
   const names:MenuRow={label:'技能名称',detail:'',skin:'menu-skillnames-v5',action:'toggle-skill-names',value:hud.skillNamesVisible?'开':'关',selected:hud.skillNamesVisible,toggle:true};
   const rows:MenuRow[]=tab==='audio'?[
    {label:'背景音乐',detail:musicFailed?musicState:'',skin:'menu-music-v5',action:'toggle-music',value:musicFailed?'重试':musicState,selected:musicState==='开',toggle:!musicFailed},
-   {label:'减少动态',detail:'',skin:'menu-motion-v5',action:'toggle-impact-motion',value:hud.reducedMotion?'开':'关',selected:hud.reducedMotion,toggle:true},names,
+   {label:'战斗音效',detail:'',skin:'menu-skillnames-v5',action:'toggle-combat-audio',value:combatAudioEnabled?'开':'关',selected:combatAudioEnabled,toggle:true},
+   {label:'减少动态',detail:'',skin:'menu-motion-v5',action:'toggle-impact-motion',value:hud.reducedMotion?'开':'关',selected:hud.reducedMotion,toggle:true},
   ]:tab==='controls'?[
    {label:'技能瞄准',detail:hud.skillAimMode==='auto'?'轻点锁敌 · 拖动手动':'拖动选点 · 松开释放',action:'toggle-skill-aim',value:hud.skillAimMode==='auto'?'自动':'手动',selected:hud.skillAimMode==='auto'},
    names,{label:'操作说明',detail:'移动、瞄准与取消',action:'help'},{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
@@ -157,7 +181,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
   ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
   {label:tradingText('title'),detail:'装备、补给、宝石与培养',action:'services'},
   {label:'检查点休整',detail:'',action:'rest'},
-  {label:'游戏设置',detail:'音乐、动态与技能名称',action:'settings'},
+  {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
   ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
   {label:'操作与帮助',detail:'',action:'help'},
   {label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'},

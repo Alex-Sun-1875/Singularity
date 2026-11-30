@@ -1,9 +1,9 @@
-import {economyReward} from '../assets/scripts/features/economy/common/EconomyRewards';
+import {economyReward} from '../assets/scripts/economy/common/EconomyRewards';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
-import {getArea} from '../assets/scripts/features/world/data/WorldData';
-import {drawCheckRoll,skillModifiers} from '../assets/scripts/features/progression/common/SkillChecks';
-import {SaveStore} from '../assets/scripts/features/persistence/common/SaveStore';
+import {getArea} from '../assets/scripts/world/data/WorldData';
+import {drawCheckRoll,skillModifiers} from '../assets/scripts/progression/common/SkillChecks';
+import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 function game(seed=1){const g=new GameSession(seed,world);g.enter(getArea('S01-T1'),{x:-5,z:0});return g;}

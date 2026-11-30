@@ -4,7 +4,7 @@
   "scope": "CPU / rendering submission optimization; no memory resource lifecycle changes; Android emulator Web preview, not TapTap phone acceptance.",
   "retained": [
     {
-      "file": "src/cocos/assets/scripts/features/combat/runtime/EnemyCombatFeedback.ts",
+      "file": "src/cocos/assets/scripts/combat/runtime/EnemyCombatFeedback.ts",
       "change": "At full opacity, append lag/current rectangles to the existing per-bar background Graphics. Keep original per-bar/name order, semantic colors, dimensions and original Sprite fills for lethal fade. Retessellate only when fractions/mode change, once per bar/frame.",
       "draws": "20 visible bars + names: 60 -> 40; native fade still 60. No shared global reordering or label cache/font changes."
     },
@@ -148,7 +148,7 @@
         "candidateSha256": "caac5c0de1573b3e224f633353727857bb5afcc7022ab0180b81a34c9d6c8ec4"
       },
       {
-        "file": "features/combat/runtime/EnemyCombatFeedback.ts",
+        "file": "combat/runtime/EnemyCombatFeedback.ts",
         "beforeSha256": "ddf4b3c78b4181ea200e4e8fde9fbcad4e3f854d4c3d2e4f7287e454056bd601",
         "candidateSha256": "925f39727268d5f4b85a875939795d99138a899f75df9caabff7d23da77ef343"
       }

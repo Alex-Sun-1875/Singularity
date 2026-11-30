@@ -1,0 +1,69 @@
+{
+  "scope": "夺料机首 · 熔炉过载 / 战斗 HUD 同台效果",
+  "generator": "OpenAI image_gen",
+  "gameplayCapture": {
+    "path": "src/cocos/test-results/forge-fire-ring/03-cargo-reclaimer.mp4",
+    "seconds": {
+      "ignition": 2.2,
+      "crest": 2.225,
+      "after": 3.915
+    }
+  },
+  "generations": [
+    {
+      "file": "fire-wave-generated.png",
+      "reference": "source-art/encounters/boss-2d-redesign-v6/fire-sea-concept-source.png 的配色与笔触局部",
+      "sha256": "70c13caf8daa8f1a38e9b78eaa4b4a8aa1a1f979adaad878935938155259c985",
+      "prompt": "Use case: stylized-concept. Produce ONE original hand-painted 2D video-game combat VFX cutout, on a truly transparent background. Use the attached small image only as a reference for the warm copper-red, orange, amber, and ivory hot-core brush technique. Its solid fire surface is not the composition. This cutout will be composited into an existing fixed isometric medieval game, centered beneath the feet of a boss. It should immediately read as a swift physical wave of FIRE rather than a drawn circular outline or icon.\n\nDepict the moment a fiery eruption is sweeping outward from a central point in all directions, viewed from the existing game's shallow oblique overhead camera. Overall silhouette is a broad, irregular horizontal ellipse, about 2 units wide to 1 unit deep on screen. Leave a fully transparent open inner area about 53 percent of the total width and 45 percent of the total height for the boss and stone pavement. Distribute the fire along the advancing outside edge in broad, uneven connected groups; use lower, de-emphasized flame on the back side and more distinct orange tongues that curl and peel outward towards the viewer on the near side. A few detached tapering sparks and torn bits of flame may lead the wave. Show actual luminous flame bodies with hot cream cores on select crest tips, strong amber-orange color tapering into transparent vermilion tails. Build the silhouette out of sharp, irregular, swept flame plumes that are individually visible but join into a cohesive outgoing wave. Uneven thickness and a few clear breaks, active fantasy 2D game painting at phone scale. Flame tongues stay short and lean toward the outside with motion. No smoothly uniform rings, strokes tracing a perfect oval, circles or strips of light, outlined circles, flat orange haze, polished metallic surfaces, thick smoke, tall fire pillars, campfires, fire pool filling the center, ground surface, scenic background, letters, characters, HUD or UI. The interior and every bit of the outside are transparent, including open spaces between flame tips. No black backdrop. Preserve clean alpha at the perimeter. Wide landscape composition, fit the full blast inside with transparent margins.",
+      "status": "第一轮构图参考"
+    },
+    {
+      "file": "fire-wave-broken-fronts.png",
+      "reference": "fire-wave-generated.png",
+      "sha256": "54ae8c279c62915d4c3be7c9bd5a8cd146e3a42a845abba4184c0ea36f47d109",
+      "prompt": "Edit this transparent 2D visual-effects sprite to completely change its composition while retaining the copper-orange, amber and creamy gold color palette and textured hand-painted wisps. Create one sprite of a LOW, violent outward FLAME SURGE as seen at a shallow isometric angle for a medieval arcade RPG. The pictured continuous ellipse/hoop needs to disappear during this edit. The defining shape is a series of three wide irregular torn sheets of brush-painted orange FIRE with individually curling bright tips, all bursting OUTWARD on divergent rays from around one center. Think of an eruption fanning into packets on the pavement: a dominant large flame wave with 5–7 pointed orange tongues rushing towards lower right; a separate smaller counter-wave towards left with its own tongues spreading like a fan; an asymmetric broken bank of flame on far right and a few tiny stray warm sparks breaking loose. These are shallow flame sheets spreading over the ground with triangular tongues and wispy tails. They originate around the same central HIDDEN point and different pools of transparent open space visibly separate their shapes. Leave transparent room for a game character at the center of this composition. Keep the top-center rear area sparse and open. The fronts must be at very different distances from the center and depths on screen. Strong bursts of flame color with short cream-white hot cores, very irregular brushy shapes and thin tapered red edges. No enclosing oval perimeter of any kind, no drawn circle, no line of fire connecting the clusters, no symmetrical arrangement, no outline or frame, no continuous floor fill or overlay, no new textures, no smoke cloud, no standing pillars or campfires. Style is hand-painted 2D sharp swooping flame, suitable for readable mobile combat. No stage, no ground, no shadows, no figures, no text, no haze or solid background. Real alpha throughout, no simulated checkerboards. Landscape sprite roughly 2.2 times wider than deep.",
+      "status": "用于同台合成"
+    }
+  ],
+  "output": {
+    "file": "02-forge-fire-wave-hud.png",
+    "method": "Pillow 缩放透明图层，叠到战斗实录画面",
+    "status": "用户确认同台图方向"
+  },
+  "runtime": {
+    "source": "fire-wave-broken-fronts.png",
+    "atlas": "src/cocos/assets/resources/vfx/production/boss-signatures-v4.png",
+    "packing": "source-art/encounters/boss-2d-redesign-v4/pack-runtime-atlas.py",
+    "composition": "沿夺料机首的脚下锚点展开源图纹理，将焰锋映射到两段出手各自的伤害波带。",
+    "verification": "Cocos 网页测试版逐帧核对，两次接触动作分别起焰并结算一次实际命中，火浪离开有效帧后退场。",
+    "recording": "src/cocos/test-results/forge-flame-wave/03-cargo-reclaimer.mp4"
+  },
+  "closedRingRevision": {
+    "source": "fire-wave-generated.png",
+    "atlas": "src/cocos/assets/resources/vfx/production/boss-signatures-v4.png",
+    "packing": "source-art/encounters/boss-2d-redesign-v4/pack-runtime-atlas.py",
+    "composition": "将手绘焰环沿角度展开并补齐较薄的焰身，运行时贴合实际圆形伤害波带。",
+    "verification": "Cocos 网页测试版逐帧确认两次出手各推出一个完整火焰圈，各结算一次命中，消散后没有灼烧区。",
+    "recording": "src/cocos/test-results/forge-closed-wave/03-cargo-reclaimer.mp4"
+  },
+  "fireWallRevision": {
+    "source": "fire-wall-source.png",
+    "generator": "OpenAI image_gen",
+    "reference": "fire-wave-generated.png 的暖色火焰局部，仅作为色彩和笔触参考。",
+    "sha256": "0dc281d20b54b2c5f71ad51338ddd5013d44297cc7903b97723773ae1353622b",
+    "prompt": "Create one original transparent 2D video game combat VFX production texture, the front-facing elevation of a long straight WALL OF FIRE, which an engine will wrap around a circular shockwave. Use the attached small fire fragment only as reference for its sharp painterly medieval RPG brushwork and amber gold / copper scarlet palette. Do not preserve its curled composition. Very wide horizontal landscape asset. One continuous rolling row of fire spreading like a grassfire front, roughly 5:1 width to average height. A continuous rooted band at the bottom is warm saturated orange and ember red with thin creamy flame cores. Across its full width distinct upward flame tongues in irregular heights are tethered to this baseline, overlapping and twisting like a low curtain of real fire. Peaks are sharply forked painterly teardrops, alternating high and low, tilting, thin semi-transparent orange flame at the tips and a few restrained detached embers directly above. All grounded feet follow the same nearly horizontal baseline. The flame height should remain visibly substantial across the whole length to read as a wall when seen from far away; maintain darker orange translucent internal pockets and enough negative space between tips for clear gesture. Fine hand-painted internal texture, rich warm red body and bright gold streaks. Consistent density and height near left and right ends to make tiling practical, no big central campfire peak, no dramatic tapering at the ends. Single isolated VFX texture only, fully transparent everywhere around and between tongues, no background, no floor, no baked ground shadow, no letters, no figures, no circle, no perspective receding into depth, no purple or blue, no glow fog. Fit the complete strip with clean transparent margins.",
+    "atlas": "src/cocos/assets/resources/vfx/production/boss-signatures-v4.png",
+    "composition": "将竖向火墙原稿裁切、交叠接缝后贴合完整一圈。火墙底部跟随4.8米实际波带，透明焰尖向后滚动，整圈在角色之前绘制。",
+    "packing": "source-art/encounters/boss-2d-redesign-v4/pack-runtime-atlas.py",
+    "verification": "Cocos 网页测试版逐帧确认两圈火墙从夺料机首脚下升起并外推，Boss 动作不被墙遮住。开场两次各命中3.68米处的测试角色一次，录屏中未再触发冷光泄压。",
+    "recording": "src/cocos/test-results/forge-fire-wall/03-cargo-reclaimer.mp4"
+  },
+  "sharedSpellFireRevision": {
+    "source": "玩家火系法术焚焰火域（FIR_05）的 C 琥珀金焰",
+    "texture": "src/cocos/assets/resources/vfx/production/fire-field-flow-v30.png",
+    "shader": "src/cocos/assets/resources/vfx/production/fire-field-v30.effect",
+    "composition": "复用火域的逐帧材质，将贴地焰层和翻卷的焰头沿实际圆形波带外推。",
+    "verification": "Cocos 网页测试版确认 Boss 与玩家使用同一个纹理与材质，开场两次出手和命中与波带同步。另在独立技能训练场验证焚焰火域正常施放、命中和退场。",
+    "recording": "src/cocos/test-results/forge-shared-fire/03-cargo-reclaimer.mp4"
+  }
+}

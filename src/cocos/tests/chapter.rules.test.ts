@@ -1,21 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameSession } from '../assets/scripts/core/GameSession';
-import {activateCombatLoadout} from '../assets/scripts/features/progression/common/CombatLoadouts';
-import {EQUIPMENT} from '../assets/scripts/features/equipment/data/Equipment';
-import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/features/progression/common/Progression';
-import {AREAS} from '../assets/scripts/features/world/data/WorldData';
-import {CAMPAIGN_BATTLES,campaignFighter} from '../assets/scripts/features/campaign/data/CampaignBattles';
-import {enemyContentHealth,enemyDamageMultiplier} from '../assets/scripts/features/combat/data/EnemyBalance';
-import {CAMPAIGN_PHASES} from '../assets/scripts/features/progression/data/CampaignProgression';
-import {EquipmentForging,validateForging,forgingSignature,itemForgingView,forgingStage} from '../assets/scripts/features/crafting/common/EquipmentForging';
-import {forgingThreshold,forgingCost,forgingRankWeight,FORGING_EQUIVALENT_RANKS,FORGING_RANK_LEVELS,forgingLevelCap,forgingNextUnlock} from '../assets/scripts/features/crafting/data/EquipmentForging';
-import {CultivationRewards,cultivationGemBank,MATERIAL_TIER_LEVELS,materialTierForLevel,materialNextUnlock} from '../assets/scripts/features/crafting/common/CultivationRewards';
-import {GemWorkshop,itemGemView,validateGems,gemSignature} from '../assets/scripts/features/gems/common/GemWorkshop';
-import {GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,gemTierForLevel,gemSocketCapForLevel,gemNextUnlock,gemTierCap,type GemStat} from '../assets/scripts/features/gems/data/Gems';
-import {CAMPAIGN_EQUIPMENT_GROWTH,equipmentSourceAllocation,type EquipmentRewardKind} from '../assets/scripts/features/equipment/data/CampaignEquipmentGrowth';
-import {combatRandomRoll} from '../assets/scripts/features/combat/common/PureCombat';
-import {Automation,type AutomationStep} from '../assets/scripts/features/automation/common/Automation';
+import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
+import {EQUIPMENT,equipmentGrowthStats,equipmentStackLimit,equipmentWeaponStrength} from '../assets/scripts/equipment/data/Equipment';
+import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/progression/common/Progression';
+import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {CAMPAIGN_BATTLES,campaignFighter} from '../assets/scripts/campaign/data/CampaignBattles';
+import {enemyContentHealth,enemyDamageMultiplier} from '../assets/scripts/combat/data/EnemyBalance';
+import {damageTakenMultiplier,playerDamageTakenMultiplier,defensePenetration,defenseRating,resolveDamage} from '../assets/scripts/combat/data/CombatBalance';
+import {equippedDefense} from '../assets/scripts/equipment/common/EquipmentDice';
+import {CAMPAIGN_PHASES} from '../assets/scripts/progression/data/CampaignProgression';
+import {EquipmentForging,validateForging,forgingSignature,itemForgingView,forgingStage} from '../assets/scripts/crafting/common/EquipmentForging';
+import {forgingThreshold,forgingCost,forgingRankWeight,FORGING_EQUIVALENT_RANKS,FORGING_RANK_LEVELS,forgingLevelCap,forgingNextUnlock} from '../assets/scripts/crafting/data/EquipmentForging';
+import {CultivationRewards,cultivationGemBank,MATERIAL_TIER_LEVELS,materialTierForLevel,materialNextUnlock} from '../assets/scripts/crafting/common/CultivationRewards';
+import {GemWorkshop,itemGemView,validateGems,gemSignature} from '../assets/scripts/gems/common/GemWorkshop';
+import {GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,gemTierForLevel,gemSocketCapForLevel,gemNextUnlock,gemTierCap,type GemStat} from '../assets/scripts/gems/data/Gems';
+import {CAMPAIGN_EQUIPMENT_GROWTH,equipmentSourceAllocation,type EquipmentRewardKind} from '../assets/scripts/equipment/data/CampaignEquipmentGrowth';
+import {combatRandomRoll,validateCombat} from '../assets/scripts/combat/common/PureCombat';
+import {growingStats} from '../assets/scripts/equipment/data/GrowingEquipment';
+import {bossDropTier,BOSS_LOOT_POLICY,bossRandomPool} from '../assets/scripts/equipment/common/BossLoot';
+import {gemCapacity} from '../assets/scripts/gems/data/Gems';
+import {bossDisengaged,enemyProfile} from '../assets/scripts/combat/common/EnemyCombat';
+import {Automation,type AutomationStep} from '../assets/scripts/automation/common/Automation';
 import type { AreaDef, WorldQuery, InteractionDef,InputFrame } from '../assets/scripts/core/Contracts';
 
 function level(g:GameSession,n:number){if(n>1)awardXp(g.state.progression,'fixture',cumulativeXp(n));g.state.player.maxHp=baseMaxHp(g.state.progression);g.state.player.hp=g.state.player.maxHp;g.state.progression.ultimateGiftClaimed=n>=11;activateCombatLoadout(g.state.combat,g.state.progression);}
@@ -23,6 +29,187 @@ const world: WorldQuery = {move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,
 const area = (id='S01', enemies:AreaDef['enemies']=[]):AreaDef => ({id,name:id,subtitle:'',kind:'wild',palette:'meadow',width:40,depth:40,spawn:{x:0,z:0},atlas:{x:0,z:0},exits:[],objects:[],buildings:[],obstacles:[],enemies,checkpoint:true});
 function at(g:GameSession, action:string, extra:Partial<InteractionDef>={}) { const object={id:action,label:action,action,description:'',x:g.state.player.x,z:g.state.player.z,...extra}; g.interact(object); }
 function tick(g:GameSession,t:number,input:InputFrame={x:0,z:0}) { for(let i=0;i<Math.ceil(t/.02);i++)g.advance(.02,input); }
+
+test('one growing weapon follows the character from level one to eighty and validates high-attribute casts',()=>{
+ const g=new GameSession(410,world),s=g.state,id='DG_A01';
+ g.enter(area());s.inventory[id]=1;s.provenance[id]='fixture:weapon-growth';
+ assert.ok(g.equip(id));
+ const early=g.progressionView();
+ assert.equal(early.equipmentAttributes.strength,2);
+ assert.equal(growingStats(id,1).power,19);
+ level(g,80);
+ assert.ok(g.applyAttributePlan({strength:80,dexterity:10,intellect:10,vitality:10},g.attributePlanToken()));
+ const mature=g.progressionView();
+ assert.equal(s.equipment.weapon,id);
+ assert.equal(mature.equipmentAttributes.strength,15);
+ assert.equal(growingStats(id,80).power,500);
+ assert.ok(mature.penetration>early.penetration);
+ g.castSkill('WAR_01',{x:0,z:1.3},0);
+ const cast=s.combat.casts[0];
+ assert.equal(cast.attributeMultiplier,mature.primaryDamageMultiplier);
+ assert.doesNotThrow(()=>validateCombat(s.combat,s.progression));
+ cast.attributeMultiplier+=.008;
+ assert.throws(()=>validateCombat(s.combat,s.progression));
+});
+
+test('legendary and artifact keep separate cultivation caps and every high-quality weapon grows',()=>{
+ const catalogue=Object.values(EQUIPMENT),growingQualities=catalogue.filter(item=>item.quality==='传奇'||item.quality==='神器');
+ assert.deepEqual([...new Set(catalogue.map(item=>item.quality))].sort(),['普通','精良','稀有','史诗','传奇','神器'].sort());
+ for(const item of growingQualities){
+  const artifact=item.quality==='神器';
+  assert.equal(item.maxEnhance,artifact?8:6);assert.equal(gemCapacity(item),artifact?5:4);
+  if(item.slot!=='weapon')continue;
+  assert.equal(item.growthMode,'level');assert.ok(item.growthAttribute&&item.weaponGrowth);
+  for(let level=2;level<=80;level++){
+   assert.ok(equipmentWeaponStrength(item.id,level)>equipmentWeaponStrength(item.id,level-1),item.id);
+   assert.ok(equipmentGrowthStats(item.id,level).attribute>=equipmentGrowthStats(item.id,level-1).attribute);
+  }
+ }
+ const artifacts=bossRandomPool(2,3,'WAR');
+ assert.equal(artifacts.length,5);
+ for(const id of artifacts){assert.equal(EQUIPMENT[id].quality,'神器');assert.equal(equipmentStackLimit(id),1);}
+ assert.ok(equipmentStackLimit('LC2_T_L_WAR')>1);
+ assert.equal(bossDropTier(.005,0,0),3);assert.equal(bossDropTier(.03,0,0),2);
+ assert.equal(bossDropTier(BOSS_LOOT_POLICY.artifact+BOSS_LOOT_POLICY.legendary,0,0),1);
+ assert.equal(bossDropTier(.99,0,BOSS_LOOT_POLICY.legendaryPity-1),2);
+});
+
+test('a boss retreats beyond its arena, resets its cast and cannot be damaged from outside',()=>{
+ const arena={...area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:5}]),width:100,depth:100};
+ const g=new GameSession(410,world);g.enter(arena,{x:0,z:3.5});
+ const s=g.state,boss=s.enemies.find(e=>e.bossId==='BOSS_R1')!;
+ boss.hp=Math.floor(boss.maxHp*.4);tick(g,.06);
+ assert.equal(boss.combat?.halfTriggered,true);
+ assert.equal(boss.combat?.queuedMoveId,undefined);
+ tick(g,.36);assert.equal(boss.combat?.moveId,'sweep');
+ const boundary=enemyProfile(boss)!.bossEncounter!.arenaRadius;
+ Object.assign(s.player,{x:boundary+.5,z:5});boss.x=boundary-.35;boss.z=5;
+ const hp=boss.hp,tell=g.advance(.02,{x:0,z:0});
+ assert.ok(tell.some(e=>e.type==='enemy_status'&&e.status==='bossReturning'));
+ assert.ok(tell.some(e=>e.type==='enemy_attack_end'&&e.reason==='leash'));
+ assert.equal(boss.bossReturning,true);assert.equal(boss.combat,undefined);assert.ok(boss.x<boundary-.35&&boss.hp>hp);
+ assert.ok(bossDisengaged(boss,s.player));
+ const hits=g.advance(.22,{x:0,z:0,attack:true,aim:-Math.PI/2});
+ assert.ok(hits.some(e=>e.type==='action'));assert.ok(!hits.some(e=>e.type==='hit'&&e.id===boss.id));
+ const restored=GameSession.restore(g.snapshot(),world);restored.enter(arena);
+ tick(restored,6);
+ const returned=restored.state.enemies.find(e=>e.bossId==='BOSS_R1')!;
+ assert.equal(returned.bossReturning,undefined);assert.equal(returned.hp,returned.maxHp);
+ assert.deepEqual({x:returned.x,z:returned.z},returned.bossHome);
+ assert.deepEqual(returned.bossHome,{x:0,z:5});
+ assert.ok(bossDisengaged(returned,restored.state.player));
+ Object.assign(restored.state.player,{x:0,z:3.5});tick(restored,.85);
+ assert.equal(returned.combat?.halfTriggered,false);assert.equal(returned.combat?.moveId,'sweep');
+});
+
+test('Mordran opens the harness once at the final bloodline and heavy stagger ends the speed bonus',()=>{
+ const arena=area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:5}]);
+ const g=new GameSession(410,world);g.enter(area());level(g,10);g.enter(arena,{x:0,z:-6});
+ const boss=g.state.enemies[0];boss.hp=Math.floor(boss.maxHp*.48);
+ tick(g,.06);
+ assert.equal(boss.combat?.halfTriggered,true);
+ const initialRage=boss.combat?.bossRage;
+ assert.equal(initialRage,undefined);
+ boss.hp=Math.floor(boss.maxHp*.22);
+ const events=[];
+ for(let i=0;i<230&&!boss.combat?.bossRage;i++)events.push(...g.advance(.02,{x:0,z:0}));
+ const active=boss.combat?.bossRage;
+ assert.ok(active);
+ assert.equal(boss.combat?.finalTriggered,true);
+ assert.ok(Math.abs(active.until-g.state.time-4.8)<.03);
+ assert.ok(Math.abs(active.maximumAt-g.state.time-7)<.03);
+ assert.equal(events.filter(e=>e.type==='enemy_attack_release'&&e.moveId==='mordran-rage').length,1);
+ assert.equal(boss.hp,Math.floor(boss.maxHp*.22));
+ boss.phase='stagger';boss.phaseTime=.45;
+ events.push(...g.advance(.02,{x:0,z:0}));
+ assert.ok(active.until<=g.state.time);
+ tick(g,1.8);
+ assert.ok(active.until<=g.state.time);
+ assert.equal(boss.combat?.bossRage,active);
+});
+
+test('starter and chapter weapons both damage a boss, with larger hits from the stronger weapon and during openings',()=>{
+ const arena=area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:1.3,trainingDummy:true,hp:5000}]);
+ function strike(weapon?:string,recovery=false){
+  const g=new GameSession(410,world);g.enter(area());level(g,10);
+  if(weapon){g.state.inventory[weapon]=1;g.state.provenance[weapon]='balance-fixture';assert.ok(g.equip(weapon));}
+  g.enter(arena);
+  const boss=g.state.enemies[0],before=boss.hp;
+  if(recovery){boss.phase='recovery';boss.phaseTime=2;}
+  const events=g.castSkill('WAR_01',{x:0,z:1.3},0);
+  for(let i=0;i<45;i++)events.push(...g.advance(.02,{x:0,z:0,attack:true,aim:0}));
+  return {damage:before-boss.hp,events};
+ }
+ const starter=strike();
+ assert.ok(starter.damage>0);
+ assert.ok(starter.events.some(e=>e.type==='skill_hit'&&e.targetId==='s10-captain'));
+ const prepared=strike('LC1_T_E_WAR');
+ assert.ok(prepared.damage>starter.damage*1.5);
+ assert.ok(prepared.events.some(e=>e.type==='skill_hit'&&e.targetId==='s10-captain'));
+ assert.ok(strike(undefined,true).damage>starter.damage*1.5);
+});
+
+test('boss impact depends on equipped armor and allocated vitality rather than player level',()=>{
+ const arena=area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',level:10,x:0,z:1.3}]);
+ const impact=(playerLevel:number,armor:string[]=[],vitality=10)=>{
+  const g=new GameSession(410,world);g.enter(area());level(g,playerLevel);
+  if(vitality>10)assert.ok(g.applyAttributePlan({strength:10,dexterity:10,intellect:10,vitality},g.attributePlanToken()));
+  for(const item of armor){g.state.inventory[item]=1;g.state.provenance[item]='balance-fixture';assert.ok(g.equip(item));}
+  g.enter(arena);
+  for(let i=0;i<100;i++){
+   const hit=g.advance(.02,{x:0,z:0}).find(e=>e.type==='hurt'&&e.source==='s10-captain');
+   if(hit)return {damage:Number(hit.value),armor:equippedDefense(g.state).armor,maxHp:g.state.player.maxHp};
+  }
+  return assert.fail('the real boss swing did not hit');
+ };
+ const early=impact(1),later=impact(4),naked=impact(10),equipped=impact(10,['A01','A06','A09']),tank=impact(10,['A01','A06','A09'],34);
+ const balancedLv10=impact(10,[],12),balancedLv20=impact(20);
+ assert.equal(early.damage,later.damage);
+ assert.equal(balancedLv10.armor,balancedLv20.armor);
+ assert.equal(balancedLv10.damage,balancedLv20.damage);
+ const relative=playerDamageTakenMultiplier(equipped.armor)/playerDamageTakenMultiplier(naked.armor);
+ assert.ok(equipped.armor>naked.armor&&Math.abs(equipped.damage-naked.damage*relative)<=1);
+ assert.ok(tank.damage<equipped.damage&&tank.maxHp>equipped.maxHp);
+});
+
+test('defense, penetration and elemental ratings apply smoothly as independent layers',()=>{
+ const defense={armor:42,fire:12,lightning:0,arcane:4},fire=defenseRating(defense,'fire'),lightning=defenseRating(defense,'lightning');
+ assert.equal(fire,22.5);assert.equal(lightning,10.5);
+ assert.equal(resolveDamage(100,defenseRating(defense,'physical')),50);
+ assert.ok(resolveDamage(100,fire)<resolveDamage(100,lightning));
+ assert.ok(damageTakenMultiplier(80)<damageTakenMultiplier(79));
+ assert.ok(damageTakenMultiplier(80,defensePenetration(19))>damageTakenMultiplier(80,defensePenetration(18)));
+ assert.equal(resolveDamage(1,10000,0,.5,.5),1);
+ assert.equal(resolveDamage(0,10000),0);
+});
+
+test('level and legal attribute plans change real attacks, defenses and the shared combat preview',()=>{
+ const arena=area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:1.3,trainingDummy:true}]);
+ function measure(playerLevel:number,points?:{strength:number;dexterity:number;intellect:number;vitality:number}){
+  const g=new GameSession(410,world);g.enter(area());level(g,playerLevel);
+  const preview=g.progressionView(points);
+  if(points){
+   assert.ok(g.applyAttributePlan(points,g.attributePlanToken()));
+   assert.equal(g.state.player.maxHp,preview.maxHp);
+   assert.equal(g.state.player.maxFocus,preview.maxResource);
+   assert.deepEqual(equippedDefense(g.state),preview.defense);
+  }
+  g.enter(arena);
+  for(let i=0;i<50;i++){
+   const hit=g.advance(.02,{x:0,z:0,aim:0,attack:true}).find(e=>e.type==='hit'&&e.id==='s10-captain');
+   if(hit)return {damage:Number(hit.value),preview};
+  }
+  return assert.fail('the starter attack did not reach the boss');
+ }
+ const young=measure(1),base=measure(10);
+ const offense=measure(10,{strength:28,dexterity:19,intellect:10,vitality:10});
+ const defense=measure(10,{strength:10,dexterity:10,intellect:19,vitality:28});
+ assert.ok(base.damage>young.damage&&base.preview.baseSkillPower>young.preview.baseSkillPower);
+ assert.ok(offense.damage>base.damage&&offense.preview.criticalChance>base.preview.criticalChance);
+ assert.ok(offense.preview.maxResource>base.preview.maxResource&&offense.preview.evasion>base.preview.evasion);
+ assert.ok(defense.preview.maxHp>base.preview.maxHp&&defense.preview.defense.armor>base.preview.defense.armor);
+ assert.ok(defenseRating(defense.preview.defense,'fire')>defenseRating(base.preview.defense,'fire'));
+});
 
 test('campaign forging consumes tier materials, inherits paid ranks without merging and replays exact costs',()=>{
  // Ownership/material arithmetic fixtures never unlock a future chapter.
@@ -179,8 +366,8 @@ test('equipment and profession changes work away from checkpoints without resett
 test('clearing the engaged pack unlocks equipment after one safe second even with distant living enemies',()=>{
  const g=new GameSession(1,world);g.enter({...area('S02',[{id:'guard',kind:'raider',x:0,z:1,hp:20},{id:'other-pack',kind:'raider',x:19,z:19}]),checkpoint:false});
  g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);assert.equal(g.state.enemies[0].hp,0);
- assert.equal(g.equip('W07'),false);tick(g,.7);assert.equal(g.equip('W07'),false);tick(g,.35);
- assert.equal(g.equip('W07'),true);assert(g.state.enemies[1].hp>0);
+ assert.equal(g.equip('W07'),false);tick(g,.7);assert.equal(g.equip('W07'),false);assert.equal(g.allocationAvailability().settling,true);tick(g,.35);
+ assert.equal(g.equip('W07'),true);assert.equal(g.allocationAvailability().available,true);assert(g.state.enemies[1].hp>0);
 });
 test('retreat needs five safe simulation seconds and survives pause, renewed pursuit, travel and restore',()=>{
  const g=new GameSession(1,world),a=area('S02',[{id:'guard',kind:'raider',x:0,z:8,hp:200}]);g.enter(a);tick(g,.1);
@@ -188,7 +375,7 @@ test('retreat needs five safe simulation seconds and survives pause, renewed pur
  assert.equal(g.prepareEquipmentChange(),false);assert.equal(g.equip('W07'),false);assert.equal(g.state.combat.engagement?.quietSince,since);
  g.state.player.x=0;g.state.player.z=0;tick(g,.1);assert.equal(g.state.combat.engagement?.quietSince,undefined);
  g.enter({...area('S03'),checkpoint:false});tick(g,2);const restored=GameSession.restore(g.snapshot(),world);restored.enter({...area('S03'),checkpoint:false});
- assert.equal(restored.equip('W07'),false);tick(restored,2.9);assert.equal(restored.equip('W07'),false);tick(restored,.15);assert.equal(restored.equip('W07'),true);
+ assert.equal(restored.equip('W07'),false);tick(restored,2.9);assert.equal(restored.equip('W07'),false);assert.equal(restored.allocationAvailability().settling,true);tick(restored,.15);assert.equal(restored.equip('W07'),true);assert.equal(restored.allocationAvailability().available,true);
 });
 test('unrelated distant attack phases and arrows do not lock gear, but incoming arrows and damage over time do',()=>{
  const g=new GameSession(1,world);g.enter({...area('S02',[{id:'distant',kind:'raider',x:19,z:19}]),checkpoint:false});g.state.enemies[0].phase='windup';
@@ -230,11 +417,32 @@ test('workers can leave after clearing guards without forcing optional trap disa
 test('input cancellation discards bow aim without turning it into a release',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W07');tick(g,1,{x:0,z:0,attack:true});g.cancelInput();g.advance(.2,{x:0,z:0});assert.equal(g.state.projectiles.length,0);assert.equal(g.state.action,null);});
 test('Mira shop is reachable through her real offer dialogue after accepting',()=>{const g=new GameSession(1,world),a=area();g.state.player.gold=200;a.objects=[{id:'mira',action:'offer',merchant:'mira',label:'Mira',description:'',x:0,z:0}];g.enter(a);g.interact(a.objects[0]);g.choose('accept');g.interact(a.objects[0]);assert.ok(g.choose('shop').some(e=>e.type==='shop'));assert.ok(g.buy('mira','J03'));});
 test('canonical fixed reward receipts survive renamed scene object IDs',()=>{const g=new GameSession(1,world);g.enter(area());at(g,'cache',{id:'find-w08',item:'W08'});assert.equal(g.state.receipts.design_reward_ch01_oath_sword,true);at(g,'cache',{id:'find-a01',item:'A01'});assert.equal(g.state.receipts.design_find_a01,true);});
-test('the two independent legendary rolls stay deterministic alongside regional drops',()=>{const run=()=>{const g=new GameSession(91,world);g.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);at(g,'cache',{id:'find-w08',item:'W08'});return g;};const g=run(),first=structuredClone(g.state.dropRolls);assert.equal(Object.keys(first).filter(k=>k.startsWith('pass:')||k.startsWith('cache:')).length,2);assert.deepEqual(run().state.dropRolls,first);const loaded=GameSession.restore(g.snapshot(),world);loaded.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));at(loaded,'cache',{id:'find-w08',item:'W08'});assert.deepEqual(loaded.state.dropRolls,first);});
+test('the pass guard and hidden cache settle without independent legendary rolls',()=>{const run=()=>{const g=new GameSession(91,world);g.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);at(g,'cache',{id:'find-w08',item:'W08'});return g;};const g=run(),first=structuredClone(g.state.dropRolls);assert.equal(g.state.receipts['kill:S08:pass-warden'],true);assert.equal(g.state.inventory.W08,1);assert.ok(Object.keys(first).some(k=>k.startsWith('regional:')));assert.equal(Object.keys(first).filter(k=>k.startsWith('pass:')||k.startsWith('cache:')).length,0);assert.deepEqual(run().state.dropRolls,first);const loaded=GameSession.restore(g.snapshot(),world);loaded.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));at(loaded,'cache',{id:'find-w08',item:'W08'});assert.deepEqual(loaded.state.dropRolls,first);});
 test('inventing a source string does not legitimize forged armor or a legendary',()=>{const g=new GameSession(1,world);g.enter(area());for(const id of ['A01','L01']){const s=g.snapshot();s.inventory[id]=1;s.provenance[id]='legend:fake';s.receipts[`grant:legend:fake:${id}`]=true;s.dropRolls.fake={roll:1,result:id};s.receipts['roll:fake']=id;assert.throws(()=>GameSession.restore(s,world));}});
-function legend(id:string,enemies:AreaDef['enemies']){for(let seed=1;seed<1000;seed++){const g=new GameSession(seed,world);g.enter(area());at(g,'cache',{id:'find-w08',item:'W08'});if(g.state.inventory[id]){assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;}}throw new Error('deterministic legend source never yielded '+id);}
-test('L02 strengthens the sole BOW01 target without restoring penetration',()=>{const g=legend('L02',Array.from({length:6},(_,i)=>({id:'r'+i,kind:'raider',x:0,z:3+i,hp:2000})));level(g,32);g.state.progression.learned.BOW_01=5;g.state.progression.skillPoints!-=10;activateCombatLoadout(g.state.combat,g.state.progression);for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;}g.castSkill('BOW_01',{x:0,z:8},0);const cast=g.state.combat.casts[0],base=cast.power*cast.rank.maxDamagePerTargetS*(cast.critical?1.5:1);tick(g,1);assert.ok(g.state.projectiles.every(q=>!q.returning));assert.equal(g.state.enemies[0].hp,2000-Math.round(base*1.1));assert.equal(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).length,5);assert.ok(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).every(e=>e.hp===2000));assert.equal(g.state.combat.charge,0);});
-test('L01 consumes only the single victim lightning mark without recursive attacks',()=>{const g=legend('L01',[{id:'a',kind:'raider',x:0,z:1.5,hp:300},{id:'b',kind:'raider',x:0,z:2,hp:300}]);for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;g.state.combat.statuses[e.id]={hunterMarkUntil:0,hunterMarkBonus:0,burnUntil:0,burnNext:0,burnDamage:0,slowUntil:0,slowPercent:0,lightningUntil:7};}g.castSkill('WAR_01',{x:0,z:2},0);tick(g,.8);const cast=g.state.combat.casts[0];assert.ok(!cast||cast.procs.filter(k=>k.startsWith('secondary:')).length<=2);assert.equal(g.state.combat.statuses.a.lightningUntil,0);assert.equal(g.state.combat.statuses.b.lightningUntil,7);assert.equal(g.state.enemies[1].hp,300);assert.ok(g.state.player.focus>=94&&g.state.player.focus<=100);assert.equal(g.state.combat.charge,0);});
+function legend(id:string,enemies:AreaDef['enemies']){
+ const arena=AREAS.S10;
+ const spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;
+ for(let seed=1;seed<1000;seed++){
+  const g=new GameSession(seed,world);
+  g.enter(arena,spawn);g.bossLoot.selectStyle(id==='L02'?'BOW':'WAR');
+  g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
+  const drop=g.state.groundLoot.find(d=>d.item===id);if(!drop)continue;
+  assert.match(drop.source,/^boss:v3:/);
+  g.pickupLoot(drop.id);assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
+ }
+ throw new Error('chapter-one boss pool never yielded '+id);
+}
+test('L02 strengthens the sole BOW01 target without restoring penetration',()=>{const g=legend('L02',Array.from({length:6},(_,i)=>({id:'r'+i,kind:'raider',x:0,z:3+i,hp:2000})));level(g,32);g.state.progression.learned.BOW_01=5;g.state.progression.skillPoints!-=10;activateCombatLoadout(g.state.combat,g.state.progression);for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;}g.castSkill('BOW_01',{x:0,z:8},0);const cast=g.state.combat.casts[0],base=cast.power*cast.rank.maxDamagePerTargetS*cast.attributeMultiplier*(cast.critical?(cast.criticalMultiplier??1.5):1);tick(g,1);assert.ok(g.state.projectiles.every(q=>!q.returning));assert.equal(g.state.enemies[0].hp,2000-Math.round(base*1.1));assert.equal(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).length,5);assert.ok(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).every(e=>e.hp===2000));assert.equal(g.state.combat.charge,0);});
+test('L01 consumes only the single victim lightning mark without recursive attacks',()=>{
+ const g=legend('L01',[{id:'a',kind:'raider',x:0,z:1.5,hp:300},{id:'b',kind:'raider',x:0,z:2,hp:300}]);
+ for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;g.state.combat.statuses[e.id]={hunterMarkUntil:0,hunterMarkBonus:0,burnUntil:0,burnNext:0,burnDamage:0,slowUntil:0,slowPercent:0,lightningUntil:7};}
+ const player=g.state.player,startingFocus=player.focus;
+ g.castSkill('WAR_01',{x:0,z:2},0);tick(g,.8);const cast=g.state.combat.casts[0];
+ assert.ok(!cast||cast.procs.filter(k=>k.startsWith('secondary:')).length<=2);
+ assert.equal(g.state.combat.statuses.a.lightningUntil,0);assert.equal(g.state.combat.statuses.b.lightningUntil,7);
+ assert.equal(g.state.enemies[1].hp,300);assert.ok(player.focus>=startingFocus-6&&player.focus<=player.maxFocus);
+ assert.equal(g.state.combat.charge,0);
+});
 test('three nearby barrels do not add damage to an ordinary sword swing',()=>{const g=new GameSession(1,world),a=area('S02',[{id:'r',kind:'raider',x:0,z:1,hp:300}]);a.obstacles=[-.4,0,.4].map(x=>({kind:'barrel',x,z:.9,width:.2,depth:.2,height:1}));g.enter(a);g.advance(.02,{x:0,z:0,attack:true});tick(g,.82);assert.ok([20,31].includes(300-g.state.enemies[0].hp));assert.ok(g.state.barrels.every(b=>!b.exploded));});
 test('overlapping fire zones share one delayed contact tick per entity',()=>{const g=new GameSession(1,world);g.enter(area('S02',[{id:'r',kind:'raider',x:0,z:1,hp:300}]));g.state.fireZones.push({id:'f1',x:0,z:1,remaining:4,tick:.01,radius:1.1},{id:'f2',x:0,z:1,remaining:4,tick:.26,radius:1.1});tick(g,.1);assert.equal(g.state.enemies[0].hp,300);tick(g,.65);assert.equal(g.state.enemies[0].hp,294);});
 test('A02 increases direct skill damage for a target beyond5m',()=>{const shoot=(z:number)=>{const g=new GameSession(2,world);g.enter(area());g.equip('W11');at(g,'cache',{item:'A02'});g.equip('A02');g.enter(area('S02',[{id:'r',kind:'raider',x:0,z,hp:1000}]));g.state.enemies[0].phase='recovery';g.state.enemies[0].phaseTime=20;g.castSkill('FIR_01',{x:0,z},0);const events=g.advance(.9,{x:0,z:0});return events.find(e=>e.type==='skill_hit')!.value!;};assert.ok(shoot(6)>shoot(4));});
@@ -284,7 +492,7 @@ test('content durability covers world and reinforcements and refreshes wounded s
  const hp=active.hp;restored.enter(AREAS.S03);restored.enter(AREAS.S02);restored.enter(AREAS.S03);assert.equal(restored.state.enemies.find(e=>e.id===current)!.hp,hp);
  const again=GameSession.restore(restored.snapshot(),world);assert.equal(again.state.enemies.find(e=>e.id===current)!.hp,hp);
  for(const scene of Object.values(AREAS))for(const enemy of scene.enemies){const max=enemyContentHealth(enemy);assert.ok(max>0&&max<=100000&&Number.isInteger(max));}
- const lateBosses=CAMPAIGN_PHASES.map(p=>enemyContentHealth({kind:'captain',bossId:`BOSS_R${p.chapter}`,level:p.recommendedBossLevel}));
+ const lateBosses=CAMPAIGN_PHASES.map(p=>enemyContentHealth({kind:'captain',bossId:p.chapter===2?'BOSS_NAILOS':`BOSS_R${p.chapter}`,level:p.recommendedBossLevel}));
  assert.equal(lateBosses[7],63025);assert.ok(lateBosses.every((hp,i)=>hp<=100000&&(i===0||hp>lateBosses[i-1])));
  for(const battle of CAMPAIGN_BATTLES)for(const wave of battle.waves)for(const enemy of wave.enemies){const fighter=campaignFighter(enemy)!;assert.ok(fighter.maxHp>=enemyContentHealth(enemy));assert.equal(fighter.damage,1);}
  const base={kind:'raider' as const,level:11,templateId:'BEAST_SCREE_HOUND'};

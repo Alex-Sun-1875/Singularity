@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-19",
+  "scope": "前两章六场 Boss 的纯 2D 战斗表现设计稿",
+  "generation": {
+    "mode": "OpenAI image_gen built-in",
+    "file": "vfx-concept-source.png",
+    "prompt": "Use case: stylized-concept. Create one original 2D VFX concept sheet for the Chinese dark-fantasy browser action RPG Sword and Fire. Six clearly separated hand-painted effects on a true alpha transparent background. No text, no cards, no characters, no frames, no logo, no background terrain. Exact 3 columns by 2 rows, landscape, evenly spaced; each effect must fit within the middle 76% of its equal rectangular cell with generous fully transparent separation. Make them legible at small game scale. Game view is three-quarter overhead with horizontal ground ellipses. Flat 2D hand-drawn spell animation key art, crisp calligraphic movement, asymmetrical tapered silhouettes, decisive near-white cores and bright accents, subdued alpha outer strokes. A restrained, dark-bronze wuxia atmosphere but high-energy spell impact. Avoid 3D meshes, photorealistic fire, smudgy clouds, noisy particles, neon UI graphics, regular compositing shadows, tiled patterns, and anything resembling a specific existing game asset.\nCell top left: red-orange hammer fault, long sharp diagonal ground rupture from bottom-left to upper-right, white-hot spreading fork with scattered angular dark burnt chips hugging the crack and a small gold impact nucleus.\nCell top middle: cyan-blue shield lightning shockwave, oval broad opening with segmented electric rim and branching bolts running forward along ONE sweeping front, transparent clear centre.\nCell top right: furnace eruption, two distinct staggered amber-orange rising s-curved flame ribbons with bright golden-white very narrow cores, black-red edges, small lively embers and open space between flame tongues, no opaque fireball, each flows from its own compact ground curve.\nCell bottom left: violet chain seal, two broad angular articulated arcs made from floating links and three diamond terminals, like an opening locking glyph, transparent empty interior, fine lilac highlights. No textual glyphs.\nCell bottom middle: honey-gold shield impact followed by a strong silver-gold crescent cleave as one concise asymmetrical small side arc and one larger trailing stroke, a few directional spark slivers, spatial origin clear.\nCell bottom right: jade and warm sand beast pounce, low angled attack trace made of three jagged jade claw strokes above an expanding ground impact of broken angular sand-stone strokes, broad low force, no creature illustration.\nOnly the six art elements and their natural transparent edges. This is a single concept illustration sheet, not production sprite frames.",
+    "inputs": []
+  },
+  "references": [
+    {
+      "title": "DragonFable 开发笔记",
+      "url": "https://dragonfable.com/gamedesignnotes/date/2015/9",
+      "use": "以起手姿态和动画区别招式"
+    },
+    {
+      "title": "AdventureQuest Worlds: Infinity 开发介绍",
+      "url": "https://www.artix.com/posts/24-years-of-adventure-and-an-infinity-more-to-go/?view=GL",
+      "use": "参考短位移和强调站位的演出"
+    },
+    {
+      "title": "Riot · Clarity in League",
+      "url": "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/",
+      "use": "按危险程度安排视觉层级，范围和弹道方向可读"
+    }
+  ],
+  "compositing": [
+    {
+      "file": "01-boss-vfx-paintover.png",
+      "sources": [
+        "vfx-concept-source.png",
+        "src/cocos/test-results/boss-tempo-videos/"
+      ],
+      "method": "用 Pillow 裁取透明概念，合成到六场 Boss 的横屏实录。"
+    },
+    {
+      "file": "02-boss-motion-storyboard.png",
+      "sources": [
+        "src/cocos/assets/resources/flat2d/characters/captain/",
+        "src/cocos/assets/resources/flat2d/characters/boss-r2/",
+        "src/cocos/assets/resources/flat2d/characters/ridgebreaker/"
+      ],
+      "method": "现有立绘按脚点摆放，加入局部旋转、位移残影、动作线及手绘触地提示。"
+    }
+  ],
+  "validation": {
+    "generation": "六格原创效果小样已出图",
+    "designReview": "完成缩略图复核，供确认美术方向",
+    "integration": "设计提案阶段"
+  }
+}

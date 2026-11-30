@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-19",
+  "scope": "前两章六场 Boss 的 2D 招牌技组合设计",
+  "direction": "复用 v4 主色和透光层，保留 v3 金白刃弧。新增接触闪、错拍副形与贴地余迹。每场独立安排出场方向、时序和透明度。",
+  "generation": {
+    "mode": "OpenAI image_gen built-in",
+    "prompt": "Use case: stylized-concept. Single precisely aligned 3-columns by 2-rows sprite concept sheet of SIX new SECONDARY visual impact layers (not full skills) for an original Chinese 2D action RPG called Sword and Fire. Landscape, transparent RGBA, six independent graphics, 10% completely empty margins inside each equal cell (including between items). The reference image gives only the existing approved colors and translucent gold crescent alpha behavior. Use the SAME warm gold-white, orange red, blue-white, and violet, muted jade and ochre colors. Draw vigorous layered 2D calligraphic effects for high-end top-down fantasy browser games. Low oblique perspective. Hairline white hot edge, semi-transparent colored body, distinct fragments moving in one direction. Visual complexity comes from contrasting directions and figures within a burst. Negative space between strands. No generic big solid explosion, solid metal plates, 3D, photorealistic rock, backgrounds, UI, characters, frames, letters, checkers, or color shifts.\nTop left: COPPER RED hammer ground contact, low small broken elliptical burst starting at near ground, 5 or 6 thin rising narrow dark red shards with golden sharp edges, short ivory-amber center and burnt red transparent radial cuts. This layers below an existing long forward ground fissure, so keep most detail in a compact origin and a thin dust line peeling to the right.\nTop middle: CYAN BLUE/IVORY electric rim split, THREE staggered slightly zig-zag parallel broad tapered lightning cuts running to the right at different shallow angles, two tiny forked bolts hanging onto the lower one, like fragmented electrical lines clinging to an earlier rotating shockwave. No circle, no thundercloud, clear behind each line.\nTop right: HONEY ORANGE furnace vents aftershot, a few curving thin hot embers slung upward at different speeds, a short low orange crescent ember rake sweeping left-to-right from floor. Distinct warm cream flecks along it, semi-transparent pale amber streaks. No flame plume, this is supporting embers below an existing animated orange flame.\nBottom left: AMETHYST broken chain seal, tiny lilac brilliant diamond at a low slant with four broken violet etched chains or hooked fragments flung right and two to left on very slender trails. Silhouette reads as pieces coming undone, not a full ring or large glow. Antique magic, no opaque purple fog.\nBottom middle: IVORY GOLD alternate blade echo and ground sparks, TWO long separated elegant tapered arcing blade fragments shaped like shallow near-horizontal curved cuts and a tiny low slash contact at the far right, offset from each other so they can follow an existing large gold crescent. Airy translucent warm gold midsection, focused parchment-white cutting edge, small fan of skittering bright sparks. No complete full crescent, no shield, no chrome, no amber mist.\nBottom right: DUSTY IVORY GOLD plus faint gray-jade momentum, low angular claw touchdown, tiny clear near-ground impact with two sandy, branching horizontal fan-shaped wakes propagating away from an animal's unseen landing point. Dark broken translucent scratch edges, some bright straw tips. Clear spacing between the two low wakes with a few ochre flecks. No visible monster, no mud cloud.",
+    "input": "只提供前一轮的配色和半透明金白刃弧小图",
+    "output": "combo-accents-source.png"
+  },
+  "assets": {
+    "combo-accents-rgba.png": "独立辅助层，按透明度重新合成。",
+    "01-boss-combos-hammer-storm-forge.png": "灰披队长、守桥铠卫、夺料机首的三段关键帧。",
+    "02-boss-combos-chain-counter-beast.png": "井链号令卫、截路督军、裂脊兽的三段关键帧。",
+    "03-roadblock-combo-motion-study.mp4": "使用受控横屏实战动作底片的动态合成，30 fps，128 帧，无音轨。"
+  },
+  "motionStudy": {
+    "clip": "截路督军 / 拒马回击",
+    "base": "本地 test 档实际交战。临时捕捉时隐藏旧首领招式特效，保留角色姿态、玩家移动和视角。",
+    "actualReleaseSeconds": [
+      1.15,
+      2.42
+    ],
+    "secondarySlashDelaySeconds": 0.058,
+    "groundTailDelaySeconds": 0.15,
+    "usage": "设计样片。姿态和释放来自原始录屏，组合效果为后期叠合。"
+  }
+}

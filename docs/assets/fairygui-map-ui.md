@@ -42,7 +42,7 @@ Web Desktop 自定义全屏模板在设备旋转时可能已经更新 `screen.wi
 
 返回固定左上；安全区采用 Cocos 已适配的 `sys.getSafeAreaRect(false)`，平台胶囊通过 `platform/ViewportMetrics.ts` 集中读取并转换为相同布局坐标。胶囊接口依据已安装官方插件 `extensions/taptap-minigame-tools/tap-minigame.d.ts` 的菜单声明，窗口尺寸依据 [TapTap getWindowInfo](https://developer.taptap.cn/minigameapidoc/dev/api/base/system/tap.getWindowInfo/)；旧宿主保留安全区和右上预留。窗口、前后台及宿主支持的菜单尺寸变化会使缓存失效。
 
-传送的可用性、旧存档迁移与状态提交由 `GameSession` 和 `features/navigation/common/FastTravel.ts` 管理；`ChapterGame` 等待真实场景载入，失败回滚后保留地图选择。右侧列表复用 Cocos `ScrollView`、`Button` 和遮罩。新增文案集中在导航功能词库，没有引入依赖。
+传送的可用性、旧存档迁移与状态提交由 `GameSession` 和 `navigation/common/FastTravel.ts` 管理；`ChapterGame` 等待真实场景载入，失败回滚后保留地图选择。右侧列表复用 Cocos `ScrollView`、`Button` 和遮罩。新增文案集中在导航功能词库，没有引入依赖。
 
 世界总览资源 `assets/resources/atlas/world.jpg` 来自仓库自有 `source-art/maps/world-atlas-v3/00-world-geography-draft.png`，只做 JPEG 编码以控制分包体积，未分发 BG3 素材。既有 MIT/CC0 许可随 `THIRD_PARTY_NOTICES.txt` 进入构建。
 

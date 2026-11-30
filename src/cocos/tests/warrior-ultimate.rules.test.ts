@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
-import type {CombatCast} from '../assets/scripts/features/combat/common/PureCombat';
-import {warriorUltimateContactSpan,warriorUltimateTouches} from '../assets/scripts/features/combat/common/WarriorUltimate';
-import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/features/progression/common/Progression';
-import {activateCombatLoadout} from '../assets/scripts/features/progression/common/CombatLoadouts';
+import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
+import {warriorUltimateContactSpan,warriorUltimateTouches} from '../assets/scripts/combat/common/WarriorUltimate';
+import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
+import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 
 const idle={x:0,z:0};
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};

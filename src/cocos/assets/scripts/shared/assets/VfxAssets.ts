@@ -5,6 +5,7 @@ import {Node,Material,Mesh,MeshRenderer,Texture2D,ParticleSystem,Burst,CurveRang
 
 export type VfxKind='flame'|'ember'|'smoke'|'spark'|'dust'|'arcane'|'seal'|'prayer'|'charge'|'arrowWake'|'slash'|'rune'|'scorch'|'flash'|'fireCore'|'fireRoll'|'fireGlow'|'impactScorch'|'heal'|'levelUp'|'levelRing';
 export type VfxLineStyle='core'|'glow'|'solid';
+export type VfxLineTaper=boolean|'tail';
 type Profile={texture:string;rate:number;capacity:number;life:[number,number];size:[number,number];speed:[number,number];color:string;end:string;alpha:number;radius:number;shape:number;render?:number;gravity?:number;grow?:boolean;blend?:boolean;spin?:boolean;fast?:boolean;tintGain?:number;alphaGain?:number};
 const profiles:Record<VfxKind,Profile>={
  levelUp:{texture:'star_01',rate:0,capacity:18,life:[.8,1.35],size:[.07,.13],speed:[.65,1.15],color:'#f7dfa0',end:'#b6955d',alpha:.8,radius:.55,shape:2},

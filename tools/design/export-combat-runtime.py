@@ -11,11 +11,12 @@ import copy
 import argparse
 import re
 import xml.etree.ElementTree as ET
+from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "source-art/skills/pure-skills-v2"
-TARGET = ROOT / "src/cocos/assets/scripts/features"
+TARGET = ROOT / "src/cocos/assets/scripts"
 DESTINATIONS = {"PureSkills.ts":"combat/data", "Campaign.ts":"campaign/data", "CampaignGeography.ts":"world/data", "EquipmentCatalog.ts":"equipment/data"}
 
 
@@ -25,6 +26,37 @@ def literal(value: object) -> str:
 
 def write(name: str, text: str) -> None:
     (TARGET / DESTINATIONS[name] / name).write_text(text, encoding="utf-8", newline="\n")
+
+
+def chapter_level_group(level: dict) -> tuple[int, str]:
+    region = level['region']
+    if region == 'U1':
+        highland = {'U1-06', 'U1-07', 'U1-08', 'U1-09', 'U1-10'}
+        return (2 if level['id'] in highland else 1), 'UNDERGROUND'
+    if region == 'U2':
+        return 3, 'UNDERGROUND'
+    return {'R1': 1, 'R2': 2, 'R3': 3, 'R4': 4}[region], 'SURFACE'
+
+
+def export_chapter_levels(levels: list[dict], header: str) -> tuple[str, str]:
+    """Keep catalog iteration order while writing each chapter's map descriptions once."""
+    imports, ordered = [], []
+    files: dict[int, list[str]] = {}
+    occurrences: dict[tuple[int, str], int] = {}
+    for group, rows in groupby(levels, chapter_level_group):
+        chapter, kind = group
+        count = occurrences.get(group, 0) + 1
+        occurrences[group] = count
+        name = f'CHAPTER_{chapter}_{kind}_LEVELS' + (f'_{count}' if count > 1 else '')
+        files.setdefault(chapter, []).append(f'export const {name}:CampaignLevelDef[] = {literal(list(rows))};\n')
+        imports.append(f"import {{{name}}} from '../../chapters/chapter-{chapter:02d}/data/MapCatalog';\n")
+        ordered.append('...'+name)
+    for chapter, declarations in files.items():
+        output = TARGET / f'chapters/chapter-{chapter:02d}/data/MapCatalog.ts'
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(header + "import type {CampaignLevelDef} from '../../../campaign/data/Campaign';\n\n"
+                          + '\n'.join(declarations), encoding='utf-8', newline='\n')
+    return ''.join(imports), '[\n ' + ',\n '.join(ordered) + ',\n]'
 
 
 def apply_runtime_revision(skills: dict, filename: str) -> None:
@@ -254,9 +286,10 @@ export interface CampaignEquipmentDef {id:string;name:string;effect:string;regio
 export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:string;experience:number;minimumMainOnlyLevel:number}
 '''
     events = [dict(event, mainQuestId=reward["id"]) for reward in campaign["mainRewards"] for event in reward["experienceEvents"]]
-    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../../world/data/MonsterEcology';\n" + campaign_types
+    level_imports, level_list = export_chapter_levels(campaign['levels'], header)
+    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../../world/data/MonsterEcology';\n" + level_imports + campaign_types
           + "export const CAMPAIGN_REGIONS:CampaignRegionDef[] = " + literal(campaign["regions"]) + ";\n"
-          + "export const CAMPAIGN_LEVEL_LIST:CampaignLevelDef[] = " + literal(campaign["levels"]) + ";\n"
+          + "export const CAMPAIGN_LEVEL_LIST:CampaignLevelDef[] = " + level_list + ";\n"
           + "export const CAMPAIGN_LEVELS:Record<string,CampaignLevelDef> = Object.fromEntries(CAMPAIGN_LEVEL_LIST.map(level=>[level.id,level]));\n"
           + "export const CAMPAIGN_COMMON_ENEMIES:CampaignEnemyDef[] = " + literal(campaign["enemies"]) + ";\n"
           + "export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = " + literal(campaign["bosses"]) + ";\n"

@@ -53,7 +53,7 @@ def prepare(write=False):
         excluded = set(module.pack_exclusions(pack))
         candidates.update(p for p in folder.rglob('*.png') if p.relative_to(folder).as_posix() not in excluded)
     for collection in profile['collections']:
-        if collection['path'] != 'flat2d/characters':
+        if not collection.get('referencedImagesOnly'):
             continue
         for folder in (ROOT / collection['path']).iterdir():
             if folder.is_dir() and folder.name not in collection.get('exclude', []):

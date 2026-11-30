@@ -1,0 +1,20 @@
+{
+  "source": "fracture-layers-source.png",
+  "sourceSha256": "750423d94d5ab62b61199f25c92c6125a5bfa9c696c3b5926f2c71379bff3c4d",
+  "generation": "Cloud OpenAI image_gen, built-in tool",
+  "prompt": "fracture-layers-prompt.txt",
+  "size": [1254, 1254],
+  "format": "RGBA",
+  "layers": ["Tapered fractured limestone trail", "Raised slate crest with low dust"],
+  "preparation": "pack-runtime-atlas.py crops and softens the alpha edges, corrects colored fringing with neutral luminance, preserves aspect ratios, and places the layers in spare space in the existing boss-signatures-v4 atlas.",
+  "atlasSha256": "047e7a378b00110895be9243d2165681eaa4037c652895d08533546f3869433c",
+  "review": {
+    "generation": "The source contains two separate transparent sprite islands.",
+    "styleDirection": "The user selected the gray limestone reference with darkened ground and fine fissures in the warning, followed by raised gray rock and low dust at release.",
+    "runtimeArtReview": "Cocos landscape test preview showed the gray feathered warning, painted ground fractures and raised crest. Evidence is separate from the reference image.",
+    "evidence": [
+      "src/cocos/test-results/gray-captain-approved-style/captain-warning.png",
+      "src/cocos/test-results/gray-captain-approved-style/captain-fracture.png"
+    ]
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "date": "2026-11-18",
+  "feature": "Five-tier treasure chests, D20 and treasure trails",
+  "status": "implemented; default test Web preview verified; TapTap device verification pending",
+  "version": "0.3.60",
+  "profile": "test",
+  "preview": "http://127.0.0.1:7469/?view=2d&player=3d",
+  "counts": {
+    "chests": 12,
+    "trails": 3,
+    "clues": 9,
+    "toolStations": 1
+  },
+  "verification": {
+    "typescript": "npm run check passed",
+    "existingTests": {
+      "command": "npm test",
+      "passed": 181,
+      "failed": 0
+    },
+    "rules": {
+      "fixture": "Controlled standing positions, XP and distant enemies; production interaction, dice, loot and SaveStore commands. Not natural-play balance or device acceptance.",
+      "checks": [
+        "Trail military: sequential clues, discovery, key, rewards, reload and no duplicate grant",
+        "Trail forge: sequential clues, discovery, key, rewards, reload and no duplicate grant",
+        "Trail oath: sequential clues, discovery, key, rewards, reload and no duplicate grant",
+        "town-supplies: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "ferry-iron: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "grave-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "forest-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "military-pay: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "quarry-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "highland-supplies: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "worksite-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "miners-legacy: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "pass-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "gallery-cache: lock draw, paid tools, Ember reroll, pending result and save replay",
+        "Failed passive notice persists; no hidden map leak; manual search finds chest",
+        "Physical tool station charges gold; tool and locksmith-kit balances replay",
+        "Force-open outcome, resource loss and trap state save correctly",
+        "10,000 deterministic top-tier samples stay within legendary/artifact pool",
+        "Legendary top-tier actual reward accepted by equipment/gem provenance validation",
+        "Artifact top-tier actual reward accepted by equipment/gem provenance validation",
+        "Full material/potion inventory keeps claimable chest remainder",
+        "Verified SaveStore persists pending draw/tool charge and rejects forged tools/dice"
+      ],
+      "qualitySample": {
+        "draws": 10000,
+        "artifacts": 530,
+        "legendary": 9470
+      }
+    },
+    "edges": {
+      "checks": [
+        "Natural20 returns the first-roll tool once; accepted result validates",
+        "Trap failure settles only after accepting the dice and persists",
+        "Trap disarm settles only after accepting the dice and persists",
+        "Cancelling before the roll does not spend tools or prevent a later real roll",
+        "Sealed Godforged chest rejects discovery/opening methods before completing clues",
+        "All tier-I random rewards respect the fine-quality ceiling",
+        "Unprepared advantage cannot be forged in an unrolled saved check"
+      ]
+    },
+    "browser": {
+      "engine": {
+        "screen": {
+          "width": 1864,
+          "height": 860
+        },
+        "pixelRatio": 2
+      },
+      "url": "http://127.0.0.1:7469/",
+      "viewports": [
+        "844x390@3",
+        "932x430@3"
+      ],
+      "fixture": "Isolated browser storage; controlled standing positions, scene travel and late XP. Button taps, dice, reroll, save/load, rewards, clues and journal use production UI/session.",
+      "methodsHit": {
+        "x": 422,
+        "y": 289.375,
+        "width": 311.8333333333333,
+        "height": 48.000000000000014
+      },
+      "rollHit": {
+        "x": 521.7666666666668,
+        "y": 344.5,
+        "width": 537.1333333333334,
+        "height": 50.91666666666666
+      },
+      "rerollHit": {
+        "x": 212.04999999999998,
+        "y": 344.5,
+        "width": 316.76666666666665,
+        "height": 50.91666666666666
+      },
+      "helpHit": {
+        "x": 651.775,
+        "y": 251.33333333333334,
+        "width": 279.2833333333333,
+        "height": 48.000000000000014
+      },
+      "chanceBefore": 0.3,
+      "chanceAfter": 0.425,
+      "pendingReload": true,
+      "opened": true,
+      "journal": {
+        "mode": "journal",
+        "filter": "current",
+        "hideCompleted": false,
+        "entryId": "treasure-trail:military",
+        "targetId": "",
+        "upcoming": false,
+        "visible": true,
+        "layout": {
+          "x": 72,
+          "y": 33.230769230769226,
+          "w": 1414.1538461538462,
+          "h": 653.5384615384615,
+          "side": 420.92307692307696,
+          "bodyX": 97.84615384615384,
+          "bodyY": 166.15384615384616,
+          "bodyW": 1362.4615384615386,
+          "bodyH": 505.8461538461538,
+          "rightX": 548.3076923076924,
+          "rightW": 912.0000000000001
+        },
+        "unit": 1.8461538461538463
+      },
+      "hidden": [
+        {
+          "id": "treasure-chest:grave-cache",
+          "visible": true,
+          "x": 9,
+          "z": -12
+        },
+        {
+          "id": "treasure-trace:grave-cache",
+          "visible": false,
+          "x": 9,
+          "z": -12
+        }
+      ],
+      "top": {
+        "id": "treasure:godforged-reliquary",
+        "speaker": "Ⅴ阶 · 神铸宝箱",
+        "text": "神铸者的遗匣\n\n锁具难度 20 · 机关尚未查明\n宝石与珍贵材料；主装备95%传奇、5%神器。\n开锁工具 2 · 解锁器 0",
+        "options": [
+          {
+            "id": "survey",
+            "label": "调查锁具与机关"
+          },
+          {
+            "id": "methods",
+            "label": "选择开箱方式"
+          },
+          {
+            "id": "leave",
+            "label": "暂时离开"
+          }
+        ]
+      },
+      "errors": []
+    },
+    "touchMeasurement": "UITransform world bounds projected through Cocos UI camera into CSS pixels, including parent transforms and camera scaling. Browser deviceScaleFactor=3; engine render DPR=2.",
+    "visualReview": "Scene chest/trace, journal, high-tier menu and D20 reviewed at reduced images. DC title does not wrap; assistance target is 48 logical px. User aesthetic approval and TapTap hardware acceptance remain separate."
+  },
+  "art": "Reused packaged chest, rocks and books atlas; no new image generation. OFL serif extended by three glyphs from installed source.",
+  "build": {
+    "mode": "Cocos web-mobile concept-2d, test",
+    "versionIncrementedByThisTask": false,
+    "mainScripts": [
+      {
+        "path": "src/cocos/build/concept-2d/assets/main/index.62c72.js",
+        "bytes": 3605456,
+        "sha256": "b0253ff39f80964d3ae4a6c81bf2036bb9f30f7a28355ef35ae1683a4d2baaca"
+      }
+    ],
+    "profileMarker": "singularity-build-profile-v2-test-f6e5cdff201d"
+  },
+  "sources": {
+    "src/cocos/assets/scripts/features/treasure/common/TreasureJournal.ts": "f3cddf86f19c2962e0bbc6909d9c04fc4ee41078f79d32590ce652557ed28e7b",
+    "src/cocos/assets/scripts/features/treasure/common/TreasureRules.ts": "9d0f95b596dceb7c9f9593b669e5815475720942f534a8dd44a2ffec7dd7c8c3",
+    "src/cocos/assets/scripts/features/treasure/common/TreasureSystem.ts": "79115994d9e538a926beab61e49bbd0a024918c6e05bbf705fa8c81499acfd0b",
+    "src/cocos/assets/scripts/features/treasure/data/TreasureCatalog.ts": "3134ec5f5966880a454399f47a1e0935979428806ff2a32f6959e882c47ad5c4",
+    "src/cocos/assets/scripts/features/treasure/locales/TreasureText.ts": "f9c22d94783f717882949eee7d604b0afb536224953f259d6602d553769a0d7b",
+    "src/cocos/assets/scripts/features/treasure/runtime/TreasurePresentation.ts": "69284b171d4c459f07b65a2af362f2e3c647d4e240ff11ecd2911ccf0e879c2e",
+    "src/cocos/assets/scripts/features/dice/runtime/DicePanel.ts": "a47c1713fba2504ba4d9f2321a026fb09e34fa2891c30e32a6eabafdc273870e",
+    "src/cocos/assets/scripts/core/GameSession.ts": "86f7c11b7ce5ab8f1762966f6573852aeaa776cdd0cee73c646b7bb9b8cce94c",
+    "src/cocos/assets/scripts/features/equipment/common/EquipmentRandom.ts": "877dd452cf11dfcba93e1b7a44051ec4dc3f43ebc2f0cda9071bdaac68246804",
+    "src/cocos/assets/scripts/features/equipment/common/EquipmentLootPools.ts": "53148ad7d3b5f93d76ab3d5b5b8d0872bfd44b6573612e756771d71f2a309fac"
+  },
+  "limitations": [
+    "Controlled positions, travel and XP fixtures do not establish natural-play difficulty or economy balance.",
+    "Browser device scale was 3; engine render DPR was 2. Physical rendering and safety insets need device acceptance.",
+    "No TapTap package, upload, submission or public release performed.",
+    "TapTap real-AppID touch, lifecycle, persistence, subpackages and target-device performance remain unverified."
+  ]
+}

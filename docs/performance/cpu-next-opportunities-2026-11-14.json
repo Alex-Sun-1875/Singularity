@@ -41,7 +41,7 @@
       "rank": 1,
       "part": "怪物头顶血条与名字的提交组织",
       "evidence": "20个可见血条共60次绘制；每个是独立Graphics底板、两层共享白Sprite和描边名字，按整条血条依次交错。",
-      "file": "src/cocos/assets/scripts/features/combat/runtime/EnemyCombatFeedback.ts:110",
+      "file": "src/cocos/assets/scripts/combat/runtime/EnemyCombatFeedback.ts:110",
       "approach": "先做一个保持圆角、掉血拖尾、透明度、描边、覆盖顺序和世界投影的小样。将底板与填充组织为能共享材质/纹理的提交，避免Graphics在每个血条中打断批次。名字仅在身份或等级变化时更新；不盲改字体缓存模式。",
       "risk": "血条重叠时的绘制顺序、UIOpacity、文字字形/位置必须验收；不能简单按类型全局重排或把全部填充换Graphics。"
     },
@@ -61,7 +61,7 @@
       "rank": 3,
       "part": "相同图集的2D怪物共享材质/实例化",
       "evidence": "现有共享quad，但每只怪创建独立Material，并通过uniform设置帧UV与受击色。20怪按raider、shield、archer及atlas/attack/hurt图片分组，材质与纹理切换有进一步减少空间。",
-      "file": "src/cocos/assets/scripts/features/actors/runtime/FlatActors.ts:228",
+      "file": "src/cocos/assets/scripts/actors/runtime/FlatActors.ts:228",
       "approach": "评估同纹理连续排序组共享材质；用Cocos支持的实例属性表达UV和颜色，先对一类怪验证。",
       "risk": "透明排序、半透明边缘、受击高亮、独立动画帧、动态图集切换均须保持；并非给现有材质勾选instancing即可。"
     },

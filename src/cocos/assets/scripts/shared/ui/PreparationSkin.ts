@@ -20,8 +20,9 @@ export class PreparationSkin {
  }
  static badge(ui:RpgPanel,parent:Node,value:string,x:number,y:number,w:number=D.badge.width,tone:'gold'|'teal'='gold',h:number=D.badge.height){
   const host=ui.hud.node('PreparationBadge',parent,x,y,w*ui.scale,h*ui.scale);
+  const color=tone==='teal'?F.color(D.colorRoles.selected):C.gold;
   this.art(ui,host,tone==='teal'?'badge-teal':'badge-gold',0,0,w,h,true);
-  const text=ui.text(host,value,0,0,(w-D.badge.textInset)*ui.scale,h*ui.scale,tone==='teal'?F.color(D.colorRoles.selected):C.gold,(h<D.badge.compactHeight?D.badge.compactFont:D.badge.font)*ui.scale);text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;return host;
+  const text=ui.text(host,value,0,0,(w-D.badge.textInset)*ui.scale,h*ui.scale,color,(h<D.badge.compactHeight?D.badge.compactFont:D.badge.font)*ui.scale);text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;return host;
  }
  static step(ui:RpgPanel,value:string,x:number,y:number,action:string,enabled:boolean,run:()=>void,w:number=D.step.width){
   const n=ui.button(ui.panel,'',ui.x(x),ui.y(y),Math.max(ui.hit,w*ui.scale),action,enabled,false,ui.hit,run,'catalog');

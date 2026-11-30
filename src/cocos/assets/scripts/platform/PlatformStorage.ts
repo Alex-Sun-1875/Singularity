@@ -1,5 +1,4 @@
-import {sys} from 'cc';
-import type {KeyValueStore} from '../features/persistence/common/SaveStore';
+import type {KeyValueStore} from '../persistence/common/SaveStore';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {isTapMinigame,isHtmlRuntime,readTapAPI} from './RuntimePlatform';
 
@@ -23,7 +22,9 @@ const tapStorage:PlatformKeyValueStore={
 };
 function requireHtmlStorage(){
  if(!isHtmlRuntime)throw new Error('HTML storage is unavailable on this runtime');
- return sys.localStorage;
+ // Cocos substitutes a no-op store if its startup write probe fails, even when
+ // the browser still allows reading existing saves at the localStorage quota.
+ return globalThis.localStorage;
 }
 const htmlStorage:PlatformKeyValueStore={
  getItem(key){return requireHtmlStorage().getItem(key);},

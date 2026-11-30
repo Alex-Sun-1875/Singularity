@@ -2,18 +2,267 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,WorldQuery} from '../assets/scripts/core/Contracts';
-import {AREAS} from '../assets/scripts/features/world/data/WorldData';
-import {CAMPAIGN_CHAPTER_BUDGETS,CAMPAIGN_PACING} from '../assets/scripts/features/progression/data/CampaignProgression';
-import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,campaignStageExperienceView,validateCampaignExperienceReceipts} from '../assets/scripts/features/progression/data/CampaignExperience';
-import {CAMPAIGN_STAGES} from '../assets/scripts/features/journey/data/CampaignStages';
-import {cumulativeXp} from '../assets/scripts/features/progression/common/Progression';
-import {campaignSourceMaterials} from '../assets/scripts/features/progression/common/CampaignRewards';
-import {CAMPAIGN_EVENTS} from '../assets/scripts/features/campaign/data/CampaignEvents';
-import {H03_EQUIPMENT_OPTIONS} from '../assets/scripts/features/equipment/data/Equipment';
-import {REGIONAL_LOOT_POOLS} from '../assets/scripts/features/campaign/data/CampaignLoot';
+import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {CAMPAIGN_CHAPTER_BUDGETS,CAMPAIGN_PACING,CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,campaignPacingKey} from '../assets/scripts/progression/data/CampaignProgression';
+import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,campaignStageExperienceView,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
+import {CAMPAIGN_STAGES,campaignStageActions} from '../assets/scripts/journey/data/CampaignStages';
+import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
+import {campaignSourceMaterials} from '../assets/scripts/progression/common/CampaignRewards';
+import {CAMPAIGN_EVENTS} from '../assets/scripts/campaign/data/CampaignEvents';
+import {H03_EQUIPMENT_OPTIONS,isRegularEquipmentLoot} from '../assets/scripts/equipment/data/Equipment';
+import {LOOT_POLICY,REGIONAL_LOOT_POOLS} from '../assets/scripts/campaign/data/CampaignLoot';
+import {pacingFightEnemies} from '../assets/scripts/campaign/data/EarlyChapterContent';
+import {campaignPatrolMembers} from '../assets/scripts/chapters/chapter-02/data/ChapterPatrols';
+import {campaignPrerequisiteTargets} from '../assets/scripts/campaign/common/CampaignNavigation';
+import {chestById,chestObjectId,clueObjectId,trailById} from '../assets/scripts/treasure/data/TreasureCatalog';
+import {HIGHLAND_ERRAND_BOARD,HIGHLAND_ERRAND_XP} from '../assets/scripts/chapters/chapter-02/common/HighlandErrands';
+import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_PATROL_RECORD} from '../assets/scripts/chapters/chapter-02/data/HighlandBlueprints';
+import {HIGHLAND_PATROL_RECIPE_ROUNDS} from '../assets/scripts/chapters/chapter-02/common/HighlandPatrol';
+import {blueprintCollected,chestReward,highlandBlueprintCount} from '../assets/scripts/treasure/common/TreasureRules';
+import {journalEntry,specialQuestNotices} from '../assets/scripts/journey/common/AdventureJournal';
+import {CLOCK_QUEST} from '../assets/scripts/equipment/data/GrowingEquipment';
 
 const world:WorldQuery={move:(from,delta)=>({x:from.x+delta.x,z:from.z+delta.z}),visible:()=>true,height:()=>0};
 const purse=(game:GameSession)=>({xp:game.state.progression.totalXp,gold:game.state.player.gold,iron:game.state.player.iron,runes:game.state.player.runes,cores:game.state.player.cores});
+
+test('special quest notices follow journal discovery and remove completed objectives',()=>{
+ const game=new GameSession(73014,world),s=game.state;
+ assert.deepEqual(specialQuestNotices(game),[]);
+ assert.equal(journalEntry(game,'side:clock'),null);
+
+ s.flags[CLOCK_QUEST.hidden]=true;
+ s.receipts['treasure:lead:oath']='event';
+ s.receipts['treasure:lead:highland-balance']='event';
+ assert.deepEqual(specialQuestNotices(game).map(({id,artifact})=>[id,artifact]),[['treasure-trail:oath',true],['side:clock',false]]);
+ const clock=journalEntry(game,'side:clock')!;
+ assert.equal(clock.updates[0].id,CLOCK_QUEST.steps[0]);
+ assert.equal(clock.updates[0].status,'current');
+ for(const notice of specialQuestNotices(game))assert.ok(journalEntry(game,notice.id),'the prompt has an actual journal destination');
+
+ for(const step of CLOCK_QUEST.steps)s.receipts['campaign:'+step]=true;
+ const relic=chestById('godforged-reliquary')!;
+ s.treasure!.chests[relic.id]={level:11,style:'WAR',foundBy:'clues',opened:true,method:'key',duplicate:false,left:{iron:4,runes:0,cores:0,healthPotions:0}};
+ assert.deepEqual(specialQuestNotices(game),[],'optional materials do not keep an acquired artifact quest in the HUD');
+
+ awardXp(s.progression,'unit:chapter2',cumulativeXp(11));
+ game.highlandErrands.patrol.start();
+ assert.deepEqual(specialQuestNotices(game).map(({id})=>id),['side:highland-patrol-forge']);
+ assert.ok(journalEntry(game,'side:highland-patrol-forge'));
+});
+
+test('a started chapter keeps its quoted rewards while the next chapter gains the new fights',()=>{
+ const game=new GameSession(73014,world),state=game.state;
+ for(const chapter of [1,2])delete state.receipts[campaignPacingKey(chapter)];
+ delete state.receipts[CAMPAIGN_PATROL_KEY];delete state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete state.receipts[CHAPTER_EXPEDITION_KEY];delete state.receipts[CHAPTER_DAILY_BALANCE_KEY];
+ delete state.receipts[CHAPTER_STORY_BALANCE_KEY];
+ game.enter(AREAS.S02);assert.ok(game.journey.complete('border-traces'));
+ assert.equal(state.progression.totalXp,102);
+ const restored=GameSession.restore(game.snapshot(),world);
+ assert.equal(restored.state.progression.totalXp,102);
+ assert.equal(restored.state.receipts[campaignPacingKey(1)],undefined);
+ assert.equal(restored.state.receipts[campaignPacingKey(2)],true);
+ assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],true);
+ assert.equal(restored.state.receipts[CHAPTER_FIELD_ROUTE_KEY],true);
+ assert.equal(restored.state.receipts[CHAPTER_EXPEDITION_KEY],true);
+ assert.equal(restored.state.receipts[CHAPTER_DAILY_BALANCE_KEY],true);
+ assert.equal(restored.state.receipts[CHAPTER_STORY_BALANCE_KEY],true);
+ restored.enter(AREAS.H04);
+ const fight=pacingFightEnemies('c2-quarry-survey',restored.state.receipts);
+ assert.equal(fight.length,4);
+ assert.ok(fight.every(({id})=>restored.state.enemies.some(enemy=>enemy.id===id&&enemy.hp>0)));
+ assert.equal(restored.campaignEventAvailability('c2-quarry-survey',true).available,false);
+ assert.deepEqual(campaignPrerequisiteTargets(restored,AREAS,'c2-quarry-survey').map(target=>target.destination.enemyId),fight.map(enemy=>enemy.id));
+});
+
+test('leaving the cells to prepare before the exit check does not award the escort XP',()=>{
+ const game=new GameSession(73014,world),area=AREAS['U1-05'];
+ const exit=area.exits.find(candidate=>candidate.to==='U1-04')!;
+ game.enter(area,exit);game.state.flags.workers_released=true;
+ assert.ok(game.travel(exit).some(event=>event.type==='travel'));
+ assert.equal(game.state.flags.workers_departed,undefined);
+ assert.equal(game.state.progression.xpReceipts.M2_XP_1,undefined);
+});
+
+test('a chapter already paying fixed-fight rewards keeps them when patrols are introduced',()=>{
+ const game=new GameSession(73014,world);
+ delete game.state.receipts[CAMPAIGN_PATROL_KEY];delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
+ delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
+ game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
+ const restored=GameSession.restore(game.snapshot(),world);
+ assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],undefined);
+ assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],302);
+ assert.equal(campaignExperienceQuote('journey:stage:v2:c2-evidence',0,restored.state.receipts).amount,1400);
+ assert.equal(campaignPatrolMembers('c2-stop-east',restored.state.receipts).length,0);
+});
+
+test('a legacy quarry survey can be saved and restored before any chapter-two XP is paid',()=>{
+ const game=new GameSession(73014,world);
+ delete game.state.receipts[campaignPacingKey(2)];delete game.state.receipts[CAMPAIGN_PATROL_KEY];delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
+ delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
+ game.enter(AREAS.H04);
+ assert.ok(game.chapterTwo.perform('quarry-survey'));
+ assert.equal(game.state.progression.totalXp,0);
+ const restored=GameSession.restore(game.snapshot(),world);
+ assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],undefined);
+ assert.equal(restored.state.receipts[campaignPacingKey(2)],undefined);
+ GameSession.restore(restored.snapshot(),world);
+});
+
+test('a patrol chapter already in progress preserves the previous route and XP',()=>{
+ const game=new GameSession(73014,world);
+ delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
+ delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
+ game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
+ const restored=GameSession.restore(game.snapshot(),world);
+ assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],190);
+ assert.equal(restored.state.receipts[CHAPTER_FIELD_ROUTE_KEY],undefined);
+ assert.equal(restored.campaignEventAvailability('c2-field-cargo',true).available,false);
+ assert.equal(campaignPatrolMembers('c2-pressure-return',restored.state.receipts).filter(member=>member.cycle===2).length,16);
+});
+
+test('the new treasure clues stay sealed until the physical mechanism and guards are resolved',()=>{
+ const game=new GameSession(73014,world);
+ const brief=AREAS.H05.objects.find(o=>o.eventId==='c2-expedition-balance-brief')!;
+ const clue=AREAS.H05.objects.find(o=>o.id===clueObjectId('highland-balance-0'))!;
+ const next=AREAS.H11.objects.find(o=>o.id===clueObjectId('highland-balance-1'))!;
+ const control=AREAS.H11.objects.find(o=>o.eventId==='c2-expedition-balance-control-0')!;
+ const enter=(area:AreaDef,point:{x:number;z:number})=>game.enter({...area,enemies:[]},point);
+ enter(AREAS.H05,brief);game.state.flags['early:c2-field-hoist']=true;
+ assert.equal(game.interactionVisible(clue),false);
+ game.interact(brief);
+ assert.equal(game.interactionVisible(clue),true);
+ enter(AREAS.H05,clue);game.interact(clue);game.choose('leave');
+ enter(AREAS.H11,control);
+ assert.equal(game.interactionVisible(next),false);
+ game.interact(control);game.choose('retry');
+ assert.equal(game.state.receipts['campaign:'+control.eventId],undefined);
+ assert.equal(game.interactionVisible(next),false);
+ if(game.state.dialogue)game.choose('cancel:'+control.eventId);
+ assert.equal(game.campaignEventAvailability('c2-expedition-balance-clear-0',true).available,false);
+ const forged=game.snapshot();forged.receipts['treasure:clue:highland-balance-1']=true;
+ assert.throws(()=>GameSession.restore(forged,world),/寻宝记录/);
+});
+
+test('hidden cases guarantee the blueprint and keep a seeded bonus until claimed once',()=>{
+ const cache=HIGHLAND_BLUEPRINT_CACHES[0],chestDef=chestById(cache.id)!,trail=trailById(cache.id)!;
+ const seeds=Array.from({length:100},(_,i)=>i+1),roll=(seed:number)=>chestReward(seed+1,chestDef,{level:11});
+ const seed=seeds.find(seed=>roll(seed).iron===4)!;
+ assert.ok(seed);
+ assert.ok(seeds.some(seed=>roll(seed).runes===2||roll(seed).cores===1||roll(seed).healthPotions===2));
+ let game=new GameSession(seed,world);
+ awardXp(game.state.progression,'unit:blueprint-entry',cumulativeXp(11));
+ const progress=(rounds:number)=>{game.state.receipts[HIGHLAND_PATROL_RECORD]=JSON.stringify({rounds,areas:[],leg:{area:'H04',kills:{}},cache:0});};
+ const enter=(area:string,id:string)=>{
+  const def=AREAS[area],object=def.objects.find(o=>o.id===id)!;
+  game.enter({...def,enemies:[]},object);game.state.enemies=[];return object;
+ };
+ const first=trail.clues[0];
+ progress(cache.round-1);
+ assert.equal(game.interactionVisible(enter(first.area,clueObjectId(first.id))),false);
+ progress(cache.round);
+ const chest=enter(cache.area,chestObjectId(cache.id));
+ assert.equal(game.interactionVisible(chest),false);
+ for(const clue of trail.clues){
+  game.interact(enter(clue.area,clueObjectId(clue.id)));game.choose('leave');
+  assert.equal(highlandBlueprintCount(game.state),0);
+ }
+ game.state.player.iron=9999;
+ game.interact(enter(cache.area,chest.id));game.choose('recover-blueprint');game.choose('leave');
+ assert.equal(blueprintCollected(game.state,cache),true);
+ assert.equal(game.state.treasure?.chests[cache.id].left.iron,4);
+ game=GameSession.restore(game.snapshot(),world);
+ assert.equal(blueprintCollected(game.state,cache),true);
+ game.state.player.iron=9990;
+ game.interact(enter(cache.area,chest.id));game.choose('claim');game.choose('leave');
+ assert.equal(game.state.player.iron,9994);
+ game.interact(enter(cache.area,chest.id));game.choose('recover-blueprint');game.choose('leave');
+ assert.equal(game.state.player.iron,9994);
+ assert.equal(highlandBlueprintCount(game.state),1);
+});
+
+test('a full material ledger cannot craft a ring without the blueprint',()=>{
+ const game=new GameSession(73014,world);
+ awardXp(game.state.progression,'unit:forge-entry',cumulativeXp(11));
+ game.enter(AREAS.H03);
+ game.state.receipts[HIGHLAND_PATROL_RECORD]=JSON.stringify({rounds:HIGHLAND_PATROL_RECIPE_ROUNDS,areas:[],leg:{area:'H04',kills:{}},cache:0});
+ const forge=game.highlandErrands.patrol.forgeView()!;
+ assert.deepEqual(forge.counts,Array(3).fill(HIGHLAND_PATROL_RECIPE_ROUNDS));
+ assert.equal(forge.ready,false);
+ game.enter({...AREAS.H03,enemies:[]},forge.object);game.state.enemies=[];
+ game.interact(forge.object);
+ assert.equal(game.state.dialogue?.options.some(option=>option.id==='craft'),false);
+ assert.ok(game.state.dialogue?.options.some(option=>option.id==='blueprint'));
+});
+
+test('an active field-route save preserves its main objectives and can discover new treasure',()=>{
+ const game=new GameSession(73014,world);
+ delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
+ delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
+ game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
+ const restored=GameSession.restore(game.snapshot(),world);
+ const stage=CAMPAIGN_STAGES.find(stage=>stage.id==='c2-quarry')!;
+ assert.equal(campaignStageActions(restored.state,stage).some(action=>action.kind==='treasure'),false);
+ assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],150);
+ assert.ok(CAMPAIGN_EVENTS['c2-expedition-balance-brief']);
+});
+
+test('the inn errand carries progress into the next day and settles once after reload or clock rollback',()=>{
+ let now=Date.UTC(2026,10,22,14);
+ let game=new GameSession(73014,world,()=>now);
+ awardXp(game.state.progression,'unit:highland-entry',cumulativeXp(11));
+ const visit=(areaId:string,objectId:string)=>{
+  const area=AREAS[areaId],object=area.objects.find(o=>o.id===objectId)!;
+  game.enter({...area,enemies:[]},object);game.interact(object);
+ };
+ visit(HIGHLAND_ERRAND_BOARD.area,HIGHLAND_ERRAND_BOARD.id);
+ game.choose('accept:road');game.choose('leave');
+ visit('H02','highland-errand-road-0');
+ assert.equal(game.highlandErrands.view()?.target.id,'highland-errand-road-1');
+ now+=4*3600000;
+ game=GameSession.restore(game.snapshot(),world,()=>now);
+ visit('H06','highland-errand-road-1');
+ const before=game.state.progression.totalXp;
+ visit(HIGHLAND_ERRAND_BOARD.area,HIGHLAND_ERRAND_BOARD.id);game.choose('claim');
+ assert.equal(game.state.progression.totalXp-before,HIGHLAND_ERRAND_XP);
+ game=GameSession.restore(game.snapshot(),world,()=>now);
+ now-=24*3600000;
+ visit(HIGHLAND_ERRAND_BOARD.area,HIGHLAND_ERRAND_BOARD.id);
+ assert.equal(game.highlandErrands.view()?.done,true);
+ assert.deepEqual(game.state.dialogue?.options.map(option=>option.id),['patrol','leave']);
+ game.choose('accept:road');
+ assert.equal(game.state.progression.totalXp-before,HIGHLAND_ERRAND_XP);
+ now+=48*3600000;
+ assert.equal(game.highlandErrands.view()?.done,false);
+});
+
+test('the quarry errand records active wild kills and keeps the return marker closed during idle hunting',()=>{
+ const game=new GameSession(73014,world);
+ awardXp(game.state.progression,'unit:highland-entry',cumulativeXp(11));
+ const board=AREAS.H01.objects.find(o=>o.id===HIGHLAND_ERRAND_BOARD.id)!;
+ game.enter(AREAS.H01,board);game.state.receipts['highland-errand:active']=JSON.stringify({id:'watch',visited:0,kills:[]});
+ const quarry=AREAS.H04,start=quarry.objects.find(o=>o.id==='highland-errand-watch-0')!,end=quarry.objects.find(o=>o.id==='highland-errand-watch-1')!;
+ const fixture={...quarry,enemies:quarry.enemies.filter(enemy=>enemy.respawnSeconds&&[start,end].every(site=>Math.hypot(enemy.x-site.x,enemy.z-site.z)>10)).slice(0,5)};
+ game.enter(fixture,start);assert.equal(game.interactionAvailability(start).available,true);game.interact(start);
+ const wild=game.state.enemies.filter(enemy=>enemy.respawnSeconds&&enemy.hp>0);
+ assert.ok(wild.length>=5);
+ wild[0].hp=0;game.advance(.05,{x:0,z:0},true);
+ assert.equal(game.highlandErrands.view()?.hunt,true);
+ assert.equal(game.interactionAvailability(end).available,false);
+ for(const enemy of wild.slice(1,4))enemy.hp=0;
+ game.advance(.05,{x:0,z:0});
+ assert.equal(game.highlandErrands.view()?.hunt,true);
+ wild[4].hp=0;game.advance(.05,{x:0,z:0});
+ const restored=GameSession.restore(game.snapshot(),world);
+ assert.equal(restored.highlandErrands.view()?.hunt,false);
+ restored.enter(AREAS.H01,board);
+ restored.enter(fixture,end);
+ for(const enemy of restored.state.enemies)enemy.hp=0;
+ restored.advance(.05,{x:0,z:0});
+ restored.advance(5,{x:0,z:0});
+ const availability=restored.interactionAvailability(end);
+ assert.ok(availability.available,availability.reason);restored.interact(end);
+ assert.equal(restored.highlandErrands.view()?.claimable,true);
+});
 
 test('registered main stages cover chapter growth while exploration adds an optional reward pool',()=>{
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,days)=>n+days,0),CAMPAIGN_PACING.activeDays);
@@ -21,19 +270,34 @@ test('registered main stages cover chapter growth while exploration adds an opti
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
   assert.equal(view.main.availableXp,budget.experience.mainXp);
   assert.equal(view.exploration.availableXp,budget.experience.uniqueExplorationXp);
-  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.requiredXp+budget.experience.uniqueExplorationXp);
+  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.mainXp+budget.experience.uniqueExplorationXp);
   let previous=budget.experience.entryTotalXp;
   for(const stage of CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter)){
    const actual=campaignStageExperienceView(stage.id)!;
-   assert.equal(actual.budgetXp,stage.targetTotalXp-previous,stage.id);
+   assert.equal(actual.budgetXp,actual.targetTotalXp-previous,stage.id);
    assert.equal(actual.nodeXp+actual.completionXp,actual.budgetXp,stage.id);
-   previous=stage.targetTotalXp;
+   previous=actual.targetTotalXp;
   }
-  assert.equal(previous,budget.experience.exitTotalXp);
+  assert.equal(previous,budget.experience.entryTotalXp+budget.experience.mainXp);
  }
  assert.ok(campaignStageExperienceView('c1-exit')!.targetTotalXp>=cumulativeXp(10));
- assert.ok(campaignStageExperienceView('c2-pressure')!.targetTotalXp>=cumulativeXp(20));
- const branch=campaignStageExperienceView('c2-evidence')!;assert.equal(branch.sources.length,1);assert.equal(branch.completionXp,branch.budgetXp);assert.equal(branch.nodeXp,0);
+ assert.equal(cumulativeXp(20)-campaignStageExperienceView('c2-pressure')!.targetTotalXp,6766);
+ for(const [stage,source] of [['c1-wolf','enemy:S07:s07-hrag'],['c2-gareth','enemy:H18:campaign-H18-BOSS_GARETH-1'],['c2-nailos','enemy:H19:campaign-H19-BOSS_NAILOS-1']]){
+  assert.ok(campaignStageExperienceView(stage)!.sources.some(row=>row.source===source&&row.amount>0),stage);
+ }
+ assert.equal(campaignExperienceQuote('enemy:H08:campaign-H08-BOSS_R2-1').category,'exploration');
+ const branch=campaignStageExperienceView('c2-evidence')!;assert.equal(branch.completionXp,75);
+ assert.ok(branch.sources.some(source=>source.area==='H14'&&source.huntCycle===1));
+ const patrol=campaignExperienceSources(2).filter(source=>source.huntCycle);
+ assert.equal(patrol.length,192);
+ assert.ok(patrol.every(source=>source.huntCycle===1&&AREAS[source.area!].enemies.some(enemy=>enemy.id===source.enemyId&&enemy.respawnSeconds)));
+ const prior={[campaignPacingKey(2)]:true,[CAMPAIGN_PATROL_KEY]:true};
+ const returnKill=campaignPatrolMembers('c2-pressure-return',prior).find(member=>member.cycle===2)!;
+ const amount=campaignExperienceQuote(returnKill.source,0,prior).amount;
+ assert.ok(amount>0);
+ assert.throws(()=>validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[returnKill.proofKey]:1}),/章节经验/);
+ validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[returnKill.proofKey]:2});
+ assert.throws(()=>validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[CHAPTER_FIELD_ROUTE_KEY]:true,[returnKill.proofKey]:2}),/章节经验/);
  for(const id of ['c2-witness-safe','c2-ledger-safe'])assert.equal(campaignExperienceQuote('campaign:'+id).amount,0);
  for(const source of ['M8_XP_1','campaign:u108-exit-check','campaign:dg-dawn-return','campaign:field-bell-return'])assert.equal(campaignExperienceQuote(source).registered,false,source);
  for(const chapter of [3,4,5,6,7,8])assert.equal(campaignExperienceSources(chapter).length,0);
@@ -94,15 +358,24 @@ test('existing campaign events award former crafted equipment once and the two s
  const restored=GameSession.restore(game.snapshot(),world);assert.equal(restored.state.inventory.W05,1);assert.equal(restored.state.inventory.J04,1);assert.equal(restored.state.inventory.A16,1);
 });
 
-test('native highland death and respawn settlements can collect every unchosen H03 equipment option',()=>{
- // Actual reward settlements with controlled enemy health; no item grants or loot rerolls.
- const game=new GameSession(73014,world),scene:AreaDef={...AREAS.H04,objects:[],obstacles:[]};
- game.enter(scene);const targetId=game.state.enemies.find(enemy=>enemy.respawnSeconds)!.id,collected=new Set<string>();
- for(const enemy of game.state.enemies)if(enemy.id!==targetId)enemy.hp=0;
+test('highland hunting rolls once per cleared pack and can drop every unchosen H03 option',()=>{
+ const game=new GameSession(73014,world),scene:AreaDef={...AREAS.H04,objects:[],obstacles:[]},retreat={x:scene.width/2-2,z:scene.depth/2-2};
+ game.enter(scene,retreat);const pack=game.state.enemies.find(enemy=>enemy.packId)!.packId,collected=new Set<string>();
+ const rollKey=`regional:hunt:H04:${pack}`,members=()=>game.state.enemies.filter(enemy=>enemy.packId===pack);
  for(let cycle=0;cycle<1500&&collected.size<H03_EQUIPMENT_OPTIONS.length;cycle++){
-  let enemy=game.state.enemies.find(enemy=>enemy.id===targetId)!;
-  if(enemy.hp<=0){game.state.time=Math.max(game.state.time,enemy.respawnAt??0)+1;game.state.player.x=scene.width/2-2;game.state.player.z=scene.depth/2-2;game.advance(.02,{x:0,z:0});enemy=game.state.enemies.find(enemy=>enemy.id===targetId)!;}
-  assert.ok(enemy.hp>0);enemy.hp=0;game.advance(.02,{x:0,z:0});
+  Object.assign(game.state.player,retreat);
+  if(cycle){game.state.time=Math.max(game.state.time,...members().map(enemy=>enemy.respawnAt??0))+1;game.advance(.02,{x:0,z:0});}
+  const [last,...rest]=members();assert.ok(rest.length&&[last,...rest].every(enemy=>enemy.hp>0));
+  const pity=game.state.effectCounters['pity:R2']??0;
+  for(const enemy of rest)enemy.hp=0;
+  assert.equal(game.advance(.02,{x:0,z:0}).filter(event=>event.type==='loot_roll'&&event.id===rollKey).length,0);
+  assert.equal(game.state.effectCounters['pity:R2']??0,pity);
+  last.hp=0;
+  const rolls=game.advance(.02,{x:0,z:0}).filter(event=>event.type==='loot_roll'&&event.id===rollKey);
+  assert.equal(rolls.length,1);
+  const item=game.state.dropRolls[rollKey].result;
+  assert.ok(item==='none'||isRegularEquipmentLoot(item),item);
+  assert.ok((game.state.effectCounters['pity:R2']??0)<=LOOT_POLICY.ordinaryMissesBeforeGuarantee);
   for(const drop of [...game.state.groundLoot])if(H03_EQUIPMENT_OPTIONS.includes(drop.item as typeof H03_EQUIPMENT_OPTIONS[number])){
    game.state.player.x=drop.x;game.state.player.z=drop.z;assert.ok(game.pickupLoot(drop.id).some(event=>event.type==='item'&&event.id===drop.item));collected.add(drop.item);
   }

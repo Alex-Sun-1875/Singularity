@@ -1,0 +1,126 @@
+{
+  "thresholdDbfs": -45,
+  "windowSeconds": 0.1,
+  "minimumRunSeconds": 0.3,
+  "scope": "Diagnostic RMS floor, not a claim of perceived silence or a listening acceptance.",
+  "comparisons": [
+    {
+      "version": "embers-breath-v8",
+      "mode": "explore",
+      "nearQuietWindows": [
+        [
+          5.4,
+          5.7
+        ],
+        [
+          19.0,
+          19.4
+        ],
+        [
+          26.8,
+          27.5
+        ],
+        [
+          30.1,
+          30.4
+        ],
+        [
+          38.3,
+          38.6
+        ],
+        [
+          46.5,
+          46.8
+        ],
+        [
+          53.9,
+          54.7
+        ],
+        [
+          65.5,
+          65.8
+        ],
+        [
+          73.8,
+          74.3
+        ],
+        [
+          81.2,
+          82.2
+        ],
+        [
+          103.5,
+          103.8
+        ],
+        [
+          107.5,
+          109.0
+        ]
+      ],
+      "maximumWindowSeconds": 1.5
+    },
+    {
+      "version": "embers-breath-v8",
+      "mode": "combat",
+      "nearQuietWindows": [
+        [
+          19.0,
+          19.4
+        ],
+        [
+          26.8,
+          27.3
+        ],
+        [
+          30.1,
+          30.4
+        ],
+        [
+          38.3,
+          38.6
+        ],
+        [
+          53.9,
+          54.6
+        ],
+        [
+          65.5,
+          65.8
+        ],
+        [
+          73.8,
+          74.3
+        ],
+        [
+          81.2,
+          81.8
+        ],
+        [
+          103.5,
+          103.8
+        ],
+        [
+          107.6,
+          109.0
+        ]
+      ],
+      "maximumWindowSeconds": 1.4
+    },
+    {
+      "version": "embers-flow-v9",
+      "mode": "explore",
+      "nearQuietWindows": [],
+      "maximumWindowSeconds": 0,
+      "masterSha256": "c51216e92fc3d62a617b7d5b8348812a816599e8de3f4f925e29e02d4b0c0162"
+    },
+    {
+      "version": "embers-flow-v9",
+      "mode": "combat",
+      "nearQuietWindows": [],
+      "maximumWindowSeconds": 0,
+      "masterSha256": "ff46faebf9fdb462e80ee74ef33d0230ed2da5a8e8353414dc997a06bf2d0e0c"
+    }
+  ],
+  "status": "passed",
+  "encodedEvidence": "handoff-check.json"
+}

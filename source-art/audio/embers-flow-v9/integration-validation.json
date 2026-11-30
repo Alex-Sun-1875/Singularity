@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "clientDate": "2026-11-18",
+  "change": "Calm/shadow form with continuous handoffs: 11 extended flute tails, 21 quiet harp pickups and one loop carry per clip. Eight cello notes unchanged from V8.",
+  "typecheck": {"command": "npm run check", "status": "passed"},
+  "build": {"command": "npm start test", "status": "passed", "directory": "src/cocos/build/concept-2d", "profile": "test", "workspaceVersion": "0.3.60", "versionIncrementedByThisTask": false},
+  "evidence": ["arrangement-check.json", "encoded-check.json", "continuity-check.json", "handoff-check.json", "web-asset-check.json", "web-check.json"],
+  "playback": {"passed": 3, "total": 3, "console": 0, "pageErrors": 0, "networkFailures": 0, "httpErrors": 0},
+  "preserved": {"priorMusicAndMetaFiles": 36, "currentWhooshAndMetaFiles": 24, "original15sAftermath": "Byte-identical. Full real-time release tested in V8/web-check.json; V9 verifies its bytes and loading."},
+  "resourceScope": {"threeMusicFilesBytes": 4603752, "fullThreeClipFloat32EstimateMiB": 78.46, "note": "Music subset and decoded float32 estimate only. Not actual TapTap memory, full upload package, initial package or playable-resource total."},
+  "userAcceptance": {"date": "2026-11-18", "reply": "这版可以，就用这个连贯版，接入游戏吧", "status": "accepted-current-game-music-baseline"},
+  "limits": ["TapTap Android speaker listening, actual interruptions and memory require target-device acceptance."],
+  "delivery": {"preview": "audition/embers-flow-two-chapters.mp3", "game": "http://127.0.0.1:7469/?view=2d&player=3d", "zipCreated": false, "uploaded": false, "published": false}
+}

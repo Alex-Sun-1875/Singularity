@@ -1,0 +1,45 @@
+{
+  "generator": "OpenAI image_gen 内置工具",
+  "source": "review-signatures-source.png",
+  "sourceSha256": "a09b8a4703483403b1a6e2b0782d9f9d7534af6eaba0132b6cc47223a33f55ff",
+  "prompt": "review-signatures-prompt.txt",
+  "design": "../../../docs/design/boss-skill-effects-review/README.md",
+  "cells": ["翻起灰岩", "平层灰岩", "贴边水雷", "炭化热渣", "锻铁链节", "裂地碎石前锋"],
+  "packing": "pack-runtime-atlas.py 按六格裁出独立 RGBA 层，压低低透明度色边，追加图集。原 1024×1536 区域逐像素相同。",
+  "atlas": "source-art/encounters/boss-2d-redesign-v4/boss-signatures-v4.png",
+  "atlasSha256": "b07e67cc60ebab5880d483c3085b496bfecf408bbc7b0a2c3fca6ff92cf62769",
+  "matchedTextures": {
+    "generator": "OpenAI image_gen 内置工具",
+    "reference": "审阅稿前四个主招的特效局部裁切，按左上灰岩、右上水雷、左下炉渣、右下锁链排列。",
+    "source": "review-signatures-matched-source.png",
+    "sourceSha256": "188499889d91258580546ced97f623c672d5b0bac751de1833aef3f12beafbc8",
+    "prompt": "review-signatures-matched-prompt.txt",
+    "cells": ["有断面的灰岩脊", "含半透明水身的波锋", "厚黑炉渣", "回落的焦黑石层"],
+    "packing": "从带 alpha 的源图裁到有内容区域，保留过渡，按水和炉渣向外卷的方向调整后放入图集。原 1024×1792 区域逐像素相同。"
+  },
+  "captainCrosscutReference": {
+    "reference": "../../../docs/design/boss-skill-effects-review/images/boss-r1.jpg",
+    "referenceSha256": "66ac7113156172857fd4733aab32950526d09e4fb435b9052f5fa56419f6f703",
+    "source": "../../chapters/chapter-01/bosses/grey-captain/vfx/captain-crosscut-design-decals.png",
+    "sourceSha256": "2644afc3044872e73a47e31881afdb4328df238b6d381b24c08f83be997c9c07",
+    "extraction": "分别按设计稿的两道岩带轮廓裁出完整石板和浅尘，仿射校正为沿锁向摆放的透明贴图。原稿的断面与阴影保留在图层内。源文件各 1000×232 像素，上行为左道，下行为右道。",
+    "grading": "打图集时仅调双线裂地两张地贴的 RGB。以实录中的场地浅石为参照削弱红调，在实体像素内收薄石板断面、提亮成片深阴影。透明轮廓和其他图集区块逐像素保持原值。",
+    "runtime": "仅在 hammer-crosscut 的 crosscut 段，每道绘制一张贴地的透明图，沿真实波锋向外显露。两道长 15.2 米，各从近端 0.58 米渐宽到远端 2.78 米，夹角 26°。贴图边缘沿同期判定宽度渐隐，中间保留走位空隙。"
+  },
+  "captainDust": {
+    "source": "boss-signatures-v4.png 中的既有尘土图层",
+    "packing": "盾冲用冷灰石粉。近战底层用交错叠合的砂灰石粉，另将原尘土绘画调为暖灰的扬尘层，并从同一图中抠出三枚有阴影面的碎石。新增透明贴图占用同一图集的空区。",
+    "runtime": "挥锤和落锤按各自的扇形判定铺开低尘，接触带随动作扫起一层扬尘，碎石沿实装角度弹起并回落，贴地石粉在 0.78 秒内淡出。裂地与盾冲的余效从实际抵达的位置收淡，最长分别为 0.56 和 0.38 秒。"
+  },
+  "wardenWater": {
+    "reference": "../../../docs/design/boss-skill-effects-review/images/boss-r2.jpg",
+    "packing": "复用原薄水和泡沫绘画，从原分叉闪电裁切、旋转并调成浅蓝色浪锋电丝，置入图集右侧空区。",
+    "runtime": "盾扫用浅水和窄泡沫，盾冲用实走路线上的短水痕，环震的分叉电丝沿命中波锋移动。释放后的贴地水痕随时间淡出，电弹沿各自实体的位置和方向绘制。"
+  },
+  "review": {
+    "generatedMaterial": "已检查新旧两版的独立 RGBA 图层、边缘过渡、入图集裁切及 SHA-256。",
+    "cocosRuntime": "已重录四招完整施放。双裂地两侧的前锋都可沿命中带推进至远端，桥面薄水和炉渣焦土随实际波锋出现，锁链连接手边与命中环并保留首段 82° 缺口。已核对首段前摇无范围层。",
+    "artApproval": "实装帧已与设计稿并排。现有地形、光照和实战镜头与概念构图仍存在差异，待美术评审。",
+    "taptapDevice": "待验证。"
+  }
+}

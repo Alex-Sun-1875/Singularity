@@ -5,8 +5,8 @@
 - `src/cocos/assets/scripts/app/ChapterGame.ts`：主循环、场景生命周期；真实场景中组件位于 `director.getScene().getChildByName('ChapterGame').getComponent('ChapterGame')`，先确认对象存在。
 - `platform/PlatformServices.ts`：平台存储、登录、前后台与内存压力适配。
 - `platform/ViewportMetrics.ts`：业务共享视口快照。ChapterGame 在创建 HUD 前 retain，在销毁时 release；Cocos window-resize 和 Game.EVENT_SHOW 使快照失效，下一次读取刷新。
-- `features/audio/runtime/BackgroundMusic.ts`：音乐渐变和播放生命周期；稳定音量停止重复提交。
-- `app/Hud.ts`、`features/world/runtime/FlatWorldLayers.ts`、`features/combat/runtime/EnemyCombatFeedback.ts`、`CombatImpactFeedback.ts`、`features/journey/runtime/TaskPresence.ts`：本次识别的高频视口使用路径。
+- `audio/runtime/BackgroundMusic.ts`：音乐渐变和播放生命周期；稳定音量停止重复提交。
+- `app/Hud.ts`、`world/runtime/FlatWorldLayers.ts`、`combat/runtime/EnemyCombatFeedback.ts`、`CombatImpactFeedback.ts`、`journey/runtime/TaskPresence.ts`：本次识别的高频视口使用路径。
 - `src/cocos/tools/performance/`：已有浏览器/Android 性能回归工具。先读工具参数与 backend，Android 模拟器、Chrome 网页和真实 TapTap 容器是不同测试对象。
 - `docs/performance/iphone-taptap-optimization-20261115.json`：0.3.43 源码修复、140 项测试、包体、skill 实测与待验收项。
 - `docs/performance/iphone-taptap-live-20261115.json`：原始诊断结论；体积较大的帧/profile/source 在 `src/cocos/test-results/performance/iphone-live-20261115/`。

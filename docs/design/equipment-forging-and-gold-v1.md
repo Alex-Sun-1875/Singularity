@@ -12,7 +12,7 @@
 
 金币由任务、固定事件、据点、敌人掉落、重复装备兑换及可重复狩猎产出。第一章旅程任务152金币、关底首胜80金币；第二章任务210金币、关底首胜120金币，两章合计562金币。该数值仅统计旅程任务和两章关底首胜，不含其他剧情、战斗或探索收入，不能与旧稿“540金币全程预算”混用。
 
-运行依据：[装备与商货](../../src/cocos/assets/scripts/features/equipment/data/Equipment.ts)、[旅程任务](../../src/cocos/assets/scripts/features/journey/data/ChapterJourney.ts)、[旅程结算](../../src/cocos/assets/scripts/features/journey/common/ChapterJourney.ts)、[掉落结算](../../src/cocos/assets/scripts/features/campaign/common/CampaignLoot.ts)、[购买与制作](../../src/cocos/assets/scripts/core/GameSession.ts)。
+运行依据：[装备与商货](../../src/cocos/assets/scripts/equipment/data/Equipment.ts)、[旅程任务](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts)、[旅程结算](../../src/cocos/assets/scripts/journey/common/ChapterJourney.ts)、[掉落结算](../../src/cocos/assets/scripts/campaign/common/CampaignLoot.ts)、[购买与制作](../../src/cocos/assets/scripts/core/GameSession.ts)。
 
 ## 装备强化上限
 

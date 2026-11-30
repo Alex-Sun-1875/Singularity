@@ -5,19 +5,19 @@
   "objective": "保持现有画面效果与60FPS，优化重复视线检测、碰撞查询、怪物呈现；按用户后续要求采用固定靶场，每版2分钟比较CPU。",
   "changes": [
     {
-      "file": "src/cocos/assets/scripts/features/world/runtime/SceneBuilder.ts",
+      "file": "src/cocos/assets/scripts/world/runtime/SceneBuilder.ts",
       "work": "视线查询仅复用同一渲染帧、完全一致的四个Float64端点坐标与NPC肩高类别。128槽、最多4次探测，冲突时仍比较所有原始坐标；满槽回退原始物理射线。新场景障碍会使缓存失效。静态group2障碍不变，未量化坐标、未跨帧复用。",
       "scratchBytes": 4224
     },
     {
       "files": [
-        "src/cocos/assets/scripts/features/navigation/runtime/Navigation.ts",
-        "src/cocos/assets/scripts/features/world/runtime/SceneBuilder.ts"
+        "src/cocos/assets/scripts/navigation/runtime/Navigation.ts",
+        "src/cocos/assets/scripts/world/runtime/SceneBuilder.ts"
       ],
       "work": "仅对场景移动碰撞的不可变足迹启用4米格宽索引；少于8个障碍仍使用原线性路径。格子只负责候选筛选，原严格矩形/半径判定保持。巨大障碍单独存放，避免充满格子。跳过没有位移的轴查询，保留原子步和轴滑动顺序。其他寻路/地图缓存默认不建此索引。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/actors/runtime/FlatActors.ts",
+      "file": "src/cocos/assets/scripts/actors/runtime/FlatActors.ts",
       "work": "相同角色角度和完全相同相机旋转复用朝向结果，预计算图集方向角；保留完整动画时钟、受击、死亡、帧采样和所有渲染质量。未移动怪物不再重复算地面高度；复用当前敌人id索引，替代每个角色重复扫描敌人列表。场景销毁时清理此索引。"
     }
   ],

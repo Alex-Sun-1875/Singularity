@@ -1,4 +1,4 @@
-import {_decorator,ButtonComponent as Button,Component,isValid,Label,Node,Sprite,UITransform} from 'cc';
+import {_decorator,ButtonComponent as Button,Color,Component,isValid,Label,Node,Sprite,UITransform} from 'cc';
 import {UI_MENU_BUTTON as S} from './UiChrome';
 import {UI_COLORS as C} from './UiTheme';
 import {FeedbackView as F} from './FeedbackView';
@@ -10,7 +10,7 @@ export interface GoldMenuButtonOptions {
  label:string;width:number;height:number;
  /** Cocos design units per logical screen unit. Input bounds stay on the root. */
  unit?:number;visualHeight?:number;visualOffsetY?:number;pixelScale?:number;fontSize?:number;
- primary?:boolean;disabled?:boolean;wrap?:boolean;
+ primary?:boolean;disabled?:boolean;wrap?:boolean;skin?:string;ink?:Color;
 }
 
 /** Shared chamfered metal action with native Cocos input and live text. */
@@ -23,11 +23,12 @@ export class GoldMenuButton extends Component {
  private skin:Sprite|undefined;
  private caption:Label|undefined;
  private button:Button|undefined;
+ private ink=C.ink;
  private activate:()=>void=()=>{};
  private version=0;
  configure(options:GoldMenuButtonOptions,activate:()=>void){
   const u=options.unit??1,w=options.width,h=options.height,visual=options.visualHeight??Math.min(S.visualHeight*u,h-8*u),pixels=options.pixelScale??Math.min(S.visualHeight*u,visual)/S.height;
-  this.node.getComponent(UITransform)!.setContentSize(w,h);this.activate=activate;
+  this.node.getComponent(UITransform)!.setContentSize(w,h);this.activate=activate;this.ink=options.ink??C.ink;
   if(!this.skin){
    const face=this.part('GoldMenuSkin');this.skin=face.addComponent(Sprite);this.skin.sizeMode=Sprite.SizeMode.CUSTOM;this.skin.type=Sprite.Type.SLICED;this.skin.trim=false;
    this.caption=this.part('GoldMenuCaption').addComponent(Label);this.caption.horizontalAlign=Label.HorizontalAlign.CENTER;this.caption.verticalAlign=Label.VerticalAlign.CENTER;applyRpgFont(this.caption);
@@ -39,10 +40,11 @@ export class GoldMenuButton extends Component {
   const label=this.caption!;label.node.getComponent(UITransform)!.setContentSize(Math.max(1,w-16*u),h);label.string=options.label;label.fontSize=options.fontSize??S.fontSize*pixels;label.lineHeight=label.fontSize*1.4;label.enableWrapText=!!options.wrap;label.overflow=Label.Overflow.CLAMP;
   this.setInteractable(!options.disabled);
   const version=++this.version;this.loaded=false;this.loadError='';
-  this.ready=UiSkin.frame('ui/quiet-bronze/'+(options.primary?S.primary:S.secondary),0,this.node).then(frame=>{if(isValid(this,true)&&version===this.version){this.skin!.spriteFrame=frame;this.loaded=true;}}).catch(error=>{if(isValid(this,true)&&version===this.version){this.loadError=String(error);console.warn('Gold menu button skin unavailable:',error);}});
+  const skin=options.skin??(options.primary?S.primary:S.secondary);
+  this.ready=UiSkin.frame('ui/quiet-bronze/'+skin,0,this.node).then(frame=>{if(isValid(this,true)&&version===this.version){this.skin!.spriteFrame=frame;this.loaded=true;}}).catch(error=>{if(isValid(this,true)&&version===this.version){this.loadError=String(error);console.warn('Gold menu button skin unavailable:',error);}});
  }
  setLabel(value:string){if(this.caption)this.caption.string=value;}
- setInteractable(enabled:boolean){if(this.button)this.button.interactable=enabled;if(this.caption)this.caption.color=enabled?C.ink:F.color('text.disabled');}
+ setInteractable(enabled:boolean){if(this.button)this.button.interactable=enabled;if(this.caption)this.caption.color=enabled?this.ink:F.color('text.disabled');}
  private part(name:string){const node=new Node(name);node.layer=this.node.layer;this.node.addChild(node);node.addComponent(UITransform);return node;}
  private clicked(){if(this.button?.interactable)this.activate();}
  onDestroy(){this.version++;this.node.off(Button.EventType.CLICK,this.clicked,this);}

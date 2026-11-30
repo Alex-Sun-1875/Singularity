@@ -1,0 +1,24 @@
+# 加雷斯 · 立刃格挡
+
+战马四蹄站稳。加雷斯右手提弯刀，在胸前斜架刀锋，左手保持耳侧横举长枪。正面箭矢接触刀口时，弯刀轻微吃力，接触点闪过一道冷银亮线并溅出少量火星。骑士稳住刀势半拍后把弯刀降回右鞍侧，恢复双持待机。
+
+美术预览为 2.64 秒循环。0.64 秒架稳，1.04 秒展示正面接触，1.64 秒开始落刀，2.00 秒恢复待机。箭矢来自已有弓手逐帧素材。
+
+Cocos 实装沿用[五招设计](../skill-effects-v2/README.md)。第二阶段起加入轮换，抬刀 0.36 秒，最后 0.12 秒锁向，架刀窗口 1 秒，正面 120° 内的首次直接命中减伤 60%。命中后接触和卸力共 0.20 秒，刀口冷光随实际接触出现。架刀窗口结束后进入 0.50 秒收招。可格挡的来箭在画面中接到刀口，伤害和时机沿用游戏弹道的碰撞结算。运行图集的首尾复用现有完整待机帧，与鞍侧劈斩共用角色原点和尺度。
+
+- [整身动作图集](guard-rider-whole-body-atlas.png)每格 510 × 494，3 × 3 行优先。每格含战马、骑士、弯刀与长枪。八张独立整身原画按 `0, 5, 10, 16, 26, 28, 33, 41, 50` 的帧起点直接切换，末格复用第一格。预览时基为 25 帧每秒。
+- [接触特效图集](guard-contact-effects.png)每格 256 × 256。左格火星的中心位于 `[48, 134]`，右格刀刃冷光的中心位于 `[123, 136]`，均为格内像素坐标。格挡接触帧上，刀口接触点位于整身图格内 `[299, 129]` 附近。
+- 预览位于 `src/cocos/test-results/sunken-harbor-knight-review/gareth-upright-guard-full-action.gif`，关键帧为同目录的 `gareth-upright-guard-keys.jpg`。
+- 加速版 Cocos Web 实战录像为同目录的 `gareth-upright-guard-fast-runtime-30s.mp4`。在独立遭遇中从第二阶段开始，覆盖四次架刀、三次正面格挡和一次空挡。架刀姿势和有效窗口同时开始，首次格挡后第二箭在同一窗口正常结算。TapTap 真机待验。
+
+## 图像来源
+
+整身图与接触特效使用 Codex 内置 image_gen，沿用项目指定 Images 2.6。以加雷斯当前游戏待机图为参考，原始文件分别为 `exec-6134f5ab-8cce-44c0-9919-9cbc407b863d.png` 和 `exec-daf758f0-fba6-4e21-85a3-fe52ed254765.png`。Pillow 与 SciPy 用于裁切、清理透明边、以同一倍率缩放整图、对齐近侧前蹄以及合成预览。
+
+## 图像生成提示词
+
+```text
+Generate game sprite art for Gareth's single sword parry animation using the attached exact Cocos mounted knight sprite as the appearance, outfit, weapon identity, proportions and viewpoint reference. ONE large SQUARE RGBA image with an exact uniform 3 columns by 3 rows, nine equal square cells. Each cell is a complete individual illustration of the WHOLE knight together with his WHOLE horse, both weapons and all hooves, on clear transparent alpha. Nine sequential frames, row-major, fixed orthographic three-quarter view looking down slightly, horse faces screen right. Keep the exact same massive dark graphite horse, same facial profile, coarse slate-blue mane, stationary four hooves, identical hoof locations, height, animal proportions, horse chest bell and saddle in all nine cells. The same undead adult man has exactly the same closed steel visor and engraved slender dark-slate armor, naturally connected upper and lower body and rich dark navy cape. Unit size, outline, ground anchor and viewpoint are consistent. Same two weapons in each frame: the actual LEFT hand (far side, up by the ear) holds the same long straight silver engraved spear horizontally above the shoulder, pointing right throughout; real RIGHT hand (near side, front) grips the same one curved sabre. NO weapon swaps, no loose pieces, no third arm. This is a tight DEFENSIVE pose: raise right elbow and pull the sabre hilt close to the sternum, placing the blade obliquely across the chest from lower screen left toward upper screen right, at roughly 55 degrees above horizontal. Saber edge faces screen right, right hand visibly supports the hilt. Keep the helmet clear and the tip visually separate from the horizontal spear. No sweeping or lunging motion; feet and torso mass stay stable. Depict each of these clearly: 1 relaxed ready identical to reference, sabre down-left; 2 coiling anticipation with elbow bent and hilt lifted below chest; 3 entering the guard, wrist rotates and sabre diagonally up; 4 fully set guard, right hand slightly in front of sternum, saber tipped up-right across chest; 5 parry catch, right glove braces the rising sabre and the blade has a tiny backward tilt, pose stable; 6 braced after contact, right elbow absorbs impact slightly with visible saber in same chest position; 7 returns to fully set guard; 8 lowers the blade to the near thigh, hand and blade stay connected; 9 restored ready identical to reference. Show all ends and hooves with 7% margins, no cropping or grid lines. No particle, shine, shield, ground, shadow, scenery, text, inset or watermark. No pose repeated unless the set guard intentionally returns. Same realistic painted 2D RPG art, muted cold steel, no extra blue emissive lighting.
+
+Production raster game VFX, true transparent RGBA. One isolated atlas of two distinct equally spaced square cells side by side, no labels or lines. Left cell: tiny compact bright point of golden-white steel contact with 5–7 thin sharp short ochre and warm silver sparks that snap outward, dominant direction rebounds to screen right, a pinned centre, hints of subtle neutral silver glint. Right cell: one short fine cold-silver glint for a sword blade tilted diagonally up-right, tilted about 55 degrees above horizontal. Slim highlight around a single bright midpoint, taper edges quickly. Both should look like a brief hard metal parry at a small scale in realistic muted dark fantasy. A real clear transparent background outside isolated strokes, no glowing orb, no circular shield, no outlines of swords, no characters, no decorative typography, no ground or haze. Plenty of empty margin. Match movie lighting, restrained near-white steel and faint golden sparks.
+```

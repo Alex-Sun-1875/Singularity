@@ -1,0 +1,17 @@
+{
+  "method": "Pillow and NumPy deterministic grading of the existing RGBA animation sheets.",
+  "source": "The four existing Cocos textures at the same paths in the parent revision.",
+  "installed": [
+    "src/cocos/assets/resources/flat2d/characters/captain/atlas.png",
+    "src/cocos/assets/resources/flat2d/characters/captain/attack.png",
+    "src/cocos/assets/resources/flat2d/characters/captain/hurt.png",
+    "src/cocos/assets/resources/flat2d/characters/boss-r2/atlas.png"
+  ],
+  "treatment": {
+    "captain": "Crimson cloth, cooler steel, subtle inner highlights",
+    "boss-r2": "Blue-tempered steel shadows and cold silver edges"
+  },
+  "validation": "Texture dimensions and all alpha pixels compared byte for byte. Original cell geometry, meta files and foot anchors retained.",
+  "comparison": "atlas-comparison.jpg",
+  "approval": "Pending user visual acceptance"
+}

@@ -1,0 +1,22 @@
+{
+  "reviewedOn": "2026-11-21",
+  "revision": "bridge-warden-motion-v21-body-scale",
+  "atlasSha256": "69ca7cd91e11d0feb14604c261d2a66da300cf36f02b2b4399e136c7efd4998f",
+  "artCheck": {
+    "directionCount": 8,
+    "frameCount": 32,
+    "method": "对每张整身原画等比缩放，以落地脚底为垂直支点，与本方向站姿共用头部中轴。",
+    "maxHeightSpreadAtlasPixels": 1,
+    "maxHeadAxisSpreadAtlasPixels": 1
+  },
+  "playbackCheck": {
+    "profile": "web-mobile test",
+    "video": "src/cocos/test-results/bridge-warden-body-scale/02-bridge-warden.mp4",
+    "durationSeconds": 30,
+    "walkExposuresObserved": [2, 3],
+    "cameraOrthographicHeight": 4.6,
+    "maxSpriteAnchorErrorMetres": 0,
+    "releaseEventsChecked": 20,
+    "tapTapDevice": "待验收"
+  }
+}

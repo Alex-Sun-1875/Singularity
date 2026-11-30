@@ -40,7 +40,7 @@
 
 后续若增加章节传奇，可复用「断岳之誓」四流派款 `LC2_T_L_*`（Lv16）或「山桥破阵」四流派款 `LC2_B_L_*`（Lv18），保留其真实装备等级。首批选择成长传奇，适合不同角色等级的玩家。
 
-依据：[成长传奇定义及成长计算](../../src/cocos/assets/scripts/features/equipment/data/GrowingEquipment.ts)、[唯一性及来源校验](../../src/cocos/assets/scripts/features/equipment/common/GrowingEquipmentLoot.ts)、[章节传奇定义](../../src/cocos/assets/scripts/features/equipment/data/EquipmentLifecycle.ts)、[首领掉落与保底](../../src/cocos/assets/scripts/features/equipment/common/BossLoot.ts)。
+依据：[成长传奇定义及成长计算](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)、[唯一性及来源校验](../../src/cocos/assets/scripts/equipment/common/GrowingEquipmentLoot.ts)、[章节传奇定义](../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts)、[首领掉落与保底](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts)。
 
 ## 高级宝石自选
 
@@ -68,7 +68,7 @@
 
 提前领取时显示「已入库 · Lv40可镶嵌」等真实状态。宝石库存页和兑换记录须能查看尚未达到使用等级的高阶库存，不能只列当前可镶嵌的级别而让已领宝石不可见。兑换不提高角色等级、不解除镶嵌限制。
 
-依据：[宝石级别、属性、容量与计算](../../src/cocos/assets/scripts/features/gems/data/Gems.ts)、[镶嵌和合成规则](../../src/cocos/assets/scripts/features/gems/common/GemWorkshop.ts)、[现有宝石界面](../../src/cocos/assets/scripts/features/gems/runtime/GemPanel.ts)。
+依据：[宝石级别、属性、容量与计算](../../src/cocos/assets/scripts/gems/data/Gems.ts)、[镶嵌和合成规则](../../src/cocos/assets/scripts/gems/common/GemWorkshop.ts)、[现有宝石界面](../../src/cocos/assets/scripts/gems/runtime/GemPanel.ts)。
 
 ## 选择与领取流程
 
@@ -147,7 +147,7 @@ flowchart LR
 
 本地方案承诺每旅程一次。新建旅程、清除数据、回滚旧档或换设备不能保证账号限领；高阶奖励仍可按此规则提供，不擅自恢复自建登录。`dev` 继续由公共存储前缀隔离，`test` 与 `release` 共用正常旅程领取记录。
 
-依据：[装备授予编排](../../src/cocos/assets/scripts/core/GameSession.ts)、[主存档校验](../../src/cocos/assets/scripts/features/persistence/common/CombatPersistence.ts)、[宝石账本与待领](../../src/cocos/assets/scripts/features/gems/common/GemWorkshop.ts)、[本地双槽保存](../../src/cocos/assets/scripts/features/persistence/common/SaveStore.ts)、[平台隔离](../development/platform-adapters.md)。
+依据：[装备授予编排](../../src/cocos/assets/scripts/core/GameSession.ts)、[主存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts)、[宝石账本与待领](../../src/cocos/assets/scripts/gems/common/GemWorkshop.ts)、[本地双槽保存](../../src/cocos/assets/scripts/persistence/common/SaveStore.ts)、[平台隔离](../development/platform-adapters.md)。
 
 ## 后续联网运营
 
@@ -161,7 +161,7 @@ flowchart LR
 
 ## 实施与验收
 
-功能归属采用 `features/redemption/{common,data,runtime,locales}`；会话提供单一领取入口，宝石和装备继续通过各自规则接入，存档验证集中在持久化层。
+功能归属采用 `redemption/{common,data,runtime,locales}`；会话提供单一领取入口，宝石和装备继续通过各自规则接入，存档验证集中在持久化层。
 
 按以下顺序完成首版：
 

@@ -3,8 +3,12 @@
 ## 开发与设计技能
 
 - 当前 Cocos / TapTap 小游戏开发、修复、构建与交付使用 [`singularity-development`](.agents/skills/singularity-development/SKILL.md)。
+- 章节开放、主线阶段、成长上限和版本更新后的自动任务续接使用 [`singularity-chapter-design`](.agents/skills/singularity-chapter-design/SKILL.md)。
 - UI、HUD、交互的新增、调整和验收使用 [`singularity-ui-design`](.agents/skills/singularity-ui-design/SKILL.md)，完整长期规范维护在其[参考规范](.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)。通用前端技能不能替代已确认的项目规则。
-- 两个技能的源文件随仓库维护；用户技能目录的入口链接到同一份源文件，避免维护多份规则。
+- 普通怪、循环精英、猎群编成、击杀经验及刷怪节奏使用 [`singularity-monster-design`](.agents/skills/singularity-monster-design/SKILL.md)。
+- Boss 的三阶段、出招频率、连招、外观动作与特效判定接入使用 [`singularity-boss-design`](.agents/skills/singularity-boss-design/SKILL.md)。
+- **Boss 连招要把上一拍的落点、重心和持武器姿势直接接到下一拍起手。** 连段间禁止插入待机或整套收招。续招条件满足时由动作带出下一拍，整套结束或条件失效后留出反击窗口。按正常速度实战验收，检查整身动作、实际位移、方向、特效和判定是否连贯。
+- 项目技能的源文件随仓库维护；用户技能目录的入口链接到同一份源文件，避免维护多份规则。
 
 ## 当前主目标：TapTap 小游戏
 
@@ -51,7 +55,8 @@
 ## 图像处理约定
 
 - 裁切、缩放、透明通道、比例对齐、序列帧排版与确定性局部合成优先复用 Pillow、OpenCV 或项目现有工具。
-- 自2026-11-08起，生图与生成式编辑默认使用云端 OpenAI image_gen；沿用任务授权，不额外增加逐次确认流程。Qwen 等本地模型不再作为默认方案，也不自动回退本地；只有用户明确要求本地推理时才启动。生成结果与美术验收分别记录，先核实代表小样再扩大批量。
+- **项目贴图的生成与生成式编辑始终使用 Codex 内置 `image_gen` 提供的最新 OpenAI 图片模型。** 截至 2026-11-26，当前版本为 **Images 2.6**。确认更高版本已在 Codex 上线后，后续贴图生成和编辑使用新版本，并同步更新这里的版本号、核对日期和官方来源。[OpenAI 官方发布说明](https://openai.com/index/introducing-images-2-6/)
+- 自 2026-11-08 起，其他生图与生成式编辑默认使用云端 OpenAI image_gen。沿用任务授权，不额外增加逐次确认流程。Qwen 等本地模型不再作为默认方案，也不自动回退本地。只有用户明确要求本地推理时才启动。生成结果与美术验收分别记录，先核实代表小样再扩大批量。
 - 已部署的 Qwen/ComfyUI 与历史工作流保留供按需复用。明确使用本地模型时仍按连续空闲600秒、执行/等待队列非空不卸载、到期只释放缓存并保留服务进程的约定执行；正常完成不主动调用 `/free`。不因默认方式改变删除本地部署。
 - 云端生成仅提供必要参考图、局部和遮罩；接口支持时复用上传引用。不能确认缓存行为时不声称只上传一次。项目素材保存到仓库，记录提示词、来源与验收状态；概念图不直接冒充已接入的动画、碰撞或玩法。
 - 模型、依赖和运行环境下载不得走代理，也不得在直连失败后自动切换代理。下载前核实系统代理、透明代理/TUN 与实际路由，采用显式禁代理的直连方式；更换直连来源时核对官方校验值。

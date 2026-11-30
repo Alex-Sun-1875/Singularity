@@ -1,6 +1,6 @@
 """Bake approved option C into existing fire textures, preserving every alpha byte.
 
-One palette also generates the fire-only shield ramp, jet wash and particle colours.
+One palette drives the shield rim, jet wash and particle colours.
 Existing geometry, clocks, pooling, texture dimensions and shader sample counts stay.
 """
 from pathlib import Path
@@ -99,7 +99,6 @@ if options.install:
         line = "import {FIRE_PALETTE} from '"+path+"';\n"
         return text if line in text else line+text
     update_text('assets/scripts/features/combat/runtime/NativeSkillVfx.ts', lambda t: import_palette(t, '../../../shared/assets/FirePalette').replace("FIRE='#fa913d'", 'FIRE=FIRE_PALETTE.body').replace("this.stroke(l,r,'#ffc473'", 'this.stroke(l,r,FIRE_PALETTE.highlight'))
-    update_text('assets/scripts/features/combat/runtime/UnifiedShieldEffects.ts', lambda t: import_palette(t, '../../../shared/assets/FirePalette').replace("FIR:{tint:'#ff9746'", 'FIR:{tint:FIRE_PALETTE.body'))
     def particles(text):
         text = import_palette(text, './FirePalette')
         for name, start, end in [('flame', 'body', 'shadow'), ('ember', 'highlight', 'low'), ('fireCore', 'core', 'body')]:
@@ -116,20 +115,6 @@ if options.install:
         text = text.replace('      // Small per-channel residual measured on the actual native front ring,\n      // after its reference-derived matte passes through mesh resampling.\n', '      // The recoloured glyph and the fill use the same palette; no legacy\n      // per-channel yellow correction is applied after recolouring.\n')
         return text
     update_text('assets/resources/vfx/production/fire-ground-v27.effect', ground)
-    def shield(text):
-        if 'fireFamilyColour' in text:
-            return text
-        function = '\n  // Generated from the same approved C palette as the fire flipbooks.\n  vec3 fireFamilyColour(float heat) {\n'
-        for index, (lo, hi) in enumerate(zip(config['rankKnots'][:-1], config['rankKnots'][1:])):
-            function += '    '+('if (heat < '+f'{hi:.3f}'+') ' if index < 3 else '')+'return mix('+vec(list(roles)[index])+', '+vec(list(roles)[index+1])+', clamp((heat-'+f'{lo:.3f}'+')/'+f'{hi-lo:.3f}'+', 0.0, 1.0));\n'
-        function += '  }\n'
-        text = text.replace('  vec4 frag () {', function+'  vec4 frag () {')
-        marker = '    vec3 tint = SRGBToLinear(shieldTint.rgb)'
-        branch = '    // Fire uses display RGB like the other unlit fire passes. Keep the\n    // existing alpha, depth and standard colour path for the other families.\n    if (motifChannel.b > 0.5) {\n      float heat = clamp(0.60 + rim*0.45 + glyph*0.38*shieldState.z + ripple*0.20, 0.0, 1.0);\n      return vec4(fireFamilyColour(heat), min(alpha, 0.80));\n    }\n'
-        if marker not in text:
-            raise RuntimeError('Shield shader anchor changed')
-        return text.replace(marker, branch+marker)
-    update_text('assets/resources/vfx/production/shield-unified-v1.effect', shield)
 
 record = {'selection': 'C', 'palette': config, 'installed': options.install, 'sampleOnly': options.sample,
           'newGeneration': False, 'method': 'deterministic RGB remapping; original alpha retained',

@@ -1,0 +1,529 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:7469/?view=2d&player=3d",
+  "stages": [
+    {
+      "name": "real-begin-new-three-clips",
+      "started": "2026-11-17T17:38:51.744Z",
+      "data": {
+        "identity": {
+          "failure": "",
+          "html": true,
+          "tap": false,
+          "profile": "test"
+        },
+        "music": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "explore",
+          "active": "explore",
+          "available": "explore",
+          "transitionCount": 1,
+          "phaseSeekCount": 0,
+          "lastTransition": {
+            "sequence": 1,
+            "to": "explore",
+            "phaseSeek": false,
+            "reason": "initial"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.03653066667556763,
+              "currentTime": 0.19689999997615804,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        }
+      },
+      "result": "passed",
+      "finished": "2026-11-17T17:38:56.202Z"
+    },
+    {
+      "name": "actual-keyj-engagement-and-new-grid-seek",
+      "started": "2026-11-17T17:38:56.203Z",
+      "data": {
+        "music": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "combat",
+          "active": "combat",
+          "available": "combat",
+          "transitionCount": 2,
+          "phaseSeekCount": 1,
+          "lastTransition": {
+            "sequence": 2,
+            "from": "explore",
+            "to": "combat",
+            "phaseSeek": true,
+            "outgoingTime": 0.9104999999999999,
+            "outgoingDuration": 109.139592,
+            "incomingDuration": 109.139592,
+            "targetTime": 0.9104999999999999,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0.7,
+          "peacefulFor": 0,
+          "battleQualified": true,
+          "contextArea": "S01-T1",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.1640986666488647,
+              "currentTime": 0.9163999999761581,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.0031173333422342933,
+              "currentTime": 0.9137000000476831,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "events": [
+          {
+            "type": "hit",
+            "id": "music-breath-target",
+            "value": 20,
+            "hpLost": 20,
+            "owner": "player",
+            "weapon": "W01",
+            "family": "WAR",
+            "material": "soft",
+            "element": "basic",
+            "critical": false,
+            "lethal": false,
+            "petEligible": false,
+            "charged": false,
+            "angle": 0,
+            "source": "pure",
+            "action": "action:1",
+            "comboStage": 1,
+            "at": {
+              "x": 0,
+              "z": -5.7
+            },
+            "opening": false
+          },
+          {
+            "type": "enemy_recoil",
+            "id": "music-breath-target",
+            "action": "action:1",
+            "angle": 0,
+            "distance": 0.1536,
+            "duration": 0.16,
+            "resisted": true,
+            "lethal": false,
+            "at": {
+              "x": 0,
+              "z": -5.7
+            }
+          }
+        ],
+        "fixture": "Stationary recovery-held target; real keyboard damage and normal engagement derivation. Not normal progression."
+      },
+      "result": "passed",
+      "finished": "2026-11-17T17:38:56.924Z"
+    },
+    {
+      "name": "mute-and-resume-current-combat-clip",
+      "started": "2026-11-17T17:38:56.925Z",
+      "data": {
+        "before": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "combat",
+          "active": "combat",
+          "available": "combat",
+          "transitionCount": 2,
+          "phaseSeekCount": 1,
+          "lastTransition": {
+            "sequence": 2,
+            "from": "explore",
+            "to": "combat",
+            "phaseSeek": true,
+            "outgoingTime": 0.9104999999999999,
+            "outgoingDuration": 109.139592,
+            "incomingDuration": 109.139592,
+            "targetTime": 0.9104999999999999,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0.7,
+          "peacefulFor": 0,
+          "battleQualified": true,
+          "contextArea": "S01-T1",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.1640986666488647,
+              "currentTime": 0.9208999999761582,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.0031173333422342933,
+              "currentTime": 0.9182000000476833,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "after": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "combat",
+          "active": "combat",
+          "available": "combat",
+          "transitionCount": 2,
+          "phaseSeekCount": 1,
+          "lastTransition": {
+            "sequence": 2,
+            "from": "explore",
+            "to": "combat",
+            "phaseSeek": true,
+            "outgoingTime": 0.9104999999999999,
+            "outgoingDuration": 109.139592,
+            "incomingDuration": 109.139592,
+            "targetTime": 0.9104999999999999,
+            "reason": "phase-seek-requested"
+          },
+          "engagedFor": 0.7,
+          "peacefulFor": 0,
+          "battleQualified": true,
+          "contextArea": "S01-T1",
+          "aftermathCount": 0,
+          "aftermathCompleted": 0,
+          "sourceCount": 3,
+          "playingSourceCount": 1,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0.9218999999761586,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0,
+              "currentTime": 0.9213999999761571,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        }
+      },
+      "result": "passed",
+      "finished": "2026-11-17T17:38:57.154Z"
+    },
+    {
+      "name": "natural-settling-full-original-aftermath-once",
+      "started": "2026-11-17T17:38:57.154Z",
+      "data": {
+        "started": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "aftermath",
+          "active": "aftermath",
+          "available": "aftermath",
+          "transitionCount": 3,
+          "phaseSeekCount": 1,
+          "lastTransition": {
+            "sequence": 3,
+            "from": "combat",
+            "to": "aftermath",
+            "phaseSeek": false,
+            "targetTime": 0,
+            "reason": "aftermath-from-start"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 4,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "aftermathCount": 1,
+          "aftermathCompleted": 0,
+          "sourceCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 0.9218999999761586,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.27686399998664857,
+              "currentTime": 5.953399999976157,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.003136000013351441,
+              "currentTime": 0.0024999999999995026,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "after": {
+          "enabled": true,
+          "failed": false,
+          "requested": true,
+          "suspended": false,
+          "disposed": false,
+          "allowed": true,
+          "desired": "explore",
+          "active": "explore",
+          "available": "explore",
+          "transitionCount": 4,
+          "phaseSeekCount": 1,
+          "lastTransition": {
+            "sequence": 4,
+            "from": "aftermath",
+            "to": "explore",
+            "phaseSeek": false,
+            "targetTime": 0,
+            "reason": "theme-return"
+          },
+          "engagedFor": 0,
+          "peacefulFor": 0,
+          "battleQualified": false,
+          "contextArea": "S01-T1",
+          "aftermathCount": 1,
+          "aftermathCompleted": 1,
+          "aftermathFinishReason": "tail",
+          "sourceCount": 3,
+          "playingSourceCount": 2,
+          "tracks": [
+            {
+              "mode": "explore",
+              "path": "audio/music/embers-breath-explore",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.009295999991099042,
+              "currentTime": 0.035600000023841005,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "combat",
+              "path": "audio/music/embers-breath-combat",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": false,
+              "playing": false,
+              "volume": 0,
+              "currentTime": 7.432700000047682,
+              "duration": 109.139592,
+              "loop": true
+            },
+            {
+              "mode": "aftermath",
+              "path": "audio/music/embers-oaths-aftermath",
+              "loaded": true,
+              "loading": false,
+              "failed": false,
+              "requestedPlayback": true,
+              "playing": true,
+              "volume": 0.270704000008901,
+              "currentTime": 13.586100000023842,
+              "duration": 15.046531,
+              "loop": false
+            }
+          ]
+        },
+        "note": "Only target removal is a fixture action. Natural quietSince/settled expiry and full real-time aftermath; no seeking or accelerated dt."
+      },
+      "result": "passed",
+      "finished": "2026-11-17T17:39:15.770Z"
+    }
+  ],
+  "console": [],
+  "pageErrors": [],
+  "networkFailures": [],
+  "httpErrors": [],
+  "started": "2026-11-17T17:38:51.319Z",
+  "scope": "Real Cocos HTML normal test playback; controlled target, not progression or TapTap device/listening acceptance",
+  "summary": {
+    "passed": 4,
+    "total": 4,
+    "console": 0,
+    "pageErrors": 0,
+    "networkFailures": 0,
+    "httpErrors": 0
+  },
+  "finished": "2026-11-17T17:39:15.770Z"
+}

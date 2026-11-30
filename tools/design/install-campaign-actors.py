@@ -1,8 +1,9 @@
 """Install the root-reviewed30 source packs; guard existing12 concept assets."""
 from pathlib import Path
-import hashlib,json,uuid
+import hashlib,json
 from PIL import Image
 from enemy_atlas_runtime import install_runtime
+from actor_runtime_path import RESOURCES, actor_runtime_path
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'source-art/encounters/cloud-world-v2'
@@ -28,15 +29,14 @@ def main():
         review.setdefault('runtimePlayReview','pending after authorized batch installation');review.setdefault('limitations',['Primary poses only, no independent hit/death/diagonals or new native3D'])
         write(review_path,review)
         _,report=install_runtime(pack,concept)
-        target=CHARACTERS/concept;image=Image.open(target/'atlas.png');manifest=json.loads((target/'manifest.json').read_text('utf-8'));assert image.size==(1024,1024)and image.mode=='RGBA'
+        target=actor_runtime_path(concept);image=Image.open(target/'atlas.png');manifest=json.loads((target/'manifest.json').read_text('utf-8'));assert image.size==(1024,1024)and image.mode=='RGBA'
         assert manifest['frameWidth']==manifest['frameHeight']==256
         if identity=='ELITE_06':assert 'walk'not in manifest['actions']and all('attack_sword_step'+str(i)in manifest['actions']for i in range(3))
-        mapping[identity]=concept;items.append(dict(id=identity,conceptId=concept,resource='flat2d/characters/'+concept,sourceFolder=rel(folder),sourceSha256=review['sourceSha256'],atlasSha256=sha(target/'atlas.png'),manifestSha256=sha(target/'manifest.json'),atlasSize=[1024,1024],rgbaBytes=4194304,actions=list(manifest['actions']),runtimeGameReview='pending'))
+        mapping[identity]=concept;items.append(dict(id=identity,conceptId=concept,resource=target.relative_to(RESOURCES).as_posix(),sourceFolder=rel(folder),sourceSha256=review['sourceSha256'],atlasSha256=sha(target/'atlas.png'),manifestSha256=sha(target/'manifest.json'),atlasSize=[1024,1024],rgbaBytes=4194304,actions=list(manifest['actions']),runtimeGameReview='pending'))
         review['runtimeInstalled']=True;write(review_path,review)
     assert len(mapping)==36 and before==protected_hashes(),'A protected original concept changed during installation; do not overwrite concurrent work'
     index=dict(version=1,templates=mapping,newRuntimeAssets=items,retainedOriginalTemplates=LEGACY,protectedConcepts=PROTECTED,newAssets=30,totalIdentities=36,newIdentityCountIncludingPilots=32,sourceStaticReview='Root30/30 passed;2 representative pilots already game accepted',runtimeAcceptance='New30 batch pending actual game review; source static approval is separate',native3D='Legacy original four enemy families; no new native3D resource delivered')
-    path=CHARACTERS/'campaign-v1-index.json';write(path,index);meta=path.with_name(path.name+'.meta')
-    if not meta.exists():write(meta,dict(ver='2.0.1',importer='json',imported=True,uuid=str(uuid.uuid5(uuid.NAMESPACE_URL,rel(path))),files=['.json'],subMetas={},userData={}))
+    path=PRODUCTION/'campaign-v1-index.json';write(path,index)
     protected_digest=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest()
     write(PRODUCTION/'runtime-installation.json',dict(status='installed30-root-reviewed-source-packs-game-review-pending',index=rel(path),indexSha256=sha(path),newAssets=items,templateMap=mapping,protectedConcepts=PROTECTED,protectedFiles=len(before),protectedFilesSha256=protected_digest,protectedFilesUnchanged=True,native3DInstalled=False))
     print('Installed30 x1024 atlases and36-identity index; protected'+str(len(before))+' original files unchanged. Runtime game review pending.')

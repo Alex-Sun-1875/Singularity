@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剑与火 · 宝箱与 D20 界面设计稿</title>
+<style>
+@font-face{font-family:Adventure;src:url(assets/rpg-serif.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:Adventure;src:url(assets/rpg-serif-extra.woff) format('woff');font-weight:500;font-display:swap;unicode-range:U+7D20}
+:root{color-scheme:dark;--ink:#ede4cb;--muted:#b7a48a;--gold:#f0ce8e;--edge:#765536;--green:#9fd8af;--warning:#efa77e;--artifact:#f5a45d;--font:Adventure,'Noto Serif SC','Songti SC',serif}
+*{box-sizing:border-box}body{margin:0;background:#14110f;color:var(--ink);font:500 14px/1.45 var(--font)}button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:2px solid #f3cf89;outline-offset:2px}h1,h2,h3,p{margin:0}img{display:block}strong,b{font-weight:500}[hidden]{display:none!important}
+.review{width:min(var(--review-width,900px),100%);margin:auto;padding:38px 28px 28px}.review-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}.brand{font-size:13px;color:#d0a56d;letter-spacing:.18em}.review h1{font-size:30px;letter-spacing:.045em;line-height:1.2;margin-top:5px}.review-status{font-size:12px;color:#c7b298;white-space:nowrap}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.nav button{height:48px;min-width:76px;padding:0 13px;background:#201813;border:1px solid #4a3728;border-radius:4px;color:var(--muted)}.nav button[aria-current=true]{border-color:#b98c54;background:#362719;color:#f3d5a0}.nav label{margin-left:auto;align-self:center;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}.nav select{height:48px;padding:0 8px;border:1px solid #62503a;border-radius:4px;background:#211913;color:var(--gold);font:inherit}.fit{position:relative}.fit .screen{position:absolute;transform-origin:top left}.review-note{margin-top:14px;color:var(--muted);font-size:12px}
+.screen{isolation:isolate;position:relative;width:var(--screen-w,844px);height:var(--screen-h,390px);overflow:hidden;background:#251b17 url(assets/winches.webp) center/cover;container-type:size}.screen:not(.field):not(.dice-view)::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#120d0b60 22%,#110e0bd5 100%)}.screen.field{background-image:url(assets/discovery.webp)}.screen.field::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 70%,#170e0660)}
+.modal{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(688px,calc(100% - 124px));height:342px;max-height:calc(100% - 40px);display:grid;grid-template-rows:58px minmax(0,1fr);background:radial-gradient(ellipse at 44% 0%,#2b2018 0%,#1c1512 50%,#15100f 95%);border:1px solid #785639;border-radius:11px;box-shadow:0 14px 36px #080605b0,inset 0 0 0 3px #17100b,inset 0 0 0 4px #635039,inset 0 0 20px #120a07;overflow:hidden}
+.bar{margin:0 10px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;padding:0 7px;background:linear-gradient(90deg,transparent 0%,#6d4f3480 17%,#81613b 50%,#6d4f3480 83%,transparent 100%) bottom/100% 1px no-repeat}.bar h2{font-size:19px;line-height:1.13;color:#f1d29b;text-align:center;letter-spacing:.08em}.bar h2 small{display:inline-block;font-size:13px;color:#bd975d;letter-spacing:.03em;margin-right:7px}.nav-icon{height:48px;width:48px;padding:0;display:grid;place-items:center;border:0;background:none;color:#d6b986;border-radius:5px}.nav-icon:hover{background:#80664420}.nav-icon:last-child{grid-column:3}
+.body{display:grid;gap:16px;padding:12px 15px 15px;min-height:0;grid-template-columns:.77fr 1fr}.stage{position:relative;isolation:isolate;min-width:0;overflow:hidden;border-radius:6px;border:1px solid #564029;background:radial-gradient(ellipse at 49% 51%,#5c3924 0,#2c201a 41%,#151112 78%,#100d0d);box-shadow:inset 0 0 18px #090605a0}.stage::before{content:'';position:absolute;inset:0;z-index:-1;background:url(assets/grain.webp) center/180px;opacity:.34;mix-blend-mode:soft-light;pointer-events:none}
+.stage-meta{position:absolute;top:11px;left:11px;right:11px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#d0b089;pointer-events:none}.stage-meta>span:first-child{display:flex;gap:5px;align-items:center}.stage-meta .seal{color:#f4cd8f;letter-spacing:.03em}.stage figcaption{position:absolute;bottom:12px;left:8px;right:8px;text-align:center}.stage figcaption b{display:block;font-size:15px;color:#f0d0a1}.stage figcaption span{display:block;font-size:11px;color:var(--muted);margin-top:2px}.stage figure{margin:0}.chest-art{position:absolute;left:50%;top:46%;translate:-50% -50%;width:95%;height:75%;object-fit:contain;filter:drop-shadow(0 9px 9px #08040390)}.chest-art.open{height:79%;width:88%;top:46%}.stage-glow{position:absolute;inset:47% 15% 12%;border-radius:50%;background:#c0824720;filter:blur(18px);z-index:-1}.rail{min-width:0;display:flex;flex-direction:column;gap:10px}.label-rule{color:#d3b17e;display:flex;gap:9px;align-items:center;font-size:12px;letter-spacing:.065em}.label-rule::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#715035,transparent)}
+.range-list{display:grid;gap:6px}.range{display:grid;grid-template-columns:60px 1fr 37px;align-items:center;gap:8px;min-height:43px;padding:2px 9px;border:1px solid #654b35;border-radius:4px;background:linear-gradient(95deg,#3a2b20,#211916)}.range .pips{display:flex;gap:4px;align-items:baseline;border-right:1px solid #795a3d;color:#f0d9b0;font:500 19px/1.1 Georgia,serif}.range .pips small{font:500 11px/1 var(--font);color:var(--muted)}.range b{color:#efcc9c;font-size:15px}.range .odds{text-align:right;color:#c7ad8c;font:500 14px/1 Georgia,serif}.range.artifact-tier{border-color:#8b5f3e;background:linear-gradient(95deg,#563728,#2b1d17)}.range.artifact-tier b{color:#ffb97f}
+.reward-tease{display:grid;gap:3px;margin-top:1px;padding-top:7px;border-top:1px solid #523b29;font-size:12px;color:#c6b59f;line-height:1.42}.reward-tease b{color:#eac68b;font-size:12px}.chest-rail{gap:8px}
+.screen.dice-view::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 47%,#111016b3 0%,#0f0d15c0 56%,#08070cdb 100%)}
+.dice-overlay{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 48px;justify-items:center;gap:4px;padding:7px max(56px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(56px,env(safe-area-inset-left))}
+.roll-canvas{width:min(476px,100%);height:100%;min-height:0;display:block;pointer-events:none}
+.dice-overlay .foot{width:min(180px,100%);height:48px;margin:0}
+.dice-overlay .action::before{inset:4px 0;filter:saturate(.8);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+.foot{width:min(232px,100%);height:48px;justify-self:center;margin:0}
+.rolling-status{display:grid;place-items:center;font-size:13px;letter-spacing:.06em;color:#d6bd96}
+.foot{margin-top:auto;display:grid;gap:8px;grid-auto-columns:1fr;grid-auto-flow:column}.action{min-height:48px;min-width:48px;position:relative;border-radius:4px;border:1px solid #725436;background:linear-gradient(180deg,#3b2a1d,#211916);color:#e8cda3;font-size:14px;letter-spacing:.06em;padding:4px 8px;box-shadow:inset 0 0 0 2px #211711b0}.action.primary{border-color:#c69356;color:#21160f;background:linear-gradient(105deg,#ac733d,#e9bc7b 44%,#d29a56 70%,#ae753d);box-shadow:inset 0 0 0 2px #59402584,inset 0 2px #f4d093a0;text-shadow:0 1px #f1c78e60}.action:not(:disabled):hover{filter:brightness(1.18)}.action span{display:block;line-height:1.25}
+.foot.reveal{animation:appear .2s .16s both}
+@keyframes appear{from{opacity:0;visibility:hidden;translate:0 3px}to{opacity:1;visibility:visible;translate:0 0}}
+.loot-rail{gap:8px}.artifact{min-height:69px;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:9px;padding:6px 9px;border:1px solid #9c6139;background:radial-gradient(ellipse at 15% 70%,#5d3525,#2e201b 60%);box-shadow:inset 3px 0 #e99059;border-radius:4px}.artifact.legend{border-color:#7d6645;background:radial-gradient(ellipse at 15% 70%,#50402b,#2b2119 60%);box-shadow:inset 3px 0 #bd935c}.artifact.legend small{color:#e2bf8c}.artifact .item-picture{width:48px;height:48px;border:1px solid #cd8751;background:#211713;box-shadow:inset 0 0 0 2px #6e462a70;border-radius:3px;display:grid;place-items:center;overflow:hidden}.artifact .item-picture img{width:94%;height:94%;object-fit:contain}.artifact small{font-size:11px;color:var(--artifact);letter-spacing:.06em}.artifact h3{font-size:18px;color:#f4c690;line-height:1.15}.artifact span{font-size:11px;color:#d0b598}.gem-line{display:grid;grid-template-columns:34px 1fr auto;gap:7px;align-items:center;padding:3px 7px;min-height:46px;border-bottom:1px solid #4c382b}.gem-line img{width:32px;height:32px;object-fit:contain}.gem-line b{display:block;font-size:12.5px;color:#d3e0ed}.gem-line small{display:block;font-size:11px;color:#bea990}.gem-line .amount,.material b{font:500 18px/1 Georgia,serif;color:#efce99}.materials{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.material{min-width:0;display:grid;grid-template-columns:19px 1fr;align-items:center;gap:3px;padding:4px 4px 5px;border:1px solid #594332;background:#2a2019;border-radius:3px;min-height:43px;color:#c2ad91}.material img{width:18px;height:18px;object-fit:contain}.material small{display:block;font-size:11px;line-height:1.3}.material b{font-size:16px}.receipt-note{color:var(--green);font-size:11px;display:flex;align-items:center;gap:5px}
+.field-action{position:absolute;inset:47% auto auto 50%;translate:-50% -50%;min-width:176px;min-height:48px;display:grid;grid-template-columns:26px 1fr;align-items:center;gap:7px;text-align:left;padding:4px 10px;background:linear-gradient(135deg,#38261cad,#21170ff2);border:1px solid #b68552;border-radius:5px;box-shadow:0 3px 7px #120e0b88;color:#f0ce98}.field-action b,.field-action small{display:block}.field-action b{font-size:14px}.field-action small{font-size:11px;color:#e3c7a0}.field-cue{position:absolute;left:2%;top:30%;padding:7px 9px;border:1px solid #775d36;background:#21190fdf;color:#ead6aa;border-radius:4px;font-size:12px}.field-cue b,.field-cue span{display:block}.field-cue span{color:#c6ae8a;font-size:11px}.icon{display:inline-block;vertical-align:middle;flex:none}.icon canvas{display:block;width:100%;height:100%}
+.poster{width:1824px;padding:38px 52px 29px;background:radial-gradient(ellipse at 75% 0%,#35251a,#1b1512 45%,#151210 89%);border-top:4px solid #9d754a}.poster>header{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin-bottom:26px}.poster h1{font-size:42px;letter-spacing:.06em;font-weight:500;line-height:1.18;margin:4px 0}.poster .brand{font-size:15px}.poster .poster-meta{font-size:15px;color:#cbb395}.poster-grid{display:grid;grid-template-columns:repeat(2,844px);gap:20px 32px}.shot>h2{font-size:17px;color:#e6c192;font-weight:500;margin-bottom:7px;letter-spacing:.06em}.shot .screen{outline:1px solid #513d2e;border-radius:6px}.poster footer{display:flex;justify-content:space-between;align-items:center;gap:30px;margin-top:25px;padding-top:12px;border-top:1px solid #5d4632;font-size:14px;color:#c3ad91}.ranks{display:flex;gap:14px;align-items:center}.ranks span{display:flex;align-items:center;gap:6px}.ranks b{color:var(--rank);font-weight:500;font-size:17px}
+.modal{border-color:transparent;box-shadow:0 14px 36px #080605b0,inset 0 0 20px #120a07}.modal::after{content:'';position:absolute;inset:0;border:15px solid transparent;border-image:url(assets/frame.webp) 48 / 15px stretch;pointer-events:none}
+.action,.action.primary{isolation:isolate;border-color:transparent;background:none;box-shadow:none}.action::before{content:'';position:absolute;z-index:-1;inset:0;border:11px solid transparent;border-image:url(assets/gold-button.webp) 20 24 fill / 11px stretch;pointer-events:none}
+.field-action{left:41.9%;top:30.3%;background:linear-gradient(135deg,#38261c,#21170f)}
+.ranks span{display:block}.ranks small{display:block;margin-top:2px;color:#c4ad8f;font-size:11px}.ranks{gap:24px}
+@container (max-width:748px){.modal{width:calc(100% - 74px)}.body{gap:12px;padding-inline:12px}.range{grid-template-columns:53px 1fr 31px;gap:5px}}
+@container (max-height:356px){.modal{max-height:calc(100% - 22px);grid-template-rows:50px minmax(0,1fr)}.body{padding-block:8px 10px}.rail{gap:7px;overflow:auto}.stage-meta{top:8px}.stage figcaption{bottom:7px}}
+@media(max-width:630px){.review{padding:16px 10px}.review h1{font-size:24px}.review-head{align-items:center}.review-status{font-size:11px}.nav button{padding-inline:7px;min-width:57px}.nav{gap:8px}.nav label{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="review" id="demo">
+ <header class="review-head"><div><p class="brand">剑与火</p><h1>宝箱与 D20</h1></div><p class="review-status">横屏 UI 设计稿</p></header>
+ <nav class="nav" aria-label="预览界面">
+  <button type="button" data-preview="discovery">寻宝</button><button type="button" data-preview="chest">宝箱</button><button type="button" data-preview="ready">骰盘</button><button type="button" data-preview="loot">战利品</button>
+  <label for="sample-score">演示骰面<select id="sample-score"><option value="1">1 点</option><option value="12">12 点</option><option value="20" selected>20 点</option></select></label>
+ </nav>
+ <div class="fit"><section class="screen" id="play" aria-label="剑与火界面预览"></section></div>
+ <p class="review-note">用神铸者的遗匣试开箱。切换演示骰面可以比较传奇和神器两种结果。</p>
+</main>
+<main class="poster" id="poster" hidden>
+ <header><div><p class="brand">剑与火</p><h1>宝箱与 D20</h1></div><p class="poster-meta">神铸者的遗匣 · 横屏 UI 设计稿<br>iPhone 14 · 844 × 390 逻辑像素</p></header>
+ <div class="poster-grid" id="poster-grid"></div>
+ <footer><div class="ranks" aria-label="五阶宝箱品质区间">
+  <span style="--rank:#cca17a"><b>Ⅰ</b> 青铜宝箱<small>1–12 普通 · 13–20 精良</small></span>
+  <span style="--rank:#c5ced0"><b>Ⅱ</b> 白银宝箱<small>1–6 普通 · 7–16 精良 · 17–20 稀有</small></span>
+  <span style="--rank:#eac784"><b>Ⅲ</b> 黄金宝箱<small>1–15 稀有 · 16–20 史诗</small></span>
+  <span style="--rank:#d59880"><b>Ⅳ</b> 龙纹宝箱<small>1–16 史诗 · 17–20 传奇</small></span>
+  <span style="--rank:#f1ad69"><b>Ⅴ</b> 神铸宝箱<small>1–19 传奇 · 20 神器</small></span>
+ </div><p>箱级决定奖池，骰面决定装备品质。</p></footer>
+</main>
+<script src="d20.js"></script>
+<script>
+
+const A='assets/';
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const ico=(name,size=18)=>'<span class="icon '+name+'-icon" style="width:'+size+'px;height:'+size+'px" aria-hidden="true"><canvas data-icon="'+name+'" width="48" height="48"></canvas></span>';
+const start=(page='chest')=>({page,score:null,rolling:false,claimed:false});
+const range=[
+ {low:1,high:19,name:'传奇装备',odds:'95%'},
+ {low:20,high:20,name:'神器',odds:'5%'}
+];
+const artifact=score=>score===20;
+let state=start(),generation=0,throwFromLeft=true;
+
+function action(id,text){
+ return '<button class="action primary" type="button" data-action="'+id+'">'+text+'</button>';
+}
+function chrome(title,contents,{close=false}={}){
+ const dismiss='<button class="nav-icon" type="button" data-action="close" aria-label="关闭">'+ico('close',18)+'</button>';
+ return '<article class="modal" aria-label="'+title.replace(/<[^>]*>/g,' ')+'"><header class="bar"><span></span><h2>'+title+'</h2>'+(close?dismiss:'')+'</header><div class="body">'+contents+'</div></article>';
+}
+function chestStage(open=false){
+ return '<section class="stage"><div class="stage-meta"><span>'+ico('pin',13)+'绞盘井</span><span class="seal">'+(open?'已开启':'封印已解')+'</span></div><div class="stage-glow"></div><figure><img class="chest-art '+(open?'open':'')+'" src="'+A+'chest-'+(open?'open':'closed')+'.webp" alt="'+(open?'开启':'合拢')+'的神铸宝箱"><figcaption><b>神铸者的遗匣</b><span>'+(open?'Ⅴ阶 · 神铸宝箱':'藏宝线索 3 / 3')+'</span></figcaption></figure></section>';
+}
+function ranges(){
+ return '<div class="range-list" aria-label="装备品质区间">'+range.map(r=>{
+  const classes='range'+(artifact(r.low)?' artifact-tier':'');
+  return '<div class="'+classes+'"><span class="pips">'+(r.low===r.high?r.high:r.low+'–'+r.high)+' <small>点</small></span><b>'+r.name+'</b><span class="odds">'+r.odds+'</span></div>';
+ }).join('')+'</div>';
+}
+function chest(){
+ return chrome('<small>Ⅴ阶</small>神铸宝箱',chestStage()+'<div class="rail chest-rail"><h3 class="label-rule">按骰面获得装备</h3>'+ranges()+'<div class="reward-tease"><b>随箱获得</b><span>宝石 ×2、金币与锻造材料</span></div><div class="foot">'+action('roll','掷骰开箱')+'</div></div>',{close:true});
+}
+function dice(s){
+ const landed=s.score!==null;
+ const label=landed?'骰面 '+s.score:s.rolling?'投掷中…':'二十面骰';
+ const control=s.rolling?'':action(landed?'loot':'roll',landed?'查看战利品':'掷骰开箱');
+ return '<section class="dice-overlay" aria-label="掷骰开箱"><canvas class="roll-canvas" data-d20="'+(s.score??0)+'" role="img" aria-label="'+label+'"></canvas><div class="foot'+(s.animate?' reveal':'')+'">'+control+'</div></section>';
+}
+
+function loot(s){
+ const mythic=artifact(s.score),name=mythic?'王庭的逐星':'逐月之弦';
+ const materials=[['金币','coin',200],['废铁','iron',8],['符纹','rune',3],['核心','core',1]];
+ const rows=materials.map(([label,art,qty])=>'<div class="material">'+(art==='coin'||art==='iron'?'<img src="'+A+art+'.webp" alt="">':ico(art,17))+'<div><small>'+label+'</small><b>'+qty+'</b></div></div>').join('');
+ return chrome('本次收获',chestStage(true)+'<div class="rail loot-rail"><div class="artifact'+(mythic?'':' legend')+'"><div class="item-picture"><img src="'+A+'bow.webp" alt=""></div><div><small>'+(mythic?'神器':'传奇')+' · 双手弓</small><h3>'+name+'</h3><span>成长装备 · 掷出 '+s.score+' 点</span></div></div><div class="gem-line"><img src="'+A+'gem.webp" alt=""><div><b>二级宝石</b><small>伤害加成</small></div><b class="amount">×2</b></div><div class="materials">'+rows+'</div><p class="receipt-note">'+ico('check',14)+'本次战利品已入账</p><div class="foot">'+action('close','返回探索')+'</div></div>');
+}
+function discovery(s){
+ return '<aside class="field-cue"><b>神铸者的遗匣</b><span>线索 3 / 3 · 封印解除</span></aside><button class="field-action" type="button" data-action="approach">'+ico('chest',20)+'<span><b>Ⅴ阶 · 神铸宝箱</b><small>'+(s.claimed?'查看战利品':'调查宝箱')+'</small></span></button>';
+}
+function render(screen,s){
+ screen.classList.toggle('field',s.page==='discovery');
+ screen.classList.toggle('dice-view',s.page==='ready'||s.page==='result');
+ screen.innerHTML=s.page==='chest'?chest():s.page==='loot'?loot(s):s.page==='discovery'?discovery(s):dice(s);
+ for(const canvas of screen.querySelectorAll('[data-icon]')) drawIcon(canvas,canvas.dataset.icon);
+ const canvas=screen.querySelector('[data-d20]');
+ if(canvas){
+  const pose=s.rolling?TreasureD20.throwState(s.previewScore??16,s.previewTime??0):TreasureD20.still(s.score);
+  TreasureD20.draw(canvas,pose);
+ }
+}
+
+function drawIcon(canvas,name){
+ const g=canvas.getContext('2d');g.scale(2,2);g.lineCap='round';g.lineJoin='round';g.lineWidth=1.55;
+ g.strokeStyle=getComputedStyle(canvas.parentElement).color;
+ const strokes={close:[[[6,6],[18,18]],[[6,18],[18,6]]],check:[[[5,12],[10,17],[20,7]]],pin:[[[12,21],[7,15],[5,10],[7,5],[12,3],[17,5],[19,10],[17,15],[12,21]]],rune:[[[12,3],[12,21]],[[12,6],[18,11],[12,14],[6,19]],[[6,8],[12,12],[18,17]]],core:[[[12,3],[20,8],[20,17],[12,22],[4,17],[4,8],[12,3]],[[12,8],[16,12],[12,17],[8,12],[12,8]]],chest:[[[3,11],[5,5],[19,5],[21,11],[21,20],[3,20],[3,11],[21,11]],[[10,11],[10,15],[14,15],[14,11]]]};
+ for(const line of strokes[name]??[]){g.beginPath();for(const [i,[x,y]] of line.entries()) i?g.lineTo(x,y):g.moveTo(x,y);g.stroke();}
+ if(name==='pin'){g.beginPath();g.arc(12,10,2.5,0,2*Math.PI);g.stroke();}
+}
+
+const params=new URLSearchParams(location.search);
+const play=document.getElementById('play');
+const nav=document.querySelector('.nav');
+const sample=document.getElementById('sample-score');
+function show(){
+ render(play,state);
+ const active=state.page==='result'?'ready':state.page;
+ for(const button of nav.querySelectorAll('[data-preview]')) button.setAttribute('aria-current',String(button.dataset.preview===active));
+}
+function visit(page){
+ generation++;
+ state=start(page);
+ if(page==='loot')state={...state,score:Number(sample.value),claimed:true};
+ show();
+}
+function roll(){
+ if(state.rolling||state.claimed||state.score!==null)return;
+ const score=Number(sample.value);
+ const active=++generation;
+ state={...state,page:'ready',rolling:true};show();
+ const land=()=>{state={...state,page:'result',score,rolling:false,animate:!motion.matches};show();};
+ if(motion.matches){land();return;}
+ const canvas=play.querySelector('[data-d20]');
+ const startTime=performance.now();
+ const side=throwFromLeft?1:-1;
+ throwFromLeft=!throwFromLeft;
+ const frame=now=>{
+  if(active!==generation)return;
+  const elapsed=now-startTime;
+  if(elapsed>=TreasureD20.DURATION){land();return;}
+  TreasureD20.draw(canvas,TreasureD20.throwState(score,elapsed,side));
+  requestAnimationFrame(frame);
+ };
+ requestAnimationFrame(frame);
+}
+function actions(event){
+ const button=event.target.closest('[data-action]');
+ if(!button||button.disabled||state.rolling)return;
+ const id=button.dataset.action;
+ if(id==='roll'){roll();return;}
+ if(id==='approach')state.page=state.claimed?'loot':'chest';
+ if(id==='close')state.page='discovery';
+ if(id==='loot'&&state.score!==null)state={...state,page:'loot',claimed:true};
+ show();
+}
+
+if(params.has('board')){
+ document.getElementById('demo').hidden=true;
+ document.getElementById('poster').hidden=false;
+ const grid=document.getElementById('poster-grid');
+ const snapshots=[['开箱前 · 看装备奖池',start()],['掷骰时 · 单颗 D20',{...start('ready'),rolling:true,previewScore:20,previewTime:300}],['骰子落定 · 显示点数',{...start('result'),score:20}],['开箱后 · 查看战利品',{...start('loot'),score:20,claimed:true}]];
+ for(const [title,snapshot] of snapshots){
+  const shot=document.createElement('section');shot.className='shot';
+  shot.innerHTML='<h2>'+title+'</h2><div class="screen"></div>';
+  grid.append(shot);render(shot.lastElementChild,snapshot);
+ }
+}else{
+ const fit=play.parentElement;
+ const width=Math.max(568,Math.min(1040,Number(params.get('w'))||844));
+ const height=Math.max(320,Math.min(480,Number(params.get('h'))||390));
+ document.getElementById('demo').style.setProperty('--review-width',width+56+'px');
+ play.style.setProperty('--screen-w',width+'px');play.style.setProperty('--screen-h',height+'px');
+ function resize(){const scale=Math.min(fit.clientWidth/width,1);fit.style.height=height*scale+'px';play.style.transform='scale('+scale+')';}
+ new ResizeObserver(resize).observe(fit);resize();
+ play.addEventListener('click',actions);
+ nav.addEventListener('click',event=>{const page=event.target.closest('[data-preview]')?.dataset.preview;if(page)visit(page);});
+ sample.addEventListener('change',()=>{if(state.page==='loot'||state.page==='result'||state.rolling)visit('chest');});
+ show();
+}
+</script>
+</body>
+</html>

@@ -115,7 +115,7 @@ head=next(o for o in objects if o.get('nativePart')=='head');scalp=BVHTree.FromO
 for style in manifest['hairstyles']:
  # Keep player-facing names descriptive when inheriting historical source metadata.
  sid=style['id'];style['label']={'curly':'银白卷发','dante':'银白中长发','nero':'银白短碎发','vergil':'银白后梳发'}[sid]
- if sid=='curly':style['description']='初始造型 · 松卷与蓬松层次'
+ if sid=='curly':style['description']='松卷与蓬松层次'
  hair=bpy.data.objects[style['nodes'][0]];pipeline.select([hair])
  # Remove the scalloped ledges of the visual hull while retaining the fit.
  sm=hair.modifiers.new('Continuous temple and nape transitions','SMOOTH');sm.factor=.85;sm.iterations=14 if sid=='dante'else 7;bpy.ops.object.modifier_apply(modifier=sm.name)

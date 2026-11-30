@@ -1,0 +1,50 @@
+{
+  "generator": "OpenAI image_gen built-in, transparent RGBA",
+  "prompt": "Use case: stylized-concept.\nAsset type: a transparent RGBA production texture atlas for large Boss attack effects in a serious isometric medieval action RPG. Only four isolated effects, one per quadrant in a square image, laid out exactly as a 2×2 grid. Leave eight percent empty padding and clean center gutters. No tiles, labels, frame, checkerboard, character, environment, reference outlines, numbers, or background.\nTop left: orthographic top-down horizontal strip of an entire broad swath of destroyed flagstone. Wide uneven dark trench with slabs buckled upward and adjacent pale stone plates violently fractured across its whole width. Embedded copper-red heat along the deepest fault line, dust and broken stones feathering out from both long sides. A continuous horizontal channel that reaches near both short ends with irregular crumbling, never a hairline, painted with realistic shadow and restrained value. Aspect about 3.6:1.\nTop right: orthographic overhead horizontal strip for a continuous electrical pressure wave flowing toward the top edge. A broad hazy band of windblown storm-blue dust with a wide turquoise and slate-blue luminous front that stays visually connected left to right. Lightning filaments and spray in small subregions inside the moving wall, with wispy ragged forward edge and an airy trailing falloff. Readable saturated cold blue on gray stone when composited small. No isolated lightning symbols, concentric rings or radial UI. Aspect about 3.6:1.\nBottom left: pure overhead isolated irregular round scorched fire ground decal. Full puddle of blackened ground with flowing lava vein patterns, hot orange cracks, warm amber gradients and smoky feathered outside edge, soft glowing heat near the middle of the patch. Organic silhouette with uneven side lobes, no deliberate ring or smooth outline. Wide and balanced. No stone pedestal or flame tower from this angle.\nBottom right: a tall layered molten furnace eruption with swooping sheets of turbulent flame around a narrow hotter gold interior. Start thick and bright at the bottom, sweep unevenly and thin upward through lower red-orange folds and higher clusters of flying embers and ash. Isolated three-quarter side-view game sprite; its ground root is the bottom edge. No rock, circle, or column pedestal.\nHand-painted physically inspired textures with sharply shaded internal features and complex, soft alpha feathered edges. Ground effects must read as substantial material, viewed at small scale on a light gray stone floor. Deliver actual transparent background without black background or any visible canvas.",
+  "source": "generated-materials.png",
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "sourceSha256": "0ebbfdc56b470281bd9445b34c7892e25e2401227109ec272b3d515f86d9c73c",
+  "runtimeAsset": "src/cocos/assets/resources/vfx/production/boss-materials-v4.png",
+  "runtimeSize": [
+    1024,
+    512
+  ],
+  "runtimeSha256": "67d43dbe963f72c1361e636b1494d5ff88bcb81ef072cf2455bf77971e76e815",
+  "uvCells": {
+    "fissure": [
+      8,
+      8,
+      480,
+      172
+    ],
+    "surge": [
+      8,
+      188,
+      480,
+      156
+    ],
+    "dust": [
+      8,
+      352,
+      480,
+      144
+    ],
+    "burn": [
+      500,
+      145,
+      208,
+      208
+    ],
+    "fire": [
+      716,
+      8,
+      300,
+      488
+    ]
+  },
+  "dustSource": "Existing boss-materials-v3.png, dust cell",
+  "review": "Generated source inspected on representative gray ground. In-game review is tracked in combat-damage-system.md."
+}

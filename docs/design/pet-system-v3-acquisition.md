@@ -131,9 +131,9 @@
 
 当前神兽展示以[凤凰替换验证记录](../../src/cocos/release/pets-phoenix-validation.json)为准；此前狮鹫的截图与形态检查保留为历史证据。
 
-- `features/pets/common/PetJourneys.ts`：现场顺序、机关、路径护送、真实试炼、纪事、手册及来源验证。
-- `features/pets/common/PetAccess.ts`：发布检查、第三章进入凭证、返章访问与存档交叉校验。
-- `features/pets/data/PetJourneys.ts`：12条相遇与本物种后续路线，共171个步骤；仅开放时向已有地图安装交互物。
+- `pets/common/PetJourneys.ts`：现场顺序、机关、路径护送、真实试炼、纪事、手册及来源验证。
+- `pets/common/PetAccess.ts`：发布检查、第三章进入凭证、返章访问与存档交叉校验。
+- `pets/data/PetJourneys.ts`：12条相遇与本物种后续路线，共171个步骤；仅开放时向已有地图安装交互物。
 - `PetSystemV3.ts`、`PetCombat.ts`与`PetSkillEffects.ts`：共享研究、培养、迁移、无上限成长、条件特性与真实技能事件；存档复用公共平台存储。
 - 公共世界界面与宠物页：图鉴、相遇导航、手册来源、两槽、升格、技能与分支；随行简模和护送动物属于初步表现。
 

@@ -1,0 +1,161 @@
+{
+  "status": "passed-technical-validation-listening-and-device-pending",
+  "completedUtc": "2026-11-18T15:58:27.972999+00:00",
+  "title": "旅火与远路",
+  "instrumental": true,
+  "voiceRecordingsUsed": false,
+  "production": "Original offline composition using verified CC0 recorded instruments and existing synthesis/sampler helpers; no cloud-generated audio or reference soundtrack recording used.",
+  "version": "0.3.60",
+  "profile": "test",
+  "platform": "HTML browser preview; normal rules and isolated test browser storage",
+  "typecheck": {
+    "command": "npm run check",
+    "workingDirectory": "src/cocos",
+    "result": "passed"
+  },
+  "webBuild": {
+    "command": "npm start test",
+    "result": "passed",
+    "url": "http://127.0.0.1:7469/?view=2d&player=3d",
+    "build": "src/cocos/build/concept-2d",
+    "log": "src/cocos/temp/build-concept-2d-out.log"
+  },
+  "webPlayback": {
+    "report": "web-check.json",
+    "summary": {
+      "passed": 6,
+      "total": 6,
+      "maxAudible": 2,
+      "maxResident": 4,
+      "console": 0,
+      "pageErrors": 0,
+      "networkFailures": 0,
+      "httpErrors": 0
+    },
+    "stages": [
+      {
+        "name": "actual-begin-inn-and-lazy-three-clip-residency",
+        "result": "passed"
+      },
+      {
+        "name": "scene-kinds-overrides-and-release-after-crossfade",
+        "result": "passed"
+      },
+      {
+        "name": "rapid-scene-changes-ignore-late-load",
+        "result": "passed"
+      },
+      {
+        "name": "mute-scene-change-and-suspend-resume",
+        "result": "passed"
+      },
+      {
+        "name": "real-keyj-hit-enters-combat",
+        "result": "passed"
+      },
+      {
+        "name": "natural-settle-new-full-aftermath-once",
+        "result": "passed"
+      }
+    ],
+    "scope": "Real normal-test Cocos HTML playback. Scene IDs/types are diagnostic context fixtures, not evidence of map traversal. J input and engagement are real over a controlled target. No device/listening acceptance."
+  },
+  "nativeAssetCheck": {
+    "report": "web-asset-check.json",
+    "count": 5,
+    "hashesMatchSources": true,
+    "releaseIncludesExactlyCurrentFive": true,
+    "licenseNoticesPresent": true
+  },
+  "encodedAudio": {
+    "report": "encoded-check.json",
+    "fiveActualMp3DecodesPassed": true,
+    "allFiveWithoutQuietRunsOver300msAtMinus45Dbfs": true,
+    "sourcePitchChecks": 7,
+    "sourceFilesVerified": 8,
+    "subjectiveListeningAcceptance": false
+  },
+  "music": {
+    "sceneRouting": {
+      "town": "town",
+      "camp": "town",
+      "interior": "town",
+      "wild": "wild",
+      "ruin": "ruins",
+      "underground": "ruins"
+    },
+    "sceneOverrides": {
+      "S07": "ruins",
+      "S09": "wild",
+      "S10": "wild",
+      "S14": "ruins"
+    },
+    "loopSeconds": 72,
+    "loopCount": 4,
+    "aftermathSeconds": 15,
+    "aftermathLoop": false,
+    "tracks": [
+      {
+        "mode": "town",
+        "path": "src/cocos/assets/resources/audio/music/journey-town.mp3",
+        "sha256": "2c6e575e5afa92a6b8e05be5c35357a78178fd92720e7b63cdd19ed864f0d004"
+      },
+      {
+        "mode": "wild",
+        "path": "src/cocos/assets/resources/audio/music/journey-wild.mp3",
+        "sha256": "12b71fbad42500b558ed679c89d8faa1051e84bf4375635c228acadf9a88e704"
+      },
+      {
+        "mode": "ruins",
+        "path": "src/cocos/assets/resources/audio/music/journey-ruins.mp3",
+        "sha256": "41a2fc3e57dbd90cf86c4755424dd67706019238d9c1ba5e257b0e4a973fccba"
+      },
+      {
+        "mode": "combat",
+        "path": "src/cocos/assets/resources/audio/music/journey-combat.mp3",
+        "sha256": "fe57f0e6319c73f649c7d4100ff2f90b27ca14f57933aa9735074296e7e38421"
+      },
+      {
+        "mode": "aftermath",
+        "path": "src/cocos/assets/resources/audio/music/journey-aftermath.mp3",
+        "sha256": "f77cafc42f47442d0e45c98ded0dba8285bbb925549fbc04f3c17116f5ffe450"
+      }
+    ]
+  },
+  "runtime": {
+    "environmentFadeSeconds": 2.5,
+    "otherFadeSeconds": 1.5,
+    "stableResidentClips": 3,
+    "observedPeakResidentClips": 4,
+    "observedMaxAudibleSources": 2,
+    "lateInactiveLoadsDoNotReplaceCurrentScene": true,
+    "sameThemeAreaChangesDoNotRestartPlayback": true
+  },
+  "resourceMetrics": {
+    "musicFilesOnlyBytes": 6062415,
+    "theoreticalStableStereoFloat32PcmMiB": 53.5,
+    "theoreticalTwoSceneTransitionStereoFloat32PcmMiB": 77.72,
+    "memoryScope": "Fully decoded float32 PCM arithmetic only, not measured device memory; actual backend storage/decoding differs.",
+    "completeUploadBytes": null,
+    "firstPackageBytes": null,
+    "playableRequiredBytes": null,
+    "packageScope": "No TapTap package requested or produced in this task; music subset size is not a complete game/package measurement."
+  },
+  "preserved": {
+    "historicalMusicAndMetadataFiles": 40,
+    "currentReleaseWhooshAndMetadataFiles": 24,
+    "sha256Matched": {
+      "protectedPriorMusic": true,
+      "protectedReleaseSfx": true
+    }
+  },
+  "correctionsVerified": [
+    "Opening inn and other existing town interiors use the warm scene theme.",
+    "Harp connecting notes fill the interior gap in the finite aftermath, with all five encoded cues passing continuity checks."
+  ],
+  "pending": [
+    "User listening feedback for the new pure instrumental scene design.",
+    "Actual TapTap Android speaker listening, platform lifecycle, memory and resource loading acceptance."
+  ],
+  "deliveryScope": "Local source/assets and normal-test HTML integration. No TapTap ZIP, upload, submission or public release; no version increment by this music task."
+}

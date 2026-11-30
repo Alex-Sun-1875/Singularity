@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-19",
+  "scope": "红框内四招的 2D 造型重绘",
+  "requestedDirection": "参考上版画面下方截路督军和裂脊兽的笔势，给前四招重新设计主轮廓。保留已认可的配色与透光层。",
+  "references": {
+    "asset": "source-art/encounters/boss-2d-redesign-v6/large-area-concept-source.png",
+    "excerpt": "只截取其下方金白盾刃和碎砂旋流作为生成参照。",
+    "purpose": [
+      "金白主锋与次级刃弧的层叠",
+      "碎砂旋流的强前缘与渐散碎尾"
+    ]
+  },
+  "generation": {
+    "mode": "OpenAI image_gen built-in",
+    "prompt": "Use case: stylized-concept. Creative shape redesign for four original 2D combat skills in Sword and Fire, a painted dark-fantasy action RPG. Use uploaded image solely as a STYLE reference showing two admired existing effects: champagne blades that unroll from a concentrated start, and windblown sediment that curls into a wave with a torn brush tail. Transfer their flowing brushwork, tapered forms, transparent strands, strong directional momentum, and big-to-tiny rhythm. Draw entirely NEW distinct silhouettes for the four effects below, preserving their own established elemental hues. Each one feels sketched by a fast broad paint stroke with a leading sharp taper and two echoes that peel off into thin fragments. Avoid over-literal diagram geometry such as solid ring-shaped carpets, neatly placed equal wedges, fixed compass-cross layouts, sharp block walls, floating shields, or decorative text. No polished metal, no solid gray blades, no 3D, no terrain, characters, checkerboard or solid background.\nOutput is one wide 2 columns by 2 rows sheet, exactly one effect in each equal cell, with empty true transparent margins in each cell of at least 8% and genuinely transparent negative space. Flat 2D game art in shallow oblique top-down view. Very crisp bright cores, medium transparency in secondary shapes, soft thin fragment trails but NO colored backdrop fog. All effects look broad and powerful yet leave visible gaps.\nTOP LEFT – RED COPPER EARTH-TEARING HAMMER. From a bright hit low left on the ground, a broad diagonal surge of split, torn earth drives up and right along a long corridor. Instead of geometric terraces or a flat crack drawing, make one immense crooked warm ivory-red zigging leading brush slash low to the floor, and two asymmetrical, very wide torn red earth ribbons sweeping off the sides, like ruptured ground blown sideways. Visible branching fractured shapes, tiny directional shards chasing behind, front slices into a fine jagged spear-tip at a diagonal. Hues rich deep copper red, coral vermilion, amber-orange with small warm ivory hotspots. Distinct weight and brutal forward momentum.\nTOP RIGHT – COLD BLUE SHIELD THUNDER SURF. Broad near-ground sideways spiral of THREE asymmetric layered crescent breakers. Vivid blue-white electric wind sweeps out and curves around a clear central space, like the right-hand reference. Most visual weight concentrated on one advancing front, disconnected luminous cyan and white electric branch cuts peel off its crest. Opposing edge is younger, thinner, wispy and incomplete. No filled disk, perfect symmetrical ring, separate identical electric arrows or geometric quadrants. Brisk navy-turquoise and silver sky-blue with a few ultra thin bright fork tips. Clear transparent central space for a small hero.\nBOTTOM LEFT – TWO MERGING FIRE SEAS IN MOTION. Distinct vast sideways tangle of three low hand-painted amber-gold and orange-red flames as rolling ground tides. Two separate major lobes swell together at the center along a fiery seam. Big curved slanting flame break lifting low toward the viewer, staggered second flame breaker farther across, then smaller torn flame brush trails. A broad, uneven silhouette on the ground full of fast orange streaks and some open pockets, not a circular lava mat, individual flames, candles or pillars. Some semi-transparent glowing red fluid contact film at the bottom but most detail lies in long jagged molten-orange wave blades. Burnt orange and rich red copper behind warm bright golden white rims. Wide coverage and plenty of strong lateral sweep.\nBOTTOM RIGHT – AMETHYST CHAIN WHIP. Two hugely different lengths of translucent lilac chain ribbon spiral diagonally sideways, sweep in open asymmetrical arcs over the floor plane, overlapping only near one side. Dominant long whip tearing outward into a hook-shaped curl, shorter heavy hooked counter-stroke crossing the rim from another direction, several irregular dangling illuminated links that arc away from the big swipe, one small loose diamond clasp shape on the forward side. Looks like a chain being WHIPPED with force, not an evenly distributed seal circle, symmetrical radial four-hook assembly, or a spider web. Leave the center largely clear to understand character motion. Rich amethyst body, dusty lavender hard accents, white/lilac razor edges, very transparent fluttering violet brush tails. Draw art only.",
+    "output": "flow-silhouette-concept-source.png"
+  },
+  "composition": {
+    "mode": "实录底图上的 2D 合成。局部保留角色和控制图标前景，环形招式以淡边辅助读取安全内圈。",
+    "files": {
+      "01-four-boss-brushwork-redesign.png": "四招新轮廓与两张参考笔势。",
+      "brush-silhouettes-rgba.png": "四格透明概念层。"
+    },
+    "shapes": [
+      "裂隘重锤：主锋与双侧扯开的裂光",
+      "破桥震荡：错开的多层卷雷浪",
+      "熔炉过载：交错合流的贴地火潮",
+      "号令链锁：不对称的一长一短甩链"
+    ]
+  },
+  "runtime": {
+    "atlas": "src/cocos/assets/resources/vfx/production/boss-brushwork-v7.png",
+    "packing": "pack-runtime-atlas.py",
+    "inputs": [
+      "brush-silhouettes-rgba.png",
+      "flow-silhouette-concept-source.png",
+      "source-art/encounters/boss-2d-redesign-v6/fire-sea-concept-source.png",
+      "src/cocos/assets/resources/vfx/production/boss-materials-v4.png"
+    ],
+    "processing": "裁切、旋转、缩放和透明度曲线均由 Pillow 处理。四张绘制图层与原有通用材质拼在同一图集。",
+    "review": "用户已确认 2D 造型设计稿，反馈初版实录的熔炉过载表现需重做。火浪采用原稿高对比火锋和火海底焰，从实际出手和灼烧区取样。",
+    "furnaceMotionReferences": [
+      {"url": "https://www.youtube.com/watch?v=6srYMJRG0Ag", "application": "周瑜的火区铺展和再次点亮已铺区域。"},
+      {"url": "https://pvp.qq.com/web201605/herodetail/142.shtml", "application": "安琪拉混沌火种的命中时刻与持续效果分层。"},
+      {"url": "https://pvp.qq.com/web201605/herodetail/152.shtml", "application": "王昭君的落点预警与持续范围表现。"}
+    ]
+  },
+  "validation": {
+    "generation": "透明概念层已生成",
+    "review": "已核对四招实录叠图、色相、轮廓和参考对应",
+    "integration": "已接入 Cocos 战斗并完成 Web 横屏实录验收。"
+  }
+}

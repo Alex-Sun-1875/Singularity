@@ -1,0 +1,461 @@
+{
+  "poses": [
+    "base_0",
+    "base_1",
+    "base_2",
+    "base_3",
+    "base_4",
+    "base_5",
+    "base_6",
+    "base_7",
+    "base_8",
+    "base_9",
+    "base_10",
+    "base_11",
+    "base_12",
+    "base_13",
+    "base_14",
+    "base_15",
+    "base_16",
+    "base_17",
+    "base_18",
+    "base_31",
+    "base_32",
+    "base_33",
+    "base_34",
+    "base_35",
+    "base_36",
+    "base_37",
+    "base_38",
+    "base_39",
+    "base_40"
+  ],
+  "actions": {
+    "idle": {
+      "sequence": [
+        "base_0"
+      ]
+    },
+    "idle_right": {
+      "sequence": [
+        "base_1"
+      ]
+    },
+    "idle_left": {
+      "sequence": [
+        "base_2"
+      ]
+    },
+    "idle_empty": {
+      "sequence": [
+        "base_3"
+      ]
+    },
+    "idle_open_both": {
+      "sequence": [
+        "base_4"
+      ]
+    },
+    "idle_open_right": {
+      "sequence": [
+        "base_5"
+      ]
+    },
+    "idle_open_left": {
+      "sequence": [
+        "base_6"
+      ]
+    },
+    "idle_open_empty": {
+      "sequence": [
+        "base_7"
+      ]
+    },
+    "walk": {
+      "sequence": [
+        "base_8",
+        "base_9",
+        "base_10",
+        "base_9"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_right": {
+      "sequence": [
+        "base_1",
+        "base_11"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_left": {
+      "sequence": [
+        "base_2",
+        "base_12"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_empty": {
+      "sequence": [
+        "base_3",
+        "base_13",
+        "base_3",
+        "base_14"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_open_both": {
+      "sequence": [
+        "base_4",
+        "base_15"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_open_right": {
+      "sequence": [
+        "base_5",
+        "base_11"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_open_left": {
+      "sequence": [
+        "base_6",
+        "base_12"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "walk_open_empty": {
+      "sequence": [
+        "base_7",
+        "base_13",
+        "base_7",
+        "base_14"
+      ],
+      "loop": true,
+      "fps": 7,
+      "strideMetres": 1.65
+    },
+    "hit": {
+      "sequence": [
+        "base_16"
+      ]
+    },
+    "hit_right": {
+      "sequence": [
+        "base_1"
+      ]
+    },
+    "hit_left": {
+      "sequence": [
+        "base_2"
+      ]
+    },
+    "hit_empty": {
+      "sequence": [
+        "base_3"
+      ]
+    },
+    "death": {
+      "sequence": [
+        "base_17",
+        "base_18"
+      ],
+      "fps": 5,
+      "phaseStarts": [
+        0,
+        0.5
+      ]
+    },
+    "axe_cutoff": {
+      "sequence": [
+        "base_0",
+        "base_31",
+        "base_32",
+        "base_8",
+        "base_32",
+        "base_0"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.11,
+        0.52,
+        0.65,
+        0.82,
+        0.94
+      ]
+    },
+    "axe_cutoff_left": {
+      "sequence": [
+        "base_2",
+        "base_12",
+        "base_12",
+        "base_12",
+        "base_2"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    },
+    "axe_cutoff_right": {
+      "sequence": [
+        "base_1",
+        "base_11",
+        "base_11",
+        "base_11",
+        "base_1"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    },
+    "axe_cutoff_empty": {
+      "sequence": [
+        "base_3",
+        "base_13",
+        "base_14",
+        "base_13",
+        "base_14",
+        "base_3"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.11,
+        0.52,
+        0.67,
+        0.82,
+        0.94
+      ]
+    },
+    "axe_throw_left": {
+      "sequence": [
+        "base_0",
+        "base_33",
+        "base_34",
+        "base_35",
+        "base_35",
+        "base_1"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.14,
+        0.52,
+        0.63,
+        0.82,
+        0.96
+      ]
+    },
+    "axe_throw_left_both": {
+      "sequence": [
+        "base_0",
+        "base_33",
+        "base_0",
+        "base_0",
+        "base_0"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.14,
+        0.52,
+        0.82,
+        0.96
+      ]
+    },
+    "axe_throw_right": {
+      "sequence": [
+        "base_35",
+        "base_36",
+        "base_37",
+        "base_37",
+        "base_3"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.13,
+        0.52,
+        0.82,
+        0.96
+      ]
+    },
+    "axe_throw_right_both": {
+      "sequence": [
+        "base_38",
+        "base_0",
+        "base_0",
+        "base_0"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.52,
+        0.82,
+        0.96
+      ]
+    },
+    "axe_throw_right_left": {
+      "sequence": [
+        "base_2",
+        "base_38",
+        "base_39",
+        "base_39",
+        "base_2"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.13,
+        0.52,
+        0.82,
+        0.96
+      ]
+    },
+    "axe_rage": {
+      "sequence": [
+        "base_0",
+        "base_40",
+        "base_4",
+        "base_4",
+        "base_4"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    },
+    "axe_rage_left": {
+      "sequence": [
+        "base_2",
+        "base_6",
+        "base_6",
+        "base_6",
+        "base_6"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    },
+    "axe_rage_right": {
+      "sequence": [
+        "base_1",
+        "base_5",
+        "base_5",
+        "base_5",
+        "base_5"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    },
+    "axe_rage_empty": {
+      "sequence": [
+        "base_3",
+        "base_7",
+        "base_7",
+        "base_7",
+        "base_7"
+      ],
+      "bossPhaseAnchors": [
+        0.52,
+        0.82
+      ],
+      "bossHoldFacingOnRecovery": true,
+      "phaseStarts": [
+        0,
+        0.18,
+        0.52,
+        0.82,
+        0.95
+      ]
+    }
+  }
+}

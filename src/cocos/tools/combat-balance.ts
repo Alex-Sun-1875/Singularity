@@ -2,11 +2,11 @@
  * Run: npx tsx tools/combat-balance.ts [output.json] [--stationary-thunder]
  */
 import {writeFileSync} from 'node:fs';
-import {TrainingRange} from '../assets/scripts/features/debug/common/TrainingRange';
-import {COMBAT_SKILLS} from '../assets/scripts/features/combat/data/PureSkills';
-import {COMBAT_LOADOUTS,prepareCombatLoadout,type CombatFamily} from '../assets/scripts/features/progression/common/CombatLoadouts';
-import {skillRankSpent,cumulativeXp,unlockSkills,baseMaxHp} from '../assets/scripts/features/progression/common/Progression';
-import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/features/progression/data/CampaignProgression';
+import {TrainingRange} from '../assets/scripts/debug/common/TrainingRange';
+import {COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
+import {COMBAT_LOADOUTS,prepareCombatLoadout,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
+import {skillRankSpent,cumulativeXp,unlockSkills,baseMaxHp} from '../assets/scripts/progression/common/Progression';
+import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/progression/data/CampaignProgression';
 import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 

@@ -1,0 +1,34 @@
+{
+  "title": "踏烬横扫",
+  "status": "概念稿",
+  "replaces": "绕火折返",
+  "scope": "熄炬狼王·赫拉格",
+  "image": {
+    "file": "concept.png",
+    "width": 1860,
+    "height": 846,
+    "sha256": "48554f5e58f86db2296eb1c6e2708a27fba40026efdb4dc5fe0c2bba5847f469"
+  },
+  "source": "Codex 内置 image_gen。参考断轮磨坊 Cocos 实装的无火圈站姿截图。",
+  "shots": [
+    "两后爪支撑，双前爪抬起，前方草地保持自然。",
+    "两前爪触地后，贴地火锋向前展开，草地和两侧通道仍可辨认。"
+  ],
+  "design": {
+    "stages": [
+      2,
+      3
+    ],
+    "arcDegrees": 150,
+    "radiusMetres": 4.2,
+    "windupSeconds": 0.95,
+    "lockBeforeReleaseSeconds": 0.35,
+    "waveSeconds": 0.42,
+    "recoverySeconds": 0.85,
+    "cooldownSeconds": 6,
+    "damageBaseline": "按绕火折返的单击伤害起调，每次施放对同一目标最多命中一次。",
+    "aftermath": "外缘火舌逐段消散，焦灰与细余烬短暂停留。"
+  },
+  "artReview": "已检查角色轮廓、两帧机位、前摇地面、火锋低起伏和外围色调。范围数值以设计字段为准，图用于构图和特效方向参考。",
+  "prompt": "Create a wide two-panel game VFX concept storyboard for an existing isometric dark-fantasy RPG boss, based on the attached exact in-game 2D Hrag wolf sprite and grassy mill clearing. Both panels side by side, equal size, separated by one narrow charcoal gutter, horizontal landscape 2.2:1. Use the same isometric camera height, ground plane and distance in both, same identical RIGHT-facing single-headed black and silver hellhound with thick fur, broad blunt nose, short jaw, basalt shoulder scales, small orange flames along shoulder and tail. Its stance and overall scale match the reference. Position it in the left third of each panel, provide generous open grass in front and safe bare grass behind it, and frame its full body and the complete effect. LEFT PANEL: recognizable physical anticipation only. Hrag plants his hind paws, shifts weight rearward, lifts both forepaws and raises his chest a little, ears and nose aim forward. The ground remains ordinary unmarked grass. RIGHT PANEL: Hrag with shoulders dropped, both forepaws planted at the same location, at the instant his low fire front has traveled most of the way out. Show ONE broad forward ground-hugging wave spreading from directly in front of both paws to camera-right, projected in a wide approximately 150-degree sector, with a nearly semicircular open advancing curved edge and visible left/right side taper. The effect covers a broad connected patch of ground, roughly a full wolf body length away from the contact point and wider than it is deep. There is a broken low crest of rust-red flames with razor thin warm orange cores. Behind that advancing crest lightly show short soot streaks and speckled orange embers fading toward the paws, grass texture visible throughout, naturally irregular feathered borders. This reads as a shallow rolling combustion front over grass, with legible lateral limits from the shape of the real flame, not a filled orange triangle or a bright line outline. Front paws and wolf visible. The area behind the wolf and outside the side edges stays completely clear for a sidestep. Flame height less than the hock, restrained palette of orange-red, dark charcoal and warm ember yellow, absolutely no light grey or white bloom or matte. No permanent aura, no complete circle, no circular shock ring, no twin fire lanes, no red warning decal, no massive fireball, no pillars, no particles covering the wolf, no player character, no HUD, no lettering. Render as production-style painted game screenshot concept, clean readable grass and somber authentic fire colors."
+}

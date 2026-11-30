@@ -110,7 +110,7 @@
       "behavior": "Serialize a save once; public snapshot still returns fully detached JSON data. Validate identical fields and depth/size rules with indexed loops instead of allocating Object.entries pairs/callbacks for every nested object."
     },
     {
-      "file": "src/cocos/assets/scripts/features/persistence/common/SaveStore.ts",
+      "file": "src/cocos/assets/scripts/persistence/common/SaveStore.ts",
       "behavior": "Reuse serialized payload after validating its decoded snapshot. Double slots, revisions, checksum, read-after-write verification, two-second schedule, errors/retry and new-journey backups retained."
     }
   ],

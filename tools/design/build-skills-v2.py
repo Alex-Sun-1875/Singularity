@@ -401,6 +401,8 @@ for node in WORLD['levels']:
     if node['encounter']!='无':
         node['rangedLayoutReview']='not implemented; verify visible 12–18m firing lanes, cover and legal exits'
 for boss in WORLD['bosses']:
+    if boss['id']=='BOSS_R1':
+        boss['name']='裂隘铁侯·莫德兰'
     boss['recommendedArenaClearMetres']=[36,26] if boss['mandatory'] else [30,24]
     boss['rangedResponse']='ranged threat or visible approach; never teleport to negate range or require player to melee'
 WORLD['rules'].update(dict(

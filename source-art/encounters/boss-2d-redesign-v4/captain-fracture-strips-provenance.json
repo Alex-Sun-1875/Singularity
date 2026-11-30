@@ -1,0 +1,14 @@
+{
+  "reference": "用户确认的双裂地设计稿，照片 1.jpg 的下半幅释放画面",
+  "referenceSha256": "6f702fd113bce60ed48a9b6eca22876e8cb6f42c201107fdf3fa6308b3ab8c89",
+  "source": "captain-fracture-strips.png",
+  "sourceSha256": "eb342b8a651a298ec3aa1845bae9f4ef3a85cf51f40c31d4e17d2ae6f0a15c3a",
+  "size": [240, 236],
+  "referenceQuads": [[771, 731, 905, 731, 761, 1128, 393, 1128], [767, 670, 767, 718, 250, 951, 250, 780]],
+  "preparation": "Pillow 对设计稿的两块灰岩局部作四边形校正，保留石板和断面阴影。两幅分别裁为 240×116，轻微压饱和并将四边透明羽化。图层只含地面材质。",
+  "atlas": "source-art/encounters/boss-2d-redesign-v4/boss-signatures-v4.png",
+  "atlasSha256": "ccb90a0c25f477cc848a2dc694edeacf61e5c946a2b4237b0097869b12804c64",
+  "atlasCells": [[8, 522, 240, 116], [8, 642, 240, 116]],
+  "review": "Cocos 横屏实战确认抬手阶段没有地面效果，释放后两条灰岩带沿有效范围显露。连续覆盖、灰岩断面和低尘已与确认稿对照。等待用户确认本轮实装观感。",
+  "localRuntimeEvidence": "src/cocos/test-results/captain-limestone-review/captain-fracture.png"
+}

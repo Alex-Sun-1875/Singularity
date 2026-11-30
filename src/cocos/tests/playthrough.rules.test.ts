@@ -1,21 +1,23 @@
-import {CAMPAIGN_EVENTS} from '../assets/scripts/features/campaign/data/CampaignEvents';
-import {campaignExperienceSources,campaignExperienceQuote} from '../assets/scripts/features/progression/data/CampaignExperience';
-import {CAMPAIGN_STAGES,campaignStageKey} from '../assets/scripts/features/journey/data/CampaignStages';
-import {materialStock} from '../assets/scripts/features/crafting/common/CultivationRewards';
-import {forgingLevelCap} from '../assets/scripts/features/crafting/data/EquipmentForging';
-import {gemTierForLevel,gemSocketCapForLevel} from '../assets/scripts/features/gems/data/Gems';
+import {CAMPAIGN_EVENTS} from '../assets/scripts/campaign/data/CampaignEvents';
+import {pacingFightEnemies} from '../assets/scripts/campaign/data/EarlyChapterContent';
+import {campaignExperienceSources,campaignExperienceQuote} from '../assets/scripts/progression/data/CampaignExperience';
+import {CAMPAIGN_STAGES,campaignStageKey} from '../assets/scripts/journey/data/CampaignStages';
+import {materialStock} from '../assets/scripts/crafting/common/CultivationRewards';
+import {forgingLevelCap} from '../assets/scripts/crafting/data/EquipmentForging';
+import {gemTierForLevel,gemSocketCapForLevel} from '../assets/scripts/gems/data/Gems';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession,type EnemyState} from '../assets/scripts/core/GameSession';
-import {SaveStore,type KeyValueStore} from '../assets/scripts/features/persistence/common/SaveStore';
-import {AREAS} from '../assets/scripts/features/world/data/WorldData';
-import {Navigation} from '../assets/scripts/features/navigation/runtime/Navigation';
-import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/features/progression/common/Progression';
-import {COMBAT_SKILLS} from '../assets/scripts/features/combat/data/PureSkills';
-import {EQUIPMENT,MERCHANTS,equipmentPowerMultiplier} from '../assets/scripts/features/equipment/data/Equipment';
+import {SaveStore,type KeyValueStore} from '../assets/scripts/persistence/common/SaveStore';
+import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
+import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/progression/common/Progression';
+import {COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
+import {EQUIPMENT,MERCHANTS,equipmentPowerMultiplier} from '../assets/scripts/equipment/data/Equipment';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
-import {Automation} from '../assets/scripts/features/automation/common/Automation';
+import {Automation} from '../assets/scripts/automation/common/Automation';
+import {bossDisengaged,enemyContains,enemyProfile} from '../assets/scripts/combat/common/EnemyCombat';
 import type {InputFrame,Point,WorldQuery} from '../assets/scripts/core/Contracts';
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Build='staff'|'sword'|'bow'|'spell';
@@ -34,12 +36,17 @@ class Pilot {
   this.combat=true;
   for(let n=0;e.hp>0&&n<16000;n++){
    const p=this.game.state.player,d=distance(p,e),angle=Math.atan2(e.x-p.x,e.z-p.z);let movement={x:0,z:0};
-   const closeCombat=this.build==='sword',danger=closeCombat&&['windup','active'].includes(e.phase);
+   const closeCombat=this.build==='sword',profile=enemyProfile(e),boss=profile?.bossEncounter;
+   const readingMeleeTell=closeCombat&&!!boss;
+   const geometry=e.phase==='active'||e.phase==='windup'&&(e.combat?.locked||readingMeleeTell)?e.combat?.telegraphGeometry??[]:[];
+   const inAttack=(q:Point)=>geometry.some(g=>enemyContains(g,q));
+   const danger=inAttack(p)||!profile&&closeCombat&&d<2.4&&['windup','active'].includes(e.phase);
    if(!this.nav.visible(p,e)||(!danger&&d>(closeCombat?1.35:6.2)))movement=this.approach(e);
    else if(danger||!closeCombat&&(d<4.5||e.kind==='captain'&&(e.attackKind==='charge'&&['windup','active'].includes(e.phase)))){
     let best=-Infinity,target:Point|null=null;
-    for(let k=0;k<24;k++){const a=k*Math.PI/12,q={x:p.x+Math.sin(a)*1.6,z:p.z+Math.cos(a)*1.6};if(!this.nav.visible(p,q,.42))continue;const closest=Math.min(...this.game.state.enemies.filter(e=>e.hp>0).map(e=>distance(q,e)));let score=closest-Math.abs(distance(q,e)-5)*.25;
+    for(let k=0;k<24;k++){const a=k*Math.PI/12,q={x:p.x+Math.sin(a)*1.6,z:p.z+Math.cos(a)*1.6};if(!this.nav.visible(p,q,.42)||inAttack(q)||boss&&!bossDisengaged(e,p)&&bossDisengaged(e,q))continue;const closest=Math.min(...this.game.state.enemies.filter(e=>e.hp>0).map(e=>distance(q,e)));let score=readingMeleeTell?-Math.abs(distance(q,e)-1.58):closest-Math.abs(distance(q,e)-5)*.25;
      if(e.kind==='captain'&&e.attackKind==='charge')score+=Math.abs(Math.sin(a-e.targetAngle))*2;
+     if(boss&&e.bossHome)score-=Math.max(0,distance(e.bossHome,q)-boss.arenaRadius*.55)*3;
      if(score>best){best=score;target=q;}}
     if(target)movement=this.vector(target);
    }
@@ -64,6 +71,7 @@ class Pilot {
     if(combatSlot!==undefined||ultimate)attack=false;
    }
    if(this.build==='bow'&&combatSlot===undefined&&!ultimate){const a=state.action;attack=!a||a.kind==='bowAim'&&a.elapsed<.82;}
+   if(boss&&(danger||bossDisengaged(e,p))){attack=false;combatSlot=undefined;ultimate=false;}
    const dash=danger&&!state.action&&ready('COM_01')&&(movement.x!==0||movement.z!==0);
    this.step({...movement,aim:angle,attack,combatSlot,ultimate,dash,target:{x:e.x,z:e.z}});
   }
@@ -81,6 +89,16 @@ class Pilot {
   assert.ok(distance(this.game.state.player,target)<=.7,`walk timeout ${this.current.id} at${JSON.stringify(this.game.state.player)} to${JSON.stringify(target)} route${JSON.stringify(route)}`);this.game.cancelInput();
  }
  interact(action:string){const o=this.current.objects.find(o=>o.action===action);assert.ok(o,`${this.current.id} missing ${action}`);this.walk(o);return this.game.interact(o);}
+ prepareCheckpoint(){
+  const checkpoint=this.current.objects.find(o=>o.action==='checkpoint');assert.ok(checkpoint);
+  for(let i=0;i<600;i++){
+   this.walk(checkpoint);
+   if(this.game.preparationAvailability().available){this.interact('checkpoint');return;}
+   const p=this.game.state.player,threat=this.game.state.enemies.filter(e=>e.hp>0&&distance(e,p)<16&&this.query.visible(e,p)).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+   if(threat)this.fight(threat);else this.step({x:0,z:0});
+  }
+  assert.fail(this.game.preparationAvailability().reason);
+ }
  clear(){while(this.game.state.enemies.some(e=>e.hp>0&&!e.respawnSeconds)){const target=this.game.state.enemies.filter(e=>e.hp>0&&!e.respawnSeconds).sort((a,b)=>distance(a,this.game.state.player)-distance(b,this.game.state.player))[0];this.fight(target);}this.game.cancelInput();}
  go(id:string){
   const queue:[string,string[]][]=[[this.current.id,[]]],seen=new Set<string>();let path:string[]|undefined;
@@ -101,14 +119,24 @@ function chapter(variant:'accept'|'copy'|'independent',build:Build='staff'){
  if(variant==='copy'){p.game.choose('ask_letter');assert.ok(p.game.state.flags.saw_copy);p.game.choose('accept');}else p.game.choose(variant==='accept'?'accept':'reject');
  if(variant==='independent'){p.go('S01-T2');p.interact('independent_clue');assert.equal(p.game.state.player.gold,0);}
  p.go('S04');p.clear();p.interact('recover');p.interact('letter');p.game.choose('read_letter');assert.ok(p.game.state.flags.read_letter);p.saveRestore();
+ p.go('S02');p.interact('journey_task');
+ p.go('S07');
+ for(let wave=0;wave<8&&!p.game.campaign.battleReady();wave++){p.clear();for(let i=0;i<25;i++)p.step({x:0,z:0});}
+ p.interact('journey_task');
+ const reward='LC1_T_E_'+p.game.state.combat.family;
+ assert.ok(p.game.state.inventory[reward],'the mill grants a weapon before the first boss');
+ p.go('S04');p.prepareCheckpoint();
+ assert.ok(p.game.equip(reward),p.game.equipmentAvailability().reason);
+ if(build==='sword')p.game.allocateAutomaticProgression();
  // Descend before the captain, proving the underground is not quest-locked.
  p.go('U1-04');p.interact('meeting');if(variant==='copy')assert.match(p.game.state.dialogue!.text,/姓名/);p.game.choose(variant==='independent'?'star_copy':'cooperate');
  p.go('U1-05');p.interact('disable_trap');p.interact('release_workers');assert.ok(p.game.state.flags.workers_released);p.saveRestore();
  // This scripted command route omits the multi-session hunting preparation.
  if(p.game.state.progression.level<10){awardXp(p.game.state.progression,'fixture:captain-preparation',cumulativeXp(10)-p.game.state.progression.totalXp);p.game.state.player.maxHp=baseMaxHp(p.game.state.progression);}
- p.go('S10');p.clear();assert.ok(p.game.state.flags.captain_defeated);assert.equal(p.game.state.inventory.W02,undefined);p.interact('captain_gate');assert.equal(p.game.state.inventory.W02,1);
+ // Use the boss-area checkpoint instead of depending on repeat hunting supplies.
+ p.go('S10');p.prepareCheckpoint();p.clear();assert.ok(p.game.state.flags.captain_defeated);assert.equal(p.game.state.inventory.W02,undefined);p.interact('captain_gate');assert.equal(p.game.state.inventory.W02,1);
  p.go('U1-04');p.interact('finish');assert.ok(p.game.state.flags.chapter1_complete);assert.equal(p.game.state.flags.complete,undefined);assert.ok(p.game.state.player.gold>=(variant==='independent'?60:120));assert.equal(!!p.game.state.receipts.design_reward_coin_ch01_obj01,variant!=='independent');p.saveRestore();assert.ok(p.game.state.flags.chapter1_complete);
- if(build==='sword'){assert.equal(p.game.state.inventory.T01,undefined);assert.equal(p.game.state.equipment.weapon,'W01');assert.ok(p.combatActions.WAR_01>0);assert.equal(p.combatActions.push??0,0);}
+ if(build==='sword'){assert.equal(p.game.state.inventory.T01,undefined);assert.equal(p.game.state.equipment.weapon,'LC1_T_E_WAR');assert.ok(p.combatActions.WAR_01>0);assert.equal(p.combatActions.push??0,0);}
  if(build==='bow'){assert.ok(p.combatActions.bowAim>0);assert.ok(p.combatActions.arrow>0);assert.equal(p.combatActions.staff??0,0);}
  if(build==='spell'){assert.equal(p.game.state.inventory.T01,undefined);assert.ok(p.combatActions.FIR_01>0);assert.ok(p.combatActions.staff>0);assert.equal(p.combatActions.spell??0,0);}
 }
@@ -144,12 +172,7 @@ test('natural first chapter combines tasks and physical exploration before its b
  const clearBattle=()=>{for(let wave=0;wave<8;wave++){p.clear();if(p.game.campaign.battleReady())return;for(let i=0;i<30;i++)p.step({x:0,z:0});}assert.fail('campaign waves did not complete');};
  const task=(id:string)=>{const object=p.current.objects.find(o=>o.action==='journey_task'&&o.eventId===id);assert.ok(object,id);p.walk(object);p.game.interact(object);assert.equal(p.game.state.receipts['journey:task:'+id],true,id);record(id);};
  const prepare=()=>{
-  p.go('S04');p.walk(p.current.objects.find(o=>o.action==='checkpoint')!);
-  for(let i=0;i<600&&!p.game.preparationAvailability().available;i++){
-   const threat=p.game.state.enemies.filter(e=>e.hp>0&&distance(e,p.game.state.player)<16&&p.query.visible(e,p.game.state.player)).sort((a,b)=>distance(a,p.game.state.player)-distance(b,p.game.state.player))[0];
-   if(threat)p.fight(threat);else p.step({x:0,z:0});
-  }
-  p.interact('checkpoint');
+  p.go('S04');p.prepareCheckpoint();
   const game=p.game,s=game.state,points=3*(s.progression.level-1),offence=Math.floor(points*2/3);
   assert.ok(game.applyAttributePlan({strength:10,dexterity:10,intellect:10+offence,vitality:10+points-offence},game.attributePlanToken()),JSON.stringify({access:game.preparationAvailability(),player:s.player,action:s.action,area:s.area,engagement:s.combat.engagement,enemies:s.enemies.filter(e=>e.hp>0).map(e=>({id:e.id,phase:e.phase,distance:distance(e,s.player)}))}));
   const plan={...s.progression.learned};let remaining=s.progression.level-1+(s.progression.secondChapter?2:0);
@@ -173,7 +196,8 @@ test('natural first chapter combines tasks and physical exploration before its b
   const def=CAMPAIGN_EVENTS[id];assert.ok(def,id);p.go(def.area);p.step({x:0,z:0});
   // Domain pilot chooses the authored safe option explicitly; automation never solves it.
   const object=p.current.objects.find(object=>object.action==='campaign_event'&&object.eventId===id)!;assert.ok(object,id);
-  for(const enemyId of def.defeatIds??[]){const enemy=p.game.state.enemies.find(enemy=>enemy.id===enemyId);if(enemy&&enemy.hp>0)p.fight(enemy);}
+  const fightIds=[...def.defeatIds??[],...pacingFightEnemies(id,p.game.state.receipts).map(enemy=>enemy.id)];
+  for(const enemyId of fightIds){const enemy=p.game.state.enemies.find(enemy=>enemy.id===enemyId);if(enemy&&enemy.hp>0)p.fight(enemy);}
   p.walk(object);assert.ok(p.game.interactionAvailability(object).available,p.game.interactionAvailability(object).reason);p.game.interact(object);
   if(p.game.state.dialogue){const option=def.choices?.find(choice=>!choice.retry);assert.ok(option,id);p.game.choose(option.id);}
   p.step({x:0,z:0});assert.equal(p.game.state.receipts['campaign:'+id],true,id);
@@ -186,6 +210,10 @@ test('natural first chapter combines tasks and physical exploration before its b
   const target=p.game.state.enemies.filter(e=>e.hp>0&&!!e.respawnSeconds).sort((a,b)=>distance(a,p.game.state.player)-distance(b,p.game.state.player))[0];assert.ok(target);p.fight(target);
  }
  assert.ok(Number(p.game.state.receipts['journey:hunt:S08']??0)>=6);task('border-hunt');event('c1-herd-crossing');
+ prepare();
+ event('hrag-trail');
+ const wolf=p.game.state.enemies.find(enemy=>enemy.bossId==='BEAST_HRAG');
+ assert.ok(wolf);p.fight(wolf);event('c1-mill-relight');record('hrag-defeated');
  p.go('S09');clearBattle();task('border-camp');event('c1-detention-roll');prepare();
  p.go('U1-03');clearBattle();task('border-watch');event('c1-old-sentinel');
  p.go('U1-04');p.interact('meeting');p.game.choose('cooperate');event('c1-table-truth');
@@ -221,7 +249,7 @@ test('natural first chapter combines tasks and physical exploration before its b
  const equipmentRewards=Object.entries(p.game.state.provenance).filter(([,source])=>source.startsWith('journey:equipment:')||source.startsWith('boss:fixed:')).map(([item,source])=>({item,source}));
  mkdirSync('test-results',{recursive:true});
  observeStages();
- writeFileSync('test-results/campaign-pacing-natural-first-chapter.json',JSON.stringify({buildProfile:BUILD_PROFILE,scope:'Real level-one GameSession/Pilot movement, production Automation combat, twelve v2 main stages, five preserved journey receipts, physical investigations and rescues, at least six native hunting kills and boss; only actual checkpoints/consumables, native task/Boss/loot equipment and one merchant-bought/inlaid tier-I gem. No fixture currency, experience, injected healing or equipment grants.',stageObservationResolutionSeconds:.05,stageMilestones,cultivation:cultivationView(),gems:p.game.state.gems,milestones,equipmentRewards,xpReceipts:p.game.state.progression.xpReceipts,inventory:p.game.state.inventory,equipment:p.game.state.equipment,combatActions:p.combatActions},null,2));
+ writeFileSync('test-results/campaign-pacing-natural-first-chapter.json',JSON.stringify({buildProfile:BUILD_PROFILE,scope:'Real level-one GameSession/Pilot movement, production Automation combat, thirteen main stages, five journey receipts, physical investigations and rescues, at least six native hunting kills and both main bosses; only actual checkpoints/consumables, native task/Boss/loot equipment and one merchant-bought/inlaid tier-I gem. No fixture currency, experience, injected healing or equipment grants.',stageObservationResolutionSeconds:.05,stageMilestones,cultivation:cultivationView(),gems:p.game.state.gems,milestones,equipmentRewards,xpReceipts:p.game.state.progression.xpReceipts,inventory:p.game.state.inventory,equipment:p.game.state.equipment,combatActions:p.combatActions},null,2));
 });
 
 test('three real merchant anchors admit safe discovered trade without remote purchases',()=>{const p=new Pilot(1);p.game.state.player.gold=1000;p.go('S01-T1');p.interact('offer');p.game.choose('accept');p.interact('offer');assert.ok(p.game.choose('shop').some(e=>e.type==='shop'));assert.ok(p.game.buy('mira','J03'));

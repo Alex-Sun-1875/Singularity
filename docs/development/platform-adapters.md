@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | 启动与人物模式 | 发布场景和构建配置，不读取网页 URL | Web 模板和显式试玩参数 | `ChapterGame` 组合；`HtmlPreview` 封装 URL，小游戏固定使用构建资源与人物模式 |
 | 登录 | `tap.checkSession` / `tap.login`，失败保留门禁 | `preview`，不模拟 TapTap 登录成功 | `PlatformServices` / `TapLogin`；游客仅为明确的小游戏 test 构建开关 |
-| 存档与偏好 | `tap.getStorageSync` / `setStorageSync` 等 | Cocos `sys.localStorage` 的浏览器实现 | `PlatformStorage` 共用键接口与档位前缀；能力缺失不换后端，存档错误交给现有保护机制 |
+| 存档与偏好 | `tap.getStorageSync` / `setStorageSync` 等 | 浏览器 `localStorage` | `PlatformStorage` 共用键接口与档位前缀。配额写满时仍读取已有存档，写入失败沿用存档保护机制 |
 | 地图迷雾、发型、技能名称 | 与主存档使用相同平台和档位命名空间 | 同样通过公共存储；发型可使用 HTML 试玩参数 | 已移除功能层直接使用 `sys.localStorage`；test / release 保留原键，dev 独立，不删除历史正常数据 |
 | 屏幕常亮 | `TapScreenAwake` → `tap.setKeepScreenOn` | `HtmlScreenAwake` → `navigator.wakeLock` | `ScreenAwake` 契约；前台申请、后台／销毁释放；HTML 额外处理可见性、安全上下文和权限 |
 | 窗口与系统菜单 | Cocos 窗口信息，补充 TapTap 菜单矩形及变化事件 | Cocos 窗口信息，不读取 TapTap 菜单 | `ViewportMetrics` 缓存，尺寸变化／回前台失效；继续使用原 Cocos 安全区布局 |
@@ -25,11 +25,35 @@
 | 前后台与输入 | Cocos 官方适配的生命周期与触控 | Cocos 生命周期、键鼠与触控 | `PlatformServices.lifecycle` / Cocos `Input`；共享输入归属、取消和恢复，不重复订阅 `tap` 触控 |
 | 音频 | Cocos 官方适配播放器 | Cocos 播放器，遵守浏览器音频解锁限制 | `BackgroundMusic` / `AudioSource`；保留真实输入重试与后台暂停，不另造第二套播放器 |
 | 自动更新 | `tap.getUpdateManager` | 不接入小游戏热更新管理器 | `TapUpdates`；HTML 标为 unsupported，不伪造已更新 |
+| 成就 | 基础库 1.5.0 起可用 `tap.createAchievementManager`；正常 test / release 平台登录就绪后提交解锁 | 游戏内成就页与本地进度 | `SaveStore` 保存进度，`PlatformServices` / `TapAchievements` 处理上报 |
 | 内存告警 | `tap.onMemoryWarning` / `offMemoryWarning` | 不模拟小游戏原生告警 | `PlatformServices.memoryPressure`；支持时注册和成对清理，缺失时明确不支持 |
 | 页面、文件与调试入口 | 不依赖 DOM/BOM、网页服务器或桌面文件路径 | DOM、URL、history 只存在于 HTML 适配／Web 模板 | `HtmlPreview`、Web 构建模板及 `serve-web.py`；Cocos 官方适配内部的垫片不作为业务可用 DOM 的依据 |
 | 构建与交付 | 官方转换、身份和分包审计，ZIP 交付 | Web 导出和浏览器服务 | 共用构建锁与档位生成器；Web 试玩不升版、不冒充 TapTap 验收，具体版本规则见 `build-profiles.md` |
 
-本轮没有新增云存档、网络服务、广告、支付或桌面入口能力。这些能力后续接入时，分别核对官方 API 和对应 HTML 需求，不能用本地存储、浏览器请求或模拟回调宣称已接入。
+2026-11-18 新增激励视频广告的平台适配与自动／挂机共用时长。按用户最新要求，仅 TapTap 小游戏的 release 档位启用门禁；HTML（含release）、dev、test 保持免费自动／挂机，不读取或扣减广告余额。TapTap 通过 `PlatformServices.rewardedVideo` 调用官方 API，不模拟观看成功；一次完整观看解锁30分钟，仅实际运行扣减。Dirichlet 账号已可用，但关联游戏列表为空，TapTap 项目线上页显示尚未发布，因此媒体／推广位尚未创建、ID仍为空；release 弹窗明确显示暂未开放，不能播放真实广告。配置、验证范围与限制见[激励视频与自动操作时长](automation-rewarded-ads.md)。
+
+云存档、网络服务、支付及桌面入口能力仍未在本轮新增；后续接入分别核对官方 API 与 HTML 需求，不能用本地存储、浏览器请求或模拟回调宣称已接入。
+
+## 小游戏成就
+
+从装备或人物等管理页打开顶部「成就」页签，查看普通、稀有、史诗、传奇四种品级的八项成就。现有任务结算、狩猎计数、宝箱、关底和寻宝线索记录可补记旧档。本地通过主存档双槽写后校验，开启新旅程时继承解锁与单次旅程最佳进度。
+
+小游戏在正常 test / release 的 TapTap 平台登录就绪后，从已保存的进度提交解锁。Web、dev 和游客会话只记录本地进度。上报使用普通非分步成就，进度数字由游戏存档维护。支持时按匹配 ID 的成功回调停止本会话的重试，失败、无回调时退避重试，回前台复查，重启后从本地记录恢复待提交项。平台的普通解锁操作允许重复提交；原生提示关闭，使用游戏原有提示区显示新解锁。
+
+在同一小游戏 AppID 的开发者中心开启成就服务并创建下列普通非分步成就，ID 与 [成就目录](../../src/cocos/assets/scripts/achievements/data/AchievementCatalog.ts) 一致。后台配置与真实 AppID 真机回调仍待核验。自测需覆盖断网上报、恢复后提交、已解锁后重启、旧基础库，以及前后台恢复后本地状态和平台状态。
+
+| 成就 ID | 条件 |
+| --- | --- |
+| `FirstJourneyTask` | 完成一项旅程任务 |
+| `FirstTreasureChest` | 开启第一个宝箱 |
+| `FiveTreasureChests` | 单次旅程开启五个不同宝箱 |
+| `FieldHunter` | 单次旅程狩猎 25 只游荡怪 |
+| `GreyCaptainDefeated` | 击败第一章关底灰披队长 |
+| `BridgeWardenDefeated` | 击败第二章关底守桥铠卫 |
+| `TreasureTrailCompleted` | 找齐一条支线寻宝的所有线索并开启对应密匣 |
+| `HomewardBlueprintSet` | 单次旅程集齐归乡戒的三张图纸 |
+
+2026-11-25 在 Cocos 3.8.8 的 `concept-2d` test 预览验证了结算首项旅程任务后的解锁提示与重载读档。本地专项检查覆盖宝箱开启与重复交互、狩猎计数、旧档补记、保存失败重试、开启新旅程继承，以及模拟平台回调失败或缺失后的重试。TapTap test 打包预检通过。
 
 ## 实现约束
 
@@ -51,6 +75,8 @@
 ## 官方依据
 
 - [TapTap Cocos 官方适配与运行环境差异](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)
+- [TapTap 小游戏成就接入](https://developer.taptap.cn/minigameapidoc/dev/tutorial/open-capabilities/achievement/)
+- [TapTap 小游戏成就管理器](https://developer.taptap.cn/minigameapidoc/dev/api/open-api/achievements/AchievementManager/)
 - [TapTap 分包加载](https://developer.taptap.cn/minigameapidoc/dev/tutorial/basic/subpackage/)
 - [W3C Screen Wake Lock](https://www.w3.org/TR/screen-wake-lock/)
 - 已安装官方插件声明：`src/cocos/extensions/taptap-minigame-tools/tap-minigame.d.ts`（本轮版本 1.2.2）。

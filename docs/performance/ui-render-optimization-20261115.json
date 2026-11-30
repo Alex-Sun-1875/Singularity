@@ -11,11 +11,11 @@
       "behavior": "在HeroStatus自身层级内把不遮挡血条的生命/资源/金币/保存文字放到同一绘制段；保存标记和技能栏单字符编号复用原生CHAR字形。父级触控节点和位置不变。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/journey/runtime/QuestTracker.ts",
+      "file": "src/cocos/assets/scripts/journey/runtime/QuestTracker.ts",
       "behavior": "仅任务距离和短导航动作使用原生CHAR；任务正文、目标名称与复杂长文本保留原方案。"
     },
     {
-      "file": "src/cocos/assets/scripts/features/automation/runtime/AutomationHud.ts",
+      "file": "src/cocos/assets/scripts/automation/runtime/AutomationHud.ts",
       "behavior": "固定字号CLAMP的简短模式名和经验计数共享字形，避免每次经验变更重新上传整段文字。"
     },
     {
@@ -351,8 +351,8 @@
     "finalSourceDelta": [
       "src/cocos/assets/scripts/app/BuildInfo.ts",
       "src/cocos/assets/scripts/app/Hud.ts",
-      "src/cocos/assets/scripts/features/automation/runtime/AutomationHud.ts",
-      "src/cocos/assets/scripts/features/journey/runtime/QuestTracker.ts",
+      "src/cocos/assets/scripts/automation/runtime/AutomationHud.ts",
+      "src/cocos/assets/scripts/journey/runtime/QuestTracker.ts",
       "src/cocos/assets/scripts/shared/ui/LabelVariants.ts"
     ],
     "unexpectedScriptChanges": []

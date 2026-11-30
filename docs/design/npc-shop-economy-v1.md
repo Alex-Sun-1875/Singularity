@@ -200,7 +200,7 @@ NPC 名牌采用“洛恩 · 装备与培养”“宝石商 · 宝石与镶嵌�
 - [计算结果](shop-economy-v1-calculation.json)保存费用、余额、击杀效率灵敏度及输入摘要。
 - 从仓库根执行 `node tools/design/shop-economy-v1.cjs --write` 复算；工具读取已有强化曲线，不修改玩法配置、玩家存档、版本或构建产物。
 
-现状依据：[商货与独家装备](../../src/cocos/assets/scripts/features/equipment/data/Equipment.ts)、[宝石与孔位](../../src/cocos/assets/scripts/features/gems/data/Gems.ts)、[宝石事务与碎片来源](../../src/cocos/assets/scripts/features/gems/common/GemWorkshop.ts)、[分级培养奖励](../../src/cocos/assets/scripts/features/crafting/common/CultivationRewards.ts)、[金币培养资源池](../../src/cocos/assets/scripts/features/equipment/data/CampaignEquipmentGrowth.ts)、[当前强化曲线](../../src/cocos/assets/scripts/features/crafting/data/EquipmentForging.ts)、[兑换码奖励](../../src/cocos/assets/scripts/features/redemption/data/RedemptionCampaigns.ts)。本方案接入后，宝石获取、经济预算与本页明确调整的属性覆盖此前设计中相应条目，其余成长、品质、玩法档位和平台规则继续沿用。
+现状依据：[商货与独家装备](../../src/cocos/assets/scripts/equipment/data/Equipment.ts)、[宝石与孔位](../../src/cocos/assets/scripts/gems/data/Gems.ts)、[宝石事务与碎片来源](../../src/cocos/assets/scripts/gems/common/GemWorkshop.ts)、[分级培养奖励](../../src/cocos/assets/scripts/crafting/common/CultivationRewards.ts)、[金币培养资源池](../../src/cocos/assets/scripts/equipment/data/CampaignEquipmentGrowth.ts)、[当前强化曲线](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)、[兑换码奖励](../../src/cocos/assets/scripts/redemption/data/RedemptionCampaigns.ts)。本方案接入后，宝石获取、经济预算与本页明确调整的属性覆盖此前设计中相应条目，其余成长、品质、玩法档位和平台规则继续沿用。
 
 商店交易采用独立物品栏窗口：页头显示商人和金币，顶部按商品／宝石品阶分类并提供价格排序，下方为四列连续物品格及空槽，右侧固定商品详情、实际增益、单价、总价、购买后余额及1／5／10数量。点击格子只选择，确认购买后扣款并存入背包。商人服务目录单独负责现场导航。
 

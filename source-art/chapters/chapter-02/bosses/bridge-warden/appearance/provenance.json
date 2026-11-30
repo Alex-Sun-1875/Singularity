@@ -1,0 +1,39 @@
+{
+  "model": "OpenAI image_gen",
+  "generatedOn": "2026-11-21",
+  "referenceDesign": "source-art/encounters/cloud-world-v2/actor-production-v1/BOSS_R2/sheet-v1.png",
+  "sourceImages": [
+    {
+      "image": "rear-poses.png",
+      "directions": [
+        "up",
+        "upright"
+      ],
+      "prompt": "Use case: stylized-concept. Create ONE game spritesheet of six independently painted complete full-body combat keys for the same Bridge Warden. Image 1 is the exact identity, muted blue-gray palette, worn steel, ragged hoodless dark-blue cloak, and view reference. Use its TOP ROW, left to right, as the exact three rear camera directions. Image 2 is only a reference for how a continuous painted elbow, gauntlet and gripped hammer look. Layout exactly 3 columns × 2 rows, all equal, on truly transparent background, landscape. Exactly one whole male figure in each cell, generous transparent gutters, small margins above the raised hammer and below both boots. LEFT column: rear three-quarter, facing screen-left away from us. CENTER: straight back view with face hidden. RIGHT: rear three-quarter facing screen-right away from us. Both rows repeat the exact same three camera angles and character identity. TOP ROW: each holds the existing small steel war hammer in his anatomical right fist beside the head, the elbow flexed naturally, left hand with the existing tall pointed shield. BOTTOM ROW: each completes a compact downward blow, hammer in the same right fist near the forward hip, elbow naturally extended, shield braced with left hand. Maintain the same boot stance and body scale between rows, only modest rotation of the torso. Every shoulder, arm, elbow, forearm, fist and glove is naturally attached; shoulder armor overlaps onto upper arm and the cloak is a whole continuous painted fabric. Match the cool weathered painted 2D style, slightly elevated game camera and original dark cloak. Keep the weapon human-held, no extra limbs or weapons. No grid lines, text, floor, shadows, trails, VFX, borders or scenery. These six images will be played as separate intact character sprites."
+    },
+    {
+      "image": "side-poses.png",
+      "directions": [
+        "left",
+        "downleft",
+        "downright",
+        "right"
+      ],
+      "prompt": "Use case: stylized-concept. Create ONE production spritesheet of eight complete full-body poses of the exact same Bridge Warden, four columns by two rows, wide landscape. Image 1 is the exact intended four camera headings and identity, from left to right: pure profile facing screen-left, frontal three-quarter facing screen-left, frontal three-quarter facing screen-right, pure profile facing screen-right. Image 2 is a pose and arm anatomy reference only. Match the reference human proportions, subdued cool worn blue-gray steel, gray hair and beard, ragged hoodless cloak and boots. His LEFT hand always braces the tall pointed shield with Gothic-window relief; his RIGHT fist always grips the same short one-handed steel war hammer. TOP ROW four views: hold the hammer by the head at the top of a restrained windup, elbow naturally bent, upper arm visibly attached under the pauldron, shield close, legs standing in a short balanced stance. BOTTOM ROW exact same headings, identity and body scale: finish a short downward strike at hip height, right elbow extends down naturally, left shield stays close, boots still a short stable stance. Every panel is a single painted whole figure, no limbs pasted, no holes in armor or cape. One complete figure per equal cell; both boots, equipment and entire raised hammer fit their cell, leave generous transparent gutters between rows and columns. True transparent background, no guides, numbers, labels, shadows, floor, particles or effects. Game-size readability with the same painted realism as the reference."
+    },
+    {
+      "image": "front-and-rear-left.png",
+      "directions": [
+        "down",
+        "upleft"
+      ],
+      "prompt": "Use case: stylized-concept. Create ONE production 2×2 spritesheet on a truly transparent background. One complete full-body Bridge Warden in each equal cell, generous clear gutters, both boots and the complete weapon visible, centered in each cell. Image 1 is exact identity and camera reference: old gray-haired male, cool dark blue-gray weathered armor, hoodless ragged blue cloak, pointed Gothic-window shield held in his ANATOMICAL LEFT hand, short one-handed steel hammer held in his ANATOMICAL RIGHT hand. Image 2 is only the reference for the continuous painted armor, correct human joints and hammer grip. TOP ROW: exact straight front view in both cells, same stance and proportions. Top-left has the RIGHT arm bend naturally at the elbow, hammer beside his head at the top of the windup. Top-right has the right arm lower to finish a compact downward blow in front of his right hip, elbow softly extended, boots almost unchanged, shield held left. BOTTOM ROW: exact rear-left three-quarter direction as the upper-left rear figure of image 1, looking away toward screen left, so his right hammer arm is THE FAR arm on the screen-right side. Bottom-left lifts that far hammer beside the head; bottom-right lowers that same far right hammer alongside the screen-right edge of the cape, with the near left arm still holding only the shield on the left. Match silhouette, boot scale and cloth texture between the two cells of each row. Limbs, armor, cloth and weapons are all drawn as one continuous human figure, no detached limbs, no extra hand. No text, captions, grid lines, floor, vignettes, drop shadows or VFX."
+    }
+  ],
+  "processing": {
+    "script": "tools/design/build-bridge-warden-full-body.py",
+    "atlas": "src/cocos/assets/resources/flat2d/characters/boss-r2/whole-body-v19.png",
+    "reusedDrawings": "四个正方向沿用原图集中完整的迈步与受击姿势。斜向沿用本方向的整张站姿以保持朝向。",
+    "rejectedDrawing": "rear-poses.png 的左列因盾和锤的远近关系与参考不一致而舍弃。"
+  }
+}

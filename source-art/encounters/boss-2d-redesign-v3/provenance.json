@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-19",
+  "scope": "截路督军「拒马回击」第二拍的 2D 刃弧设计修订",
+  "status": "设计稿，待美术确认",
+  "reference": {
+    "feedback": "附件红框指向上一版分镜中的第二拍刃弧。",
+    "geometry": "../boss-2d-redesign-draft/vfx-concept-source.png 的金色弧线局部",
+    "motionBoard": "../boss-2d-redesign-v2/02-roadblock-counter-beats.png"
+  },
+  "generation": {
+    "mode": "OpenAI image_gen built-in",
+    "input": "只提供从先前原创特效中裁出的刃弧透明局部，作为形状与色相参考。",
+    "prompt": "Use case: stylized-concept. Create a single ORIGINAL transparent 2D great-weapon slash keyframe for Sword and Fire, a Chinese 2D dark fantasy RPG. The input is a crop of our previous slash effect and is used ONLY for the gesture, perspective and existing ivory-gold palette. Keep its asymmetrical C-shaped motion: long low streak starts at lower left near the wielder and wraps up around the right edge to a thin taper at the top, on a shallow three-quarter tilted game plane. The open side and center are empty. The far-right curvature is the focal point, the left tail is extremely light. Repaint the gray reflective metal-like body of the reference entirely as transparent hand-drawn stroke and layered warm light. \nDraw a narrow ivory-white leading filament with two short local highlights, surrounded by a slim warm honey/amber lip. Behind it one broad, see-through wash of warm pale gold with softly irregular alpha, and a much thinner separated echo that becomes a wispy trail. The bright filament is roughly 10 percent of the total brush thickness. The broad wash must allow dark or light textured floor to remain readable THROUGH it. In real RGBA terms: most of the flowing wash 15-35% alpha, filament approximately 80-95%, faint sweep tails 5-15%, entire open area and exterior alpha zero. A handful of small swept champagne sparks near the leading edge, no shower of confetti, no flash over the whole effect. \nFlat 2D elemental light with irregular taper and calligraphic movement. Use warm off-white #FFF3CA, the original clean golden #E6BD69, faint amber #DF9C4F, and clear transparency, with no silvery-gray, gunmetal, black backing, metallic specular texture, physical blade blade silhouette, weapon, shield, stone chunks, fake checkerboard or background. No characters, text, centered radial explosion or UI. Do not flood the interior with haze. Artwork must be alpha transparent, not drawn against a black background. One composition on a landscape canvas with ample transparent padding on all sides; keep the tip and trail inside the frame. Output one keyframe art layer suitable for screen compositing.",
+    "output": "roadblock-slash-concept-source.png"
+  },
+  "compositing": {
+    "output": "roadblock-slash-translucent.png",
+    "treatment": "以淡金和暖金调和弧身，按亮度控制 Alpha。大块中间调保持半透明，原有金白锋线保留较高覆盖率。画面外缘与弧内有真实透明通道。",
+    "board": "roadblock-counter-translucent.png",
+    "boardSource": "同一张横屏实录底图合成的关键帧与放大对比。"
+  },
+  "validation": {
+    "generation": "透明原始图已生成",
+    "artReview": "检查了完整分镜、放大对照和透明通道",
+    "integration": "设计修订阶段"
+  }
+}

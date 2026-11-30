@@ -1,7 +1,7 @@
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {CompactMask as Mask} from './CompactMask';
 import {CompactGraphics} from './CompactGraphics';
-import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,ScrollBar,Sprite,SpriteFrame,Texture2D,builtinResMgr,sys,UITransform} from 'cc';
+import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,ScrollBar,Sprite,SpriteFrame,Texture2D,Vec2,builtinResMgr,sys,UITransform} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import {UiSkin} from './UiSkin';
@@ -14,7 +14,8 @@ import {PreparationSkin as P} from './PreparationSkin';
 import {DoubleGoldFrame} from './DoubleGoldFrame';
 import {PREPARATION_DESIGN as D} from './PreparationTheme';
 import {ButtonSurface} from './ButtonSurface';
-export type RpgTab='character'|'equipment'|'profession'|'allocation'|'skills'|'forge';
+export type RpgTab='character'|'equipment'|'profession'|'allocation'|'skills'|'forge'|'achievements';
+const TABS:[RpgTab,string,string][]=[['character','人物','attributes'],['equipment','装备','inventory'],['profession','职业','profession'],['allocation','加点','allocation:attributes'],['skills','技能','checks'],['forge','培养','forge'],['achievements','成就','achievements']];
 export interface RpgFooterAction {label:string;action:string;enabled?:boolean;primary?:boolean;run?:()=>void;back?:boolean}
 let scrollbarFrame:SpriteFrame|undefined;
 export class RpgPanel {
@@ -41,19 +42,72 @@ export class RpgPanel {
   if(this.expanded){const material=hud.node('PreparationMaterial',this.panel,0,0,this.width,this.height),g=material.addComponent(CompactGraphics);g.fillColor=C.background;g.rect(-this.width/2,-this.height/2,this.width,this.height);g.fill();P.art(this,material,'surface',0,0,D.canvas.width,this.height/this.scale);}
   // Small native scrolls stay inside the metal band and clear the existing controls.
   if(!this.expanded){const engraving=hud.node('RpgDialogInnerEngraving',shell,0,0,this.width-4*ratio,this.height-4*ratio),unit=.4*ratio;engraving.setScale(unit,unit,1);UiChrome.frame(engraving,(this.width-4*ratio)/unit,(this.height-4*ratio)/unit);}
-  const reference=this.referenceLayout,headerUnit=ratio,headerY=this.height/2-H.height/2*ratio,visualY=0,headerBottom=this.height/2-H.height*ratio;
+  const headerY=this.height/2-H.height/2*ratio,headerBottom=this.height/2-H.height*ratio;
   // Slim visible chrome; independent 48px targets still clear the first body row.
-  if(this.expanded)P.art(this,this.panel,'header',0,this.height/2-H.height/2*headerUnit,D.canvas.width,H.height*headerUnit/this.scale);
-  const brand=this.expanded?P.art(this,this.panel,'logo',this.x(D.header.logoX),headerY+visualY,D.header.logoWidth,D.header.logoHeight):UiSkin.asset(this.panel,'rpg-logo-v2',66*this.scale,22*this.scale,false);if(!this.expanded)brand.node.setPosition(this.x(104),headerY+visualY);
-  if(this.expanded){P.separator(this,this.panel,this.x(D.header.leftSeparatorX),headerY+visualY,D.header.separatorHeight);P.separator(this,this.panel,this.x(D.header.rightSeparatorX),headerY+visualY,D.header.separatorHeight);}
-  const tabs:[RpgTab,string,string][]=[['character','人物','attributes'],['equipment','装备','inventory'],['profession','职业','profession'],['allocation','加点','allocation:attributes'],['skills','技能','checks'],['forge','培养','forge']];
-  tabs.forEach(([id,title,action],i)=>{const x=this.x((this.expanded?D.header.tabStart:184)+i*((this.expanded?D.header.tabWidth:68)+Math.max(D.header.tabMinimumGap,this.gap/this.scale))),w=(this.expanded?D.header.tabWidth:68)*this.scale,n=this.tab(this.panel,title,x,headerY,w,action,false,visualY);n.children.filter(c=>c.getComponent(Label)).forEach(c=>{const label=c.getComponent(Label)!;label.fontSize=(this.expanded?D.typography.navigation:16)*this.scale*this.textScale;label.lineHeight=label.fontSize*1.3;label.color=id===active?F.color(this.expanded?D.colorRoles.selected:'state.running'):this.expanded?F.color(D.colorRoles.ink):C.ink;});if(id===active){const rule=this.expanded?P.art(this,n,'active',0,visualY-(reference?D.header.underlineOffset*this.scale:12*ratio),D.header.underlineWidth,D.header.underlineHeight):UiSkin.asset(n,'rpg-active-rule-v4',68*this.scale,7.8*this.scale,false);if(!this.expanded)rule.node.setPosition(0,visualY-(reference?D.header.underlineOffset*this.scale:12*ratio));}});
-  if(reference)for(const n of this.panel.children.filter(n=>tabs.some(t=>t[2]===n.name)))n.getComponent(UITransform)!.height=D.header.referenceHitHeight*this.scale;
+  if(this.expanded)P.art(this,this.panel,'header',0,headerY,D.canvas.width,H.height*ratio/this.scale);
+  this.navigation(active,headerY,ratio);
   this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,viewport:hud,action:'close'},()=>hud.actions.click('close'));
-  const coinX=Math.min(this.x(D.header.coinX),this.width/2-this.hit-20*ratio-(D.header.goldX-D.header.coinX+D.header.goldWidth/2)*this.scale);
-  const coin=UiSkin.asset(this.panel,D.artwork.coin,D.header.coinSize*this.scale,D.header.coinSize*this.scale,false);coin.node.setPosition(coinX,headerY+visualY);const gold=this.text(this.panel,String(game.state.player.gold),coinX+(D.header.goldX-D.header.coinX)*this.scale,headerY+visualY,D.header.goldWidth*this.scale,26*this.scale,C.ink,D.header.goldFont*this.scale);gold.enableWrapText=false;gold.overflow=Label.Overflow.SHRINK;
   this.footerY=-this.height/2+this.gap+this.hit/2;this.bodyTop=headerBottom-this.gap;this.bodyBottom=this.footerY+this.hit/2+this.gap;
-  this.divider(this.panel,this.height/2-H.height*headerUnit);this.divider(this.panel,this.bodyBottom-this.gap/2);
+  this.divider(this.panel,headerBottom);this.divider(this.panel,this.bodyBottom-this.gap/2);
+ }
+ private navigation(active:RpgTab,y:number,ratio:number):void {
+  const {header,typography,colorRoles}=D,u=this.scale,tabs=this.hud.trainingRange?TABS.slice(0,-1):TABS;
+  const gap=Math.max(header.tabMinimumGap*u,this.gap),minWidth=tabs.length*this.hit+(tabs.length-1)*gap;
+  const dismissEdge=H.inset*ratio+this.hit,closeInset=dismissEdge+this.gap;
+  const decorationGap=header.decorationGapLogical*ratio,rightDismissEdge=this.width/2-dismissEdge;
+  const logoWidth=this.expanded?header.logoWidth:header.compactLogoWidth,halfLogo=logoWidth*u/2;
+  const logoX=Math.max(this.x(header.logoX),-rightDismissEdge+halfLogo);
+  const logoSeparatorX=Math.max(this.x(header.leftSeparatorX),logoX+halfLogo+this.gap/2);
+  const balanceOffset=(header.goldX-header.coinX)*u,halfBalance=header.goldWidth*u/2;
+  const coinX=Math.min(this.x(header.coinX),rightDismissEdge-decorationGap-balanceOffset-halfBalance);
+  const balanceX=coinX+balanceOffset;
+  const preferred=(this.expanded?header.tabWidth:68)*u;
+  let left=logoSeparatorX+gap/2;
+  let right=coinX-header.coinSize*u/2-Math.max(gap,header.trailingGapLogical*ratio);
+  if(right-left>=minWidth){
+   if(this.expanded){
+    const logo=P.art(this,this.panel,'logo',logoX,y,header.logoWidth,header.logoHeight);
+    logo.node.name='RpgHeaderLogo';
+    P.separator(this,this.panel,logoSeparatorX,y,header.separatorHeight);
+    const separatorX=Math.max(this.x(header.rightSeparatorX),balanceX+halfBalance+decorationGap/2);
+    P.separator(this,this.panel,Math.min(separatorX,rightDismissEdge-decorationGap/2),y,header.separatorHeight);
+   }else UiSkin.asset(this.panel,'rpg-logo-v2',logoWidth*u,header.compactLogoHeight*u,false).node.setPosition(logoX,y);
+   const coin=UiSkin.asset(this.panel,D.artwork.coin,header.coinSize*u,header.coinSize*u,false);
+   coin.node.setPosition(coinX,y);coin.node.name='RpgHeaderCoin';
+   const gold=this.text(this.panel,String(this.game.state.player.gold),balanceX,y,header.goldWidth*u,26*u,C.ink,header.goldFont*u);
+   gold.node.name='RpgHeaderGold';
+   gold.enableWrapText=false;gold.overflow=Label.Overflow.SHRINK;
+  }else{
+   left=-this.width/2+closeInset;
+   right=this.width/2-closeInset;
+  }
+  const available=right-left,w=Math.max(this.hit,Math.min(preferred,(available-(tabs.length-1)*gap)/tabs.length));
+  const span=tabs.length*(w+gap)-gap;
+  let parent=this.panel,firstX=(left+right-span+w)/2,tabY=y;
+  if(span>available+.01){
+   const strip=this.hud.node('RpgTabScroll',this.panel,(left+right)/2,y,available,this.hit);
+   const viewport=this.hud.node('Viewport',strip,0,0,available,this.hit);
+   viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
+   const content=this.hud.node('RpgTabs',viewport,-available/2,0,span,this.hit);
+   content.getComponent(UITransform)!.setAnchorPoint(0,.5);
+   const scroll=strip.addComponent(ScrollView);scroll.content=content;scroll.vertical=false;scroll.horizontal=true;scroll.cancelInnerEvents=true;
+   const index=tabs.findIndex(tab=>tab[0]===active);
+   scroll.scrollToOffset(new Vec2(Math.min(span-available,Math.max(0,(index+.5)*(w+gap)-available/2)),0),0);
+   parent=content;firstX=w/2;tabY=0;
+  }
+  tabs.forEach(([id,title,action],index)=>{
+   const button=this.tab(parent,title,firstX+index*(w+gap),tabY,w,action);
+   const label=button.getComponentInChildren(Label)!;
+   label.fontSize=Math.max(this.minFont,(this.expanded?typography.navigation:16)*u*this.textScale);
+   label.lineHeight=label.fontSize*typography.lineHeight;
+   label.color=id===active?F.color(this.expanded?colorRoles.selected:'state.running'):this.expanded?F.color(colorRoles.ink):C.ink;
+   if(this.referenceLayout)button.getComponent(UITransform)!.height=header.referenceHitHeight*u;
+   if(id!==active)return;
+   const underlineY=-(this.referenceLayout?header.underlineOffset*u:12*ratio);
+   const ruleWidth=Math.min(header.underlineWidth,(w+gap/2)/u);
+   if(this.expanded)P.art(this,button,'active',0,underlineY,ruleWidth,header.underlineHeight);
+   else UiSkin.asset(button,'rpg-active-rule-v4',ruleWidth*u,7.8*u,false).node.setPosition(0,underlineY);
+  });
  }
  get textScale(){return this.expanded?1:.92;}
  x(value:number){return -this.width/2+value*this.scale;}
@@ -84,14 +138,14 @@ export class RpgPanel {
   n.on(Button.EventType.CLICK,()=>{if(enabled){if(run)run();else this.hud.actions.click(action);}});return n;
  }
  rule(parent:Node,y:number,w:number){const g=this.hud.node('RpgRule',parent,0,y,w,2).addComponent(CompactGraphics);g.strokeColor=C.line;g.lineWidth=.65*this.scale;g.moveTo(-w/2,0);g.lineTo(-3*this.scale,0);g.moveTo(3*this.scale,0);g.lineTo(w/2,0);g.stroke();g.strokeColor=C.gold;const r=1.6*this.scale;g.moveTo(0,r);g.lineTo(r,0);g.lineTo(0,-r);g.lineTo(-r,0);g.close();g.stroke();}
- scroll(parent:Node,x:number,y:number,w:number,h:number,contentHeight:number){return RpgPanel.scroll(this.hud,parent,x,y,w,h,contentHeight,this.scale);}
- static scroll(hud:Hud,parent:Node,x:number,y:number,w:number,h:number,contentHeight:number,scale:number){
+ scroll(parent:Node,x:number,y:number,w:number,h:number,contentHeight:number,scrollbarOffset?:number){return RpgPanel.scroll(this.hud,parent,x,y,w,h,contentHeight,this.scale,scrollbarOffset);}
+ static scroll(hud:Hud,parent:Node,x:number,y:number,w:number,h:number,contentHeight:number,scale:number,scrollbarOffset=3.5*scale){
   const host=hud.node('RpgScroll',parent,x,y,w,h),viewport=hud.node('Viewport',host,0,0,w,h);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
   const content=hud.node('Content',viewport,0,h/2,w,Math.max(h,contentHeight));content.getComponent(UITransform)!.setAnchorPoint(.5,1);
   const overflow=contentHeight>h+scale,scroll=host.addComponent(ScrollView);scroll.content=content;scroll.horizontal=false;scroll.vertical=overflow;scroll.cancelInnerEvents=true;
   if(overflow){
    // Outside the clipped content: the last inventory column keeps its full hit area.
-   const track=hud.node('RpgScrollbar',host,w/2+3.5*scale,0,2*scale,h),g=track.addComponent(CompactGraphics);g.fillColor=new Color(C.line.r,C.line.g,C.line.b,100);g.roundRect(-scale,-h/2,2*scale,h,scale);g.fill();
+   const track=hud.node('RpgScrollbar',host,w/2+scrollbarOffset,0,2*scale,h),g=track.addComponent(CompactGraphics);g.fillColor=new Color(C.line.r,C.line.g,C.line.b,100);g.roundRect(-scale,-h/2,2*scale,h,scale);g.fill();
    if(!scrollbarFrame){scrollbarFrame=new SpriteFrame();scrollbarFrame.packable=false;scrollbarFrame.texture=builtinResMgr.get<Texture2D>('white-texture');}
    const handle=hud.node('ScrollHandle',track,0,0,2*scale,24*scale).addComponent(Sprite);handle.spriteFrame=scrollbarFrame;handle.sizeMode=Sprite.SizeMode.CUSTOM;handle.color=C.gold;
    const bar=track.addComponent(ScrollBar);bar.handle=handle;bar.direction=1;bar.enableAutoHide=false;scroll.verticalScrollBar=bar;

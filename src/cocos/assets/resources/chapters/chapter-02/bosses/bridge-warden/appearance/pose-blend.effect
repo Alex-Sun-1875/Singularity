@@ -1,0 +1,172 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: warden-blend-vs:vert
+      frag: warden-blend-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: one
+          blendDst: one_minus_src_alpha
+          blendSrcAlpha: one
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        mainTexture: { value: white }
+        mainColor: { value: [1, 1, 1, 1] }
+        poseState: { value: [0, 0.5, 0.1, 0.025] }
+        footTravel: { value: [0, 0, 0, 0] }
+        gaitTravel: { value: [0, 0, 0, 0] }
+        armUV: { value: [0, 0, 1, 1] }
+        armBounds: { value: [0, 0, 0, 0] }
+        armState: { value: [0, 0, 1, 0] }
+        upperArmUV: { value: [0, 0, 1, 1] }
+        upperArmBounds: { value: [0, 0, 0, 0] }
+        upperArmState: { value: [0, 0, 1, 0] }
+        armLayer: { value: [0, 1, 1, 0] }
+        armTip: { value: [0, 0, 0, 0] }
+        bodyUV: { value: [0, 0, 1, 1] }
+        bodyBounds: { value: [0, 0, 1, 1] }
+        pauldronUV: { value: [0, 0, 1, 1] }
+        pauldronBounds: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram warden-blend-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec2 v_uv;
+  vec4 vert () {
+    // Allow for the full swing outside the resting sprite. Extend the UVs
+    // with the geometry so the body keeps its original size on screen.
+    const vec2 margin = vec2(.065, .038);
+    vec2 area = vec2(1.0) + 2.0 * margin;
+    v_uv = a_texCoord * area - margin;
+    return cc_matViewProj * cc_matWorld * vec4(a_position.xy * area, a_position.z, 1.0);
+  }
+}%
+
+CCProgram warden-blend-fs %{
+  precision highp float;
+  in vec2 v_uv;
+  uniform sampler2D mainTexture;
+  uniform WardenPose {
+    vec4 mainColor;
+    vec4 poseState;
+    vec4 footTravel;
+    vec4 gaitTravel;
+    vec4 armUV;
+    vec4 armBounds;
+    vec4 armState;
+    vec4 upperArmUV;
+    vec4 upperArmBounds;
+    vec4 upperArmState;
+    vec4 armLayer;
+    vec4 armTip;
+    vec4 bodyUV;
+    vec4 bodyBounds;
+    vec4 pauldronUV;
+    vec4 pauldronBounds;
+  };
+  vec4 cutout (vec4 region, vec4 bounds, vec2 at) {
+    vec2 local = (at - bounds.xy) / bounds.zw;
+    vec2 inside = step(vec2(0.0), local) * step(local, vec2(1.0));
+    vec4 colour = texture(mainTexture, region.xy + clamp(local, 0.003, 0.997) * region.zw);
+    colour.a *= inside.x * inside.y;
+    colour.rgb *= colour.a;
+    return colour;
+  }
+  vec2 gaitPoint (vec2 at) {
+    vec2 foot = poseState.yz;
+    // Leave the clothing untouched. Under the knee, use one continuous
+    // coordinate field to move each boot within the same body cutout.
+    float lower = 1.0 - smoothstep(.075, .205, at.y - foot.y);
+    float leg = clamp((at.x - foot.x + .077) / .154, 0.0, 1.0);
+    return at - lower * mix(gaitTravel.xy, gaitTravel.zw, leg);
+  }
+  vec2 rotate (vec2 v,vec2 cs) {
+    return vec2(cs.x*v.x-cs.y*v.y,cs.y*v.x+cs.x*v.y);
+  }
+  vec2 armSample (vec2 offset,vec2 axis,vec2 rotation,float scale,float sleeveWidth,bool wristCuff) {
+    vec2 local = rotate(offset,rotation*vec2(1.0,-1.0));
+    float restLength = length(axis);
+    vec2 forward = axis/restLength;
+    float along = dot(local,forward);
+    if (wristCuff) {
+      sleeveWidth = mix(sleeveWidth,1.0,smoothstep(.58,.97,along/(restLength*scale)));
+    }
+    return (local-forward*along)/sleeveWidth+forward*(along/scale);
+  }
+  vec4 armCutout (vec4 region,vec4 bounds,vec2 at) {
+    if (any(lessThan(at,bounds.xy)) || any(greaterThan(at,bounds.xy+bounds.zw))) return vec4(0.0);
+    return cutout(region,bounds,at);
+  }
+  vec4 frag () {
+    bool from = poseState.x <= .5;
+    vec2 at = v_uv - (from ? footTravel.xy : footTravel.zw);
+    vec4 colour = cutout(bodyUV,bodyBounds,gaitPoint(at));
+    if (armBounds.z > 0.0) {
+      // Both parts meet at the projected elbow as the arm folds and extends.
+      vec2 shoulder = upperArmState.xy+armTip.zw;
+      vec2 upperAxis = armState.xy-upperArmState.xy;
+      vec2 upperReach = rotate(upperAxis,upperArmState.zw);
+      vec2 elbow = shoulder+upperReach*armLayer.y;
+      vec2 lowerAxis = armTip.xy-armState.xy;
+      vec2 wrist = elbow+rotate(lowerAxis,armState.zw)*armLayer.z;
+      vec2 fromElbow = at-elbow;
+      // As the arm raises and foreshortens, retain the width of the sleeve and bracer.
+      float lift = smoothstep(.004,.035,armTip.w);
+      vec2 upperAt = armState.xy+armSample(fromElbow,upperAxis,upperArmState.zw,armLayer.y,1.0+.25*lift,false);
+      vec2 lowerAt = armState.xy+armSample(fromElbow,lowerAxis,armState.zw,armLayer.z,1.0+.16*lift,true);
+      // The glove and hammer share a rigid rotation at the wrist. The next cell
+      // in the atlas has identical source bounds, with only the grip artwork.
+      vec2 gripRotation = rotate(armState.zw,vec2(cos(armLayer.w),sin(armLayer.w)));
+      vec2 gripAt = armTip.xy+rotate(at-wrist,gripRotation*vec2(1.0,-1.0));
+      vec4 grip = armCutout(armUV+vec4(armUV.z,0.0,0.0,0.0),armBounds,gripAt);
+      // Follow the shoulder with one rigid plate while leaving the collar and cloak in body space.
+      vec2 tilt = normalize(mix(vec2(1.0,0.0),upperArmState.zw*vec2(1.0,-1.0),.32));
+      vec2 pauldronAt = upperArmState.xy+rotate(at-upperArmState.xy-armTip.zw*.92,tilt);
+      vec4 upper = armCutout(upperArmUV,upperArmBounds,upperAt);
+      vec4 lower = armCutout(armUV,armBounds,lowerAt);
+      vec4 pauldron = armCutout(pauldronUV,pauldronBounds,pauldronAt);
+      vec4 shoulderArm = pauldron+upper*(1.0-pauldron.a);
+      vec4 arm = lower+shoulderArm*(1.0-lower.a);
+      vec4 joint = vec4(0.0);
+      float jointDistance = length(fromElbow);
+      if (jointDistance < .066) {
+        // Both pieces contain the same painted elbow. Sample it across the bend so
+        // the sleeve keeps one highlight and one contour along the moving joint.
+        vec2 upperDirection = normalize(upperReach);
+        vec2 tangent = upperDirection+normalize(rotate(lowerAxis,armState.zw));
+        tangent = dot(tangent,tangent)>.01 ? normalize(tangent) : upperDirection;
+        float acrossJoint = smoothstep(-.035,.035,dot(fromElbow,tangent));
+        vec2 jointAt = mix(upperAt,lowerAt,acrossJoint);
+        joint = armCutout(armUV,armBounds,jointAt);
+        vec4 innerSleeve = armCutout(upperArmUV,upperArmBounds,jointAt);
+        joint = (joint+innerSleeve*(1.0-joint.a))*(1.0-smoothstep(.027,.066,jointDistance));
+        arm = joint+arm*(1.0-joint.a);
+      }
+      arm = grip+arm*(1.0-grip.a);
+      // The shield and cape cover the far-side arm, including when facing away.
+      if (armLayer.x > .5) {
+        vec4 behind = colour+arm*(1.0-colour.a);
+        if (armLayer.x > 1.5) {
+          // In the back view the outer shoulder stays visible beside the cape seam.
+          float seam = smoothstep(upperArmState.x+.012,upperArmState.x+.040,at.x);
+          vec4 handAndArm = grip+lower*(1.0-grip.a);
+          vec4 outer = shoulderArm+(colour+handAndArm*(1.0-colour.a))*(1.0-shoulderArm.a);
+          outer = joint+outer*(1.0-joint.a);
+          behind = mix(behind, outer, seam);
+        }
+        colour = behind;
+      } else {
+        colour = arm+colour*(1.0-arm.a);
+      }
+    }
+    if (colour.a < poseState.w) discard;
+    return vec4(colour.rgb * mainColor.rgb * mainColor.a, colour.a * mainColor.a);
+  }
+}%

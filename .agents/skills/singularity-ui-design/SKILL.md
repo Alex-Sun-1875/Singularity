@@ -1,6 +1,6 @@
 ---
 name: singularity-ui-design
-description: "设计、实现和验收 Singularity（剑与火）的 Cocos / TapTap 横屏游戏 UI、HUD 与交互。包含 iPhone 14 及以上设计基准、安全区、触控、暗金公共组件和真实场景验收；项目界面新增、调整或评审时使用。"
+description: "设计、实现和验收 Singularity（剑与火）的 Cocos / TapTap 横屏游戏 UI、HUD 与交互，整理传奇武器的设计和呈现。包含横屏安全区、触控、暗金公共组件、装备美术与真实场景验收；项目界面或传奇武器设计新增、调整和评审时使用。"
 ---
 
 # UI 设计规范
@@ -10,6 +10,8 @@ description: "设计、实现和验收 Singularity（剑与火）的 Cocos / Tap
 本技能维护 Singularity / 剑与火的游戏界面规范。先定位实际仓库，读取适用的 `AGENTS.md`；下文代码路径相对仓库根。若从用户技能目录链接加载，先解析到仓库内源文件，再按源文件目录解析参考文档的相对链接。其他项目不自动继承本项目的暗金皮肤、七按钮布局或玩法约定。
 
 进行 UI / HUD 新增、修改、适配或验收前，读取[现行视觉风格与组件映射](references/visual-style.md)和[界面布局设计规范](references/ui-layout-guidelines.md)。视觉来源、皮肤与 token 映射只在前者维护；布局、安全区、触控和生命周期约束只在后者维护。原 `docs/design/ui-layout-guidelines.md` 保留跳转。具体版本记录和通用前端技能不能替代已确认的项目规范。
+
+设计、修改或评审传奇武器时，读取[传奇武器设计与呈现](references/legendary-weapons.md)，核对现行成长、流派机制、来源和实装美术。装备详情、工坊与掉落提示继续使用下面的界面规范。
 
 迁移时原文引用的历史 `test-results/ui-frame-v6/integration.json` 已不在工作区，保留链接作为历史出处；证据不可用时不能据此报告本轮验收通过。
 

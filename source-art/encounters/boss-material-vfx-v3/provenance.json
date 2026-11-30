@@ -1,0 +1,44 @@
+{
+  "generator": "OpenAI image_gen built-in, transparent RGBA",
+  "prompt": "Use case: stylized-concept.\nAsset type: one production VFX texture atlas for an original dark-medieval isometric action RPG, isolated RGBA sprite sheet on genuinely transparent background. Draw only the four VFX sprites. Square image, 2 by 2 equal quadrants, each sprite completely isolated in its own quadrant, centered there, with very wide empty gutters on the 50% divisions and 8% outer padding. Give no grid lines, labels, symbols, scene, character, background, drop shadow beyond the element, checkered pattern, or UI.\nTop left quadrant: a wide horizontal deep broken rock fissure, stone freshly cracked by a heavy war hammer. True orthographic overhead view, horizontally oriented long dimension. Irregular dark graphite central crevice and sacrificial stone debris with slightly warm ochre highlights, two branching cracks, a few subdued orange ember specks, naturally feathered edges. Approximate aspect 4:1. Render the stone lips and cast darkness as real painted material, not a drawn lightning zigzag.\nTop right quadrant: wide horizontal turbulent undulating crest of an electrical ground shockwave, one fragment from a big ring, textured volumetric curled dust sheet colored slate blue, with thin ice-blue branching forks within the vapor at irregular locations and a stronger pearl core at the main crest. It looks like a windblown pressure wave scraping across stone, with short streaks and ghosted turbulent edges. Orthographic overhead view so it can be mapped to ground. Approximate aspect 4:1. No circle motif.\nBottom left quadrant: a single dramatic volcanic flame spout, stage one blast for a forge automaton: broad burnt-orange base and layered flame sheets with buttery gold interior heat. Folding billowing flames, glowing embers, a few dark ash curls around the edges. Viewed from low three-quarter isometric elevation with the directional foot of the flame flush near the bottom. There is no rock object or ground plane. Aspect about 0.85:1, room above the plume for isolated sparks.\nBottom right quadrant: a low wide outward rolling dust front from a giant torso hitting the ground, with earthy umber shadow, light dusty ochre foreground and a few outlined angular fragments caught in the dust. True overhead view, horizontal orientation. Approximate aspect 3.8:1. No pattern or circle.\nHand-painted painterly realism with controlled values and crisp internal details at tiny mobile-game scale; illustrated colored RGBA material, usable compositing edges with no fringes. Match a serious realistic ancient-medieval adventure with muted stone terrain. Each asset must stand out on a light gray stone floor. No decorative presentation, no cards, no glow clouds filling any quadrant.",
+  "source": "generated-materials.png",
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "sourceSha256": "114d0a3c091d0f7b2c80527d76587420b04d26d1b2af6eea1b3cb5db942a5a29",
+  "runtimeAsset": "src/cocos/assets/resources/vfx/production/boss-materials-v3.png",
+  "runtimeSize": [
+    1024,
+    512
+  ],
+  "runtimeSha256": "f10db7c1996d6d737a7d4c2660072ff19caf417e33b192e1160ada152500a36e",
+  "uvCells": {
+    "fissure": [
+      8,
+      8,
+      480,
+      168
+    ],
+    "surge": [
+      8,
+      184,
+      480,
+      156
+    ],
+    "dust": [
+      8,
+      352,
+      480,
+      144
+    ],
+    "fire": [
+      536,
+      8,
+      352,
+      488
+    ]
+  },
+  "workflow": "Pillow quadrant crop, alpha bounds with padding, premultiplied-aware Lanczos resize, deterministic RGBA atlas.",
+  "review": "Source texture inspected against neutral ground. In-game review is tracked in the combat design document."
+}

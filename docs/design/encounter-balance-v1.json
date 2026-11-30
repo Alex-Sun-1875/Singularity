@@ -666,7 +666,7 @@
   },
   "authoredExperienceCoverage": {
     "method": "以RELEASED_CHAPTER_XP_SOURCES逐项解析JOURNEY_TASKS、MAIN_XP_EVENTS、AREAS静态首清及CAMPAIGN_BATTLES.waves.experience。波次原始怪的经验在完成波次后按原enemy receipt结算一次，不再重复加直接击杀经验。",
-    "source": "src/cocos/assets/scripts/features/progression/data/CampaignProgression.ts",
+    "source": "src/cocos/assets/scripts/progression/data/CampaignProgression.ts",
     "chapters": [
       {
         "chapter": 1,
@@ -949,7 +949,7 @@
   "formulas": {
     "skillPower": {
       "formula": "18 + 1.05*(characterLevel-1)",
-      "source": "src/cocos/assets/scripts/features/combat/data/CombatBalance.ts"
+      "source": "src/cocos/assets/scripts/combat/data/CombatBalance.ts"
     },
     "directSkillDamage": {
       "formula": "skillPower * weaponMultiplier * (1 + equippedGearPowerPercent/100) * maxDamagePerTargetS * segmentFraction * (1 + 0.008*(effectiveMainAttribute-10)) * (1 + min(0.4, conditionalDamageBonus)) * criticalMultiplierIfCritical",
@@ -1378,7 +1378,7 @@
           ]
         }
       ],
-      "source": "src/cocos/assets/scripts/features/combat/common/PureCombat.ts"
+      "source": "src/cocos/assets/scripts/combat/common/PureCombat.ts"
     },
     "weapon": {
       "formula": "M(P) = 1 + max(0,P)/(100 + max(0,P)/3)",
@@ -1437,20 +1437,20 @@
         "chapter8Epic": 391,
         "artifact": 500
       },
-      "source": "src/cocos/assets/scripts/features/equipment/data/WeaponPower.ts"
+      "source": "src/cocos/assets/scripts/equipment/data/WeaponPower.ts"
     },
     "critical": {
       "chance": "min(0.30, 0.05 + 0.0012*(effectiveDexterity-10) + gearCriticalChancePercent/100)",
       "multiplier": "min(2.5, 1.5 + gearCriticalDamagePercent/100)",
       "random": "equipmentRandomWord(seed, combat:<action-key>)/2^32；命中使用独立contact-hit键；同一施放的多段保留同一暴击结果。",
-      "source": "src/cocos/assets/scripts/features/equipment/common/EquipmentDice.ts"
+      "source": "src/cocos/assets/scripts/equipment/common/EquipmentDice.ts"
     },
     "accuracy": {
       "chance": "clamp((accuracy-evasion)/100, 0.60, 1.00)",
       "bowAccuracy": "100 + max(0, permanentFocusCapacity-100)*0.25",
       "playerEvasion": "min(25, 5 + max(0,effectiveDexterity-10)*0.2)",
       "geometricContactRequiredFirst": true,
-      "source": "src/cocos/assets/scripts/features/combat/common/CombatAccuracy.ts"
+      "source": "src/cocos/assets/scripts/combat/common/CombatAccuracy.ts"
     },
     "enemyHealth": {
       "ordinary": "80 + 30*(contentLevel-1) + 1.25*(contentLevel-1)^2, rounded after archetype multiplier",
@@ -1468,12 +1468,12 @@
       "fixedToContentNotPlayerGear": true,
       "exception": "显式练习靶及无模板的自定义HP按原作者预算；剧情wave由生产campaignFighter解析，不能再次乘等级。",
       "savedEnemyRefresh": "保留已损血比例；hp=0保持死亡；不会借刷新回满血或复活。",
-      "source": "src/cocos/assets/scripts/features/combat/data/EnemyBalance.ts"
+      "source": "src/cocos/assets/scripts/combat/data/EnemyBalance.ts"
     },
     "enemyDamage": {
       "formula": "authoredMoveBaseDamage * (14 + 0.75*(contentLevel-1))/12 * (nonEliteBoss ? 1.15 : 1)",
       "moveTimingAndGeometry": "真实前摇、锁定、危险区、攻击次数、护盾、阶段与可中断规则继续由EnemyCombat执行。",
-      "source": "src/cocos/assets/scripts/features/combat/common/EnemyCombat.ts"
+      "source": "src/cocos/assets/scripts/combat/common/EnemyCombat.ts"
     },
     "incomingDamage": {
       "equipmentArmor": "A = clamp(armorPercent/100,0,0.55) * (physical ? 1 : 0.5)",
@@ -1482,7 +1482,7 @@
       "totalReduction": "min(0.70, 1 - (1-A)*(1-S)*(1-W))",
       "mitigatedHit": "max(1, round(rawDamage*(1-totalReduction)))，再按真实护盾吸收和生命扣除处理。",
       "reason": "装备护甲与临时保护分乘，元素攻击保留半额护甲收益，避免堆减伤直接归零。",
-      "source": "src/cocos/assets/scripts/features/combat/data/CombatBalance.ts"
+      "source": "src/cocos/assets/scripts/combat/data/CombatBalance.ts"
     },
     "healthAndResource": {
       "baseHealth": "120 + 5*(level-1) + 4*(baseVitality-10), then real equipment and benefits",
@@ -1490,7 +1490,7 @@
       "combatResourcePerSecond": 4,
       "restResourcePerSecond": 16,
       "capacityChange": "保留原充盈比例，换装不能免费补满资源。",
-      "source": "src/cocos/assets/scripts/features/combat/common/ClassResource.ts"
+      "source": "src/cocos/assets/scripts/combat/common/ClassResource.ts"
     },
     "supplies": {
       "healthPotion": "max(30, maxHp*0.30), clamped by actual missing health",
@@ -1503,7 +1503,7 @@
       },
       "stockRule": "检查点与死亡只补至旅行底线，已收集的更多存量保留；99是携带上限，不是每次休整补满99。",
       "restRule": "仅真实安全检查点休整恢复生命/职业资源，不允许原地无限回血。",
-      "source": "src/cocos/assets/scripts/features/equipment/data/Supplies.ts"
+      "source": "src/cocos/assets/scripts/equipment/data/Supplies.ts"
     },
     "forgingAndGems": {
       "currentReleasedForgingStage": [
@@ -1560,7 +1560,7 @@
         "criticalDamagePercent": 0.5
       },
       "offensiveLimits": "武器强度递减；暴率30%/暴伤250%/减伤70%封顶；宝石自身按有限品质孔数、V阶与单位预算增长，未臆造额外宝石softcap。",
-      "source": "src/cocos/assets/scripts/features/gems/data/Gems.ts"
+      "source": "src/cocos/assets/scripts/gems/data/Gems.ts"
     },
     "firstBossWeaponMilestone": {
       "items": [
@@ -1589,82 +1589,82 @@
         "normalizedSha256": "9126c6b2b2c3306591bff23a8a621700fbf587a5708f8b0001cd81923276b43b"
       },
       {
-        "path": "src/cocos/assets/scripts/features/combat/common/PureCombat.ts",
+        "path": "src/cocos/assets/scripts/combat/common/PureCombat.ts",
         "rawSha256AtRunStart": "2103b508aff6c3793da627d22db9497a24ac58c4e595f68283351aa9f1fa760b",
         "normalizedSha256": "2103b508aff6c3793da627d22db9497a24ac58c4e595f68283351aa9f1fa760b"
       },
       {
-        "path": "src/cocos/assets/scripts/features/automation/common/Automation.ts",
+        "path": "src/cocos/assets/scripts/automation/common/Automation.ts",
         "rawSha256AtRunStart": "4c4b542e146b8485ddee8132b4077e5d9d7e93ec45d1bb5fca4f08940f158b15",
         "normalizedSha256": "4c4b542e146b8485ddee8132b4077e5d9d7e93ec45d1bb5fca4f08940f158b15"
       },
       {
-        "path": "src/cocos/assets/scripts/features/combat/data/CombatBalance.ts",
+        "path": "src/cocos/assets/scripts/combat/data/CombatBalance.ts",
         "rawSha256AtRunStart": "5b1fd5bf4599a37c31c7e8d2ed3d28c014d5905fce062a1b86cccd21dbc8d74e",
         "normalizedSha256": "5b1fd5bf4599a37c31c7e8d2ed3d28c014d5905fce062a1b86cccd21dbc8d74e"
       },
       {
-        "path": "src/cocos/assets/scripts/features/combat/data/EnemyBalance.ts",
+        "path": "src/cocos/assets/scripts/combat/data/EnemyBalance.ts",
         "rawSha256AtRunStart": "1246c076ec2dcabbc9fd873d09790dc51bc3b475c726e884d155d95fbbc1205e",
         "normalizedSha256": "1246c076ec2dcabbc9fd873d09790dc51bc3b475c726e884d155d95fbbc1205e"
       },
       {
-        "path": "src/cocos/assets/scripts/features/combat/data/PureSkills.ts",
+        "path": "src/cocos/assets/scripts/combat/data/PureSkills.ts",
         "rawSha256AtRunStart": "1dffa6a87d4279cc6f070dbd87d3f7561557c3fe8e41922bcd426933ad8450bc",
         "normalizedSha256": "1dffa6a87d4279cc6f070dbd87d3f7561557c3fe8e41922bcd426933ad8450bc"
       },
       {
-        "path": "src/cocos/assets/scripts/features/progression/common/Progression.ts",
+        "path": "src/cocos/assets/scripts/progression/common/Progression.ts",
         "rawSha256AtRunStart": "9204b28fdf5093d16e5896834566812bb292a33c7f36f1982cd25aff3d78f9fe",
         "normalizedSha256": "9204b28fdf5093d16e5896834566812bb292a33c7f36f1982cd25aff3d78f9fe"
       },
       {
-        "path": "src/cocos/assets/scripts/features/progression/data/CampaignProgression.ts",
+        "path": "src/cocos/assets/scripts/progression/data/CampaignProgression.ts",
         "rawSha256AtRunStart": "409f78612dae3e5ff48d5d52b2e88a9022fba31b8394b43cf1b631ea8d9cdc64",
         "normalizedSha256": "409f78612dae3e5ff48d5d52b2e88a9022fba31b8394b43cf1b631ea8d9cdc64"
       },
       {
-        "path": "src/cocos/assets/scripts/features/journey/data/ChapterJourney.ts",
+        "path": "src/cocos/assets/scripts/journey/data/ChapterJourney.ts",
         "rawSha256AtRunStart": "88aa81d2c09adb12ebf072f7037e1e2d18ba758b7e805c170d1715b3277a2b1b",
         "normalizedSha256": "eccadd52791d0756e69e4bcf3839e4e74b955352a4c9547e1b7cabd5c90e26d9"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/data/Equipment.ts",
+        "path": "src/cocos/assets/scripts/equipment/data/Equipment.ts",
         "rawSha256AtRunStart": "4ab0f9549a74b7fe7d53ace4cb7855fde364297d08713a6246cc5dc8e5456863",
         "normalizedSha256": "4ab0f9549a74b7fe7d53ace4cb7855fde364297d08713a6246cc5dc8e5456863"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/data/EquipmentLifecycle.ts",
+        "path": "src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts",
         "rawSha256AtRunStart": "65776fcd82351bddf15fc2f4b89bd09d1c7613b07484716302e5ecabceafe138",
         "normalizedSha256": "65776fcd82351bddf15fc2f4b89bd09d1c7613b07484716302e5ecabceafe138"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/data/WeaponPower.ts",
+        "path": "src/cocos/assets/scripts/equipment/data/WeaponPower.ts",
         "rawSha256AtRunStart": "fa7bbd50333c64f2cf43e59a769ddb985b03df6baf82cbf2eaa9ddcbe4764db0",
         "normalizedSha256": "fa7bbd50333c64f2cf43e59a769ddb985b03df6baf82cbf2eaa9ddcbe4764db0"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/data/GrowingEquipment.ts",
+        "path": "src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts",
         "rawSha256AtRunStart": "4cb9d23f0623ca1d7a18513bd8157467f316312243ff6918d7a7397281983d08",
         "normalizedSha256": "2e6a56c0f7216637d5f1e3e74b3fa894d96b64efc26bcd1d2b07f34c1cbab037"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/data/Supplies.ts",
+        "path": "src/cocos/assets/scripts/equipment/data/Supplies.ts",
         "rawSha256AtRunStart": "e5cb73b5028e8e04b66d66578f52107973aaf1259c24929cd9feb543af7716df",
         "normalizedSha256": "891f7d231f84efe227b5aabff356f509cdaa8e8a74f21d3b5a3bb4172aa6a530"
       },
       {
-        "path": "src/cocos/assets/scripts/features/equipment/common/EquipmentDice.ts",
+        "path": "src/cocos/assets/scripts/equipment/common/EquipmentDice.ts",
         "rawSha256AtRunStart": "f07a1f63cb9f2ab035f0351f9ccc9eb4592a5420957909f3bfc657aaa343e5f1",
         "normalizedSha256": "428aad6d6cfd3db61edbcaa11dde8c5bed5fd1dc35a12c6efeff93eebbba09d4"
       },
       {
-        "path": "src/cocos/assets/scripts/features/crafting/common/EquipmentForging.ts",
+        "path": "src/cocos/assets/scripts/crafting/common/EquipmentForging.ts",
         "rawSha256AtRunStart": "bcdea39808f9cf746891972592ebcf1c011dd3c75394520115cb3a0a2b56921d",
         "normalizedSha256": "bcdea39808f9cf746891972592ebcf1c011dd3c75394520115cb3a0a2b56921d"
       },
       {
-        "path": "src/cocos/assets/scripts/features/gems/data/Gems.ts",
+        "path": "src/cocos/assets/scripts/gems/data/Gems.ts",
         "rawSha256AtRunStart": "c80565a8020361742d6e83a9ce26c0195a2bb996c5fbdebf4ffd386b690b7039",
         "normalizedSha256": "c80565a8020361742d6e83a9ce26c0195a2bb996c5fbdebf4ffd386b690b7039"
       },

@@ -35,13 +35,14 @@ CCProgram fire-field-fs %{
   uniform sampler2D mainTexture;
   uniform FireFieldParams { vec4 mainColor; vec4 frameState; };
   vec2 frameUV (float index) {
-    vec2 uv = vec2(fract(v_uv.x * 2.4), v_uv.y);
+    vec2 uv = vec2(fract(v_uv.x * mix(2.4, 4.0, frameState.w)), v_uv.y);
     return (vec2(mod(index, 4.0), floor(index / 4.0)) + clamp(uv, vec2(0.003), vec2(0.997))) / 4.0;
   }
   vec4 frag () {
     vec4 a = texture(mainTexture, frameUV(frameState.x));
     vec4 b = texture(mainTexture, frameUV(frameState.y));
-    float edge = min(min(v_uv.x, 1.0-v_uv.x), min(v_uv.y, 1.0-v_uv.y));
+    float verticalEdge = min(v_uv.y, 1.0-v_uv.y);
+    float edge = mix(min(min(v_uv.x, 1.0-v_uv.x), verticalEdge), verticalEdge, frameState.w);
     float mask = smoothstep(0.0, 0.065, edge);
     float density = mix(a.a, b.a, frameState.z);
     float fine = mix(0.55, 1.0, smoothstep(0.12, 0.70, density));

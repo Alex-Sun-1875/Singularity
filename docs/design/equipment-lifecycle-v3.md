@@ -1,5 +1,7 @@
 # 武器装备与掉落全生命周期设计 v3
 
+2026-11-22 更新：野怪按清群抽取装备，稀有为最高品质，史诗及以上的随机装备由 Boss 结算。Boss 死亡后至少经过 1 小时才能主动再战，离线时间计入。当前掉落与复战规则见[接入记录](equipment-lifecycle-v3-integration.md)。
+
 2026-11-15当前装备来源以[剧情与首领奖励](story-boss-rewards-v1.md)为准：正常主线Boss首胜固定装备，支线／野外Boss共享同章随机奖池，普通主支线交付不直接发装备。本文原“任务达成后领取”与部分支线固定神器的记录为历史，不作为当前规则。
 
 2026-11-15成长目标更新：第二章采用[冒险节奏与多解法遭遇](chapter-two-adventure-v1.md)，完成本章主任务即可获得11至20级所需的固定经验。本文原“前两章约十天”及依赖大量重复击杀的模型由本次体验调整覆盖；装备品质、来源分组、掉落概率、培养与再战规则另按当前实现执行。
@@ -231,4 +233,4 @@
 
 奖励件数、路线分配、武器形态数、基础概率和示例预算见[数值核算](equipment-lifecycle-v3-budget.json)。该核算检查设计数据的一致性，不代表战斗平衡或运行功能通过。
 
-当前内容和实现依据：[八章剧情](campaign-v8.md)、[原武器系统](weapon-system-v2.md)、[DG成长特例](growing-equipment-catalog-v1.md)、[随机强化](equipment-random-enhancement-v2.md)、[旅程奖励](../../src/cocos/assets/scripts/features/journey/data/ChapterJourney.ts)、[当前武器目录](../../src/cocos/assets/scripts/features/equipment/data/ChapterWeapons.ts)、[成长装备与旧概率](../../src/cocos/assets/scripts/features/equipment/data/GrowingEquipment.ts)、[当前强化费用与容量](../../src/cocos/assets/scripts/features/crafting/data/EquipmentForging.ts)。
+当前内容和实现依据：[八章剧情](campaign-v8.md)、[原武器系统](weapon-system-v2.md)、[DG成长特例](growing-equipment-catalog-v1.md)、[随机强化](equipment-random-enhancement-v2.md)、[旅程奖励](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts)、[当前武器目录](../../src/cocos/assets/scripts/equipment/data/ChapterWeapons.ts)、[成长装备与旧概率](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)、[当前强化费用与容量](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)。

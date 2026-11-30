@@ -1,0 +1,106 @@
+import {freshEnemyState,type EnemyState,type GameState} from '../../core/GameSession';
+import type {EnemySpawn} from '../../core/Contracts';
+import {AREAS} from '../../world/data/WorldData';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
+
+interface OrdinaryEnemyRecord {
+ id:string;
+ spawn?:EnemySpawn;
+ defeated?:true;
+ diedAt?:number;
+ respawnCount?:number;
+}
+
+const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&Object.getPrototypeOf(value)===Object.prototype;
+const definition=(area:string,id:string)=>AREAS[area]?.enemies.find(enemy=>enemy.id===id)??HUNT_ENCOUNTERS[area]?.find(enemy=>enemy.id===id);
+const spawnFields=['kind','contentId','templateId','level','respawnSeconds','packId','trainingDummy','trainingAttacks','trainingEnemy'] as const;
+
+function ordinaryRecord(area:string,enemy:EnemyState):OrdinaryEnemyRecord{
+ const authored=definition(area,enemy.id),record:OrdinaryEnemyRecord={id:enemy.id};
+ if(!authored||authored.bossId||spawnFields.some(field=>authored[field]!==enemy[field])){
+  // Dynamic squads retain their last safe position and authored spawn details.
+  const {id,kind,level,templateId,contentId,respawnSeconds,packId,trainingDummy,trainingAttacks,trainingEnemy}=enemy;
+  record.spawn={id,kind,level,templateId,contentId,respawnSeconds,packId,trainingDummy,trainingAttacks,trainingEnemy,x:authored?.x??enemy.x,z:authored?.z??enemy.z,hp:enemy.maxHp};
+ }
+ if(enemy.hp<=0){record.defeated=true;record.diedAt=enemy.diedAt;}
+ if(enemy.respawnCount)record.respawnCount=enemy.respawnCount;
+ return record;
+}
+
+function restoreEnemy(area:string,value:unknown):EnemyState{
+ if(!object(value))throw new Error('Invalid saved encounter');
+ if(typeof value.bossId==='string'&&value.bossId)return value as unknown as EnemyState;
+ if(typeof value.id!=='string'||value.defeated!==undefined&&value.defeated!==true)throw new Error('Invalid saved enemy');
+ const {id,defeated,diedAt,respawnCount,spawn}=value as unknown as OrdinaryEnemyRecord;
+ const base=spawn??definition(area,id);
+ if(!base||base.id!==id||base.bossId)throw new Error('Missing enemy spawn');
+ const spawnState=Object.fromEntries(Object.entries(base).filter(([,field])=>field!==undefined)) as unknown as EnemySpawn;
+ const enemy=freshEnemyState(spawnState);
+ if(defeated){enemy.hp=0;enemy.phase='dead';if(diedAt!==undefined)enemy.diedAt=diedAt;}
+ if(respawnCount!==undefined)enemy.respawnCount=respawnCount;
+ return enemy;
+}
+
+/** Disk snapshots keep durable progress. Full in-memory snapshots still support rollback. */
+export function encodeJourneySnapshot(state:Readonly<GameState>){
+ const {enemies,encounters,action,dialogue,projectiles,fireZones,barrels,enemyHazards,combat,...journey}=state;
+ const {casts,engagement,statuses,buffs,...equipmentCombat}=combat;
+ const bossIds=new Set(enemies.filter(enemy=>enemy.bossId).map(enemy=>enemy.id));
+ return {
+  ...journey,
+  combat:{
+   ...equipmentCombat,
+   statuses:Object.fromEntries(Object.entries(statuses).filter(([id])=>bossIds.has(id))),
+   buffs:Object.fromEntries(Object.entries(buffs).filter(([key])=>!key.startsWith('aggro:')||bossIds.has(key.slice(6)))),
+  },
+  enemyHazards:enemyHazards.filter(hazard=>bossIds.has(hazard.ownerId)),
+  encounters:Object.fromEntries(Object.entries(encounters).map(([area,roster])=>[
+   area,roster.map(enemy=>enemy.bossId?enemy:ordinaryRecord(area,enemy)),
+  ])),
+ };
+}
+
+export function decodeJourneySnapshot(value:unknown):unknown{
+ if(!object(value)||!object(value.encounters)||!object(value.combat)||typeof value.area!=='string')throw new Error('Invalid journey snapshot');
+ const encounters=Object.fromEntries(Object.entries(value.encounters).map(([area,roster])=>{
+  if(!Array.isArray(roster)||roster.length>200)throw new Error('Invalid saved encounter');
+  return [area,roster.map(enemy=>restoreEnemy(area,enemy))] as const;
+ }));
+ return {...value,encounters,enemies:encounters[value.area]??[],combat:{...value.combat,casts:[]},action:null,dialogue:null,projectiles:[],fireZones:[],barrels:[]};
+}
+
+/** A reload starts fresh ordinary encounters. Fixed kills keep their progress. */
+export function refreshReloadedEncounters(state:GameState):void{
+ const {area,player,time}=state;
+ const active=state.encounters[area]??state.enemies;
+ const deferred=new Set<string>();
+ for(const enemy of active){
+  if(enemy.hp>0||enemy.bossId||!enemy.packId)continue;
+  const spawn=definition(area,enemy.id)??enemy;
+  if(Math.hypot(player.x-spawn.x,player.z-spawn.z)<HUNT_RESPAWN_DISTANCE)deferred.add(enemy.packId);
+ }
+ for(const [id,roster] of Object.entries({...state.encounters,[area]:active})){
+  const refreshed=roster.map(enemy=>{
+   if(enemy.bossId)return enemy;
+   const reset=restoreEnemy(id,ordinaryRecord(id,enemy));
+   if(reset.hp>0||!reset.respawnSeconds)return reset;
+   if(id===area&&reset.packId&&deferred.has(reset.packId)){
+    reset.respawnAt=time;
+    return reset;
+   }
+   // A new life starts after the previous one has settled. Old floor drops and receipts keep their original cycle.
+   if(reset.diedAt!==undefined)reset.respawnCount=(reset.respawnCount??0)+1;
+   reset.hp=reset.maxHp;reset.phase='idle';delete reset.diedAt;
+   return reset;
+  });
+  if(id===area)state.enemies=refreshed;
+  if(id in state.encounters)state.encounters[id]=refreshed;
+ }
+ const bossIds=new Set(state.enemies.filter(enemy=>enemy.bossId).map(enemy=>enemy.id));
+ state.enemyHazards=state.enemyHazards.filter(hazard=>bossIds.has(hazard.ownerId));
+ for(const enemy of state.enemies)if(!enemy.bossId){
+  delete state.combat.statuses[enemy.id];
+  delete state.combat.buffs['aggro:'+enemy.id];
+ }
+ delete state.combat.engagement;
+}

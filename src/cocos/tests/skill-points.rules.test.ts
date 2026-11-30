@@ -1,22 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
-import {awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/features/progression/common/Progression';
-import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS} from '../assets/scripts/features/progression/data/CampaignProgression';
-import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/features/progression/data/CampaignExperience';
-import {JOURNEY_TASKS} from '../assets/scripts/features/journey/data/ChapterJourney';
-import {AREAS} from '../assets/scripts/features/world/data/WorldData';
-import {COMBAT_SKILLS,LEGACY_COMBAT_SKILLS,FOUR_SKILL_COMBAT_SKILLS} from '../assets/scripts/features/combat/data/PureSkills';
-import {activateCombatLoadout,COMBAT_LOADOUTS,type CombatFamily} from '../assets/scripts/features/progression/common/CombatLoadouts';
-import type {CombatCast} from '../assets/scripts/features/combat/common/PureCombat';
-import {SaveStore} from '../assets/scripts/features/persistence/common/SaveStore';
-import {resetSkillPointPreviewStore,SKILL_POINT_RESET_MARKER,SKILL_POINT_SAVE_PREFIX} from '../assets/scripts/features/persistence/common/DevelopmentSaveReset';
+import {awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel,progressionView,creditedXp} from '../assets/scripts/progression/common/Progression';
+import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS,campaignPacingKey} from '../assets/scripts/progression/data/CampaignProgression';
+import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
+import {JOURNEY_TASKS} from '../assets/scripts/journey/data/ChapterJourney';
+import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {COMBAT_SKILLS,LEGACY_COMBAT_SKILLS,FOUR_SKILL_COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
+import {activateCombatLoadout,COMBAT_LOADOUTS,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
+import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
+import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
+import {resetSkillPointPreviewStore,SKILL_POINT_RESET_MARKER,SKILL_POINT_SAVE_PREFIX} from '../assets/scripts/persistence/common/DevelopmentSaveReset';
 import type {AreaDef,InputFrame,WorldQuery} from '../assets/scripts/core/Contracts';
-import {incomingDamageReduction} from '../assets/scripts/features/combat/data/CombatBalance';
+import {damageTakenMultiplier} from '../assets/scripts/combat/data/CombatBalance';
+import {synchronizeResource} from '../assets/scripts/combat/common/ClassResource';
+import {Automation} from '../assets/scripts/automation/common/Automation';
 
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 const area=(enemies:AreaDef['enemies']=[]):AreaDef=>({id:enemies.length?'S02':'S01',name:'营地',subtitle:'',kind:'wild',palette:'meadow',width:40,depth:40,spawn:{x:0,z:0},atlas:{x:0,z:0},exits:[],objects:[],buildings:[],obstacles:[],enemies,checkpoint:true});
-function level(g:GameSession,n:number){awardXp(g.state.progression,'fixture:'+n,cumulativeXp(n)-g.state.progression.totalXp);g.state.player.maxHp=baseMaxHp(g.state.progression);g.state.player.hp=g.state.player.maxHp;activateCombatLoadout(g.state.combat,g.state.progression);}
+function level(g:GameSession,n:number){awardXp(g.state.progression,'fixture:'+n,cumulativeXp(n)-g.state.progression.totalXp);g.state.player.maxHp=baseMaxHp(g.state.progression);g.state.player.hp=g.state.player.maxHp;activateCombatLoadout(g.state.combat,g.state.progression);synchronizeResource(g.state);}
 function fresh(n=11){const g=new GameSession(1,world);g.enter(area());level(g,n);return g;}
 function tick(g:GameSession,seconds:number,input:InputFrame={x:0,z:0}){const events=[];for(let i=0;i<Math.round(seconds/.02);i++)events.push(...g.advance(.02,input));return events;}
 class Memory {data=new Map<string,string>();getItem(k:string){return this.data.get(k)??null;}setItem(k:string,v:string){this.data.set(k,v);}removeItem(k:string){this.data.delete(k);}keys(){return [...this.data.keys()];}}
@@ -33,13 +35,32 @@ test('over-budget, locked, fractional and stale preview plans make no mutation',
  const g=fresh(4),p=g.state.progression,before=JSON.stringify(p);assert.equal(g.applySkillPlan({...p.learned,WAR_01:5}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_02:2}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_01:1.5}),false);assert.equal(JSON.stringify(p),before);
  const token=g.skillPlanToken();level(g,11);assert.equal(g.applySkillPlan({...p.learned,WAR_01:2},token),false);assert.equal(p.learned.WAR_01,1);
 });
-test('combat blocks allocation even at a checkpoint, and free refund never heals or spends gold',()=>{
+test('combat blocks allocation at a checkpoint and both point plans can be changed away from it after disengaging',()=>{
  const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,WAR_03:5}));g.state.player.hp=50;g.state.player.gold=123;
- g.enter(area([{id:'danger',kind:'raider',x:0,z:6,hp:1000}]));assert.equal(g.applySkillPlan(Object.fromEntries(Object.entries(p.learned).map(([id,r])=>[id,r?1:0]))),false);
- g.enter(area());assert.ok(g.applySkillPlan(Object.fromEntries(Object.entries(p.learned).map(([id,r])=>[id,r?1:0]))));assert.equal(p.skillPoints,12);assert.equal(g.state.player.hp,50);assert.equal(g.state.player.gold,123);assert.ok(Object.values(p.learned).every(r=>r===1));
+ const baseline=Object.fromEntries(Object.entries(p.learned).map(([id,r])=>[id,r?1:0])),attributes={...p.attributes,strength:11};
+ g.enter(area([{id:'danger',kind:'raider',x:0,z:6,hp:1000}]));
+ assert.equal(g.applySkillPlan(baseline),false);assert.equal(g.applyAttributePlan(attributes,g.attributePlanToken()),false);
+ g.enter({...area(),id:'S03',checkpoint:false},{x:12,z:12});
+ assert.equal(g.forgingAvailability().available,false);
+ assert.ok(g.applySkillPlan(baseline));assert.ok(g.applyAttributePlan(attributes,g.attributePlanToken()));assert.ok(g.respecAttributes());
+ assert.equal(p.skillPoints,12);assert.equal(p.unspentPoints,attributePointBudget(p.level));assert.equal(g.state.player.hp,50);assert.equal(g.state.player.gold,123);assert.ok(Object.values(p.learned).every(r=>r===1));
 });
 test('allocated ranks and exact point balance survive verified save and load; forged budget is rejected',()=>{
- const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,THU_02:5,THU_P2:2}));const m=new Memory(),store=new SaveStore(m);assert.ok(store.write(g).ok);const restored=new SaveStore(m).load(world).session!;assert.deepEqual(restored.state.progression,p);assert.equal(restored.state.progression.skillPoints,1);
+ const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,THU_02:5,THU_P2:2}));assert.ok(g.allocateAttribute('vitality',5));
+ const m=new Memory(),store=new SaveStore(m);assert.ok(store.write(g).ok);const restored=new SaveStore(m).load(world).session!;assert.deepEqual(restored.state.progression,p);assert.equal(restored.state.progression.skillPoints,1);
+ const field={...area(),id:'S03',checkpoint:false};restored.enter(field,{x:12,z:12});
+ const auto=new Automation();auto.setMode('quest');
+ assert.deepEqual(auto.update(restored,world,{S03:field},.02),{input:{x:0,z:0},prepare:true});
+ assert.ok(restored.allocateAutomaticProgression().some(event=>event.type==='auto_allocate'));
+ assert.equal(restored.state.progression.skillPoints,0);
+ assert.deepEqual(restored.state.progression.attributes,{strength:10,dexterity:10,intellect:10,vitality:15});
+ assert.equal(restored.state.progression.unspentPoints,25);
+ const legacy=g.snapshot();legacy.player.maxHp-=8;legacy.player.hp=100;legacy.player.maxFocus-=6;legacy.player.focus=50;
+ const migrated=GameSession.restore(legacy,world);
+ assert.deepEqual(migrated.state.progression,p);
+ assert.equal(migrated.state.player.maxHp,g.state.player.maxHp);
+ assert.equal(migrated.state.player.maxFocus,g.state.player.maxFocus);
+ assert.equal(migrated.state.player.hp,100);
  const bad=g.snapshot();bad.progression.skillPoints++;assert.throws(()=>validateSnapshot(bad));const old=g.snapshot();(old.progression as any).version=2;assert.throws(()=>validateSnapshot(old));
 });
 test('authorized development reset removes save slots, backups and charts once, preserving subsequent saves',()=>{
@@ -79,7 +100,7 @@ test('fixed profession slots and passives unlock in place and reject all replace
 });
 
 test('V4 custom slots migrate to fixed roles once without changing investments, resources or cooldown debt',()=>{
- const g=fresh(21),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,BOW_03:3,BOW_04:2,THU_03:4,COM_02:3}));
+ const g=fresh(20),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,BOW_03:3,BOW_04:2,THU_03:4,COM_02:3}));
  const old=g.snapshot();old.combat.version=4;old.combat.loadouts!.FIR={activeSlots:['FIR_01','FIR_02','FIR_03','FIR_04'],ultimate:'FIR_05'};old.combat.loadouts!.WAR!.activeSlots=['COM_02','WAR_04','WAR_02','WAR_03'];old.combat.activeSlots=['COM_02','WAR_04','WAR_02','WAR_03'];old.combat.passiveSlots=['BOW_P1','THU_P2'];old.player.focus=37;old.player.hp=50;old.player.gold=123;old.combat.cooldowns={COM_02:7,WAR_04:2.25,BOW_03:4};
  delete old.receipts['skills:fixed-kit:v1'];validateSnapshot(old);const original=JSON.stringify(old),restored=GameSession.restore(old,world).snapshot();validateSnapshot(restored);
  assert.equal(restored.combat.version,5);assert.deepEqual(restored.progression,old.progression);assert.equal(restored.player.focus,37);assert.equal(restored.player.hp,50);assert.equal(restored.player.gold,123);assert.deepEqual(restored.combat.cooldowns,old.combat.cooldowns);assert.deepEqual(restored.combat.activeSlots,['WAR_01','WAR_02','WAR_03','WAR_04']);assert.deepEqual(restored.combat.passiveSlots,['WAR_P1','WAR_P2']);assert.equal(restored.receipts['skills:fixed-kit:v1'],true);assert.equal(JSON.stringify(old),original);
@@ -87,8 +108,8 @@ test('V4 custom slots migrate to fixed roles once without changing investments, 
  for(const corrupt of [(s:typeof restored)=>{s.combat.activeSlots[0]='COM_02';},(s:typeof restored)=>{s.combat.activeSlots[0]=null;},(s:typeof restored)=>{s.combat.passiveSlots[0]='BOW_P1';},(s:typeof restored)=>{s.combat.loadouts!.BOW!.activeSlots[0]='BOW_03';}]){const forged=structuredClone(restored);corrupt(forged);assert.throws(()=>GameSession.restore(forged,world));}
 });
 
-function skillBattle(family:CombatFamily,plan:Record<string,number>={},count=1){
- const g=fresh(40);assert.ok(g.applyCombatLoadout(family));assert.ok(g.applySkillPlan({...g.state.progression.learned,...plan}));
+function skillBattle(family:CombatFamily,plan:Record<string,number>={},count=1,level=40){
+ const g=fresh(level);assert.ok(g.applyCombatLoadout(family));assert.ok(g.applySkillPlan({...g.state.progression.learned,...plan}));
  g.enter(area(Array.from({length:count},(_,i)=>({id:'target'+i,kind:'raider' as const,x:i===0?0:(i%2?-.25:.25),z:1.2+i*.08,hp:100000,trainingDummy:true}))));return g;
 }
 function completedSkill(g:GameSession,id:string,seconds=4.2){
@@ -140,7 +161,7 @@ test('real full casts keep single damage above ultimate above ordinary area, and
 });
 test('automatic enhancements use real contact, one volley budget, three thunder hits and shared healing input',()=>{
  for(const rank of [1,5]){
-  const bow=skillBattle('BOW',{BOW_03:rank,BOW_04:rank});bow.state.enemies[0].z=4;tick(bow,.5);bow.castSkill('BOW_01',{x:0,z:4},0);tick(bow,.6);
+  const bow=skillBattle('BOW',{BOW_03:rank,BOW_04:rank},1,20);bow.state.enemies[0].z=4;tick(bow,.5);bow.castSkill('BOW_01',{x:0,z:4},0);tick(bow,.6);
   assert.ok(bow.state.combat.buffs.bowVolleyReadyUntil>bow.state.time);const markedUntil=bow.state.combat.statuses.target0.hunterMarkUntil;assert.ok(markedUntil-bow.state.time>(rank===5?9:7));
   let volley:CombatCast|undefined;const events=tick(bow,.1,{x:0,z:0,attack:true,aim:0});
   for(let i=0;i<70;i++){events.push(...tick(bow,.02,{x:0,z:0,aim:0}));volley??=bow.state.combat.casts.find(c=>c.skillId==='BOW_03');}
@@ -171,9 +192,8 @@ test('normal recovery requires resources and checkpoint stock is a floor, not th
  assert.ok(g.rest());assert.equal(s.player.healthPotions,3);assert.equal(s.player.focusPotions,2);assert.equal(s.player.manaPotions,2);assert.equal(s.player.staminaPotions,2);
  s.player.healthPotions=40;s.player.manaPotions=27;assert.ok(g.rest());assert.equal(s.player.healthPotions,40);assert.equal(s.player.manaPotions,27);
  s.player.hp=0;g.advance(.02,{x:0,z:0});g.retry();assert.equal(s.player.healthPotions,40);assert.equal(s.player.manaPotions,27);
- const armored=incomingDamageReduction(30,.1,.35,true),bare=incomingDamageReduction(0,.1,.35,true);
- assert.ok(armored>bare);assert.ok(incomingDamageReduction(30,0,0,false)>0);
- assert.equal(incomingDamageReduction(10000,10,10,true),.7);
+ assert.ok(damageTakenMultiplier(30,0,.1,.35)<damageTakenMultiplier(0,0,.1,.35));
+ assert.ok(damageTakenMultiplier(10000,0,10,10)>0);
 });
 
 
@@ -201,17 +221,37 @@ test('eighty levels preserve authored early XP and use bounded combat and point 
  awardXp(p,'fixture:twenty-one',xpToNext(20));assert.equal(p.level,21);assert.equal(p.unspentPoints,59);assert.equal(p.skillPoints,21);
  awardXp(p,'fixture:twenty-two',xpToNext(21));assert.equal(p.level,22);assert.equal(p.skillPoints,22);
  awardXp(p,'fixture:endgame',cumulativeXp(80)-p.totalXp);assert.equal(p.level,80);assert.equal(p.unspentPoints,177);assert.equal(p.skillPoints,51);validateProgression(p);
- assert.equal(baseMaxHp(p),315);assert.equal(skillPower(p),58.95);
+ assert.deepEqual(p.attributes,{strength:10,dexterity:10,intellect:10,vitality:10});
+ assert.deepEqual(progressionView(p).attributes,{strength:30,dexterity:30,intellect:30,vitality:29});
+ assert.equal(baseMaxHp(p),391);assert.equal(skillPower(p),58.95);
  awardXp(p,'fixture:after-cap',1000);assert.equal(p.level,80);assert.equal(p.unspentPoints,177);assert.equal(p.skillPoints,51);validateProgression(p);
+ assert.equal(p.totalXp,CAMPAIGN_TOTAL_EXPERIENCE);assert.equal(creditedXp(p,'fixture:after-cap'),0);
 });
+
+test('normal rewards stop at the released level cap and a partially credited task stays completed on reload',()=>{
+ const g=fresh(1),p=g.state.progression,task=JOURNEY_TASKS[0],key='journey:task:'+task.id,cap=cumulativeXp(20);
+ awardXp(p,'fixture:near-cap',cap-3);g.enter({...area(),id:task.area});
+ assert.equal(g.journey.rewardView(task).experience,3);assert.ok(g.journey.complete(task.id));
+ assert.equal(p.totalXp,cap);assert.equal(p.level,20);assert.equal(g.progressionView().xpToNext,0);
+ assert.equal(creditedXp(p,key),3);assert.equal(g.huntingExperience().remaining,0);
+ assert.ok(g.state.player.gold>0);assert.equal(g.journey.complete(task.id),false);
+ const earned=tick(g,.02).filter(event=>event.type==='experience');assert.deepEqual(earned.map(event=>event.value),[3]);
+ const scene={...area([{id:'cap-guard',kind:'raider',x:0,z:1,hp:1}]),id:'S03'};
+ g.enter(scene);const enemy=g.state.enemies[0];enemy.hp=0;
+ const events=tick(g,.02);assert.equal(events.some(event=>event.type==='experience'),false);
+ assert.equal(g.state.receipts['kill:S03:cap-guard'],true);assert.equal(p.totalXp,cap);
+ const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.progression.level,20);
+ assert.equal(restored.journey.rewardView(task).experience,3);assert.equal(restored.state.receipts[key],true);
+});
+
 
 test('released main stages cover progression and exploration adds thirty percent without future or random sources',()=>{
  installCampaignExperience(AREAS);
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,d)=>n+d,0),77);assert.deepEqual(CAMPAIGN_PACING.chapterEndDays,[6,15,26,38,50,63,77,90]);
  for(const chapter of [1,2]){
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
-  assert.equal(view.main.availableXp,budget.experience.requiredXp);assert.equal(view.exploration.availableXp,budget.experience.requiredXp*.3);
-  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.requiredXp+budget.experience.uniqueExplorationXp);assert.equal(view.freeCombat.requiredXp,0);assert.ok(view.exploration.sourceCount>0);
+  assert.equal(view.main.availableXp,budget.experience.mainXp);assert.equal(view.exploration.availableXp,budget.experience.requiredXp*.3);
+  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.mainXp+budget.experience.uniqueExplorationXp);assert.equal(view.freeCombat.requiredXp,0);assert.ok(view.exploration.sourceCount>0);
  }
  assert.equal(campaignExperienceSources(3).length,0);assert.equal(campaignExperienceQuote('campaign:u108-exit-check').registered,false);assert.equal(campaignExperienceQuote('M8_XP_1').amount,0);
  assert.equal(campaignExperienceQuote('campaign:dg-dawn-return',350).registered,false);assert.equal(campaignExperienceQuote('campaign:field-bell-return',1200).registered,false);
@@ -224,5 +264,5 @@ test('exploration receipts require actual one-time completion and normal builds 
  const object=campaignExperienceSources(1).find(entry=>entry.source.startsWith('explore:'))!,enemy=campaignExperienceSources(1).find(entry=>entry.source.startsWith('enemy:'))!;
  assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount},{}));validateCampaignExperienceReceipts({[object.source]:object.amount},{[object.proofKey!]:true,['campaign:xp:v2:'+object.source]:true});
  assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount+1},{[object.proofKey!]:true,['campaign:xp:v2:'+object.source]:true}));assert.throws(()=>validateCampaignExperienceReceipts({'explore:U2-01:unopened':1},{}));
- const receipts={[enemy.proofKey!]:true};assert.throws(()=>validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts));validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts,undefined,5);
+ const receipts={[enemy.proofKey!]:true,[campaignPacingKey(enemy.chapter)]:true,['campaign:xp:v2:'+enemy.source]:true};assert.throws(()=>validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts));validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts,undefined,5);
 });

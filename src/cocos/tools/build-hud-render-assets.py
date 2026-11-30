@@ -12,7 +12,7 @@ import math
 import re
 import uuid
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 PROJECT = Path(__file__).resolve().parents[1]
 UI = PROJECT / 'assets/resources/ui'
@@ -70,9 +70,9 @@ def circle_alpha(image, inset=0):
 
 def icon_atlases():
     """Pack default HUD loadouts at original resolution; alternatives stay available."""
-    catalog = (PROJECT / 'assets/scripts/features/combat/runtime/CombatSkillIcons.ts').read_text(encoding='utf-8')
+    catalog = (PROJECT / 'assets/scripts/combat/runtime/CombatSkillIcons.ts').read_text(encoding='utf-8')
     icons = dict(re.findall(r"([A-Z]+_\w+):'([^']+)'", catalog))
-    loadouts = (PROJECT / 'assets/scripts/features/progression/common/CombatLoadouts.ts').read_text(encoding='utf-8')
+    loadouts = (PROJECT / 'assets/scripts/progression/common/CombatLoadouts.ts').read_text(encoding='utf-8')
     groups = re.findall(r"^ (WAR|BOW|FIR|THU):\{[^\n]*activeSlots:\[([^\]]+)\],ultimate:'([^']+)'", loadouts, re.M)
     assert len(groups) == 4
     output = OUTPUT / 'atlases'
@@ -218,7 +218,7 @@ def frame_pair_atlases():
 def main():
     OUTPUT.mkdir(exist_ok=True)
     meta(OUTPUT)
-    icons = (PROJECT / 'assets/scripts/features/combat/runtime/CombatSkillIcons.ts').read_text(encoding='utf-8')
+    icons = (PROJECT / 'assets/scripts/combat/runtime/CombatSkillIcons.ts').read_text(encoding='utf-8')
     names = sorted(set(re.findall(r":'(rpg-[^']+)'", icons)) | {'attack', 'bow', 'staff', 'dash'})
     entries = []
     for name in names:
@@ -226,13 +226,23 @@ def main():
         image = Image.open(source).convert('RGBA')
         inset = min(image.size) * .047 if name.startswith('rpg-') else 0
         result = circle_alpha(image, inset)
+        alpha_matte = {}
+        if name == 'rpg-com-02':
+            # The supply slot already supplies the dark disc. Preserve the
+            # hand and green light while fading out the painted background.
+            low, high = 26, 106
+            matte = ImageOps.grayscale(image).point(
+                lambda level: round(255 * max(0, min(1, (level - low) / (high - low)))))
+            result.putalpha(ImageChops.multiply(result.getchannel('A'), matte))
+            alpha_matte['alphaMatteLumaRange'] = [low, high]
         assert result.convert('RGB').tobytes() == image.convert('RGB').tobytes()
         result.save(output, optimize=True)
         meta(output)
         entries.append(dict(source=source.relative_to(UI).as_posix(),
                             output=output.relative_to(UI).as_posix(), size=image.size,
                             inset=inset, rgbUnchanged=True,
-                            sourceSha256=digest(source), outputSha256=digest(output)))
+                            sourceSha256=digest(source), outputSha256=digest(output),
+                            **alpha_matte))
     source = SKIN / 'mask-cooldown.png'
     output = OUTPUT / 'cooldown.png'
     circle_alpha(Image.open(source).convert('RGBA')).save(output, optimize=True)

@@ -32,6 +32,9 @@ BEAT = 60 / BPM
 BARS = 32
 SECONDS = BARS * 4 * BEAT
 FRAMES = round(SECONDS * RATE)
+ROOM_SECONDS = 1.55
+ROOM_WET = .15
+ROOM_DECAY = 4.8
 DEFAULT_FFMPEG = Path('C:/Program Files (x86)/Lenovo/LegionZone/2.0.30.11033/SEGamingAI/services/editor/ffmpeg.exe')
 TRACKS = {'explore': 'embers-oaths-explore', 'combat': 'embers-oaths-combat'}
 
@@ -101,17 +104,17 @@ def score(shared, mode):
 
 def circular_room(audio, seed):
     rng = np.random.default_rng(seed)
-    length = round(1.55 * RATE)
+    length = round(ROOM_SECONDS * RATE)
     t = np.arange(length) / RATE
     for channel in range(2):
         impulse = np.zeros(length, np.float32)
         for delay, gain in ((.029, .23), (.053, .17), (.087, .12), (.137, .085)):
             impulse[round((delay + channel * .006) * RATE)] += gain
         diffuse = sosfilt(butter(2, 3400, fs=RATE, output='sos'), rng.normal(0, 1, length))
-        impulse += (diffuse * np.exp(-t * 4.8) * np.minimum(t / .045, 1) * .006).astype(np.float32)
+        impulse += (diffuse * np.exp(-t * ROOM_DECAY) * np.minimum(t / .045, 1) * .006).astype(np.float32)
         wet = fftconvolve(audio[:, channel], impulse)
-        audio[:, channel] += .15 * wet[:FRAMES]
-        audio[:len(wet) - FRAMES, channel] += .15 * wet[FRAMES:]
+        audio[:, channel] += ROOM_WET * wet[:FRAMES]
+        audio[:len(wet) - FRAMES, channel] += ROOM_WET * wet[FRAMES:]
     return audio
 
 

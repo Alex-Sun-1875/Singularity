@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse,copy,hashlib,json,shutil,uuid
 from pathlib import Path
 from PIL import Image
+from actor_runtime_path import actor_runtime_path
 
 ROOT=Path(__file__).resolve().parents[2]
 FACTOR=2/3
@@ -56,8 +57,8 @@ def install_runtime(source,concept):
     review=json.loads((Path(source)/'review.json').read_text('utf-8'))
     assert review['staticArtReview'].startswith('passed-for-pilot'),'Independent static pilot review is required before installation'
     output,report=prepare_runtime(source)
-    target=ROOT/'src/cocos/assets/resources/flat2d/characters'/concept
-    target.mkdir(exist_ok=True)
+    target=actor_runtime_path(concept)
+    target.mkdir(parents=True,exist_ok=True)
     for name in ['atlas.png','manifest.json']:
         path=target/name
         if not path.exists()or path.read_bytes()!=(output/name).read_bytes():shutil.copy2(output/name,path)

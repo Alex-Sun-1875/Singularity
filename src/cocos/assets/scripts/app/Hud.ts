@@ -1,42 +1,43 @@
 import {viewportMetrics} from '../platform/ViewportMetrics';
 import {platformStorage} from '../platform/PlatformStorage';
-import {skillWeaponRequirement} from '../features/combat/common/SkillWeapons';
+import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {CompactMask as Mask} from '../shared/ui/CompactMask';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
 import {LabelVariants} from '../shared/ui/LabelVariants';
 import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
 import type {GameSession} from '../core/GameSession';
-import type {AutomationMode,NavigationTarget} from '../features/automation/common/Automation';
-import type {JourneyGuidance} from '../features/journey/common/JourneyGuide';
-import {journeyText} from '../features/journey/locales';
-import {QuestTracker,type QuestTrackerLine} from '../features/journey/runtime/QuestTracker';
-import {encounterText} from '../features/campaign/locales/ChapterTwoEncounterText';
-import {AREAS} from '../features/world/data/WorldData';
-import {EQUIPMENT,type ItemDef} from '../features/equipment/data/Equipment';
-import {MapPanel} from '../features/navigation/runtime/MapPanel';
-import {AdventureJournalPanel,type JournalOpenOptions} from '../features/journey/runtime/AdventureJournalPanel';
+import type {AutomationMode,NavigationTarget} from '../automation/common/Automation';
+import type {JourneyGuidance} from '../journey/common/JourneyGuide';
+import {journeyText} from '../journey/locales';
+import {QuestTracker,type QuestTrackerLine} from '../journey/runtime/QuestTracker';
+import {encounterText} from '../chapters/chapter-02/locales/ChapterTwoEncounterText';
+import {AREAS} from '../world/data/WorldData';
+import {EQUIPMENT,type ItemDef} from '../equipment/data/Equipment';
+import {MapPanel} from '../navigation/runtime/MapPanel';
+import {AdventureJournalPanel,type JournalOpenOptions} from '../journey/runtime/AdventureJournalPanel';
+import {specialQuestNotices} from '../journey/common/AdventureJournal';
 import {UiSkin} from '../shared/ui/UiSkin';
 import {FeedbackView as F} from '../shared/ui/FeedbackView';
 import {navigationFeedback,playerHealthFeedbackRole,type FeedbackRole} from '../shared/ui/FeedbackPalette';
 import {UI_COLORS as C,UI_DESIGN_SIZE,UI_HUD_INSETS} from '../shared/ui/UiTheme';
 import {UiChrome} from '../shared/ui/UiChrome';
-import type {HairstyleOption} from '../features/actors/runtime/Hairstyles';
-import {MiniMap,MINIMAP_RENDER_ORDER} from '../features/navigation/runtime/MiniMap';
-import {COMBAT_SKILLS} from '../features/combat/data/PureSkills';
-import {COMBAT_SKILL_ICONS} from '../features/combat/runtime/CombatSkillIcons';
-import {skillRoleLabel,skillRankFacts} from '../features/combat/runtime/CombatSkillDescription';
-import {assignedLoadout} from '../features/progression/common/CombatLoadouts';
-import {progressionView} from '../features/progression/common/Progression';
+import type {HairstyleOption} from '../actors/runtime/Hairstyles';
+import {MiniMap,MINIMAP_RENDER_ORDER} from '../navigation/runtime/MiniMap';
+import {COMBAT_SKILLS} from '../combat/data/PureSkills';
+import {COMBAT_SKILL_ICONS} from '../combat/runtime/CombatSkillIcons';
+import {skillRoleLabel,skillRankFacts} from '../combat/runtime/CombatSkillDescription';
+import {assignedLoadout} from '../progression/common/CombatLoadouts';
+import {progressionView} from '../progression/common/Progression';
 import {MenuPanel,type MenuChoice,type MenuRow,type MenuPresentation} from '../shared/ui/MenuPanel';
-import {AutomationHud,type AutomationExperience} from '../features/automation/runtime/AutomationHud';
-import {EquipmentPickupNotice} from '../features/equipment/runtime/EquipmentPickupNotice';
-import {BossNotice} from '../features/combat/runtime/BossNotice';
-import type {BossEntry} from '../features/combat/common/BossDirectory';
-import type {TrainingRange} from '../features/debug/common/TrainingRange';
-import {trainingText} from '../features/debug/locales';
-import {SUPPLIES} from '../features/equipment/data/Supplies';
-import {resourceProfile,skillResourceText} from '../features/combat/common/ClassResource';
+import {AutomationHud,type AutomationExperience,type AutomationHudState} from '../automation/runtime/AutomationHud';
+import {EquipmentPickupNotice} from '../equipment/runtime/EquipmentPickupNotice';
+import {BossNotice} from '../combat/runtime/BossNotice';
+import type {BossEntry} from '../combat/common/BossDirectory';
+import type {TrainingRange} from '../debug/common/TrainingRange';
+import {trainingText} from '../debug/locales';
+import {SUPPLIES} from '../equipment/data/Supplies';
+import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
 export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;}
 const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英',checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
@@ -85,7 +86,8 @@ export class Hud {
  private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number;interactive:boolean}[]=[];
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
- private automationState={mode:'manual' as AutomationMode,navigating:false,paused:false,status:'',experience:undefined as AutomationExperience|undefined,taskId:undefined as string|undefined};
+ private specialQuestSession?:GameSession;private specialQuestRevision=-1;
+ private automationState:AutomationHudState&{taskId?:string}={mode:'manual',navigating:false,paused:false,status:''};
  private tooltips=new Map<string,string>();private touchMode=false;private barWidth=176;private disabledShades=new Map<string,Node>();
  private skillDescription:Node|null=null;
  root:Node;camera:Camera;modal:Node;labels=new Map<string,Label>();width:number=UI_DESIGN_SIZE.width;height:number=UI_DESIGN_SIZE.height;
@@ -158,7 +160,10 @@ export class Hud {
   panel.setPosition(x,Math.max(bottom+height/2,y));
  }
  private actionIconY(action:string,diameter:number):number{return action.startsWith('potion-')||this.isSkillControl(action)&&!this.showSkillNames?0:diameter*.14;}
- private actionIconSize(action:string,diameter:number):number{return diameter*(action.startsWith('potion-') ? .78 : this.isSkillControl(action) ? this.showSkillNames ? .44 : this.iconPaths.get(action)?.startsWith('rpg-') ? .75 : .56 : .43);}
+ private actionIconSize(action:string,diameter:number):number{
+  if(action.startsWith('potion-')||action==='skill-heal'&&!this.showSkillNames)return diameter*.78;
+  return diameter*(this.isSkillControl(action) ? this.showSkillNames ? .44 : this.iconPaths.get(action)?.startsWith('rpg-') ? .75 : .56 : .43);
+ }
  private layoutActionIcon(action:string,diameter:number):void {
   const icon=this.actionIcons.get(action),shade=this.cooldownShades.get(action),size=this.actionIconSize(action,diameter),y=this.actionIconY(action,diameter),clip=icon?.node.parent;
   const clipped=clip?.name==='SkillIconClip';
@@ -192,15 +197,15 @@ export class Hud {
  private roundButton(action:string,x:number,y:number,hit:number,diameter:number,touch:boolean,iconPath=action,parent=this.root,iconOnly=false,bezelOrder?:number):Node {
   const n=this.node(action,parent,x,y,hit,hit);this.pointerTargets.add(n);
   this.circularHitArea(n,hit);
-  const skill=this.isSkillControl(action),mapTool=iconOnly&&parent.name==='MapTools',face=this.node('ButtonFace',n,0,0,diameter,diameter);
+  const skill=this.isSkillControl(action),combatFace=skill&&action!=='skill-heal',mapTool=iconOnly&&parent.name==='MapTools',face=this.node('ButtonFace',n,0,0,diameter,diameter);
   // Same shadow, halo and bezel, precomposed into one shared sprite. Keep
   // the pressed transform and hit target, with two fewer translucent draws.
-  const faceSize=skill?diameter*1.6:diameter;
-  const bezel=mapTool?UiSkin.sprite(face,'ui/boss-awareness/tool-face',diameter,diameter):UiSkin.asset(face,skill?'hud-skill-face-v19':'unified-gold-medallion-v13',faceSize,faceSize,false),order=bezelOrder??(skill&&parent===this.root?-30:undefined);if(order!==undefined)this.controlOrder(bezel,order);
+  const faceSize=combatFace?diameter*1.6:diameter;
+  const bezel=mapTool?UiSkin.sprite(face,'ui/boss-awareness/tool-face',diameter,diameter):UiSkin.asset(face,combatFace?'hud-skill-face-v19':'unified-gold-medallion-v13',faceSize,faceSize,false),order=bezelOrder??(combatFace&&parent===this.root?-30:undefined);if(order!==undefined)this.controlOrder(bezel,order);
   if(mapTool){const ring=UiSkin.asset(face,'unified-gold-ring-v16',diameter,diameter,false);if(order!==undefined)this.controlOrder(ring,order+1);}
   // The broad skill bezel includes its engraved scrollwork in the mipmapped skin.
-  if(!skill&&!mapTool)UiChrome.circleOrnament(this.node('MetalScrollwork',face),diameter/2);
-  const clipDiameter=skill?diameter*.75:diameter-8; // Keep disabled shading inside the thicker metal's inner lip.
+  if(!combatFace&&!mapTool)UiChrome.circleOrnament(this.node('MetalScrollwork',face),diameter/2);
+  const clipDiameter=combatFace?diameter*.75:diameter-8; // Keep disabled shading inside the visible bezel.
   // Keep the original visibility/pressed-transform group; its fill is already circular.
   const clip=this.node('RoundButtonClip',face,0,0,clipDiameter,clipDiameter);clip.active=false;
   const button=n.addComponent(Button);button.target=face;button.transition=Button.Transition.SCALE;button.zoomScale=.94;button.duration=.1;
@@ -289,9 +294,12 @@ export class Hud {
   // order, then submit their shared glyph texture together within HeroStatus.
   for(const key of ['health','focus','stats','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
   const questExpanded=this.questTracker?.expanded??false;
-  this.questTracker=new QuestTracker(this,{left,top:top-statsH-(this.touchMode?8*pixelScale:6),width:statsW,scale:this.touchMode?pixelScale:1.25,hit:this.touchMode?touchMin:48,expanded:questExpanded});
+  const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
+  const portraitBottom=stats.position.y+portrait.position.y-portrait.getComponent(UITransform)!.height/2;
+  this.questTracker=new QuestTracker(this,{left,top:top-statsH-portraitGap,width:statsW,scale:questScale,hit:this.touchMode?touchMin:48,expanded:questExpanded,portraitGap,portraitBottom});
+  this.specialQuestRevision=-1;
   this.navigationButton=this.questTracker.navigationButton;this.automationLabel=this.questTracker.actionLabel;
-  for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton])this.pointerTargets.add(target);
+  for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton,this.questTracker.noticeButton])this.pointerTargets.add(target);
   // Medallion centres sit toward the outer gold lip. Empty mounts remain
   // decorative extension points and never intercept map/world input.
   const toolHit=this.touchMode?touchMin:48,toolFace=this.touchMode?28*pixelScale:32,reserveFace=this.touchMode?18*pixelScale:20;
@@ -334,7 +342,7 @@ export class Hud {
     const n=this.node('MapToolReserved:'+(i-2),tools,x,y,face,face),g=reservedRims??(reservedRims=this.node('ReservedRims',tools,0,0,0,0).addComponent(CompactGraphics));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,160);g.circle(x,y,face/2);g.fill();g.strokeColor=new Color(C.gold.r,C.gold.g,C.gold.b,190);g.lineWidth=this.touchMode?1.25*pixelScale:1.25;g.circle(x,y,face/2);g.stroke();g.strokeColor=new Color(C.gold.r,C.gold.g,C.gold.b,95);g.lineWidth=this.touchMode?.65*pixelScale:.65;g.circle(x,y,face*.32);g.stroke();this.mapDockSlots.push({node:n,radius:face/2,interactive:false});
    }
   }
-  const joyRoom=this.questTracker.expandedBottom-gap-bottom,joySize=Math.min(312,Math.max(280,touchMin*3),joyRoom),joyRadius=joySize*3/7,knobRadius=joyRadius*7/24;
+  const joyRoom=this.questTracker.noticeBottom-gap-bottom,joySize=Math.min(312,Math.max(280,touchMin*3),joyRoom),joyRadius=joySize*3/7,knobRadius=joyRadius*7/24;
   this.joystickRadius=joyRadius-knobRadius;
   // Enlarge the base and thumb together, anchored close to the safe bottom-left
   // corner; short screens retain a full touch gap below the utility controls.
@@ -460,7 +468,7 @@ export class Hud {
    const shade=this.cooldownShades.get(action)!;shade.active=remaining>0;const sprite=shade.getComponent(Sprite)!;
    if(sprite.spriteFrame)sprite.fillRange=-Math.min(1,remaining/Math.max(.1,rank?.cooldownSeconds??1));
    const icon=this.actionIcons.get(action)!;icon.node.active=!ghost;name.node.parent!.getComponent(Button)!.interactable=!blocked&&!!v?.ready&&s.status!=='dead';
-   this.setDisabledShade(action,blocked);F.tint(icon,blocked?'text.disabled':s.action?.skillId===id?'state.running':'icon.normal');
+   this.setDisabledShade(action,blocked&&(action!=='skill-heal'||!ghost));F.tint(icon,blocked?'text.disabled':s.action?.skillId===id?'state.running':'icon.normal');
    this.setActionIcon(action,ghost?'':COMBAT_SKILL_ICONS[id??'']??'');
    const reason=!v?.unlocked?`角色Lv${v?.requiredLevel??1}解锁`:!v.compatible?def?skillWeaponRequirement(def):'需要装备对应武器':!v.resourceEnough?`${resource.name}不足，需${v.resourceCost}点；可普攻或使用药水`:remaining>0?'技能冷却中':action==='skill-heal'?p.hp>=p.maxHp?'生命已满':(combat.buffs.healCount??0)>0?'恢复效果持续中':`恢复生命 · 消耗${v.resourceCost}${resource.name}`:`${v.resourceCost?`消耗${v.resourceCost}${resource.name} · `:''}${rank?.castRangeMetres??0}米 · ${this.skillAimMode==='auto'?'轻点锁定最近怪物，拖动手动瞄准':'手动瞄准，松开释放'}`;
    this.tooltips.set(action,`${KEYS[action]} · ${def?.name??'空技能位'} · ${reason}`);
@@ -500,16 +508,22 @@ export class Hud {
   dock.setPosition(x,y);
  }
  private setQuestLine(key:QuestTrackerLine,value:string){this.questTracker?.setLine(key,value);}
- setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience){
+ setSpecialQuestNotice(game:GameSession,visible:boolean){
+  if(!visible){this.specialQuestRevision=-1;this.questTracker?.setSpecialNotice();return;}
+  if(this.specialQuestSession===game&&this.specialQuestRevision===game.state.revision)return;
+  this.specialQuestSession=game;this.specialQuestRevision=game.state.revision;
+  const notices=specialQuestNotices(game);this.questTracker?.setSpecialNotice(notices[0],notices.length);
+ }
+ setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false){
   this.automationState.mode=mode;this.automationState.navigating=navigating;this.automationState.status=status;this.automationState.paused=paused;this.automationState.taskId=taskId;this.automationState.experience=experience;
-  this.automationHud?.update(this.automationState,visible);if(this.navigationButton)this.navigationButton.active=visible;
+  this.automationState.waitingMain=waitingMain;this.automationHud?.update(this.automationState,visible);if(this.navigationButton)this.navigationButton.active=visible;
   const arrived=!!this.guidance&&!this.guidance.blocked&&!this.guidance.hops&&this.guidance.distance<=1.35;
   const navigationPaused=paused&&mode==='manual';
   const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
   const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
   // Resolve the final caption once: alternating navigation/training text dirties and uploads the label every frame.
   const practice=!!this.trainingRange&&!this.guidance;
-  if(this.automationLabel)this.automationLabel.string=practice?trainingText('toolbar'):this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
+  if(this.automationLabel)this.automationLabel.string=practice?trainingText('toolbar'):waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
   this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning,paused:taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
   this.questTracker?.setNavigationInteractable(practice||taskMode||!!this.guidance);
   this.layoutTopMessages();
@@ -562,6 +576,23 @@ export class Hud {
  atlasKey(code:number):boolean{return this.mapPanel.key(code);}
  // Button.onDisable restores the child target's scale; disable every nested button before destroying any faces.
  private deactivateControls(node:Node){for(const button of node.getComponentsInChildren(Button))button.enabled=false;node.active=false;}
- resize(){const pixels=viewportMetrics.windowSize;if(pixels.width!==this.pixelWidth||pixels.height!==this.pixelHeight){this.pixelWidth=pixels.width;this.pixelHeight=pixels.height;director.root?.resize(pixels.width,pixels.height);view.setDesignResolutionSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height,ResolutionPolicy.FIXED_HEIGHT);}const s=view.getVisibleSize();if(Math.abs(s.width-this.width)<1&&Math.abs(s.height-this.height)<1){this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();return false;}const obsolete=this.root.children.filter(child=>child!==this.modal&&child.name!=='CampaignScene');for(const child of obsolete)this.deactivateControls(child);this.miniMap?.destroy();this.miniMap=null;for(const child of obsolete)child.destroy();this.labels.clear();this.build();return true;}
+ resize(){
+  const pixels=viewportMetrics.windowSize,changed=pixels.width!==this.pixelWidth||pixels.height!==this.pixelHeight;
+  const touchScaleChanged=this.touchMode&&this.pixelHeight>0&&pixels.height!==this.pixelHeight;
+  if(changed){
+   this.pixelWidth=pixels.width;this.pixelHeight=pixels.height;
+   director.root?.resize(pixels.width,pixels.height);
+   view.setDesignResolutionSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height,ResolutionPolicy.FIXED_HEIGHT);
+  }
+  const size=view.getVisibleSize();
+  if(!touchScaleChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
+   this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();return false;
+  }
+  const obsolete=this.root.children.filter(child=>child!==this.modal&&child.name!=='CampaignScene');
+  for(const child of obsolete)this.deactivateControls(child);
+  this.miniMap?.destroy();this.miniMap=null;
+  for(const child of obsolete)child.destroy();
+  this.labels.clear();this.build();return true;
+ }
  destroy(){this.deactivateControls(this.root);this.miniMap?.destroy();this.clearModal();this.root.destroy();this.camera.node.destroy();}
 }

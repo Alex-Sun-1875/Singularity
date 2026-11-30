@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-19",
+  "scope": "前两章六场 Boss 的 2D 大范围覆盖与火海设计修订",
+  "direction": "延续上一版色相与半透明方向，用更宽的场地覆盖、更密的分层光纹和清晰的边缘表现技能威力。",
+  "generation": [
+    {
+      "mode": "OpenAI image_gen built-in",
+      "input": "前一版配色和金白透明刃弧小图，用于色相与绘制质感",
+      "prompt": "Use case: stylized-concept. Create ONE original transparent RGBA 2D FIRE SEA effect for an action RPG, Sword and Fire. The reference image is for warm orange-gold colors and the transparent 2D painted-brush finish only. Dramatically increase the visible danger footprint, extent and layer density. Render a BROAD CONTINUOUS FIRE FIELD, like the entire ground volume catching fire, NOT separate upright candle flames or two plumes. The scene is viewed diagonally overhead (isometric-ish game view). The field is a broad oblique elliptical continuous sheet of fire that spans left-to-right with a full contiguous floor silhouette, approximately 2.5 times as wide as tall, gently receding at the rear. The outside edge remains recognizable. Strong intense warm burnt orange (#c94624), amber (#f19739), and narrow cream-white ridges, natural color variation. Strong visually impressive primary shape. Three staggered rows of low flame fronts sweep over each other across the area, like multiple surf waves shaped from fire. Dense horizontal heat veins and embers in many spots unite everything over a continuous translucent hot red floor, fanning outward in mild angled directions. Use several interrupted white-gold lines where the next wave blooms, deliberately distribute rather than one isolated flare. Scorched warm undertone and very thin curls of ash at edges, then full transparent exterior. Large predatory sweep and believable fire contact. No sky, terrain texture, photos, lighting backdrops, solid lava puddle, opaque fog, tall disconnected tongues, character figures, rock objects, icons, UI, text, white background or checkerboard. There is a little space BETWEEN bright seams so underlying pale game floor and characters will show through, general body low or medium alpha, bright live thin seams at medium-high alpha. Everything is a hand-painted flat-2D effects layer. One coherent wide fire sea with transparent margins at least 8% of canvas around all sides, clear alpha inside quiet areas. Landscape canvas, no cropping.",
+      "output": "fire-sea-concept-source.png"
+    },
+    {
+      "mode": "OpenAI image_gen built-in",
+      "input": "同一张小图，用于六种透明覆盖图的色相参考",
+      "prompt": "Use case: stylized-concept. Make a single original transparent RGBA concept atlas with six connected-area 2D combat effect geometries, landscape 3 equal columns, 2 equal rows, each effect isolated with an honestly empty surrounding gutter at least 9% of the cell. Use uploaded reference for color families only. This is a screenshot-compositing asset for Sword and Fire, a hand-painted 2D RPG. Paint from three-quarter top-down. Bold visual density in the active footprint: wide, many coherent layers of swells and ground features, rather than one small isolated line. Bright cores and clear silhouette, medium-alpha bands over a light stone game floor; no solid metal, no 3D, no photorealism, no background fog, solid colored panels, checkerboards, text, characters, rooms, scenery, or icons. Use the same refined saturated hues as the examples, with cream-hot lines, distinct thin tails and translucent bodies. Keep safe center or gap really empty as applicable.\nTop left: a long BROAD rectangular copper-red hammer fracture lane moving from bottom-left to upper-right, about three times as long as wide. At least 3 parallel branched glowing fractures with angled hot edges, several fine conjoining forks and thin flung shards on either side. Main bright white amber fracture follows the middle; distribute the physical force edge-to-edge within the lane; depict dense floor fissures not a single burn.\nTop middle: full wide blue-white CONCENTRIC expanding electrical shockwave seen as an elliptical ground annulus with a completely clear safe inner circle. At least three uneven nested jagged rims that share the same center but expand outward. Bright thick blue/white directional front, pale blue joint arcs across the wide band on the front half. Empty inner hole, distinguish active electric band from clear outside. Bright and dramatic cobalt-turquoise.\nTop right: powerful purple chain seal ground ANNULUS with ample open transparent center and clearly visible outer boundary. Overlapping thick lilac chain treads in curved segments following the same ground plane ellipse, several inner echo segments, three precise violet glint nodes across the circumference, subtle transverse broken runic marks occupying the colored band. This is a large complex lithographic spell, no occult text or photoreal metal.\nBottom left: mighty layered GOLD-WHITE weapon slam forming 3–4 crescents that travel into a long FORWARD strike corridor. Double arc at the near origin and a broad low three-line fan of parallel glowing slash trails extending forward as one corridor. Champagne, warm pale gold, lit ivory front. No shield prop, no gray metal slab. Translucent light, skittering fringes.\nBottom middle: a broad low dusty IVORY-OCHRE and subdued jade-gray sand-stone wave on the ground. Thick near-ground broken annulus, broken rear segment at one side with a clear escape gap, two warm golden forward crests and many angular low grit strokes along the foreground. Airy dusty transparency, spread force around the ring, not big stone blocks or a floating spell symbol.\nBottom right: repeating tiny sprites of low glowing heat fragments WITHIN one wide visible strip as an afterglow floor field. Two short fan-shaped warm orange shallow rolling crests, many thin warm ash sparks evenly across the floor strip, delicate narrow golden sliding embers that can lie across the existing wide fire sea. No upright plume and no unbroken beam.",
+      "output": "large-area-concept-source.png"
+    }
+  ],
+  "fireSea": {
+    "shape": "从目标锁点铺开的连续低位燃烧区",
+    "layers": [
+      "半透明灼烧地表",
+      "多道横向火浪",
+      "细火线和贴地余焰"
+    ],
+    "placement": "图中展示两个先后落点重叠。重叠时火海连成片，分离时使用各自落点的轮廓。",
+    "readability": "角色轮廓和技能按钮叠放在火海的画面层之前；地砖可从局部半透明火层看见。"
+  },
+  "composition": {
+    "sources": [
+      "src/cocos/test-results/boss-tempo-videos/ 横屏录屏底图",
+      "boss-2d-redesign-v3 金白刃弧",
+      "boss-2d-redesign-v5 组合辅助层"
+    ],
+    "files": {
+      "01-forge-fire-sea.png": "火海大图、锁点点燃、火浪铺开、贴地余焰",
+      "02-boss-wide-area-vfx.png": "六场大范围与密度提案",
+      "fire-sea-rgba.png": "火层原稿调透明后的独立 RGBA 图"
+    }
+  },
+  "validation": {
+    "generation": "两张 RGBA 概念已生成",
+    "review": "核对了火海覆盖、分镜、角色和按钮可读性",
+    "integration": "视觉提案阶段，图中覆盖用于比较美术方向"
+  }
+}

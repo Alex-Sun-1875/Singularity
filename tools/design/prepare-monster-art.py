@@ -73,7 +73,7 @@ def main():
         review['runtimeSize']=list(packed.size);review['rgbaBytes']=packed.width*packed.height*4
         write(folder/'generation-and-review.json',review);summaries.append(review)
     if not catalog:
-        doc=ROOT/'docs/design/monster-ecology-v1.md';code=ROOT/'src/cocos/assets/scripts/features/world/data/MonsterEcology.ts';text=code.read_text('utf-8')
+        doc=ROOT/'docs/design/monster-ecology-v1.md';code=ROOT/'src/cocos/assets/scripts/world/data/MonsterEcology.ts';text=code.read_text('utf-8')
         text=re.sub(r"catalogSha256:'(?:[a-f0-9]{64}|MONSTER_DESIGN_SHA256)'", "catalogSha256:'"+sha(doc)+"'",text)
         code.write_text(text,'utf-8')
     write(source/'production.json',dict(assets=summaries,dependencies='Existing Pillow, NumPy and Cocos; no new packages or model downloads',runtimeAcceptance='pending'))

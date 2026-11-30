@@ -1,0 +1,38 @@
+{
+  "platform": "HTML test preview in S01",
+  "secondsPerRole": 30,
+  "changes": {
+    "lateralCycleDistance": {
+      "before": 0.8,
+      "after": 1.0
+    },
+    "maximumCyclesPerSecond": {
+      "before": 2.7,
+      "after": 2.15
+    }
+  },
+  "roles": {
+    "mage": {
+      "beforeCyclesPerSecond": 2.640616554595734,
+      "afterCyclesPerSecond": 2.1124932436774224,
+      "reductionPercent": 19.999999999968367,
+      "maxPlayerPositionDifference": 0.0,
+      "maxActivePhaseStep": 0.03583333333333333,
+      "errors": []
+    },
+    "bow": {
+      "beforeCyclesPerSecond": 2.575769560194072,
+      "afterCyclesPerSecond": 2.0606156487967904,
+      "reductionPercent": 19.99999997509355,
+      "maxPlayerPositionDifference": 0.0,
+      "maxActivePhaseStep": 0.035833333333333384,
+      "errors": []
+    }
+  },
+  "checks": {
+    "typescript": "Passed",
+    "finalTestBuild": "Passed",
+    "warriorIsolation": "Run, basic chain, dodge and all active/ultimate skills remained outside ranged layer.",
+    "fireOrigins": "100 cases across five skills and 20s chain passed; zero charge/birth/jet-preview errors."
+  }
+}

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AREAS,getArea} from '../assets/scripts/features/world/data/WorldData';
-import {getTerrain} from '../assets/scripts/features/world/runtime/Terrain';
+import {AREAS,getArea} from '../assets/scripts/world/data/WorldData';
+import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
 import type {Point} from '../assets/scripts/core/Contracts';
-import {Navigation} from '../assets/scripts/features/navigation/runtime/Navigation';
+import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
 
 test('mapped high ground and the echo cave dry ramp have real continuous elevation',()=>{
   const cave=getTerrain(getArea('U1-02'));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 // Dynamic import yields a clear feature assertion before the new module exists.
-let rules:any={};try{rules=require('../assets/scripts/features/progression/common/SkillChecks');}catch{}
+let rules:any={};try{rules=require('../assets/scripts/progression/common/SkillChecks');}catch{}
 const context={mode:'normal',modifiers:[{label:'魅力',value:2},{label:'熟练',value:2}],helpDie:false,helpLabel:null};
 test('D20 rules expose real roll resolution',()=>assert.equal(typeof rules.resolveCheckRoll,'function','D20 resolver must exist'));
 test('D20 plus modifiers meets the DC inclusively and exposes every term',()=>{

@@ -8,10 +8,10 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
 const cocos = path.join(root, 'src/cocos');
 require(require.resolve('tsx/cjs', {paths: [cocos]}));
-const {EQUIPMENT} = require(path.join(cocos, 'assets/scripts/features/equipment/data/Equipment.ts'));
-const {forgingCost, forgingThreshold} = require(path.join(cocos, 'assets/scripts/features/crafting/data/EquipmentForging.ts'));
-const runtimeEconomy = require(path.join(cocos, 'assets/scripts/features/economy/data/Economy.ts'));
-const {gemAmount} = require(path.join(cocos, 'assets/scripts/features/gems/data/Gems.ts'));
+const {EQUIPMENT} = require(path.join(cocos, 'assets/scripts/equipment/data/Equipment.ts'));
+const {forgingCost, forgingThreshold} = require(path.join(cocos, 'assets/scripts/crafting/data/EquipmentForging.ts'));
+const runtimeEconomy = require(path.join(cocos, 'assets/scripts/economy/data/Economy.ts'));
+const {gemAmount} = require(path.join(cocos, 'assets/scripts/gems/data/Gems.ts'));
 const modelPath = path.join(root, 'docs/design/shop-economy-v1.json');
 const model = JSON.parse(fs.readFileSync(modelPath, 'utf8'));
 const sum = values => values.reduce((a, b) => a + b, 0);
@@ -73,11 +73,11 @@ if ([...earlyRows, ...endRows].some(row => row.closingBalance < 0)) throw Error(
 const sourcePaths = [
   'docs/design/shop-economy-v1.json',
   'tools/design/shop-economy-v1.cjs',
-  'src/cocos/assets/scripts/features/economy/data/Economy.ts',
-  'src/cocos/assets/scripts/features/equipment/data/Equipment.ts',
-  'src/cocos/assets/scripts/features/crafting/data/EquipmentForging.ts',
-  'src/cocos/assets/scripts/features/equipment/data/CampaignEquipmentGrowth.ts',
-  'src/cocos/assets/scripts/features/gems/data/Gems.ts'
+  'src/cocos/assets/scripts/economy/data/Economy.ts',
+  'src/cocos/assets/scripts/equipment/data/Equipment.ts',
+  'src/cocos/assets/scripts/crafting/data/EquipmentForging.ts',
+  'src/cocos/assets/scripts/equipment/data/CampaignEquipmentGrowth.ts',
+  'src/cocos/assets/scripts/gems/data/Gems.ts'
 ];
 const report = {
   status: 'deterministic-design-arithmetic-only-not-natural-play-validation',

@@ -1,0 +1,32 @@
+{
+  "model": "OpenAI image_gen",
+  "generatedOn": "2026-11-21",
+  "reference": "守桥铠卫 v19 的同朝向完整站姿",
+  "sourceImages": [
+    {
+      "image": "walk-front-and-right.png",
+      "directions": [
+        "down",
+        "downleft",
+        "downright",
+        "right"
+      ],
+      "prompt": "Create one transparent sprite sheet of eight full-body 2D walking exposures for the exact same Bridge Warden seen in the attached game-art turnaround. This is production art for an isometric game. Use a clean 4-column × 2-row equal grid with generous clear gutters. The columns in both rows are strictly: front (face straight toward camera), front three-quarter facing IMAGE LEFT, front three-quarter facing IMAGE RIGHT, side profile facing IMAGE RIGHT. These are the precise headings in the attached four-cell reference from left to right. Each column has two consecutive walking poses of that exact heading: row 1 takes a very narrow grounded step with the leading boot sole flat, row 2 repeats with the opposite boot leading. Both boots remain visible where anatomy permits, modest knee bend, stable ground plane and same head height. The walk is restrained and heavy with a short stride, not running or sneaking. The head and pupils must face the same direction in all frames of their column, especially the first column where both eyes and front-on nose look straight at camera, arms low, subtle arm movement only. Keep shoulders directly attached to the torso, unbroken arm armor and feet. Keep the exact narrow hand grip, right-hand low short square hammer, opposing tall blue-steel shield with pointed roof and three recessed Gothic arch slots, blue-gray layered shoulder plates, long dark ragged blue cloak, silver brushed-back short hair, rugged older face, and waist belt of the reference. Copy its proportions, cold muted steel palette and painted texture. Full figure with both ends of shield, hair and boots inside each cell. Use isolated genuine transparency outside the figure with zero shadow, floor, halos, atmospheric background, text, labels, scenery or crop. Keep the whole character painted as a unified sprite inside each cell."
+    },
+    {
+      "image": "walk-rear-and-left.png",
+      "directions": [
+        "up",
+        "upleft",
+        "upright",
+        "left"
+      ],
+      "prompt": "Create one transparent sprite sheet of eight full-body 2D walking exposures for the exact same Bridge Warden seen in the attached game-art turnaround. This is production art for an isometric game. Use a clean 4-column × 2-row equal grid, large clear gutters. Both rows have exactly these columns in order, matching the attached reference: straight REAR view centered, back three-quarter toward the IMAGE LEFT, back three-quarter toward the IMAGE RIGHT, strict left-facing side profile. Each cell shows one complete unified character. Each column has two restrained walking phases at that heading: row 1 one boot leads by a short half-boot stride with the weighted boot flat; row 2 the other boot leads and the weight switches. Both boots grounded or clearly above the same short path, narrow gait with slight knee lift and no oversized stride. Head remains aimed at the same fixed angle in both rows, strictly no glance backward or away. First column shows no face from the rear. In the two rear three quarters the same small slice of facial profile is visible in both poses, nose points out in the direction of travel. Fourth column shows his nose pointing to IMAGE LEFT and near large shield exactly like reference. Preserve the reference's silver swept-back hair, cool muted blue gray patinated segmented armor, long tiered torn blue cloak, broad shoulders, narrow grip on the low short square hammer in his right hand, tall pointed gothic shield with three arched windows on his left, and stable body proportions throughout. Blue-gray hand-painted realism, same light direction as the reference. No colored fog, studio backdrop, shadow, floor, text, labels, rails, or borders. True transparent RGBA around every sprite. Keep whole outlines in each cell with wide padding, including weapon, cape, and both toes."
+    }
+  ],
+  "processing": {
+    "script": "tools/design/build-bridge-warden-full-body.py",
+    "image": "whole-body-v20.png",
+    "registration": "每组整身迈步统一比例，头部中轴跟站姿对齐，脚底落在共用基准线上。"
+  }
+}

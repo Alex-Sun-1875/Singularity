@@ -26,17 +26,23 @@ def write_json(path, data, *, creator_prefab=False):
 
 def referenced_actor_images(folder):
     """Follow the same image selection as FlatActors.load, including frame sheets."""
-    data = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
-    names = {name for action in data['actions'].values()
-             for name in action.get('frameImages', [action.get('image', data.get('image', 'atlas.png'))])}
-    if data.get('movementEquipment'):
-        names.add(data['movementEquipment']['image'])
+    manifests = sorted(folder.rglob('manifest.json'))
+    if not manifests:
+        raise SystemExit('Missing actor manifest in ' + str(folder))
     result = set()
-    for name in names:
-        path = (folder / name.replace('\\', '/')).resolve()
-        if not path.is_relative_to(folder.resolve()) or not path.is_file():
-            raise SystemExit('Missing or invalid actor image: ' + str(path))
-        result.add(path)
+    for manifest in manifests:
+        data = json.loads(manifest.read_text(encoding='utf-8'))
+        names = {name for action in data['actions'].values()
+                 for name in action.get('frameImages', [action.get('image', data.get('image', 'atlas.png'))])}
+        names.update(atlas['image'] for atlas in data.get('directionalAtlases', {}).values())
+        names.update(entry['image'] for aliases in data.get('atlasFrameAliases', {}).values() for entry in aliases.values())
+        if data.get('movementEquipment'):
+            names.add(data['movementEquipment']['image'])
+        for name in names:
+            path = (manifest.parent / name.replace('\\', '/')).resolve()
+            if not path.is_relative_to(folder.resolve()) or not path.is_file():
+                raise SystemExit('Missing or invalid actor image: ' + str(path))
+            result.add(path)
     return result
 
 
@@ -54,6 +60,7 @@ def pack_exclusions(pack):
     image_types = ('.png', '.jpg', '.webp', '.jpeg')
     if pack.get('referencedImagesOnly'):
         included = referenced_actor_images(folder)
+        included.update(path.resolve() for pattern in pack.get('additionalImages', []) for path in folder.glob(pattern))
         excluded.update(p.relative_to(folder).as_posix() for p in files
                         if p.suffix.lower() in image_types and p.resolve() not in included)
     if 'includeImages' in pack:
@@ -187,8 +194,9 @@ def prepare_resource_routes(profile):
         for folder in sorted((RESOURCE_ROOT / collection['path']).iterdir()):
             if folder.is_dir() and folder.name not in collection.get('exclude', []):
                 packs.append({'path': folder.relative_to(RESOURCE_ROOT).as_posix(),
-                              'name': collection['namePrefix'] + folder.name,
-                              'referencedImagesOnly': collection.get('referencedImagesOnly', False)})
+                              'name': collection['namePrefix'] + folder.name.lower().replace('_', '-'),
+                              'referencedImagesOnly': collection.get('referencedImagesOnly', False),
+                              'additionalImages': collection.get('additionalImages', [])})
     groups, asset_routes = selective_packs(profile)
     names = [pack['name'] for pack in packs] + [group['name'] for group in groups]
     if len(names) != len(set(names)):
