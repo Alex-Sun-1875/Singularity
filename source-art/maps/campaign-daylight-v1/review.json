@@ -1,0 +1,640 @@
+{
+  "date": "2026-11-30",
+  "scope": "54 other currently playable areas, plus Stonebridge regression. The 3 visible regional atlases are included.",
+  "build": "Cocos 3.8.8 local test Web preview concept-2d; captures via an isolated local web session. 844x390 landscape, camera height 8. Full-map evidence uses previously surveyed exploration cells; normal fog stays in the game.",
+  "tests": 232,
+  "engineErrors": [],
+  "areasChecked": 55,
+  "newSharedMinimaps": 54,
+  "mapPanelIdentityChecked": [
+    "S02",
+    "S03",
+    "S05",
+    "S08",
+    "S12",
+    "S01-T1",
+    "U1-01",
+    "U1-04",
+    "H01",
+    "H08"
+  ],
+  "worldPatches": {
+    "H01": {
+      "points": 20,
+      "walkingBeforeMedianRGB": [
+        174.0,
+        176.0,
+        163.0
+      ],
+      "walkingFinalMedianRGB": [
+        184.0,
+        187.0,
+        176.5
+      ],
+      "surveyMedianRGB": [
+        183.0,
+        186.0,
+        174.5
+      ]
+    },
+    "H08": {
+      "points": 20,
+      "walkingBeforeMedianRGB": [
+        180.5,
+        179.0,
+        166.0
+      ],
+      "walkingFinalMedianRGB": [
+        190.0,
+        191.5,
+        172.5
+      ],
+      "surveyMedianRGB": [
+        188.0,
+        189.0,
+        171.0
+      ]
+    },
+    "S01-T1": {
+      "points": 15,
+      "walkingBeforeMedianRGB": [
+        56.0,
+        55.0,
+        54.0
+      ],
+      "walkingFinalMedianRGB": [
+        72.0,
+        67.0,
+        62.0
+      ],
+      "surveyMedianRGB": [
+        70.0,
+        64.0,
+        57.0
+      ]
+    },
+    "S02": {
+      "points": 18,
+      "walkingBeforeMedianRGB": [
+        126.0,
+        145.5,
+        83.5
+      ],
+      "walkingFinalMedianRGB": [
+        155.0,
+        160.5,
+        113.0
+      ],
+      "surveyMedianRGB": [
+        155.5,
+        160.0,
+        119.0
+      ]
+    },
+    "S03": {
+      "points": 20,
+      "walkingBeforeMedianRGB": [
+        125.0,
+        164.5,
+        77.5
+      ],
+      "walkingFinalMedianRGB": [
+        178.5,
+        189.0,
+        85.5
+      ],
+      "surveyMedianRGB": [
+        177.0,
+        188.0,
+        85.0
+      ]
+    },
+    "S05": {
+      "points": 19,
+      "walkingBeforeMedianRGB": [
+        140.0,
+        148.0,
+        82.0
+      ],
+      "walkingFinalMedianRGB": [
+        149.0,
+        162.0,
+        87.0
+      ],
+      "surveyMedianRGB": [
+        151.0,
+        162.0,
+        88.0
+      ]
+    },
+    "S08": {
+      "points": 20,
+      "walkingBeforeMedianRGB": [
+        169.5,
+        166.0,
+        153.0
+      ],
+      "walkingFinalMedianRGB": [
+        194.0,
+        193.5,
+        172.5
+      ],
+      "surveyMedianRGB": [
+        193.0,
+        193.5,
+        179.0
+      ]
+    },
+    "S12": {
+      "points": 19,
+      "walkingBeforeMedianRGB": [
+        176.0,
+        176.0,
+        163.0
+      ],
+      "walkingFinalMedianRGB": [
+        177.0,
+        181.0,
+        166.0
+      ],
+      "surveyMedianRGB": [
+        176.0,
+        179.0,
+        165.0
+      ]
+    },
+    "U1-01": {
+      "points": 19,
+      "walkingBeforeMedianRGB": [
+        165.0,
+        168.0,
+        157.0
+      ],
+      "walkingFinalMedianRGB": [
+        169.0,
+        171.0,
+        167.0
+      ],
+      "surveyMedianRGB": [
+        168.0,
+        172.0,
+        169.0
+      ]
+    },
+    "U1-04": {
+      "points": 19,
+      "walkingBeforeMedianRGB": [
+        174.0,
+        175.0,
+        167.0
+      ],
+      "walkingFinalMedianRGB": [
+        169.0,
+        174.0,
+        172.0
+      ],
+      "surveyMedianRGB": [
+        170.0,
+        174.0,
+        170.0
+      ]
+    }
+  },
+  "traversal": "QA entered each AreaDef through GameSession.enter and the regular scene rebuild. Story prompts were suppressed inside the inspection session. This was a render and map-switch check, not a campaign playthrough.",
+  "hardware": "TapTap phone visuals and device performance pending.",
+  "screens": [
+    "field-comparison.jpg",
+    "regional-comparison.jpg"
+  ],
+  "areas": [
+    {
+      "id": "S01",
+      "name": "石桥镇",
+      "pathCount": 20,
+      "cutouts": 352,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S02",
+      "name": "南渡码头",
+      "pathCount": 14,
+      "cutouts": 418,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S03",
+      "name": "空誓墓园",
+      "pathCount": 14,
+      "cutouts": 276,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S04",
+      "name": "血刃隘口",
+      "pathCount": 12,
+      "cutouts": 828,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S05",
+      "name": "白桦猎场",
+      "pathCount": 13,
+      "cutouts": 368,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S06",
+      "name": "芦苇避居营",
+      "pathCount": 16,
+      "cutouts": 416,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S07",
+      "name": "断轮磨坊",
+      "pathCount": 25,
+      "cutouts": 373,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S08",
+      "name": "陷井谷",
+      "pathCount": 16,
+      "cutouts": 840,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S09",
+      "name": "灰披军营",
+      "pathCount": 12,
+      "cutouts": 264,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S10",
+      "name": "裂隘关",
+      "pathCount": 8,
+      "cutouts": 801,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S11",
+      "name": "松岬哨塔",
+      "pathCount": 8,
+      "cutouts": 822,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S12",
+      "name": "铁誓残院",
+      "pathCount": 13,
+      "cutouts": 821,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S13",
+      "name": "断镐石场",
+      "pathCount": 17,
+      "cutouts": 815,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S14",
+      "name": "湿林庄园",
+      "pathCount": 9,
+      "cutouts": 457,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S15",
+      "name": "古渠泵院",
+      "pathCount": 8,
+      "cutouts": 443,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S16",
+      "name": "断岳驿口",
+      "pathCount": 7,
+      "cutouts": 777,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S17",
+      "name": "峭壁洞窟",
+      "pathCount": 9,
+      "cutouts": 844,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S18",
+      "name": "残旗军需站",
+      "pathCount": 7,
+      "cutouts": 233,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S19",
+      "name": "猎径伏杀地",
+      "pathCount": 15,
+      "cutouts": 378,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S20",
+      "name": "铁脊观察台",
+      "pathCount": 7,
+      "cutouts": 830,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T1",
+      "name": "第三杯旅店",
+      "pathCount": 0,
+      "cutouts": 0,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T2",
+      "name": "远征行会厅",
+      "pathCount": 0,
+      "cutouts": 58,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T3",
+      "name": "洛恩铁匠铺",
+      "pathCount": 0,
+      "cutouts": 38,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T4",
+      "name": "南渡转运仓",
+      "pathCount": 0,
+      "cutouts": 43,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T5",
+      "name": "镇拘留所",
+      "pathCount": 0,
+      "cutouts": 45,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "S01-T6",
+      "name": "归途广场亭",
+      "pathCount": 0,
+      "cutouts": 42,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-01",
+      "name": "暗仓货栈",
+      "pathCount": 8,
+      "cutouts": 767,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-02",
+      "name": "鸣岩洞厅",
+      "pathCount": 10,
+      "cutouts": 819,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-03",
+      "name": "断链矿廊",
+      "pathCount": 17,
+      "cutouts": 783,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-04",
+      "name": "余火居所",
+      "pathCount": 14,
+      "cutouts": 724,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-05",
+      "name": "铁锁监区",
+      "pathCount": 12,
+      "cutouts": 801,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H01",
+      "name": "断岳山驿",
+      "pathCount": 28,
+      "cutouts": 817,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H02",
+      "name": "岩炉镇",
+      "pathCount": 18,
+      "cutouts": 756,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H03",
+      "name": "熔镜工匠院",
+      "pathCount": 21,
+      "cutouts": 772,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H04",
+      "name": "双裂采坑",
+      "pathCount": 27,
+      "cutouts": 807,
+      "visibleGorgeIndexCounts": [
+        5376,
+        4104
+      ]
+    },
+    {
+      "id": "H05",
+      "name": "封炉矿井",
+      "pathCount": 24,
+      "cutouts": 791,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H06",
+      "name": "伤工棚街",
+      "pathCount": 15,
+      "cutouts": 783,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H07",
+      "name": "天堑石梁",
+      "pathCount": 28,
+      "cutouts": 789,
+      "visibleGorgeIndexCounts": [
+        12000
+      ]
+    },
+    {
+      "id": "H08",
+      "name": "断岳前堡",
+      "pathCount": 13,
+      "cutouts": 762,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H09",
+      "name": "破阵军械岸",
+      "pathCount": 11,
+      "cutouts": 796,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H10",
+      "name": "巨岩矿门",
+      "pathCount": 8,
+      "cutouts": 759,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H11",
+      "name": "铁契公署",
+      "pathCount": 16,
+      "cutouts": 747,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H12",
+      "name": "北岗军寨",
+      "pathCount": 12,
+      "cutouts": 773,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H13",
+      "name": "风蚀誓廊",
+      "pathCount": 10,
+      "cutouts": 800,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H14",
+      "name": "鹰背岩林",
+      "pathCount": 10,
+      "cutouts": 780,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H15",
+      "name": "天索吊崖",
+      "pathCount": 17,
+      "cutouts": 755,
+      "visibleGorgeIndexCounts": [
+        6048
+      ]
+    },
+    {
+      "id": "H16",
+      "name": "山南古道",
+      "pathCount": 9,
+      "cutouts": 794,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H17",
+      "name": "余烬废窑",
+      "pathCount": 13,
+      "cutouts": 807,
+      "visibleGorgeIndexCounts": [
+        5664
+      ]
+    },
+    {
+      "id": "H18",
+      "name": "沉渡旧栈桥",
+      "pathCount": 5,
+      "cutouts": 791,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "H19",
+      "name": "沉钟泄洪闸",
+      "pathCount": 4,
+      "cutouts": 795,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-06",
+      "name": "三誓军械廊",
+      "pathCount": 19,
+      "cutouts": 765,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-07",
+      "name": "震炉工坊",
+      "pathCount": 19,
+      "cutouts": 769,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-08",
+      "name": "天火深炉",
+      "pathCount": 16,
+      "cutouts": 698,
+      "visibleGorgeIndexCounts": []
+    },
+    {
+      "id": "U1-09",
+      "name": "悬链绞盘井",
+      "pathCount": 17,
+      "cutouts": 725,
+      "visibleGorgeIndexCounts": [
+        5805
+      ]
+    },
+    {
+      "id": "U1-10",
+      "name": "见日长廊",
+      "pathCount": 5,
+      "cutouts": 737,
+      "visibleGorgeIndexCounts": []
+    }
+  ],
+  "normalRoadInteractions": [
+    {
+      "logicalViewport": [
+        844,
+        390
+      ],
+      "deviceScaleFactor": 3,
+      "route": [
+        "S01",
+        "S02",
+        "S01",
+        "S03",
+        "S01"
+      ],
+      "errors": []
+    },
+    {
+      "logicalViewport": [
+        932,
+        430
+      ],
+      "deviceScaleFactor": 3,
+      "route": [
+        "S01",
+        "S02",
+        "S01",
+        "S03",
+        "S01"
+      ],
+      "errors": []
+    }
+  ],
+  "shorelineCheck": "At the working landing in S02, samples five to seven metres to either side of the deck centre show river colour. The centre sample remains timber."
+}

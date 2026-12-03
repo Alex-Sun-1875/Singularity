@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {freshEnemyState,GameSession} from '../assets/scripts/core/GameSession';
 import {bossCombatPhase,EnemyCombat,enemyActiveGeometry,enemyCompletedBossStep,enemyContains,enemyDamageMultiplier,enemyWeaponGrip,enemyProfile,validateEnemyCombat,validateEnemyProjectile,type EnemyResolvedGeometry} from '../assets/scripts/combat/common/EnemyCombat';
+import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/combat/data/BossEncounterRules';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
 import {EARLY_CONTENT_PACKS} from '../assets/scripts/campaign/data/EarlyChapterContent';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
-import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
-import {HRAG_ID,HRAG_MOVES,HRAG_TRAIL_OPEN} from '../assets/scripts/chapters/chapter-01/bosses/hrag/data/Hrag';
+import {activateCombatLoadout,COMBAT_LOADOUTS,prepareCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
+import {MAIN_STORY_BOSSES} from '../assets/scripts/chapters/data/MainStoryBosses';
+import {mainBossEquipment,mainBossEquipmentSource} from '../assets/scripts/equipment/common/BossLoot';
+import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/chapters/chapter-01/bosses/hrag/data/Hrag';
 import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/chapters/chapter-03/bosses/sunken-harbor-knight/data/Gareth';
 import {MORDRAN_AXE,MORDRAN_CUTOFF,MORDRAN_CLEAVE,MORDRAN_RAGE,MORDRAN_SWEEP,MORDRAN_THROW} from '../assets/scripts/chapters/chapter-01/bosses/grey-captain/data/GreyCaptain';
-import {NAILOS_ID,NAILOS_STONE} from '../assets/scripts/chapters/chapter-03/bosses/tide-gargoyle/data/Nailos';
+import {NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../assets/scripts/chapters/chapter-03/bosses/tide-gargoyle/data/Nailos';
 import type {GameEvent,Point} from '../assets/scripts/core/Contracts';
 
 function preparePlayerLevel(game:GameSession,level:number){
@@ -21,8 +24,13 @@ function preparePlayerLevel(game:GameSession,level:number){
  activateCombatLoadout(combat,progression);
 }
 
+function unlockStoryBoss(game:GameSession,area:string,id:string){
+ const pack=EARLY_CONTENT_PACKS.find(pack=>pack.area===area&&pack.enemies.some(enemy=>enemy.bossId===id));
+ for(const flag of pack?.requires??[])game.state.flags[flag]=true;
+}
+
 const bossCases = [
- ['S10','BOSS_R1',MORDRAN_CLEAVE,2,2.10,3.25,MORDRAN_SWEEP,2,.75*.88,2.4],
+ ['S10','BOSS_R1',MORDRAN_CLEAVE,2,1.18,3.25,MORDRAN_SWEEP,2,.68,2.4],
  ['H08','BOSS_R2','bridge-quake',2,8.4,3.3,'shield-return',2,4.7*.88,2.2],
  ['H05','SIDE_C2_FORGE','furnace-overload',3,8.0,4.2,'forge-hammer-pair',2,4.8*.88,2.4],
  ['U1-09','SIDE_C2_ORDERS','command-chain',2,8.2,4.6,'three-blades',2,5.8*.88,2.4],
@@ -35,7 +43,7 @@ const authoredBosses=Object.values(AREAS).flatMap(area=>area.enemies
  .filter(spawn=>spawn.bossId&&!spawn.respawnSeconds)
  .map(spawn=>[area.id,spawn.bossId!] as const));
 
-test('Gareth throws one straight spear, with a single hit and no damaging return',()=>{
+test('Gareth’s first spear flies straight, hits once and has no damaging return',()=>{
  for(const defense of ['hit','sidestep','wall','out-of-range'] as const){
   let wall=false;
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),height:()=>0,
@@ -63,27 +71,30 @@ test('Gareth throws one straight spear, with a single hit and no damaging return
   validateEnemyProjectile(spear,state.enemies);
   validateEnemyProjectile({...spear,speed:17},state.enemies);
   validateEnemyProjectile({...spear,speed:22},state.enemies);
+  const currentDamage=enemyProfile(boss)!.attacks[GARETH_JAVELIN].steps[0].baseDamage;
+  validateEnemyProjectile({...spear,damage:spear.damage*26/currentDamage},state.enemies);
+  const legacyDamage=spear.damage*23/currentDamage*1.15/MAIN_STORY_BOSSES.gareth.damage;
+  validateEnemyProjectile({...spear,damage:legacyDamage},state.enemies);
+  assert.throws(()=>validateEnemyProjectile({...spear,damage:legacyDamage+.1},state.enemies));
   assert.throws(()=>validateEnemyProjectile({...spear,speed:23},state.enemies));
   if(defense==='wall')wall=true;
-  if(defense==='out-of-range')state.player.z=17;
-  const ended=()=>events.some(e=>e.type==='enemy_attack_end'&&e.enemyId===boss.id);
-  for(let i=0;i<150&&(!ended()||state.projectiles.length>0);i++)tick();
-  assert.ok(ended(),defense);
+  if(defense==='out-of-range')state.player.z=GARETH_SPEAR.tipOffset+enemyProfile(boss)!.attacks[GARETH_JAVELIN].steps[0].projectile!.range+2;
+  for(let i=0;i<150&&state.projectiles.includes(spear);i++)tick();
+  assert.ok(!state.projectiles.includes(spear),defense);
   const travelled=Math.hypot(spear.x-spear.origin!.x,spear.z-spear.origin!.z);
   const range=enemyProfile(boss)!.attacks[GARETH_JAVELIN].steps[0].projectile!.range;
   assert.ok(travelled<=range+1e-9,defense);
   if(defense==='out-of-range')assert.ok(Math.abs(travelled-range)<1e-9,defense);
-  assert.equal(state.projectiles.length,0,defense);
   const hits=events.filter(e=>e.type==='enemy_attack_hit'&&e.projectileId===spear.id);
   assert.equal(hits.length,defense==='hit'?1:0,defense);
   assert.equal(state.player.hp<hp,defense==='hit',defense);
-  assert.equal(events.filter(e=>e.type==='enemy_projectile'&&e.enemyId===boss.id).length,1,defense);
+  assert.equal(events.filter(e=>e.type==='enemy_projectile'&&e.enemyId===boss.id&&e.stepIndex===0).length,1,defense);
  }
 });
 
 test('Gareth aims consecutive throws independently and ends the chain when the target leaves the throwing lane',()=>{
  const scenarios=[
-  {health:.47,exit:'none',throws:2},{health:.23,exit:'none',throws:3},
+  {health:.82,exit:'none',throws:2},{health:.47,exit:'none',throws:3},{health:.23,exit:'none',throws:4},
   {health:.23,exit:'close',throws:1},{health:.23,exit:'cover',throws:1},
   {health:.23,exit:'far',throws:1},
  ] as const;
@@ -99,7 +110,7 @@ test('Gareth aims consecutive throws independently and ends the chain when the t
   Object.assign(state.player,{x:0,z:10,shield:0});
   const events:GameEvent[]=[],seen=new Set<string>(),angles:number[]=[];
   for(let i=0;i<420&&!events.some(e=>e.type==='enemy_attack_end'&&e.moveId===GARETH_JAVELIN);i++){
-   events.push(...game.advance(1/60,{x:0,z:0,aim:Math.PI}));
+   events.push(...game.advance(1/60,{x:0,z:0,aim:Math.PI}).map(event=>({...event,observedAt:state.time})));
    for(const spear of state.projectiles){
     if(spear.enemyMoveId!==GARETH_JAVELIN||seen.has(spear.id))continue;
     const index=angles.length;
@@ -112,8 +123,8 @@ test('Gareth aims consecutive throws independently and ends the chain when the t
     validateEnemyProjectile(spear,state.enemies);
     seen.add(spear.id);
     angles.push(spear.angle);
-    state.player.x=index%2===0?2.4:-2.4;
-    if(scenario.exit==='close')state.player.z=4.6;
+    state.player.x=[2.4,-2.4,1.4,-1.4][index];
+    if(scenario.exit==='close')state.player.z=3.4;
     if(scenario.exit==='cover')wall=true;
     if(scenario.exit==='far')state.player.z=14.6;
    }
@@ -125,7 +136,8 @@ test('Gareth aims consecutive throws independently and ends the chain when the t
   assert.ok(releases.every(e=>e.castId===ended[0].castId));
   assert.equal(angles.length,scenario.throws);
   assert.equal(new Set(angles).size,scenario.throws);
-  assert.equal(boss.combat?.cooldowns[GARETH_JAVELIN],1.55);
+  assert.equal(boss.combat?.cooldowns[GARETH_JAVELIN],.78);
+  assert.ok(releases.slice(1).every((e,i)=>Number(e.observedAt)-Number(releases[i].observedAt)<.79));
  }
 });
 
@@ -142,6 +154,8 @@ test('Gareth charges along the locked line, hits once at the horse chest and bra
   state.enemies=[boss];
   const target={x:1.2,z:6},length=Math.hypot(target.x,target.z);
   Object.assign(state.player,{...target,shield:0});
+  game.advance(1/60,{x:0,z:0,aim:Math.PI});
+  boss.combat!.queuedMoveId=GARETH_CHARGE;
   const hp=state.player.hp,events:GameEvent[]=[];
   const until=(type:string)=>{
    for(let i=0;i<150;i++){
@@ -210,7 +224,7 @@ test('Gareth can repeatedly charge at body contact and a sidestep breaks the fol
  }
 });
 
-test('Gareth’s sabre wave reaches the locked player once and leaves the flank safe',()=>{
+test('Gareth’s returning sabre hits once per wave and a flank breaks the second cut',()=>{
  for(const defense of ['stand','flank'] as const){
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
   const game=new GameSession(41,world),state=game.state;
@@ -221,7 +235,7 @@ test('Gareth’s sabre wave reaches the locked player once and leaves the flank 
   const initialHp=state.player.hp,events:GameEvent[]=[];
   const until=(type:string)=>{
    for(let i=0;i<150;i++){
-    events.push(...game.advance(1/60,{x:0,z:0,aim:Math.PI}));
+    events.push(...game.advance(1/60,{x:0,z:0,aim:Math.PI}).map(event=>({...event,observedAt:state.time})));
     const event=events.find(e=>e.type===type&&e.moveId===GARETH_SABRE);
     if(event)return event;
    }
@@ -235,7 +249,10 @@ test('Gareth’s sabre wave reaches the locked player once and leaves the flank 
   assert.equal(state.player.hp,initialHp);
   until('enemy_attack_end');
   const hits=events.filter(e=>e.type==='enemy_attack_hit'&&e.castId===lock.castId);
-  assert.equal(hits.length,defense==='stand'?1:0);
+  const cuts=events.filter(e=>e.type==='enemy_attack_release'&&e.castId===lock.castId);
+  assert.deepEqual(cuts.map(e=>e.stepIndex),defense==='stand'?[0,1]:[0]);
+  assert.deepEqual(hits.map(e=>e.stepIndex),defense==='stand'?[0,1]:[]);
+  if(cuts.length===2)assert.ok(Number(cuts[1].observedAt)-Number(cuts[0].observedAt)<=.50);
   assert.equal(state.player.hp<initialHp,defense==='stand');
   if(hits.length){
    const hit=hits[0].waveFront as EnemyResolvedGeometry;
@@ -248,8 +265,7 @@ test('Gareth’s sabre wave reaches the locked player once and leaves the flank 
 function encounter(area:string,id:string,move:string,range:number,lowHealth=false,runSpeed=3.6){
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  const game=new GameSession(381,world);
- const optional=EARLY_CONTENT_PACKS.find(pack=>pack.area===area&&pack.enemies.some(enemy=>enemy.bossId===id));
- for(const requirement of optional?.requires??[])game.state.flags[requirement]=true;
+ unlockStoryBoss(game,area,id);
  game.enter(AREAS[area]);
  const state=game.state,boss=state.enemies.find(e=>e.bossId===id)!;
  assert.ok(boss);
@@ -257,12 +273,12 @@ function encounter(area:string,id:string,move:string,range:number,lowHealth=fals
  boss.hp=Math.floor(boss.maxHp*(lowHealth?.24:.46));
  state.player.x=boss.x;state.player.z=boss.z-range;
  const events:GameEvent[]=[];
- let serial=0,blocked=false;
+ let serial=0,blocked=false,canSee=(_a:Point,_b:Point)=>true;
  const profile=enemyProfile(boss)!;
  const executor=new EnemyCombat({
-  state:()=>state,id:(prefix)=>`${prefix}:${++serial}`,visible:()=>true,path:()=>[],playerRunSpeed:()=>runSpeed,
+  state:()=>state,id:(prefix)=>`${prefix}:${++serial}`,visible:(a,b)=>canSee(a,b),path:()=>[],playerRunSpeed:()=>runSpeed,
   move:(p,d)=>{if(!blocked){p.x+=d.x;p.z+=d.z;}},
-  emit:(type,text,extra)=>events.push({type,text,observedAt:state.time,...extra}),hurt:()=>true,changed:()=>{},
+  emit:(type,text,extra)=>events.push({type,text,observedAt:state.time,openingOnly:boss.combat?.bossOpeningOnly===true,...extra}),hurt:()=>true,changed:()=>{},
  });
  boss.phase='recovery';boss.phaseTime=.04;
  executor.step(boss,.01);
@@ -270,12 +286,19 @@ function encounter(area:string,id:string,move:string,range:number,lowHealth=fals
  combat.queuedMoveId=move||undefined;
  combat.halfTriggered=true;
  if(lowHealth&&profile.bossEncounter?.finalPhase)combat.finalTriggered=true;
- const advance=()=>{state.time+=.01;executor.step(boss,.01);executor.tick(.01);};
- const until=(predicate:()=>boolean)=>{
-  for(let i=0;!predicate()&&i<1350;i++)advance();
+ const previousPlayer={x:state.player.x,z:state.player.z};
+ const advance=(dt=.01)=>{
+  state.time+=dt;
+  executor.observePlayerMovement(previousPlayer,dt);
+  previousPlayer.x=state.player.x;previousPlayer.z=state.player.z;
+  executor.advanceWaves();executor.step(boss,dt);executor.tick(dt);
+ };
+ const until=(predicate:()=>boolean,dt=.01)=>{
+  for(let i=0;!predicate()&&i<1350;i++)advance(dt);
   assert.ok(predicate(),`${id} ${move} did not reach the expected combat state`);
  };
- return {state,boss,combat,profile,executor,events,advance,until,blockMovement:()=>{blocked=true;}};
+ return {state,boss,combat,profile,executor,events,advance,until,blockMovement:()=>{blocked=true;},
+  setVisibility:(query:typeof canSee)=>{canSee=query;}};
 }
 
 test('each boss releases its signature and short combo and charges its own cooldown once at the end',()=>{
@@ -306,7 +329,7 @@ test('each boss releases its signature and short combo and charges its own coold
 test('Hrag locks the downstroke before a single fire hit on the advancing sector',()=>{
  const move='hrag-turn';
  for(const final of [false,true]){
-  const game=encounter('S07','BEAST_HRAG',move,4.6,final);
+  const game=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,move,4.6,final);
   game.until(()=>game.events.some(event=>event.type==='enemy_attack_lock'&&event.moveId===move));
   const lock=game.events.find(event=>event.type==='enemy_attack_lock'&&event.moveId===move)!;
   const g=(lock.geometry as EnemyResolvedGeometry[])[0];
@@ -338,7 +361,7 @@ test('Hrag locks the downstroke before a single fire hit on the advancing sector
    assert.ok(Number(hits[0].observedAt)-Number(release.observedAt)>=.37);
   }
   assert.equal(game.boss.phaseTime,.85);
-  assert.equal(game.combat.cooldowns[move],6);
+  assert.equal(game.combat.cooldowns[move],4.4);
  }
 });
 
@@ -352,10 +375,10 @@ test('Hrag fireballs track a moving player and stop on a shield or intervening w
   };
   const game=new GameSession(381,world);
   game.enter(AREAS.S01);
-  preparePlayerLevel(game,13);
+  preparePlayerLevel(game,14);
   const state=game.state;
-  state.flags[HRAG_TRAIL_OPEN]=true;
-  game.enter(AREAS.S07);
+  unlockStoryBoss(game,MAIN_STORY_BOSSES.hrag.area,HRAG_ID);
+  game.enter(AREAS[MAIN_STORY_BOSSES.hrag.area]);
   const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
   state.enemies=[boss];
   state.combat.activeSlots=['WAR_03',null,null,null];
@@ -388,46 +411,257 @@ test('Hrag fireballs track a moving player and stop on a shield or intervening w
    if(defense==='shield'){
     assert.ok(events.some(e=>e.type==='skill_status'&&e.skillId==='WAR_03'&&e.status==='shield'));
     assert.ok(Number(hits[0].absorbed)>0);
-    assert.equal(hits[0].hpLost,0);
-    assert.equal(player.hp,hp);
+    assert.equal(hits[0].hpLost,hp-player.hp);
+    assert.equal(player.shield,0);
    }else assert.ok(player.hp<hp);
   }
  }
 });
 
-test('Hrag pursues bow and staff range with a committed leap and conditional landing bite',()=>{
- for(const [phase,range] of [[0,7],[1,9],[2,9]] as const){
-  const fight=encounter('S07',HRAG_ID,'',range,phase===2);
-  const {state,boss,combat,events}=fight;
+test('Hrag uses two bites in each phase and commits the follow-up to the original heading',()=>{
+ for(const phase of [0,1,2])for(const sideDegrees of [35,55]){
+  const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.bite,2.03,phase===2);
+  const {boss,combat,state,events}=fight;
   boss.hp=Math.floor(boss.maxHp*[.82,.46,.22][phase]);
-  combat.halfTriggered=phase>=1;
-  fight.until(()=>{
-   if(!events.some(e=>e.type==='enemy_attack_begin'&&e.moveId===HRAG_MOVES.pounce))state.player.z=boss.z-range;
-   return events.some(e=>e.type==='enemy_attack_release'&&e.moveId===HRAG_MOVES.pounce);
-  });
-  const opening=events.find(e=>e.type==='enemy_attack_begin'&&e.moveId===HRAG_MOVES.pounce)!;
-  const from=opening.from as Point,to=opening.to as Point;
-  assert.ok(Math.hypot(to.x-from.x,to.z-from.z)>5.5);
-  assert.ok(events.some(e=>e.type==='enemy_projectile'&&e.moveId===HRAG_MOVES.fireball));
-  fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===opening.castId));
-  const beats=events.filter(e=>e.castId===opening.castId);
-  assert.deepEqual(beats.filter(e=>e.type==='enemy_attack_release').map(e=>e.stepIndex),[0,1]);
-  assert.deepEqual(beats.filter(e=>e.type==='enemy_attack_hit').map(e=>e.stepIndex),[0,1]);
-  assert.ok(Math.abs(Math.hypot(boss.x-to.x,boss.z-to.z)-1.08)<.08);
+  combat.halfTriggered=phase>0;
+  combat.bossPendingPhase=undefined;
+  fight.until(()=>events.some(e=>e.moveId===HRAG_MOVES.bite&&e.type==='enemy_attack_release'));
+  const first=events.find(e=>e.moveId===HRAG_MOVES.bite&&e.type==='enemy_attack_release')!;
+  const heading=(first.geometry as EnemyResolvedGeometry[])[0].angle;
+  const side=heading+sideDegrees*Math.PI/180;
+  Object.assign(state.player,{x:boss.x+Math.sin(side)*2.05,z:boss.z+Math.cos(side)*2.05});
+  fight.until(()=>events.some(e=>e.castId===first.castId&&e.type==='enemy_attack_end'));
+  const cast=events.filter(e=>e.castId===first.castId);
+  const releases=cast.filter(e=>e.type==='enemy_attack_release');
+  assert.deepEqual(releases.map(e=>e.stepIndex),sideDegrees===35?[0,1]:[0]);
+  for(const release of releases.slice(1))assert.equal((release.geometry as EnemyResolvedGeometry[])[0].angle,heading);
+  assert.ok(!cast.some(e=>e.type==='enemy_attack_hit'&&Number(e.stepIndex)>0));
  }
- for(const defense of ['sidestep','wall'] as const){
-  const fight=encounter('S07',HRAG_ID,HRAG_MOVES.pounce,9.3);
-  const {boss,state,events}=fight;
-  fight.until(()=>events.some(e=>e.type==='enemy_attack_lock'&&e.moveId===HRAG_MOVES.pounce));
-  const cast=fight.combat.castId,heading=boss.targetAngle;
-  if(defense==='sidestep')state.player.x+=3.5;
-  else fight.blockMovement();
-  fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===cast));
+});
+
+test('Hrag uses bites and sweeps on the same clock at body contact and can hit with both',()=>{
+ const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.bite,1.15,true);
+ const {state,boss,events,profile}=fight;
+ for(let i=0;i<1200;i++){
+  state.player.x=boss.x;state.player.z=boss.z-1.15;
+  fight.advance();
+ }
+ const starts=events.filter(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0);
+ const interval=profile.bossTactics!.startIntervals![2];
+ assert.ok(starts.length>=Math.floor(12/interval));
+ for(const [i,opening] of starts.entries()){
+  if(!i)continue;
+  const previous=starts[i-1];
+  const end=events.find(e=>e.type==='enemy_attack_end'&&e.castId===previous.castId)!;
+  const readyAt=Math.max(Number(previous.observedAt)+interval,Number(end.observedAt)+Number(end.duration));
+  assert.ok(Number(opening.observedAt)<=readyAt+.32,'body contact should not stall after recovery');
+  assert.ok(Number(opening.observedAt)-Number(end.observedAt)>=Number(end.duration)-.011);
+ }
+ for(const move of [HRAG_MOVES.bite,HRAG_MOVES.turn]){
+  assert.ok(events.some(e=>e.type==='enemy_attack_hit'&&e.moveId===move),move);
+ }
+ assert.ok(starts.every(e=>e.moveId!==HRAG_MOVES.claw),'the forward claw step needs room');
+});
+
+test('Hrag finishes both wider claw waves within half a second and a sidestep cuts the combo',()=>{
+ for(const defense of ['none','extended','sidestep','wall'] as const){
+  const dt=defense==='extended'?.02:.01;
+  const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.claw,defense==='extended'?4.2:2.95);
+  const {boss,state,events,combat,profile}=fight;
+  const initial={x:boss.x,z:boss.z},player={x:state.player.x,z:state.player.z};
+  const claws=profile.attacks[HRAG_MOVES.claw].steps;
+  assert.deepEqual(claws.map(claw=>claw.bossFlatPose),['claw_right','claw_left']);
+  assert.ok(claws.every(claw=>!claw.selfMove&&claw.geometry[0].kind==='fan'));
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_begin'&&e.moveId===HRAG_MOVES.claw),dt);
+  if(defense==='wall')fight.blockMovement();
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_lock'&&e.moveId===HRAG_MOVES.claw),dt);
+  const travel=Math.hypot(boss.x-initial.x,boss.z-initial.z);
+  assert.ok(Math.abs(travel-(defense==='wall'?0:.54))<.02);
+  const [sector]=combat.geometry;
+  const opening=enemyActiveGeometry(sector,claws[0],0);
+  const full=enemyActiveGeometry(sector,claws[0],claws[0].active);
+  assert.ok(opening.radius<full.innerRadius);
+  assert.equal(full.angleDegrees,120);
+  assert.ok(Math.abs(full.radius+Math.hypot(sector.x-combat.origin.x,sector.z-combat.origin.z)-4.35)<.001);
+  assert.ok(Math.abs(full.radius-full.innerRadius-.94)<.001);
+  assert.ok(Math.hypot(sector.x-combat.origin.x,sector.z-combat.origin.z)+opening.radius>1.5);
+  assert.ok(!enemyContains(opening,player));
+  const cast=combat.castId,heading=boss.targetAngle;
+  if(defense==='sidestep')state.player.x+=2.9;
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===cast),dt);
   const beats=events.filter(e=>e.castId===cast);
-  assert.deepEqual(beats.filter(e=>e.type==='enemy_attack_release').map(e=>e.stepIndex),[0]);
-  assert.equal(beats.some(e=>e.type==='enemy_attack_hit'),false);
-  assert.equal(boss.targetAngle,heading);
-  if(defense==='wall')assert.equal(beats.at(-1)?.reason,'collision');
+  const releases=beats.filter(e=>e.type==='enemy_attack_release'),hits=beats.filter(e=>e.type==='enemy_attack_hit');
+  const completed=defense==='none'||defense==='extended';
+  assert.deepEqual(releases.map(e=>e.stepIndex),completed?[0,1]:defense==='wall'?[]:[0]);
+  assert.deepEqual(hits.map(e=>e.stepIndex),completed?[0,1]:[]);
+  if(completed){
+   assert.ok(Number(beats.at(-1)?.observedAt)-Number(releases[0].observedAt)<=.5);
+   assert.ok(Number(releases[1].observedAt)-Number(releases[0].observedAt)<=.34);
+   for(let i=0;i<hits.length;i++){
+    const elapsed=Number(hits[i].observedAt)-Number(releases[i].observedAt);
+    const [sector]=(releases[i].geometry as EnemyResolvedGeometry[]);
+    const completeFront=enemyActiveGeometry(sector,claws[i],claws[i].active);
+    const front=hits[i].waveFront as EnemyResolvedGeometry;
+    assert.equal(sector.angleDegrees,120);
+    assert.ok(Math.abs(completeFront.radius+Math.hypot(sector.x-boss.x,sector.z-boss.z)-[4.35,3.95][i])<.001);
+    assert.ok(Math.abs(completeFront.radius-completeFront.innerRadius-[.94,.84][i])<.001);
+    assert.ok(elapsed>0&&elapsed<=claws[i].active+dt);
+    assert.ok(Math.abs(front.radius-enemyActiveGeometry(sector,claws[i],elapsed).radius)<.001);
+    assert.ok(enemyContains(front,player));
+   }
+   if(defense==='extended')assert.ok(Math.hypot(player.x-boss.x,player.z-boss.z)>3.37);
+   assert.ok(Math.abs(Math.hypot(boss.x-initial.x,boss.z-initial.z)-.54)<.02);
+   assert.deepEqual({x:state.player.x,z:state.player.z},player);
+  }else assert.equal(boss.targetAngle,heading);
+  if(defense==='wall')assert.equal(beats.at(-1)?.reason,'routeBlocked');
+ }
+});
+
+test('Hrag waves reach farther after the claw pose ends and dissipate at the first blocker or expiry',()=>{
+ for(const response of ['right','left','cover','outside','death','reset'] as const){
+  const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.claw,2.95);
+  const {boss,state,events,executor}=fight;
+  const index=response==='left'?1:0;
+  const release=()=>events.find(e=>e.type==='enemy_attack_release'&&e.moveId===HRAG_MOVES.claw&&e.stepIndex===index);
+  fight.until(()=>!!release());
+  const action=release()!,origin=action.from as Point,angle=Number(action.angle);
+  const step=fight.profile.attacks[HRAG_MOVES.claw].steps[index];
+  const wave=executor.waves.find(w=>w.castId===action.castId&&w.stepIndex===index)!;
+  const outer=index===0?8.70:7.90,near=index===0?4.35:3.95,expectedDuration=index===0?.58:.54;
+  const along=(metres:number)=>({x:origin.x+Math.sin(angle)*metres,z:origin.z+Math.cos(angle)*metres});
+  const offset=Math.hypot(wave.geometry.x-origin.x,wave.geometry.z-origin.z);
+  assert.ok(Math.abs(wave.geometry.radius+offset-outer)<1e-8);
+  assert.equal(wave.duration,expectedDuration);
+  Object.assign(state.player,along(response==='outside'?outer+.55:outer-.10));
+  if(response==='cover'){
+   const forward=(p:Point)=>(p.x-origin.x)*Math.sin(angle)+(p.z-origin.z)*Math.cos(angle);
+   fight.setVisibility((a,b)=>!(forward(a)<5&&forward(b)>5));
+  }
+  if(response==='death'||response==='reset'){
+   if(response==='death')boss.hp=0;else executor.reset();
+   fight.advance();
+   assert.ok(!executor.waves.some(w=>w.castId===action.castId),response);
+   assert.ok(!events.some(e=>e.type==='enemy_attack_hit'&&e.castId===action.castId),response);
+   continue;
+  }
+  fight.until(()=>wave.elapsed+1e-8>=step.active);
+  assert.ok(Math.abs(wave.front.radius+offset-near)<1e-8);
+  fight.until(()=>wave.elapsed===wave.duration);
+  assert.ok(Math.abs(wave.front.radius+offset-outer)<1e-8);
+  fight.advance();
+  assert.ok(!executor.waves.some(w=>w.castId===action.castId&&w.stepIndex===index));
+  const hits=events.filter(e=>e.type==='enemy_attack_hit'&&e.castId===action.castId&&e.stepIndex===index);
+  assert.equal(hits.length,response==='right'||response==='left'?1:0,response);
+  for(const hit of hits){
+   assert.ok(Number(hit.observedAt)-Number(action.observedAt)>step.active);
+   assert.equal((hit.waveFront as EnemyResolvedGeometry).angleDegrees,120);
+   assert.ok(enemyContains(hit.waveFront as EnemyResolvedGeometry,state.player));
+  }
+ }
+});
+
+test('Hrag can turn a landing into two sweeps, follow a retreat with another pounce, or break the chain',()=>{
+ for(const response of ['close','retreat','flank','wall'] as const){
+  const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.hunt,6.25);
+  const {boss,state,events,combat}=fight;
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_release'&&e.moveId===HRAG_MOVES.hunt));
+  const cast=combat.castId,angle=boss.targetAngle,start={x:boss.x,z:boss.z},heading={x:Math.sin(angle),z:Math.cos(angle)};
+  if(response==='retreat')Object.assign(state.player,{x:start.x+heading.x*9.35,z:start.z+heading.z*9.35});
+  if(response==='flank')Object.assign(state.player,{x:start.x+heading.x*3+heading.z*4.5,z:start.z+heading.z*3-heading.x*4.5});
+  if(response==='wall')fight.blockMovement();
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===cast));
+  const beats=events.filter(e=>e.castId===cast), releases=beats.filter(e=>e.type==='enemy_attack_release');
+  assert.deepEqual(releases.map(e=>e.stepIndex),response==='close'?[0,2,3]:response==='retreat'?[0,1]:[0],response);
+  assert.equal(beats.filter(e=>e.type==='enemy_attack_end').length,1,response);
+  assert.ok(combat.cooldowns[HRAG_MOVES.hunt]>0,response);
+  if(response==='close'){
+   assert.ok(Number(releases[2].observedAt)-Number(releases[1].observedAt)<=.34);
+   assert.ok(Number(beats.at(-1)?.observedAt)-Number(releases[1].observedAt)<=.5);
+   assert.deepEqual(beats.filter(e=>e.type==='enemy_attack_hit').map(e=>e.stepIndex),[0,2,3]);
+   assert.ok(Math.abs(Math.hypot(boss.x-state.player.x,boss.z-state.player.z)-1.60)<.03);
+   assert.ok(beats.filter(e=>e.type==='enemy_attack_hit').slice(1).every(e=>e.waveFront));
+  }
+  if(response==='wall')assert.equal(beats.at(-1)?.reason,'collision');
+ }
+});
+
+test('Hrag can land both claws without bypassing a roll, shield or unrelated hit protection',()=>{
+ for(const mode of ['open','pounce','shield','roll','prior-hit'] as const){
+  let stop:Point|undefined;
+  const world={move:(p:Point,d:Point)=>p===stop?{x:p.x,z:p.z}:{x:p.x+d.x,z:p.z+d.z},visible:()=>true,height:()=>0};
+  const game=new GameSession(2,world),state=game.state;
+  unlockStoryBoss(game,MAIN_STORY_BOSSES.hrag.area,HRAG_ID);
+  game.enter(AREAS[MAIN_STORY_BOSSES.hrag.area]);
+  const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
+  const player=state.player;
+  const move=mode==='pounce'?HRAG_MOVES.hunt:HRAG_MOVES.claw;
+  const first=mode==='pounce'?2:0,last=first+1;
+  state.enemies=[boss];
+  Object.assign(player,{x:boss.x,z:boss.z-(mode==='pounce'?6.25:4.2),hp:6000,maxHp:6000,shield:mode==='shield'?200:0});
+  if(mode==='shield')state.combat.buffs.shieldUntil=4;
+  boss.hp=Math.round(boss.maxHp*.46);
+  boss.phase='recovery';boss.phaseTime=.13;
+  game.advance(.02,{x:0,z:0});
+  boss.combat!.halfTriggered=true;boss.combat!.queuedMoveId=move;
+  boss.phase='approach';boss.phaseTime=0;
+  const events:GameEvent[]=[];
+  let dash=false;
+  for(let frame=0;frame<150;frame++){
+   const update=game.advance(1/30,{x:0,z:0,dash});
+   events.push(...update);dash=false;
+   const release=update.find(e=>e.type==='enemy_attack_release'&&e.moveId===move);
+   if(mode==='roll'&&release?.stepIndex===last){stop=player;dash=true;}
+   if(mode==='prior-hit'&&release?.stepIndex===first){
+    state.projectiles.push({id:'test-arrow',kind:'arrow',owner:'enemy',weapon:'',x:player.x,z:player.z-.10,
+     angle:0,speed:4,remaining:2,damage:7,accuracy:100,hits:[],leg:'out',returning:false,charged:false,pierce:1,age:0});
+   }
+   if(update.some(e=>e.type==='enemy_attack_end'&&e.moveId===move))break;
+  }
+  const releases=events.filter(e=>e.type==='enemy_attack_release'&&e.moveId===move);
+  assert.deepEqual(releases.slice(-2).map(e=>e.stepIndex),[first,last],mode);
+  const cast=releases.at(-1)!.castId;
+  const early=events.find(e=>e.type==='hurt'&&e.action===`${cast}:${first}`);
+  const late=events.find(e=>e.type==='hurt'&&e.action===`${cast}:${last}`);
+  if(mode==='prior-hit'){
+   assert.ok(events.some(e=>e.type==='hurt'&&e.action==='test-arrow'));
+   assert.equal(early,undefined);
+   assert.equal(late,undefined);
+  }else if(mode==='roll'){
+   assert.ok(Number(early?.hpLost)>0);
+   assert.equal(late,undefined);
+   assert.ok(events.some(e=>e.type==='evade'&&e.action===`${cast}:${last}`));
+  }else if(mode==='shield'){
+   assert.ok(Number(early?.absorbed)>0&&Number(late?.absorbed)>0);
+   assert.equal(player.hp,player.maxHp);
+  }else{
+   assert.ok(Number(early?.hpLost)>0&&Number(late?.hpLost)>0,mode);
+  }
+ }
+});
+
+test('starter gear can damage through both story boss phase thresholds and finish the kill',()=>{
+ const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
+ for(const story of Object.values(MAIN_STORY_BOSSES)){
+  const arena=AREAS[story.area],spawn=arena.enemies.find(enemy=>enemy.id===story.spawn)!;
+  const game=new GameSession(410,world),s=game.state;
+  game.enter({...AREAS.S01,enemies:[],objects:[],spawn:{x:0,z:0}});
+  preparePlayerLevel(game,story.level);
+  assert.equal(s.equipment.weapon,'W01');
+  unlockStoryBoss(game,story.area,story.id);
+  game.enter({...arena,enemies:[{...spawn,x:0,z:1.7}]},{x:0,z:0});
+  const boss=s.enemies.find(enemy=>enemy.id===story.spawn)!;
+  for(const fraction of [.5,.25,0]){
+   const threshold=Math.floor(boss.maxHp*fraction);
+   boss.hp=threshold+3;boss.phase='recovery';boss.phaseTime=3;
+   for(let i=0;i<70;i++)game.advance(.02,{x:0,z:0,attack:true,aim:0});
+   if(fraction>0)assert.ok(boss.hp<threshold,story.id+' '+fraction);
+   else assert.equal(boss.hp,0,story.id);
+  }
+  assert.equal(s.receipts[`kill:${story.area}:${story.spawn}`],true,story.id);
+  assert.equal(s.flags[`boss_defeated:${story.id}`],true,story.id);
+  const fixedReward=Object.keys(s.receipts).filter(key=>key.startsWith(`boss:fixed:${story.chapter}:`)&&!key.endsWith(':meta'));
+  const expected=story.final?mainBossEquipment(story.chapter,game.bossLoot.view().style):[];
+  assert.deepEqual(fixedReward,expected.map(reward=>mainBossEquipmentSource(story.chapter,reward.group)),story.id);
  }
 });
 
@@ -437,7 +671,7 @@ test('backing away ends a short combo, while a flank chooses the roadblock backs
  captain.state.player.x=captain.boss.x+5;
  captain.until(()=>!captain.combat.moveId);
  assert.equal(captain.events.filter(event=>event.type==='enemy_attack_release').length,1);
- assert.equal(captain.combat.cooldowns[MORDRAN_SWEEP],.75*.88);
+ assert.equal(captain.combat.cooldowns[MORDRAN_SWEEP],.68);
 
  const bridge=encounter('H07','SIDE_C2_BRIDGE','barricade-counter',2.1);
  bridge.until(()=>bridge.events.some(event=>event.type==='enemy_attack_release'&&event.stepIndex===1));
@@ -490,6 +724,35 @@ test('Mordran steps aside before locking a shoulder line, and a wall stops the f
  }
 });
 
+test('Mordran’s broad wave reaches beyond the axe while cover blocks it',()=>{
+ for(const defense of ['stand','retreat','cover'] as const){
+  const fight=encounter('S10','BOSS_R1',MORDRAN_CLEAVE,3.25);
+  const {state,events,executor}=fight;
+  const released=()=>events.find(e=>e.type==='enemy_attack_release'&&e.moveId===MORDRAN_CLEAVE);
+  fight.until(()=>!!released());
+  const first=released()!,wave=executor.waves.find(w=>w.castId===first.castId)!;
+  const front=wave.geometry;
+  assert.equal(front.radius,6.50);
+  assert.equal(wave.duration,.52);
+  if(defense!=='stand'){
+   state.player.x=front.x+Math.sin(front.angle)*6.1;
+   state.player.z=front.z+Math.cos(front.angle)*6.1;
+   if(defense==='cover')fight.setVisibility(()=>false);
+  }
+  fight.until(()=>wave.elapsed>=wave.duration&&events.some(e=>e.type==='enemy_attack_end'&&e.castId===first.castId));
+  const cast=events.filter(e=>e.castId===first.castId);
+  const releases=cast.filter(e=>e.type==='enemy_attack_release');
+  assert.deepEqual(releases.map(e=>e.stepIndex),defense==='stand'?[0,1]:[0]);
+  if(defense==='stand'){
+   assert.ok(Number(releases[1].observedAt)-Number(first.observedAt)<=.50);
+   assert.ok(executor.waves.some(w=>w.castId===first.castId&&w.stepIndex===1&&w.geometry.radius===7.1));
+  }
+  const hit=cast.find(e=>e.type==='enemy_attack_hit'&&e.stepIndex===0);
+  assert.equal(!!hit,defense!=='cover');
+  if(defense==='retreat')assert.ok(Number(hit?.observedAt)-Number(first.observedAt)>.21);
+ }
+});
+
 test('Mordran axes return to the corresponding hand as soon as flight ends',()=>{
  for(const defense of ['hit','sidestep','wall','double'] as const){
   let wallZ=Infinity;
@@ -501,7 +764,7 @@ test('Mordran axes return to the corresponding hand as soon as flight ends',()=>
   game.enter(AREAS.S10);
   const boss=freshEnemyState({id:'mordran-axe-test',bossId:'BOSS_R1',kind:'captain',x:0,z:0,level:10,hp:850});
   boss.hp=Math.floor(boss.maxHp*(defense==='double'?.22:.46));
-  state.enemies=[boss];Object.assign(state.player,{x:0,z:defense==='double'?11.1:9,shield:0});
+  state.enemies=[boss];Object.assign(state.player,{x:0,z:defense==='double'?11.1:9,shield:0,hp:2000,maxHp:2000});
   const events:GameEvent[]=[];
   const tick=()=>events.push(...game.advance(1/60,{x:0,z:0,aim:Math.PI}));
   const until=(predicate:()=>boolean)=>{for(let n=0;n<400&&!predicate();n++)tick();
@@ -519,7 +782,7 @@ test('Mordran axes return to the corresponding hand as soon as flight ends',()=>
   assert.equal(axe.angle,angle);
   const returned=events.find(e=>e.type==='enemy_weapon_return'&&e.projectileId===axe.id)!;
   assert.equal(returned.hand,'left');
-  assert.equal(enemyWeaponGrip(boss,state.projectiles),'both');
+  assert.ok(['left','both'].includes(enemyWeaponGrip(boss,state.projectiles)));
   assert.ok(Math.hypot(returned.at!.x-axe.origin!.x,returned.at!.z-axe.origin!.z)<=MORDRAN_AXE.range+.01);
   assert.equal(events.filter(e=>e.type==='enemy_attack_hit'&&e.projectileId===axe.id).length,
    defense==='hit'||defense==='double'?1:0,defense);
@@ -527,8 +790,9 @@ test('Mordran axes return to the corresponding hand as soon as flight ends',()=>
   if(defense==='wall')assert.ok(returned.at!.z<wallZ&&returned.at!.z>wallZ-.025);
   if(defense==='double'){
    until(()=>state.projectiles.some(q=>q.enemyWeaponHand==='right'));
+   const right=state.projectiles.find(q=>q.enemyWeaponHand==='right')!;
    assert.equal(enemyWeaponGrip(boss,state.projectiles),'left');
-   until(()=>events.some(e=>e.type==='enemy_weapon_return'&&e.hand==='right'));
+   until(()=>events.some(e=>e.type==='enemy_weapon_return'&&e.hand==='right'&&e.projectileId===right.id));
    assert.equal(enemyWeaponGrip(boss,state.projectiles),'both');
    assert.ok(events.some(e=>e.type==='enemy_attack_release'&&e.moveId===MORDRAN_RAGE));
   }
@@ -691,7 +955,7 @@ test('every authored boss advances through both health thresholds and keeps its 
  }
 });
 
-test('final-phase bosses slow their close combos and expose a full counterattack window',()=>{
+test('bosses leave time to counter after close combos and keep final-phase pressure bounded',()=>{
  for(const [area,id] of authoredBosses){
   const beats=[];
   for(const phase of [0,1,2] as const){
@@ -708,33 +972,119 @@ test('final-phase bosses slow their close combos and expose a full counterattack
     state.player.z=boss.z-2.03;
     fight.advance();
    }
-   const releases=events.filter(e=>e.type==='enemy_attack_release'&&
-    profile.attacks[String(e.moveId)]?.steps[Number(e.stepIndex)]?.baseDamage>0);
+   const releases=events.filter(e=>{
+    if(e.type!=='enemy_attack_release')return false;
+    const step=profile.attacks[String(e.moveId)].steps[Number(e.stepIndex)];
+    return step.baseDamage>0||(step.zone?.tickBaseDamage??0)>0;
+   });
    beats.push(releases.length);
-   if(phase!==2)continue;
+   if(id===HRAG_ID){
+    const moves=new Set(releases.map(e=>e.moveId));
+    assert.deepEqual(moves,new Set([HRAG_MOVES.bite,HRAG_MOVES.claw,HRAG_MOVES.turn]));
+   }
+   const closeCombos=id===HRAG_ID?[HRAG_MOVES.bite,HRAG_MOVES.claw]:id==='BOSS_R1'?[MORDRAN_SWEEP]:
+    id===GARETH_ID?[GARETH_SABRE,GARETH_SHORT_CHARGE]:id===NAILOS_ID?[NAILOS_WING]:undefined;
+   if(!closeCombos&&phase!==2)continue;
    const comboEnds=events.filter(e=>e.type==='enemy_attack_end'&&e.reason==='complete'&&
-    profile.attacks[String(e.moveId)]?.bossCadence==='combo');
+    (closeCombos?.some(move=>move===e.moveId)??(profile.attacks[String(e.moveId)]?.bossCadence==='combo')));
    assert.ok(comboEnds.length>=5,id);
    for(const end of comboEnds){
-    const punishWindow=id===GARETH_ID?.80:id===NAILOS_ID?.96:1.02;
+    const attack=profile.attacks[String(end.moveId)];
+    const fullRecovery=closeCombos?attack.bossRecoveryByPhase![phase]:1.02;
+    const punishWindow=end.openingOnly?(attack.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY):fullRecovery;
+    assert.ok(fullRecovery>=.94,id);
     assert.equal(end.duration,punishWindow);
     const tells=events.filter(e=>e.castId===end.castId&&e.type==='enemy_attack_begin');
-    if(tells.length>=2)assert.ok(Number(tells[1].duration)>=(id===GARETH_ID?.32:.36),id);
-    if(tells.length>=3)assert.ok(Number(tells[2].duration)>=.46,id);
+    if(end.openingOnly)assert.deepEqual(tells.map(tell=>tell.stepIndex),[0],id);
+    if(id===HRAG_ID){
+     assert.ok(Number(tells[0].duration)>=.55,id);
+    }else{
+     if(tells.length>=2)assert.ok(Number(tells[1].duration)>=(closeCombos?.includes(String(end.moveId))?.23:.36),id);
+     if(tells.length>=3)assert.ok(Number(tells[2].duration)>=(id==='BOSS_R1'?.36:.46),id);
+    }
     const next=events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0&&Number(e.observedAt)>Number(end.observedAt));
     if(next)assert.ok(Number(next.observedAt)-Number(end.observedAt)>=punishWindow-.001,id);
    }
-   if(['BOSS_R1','BOSS_R2','SIDE_C2_FORGE','SIDE_C2_BRIDGE','BOSS_R4','ELITE_06'].includes(id)){
+   if(phase===2&&['BOSS_R1','BOSS_R2','SIDE_C2_FORGE','SIDE_C2_BRIDGE','BOSS_R4','ELITE_06'].includes(id)){
     assert.ok(comboEnds.some(end=>releases.filter(e=>e.castId===end.castId).length===3),id);
    }
   }
-  if(id===GARETH_ID){
-   assert.ok(beats.every(count=>count>=21&&count<=25),`${id}: ${beats.join(' → ')}`);
-  }else if(id==='BOSS_R1'){
-   assert.ok(beats[0]<beats[1]&&beats[1]<beats[2]&&beats[2]>=23&&beats[2]<=28,`${id}: ${beats.join(' → ')}`);
-  }else{
-   assert.ok(beats[0]<beats[1]&&beats[1]<beats[2]&&beats[2]>=26&&beats[2]<=31,`${id}: ${beats.join(' → ')}`);
-  }
+  assert.ok(beats.every(count=>count>=10&&count<=31)&&beats[2]>=20,`${id}: ${beats.join(' → ')}`);
+ }
+});
+
+test('a ranged single beat leaves the full combo cooldown running',()=>{
+ const fight=encounter('H05','SIDE_C2_FORGE','slag-spill',11.2,true);
+ const {events,combat,state}=fight;
+ const move='slag-spill';
+ fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.moveId===move));
+ const full=events.find(e=>e.type==='enemy_attack_end'&&e.moveId===move)!;
+ assert.equal(events.filter(e=>e.type==='enemy_attack_release'&&e.castId===full.castId).length,3);
+ const readyAt=state.time+combat.cooldowns[move];
+ fight.until(()=>combat.bossOpeningOnly===true&&combat.moveId===move);
+ const shortCast=combat.castId;
+ assert.ok(combat.cooldowns[move]>0);
+ fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===shortCast));
+ const single=events.filter(e=>e.castId===shortCast);
+ assert.deepEqual(single.filter(e=>e.type==='enemy_attack_release').map(e=>e.stepIndex),[0]);
+ assert.equal(single.at(-1)?.duration,BOSS_SINGLE_BEAT_RECOVERY);
+ assert.ok(state.time<readyAt&&Math.abs(state.time+combat.cooldowns[move]-readyAt)<.011);
+ fight.until(()=>combat.moveId===move&&!combat.bossOpeningOnly&&combat.castId!==shortCast, .02);
+ assert.ok(state.time>=readyAt);
+});
+
+test('moving out of biting range carries the same next opening time into the ranged rotation',()=>{
+ const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.bite,1.5);
+ const {state,boss,events,combat}=fight;
+ fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.moveId===HRAG_MOVES.bite));
+ const due=combat.bossNextStartAt!;
+ const readyAt=Math.max(due,state.time+boss.phaseTime);
+ assert.ok(readyAt>state.time);
+ const next=()=>events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0&&e.moveId!==HRAG_MOVES.bite);
+ state.player.z=boss.z-9.2;
+ fight.advance();
+ assert.equal(combat.bossNextStartAt,due);
+ assert.ok(!next());
+ fight.until(()=>!!next());
+ assert.ok(next()?.moveId===HRAG_MOVES.fireball||next()?.moveId===HRAG_MOVES.hunt);
+ assert.ok(Math.abs(Number(next()?.observedAt)-readyAt)<.021);
+});
+
+test('story bosses start twenty skills per rotation at two and seven metres and the forge keeps its own cadence',()=>{
+ const arenas:[string,string][]=Object.values(MAIN_STORY_BOSSES).map(story=>[story.area,story.id]);
+ arenas.push(['H05','SIDE_C2_FORGE']);
+ const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
+ for(const [areaId,id] of arenas)for(const [phase,fraction] of [.82,.46,.22].entries()){
+  const area=AREAS[areaId],spawn=area.enemies.find(e=>e.bossId===id)!;
+  const story=id!=='SIDE_C2_FORGE';
+  const counts=[2,7].map(range=>{
+   const game=new GameSession(381,world),s=game.state;
+   unlockStoryBoss(game,areaId,id);
+   // Isolate continuous in-range combat from walls and the arena's return trigger.
+   game.enter({...area,width:10000,depth:10000,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
+   const boss=s.enemies.find(e=>e.id===spawn.id)!;
+   s.enemies=[boss];delete boss.bossHome;
+   boss.hp=Math.floor(boss.maxHp*fraction);s.player.hp=s.player.maxHp=20000;
+   const profile=enemyProfile(boss)!,casts=new Set<unknown>();
+   const starts=[0,0,0];
+   for(let tick=0;tick<(story?2700:900);tick++){
+    s.player.x=boss.x;s.player.z=boss.z-range;
+    for(const event of game.advance(1/30,{x:0,z:0})){
+     if(event.type!=='enemy_attack_begin'||event.stepIndex!==0||event.enemyId!==boss.id)continue;
+     starts[Math.floor(tick/900)]++;
+     const move=profile.attacks[String(event.moveId)];
+     if(move.steps.some(step=>step.baseDamage>0||(step.zone?.tickBaseDamage??0)>0))casts.add(event.castId);
+    }
+   }
+   if(story){
+    assert.deepEqual(starts,[20,20,20],`${id} phase ${phase+1}, ${range} m`);
+    return starts[0];
+   }
+   const interval=profile.bossTactics!.startIntervals![phase];
+   assert.ok(Math.abs(casts.size-30/interval)<=1.5,`${id} phase ${phase+1}, ${range} m: ${casts.size} casts`);
+   return casts.size;
+  });
+  assert.ok(Math.abs(counts[0]-counts[1])<=1,`${id} phase ${phase+1}: ${counts.join(' / ')}`);
  }
 });
 
@@ -750,7 +1100,7 @@ test('every authored boss answers a distant player with a telegraphed ranged att
   assert.ok(rangedId,id);
   fight.until(()=>events.some(e=>e.type==='enemy_attack_lock'&&e.moveId===rangedId));
   const tell=events.find(e=>e.type==='enemy_attack_begin'&&e.moveId===rangedId)!;
-  assert.ok(Number(tell.duration)>=.76,id);
+  assert.ok(Number(tell.duration)>=(id===GARETH_ID?.74:.76),id);
   const firedAngle=boss.targetAngle;
   state.player.x+=2;
   fight.until(()=>events.some(e=>e.type==='enemy_attack_release'&&e.moveId===rangedId));
@@ -785,7 +1135,66 @@ test('a hit boss closes the gap from outside its ranged reach before committing'
  assert.ok((startDistance-distance)/Number(begin.observedAt)>3.2);
 });
 
-test('distant boss rotations add one locked, independently telegraphed pressure beat per phase',()=>{
+test('the four story bosses select a pursuit move against a player running straight out',()=>{
+ for(const [area,id,move] of [[MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.hunt],['S10','BOSS_R1',MORDRAN_CUTOFF],
+  ['H18',GARETH_ID,GARETH_CHARGE],[MAIN_STORY_BOSSES.nailos.area,NAILOS_ID,'nailos-hook']] as const){
+  const fight=encounter(area,id,'',6.25);
+  for(let i=0;i<90&&!fight.events.some(event=>event.type==='enemy_attack_begin');i++){
+   fight.state.player.z-=.035;
+   fight.advance();
+  }
+  assert.equal(fight.events.find(event=>event.type==='enemy_attack_begin')?.moveId,move,id);
+ }
+});
+
+test('all four story bosses can hit a sprinting bow user before they reach the arena boundary',()=>{
+ const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
+ for(const story of Object.values(MAIN_STORY_BOSSES))for(const fraction of [.82,.46,.22])for(const range of [7.3,9.2]){
+  const game=new GameSession(381,world),state=game.state,area=AREAS[story.area];
+  unlockStoryBoss(game,story.area,story.id);
+  state.equipment.weapon=COMBAT_LOADOUTS.BOW.weapon;
+  prepareCombatLoadout(state.combat,state.equipment.weapon,state.progression,'BOW');
+  const spawn=area.enemies.find(e=>e.id===story.spawn)!;
+  game.enter({...area,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
+  const boss=state.enemies.find(e=>e.id===spawn.id)!;
+  state.enemies=[boss];boss.hp=Math.round(boss.maxHp*fraction);
+  game.setMovementSpeed(5);
+  const initialHp=state.player.hp;
+  const events:GameEvent[]=[];
+  for(let i=0;i<160&&Math.hypot(state.player.x-spawn.x,state.player.z-spawn.z)<19.5&&state.player.hp===initialHp;i++){
+   // Mix short and long simulation substeps as a variable mobile frame rate does.
+   events.push(...game.advance(i%2?1/30:1/55,{x:0,z:-1}));
+  }
+  const hit=events.find(e=>e.type==='enemy_attack_hit'&&e.enemyId===boss.id);
+  assert.ok(hit&&state.player.hp<initialHp,`${story.id} at ${range} m and ${fraction} HP`);
+  assert.ok(events.some(e=>e.type==='enemy_attack_lock'&&e.castId===hit.castId));
+ }
+});
+
+test('Gareth and Nailos continue a failed close conversion with a freshly aimed ranged beat',()=>{
+ for(const [area,id,move] of [['H18',GARETH_ID,GARETH_CHARGE],[MAIN_STORY_BOSSES.nailos.area,NAILOS_ID,NAILOS_HOOK]] as const){
+  const fight=encounter(area,id,move,6.4);
+  const {boss,combat,events,state}=fight;
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_release'&&e.moveId===move));
+  const cast=combat.castId;
+  const begin=events.find(e=>e.type==='enemy_attack_begin'&&e.castId===cast)!;
+  for(let i=0;i<200&&!events.some(e=>e.type==='enemy_attack_lock'&&e.castId===cast&&e.stepIndex===2);i++){
+   state.player.x=boss.x+2;
+   state.player.z=boss.z-7;
+   fight.advance();
+  }
+  const lock=events.find(e=>e.type==='enemy_attack_lock'&&e.castId===cast&&e.stepIndex===2);
+  assert.ok(lock,id);
+  assert.notEqual(lock.angle,begin.angle,id);
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_release'&&e.castId===cast&&e.stepIndex===2));
+  const waves=events.filter(e=>e.type==='enemy_attack_release'&&e.castId===cast);
+  assert.deepEqual(waves.map(e=>e.stepIndex),[0,2],id);
+  assert.deepEqual(waves[1].geometry,lock.geometry,id);
+  if(id===GARETH_ID)assert.ok(state.projectiles.some(q=>q.enemyCastId===cast&&q.enemyStepIndex===2),id);
+ }
+});
+
+test('distant boss rotations add locked, independently telegraphed pressure beats',()=>{
  for(const [area,id] of authoredBosses)for(const phase of [0,1,2]){
   const fight=encounter(area,id,'',11.2);
   const {boss,combat,profile,events,state}=fight;
@@ -799,7 +1208,8 @@ test('distant boss rotations add one locked, independently telegraphed pressure 
    const end=events.find(e=>e.type==='enemy_attack_end'&&e.moveId===moveId)!;
    const cast=events.filter(e=>e.castId===end.castId);
    const releases=cast.filter(e=>e.type==='enemy_attack_release');
-   assert.equal(releases.length,id===GARETH_ID?phase+1:(id===NAILOS_ID||id==='BOSS_R1')&&phase===2?2:1,id);
+   const expected=id===GARETH_ID?phase+2:id===NAILOS_ID&&phase===2?3:2;
+   assert.equal(releases.length,expected,id);
    for(const release of releases){
     const lock=cast.find(e=>e.type==='enemy_attack_lock'&&e.stepIndex===release.stepIndex);
     assert.ok(lock,id);
@@ -809,23 +1219,27 @@ test('distant boss rotations add one locked, independently telegraphed pressure 
   }
   const pressureId=profile.bossTactics?.rangedPressureId;
   assert.ok(pressureId,id);
+  const completed=()=>events.find(e=>e.type==='enemy_attack_end'&&e.moveId===pressureId&&!e.openingOnly);
   fight.until(()=>{
    state.player.x=boss.x;state.player.z=boss.z-11.2;
-   return events.some(e=>e.type==='enemy_attack_end'&&e.moveId===pressureId);
+   return !!completed();
   });
+  const full=completed()!;
   const opening=events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0);
   assert.equal(opening?.moveId,profile.bossTactics?.rangedAttackId,id);
-  const cast=events.filter(e=>e.moveId===pressureId);
+  const cast=events.filter(e=>e.castId===full.castId);
   const releases=cast.filter(e=>e.type==='enemy_attack_release');
-  assert.equal(releases.length,phase+1,id);
+  assert.equal(releases.length,id===HRAG_ID?[2,4,5][phase]:phase+1,id);
   assert.equal(new Set(releases.map(e=>e.castId)).size,1,id);
   for(const release of releases){
    const lock=cast.find(e=>e.type==='enemy_attack_lock'&&e.stepIndex===release.stepIndex);
-   assert.ok(Number(release.observedAt)-Number(lock?.observedAt)>=.75,id);
+   const lockedFor=Number(release.observedAt)-Number(lock?.observedAt);
+   const minLock=id===HRAG_ID?[.40,.18,.186,.155,.155][Number(release.stepIndex)]-.011:.75;
+   assert.ok(lockedFor>=minLock,id);
    assert.deepEqual(release.geometry,lock?.geometry,id);
   }
-  assert.equal(cast.at(-1)?.duration,1.08,id);
-  assert.equal(combat.cooldowns[pressureId],4.5,id);
+  assert.equal(cast.at(-1)?.duration,id===HRAG_ID?(phase===2?.54:.52):1.08,id);
+  assert.equal(combat.cooldowns[pressureId],id===HRAG_ID?.7:4.5,id);
   for(const projectile of state.projectiles)validateEnemyProjectile(projectile,state.enemies);
   validateEnemyCombat(boss,state.time);
  }

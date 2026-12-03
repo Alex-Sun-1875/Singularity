@@ -24,17 +24,19 @@ import {isArtifactClue} from '../treasure/data/TreasureCatalog';
 import {journalUiText} from '../journey/locales/AdventureJournalUiText';
 import {chapterForArea} from '../journey/data/ChapterJourney';
 import {taskPanelText} from '../journey/locales/TaskPanelText';
+import {SHOP_SERVICES} from '../trading/data/Shops';
 import {renderForging} from '../crafting/runtime/ForgingPanel';
 import {renderGemPanel} from '../gems/runtime/GemPanel';
 import {redemptionText} from '../redemption/locales';
 import {renderPetPanel} from '../pets/runtime/PetPanel';
 import {petUiText} from '../pets/locales/PetUiText';
-import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../equipment/runtime/EquipmentPanels';
+import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview,showWornEquipment} from '../equipment/runtime/EquipmentPanels';
+import {renderBackpackStock} from '../equipment/runtime/BackpackStock';
 import {renderEquipmentDismantling} from '../equipment/runtime/EquipmentDismantlingPanel';
 import {CAMPAIGN_SCENES,campaignScene} from '../cinematics/data/CampaignScenes';
 import {HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS} from '../world/data/MonsterEcology';
 import {sys} from 'cc';
-import type {MenuRow} from '../shared/ui/MenuPanel';
+import type {MenuPresentation,MenuRow} from '../shared/ui/MenuPanel';
 import {UI_SETTINGS_REFERENCE} from '../shared/ui/UiChrome';
 import {showJourneyStart,type JourneyStartState} from '../journey/runtime/JourneyStartScreen';
 import {startMenuText as startText} from '../journey/locales/StartMenuText';
@@ -49,8 +51,9 @@ import {HIGHLAND_ERRAND_DIALOGUE} from '../chapters/chapter-02/common/HighlandEr
 import {HIGHLAND_PATROL_FORGE,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
 import {showHomewardRingForge} from '../journey/runtime/HomewardRingForgePanel';
 import {showAchievements} from '../achievements/runtime/AchievementPanel';
-export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false}){
+export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false},conversationSide?:'left'|'right'){
  const s=game.state,d=s.dialogue;
+ const conversationPanel:MenuPresentation|undefined=conversationSide?{placement:conversationSide,quiet:true,width:Math.min(620,hud.width*.43)}:undefined;
  if(menu!=='checks')discardCombatSkillPreview(game);
  if(menu!=='attributes')discardAttributePreview(game);
  if(!menu.startsWith('allocation:'))discardPreparationPreview(game);
@@ -69,7 +72,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
   const body=d.text+(hints.length?'\n\n'+hints.map(hint=>encounterText('ui.choiceHint',{hint})).join('\n'):'');
   const optional=d.id===HIGHLAND_ERRAND_DIALOGUE||isHighlandPatrolDialogue(d.id);
   const actions=d.options.map(option=>({label:option.label,action:'choice:'+option.id,back:optional&&option.id==='leave'}));
-  hud.show(d.speaker,body,actions);return;
+  hud.show(d.speaker,body,actions,false,conversationPanel);return;
  }
  if(s.status==='dead'&&!start.fromTitle){hud.show('旅途尚未结束','返回最近检查点。已击败的敌人、证据与战利品仍然保留。',[{label:'返回检查点',action:'retry'},{label:startText('menu'),action:'title'}]);return;}
  if(!menu){hud.clearModal();return;}
@@ -103,13 +106,18 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
    const prerequisites=!status.available&&!status.completed?campaignPrerequisiteTargets(game,AREAS,object.eventId??''):[];
    const navigation=prerequisites.length?{label:campaignText('event.goPrerequisite'),action:prerequisites.length===1&&!prerequisites[0].blocked?`campaign-prerequisite-go:${object.eventId}:${prerequisites[0].id}`:`campaign-prerequisites:${object.eventId}`}:undefined;
    const body=status.completed?`${campaignText('event.completed')}\n\n${status.reason}`:`${status.reason}\n\n${object.description}`;
-   hud.show(object.label,body,status.completed||status.readOnly?[{label:worldText('interaction.return'),action:'close'}]:[navigation??{label:status.available?status.confirmLabel:worldText('interaction.locked'),action:'interaction-confirm:'+object.id,disabled:!status.available},{label:worldText('talk.later'),action:'close'}]);return;
+   hud.show(object.label,body,status.completed||status.readOnly?[{label:worldText('interaction.return'),action:'close'}]:[navigation??{label:status.available?status.confirmLabel:worldText('interaction.locked'),action:'interaction-confirm:'+object.id,disabled:!status.available},{label:worldText('talk.later'),action:'close'}],false,conversationPanel);return;
   }
   const merchant=object.action==='merchant'?MERCHANTS[canonicalMerchant(object.merchant??object.actor??'')]:undefined;
   const title=merchant?.name??(object.actor?object.label.split(/[：:]/)[0]:object.label);
-  const body=merchant?shopGreeting(game):object.actor==='kael'?worldText('talk.kael'):`${object.description}\n\n${object.action==='journey_task'?worldText('talk.task'):status.reason}`;
+  const counterLines:Record<string,string>={
+   supplies:'布兰把药瓶放在柜上：“红瓶补生命，其他药水按你的职业挑。要带几瓶？”',
+   lorn:'洛恩搁下铁锤：“把装备给我看看。要升阶的强化石也带来。炉子另一侧的铸台可以照图纸合成神器。”',
+   jeweler:'琳娜转过细工台上的放大镜：“挑颗宝石吧。要是想镶在装备上，我也可以帮忙。”',
+  };
+  const body=merchant?(counterLines[object.merchant??'']??shopGreeting(game)):object.actor==='kael'?worldText('talk.kael'):`${object.description}\n\n${object.action==='journey_task'?worldText('talk.task'):status.reason}`;
   const choice=merchant?worldText('talk.shop'):object.action==='journey_task'?autoText('interaction.investigate'):object.actor==='kael'?worldText('talk.route'):status.confirmLabel;
-  hud.show(title,body,[{label:choice,action:'interaction-confirm:'+object.id},{label:worldText(merchant?'talk.noThanks':'talk.later'),action:'close'}]);return;
+  hud.show(title,body,[...(object.merchant==='lorn'?[{label:'装备强化',action:'counter:forge'},{label:'强化石合成',action:'counter:materials'}]:SHOP_SERVICES[object.merchant??'']?.gems?[{label:'宝石加工',action:'counter:gems'}]:[]),{label:object.merchant==='supplies'?'购买药水与护具':choice,action:'interaction-confirm:'+object.id},{label:worldText(merchant?'talk.noThanks':'talk.later'),action:'close'}],false,conversationPanel);return;
  }
  if(menu==='hunting'){
   const high=s.progression.level>=11,ids=high?['H03','H04','H07','H17','S02','S08']:['S02','S03','S04','S08','S17'];
@@ -129,7 +137,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(menu==='attributes'){renderCharacterStats(hud,game);return;}
  if(menu==='profession'){renderProfessionPanel(hud,game);return;}
  if(menu==='allocation:attributes'||menu==='allocation:skills'){renderAllocationPanel(hud,game,menu==='allocation:skills'?'skills':'attributes');return;}
- if(menu==='appearance'){renderCharacterPanel(hud,game,'inventory',true);return;}
+ if(menu==='appearance'){renderCharacterPanel(hud,game,'appearance');return;}
  if(menu==='exploration-skills'){renderCharacterPanel(hud,game,'skills');return;}
  if(menu==='equipment-catalog'){renderCharacterPanel(hud,game,'catalog');return;}
  if(menu==='check-history'){
@@ -141,11 +149,13 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const o=r.claimed?equipmentOutcome(s.seed,r):null,body=o?`历史锻印 · ${o.name}\n${bonusText(o.bonus)||o.description}${o.upgrade?'\n历史额外发现：'+EQUIPMENT[o.upgrade].name:''}\n\n历史结果已记录，当前获得装备不再追加随机属性。`:`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}]);return;}}
  if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,`${ACTION_NAMES[d.skill]} · 目标 ${d.dc}\n${r.context.mode==='advantage'?'线索充分：两骰择高':r.context.mode==='disadvantage'?'局势不利：两骰取低':'行动掷骰'}\n\n${r.rolls.map(v=>`第${v.attempt}次：${v.faces.join(' / ')} → ${v.kept} +${v.bonus}${v.assist?' +'+v.assist:''} = ${v.total} · ${v.success?'成功':'失败'}`).join('\n')}\n\n${roll.success?d.successText:d.failureText}`,[{back:true,label:'返回记录',action:'check-history'},{back:true,label:'返回旅途',action:'close'}]);return;}}
  if(menu==='inventory'||menu==='equipment'){renderEquipmentPanel(hud,game);return;}
+ if(menu==='inventory-materials'||menu==='inventory-supplies'){renderBackpackStock(hud,game,menu==='inventory-materials');return;}
+ if(menu==='worn-equipment'){showWornEquipment(hud,game);return;}
  if(renderEquipmentDismantling(hud,game,menu))return;
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙与陷阱用于延缓追击，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。装备强化可在安全检查点或洛恩工坊进行。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。随机属性通过装备强化追加，可从背包装备养成入口查看。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
+ if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙与陷阱用于延缓追击，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
  if(menu==='settings'){
   const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;

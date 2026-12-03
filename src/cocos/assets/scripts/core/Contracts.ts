@@ -1,9 +1,11 @@
 export interface Point { x: number; z: number }
 export interface Obstacle extends Point { width: number; depth: number; height: number; kind?: string }
 export interface Building extends Obstacle { name: string; style: 'inn'|'house'|'tower'|'mill'|'tent'|'ruin'|'workshop'|'gate'|'barn'; rotation?: number; enter?: string }
-export interface ExitDef extends Point { id: string; to: string; label: string; entry: Point; requires?: string; unlock?: string; requiredLevel?:number; storyGate?:true }
+export interface ExitDef extends Point { id: string; to: string; label: string; entry: Point; doorway?: {threshold:Point; direction:Point}; requires?: string; unlock?: string; requiredLevel?:number; storyGate?:true }
 export interface InteractionDef extends Point {
   id: string; label: string; action: string; description: string; radius?: number;
+  /** Staff stand inside the counter. The interaction point is on its customer side. */
+  staffPosition?: Point;
   actor?: string; actorModel?:string; npcId?:string; item?: string; amount?: number; merchant?: string; evidence?: string; check?:string; eventId?:string;
 }
 export interface EnemySpawn extends Point { id: string; kind: 'raider'|'shield'|'archer'|'captain'; hp?: number; contentId?:string; level?:number; bossId?:string; templateId?:string; respawnSeconds?:number; packId?:string;lootChapter?:number; trainingDummy?:boolean; trainingAttacks?:boolean; trainingEnemy?:boolean }

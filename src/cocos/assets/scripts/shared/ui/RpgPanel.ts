@@ -14,14 +14,16 @@ import {PreparationSkin as P} from './PreparationSkin';
 import {DoubleGoldFrame} from './DoubleGoldFrame';
 import {PREPARATION_DESIGN as D} from './PreparationTheme';
 import {ButtonSurface} from './ButtonSurface';
-export type RpgTab='character'|'equipment'|'profession'|'allocation'|'skills'|'forge'|'achievements';
-const TABS:[RpgTab,string,string][]=[['character','人物','attributes'],['equipment','装备','inventory'],['profession','职业','profession'],['allocation','加点','allocation:attributes'],['skills','技能','checks'],['forge','培养','forge'],['achievements','成就','achievements']];
+export type RpgTab='character'|'equipment'|'packSupplies'|'packMaterials'|'profession'|'allocation'|'skills'|'forge'|'gems'|'achievements';
+type NavigationTab=[RpgTab,string,string];
+const TABS:NavigationTab[]=[['character','人物','attributes'],['profession','职业','profession'],['allocation','加点','allocation:attributes'],['skills','技能','checks'],['achievements','成就','achievements']];
+const BAG_TABS:NavigationTab[]=[['equipment','装备','inventory'],['packSupplies','补给','inventory-supplies'],['packMaterials','材料','inventory-materials']];
 export interface RpgFooterAction {label:string;action:string;enabled?:boolean;primary?:boolean;run?:()=>void;back?:boolean}
 let scrollbarFrame:SpriteFrame|undefined;
 export class RpgPanel {
  private readonly header:GoldPanelHeader;
  readonly panel:Node;readonly width:number;readonly height:number;readonly hit:number;readonly gap:number;readonly font:number;readonly minFont:number;readonly margin:number;readonly bodyTop:number;readonly bodyBottom:number;readonly footerY:number;readonly scale:number;readonly mobile=sys.isMobile;
- constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false){
+ constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false,title?:string){
   hud.clearModal();const backdrop=hud.node('RpgBackdrop',hud.modal,0,0,hud.width,hud.height);backdrop.addComponent(BlockInputEvents);const dark=backdrop.addComponent(CompactGraphics);dark.fillColor=new Color(C.background.r,C.background.g,C.background.b,D.shell.backdropAlpha);dark.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);dark.fill();
   const dismiss=backdrop.addComponent(Button);dismiss.transition=Button.Transition.NONE;backdrop.on(Button.EventType.CLICK,()=>hud.actions.click('close'));
   const safe=sys.getSafeAreaRect(false),left=-hud.width/2+safe.x,right=left+safe.width,bottom=-hud.height/2+safe.y,top=bottom+safe.height;
@@ -45,13 +47,35 @@ export class RpgPanel {
   const headerY=this.height/2-H.height/2*ratio,headerBottom=this.height/2-H.height*ratio;
   // Slim visible chrome; independent 48px targets still clear the first body row.
   if(this.expanded)P.art(this,this.panel,'header',0,headerY,D.canvas.width,H.height*ratio/this.scale);
-  this.navigation(active,headerY,ratio);
+  this.navigation(active,headerY,ratio,title);
   this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,viewport:hud,action:'close'},()=>hud.actions.click('close'));
   this.footerY=-this.height/2+this.gap+this.hit/2;this.bodyTop=headerBottom-this.gap;this.bodyBottom=this.footerY+this.hit/2+this.gap;
   this.divider(this.panel,headerBottom);this.divider(this.panel,this.bodyBottom-this.gap/2);
  }
- private navigation(active:RpgTab,y:number,ratio:number):void {
-  const {header,typography,colorRoles}=D,u=this.scale,tabs=this.hud.trainingRange?TABS.slice(0,-1):TABS;
+ private navigation(active:RpgTab,y:number,ratio:number,title?:string):void {
+  const {header,typography,colorRoles}=D,u=this.scale;
+  const bag=BAG_TABS.some(([id])=>id===active),workshop=active==='forge'||active==='gems';
+  const tabs=bag?BAG_TABS:this.hud.trainingRange?TABS.slice(0,-1):TABS;
+  if(bag||workshop){
+   const edge=this.hit+this.gap+H.inset*ratio,left=-this.width/2+edge,right=this.width/2-edge;
+   const tabW=Math.max(this.hit,64*u),tabSpan=bag?tabs.length*(tabW+this.gap)-this.gap:0;
+   const goldW=workshop?Math.min(125*u,(right-left)*.28):0;
+   const textW=Math.max(1,right-left-tabSpan-goldW-this.gap);
+   const caption=this.text(this.panel,title??(bag?'背包':active==='forge'?'洛恩的锻炉':'宝石工坊'),left+textW/2,y,textW,30*u,C.gold,21*u);
+   caption.node.name='StandalonePanelTitle';caption.horizontalAlign=Label.HorizontalAlign.LEFT;
+   if(workshop){
+    const coin=UiSkin.asset(this.panel,D.artwork.coin,header.coinSize*u,header.coinSize*u,false);
+    coin.node.name='RpgHeaderCoin';coin.node.setPosition(right-goldW+header.coinSize*u/2,y);
+    const balanceW=goldW-header.coinSize*u-6*u;
+    const balance=this.text(this.panel,String(this.game.state.player.gold),right-balanceW/2,y,balanceW,26*u,C.ink,header.goldFont*u);
+    balance.node.name='RpgHeaderGold';balance.enableWrapText=false;balance.overflow=Label.Overflow.SHRINK;
+   }
+   if(bag)tabs.forEach(([id,label,action],i)=>{
+    const tab=this.tab(this.panel,label,right-tabSpan+tabW/2+i*(tabW+this.gap),y,tabW,action);
+    if(id===active)P.art(this,tab,'active',0,-14*u,50,5);
+   });
+   return;
+  }
   const gap=Math.max(header.tabMinimumGap*u,this.gap),minWidth=tabs.length*this.hit+(tabs.length-1)*gap;
   const dismissEdge=H.inset*ratio+this.hit,closeInset=dismissEdge+this.gap;
   const decorationGap=header.decorationGapLogical*ratio,rightDismissEdge=this.width/2-dismissEdge;

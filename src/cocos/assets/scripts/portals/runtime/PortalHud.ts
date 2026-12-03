@@ -7,6 +7,7 @@ import {AREAS} from '../../world/data/WorldData';
 import type {Hud} from '../../app/Hud';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {LocalCartography as Chart} from '../../navigation/runtime/LocalCartography';
+import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
 import {SIGIL_FRAME,type PortalMount} from './PortalPlacement';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 
@@ -27,6 +28,7 @@ export class PortalHud {
   this.plateH=mobile?Math.max(38,22*scale):30;this.plateW=mobile?Math.max(190,118*scale):168;this.touchH=mobile?Math.max(this.plateH,44*scale):this.plateH;
   this.root=this.hud.node('PortalHud',this.hud.root);
   for(const exit of this.world.area.exits){
+   if(exit.doorway)continue;
    const node=this.hud.node('PortalName:'+exit.id,this.root,0,0,this.plateW,this.plateH),plate=node.addComponent(CompactGraphics);
    const title=this.hud.text(node,'',8,0,this.plateW-34,mobile?Math.max(18,Math.ceil(10*scale)):13,INK,this.plateH*.55);title.horizontalAlign=Label.HorizontalAlign.CENTER;title.lineHeight=title.fontSize*1.1;
    const detail=this.hud.text(node,'',8,-this.plateH*.24,this.plateW-34,mobile?Math.max(16,Math.ceil(9*scale)):10,MUTED,this.plateH*.44);detail.horizontalAlign=Label.HorizontalAlign.CENTER;detail.lineHeight=detail.fontSize*1.1;
@@ -79,7 +81,7 @@ export class PortalHud {
     sign.node.setPosition(x,y,0);sign.mark.node.angle=0;
    }
    this.skin(sign);
-   const destination=AREAS[e.to]?.name??e.label,name=destination.length>12?destination.slice(0,11)+'…':destination,expanded=sign.locked;
+   const destination=UNDERGROUND_ACCESS[e.id]?.name??AREAS[e.to]?.name??e.label,name=destination.length>12?destination.slice(0,11)+'…':destination,expanded=sign.locked;
    sign.title.string=name+(expanded?'':` · ${Math.ceil(distance)}m`);sign.title.node.setPosition(8,expanded?this.plateH*.19:0);sign.detail.node.active=expanded;
    sign.detail.string=sign.locked?`Lv${e.requiredLevel??1} · ${Math.ceil(distance)}m`:'';
   }

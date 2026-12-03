@@ -1,44 +1,66 @@
-import {Asset} from 'cc';
+import {Asset,EffectAsset,type Camera} from 'cc';
 import {gameResources} from '../../shared/assets/GameResources';
 import type {MapResources} from './MapResources';
 import {Node,Mesh,MeshRenderer,MeshCollider,Material,Vec3,Vec4,Color,Quat,utils,primitives,BoxCollider,PhysicsSystem,geometry,Texture2D,math,DirectionalLight,PointLight,gfx,director} from 'cc';
 import type {AreaDef,Point,Obstacle,WorldQuery,Building} from '../../core/Contracts';
 import {playableExits} from '../../journey/data/ChapterJourney';
+import {planWalkingRoads,roadSamples} from './WalkingRoads';
+import {groundNoise as paintedField,groundVariation} from './GroundVariation';
+import {planEdgeDressing} from './EdgeDressing';
 import {Navigation} from '../../navigation/runtime/Navigation';
 import {enemyHurtRadius} from '../../combat/common/EnemyCombat';
-import {getTerrain,TerrainDef,BridgeDef} from './Terrain';
+import {getTerrain,TerrainDef,BridgeDef,waterX,waterInset} from './Terrain';
 import {SurfaceMaterials} from './SurfaceMaterials';
 import {withTangents} from '../../actors/runtime/MeshTangents';
 import {EnvironmentAssets,PropSize} from './EnvironmentAssets';
-import {FlatWorldLayers} from './FlatWorldLayers';
-import {INN_OPENING,ScenePlacement} from '../data/SceneDressing';
+import {FlatWorldLayers,PAINTED_TERRAIN_LAYER,WALKING_VIEW_LAYER} from './FlatWorldLayers';
+import {COUNTER_ATLAS,counterGeometry,type FittedCounter} from './CounterJoinery';
+import {buildTownArchitecture,gableFaces,reliefResource,type RoomSurface} from './TownArchitecture';
+import {DOOR_LEAF_ATLAS,TownDoorLeaves} from './TownDoorLeaves';
+import {houseFabric} from '../data/StonebridgeInteriors';
+import {AREAS} from '../data/WorldData';
+import {PALACE_ATLAS,palaceGeometry,cavernPassageGeometry} from './PalaceArchitecture';
+import {PALACE_SITES} from '../data/PalaceSites';
+import {UNDERGROUND_ACCESS} from '../data/UndergroundAccess';
+import {bellSluiceGeometry,undergroundAccessGeometry} from './UndergroundAccessArt';
+import {UNDERCITY_PASSAGES} from '../data/UndercityPassages';
+import {dungeonElevation,dungeonPlan} from '../data/PalaceDungeons';
+import {chasmHaze} from './DungeonChasmHaze';
+import {DUNGEON_ATLAS,dungeonGeometry,isEarlyCavern,usesCavernLamps,cavernLight,cavernShell,cavernLampStands} from './DungeonScenery';
+import {mountDungeonRelic} from './DungeonRelics';
+import {HOUSE_ATLAS,houseExterior,houseInterior} from './StonebridgeHouseArt';
+import {RoofOcclusion} from './RoofOcclusion';
+import {getMapArt} from '../data/MapArt';
+import {stonebridgeOutbuildings} from '../data/StonebridgeTown';
+import {CACHE_DRESSING,INN_OPENING,ScenePlacement} from '../data/SceneDressing';
 import {EnvironmentPresentation,type PracticalSource} from './EnvironmentPresentation';
 import {planExitSigils,type PortalMount,type PortalPlacementReport} from '../../portals/runtime/PortalPlacement';
 import {isEarlyStateProp} from '../../campaign/common/EarlyChapterState';
 
+const COUNTER_ROWS:Readonly<Record<string,number>>={supplies:0,mira:1,jeweler:3};
 const colors={grass:'#73916f',forest:'#426c56',dirt:'#947b63',stone:'#a4b1ba',darkStone:'#596b79',wood:'#64503c',timber:'#414c55',roof:'#9ba8b5',teal:'#315e68',brass:'#c9ae7b',water:'#3c7285',cave:'#536779',linen:'#d8d8ca'};
 const rgb=(s:string)=>new Color().fromHEX(s);
 const noise=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n);};
-// Smooth, deterministic value noise for static painted color variation only.
-// World-metre coordinates give shared vertices the same color across chunks.
-const paintedField=(x:number,z:number)=>{
- const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
- const a=noise(ix,iz),b=noise(ix+1,iz),c=noise(ix,iz+1),d=noise(ix+1,iz+1);
- return (a+(b-a)*sx)*(1-sz)+(c+(d-c)*sx)*sz;
-};
 /** Presentation metadata only. Physics and navigation retain their original nodes. */
-export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';dimensions?:Vec3;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
+export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;dimensions?:Vec3;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
 export type FlatEnvironmentPatch={node:Node;kind:'water'|'bridge'|'paving'|'rug';color:string};
 export class SceneBuilder implements WorldQuery {
  static preload(painted=false){return painted?EnvironmentAssets.loadLayout():EnvironmentAssets.load();}
  static releaseAssets(){EnvironmentAssets.dispose();FlatWorldLayers.releaseMeshes();}
- private approaches:Point[][]=[];
- private roadNetwork:Point[][]=[];
- private roadNavigation:Navigation|null=null;
+ private accessRoutes:Point[][]=[];
+ private sampleGroundVariation?:(x:number,z:number)=>number;
+ readonly roadNetwork:Point[][]=[];
+ private roadsForDressing:ReturnType<typeof planWalkingRoads>['roads']=[];
  // Scene collision boxes are immutable after assembly. Share the existing
  // navigation footprint query instead of reading every Cocos transform on
  // every axis of every movement substep. A newly added obstacle invalidates it.
  private movementNavigation:Navigation|null=null;
+ private readonly bridgeFootprints:readonly BridgeDef[];
+ liftBridgeNode?:Node;
+ private liftBridgeCollider?:BoxCollider;
+ private liftBridgeOpen?:boolean;
+ private liftBridgeLoweringSince?:number;
+ private vaultRouting?:Navigation;
  private physicsDirty=true;
  private readonly visibilityDirection=new Vec3();
  private readonly visibilityRay=new geometry.Ray();
@@ -48,6 +70,7 @@ export class SceneBuilder implements WorldQuery {
  private readonly visibilityKeys=new Float64Array(128*4);
  private readonly visibilityFlags=new Uint8Array(128);
  private scenePlacements=new Map<Obstacle,ScenePlacement>();
+ private meetingTable?:Obstacle;
  readonly layoutObstacles:Obstacle[]=[];
  root:Node; area:AreaDef; navigation:Navigation; terrain:TerrainDef;readonly meshes=new Map<string,Mesh>();readonly materials=new Map<string,Material>();
  propNodes=new Map<string,Node>();colliders:BoxCollider[]=[];
@@ -57,13 +80,154 @@ export class SceneBuilder implements WorldQuery {
  readonly groundChunks:MeshRenderer[]=[];
  readonly flatMapPatches:FlatEnvironmentPatch[]=[];
  readonly flatMapObjects:FlatEnvironmentObject[]=[];
+ readonly roomParts:{node:Node;surface:RoomSurface;color:Color}[]=[];
+ roomLanding?:Node;
+ doors?:TownDoorLeaves;
+ private houseMaterial?:Material;
+ private roofOcclusion?:RoofOcclusion;
+ private readonly houseWalkerFeet=new Vec3();
+ private readonly vault:ReturnType<typeof dungeonPlan>;
+ private caveIrradiance?:ReturnType<typeof cavernLight>;
+ private palaceRoot?:Node;
+ private houseWalker=new Vec4(0,0,0,0);
+ readonly fittedCounters:FittedCounter[]=[];
  readonly flatEntranceClusters:Point[]=[];
  private readonly mountedPortals:PortalMount[]=[];
  private portalPlacementReport:PortalPlacementReport|null=null;
  get portalMounts():readonly PortalMount[]{return this.mountedPortals;}
  get portalPlacementReview():Readonly<PortalPlacementReport>|null{return this.portalPlacementReport;}
  loadAsset<T extends Asset>(path:string,type:{new(...args:any[]):T},complete:(error:Error|null,asset:T)=>void){if(this.resourceScope)this.resourceScope.load(this.area.id,path,type,complete);else gameResources.load(path,type,complete);}
- constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources){this.area={...area,exits:playableExits(area)};this.terrain=getTerrain(area);if(area.id==='S01-T1')for(const placement of INN_OPENING)this.registerPlacement(placement);
+ async prepareHouseArt(){
+  const street=this.area.id==='S01';
+  const palace=PALACE_SITES[this.area.id],passages=UNDERCITY_PASSAGES[this.area.id],dungeon=this.vault;
+  const approaches=this.area.exits.filter(exit=>UNDERGROUND_ACCESS[exit.id]),cave=usesCavernLamps(this.area.id);
+  if(!street&&!houseFabric[this.area.id]&&!palace&&!passages&&!dungeon&&!cave&&!approaches.length)return;
+  const load=<T extends Asset>(path:string,type:{new():T})=>new Promise<T>((resolve,reject)=>this.loadAsset(path,type,(error,a)=>error?reject(error):resolve(a)));
+  const texture=dungeon||cave&&!passages?DUNGEON_ATLAS:palace||passages?PALACE_ATLAS:HOUSE_ATLAS;
+  const [atlas,effect,entranceAtlas,caveAtlas,floorArt,hazeEffect]=await Promise.all([load(texture+'/texture',Texture2D),load('flat2d/terrain-v1/room-cutaway',EffectAsset),
+   approaches.some(exit=>!UNDERGROUND_ACCESS[exit.id]?.art)&&texture!==HOUSE_ATLAS?load(HOUSE_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
+   cave&&texture!==DUNGEON_ATLAS?load(DUNGEON_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
+   dungeon?Promise.all([load('flat2d/terrain-v1/dungeon-floors/texture',Texture2D),load('flat2d/terrain-v1/dungeon-floor',EffectAsset),
+    load('flat2d/terrain-v1/crypt-midnight-bed/texture',Texture2D)]):Promise.resolve(undefined),
+   dungeon?.stairs?load('flat2d/terrain-v1/vault-chasm-haze',EffectAsset):Promise.resolve(undefined)]);
+  if(!this.root.isValid)return;
+  const firstCaves=cave&&(this.area.id==='S17'||this.area.id.startsWith('U1-'));
+  const architecture={effectAsset:effect,defines:{CAVERN_RELIEF:firstCaves}};
+  const material=new Material();material.initialize(architecture);material.setProperty('mainTexture',atlas);
+  this.houseMaterial=material;this.materials.set('Architecture',material);
+  const mount=(name:string,parent:Node,data:ReturnType<typeof houseInterior>,finish=material)=>{
+   const mesh=utils.createMesh(data,undefined,{calculateBounds:true});this.generatedMeshes.add(mesh);
+   const node=new Node(name);parent.addChild(node);node.layer=this.painted?PAINTED_TERRAIN_LAYER:this.root.layer;
+   const r=node.addComponent(MeshRenderer);r.mesh=mesh;r.setSharedMaterial(finish,0);return r;
+  };
+  if(dungeon&&floorArt){
+   const parts=dungeonGeometry(dungeon),floorMaterial=new Material();
+   floorMaterial.initialize({effectAsset:floorArt[1]});floorMaterial.setProperty('mainTexture',floorArt[0]);
+   floorMaterial.setProperty('bedTexture',floorArt[2]);
+   floorMaterial.setProperty('sanctuaryTint',new Vec4(...parts.sanctuaryTint,0));
+   if(dungeon.kind==='command')floorMaterial.setProperty('stoneTint',new Vec4(.79,.88,1.045,0));
+   else if(dungeon.kind==='armory')floorMaterial.setProperty('ambientTone',new Vec4(1.09,1.12,1.20,.90));
+   this.materials.set('DungeonPaving',floorMaterial);
+   mount('DungeonPaving:'+this.area.id,this.root,parts.floor,floorMaterial);
+   mount('DungeonMasonry:'+this.area.id,this.root,parts.masonry);
+   if(hazeEffect){
+    const haze=new Material();haze.initialize({effectAsset:hazeEffect});this.materials.set('VaultChasmHaze',haze);
+    const mesh=utils.createMesh(chasmHaze(dungeon),undefined,{calculateBounds:true});this.generatedMeshes.add(mesh);
+    const node=new Node('VaultChasmHaze');this.root.addChild(node);node.layer=WALKING_VIEW_LAYER;
+    const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(haze,0);
+   }
+   await mountDungeonRelic(this,this.area.id,parts.lampAt);
+   return;
+  }
+  let rockMaterial=material;
+  if(cave){
+   if(caveAtlas){rockMaterial=new Material();rockMaterial.initialize(architecture);rockMaterial.setProperty('mainTexture',caveAtlas);this.materials.set('CavernRock',rockMaterial);}
+   const strata=isEarlyCavern(this.area.id),height=(p:Point)=>this.height(p);
+   const shell=strata?cavernShell(this.area,height,this.terrain.atlasBanks):cavernLampStands(this.area,height);
+   if(shell.indices.length)mount((strata?'CavernStrata:':'CavernLamps:')+this.area.id,this.root,shell,rockMaterial);
+  }
+  let entranceMaterial=material;
+  if(entranceAtlas){entranceMaterial=new Material();entranceMaterial.initialize(architecture);entranceMaterial.setProperty('mainTexture',entranceAtlas);this.materials.set('UndergroundAccess',entranceMaterial);}
+  let sluiceMaterial:Material|undefined;
+  for(const exit of approaches){
+   const site=UNDERGROUND_ACCESS[exit.id]!,anchor=new Node('PassageLanding:'+exit.id);this.root.addChild(anchor);
+   anchor.setPosition(exit.x,this.height(exit),exit.z);anchor.setRotationFromEuler(0,site.yaw,0);
+   if(site.art==='bell-sluice'){
+    if(!sluiceMaterial){
+     sluiceMaterial=new Material();sluiceMaterial.initialize(architecture);
+     sluiceMaterial.setProperty('mainTexture',caveAtlas??atlas);
+     this.materials.set('BellSluice',sluiceMaterial);
+    }
+    mount('PassageStructure:'+exit.id,anchor,bellSluiceGeometry(site.kind==='cellar-stair'),sluiceMaterial);
+   }else{
+    const steps=undergroundAccessGeometry(site.kind);
+    if(cave)for(let i=0;i<steps.colors.length;i+=4){steps.colors[i]*=.81;steps.colors[i+1]*=.77;steps.colors[i+2]*=.70;}
+    mount('PassageStructure:'+exit.id,anchor,steps,entranceMaterial);
+   }
+  }
+  if(palace||passages){
+   const fit=(name:string,parent:Node,geometry:ReturnType<typeof palaceGeometry>,yaw=0,scale=1,finish=material)=>{
+    const origin=parent.position,angle=yaw*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    for(let i=0,j=0;i<geometry.positions.length;i+=3,j+=4){
+     if(geometry.positions[i+1]>.25&&!this.caveIrradiance)continue;
+     const x=geometry.positions[i],z=geometry.positions[i+2];
+     const wx=origin.x+(x*c+z*s)*scale,wz=origin.z+(-x*s+z*c)*scale,ground=this.height({x:wx,z:wz});
+     if(geometry.positions[i+1]<=.25)geometry.positions[i+1]+=(ground-origin.y)/scale;
+     if(this.caveIrradiance){
+      const tint=this.caveIrradiance(wx,wz,origin.y+geometry.positions[i+1]*scale-ground);
+      for(let channel=0;channel<3;channel++)geometry.colors[j+channel]*=tint[channel];
+     }
+    }
+    mount(name,parent,geometry,finish);
+   };
+   if(palace&&this.palaceRoot)fit('Palace:'+this.area.id,this.palaceRoot,palaceGeometry(palace.kind));
+   for(const passage of passages??[]){
+    const wall=new Node('PassageWall');this.root.addChild(wall);
+    wall.setPosition(passage.x,this.height(passage),passage.z);wall.setRotationFromEuler(0,passage.yaw,0);wall.setScale(passage.scale,passage.scale,passage.scale);
+    fit('Passage:'+this.area.id,wall,cavernPassageGeometry(passage.kind),passage.yaw,passage.scale,passage.kind==='mine'?rockMaterial:material);
+   }
+   return;
+  }
+  if(street){
+   for(const o of this.flatMapObjects){
+    if(!o.interior)continue;
+    const {walls,roof}=houseExterior(AREAS[o.interior]);
+    mount('HouseExterior:'+o.interior,o.node,walls);
+    const roofMaterial=new Material();
+    roofMaterial.initialize({effectAsset:effect,defines:{FADE_ROOF:true}});
+    roofMaterial.setProperty('mainTexture',atlas);
+    this.materials.set('Roof:'+o.interior,roofMaterial);
+    this.addOccludingRoof(mount('HouseRoof:'+o.interior,o.node,roof,roofMaterial),roofMaterial);
+   }
+  }else if(houseFabric[this.area.id])mount('HouseInterior:'+this.area.id,this.root,houseInterior(this.area));
+ }
+ addOccludingRoof(renderer:MeshRenderer,material:Material){
+  (this.roofOcclusion??=new RoofOcclusion()).add(renderer,material);
+ }
+ updateHouseWalker(x:number,z:number,camera:Camera,dt:number){
+  if(!this.houseMaterial&&!this.roofOcclusion)return;
+  const p=this.root.worldPosition,wx=x+p.x,wz=z+p.z,wy=this.height({x,z})+p.y,w=this.houseWalker;
+  this.roofOcclusion?.update(this.houseWalkerFeet.set(wx,wy,wz),camera,Math.min(dt,.1));
+  if(!this.houseMaterial)return;
+  const center=wy+.98;
+  if(w.w&&Math.abs(w.x-wx)+Math.abs(w.y-center)+Math.abs(w.z-wz)<.01)return;
+  w.set(wx,center,wz,this.area.kind==='interior'?7:24);this.houseMaterial.setProperty('walker',w);
+  this.materials.get('CavernRock')?.setProperty('walker',w);this.materials.get('UndergroundAccess')?.setProperty('walker',w);
+ }
+ constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources){this.area={...area,exits:playableExits(area)};this.vault=dungeonPlan(area.id);
+  if(area.id==='S01')this.area.buildings=[...area.buildings,...stonebridgeOutbuildings];
+  if(usesCavernLamps(area.id))this.caveIrradiance=cavernLight(this.area);
+  this.terrain=getTerrain(area);
+  const lift=this.terrain.liftBridge;
+  this.bridgeFootprints=lift?[...this.terrain.bridges,lift.deck]:this.terrain.bridges;
+  if(area.id==='S01-T1')for(const placement of INN_OPENING)this.registerPlacement(placement);
+  if(area.id==='U1-04'){
+   const dinner=area.objects.find(o=>o.action==='meeting');
+   if(dinner){
+    this.meetingTable={kind:'table',x:dinner.x,z:dinner.z,width:3.56,depth:1.53,height:.95};
+    this.layoutObstacles.push(this.meetingTable);
+   }
+  }
   if(area.id==='S01')this.prepareStreetFrontages();
   this.navigation=new Navigation(area.width,area.depth,[...area.obstacles,...this.terrain.barriers,...this.layoutObstacles],true);this.root=new Node(area.id);parent.addChild(this.root);this.build();}
  private registerPlacement(placement:ScenePlacement){
@@ -72,7 +236,14 @@ export class SceneBuilder implements WorldQuery {
   this.layoutObstacles.push(o);this.scenePlacements.set(o,placement);
  }
  private prepareStreetFrontages(){
+  const quay=this.terrain.bridges.find(b=>b.id==='s01-south-quay');
+  if(quay){
+   const x=quay.x+quay.width/2,z=quay.z+quay.depth/2+1.2;
+   this.registerPlacement({key:'crate',x,z,width:1.1,height:.85,depth:.95,yaw:12});
+   this.registerPlacement({key:'barrel',x:x+1.4,z:z+.3,width:.78,height:1.05,depth:.78});
+  }
   for(const [index,b] of this.area.buildings.entries()){
+   if(!b.enter)continue;
    const angle=(b.rotation??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
    const place=(key:string,x:number,z:number,width:number,height:number,depth:number,yaw=0)=>this.registerPlacement({key,x:b.x+x*c+z*s,z:b.z-x*s+z*c,width,height,depth,yaw:(b.rotation??0)+yaw});
    // Paired objects belong to a doorway/work bay, never a random street pile.
@@ -81,14 +252,16 @@ export class SceneBuilder implements WorldQuery {
    if(index!==4)place(index===3?'chest':'stool',x-side*1.05,z+.12,index===3?.9:.6,index===3?.58:.46,index===3?.65:.6,-8);
   }
  }
- height(p:Point):number {
+ height(p:Point,groundSurface=false):number {
+  if(this.vault)return dungeonElevation(this.vault,p.z);
   const outside=Math.max(0,Math.abs(p.x)-this.area.width/2,Math.abs(p.z)-this.area.depth/2);
-  return this.terrain.height(p)+(this.area.kind==='interior'?0:Math.min(6,outside*.23)*(this.area.palette==='stone'?1.2:.6));
+  const height=groundSurface?(this.terrain.groundHeight??this.terrain.height):this.terrain.height;
+  return height(p)+(this.area.kind==='interior'?0:Math.min(6,outside*.23)*(this.area.palette==='stone'?1.2:.6));
  }
  material(name:string,color:string,grain=false):Material {
   const key=name+color;if(this.materials.has(key))return this.materials.get(key)!;
   const surface=name==='GrassCover'?'grass':name==='Flagstone'||name==='ResidenceStoneFloor'?'cobble':name==='HearthStone'?'cobble':name==='Road'&&this.area.kind==='underground'?'cobble':SurfaceMaterials.scenery(name,this.area);
-  const ground=name==='Ground',road=name==='Road',cover=name==='GrassCover',blended=road||cover;
+  const ground=name==='Ground',road=name==='Road',cover=name==='GrassCover',blended=road||cover||name==='TownSquare';
   const natural=ground||road||cover||surface==='wood'||surface==='rock'||surface==='cobble';
   const tint=natural?new Color(255,255,255):rgb(color);
   // Keep the source PBR texture detail. Only large surface dyes change: subdued
@@ -108,13 +281,13 @@ export class SceneBuilder implements WorldQuery {
   // need neither lighting nor instancing of their unique procedural meshes.
   let m:Material;
   if(this.painted){m=new Material();m.name=name;m.initialize({effectName:'builtin-unlit',technique:blended?1:0,defines:{USE_VERTEX_COLOR:blended||ground&&this.area.kind!=='interior'},states});m.setProperty('mainColor',tint);m.setProperty('tilingOffset',new Vec4(1,1,0,0));}
-  else{m=SurfaceMaterials.create(name,surface,tint,1,undefined,false,states,cover);if(ground)m.setProperty('normalStrength',this.area.kind==='interior'?.45:.35);}
+  else{m=SurfaceMaterials.create(name,surface,tint,1,undefined,false,states,cover||name==='RoomFoundationStone');if(ground)m.setProperty('normalStrength',this.area.kind==='interior'?.45:.35);}
   this.materials.set(key,m);return m;
  }
  mesh(kind:string,size?:Vec3,tile?:number):Mesh {
   const key=kind==='box'&&size&&tile?kind+':'+size.x+','+size.y+','+size.z+':'+tile:kind;
   if(!this.meshes.has(key)){
-   const g=kind==='sphere'?primitives.sphere(.5,{segments:14}):kind==='cylinder'?primitives.cylinder(.5,.5,1,{radialSegments:12}):kind==='cone'?primitives.cylinder(.03,.5,1,{radialSegments:14}):primitives.box();
+   const g=kind==='gable'?gableFaces:kind==='sphere'?primitives.sphere(.5,{segments:14}):kind==='cylinder'?primitives.cylinder(.5,.5,1,{radialSegments:12}):kind==='cone'?primitives.cylinder(.03,.5,1,{radialSegments:14}):primitives.box();
    if(kind==='box'&&size&&tile&&g.uvs&&g.normals){
     // Keep the native box's face orientation. Its +/-Z faces use X/Y UV axes,
     // +/-X use Z/Y, and +/-Y use X/Z. Positive scaling preserves its tangents.
@@ -139,17 +312,23 @@ export class SceneBuilder implements WorldQuery {
   return n;
  }
  box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:string,parent=this.root){return this.shape(name,'box',new Vec3(x,y,z),new Vec3(w,h,d),color,parent);}
- obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'?4:2);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;}
+ obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'||o.kind==='atlas-water'?4:2);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;}
  private surface(name:string,positions:number[],indices:number[],uvs:number[],color:string,vertexColors?:number[],groundCollision=true){
   if(this.painted&&this.area.kind!=='interior'&&(name==='Ground'||name==='Road'||name==='GrassCover')){
    // Baked art modulation, not dynamic lighting: broad 11–23m patches break
    // up texture repetition without extra surfaces, samples or frame work.
    // Apply the same field to road/verge RGB while preserving their fade alpha.
-   const existing=vertexColors;vertexColors=[];
+   const existing=vertexColors,ground=name==='Ground';vertexColors=[];
    for(let i=0;i<positions.length/3;i++){
-    const x=positions[i*3],z=positions[i*3+2],base=.968+.032*(.64*paintedField(x/23,z/23)+.36*paintedField((x*.8+z*.6)/11+17,(z*.8-x*.6)/11-9));
-    const warmth=.008*(2*paintedField((x*.94-z*.34)/17+53,(z*.94+x*.34)/17-31)-1),j=i*4;
-    vertexColors.push((existing?.[j]??1)*(base+warmth),(existing?.[j+1]??1)*base,(existing?.[j+2]??1)*(base-warmth),existing?.[j+3]??1);
+    const x=positions[i*3],z=positions[i*3+2];
+    // Meadow shade follows world coordinates so a dark tuft never repeats
+    // at the albedo tile interval. The street and its mortar stay in sunlight.
+    const broadLight=.64*paintedField(x/23,z/23)+.36*paintedField((x*.8+z*.6)/11+17,(z*.8-x*.6)/11-9);
+    const base=ground?.92+.08*broadLight:.985+.015*broadLight;
+    const warmth=(ground?.028:.008)*(2*paintedField((x*.94-z*.34)/17+53,(z*.94+x*.34)/17-31)-1),j=i*4;
+    const alpha=ground?(this.sampleGroundVariation?.(x,z)??1):(existing?.[j+3]??1);
+    const lamp=this.caveIrradiance?.(x,z);
+    vertexColors.push((existing?.[j]??1)*(base+warmth)*(lamp?.[0]??1),(existing?.[j+1]??1)*base*(lamp?.[1]??1),(existing?.[j+2]??1)*(base-warmth)*(lamp?.[2]??1),alpha);
    }
   }
   const geometry={positions,indices,uvs,...(vertexColors?{colors:vertexColors}:{})};
@@ -166,6 +345,14 @@ export class SceneBuilder implements WorldQuery {
   // Collision needs positions/indices only, and has no render component.
   const collisionMesh=utils.createMesh({positions,indices},undefined,{calculateBounds:true}),node=new Node('GroundCollision');this.generatedMeshes.add(collisionMesh);this.root.addChild(node);
   const collider=node.addComponent(MeshCollider);collider.mesh=collisionMesh;collider.convex=false;collider.setGroup(4);collider.setMask(8);this.physicsDirty=true;
+  // The collision ramp rises to meet the deck. Carve only the visible riverbed
+  // below water so the stream passes under the bridge on both sides.
+  for(const water of this.terrain.waters)for(let i=0;i<positions.length;i+=3){
+   const dx=waterInset(water,positions[i],positions[i+2]),dz=water.depth/2-Math.abs(positions[i+2]-water.z);
+   if(dx<=0||dz<0)continue;
+   const inland=this.area.id==='S01'?dx:Math.min(dx,dz);
+   positions[i+1]+=Math.min(0,water.y-.48-positions[i+1])*Math.min(1,inland/.8);
+  }
   // Partition the existing 1.5m grid, preserving every triangle and global UV.
   // Native Cocos bounds/frustum culling then submits only intersecting chunks.
   const cells=16;
@@ -176,24 +363,57 @@ export class SceneBuilder implements WorldQuery {
    this.groundChunks.push(this.surface('Ground',p,t,uv,color,undefined,false));
   }
  }
- private ground(){const {width:logicalW,depth:logicalD}=this.area,w=logicalW+(this.area.kind==='interior'?0:70),d=logicalD+(this.area.kind==='interior'?0:70),positions:number[]=[],indices:number[]=[],uvs:number[]=[];const step=1.5,nx=Math.ceil(w/step),nz=Math.ceil(d/step),tile=SurfaceMaterials.tileMetres(SurfaceMaterials.ground(this.area));for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){const px=-w/2+w*x/nx,pz=-d/2+d*z/nz;positions.push(px,this.height({x:px,z:pz})-(this.terrain.bridges.some(b=>Math.abs(px-b.x)<=b.width/2+.01&&Math.abs(pz-b.z)<=b.depth/2+.01)?.08:0),pz);uvs.push(px/tile,pz/tile);}for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const i=z*(nx+1)+x;indices.push(i,i+nx+1,i+1,i+1,i+nx+1,i+nx+2);}const color=this.area.kind==='interior'?(this.area.id==='S01-T6'?'#938776':'#927353'):this.area.palette==='forest'?colors.forest:this.area.palette==='cave'?colors.cave:this.area.palette==='stone'?colors.stone:this.area.palette==='marsh'?'#697966':colors.grass;if(this.painted&&this.area.kind!=='interior')this.chunkedGround(positions,indices,uvs,color,nx,nz);else this.surface('Ground',positions,indices,uvs,color);
-  if(this.area.kind==='interior'){this.indoorFloor();return;}
-  for(const e of this.area.exits)this.road(this.area.spawn,e);
-  for(const o of this.area.objects)this.road(this.area.spawn,o,1.2,true);
+ private onBridgeDeck(x:number,z:number,margin=0):boolean{
+  return this.bridgeFootprints.some(deck=>Math.abs(x-deck.x)<deck.width/2+margin&&Math.abs(z-deck.z)<deck.depth/2+margin);
+ }
+ private ground(){
+  const plan=this.area.kind!=='interior'?planWalkingRoads(this.area,this.terrain,this.navigation):undefined;
+  if(this.painted&&plan)this.sampleGroundVariation=groundVariation(this.area,this.terrain,getMapArt(this.area),plan.roads);
+  const {width:logicalW,depth:logicalD}=this.area,w=logicalW+(this.area.kind==='interior'?0:70),d=logicalD+(this.area.kind==='interior'?0:70),positions:number[]=[],indices:number[]=[],uvs:number[]=[];const step=1.5,nx=Math.ceil(w/step),nz=Math.ceil(d/step),tile=SurfaceMaterials.tileMetres(SurfaceMaterials.ground(this.area));for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){const px=-w/2+w*x/nx,pz=-d/2+d*z/nz;positions.push(px,this.height({x:px,z:pz},true)-(this.onBridgeDeck(px,pz,.01)?.08:0),pz);uvs.push(px/tile,pz/tile);}for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const i=z*(nx+1)+x;indices.push(i,i+nx+1,i+1,i+1,i+nx+1,i+nx+2);}const color=this.area.kind==='interior'?(this.area.id==='S01-T6'?'#938776':'#927353'):this.area.palette==='forest'?colors.forest:this.area.palette==='cave'?colors.cave:this.area.palette==='stone'?colors.stone:this.area.palette==='marsh'?'#697966':colors.grass;if(this.painted&&(this.area.kind!=='interior'||this.terrain.waters.length>0))this.chunkedGround(positions,indices,uvs,color,nx,nz);else this.surface('Ground',positions,indices,uvs,color);
+  this.sampleGroundVariation=undefined;
+  if(!plan){this.indoorFloor();return;}
+  this.buildRoads(plan);
+  if(this.painted&&this.area.id==='S01')this.stonebridgePaving();
   if(this.area.kind!=='underground'&&(this.area.palette==='forest'||this.area.palette==='marsh'||this.area.palette==='meadow'&&this.area.kind!=='town'))this.forestGroundCover();
+ }
+ private stonebridgePaving(){
+  for(const exit of this.area.exits){
+   const door=exit.doorway;if(!door)continue;
+   const n=door.direction,t=door.threshold;
+   this.roadRibbon([{x:t.x-n.x*2.2,z:t.z-n.z*2.2},t],2.5);
+  }
+  const center=this.area.spawn,positions:number[]=[],indices:number[]=[],uvs:number[]=[],colors:number[]=[];
+  const segments=48,radius=6;
+  const vertex=(dx:number,dz:number,alpha:number)=>{
+   const x=center.x+dx,z=center.z+dz;
+   positions.push(x,this.height({x,z})+.062,z);uvs.push(.5+dx/(2*radius),.5+dz/(2*radius));colors.push(1,1,1,alpha);
+  };
+  vertex(0,0,1);
+  const rings=[1.5,3,4.5,5.35,radius];
+  rings.forEach((r,ring)=>{
+   const start=1+ring*segments;
+   for(let i=0;i<segments;i++){
+    const angle=i*Math.PI*2/segments;
+    vertex(r*Math.cos(angle),r*Math.sin(angle),r===radius?0:1);
+    const a=start+i,b=start+(i+1)%segments;
+    if(ring===0)indices.push(0,b,a);
+    else indices.push(a-segments,b-segments,a,b-segments,b,a);
+   }
+  });
+  this.surface('TownSquare',positions,indices,uvs,'#ffffff',colors);
  }
  private forestGroundCover(){
   // One shared mesh holds irregular, alpha-faded patches above the existing
   // walk surface. Source UVs stay at the original two-metre grass tile scale.
   const positions:number[]=[],indices:number[]=[],uvs:number[]=[],vertexColors:number[]=[],used=new Set<string>(),tile=SurfaceMaterials.tileMetres('grass'),marsh=this.area.palette==='marsh',limit=marsh?20:38;let patches=0;
-  for(const route of this.approaches)for(let i=1;i<route.length;i++){
-   const a=route[i-1],b=route[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);if(length<3)continue;
-   for(let along=4;along<length&&patches<limit;along+=8+noise(i,Math.floor(along))*7)for(const side of [-1,1]){
+  for(const [i,route] of this.roadNetwork.entries()){
+   for(const p of roadSamples(route,4,10.5))for(const side of [-1,1]){
+    const {dx,dz,along}=p;
     if(patches>=limit)break;
     // Missing patches and varied shoulders form a broken verge, rather than
     // two evenly spaced strings following every generated approach route.
     if(noise(Math.floor(along)+i*19,side+17)<.42)continue;
-    const shoulder=2.6+noise(along,i+side)*2.2,x=a.x+dx/length*along-dz/length*side*shoulder,z=a.z+dz/length*along+dx/length*side*shoulder,key=Math.round(x/4)+','+Math.round(z/4);
+    const shoulder=2.6+noise(along,i+side)*2.2,x=p.x-dz*side*shoulder,z=p.z+dx*side*shoulder,key=Math.round(x/4)+','+Math.round(z/4);
     if(used.has(key)||!this.clearForDecoration(x,z,.7))continue;used.add(key);
     const start=positions.length/3,seed=patches++,rx=1.15+noise(seed,41)*1.25,rz=.8+noise(seed,42)*.9,segments=12;
     const vertex=(px:number,pz:number,alpha:number)=>{positions.push(px,this.height({x:px,z:pz})+.018,pz);uvs.push(px/tile,pz/tile);vertexColors.push(1,1,1,alpha);};
@@ -204,21 +424,10 @@ export class SceneBuilder implements WorldQuery {
   }
   if(indices.length)this.surface('GrassCover',positions,indices,uvs,'#ffffff',vertexColors);
  }
- private road(a:Point,b:Point,width=2.2,branch=false){
-  const original=this.navigation.path(a,b);this.approaches.push(original);let path=original;
-  if(branch&&original.length>1&&this.roadNetwork.length){
-   // Extra visual-route queries use a separate cache. The original navigation
-   // calls and approach paths still drive exactly the same dressing clearance.
-   const nav=this.roadNavigation??=new Navigation(this.navigation.width,this.navigation.depth,this.navigation.obstacles);
-   let closest:Point|undefined,best=Infinity;
-   for(const route of this.roadNetwork)for(let i=1;i<route.length;i++){
-    const u=route[i-1],v=route[i],dx=v.x-u.x,dz=v.z-u.z,t=Math.max(0,Math.min(1,((b.x-u.x)*dx+(b.z-u.z)*dz)/(dx*dx+dz*dz||1))),candidate={x:u.x+dx*t,z:u.z+dz*t},distance=Math.hypot(candidate.x-b.x,candidate.z-b.z);
-    if(distance<best&&!nav.blocked(candidate,.32)){closest=candidate;best=distance;}
-   }
-   if(closest){const connected=nav.path(closest,b);if(connected.length>1)path=connected;}
-  }
-  if(path.length>1)this.roadNetwork.push(path);
-  for(let i=1;i<path.length;i++)this.roadSegment(path[i-1],path[i],width);
+ private buildRoads(plan:ReturnType<typeof planWalkingRoads>){
+  this.accessRoutes=plan.access;
+  this.roadsForDressing=plan.roads;
+  for(const {path,width} of plan.roads){this.roadNetwork.push(path);this.roadRibbon(path,width);}
  }
  private asset(key:string,x:number,y:number,z:number,size:PropSize={},parent=this.root){const node=EnvironmentAssets.place(key,parent,new Vec3(x,y,z),size,this.painted);this.flatMapObjects.push({node,key,kind:'asset'});if(key==='lantern'||key==='candlestick'||key==='firepit')this.practicalSources.push({node,kind:key,height:size.height??.4});return node;}
  private decoration(key:string,x:number,y:number,z:number,size:PropSize,terrainRole:'verge'|'ground-cluster'|'framing'){
@@ -233,44 +442,195 @@ export class SceneBuilder implements WorldQuery {
   for(const side of [-1,1]){trim(x+side*(w/2-.24),z,.025,d-.4,'#394954');trim(x,z+side*(d/2-.24),w-.4,.025,'#394954');}
  }
  private indoorFloor(){
-  const {width:w,depth:d,id}=this.area;if(id==='S01-T6')return;
-  const inn=id==='S01-T1';
-  if(inn){
-   this.carpet(0,-12,1.55,2.9,'#476d68');
-   this.carpet(-2.8,-9.8,3.7,3.5,'#526579');
-   this.carpet(1.8,-2.8,3.2,3.0,'#70515c');
-  }else if(id==='S01-T2')this.carpet(0,-4.5,2.7,4.2,'#6a555a');
-  else if(id==='S01-T3'){
-   // Non-combustible working pads belong to the forge and repair table. Their
-   // shallow presentation meshes do not add a second floor collider or step.
-   this.box('HearthStone',-12,.026,10,8,.035,7,'#898a83');
-   this.box('Flagstone',10,.024,-10,7,.032,4.4,'#93928a');
-  }
-  // Paving defines door thresholds and working zones without adding blockers.
-  for(const exit of this.area.exits)this.box('Flagstone',exit.x,this.height(exit)+.023,exit.z,2.8,.025,2.7,'#aaa28c');
-  if(inn){
-   for(const table of INN_OPENING.filter(p=>p.key==='round-table')){
-    const x=table.x+.42,z=table.z+.12,y=table.height+.02;this.asset('lantern',x,y,z,{height:.34});
-    const lamp=new Node('TavernFixture');this.root.addChild(lamp);lamp.setPosition(x,y+.43,z);const light=lamp.addComponent(PointLight);light.color=new Color(255,205,143);light.range=2.8;
-    // Set lumens, not nits: luminance=1400 produced a 55,270 lm floodlight.
-    light.term=0;light.luminousFlux=95;
-   }
-   this.carpet(-5,3,5.2,3.3,'#5b6e73');this.box('HearthStone',12,.025,11.3,9,.04,7,'#a0adb5');
-   // Panelled hearth, shutters and hanging lamps stay inside existing wall footprints.
-   for(const z of [-11,-5,3,11])for(const x of [-w/2+.32,w/2-.32]){
-    this.asset('lantern',x,1.55,z,{height:.58,yaw:x>0?90:-90});
-   }
-   for(const x of [-11,-5,1,7,13]){
-    this.box('WindowFrame',x,2.04,-d/2+.34,1.7,1.45,.1,colors.timber);
-    this.box('WindowGlow',x,2.04,-d/2+.4,1.4,1.15,.04,'#b7d3df');
-    for(const side of [-1,1])this.box('WindowShutter',x+side*.92,2.04,-d/2+.42,.38,1.42,.09,'#67533b');
-    this.box('Mullion',x,2.04,-d/2+.46,.065,1.2,.05,colors.timber);
-    this.box('Mullion',x,2.04,-d/2+.47,1.45,.06,.05,colors.timber);
+  const {id}=this.area;
+  if(houseFabric[id]){
+   this.buildRoomLanding();
+   if(!this.painted){
+    const material=new Material();
+    material.initialize({effectName:'builtin-standard',defines:{USE_ALBEDO_MAP:true,USE_VERTEX_COLOR:true}});
+    material.setProperty('roughness',.86);this.materials.set('DoorLeaves',material);
+    this.doors=new TownDoorLeaves(this.area,this.root,p=>this.height(p),material,this.root.layer,this.generatedMeshes);
+    this.loadAsset(DOOR_LEAF_ATLAS+'/texture',Texture2D,(error,atlas)=>{
+     if(error){console.warn('[World] Door leaf texture',error);return;}
+     if(material.isValid)material.setProperty('mainTexture',atlas);
+    });
    }
   }
-  // Narrow skirting interrupts the floor at the room boundary and grounds the walls.
-  for(const x of [-w/2+.4,w/2-.4])this.box('FloorSkirting',x,.08,0,.24,.12,d-.5,'#554430');
-  for(const z of [-d/2+.4,d/2-.4])this.box('FloorSkirting',0,.08,z,w-.5,.12,.24,'#554430');
+  if(id==='S01-T1'){
+   if(this.painted){
+    const peg=new Node('DryingPeg');this.root.addChild(peg);peg.setPosition(3.15,.99,-this.area.depth/2+.84);
+    this.flatMapObjects.push({node:peg,key:'dried-herbs',kind:'structure',dimensions:new Vec3(.54,.94,.16)});
+   }
+   for(const table of INN_OPENING.filter(p=>p.key==='round-table'))
+    this.asset('lantern',table.x+.35,table.height+.02,table.z+.14,{height:.34});
+  }else if(id==='S01-T3'){
+   const hearth=this.area.obstacles.find(o=>o.kind==='forge')!;
+   this.box('HearthStone',hearth.x,.025,hearth.z+.5,hearth.width+.75,.035,hearth.depth+1.65,'#898a83');
+  }
+  buildTownArchitecture(this.area,p=>this.height(p),(name,x,y,z,w,h,d,color,surface)=>
+   this.roomPart(name,x,y,z,w,h,d,color,surface));
+ }
+ private buildRoomLanding(){
+  // The walking camera can still be at street zoom when the street disappears.
+  // Continuous stone courses tuck under the sill and catch oblique ground rays.
+  const {width,depth}=this.area,positions:number[]=[],indices:number[]=[],uvs:number[]=[],colors:number[]=[];
+  const tile=SurfaceMaterials.tileMetres('cobble');
+  const courses=[{offset:-.45,shade:.66},{offset:.12,shade:.77},{offset:1.15,shade:.98},{offset:160,shade:.98}];
+  for(const {offset,shade} of courses){
+   const start=positions.length/3,x=width/2+offset,z=depth/2+offset;
+   for(const [px,pz] of [[-x,-z],[-x,z],[x,z],[x,-z]]){
+    positions.push(px,-.07,pz);uvs.push(px/tile,pz/tile);
+    colors.push(shade,shade*.945,shade*.86,1);
+   }
+   if(start)for(let edge=0;edge<4;edge++){
+    const inner=start-4+edge,next=start-4+(edge+1)%4;
+    indices.push(inner,inner+4,next+4,inner,next+4,next);
+   }
+  }
+  const landing=this.surface('RoomFoundationStone',positions,indices,uvs,'#b7a78f',colors,false).node;
+  landing.layer=WALKING_VIEW_LAYER;landing.active=false;this.roomLanding=landing;
+ }
+ /** Fitted furniture and wall panels use their actual XZ footprint in both views. */
+ private roomPart(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:string,surface:RoomSurface='wood'){
+  const node=this.box(name,x,y,z,w,h,d,color);
+  if(this.painted)this.roomParts.push({node,surface,color:rgb(color)});
+  else if(name==='GableInfill')node.getComponent(MeshRenderer)!.mesh=this.mesh('gable');
+  else if(surface==='relief'){
+   let material=this.materials.get('ReliefTablet');
+   if(!material){
+    material=new Material();material.initialize({effectName:'builtin-unlit',defines:{USE_TEXTURE:true}});
+    this.materials.set('ReliefTablet',material);
+    const target=material;
+    this.loadAsset(reliefResource(this.area.id)+'/texture',Texture2D,(error,texture)=>{
+     if(error){console.warn('[World] Door relief',error);return;}
+     if(target.isValid)target.setProperty('mainTexture',texture);
+    });
+   }
+   const renderer=node.getComponent(MeshRenderer)!;renderer.mesh=this.mesh('box');renderer.setSharedMaterial(material,0);
+  }
+  return node;
+ }
+ private worktop(o:Obstacle){
+  const {x,z,width:w,depth:d,height:h}=o,y=this.height(o),top=y+h;
+  if(o.kind!=='counter'){
+   for(const xx of [-1,1])for(const zz of [-1,1])
+    this.roomPart('TableLeg',x+xx*(w/2-.18),y+h*.46,z+zz*(d/2-.14),.15,h*.92,.15,'#79624f');
+   this.roomPart('TableApron',x,top-.2,z,w-.2,.22,d-.16,'#a08064');
+   this.roomPart('TimberCounterRim',x,top-.11,z,w,.09,d,'#72563e');
+   this.roomPart('TimberWorktop',x,top-.045,z,w,.09,d,'#d9ba90');
+  }
+  const seller=o.kind==='counter'?this.area.objects.find(object=>object.staffPosition&&Math.abs(object.x-x)<=w/2&&Math.abs((object.z+object.staffPosition.z)/2-z)<d/2):undefined;
+  if(o.kind==='counter'){
+   const row=COUNTER_ROWS[seller?.merchant??'']??(this.area.id==='S01-T4'?2:1);
+   this.fittedCounters.push({obstacle:o,floor:y,row,crest:!!seller});
+   this.counterFixtures(o,row,!!seller);
+  }
+  if(!seller){
+   this.asset('books',x-w*.32,top+.01,z,{width:.55,height:.13,depth:.36,yaw:-8});
+   this.asset('candlestick',x+w*.34,top+.01,z,{height:.32});return;
+  }
+  // Keep the tallest instrument out of the sightline between clerk and customer.
+  const display=x+(seller.x>x?-1:1)*w*.23,service=2*x-display;
+  const wares=(key:string,xx:number,dz:number,width:number,height:number,depth:number,fallback:string)=>{
+   const zz=z+dz;
+   if(!this.painted){this.asset(fallback,xx,top+.014,zz,{width,height,depth});return;}
+   const node=new Node(key);this.root.addChild(node);node.setPosition(xx,top+.014+(key==='counter-vitrine'?.08:key==='gem-samples'?-.09:0),zz);
+   this.flatMapObjects.push({key,node,kind:'structure',dimensions:new Vec3(width,height,depth)});
+  };
+  if(seller.merchant==='supplies'){
+   wares('counter-scales',display,0,1,.97,.62,'candlestick');
+   wares('red-flask',service-.24,.09,.37,.51,.32,'jug');wares('blue-flask',service+.14,-.12,.31,.54,.29,'jug');
+   wares('linen-rolls',service+.5,.15,.43,.27,.31,'books');
+  }else if(seller.merchant==='jeweler'){
+   wares('counter-vitrine',x+w*.34,-.04,1.55,1.32,.82,'chest');
+   wares('gem-samples',x-w*.34,0,.94,.09,.87,'bowl');
+  }else{
+   wares('counter-ledger',display,-.04,1.25,1,.7,'books');
+   this.roomPart('ContractFolio',service-.3,top+.02,z,.52,.028,.4,'#cebc99','plain');
+   this.asset('candlestick',service+.3,top+.01,z,{height:.38});
+  }
+ }
+ private counterFixtures(o:Obstacle,row:number,staffed:boolean){
+  const {x,z,width:w,depth:d,height:h}=o,y=this.height(o);
+  const timber=(name:string,dx:number,dy:number,dz:number,width:number,height:number,depth:number,color:string)=>
+   this.roomPart(name,x+dx,y+dy,z+dz,width,height,depth,color,'wood');
+  const metal=(name:string,dx:number,dy:number,dz:number,width:number,height:number,depth:number,color:string)=>
+   this.roomPart(name,x+dx,y+dy,z+dz,width,height,depth,color,'plain');
+  if(staffed&&row===0){
+   for(const side of [-1,1])for(let col=0;col<3;col++)for(let tier=0;tier<2;tier++){
+    const dx=side*(.92+col*.55),dy=.38+tier*.32;
+    timber('ApothecaryDrawer',dx,dy,d/2-.044,.5,.27,.14,'#a47a53');
+    metal('DrawerLabel',dx,dy+.032,d/2+.032,.18,.066,.018,'#ceb689');
+    metal('DrawerKnob',dx,dy-.052,d/2+.058,.077,.064,.065,'#765638');
+   }
+  }else if(staffed&&row===1){
+   timber('WritingApron',0,h-.25,-d*.31,w-.3,.27,.15,'#684634');
+   timber('FootRail',0,.21,-d*.23,w*.64,.10,.12,'#8e6040');
+  }else if(!staffed&&row===2){
+   const wood='#a1825a';
+   for(const side of [-1,1])for(const fore of [-1,1])
+    timber('TrestleLeg',side*w*.39,h*.44,fore*d*.3,.24,h*.88,.23,wood);
+   for(const fore of [-1,1])timber('PackingRail',0,h-.22,fore*d*.32,w-.16,.22,.15,wood);
+   for(let board=0;board<3;board++)timber('ToolShelf',0,.28,(board-1)*d*.22,w*.81,.1,d*.18,wood);
+   for(let board=0;board<4;board++)timber('WorkPlank',0,h-.085,(board-1.5)*d*.24,w,.15,d*.232,'#b69770');
+   this.asset('crate',x+w*.26,y+.33,z,{width:1.06,height:.47,depth:.64});
+   this.asset('books',x-w*.22,y+.34,z,{width:.7,height:.23,depth:.48});
+  }else if(!staffed&&row===1){
+   const end=-w*.22;
+   for(const side of [-1,1])timber('WicketPost',end+side*.68,h+.44,-d*.28,.1,.88,.12,'#865c3e');
+   timber('WicketHeader',end,h+.86,-d*.28,1.47,.14,.17,'#9d7550');
+   for(let i=0;i<5;i++)metal('WicketBar',end+(i-2)*.24,h+.59,-d*.28,.042,.48,.045,'#9a7951');
+  }
+ }
+ private nativeCounterJoinery(){
+  const geometry=counterGeometry(this.fittedCounters);if(!geometry.indices.length)return;
+  const mesh=utils.createMesh(geometry,undefined,{calculateBounds:true});
+  this.generatedMeshes.add(mesh);
+  const node=new Node('FittedCounters');this.root.addChild(node);
+  const material=new Material();material.initialize({effectName:'builtin-unlit',defines:{USE_TEXTURE:true,USE_VERTEX_COLOR:true}});
+  this.materials.set('FittedCounters',material);
+  const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(material,0);renderer.shadowCastingMode=1;
+  this.loadAsset(COUNTER_ATLAS+'/texture',Texture2D,(error,asset)=>{
+   if(!node.isValid||!material.isValid)return;
+   if(error){console.warn('[World] Counter joinery texture',error);return;}
+   material.setProperty('mainTexture',asset);
+  });
+ }
+ private roomWall(o:Obstacle){
+  const {x,z,width:w,depth:d}=o,y=this.height(o),horizontal=w>d,length=Math.max(w,d);
+  const outside=horizontal?Math.abs(z)>this.area.depth/2-1:Math.abs(x)>this.area.width/2-1;
+  const front=horizontal?z>0:x>0;
+  const house=houseFabric[this.area.id];
+  const h=outside&&front?Math.min(o.height,.88):outside&&house&&o.height>1?house.eaves:o.height;
+  const panel=(name:string,offset:number,bottom:number,span:number,height:number,thickness:number,color:string,surface:RoomSurface)=>
+   this.roomPart(name,x+(horizontal?offset:0),y+bottom+height/2,z+(horizontal?0:offset),horizontal?span:thickness,height,horizontal?thickness:span,color,surface);
+  const thick=Math.min(w,d),bars=o.kind==='bars',masonry=this.area.id==='S01-T6';
+  panel('WallFootStone',0,0,length,.31,thick+.035,'#a29785','stone');
+  if(!bars)panel('RoomPlaster',0,.3,length,h-.3,thick,masonry?'#b6ada0':'#c8b79d',masonry?'stone':'plaster');
+  const bays=Math.max(1,Math.ceil(length/(bars?.27:2.6)));
+  const inn=this.area.id==='S01-T1',guild=this.area.id==='S01-T2';
+  if(!bars&&(inn||guild)&&h>1.4){
+   panel('OakWainscot',0,.30,length,.46,thick+.018,inn?'#bb9973':'#a38972','wood');
+   panel('OakSkirting',0,.30,length,.09,thick+.066,'#816b55','wood');
+   if(guild)for(let i=0;i<bays;i++){
+    const t=((i+.5)/bays-.5)*length;
+    panel('RaisedPanel',t,.42,length/bays-.25,.25,thick+.038,'#baa084','wood');
+   }
+  }
+  for(let i=0;i<=bays;i++){
+   const t=(i/bays-.5)*(length-.12);
+   panel(bars?'MetalBar':'TimberPost',t,.29,bars?.065:.13,h-.29,thick+.045,bars?'#505653':'#826b52',bars?'plain':'wood');
+  }
+  panel(bars?'MetalRail':'TimberBeam',0,h-.108,length,.133,thick+.08,bars?'#4c5151':'#856d53',bars?'plain':'wood');
+  if(bars||h>1.4)panel(bars?'MetalRail':'TimberDado',0,bars?.92:.72,length,.09,thick+.05,bars?'#555958':'#9a7f60',bars?'plain':'wood');
+  if(outside&&!front&&!masonry&&length>3){
+   // Narrow leaded windows belong between the posts, above the working surface.
+   const offset=(.5/bays-.5)*(length-.12),span=Math.min(1.25,length/bays-.24);
+   panel('WindowFrame',offset,1.32,span,1.02,thick+.07,'#6b5743','wood');
+   panel('WindowGlass',offset,1.44,span-.19,.78,thick+.085,'#95a59a','plain');
+   panel('WindowMullion',offset,1.44,.06,.78,thick+.1,'#806951','wood');
+   panel('WindowMullion',offset,1.79,span-.19,.065,thick+.1,'#806951','wood');
+  }
  }
  private tableware(x:number,y:number,z:number,w:number,d:number,parent=this.root){
   for(const side of [-1,1])this.asset('bowl',x+side*w*.27,y,z+d*.18,{width:.29,height:.12,depth:.28},parent);
@@ -296,6 +656,8 @@ export class SceneBuilder implements WorldQuery {
    }
    return true;
   }
+  if(o.kind==='counter'||o.kind==='desk'){this.worktop(o);return true;}
+  if(this.area.kind==='interior'&&(o.kind==='wall'||o.kind==='bars')){this.roomWall(o);return true;}
   if(o.kind==='table'){
    if(this.area.id==='S01-T1'){
     // The stock dining table includes a bright checker cloth. Bare wood groups
@@ -311,6 +673,25 @@ export class SceneBuilder implements WorldQuery {
   if(o.kind==='bench'){
    const seats=Math.max(2,Math.floor(w/1.1));for(let i=0;i<seats;i++)this.asset(i%2===0?'chair':'stool',x-w/2+(i+.5)*w/seats,y,z,{width:Math.min(.65,w/seats-.1),height:i%2===0?h*2.4:h,depth:Math.min(.65,d),yaw:180});return true;
   }
+  if(o.kind==='shelf'&&this.area.kind==='interior'){
+   // Back-stock fits the joinery instead of repeating a freestanding bookcase picture.
+   this.roomPart('WoodShelfBack',x,y+h/2,z-d*.43,w,h,.09,'#927659');
+   for(const side of [-1,1])this.roomPart('WoodShelfEnd',x+side*(w/2-.07),y+h/2,z,.14,h,d,'#ad916b');
+   for(let level=0;level<3;level++){
+    const yy=y+.15+level*(h-.37)/2;
+    this.roomPart('WoodShelfBoard',x,yy,z,w,.095,d,'#be9e76');
+    const bins=Math.max(1,Math.floor(w/1.1));
+    for(let i=0;i<bins;i++){
+     const xx=x+((i+.5)/bins-.5)*(w-.17);
+     if(this.area.id==='S01-T3'){
+      const billet=w/bins*.47;
+      for(const offset of [-.14,.1])this.roomPart('MetalBillet',xx,yy+.11,z+offset,billet,.12,.17,'#45505a','plain');
+      this.roomPart('MetalBillet',xx-.06,yy+.22,z-.02,billet*.83,.1,.14,'#687078','plain');
+     }
+     else this.asset(this.area.id==='S01-T4'?'crate':level===1&&i%2===0?'jug':'books',xx,yy+.055,z+.055,{width:Math.min(.72,w/bins*.64),height:level===1?.32:.24,depth:d*.7});
+    }
+   }return true;
+  }
   if(o.kind==='shelf'){
    const bays=Math.max(1,Math.round(w/1.7));for(let i=0;i<bays;i++){
     const xx=x-w/2+(i+.5)*w/bays;this.asset('shelf',xx,y,z,{width:w/bays-.08,height:h,depth:d});
@@ -321,8 +702,40 @@ export class SceneBuilder implements WorldQuery {
     }
    }return true;
   }
+  if(o.kind==='apothecary'||o.kind==='jewel-bench'){
+   if(this.painted)this.flatMapObjects.push({node:this.colliders[this.colliders.length-1].node,key:o.kind,kind:'structure',dimensions:new Vec3(w,h,d),centered:true});
+   else if(o.kind==='apothecary'){
+    this.asset('shelf',x,y,z,{width:w,height:h,depth:d});
+    for(const offset of [-.32,0,.32])this.asset('jug',x+w*offset,y+h*.42,z-d*.2,{width:.31,height:.45,depth:.28});
+   }else{
+    this.asset('table',x,y,z,{width:w,height:h,depth:d});this.asset('bowl',x-.5,y+h,z,{width:.36,height:.15,depth:.36});
+    this.asset('lantern',x+.8,y+h,z,{height:.48});
+   }
+   return true;
+  }
   if(o.kind==='forge'){
-   this.flatMapObjects.push({node:this.colliders[this.colliders.length-1].node,key:'forge',kind:'structure',dimensions:new Vec3(w,h,d),centered:true});
+   this.flatMapObjects.push({node:this.colliders[this.colliders.length-1].node,key:this.area.id==='S01-T3'?'smithy-hearth':'forge',kind:'structure',dimensions:new Vec3(w,h,d),centered:true});
+   if(this.area.id==='S01-T3'){
+    // The painted elevation includes the anvil, bellows and coals on this footprint.
+    const cx=x-w*.06,cz=z-d*.09;
+    this.asset('firepit',cx,y+.8,cz,{width:w*.42,height:.69,depth:d*.51});
+    if(!this.painted){
+     this.box('ForgeStone',cx,y+.4,cz,w*.72,.8,d*.72,colors.darkStone);
+     this.box('FirebrickBack',cx,y+1.2,cz-d*.30,w*.66,.94,.26,'#513e34');
+     for(const side of [-1,1])this.box('FirebrickJamb',cx+side*w*.28,y+1.26,cz,w*.12,1.16,d*.64,'#8b6e53');
+     this.box('IronHoodRim',cx,y+1.86,cz,w*.76,.2,d*.8,'#423d36');
+     this.shape('IronSmokeHood','cone',new Vec3(cx,y+2.48,cz),new Vec3(w*.81,1.16,d*.86),'#534c42');
+     this.box('StoneFlue',cx,y+3.25,cz,w*.24,1.34,d*.32,colors.darkStone);
+     this.box('StoneFlueCap',cx,y+3.97,cz,w*.29,.16,d*.39,'#91836f');
+     const ax=x-w*.28,az=z+d*.32;
+     this.shape('AnvilStump','cylinder',new Vec3(ax,y+.26,az),new Vec3(.87,.52,.76),'#7b5439');
+     this.box('AnvilFoot',ax,y+.57,az,.66,.12,.43,'#4c4c4a');
+     this.box('AnvilWaist',ax,y+.7,az,.34,.24,.29,'#4c4c4a');
+     this.box('AnvilFace',ax,y+.86,az,.9,.17,.42,'#676662');
+     this.shape('AnvilHorn','cone',new Vec3(ax-.61,y+.86,az),new Vec3(.19,.42,.35),'#676662',this.root,new Vec3(0,0,90));
+    }
+    return true;
+   }
    this.box('ForgeStone',x,y+.34,z,w,.68,d,colors.darkStone);this.asset('firepit',x,y+.69,z,{width:w*.72,height:.52,depth:d*.78});
    this.box('Anvil',x-w*.28,y+1.12,z-d*.21,w*.28,.28,d*.3,'#565957');return true;
   }
@@ -338,20 +751,51 @@ export class SceneBuilder implements WorldQuery {
   }
   return false;
  }
- private roadSegment(a:Point,b:Point,width:number){
-  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.5)return;
-  const positions:number[]=[],indices:number[]=[],uvs:number[]=[],vertexColors:number[]=[],steps=Math.ceil(len/.65);
-  for(let i=0;i<=steps;i++){
-   const t=i/steps,x=a.x+dx*t,z=a.z+dz*t;
-   for(const [side,alpha] of [[-1,0],[-.54,.86],[.54,.86],[1,0]]){
-    const edge=width/2+.22+noise(x*.5,z*.5)*.12,px=x-dz/len*edge*side,pz=z+dx/len*edge*side;
-    positions.push(px,this.height({x:px,z:pz})+.035,pz);const tile=SurfaceMaterials.tileMetres(this.area.kind==='town'||this.area.kind==='underground'?'cobble':'earth');uvs.push(px/tile,pz/tile);vertexColors.push(1,1,1,alpha);
+ private roadRibbon(path:Point[],width:number){
+  const samples:Point[]=[path[0]];
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.z-a.z);
+   if(length<.015)continue;
+   const steps=Math.ceil(length/.65);
+   for(let j=1;j<=steps;j++)samples.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps});
+  }
+  const positions:number[]=[],indices:number[]=[],uvs:number[]=[],vertexColors:number[]=[];
+  const tile=SurfaceMaterials.tileMetres(this.area.kind==='town'||this.area.kind==='underground'?'cobble':'earth');
+  const finish=getMapArt(this.area).road.key,paved=finish==='cobble'||finish==='flagstone';
+  for(let i=0;i<samples.length;i++){
+   const {x,z}=samples[i],before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)];
+   const dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
+   const shoulder=(side:number)=>{
+    const worn=paintedField(x*.25+side*11,z*.25+side*6);
+    const chips=paintedField(x*.71-side*17,z*.71+side*3);
+    const limit=width/2-.07+.45*worn+.29*chips;
+    const clear=(r:number)=>!this.navigation.blockedAt(x-dz/len*r*side,z+dx/len*r*side,.06);
+    if(clear(limit*.5)&&clear(limit))return limit;
+    let low=0,high=clear(limit*.5)?limit:limit*.5;
+    for(let n=0;n<4;n++){const mid=(low+high)/2;if(clear(mid))low=mid;else high=mid;}
+    return low;
+   };
+   const left=shoulder(-1),right=shoulder(1);
+   const core=paved?.70:.48;
+   const leftWear=core+.13*paintedField(x*.31-12,z*.31),rightWear=core+.13*paintedField(x*.31+12,z*.31);
+   for(const [side,alpha] of [[-1,0],[-leftWear,.89],[0,1],[rightWear,.89],[1,0]]){
+    const edge=side<0?left:right,px=x-dz/len*edge*side,pz=z+dx/len*edge*side;
+    const shade=side===0?1:.90+.07*paintedField(px*.35,pz*.35);
+    positions.push(px,this.height({x:px,z:pz})+.035,pz);uvs.push(px/tile,pz/tile);vertexColors.push(shade,shade,shade,alpha);
    }
-   if(i<steps&&!this.terrain.bridges.some(b=>Math.abs(x+dx/steps/2-b.x)<b.width/2&&Math.abs(z+dz/steps/2-b.z)<b.depth/2))for(let k=0;k<3;k++){const j=i*4+k;indices.push(j,j+1,j+4,j+1,j+5,j+4);}
+   if(i===samples.length-1)continue;
+   const midX=(x+after.x)/2,midZ=(z+after.z)/2;
+   if(this.onBridgeDeck(midX,midZ))continue;
+   for(let k=0;k<4;k++){const j=i*5+k;indices.push(j,j+1,j+5,j+1,j+6,j+5);}
   }
   if(indices.length)this.surface('Road',positions,indices,uvs,this.area.kind==='underground'?'#77756a':colors.dirt,vertexColors);
  }
- private building(b:Building){const n=new Node(b.name);this.root.addChild(n);n.setPosition(b.x,this.height(b),b.z);if(b.rotation)n.setRotationFromEuler(0,b.rotation,0);const w=b.width,d=b.depth,h=b.height;this.flatMapObjects.push({node:n,key:this.area.kind==='underground'?'ruin':b.style,kind:'building',dimensions:new Vec3(w,h,d)});
+ private building(b:Building){const n=new Node(b.name);this.root.addChild(n);n.setPosition(b.x,this.height(b),b.z);if(b.rotation)n.setRotationFromEuler(0,b.rotation,0);const w=b.width,d=b.depth,h=b.height;
+  if(PALACE_SITES[this.area.id]?.landmark===b.name){this.palaceRoot=n;return;}
+  if(this.area.id==='S17'&&b.name==='洞口石门框')return;
+  this.flatMapObjects.push({node:n,key:this.area.kind==='underground'?'ruin':b.style,kind:'building',interior:b.enter,dimensions:new Vec3(w,h,d)});
+  if(this.area.id==='S01'&&b.enter){n.setRotationFromEuler(0,0,0);n.setPosition(b.x,this.height(b)+.22,b.z);return;}
+  if(this.painted&&this.area.id==='S01'&&!b.enter)return;
   if(b.style==='tent'){this.shape('Canvas','cone',new Vec3(0,h/2,0),new Vec3(w,h,d),this.area.id==='S09'?'#596c78':'#bfc9c6',n);this.box('Door',0,h*.28,-d*.43,w*.28,h*.5,.06,colors.timber,n);return;}
   if(b.style==='ruin'){for(const x of [-w/2,w/2])this.box('BrokenStone',x,h*.32,0,.65,h*.64,d,colors.stone,n);this.box('BrokenStone',0,h*.2,d/2,w,h*.4,.65,colors.darkStone,n);for(let i=0;i<5;i++)this.asset('rocks-'+i,(noise(i,3)-.5)*w,0,(noise(i,4)-.5)*d,{width:1.3,height:.7,depth:1.1,yaw:i*47},n);return;}
   if(this.area.kind==='underground'){this.undergroundMasonry(b,n);return;}
@@ -449,6 +893,23 @@ export class SceneBuilder implements WorldQuery {
     this.asset('lantern',.48,0,.25,{height:.35},n);
    }return;
   }
+  if(this.area.kind==='interior'&&(o.action==='journey_board'||o.action==='hunting_guide')){
+   // The board is mounted to the entrance wall; read it from the clear tile in front.
+   const z=-this.area.depth/2+.65;
+   this.roomPart('WoodNoticeBoard',o.x,1.38,z,1.04,.82,.11,'#a28664');
+   this.roomPart('NoticeSheet',o.x-.14,1.39,z+.068,.37,.53,.022,'#d4be96','plain');
+   this.roomPart('NoticeSheet',o.x+.23,1.45,z+.068,.24,.38,.022,'#a8b3a0','plain');
+   return;
+  }
+  if(this.area.kind==='interior'&&o.action!=='cache'&&o.action!=='dice_check'){
+   const top=this.area.obstacles.find(t=>(t.kind==='counter'||t.kind==='desk')&&Math.abs(o.x-t.x)<t.width/2+.22&&Math.abs(o.z-t.z)<t.depth/2+1.35);
+   if(top){
+    const dx=Math.max(-top.width/2+.28,Math.min(top.width/2-.28,o.x-top.x));
+    this.asset('books',top.x+dx,this.height(top)+top.height+.02,top.z+.09,{width:.47,depth:.33,height:.09,yaw:12});return;
+   }
+   if(o.id==='t1-thirdcup'){const table=INN_OPENING.find(t=>t.key==='round-table')!;this.asset('bowl',table.x+.32,table.height,table.z-.3,{width:.21,depth:.21,height:.13});return;}
+   if(o.action==='highland_patrol_forge'||o.id==='t6-table'||o.id==='t4-watergate'||o.id==='t6-line')return;
+  }
   if(o.action==='checkpoint'){
    // The interact/spawn point is clear ground beside the hearth, never its fire.
    this.asset('firepit',1.65,0,.1,{width:1.3,height:.32,depth:1.3},n);
@@ -477,7 +938,6 @@ export class SceneBuilder implements WorldQuery {
  private dinnerResidence(o:Point,parent:Node){
   // A worn residence floor gives this story location its own place in the
   // cavern. The two small pier/wall ends clear every existing approach route.
-  this.addDressingObstacle('table',o.x,o.z,3.56,1.53,.95);
   const corners=[[-4.8,-3.2],[-4.2,-3.8],[4.2,-3.8],[4.8,-3.2],[4.8,3.2],[4.2,3.8],[-4.2,3.8],[-4.8,3.2]],positions:number[]=[o.x,this.height(o)+.029,o.z],uvs:number[]=[o.x/2,o.z/2],indices:number[]=[];
   for(const [x,z]of corners){const q={x:o.x+x,z:o.z+z};positions.push(q.x,this.height(q)+.029,q.z);uvs.push(q.x/2,q.z/2);}
   for(let i=0;i<corners.length;i++)indices.push(0,1+(i+1)%corners.length,1+i);
@@ -502,7 +962,58 @@ export class SceneBuilder implements WorldQuery {
   for(const side of [-1,1])for(let along=-length/2+.5;along<length/2;along+=stone?2.5:2){if(gap&&Math.abs(along)<gap/2+.2)continue;const xx=x+(axis?along:side*(w/2-.2)),zz=z+(axis?side*(d/2-.2):along);this.box(stone?'BridgeStonePost':'BridgeTimberPost',xx,y+.48,zz,stone?.38:.16,.96,stone?.38:.16,color);if(along+2<length/2&&(!gap||Math.abs(along+1)>gap/2))this.box('BridgeRail',xx+(axis?1:0),y+.84,zz+(axis?0:1),axis?2.2:.12,.14,axis?.12:2.2,color);}
   for(const p of deck.supports){const bottom=this.terrain.waters.find(water=>Math.abs(p.x-water.x)<water.width/2+2&&Math.abs(p.z-water.z)<water.depth/2+2)?.y??y-1.2;this.box('BridgePier',p.x,(bottom+y)/2-.46,p.z,stone?1.1:.35,y-bottom+.28,stone?1.1:.35,stone?colors.darkStone:colors.timber);}
  }
- private waterworks(){for(const w of this.terrain.waters){const n=this.box('RiverWater',w.x,w.y,w.z,w.width,.04,w.depth,colors.water);if(!this.painted)n.getComponent(MeshRenderer)!.shadowCastingMode=0;for(let i=0;i<10;i++){const xx=w.x+(noise(i,17)-.5)*w.width*.8,zz=w.z+(noise(i,19)-.5)*w.depth*.9;this.box('WaterCurrent',xx,w.y+.028,zz,Math.min(1.4,w.width*.16),.008,.06,'#91b5bf');}}for(const deck of this.terrain.bridges)this.bridge(deck);for(const deck of this.terrain.brokenBridges)this.bridge(deck,deck.gapWidth);}
+ private waterworks(){for(const w of this.terrain.waters){if(w.banks&&!this.painted){
+   const positions:number[]=[],uvs:number[]=[],indices:number[]=[];
+   for(const [i,[left,right]] of w.banks.entries()){
+    const z=w.z-w.depth/2+i;positions.push(left,w.y+.02,z,right,w.y+.02,z);uvs.push(left/4,z/4,right/4,z/4);
+    if(i>0){const j=i*2;indices.push(j-2,j,j-1,j-1,j,j+1);}
+   }
+   this.surface('RiverWater',positions,indices,uvs,colors.water).shadowCastingMode=0;
+  }else{
+   const n=this.box('RiverWater',w.x,w.y,w.z,w.width,.04,w.depth,colors.water);
+   if(!this.painted)n.getComponent(MeshRenderer)!.shadowCastingMode=0;
+  }
+  for(let i=0;i<10;i++){const zz=w.z+(noise(i,19)-.5)*w.depth*.9,xx=waterX(w,zz,.1+noise(i,17)*.8);this.box('WaterCurrent',xx,w.y+.028,zz,Math.min(1.4,w.width*.16),.008,.06,'#91b5bf');}}for(const deck of this.terrain.bridges)this.bridge(deck);for(const deck of this.terrain.brokenBridges)this.bridge(deck,deck.gapWidth);}
+ private buildLiftBridge(){
+  const lift=this.terrain.liftBridge;if(!lift)return;
+  const deck=lift.deck,y=deck.deckHeight;
+  const pivot=this.liftBridgeNode=new Node('MineLiftBridge');this.root.addChild(pivot);
+  if(!this.painted){
+   this.box('MineBridgeTimberDeck',deck.x,y-.18,deck.z,deck.width,.36,deck.depth,colors.wood,pivot);
+   for(const side of [-1,1]){
+    const z=deck.z+side*(deck.depth/2-.22);
+    this.box('MineBridgeTimberRail',deck.x,y+.72,z,deck.width,.19,.18,colors.wood,pivot);
+    for(let x=deck.x-deck.width/2+.3;x<deck.x+deck.width/2;x+=2.4)this.box('MineBridgeTimberPost',x,y+.4,z,.21,.8,.21,colors.wood,pivot);
+    for(const x of [deck.x-deck.width/2+.55,deck.x+deck.width/2-.55]){
+     this.box('MineBridgeStoneFoot',x,y+.18,z,1.18,.36,1.16,colors.stone);
+     this.box('MineBridgeTimberFrame',x,y+2.85,z,.48,5.7,.48,colors.timber);
+    }
+   }
+  }
+  const surface=new Node('MineBridgeCollision');this.root.addChild(surface);surface.setPosition(deck.x,y-.18,deck.z);
+  const collider=this.liftBridgeCollider=surface.addComponent(BoxCollider);collider.size=new Vec3(deck.width,.36,deck.depth);collider.setGroup(4);collider.setMask(8);collider.enabled=false;
+ }
+ syncLiftBridge(flags:Readonly<Record<string,boolean>>,time:number):void{
+  const lift=this.terrain.liftBridge,pivot=this.liftBridgeNode,collider=this.liftBridgeCollider;
+  if(!lift||!pivot||!collider)return;
+  const requested=!!flags[lift.requires],initial=this.liftBridgeOpen===undefined;
+  if(!initial&&requested===this.liftBridgeOpen)return;
+  if(initial||!requested)this.liftBridgeLoweringSince=undefined;
+  else if(!this.liftBridgeOpen&&this.liftBridgeLoweringSince===undefined)this.liftBridgeLoweringSince=time;
+  const fraction=requested?this.liftBridgeLoweringSince===undefined?1:Math.min(1,Math.max(0,(time-this.liftBridgeLoweringSince)/.95)):0;
+  const open=fraction===1;
+  pivot.setPosition(0,4.4*(1-fraction*fraction*(3-2*fraction)),0);
+  if(open===this.liftBridgeOpen)return;
+  this.liftBridgeOpen=open;collider.enabled=open;this.physicsDirty=true;
+  this.liftBridgeLoweringSince=undefined;
+  this.movementNavigation?.dispose();this.movementNavigation=null;
+  this.navigation.dispose();
+  this.navigation=new Navigation(this.area.width,this.area.depth,[...this.area.obstacles,...this.terrain.barriers,...this.layoutObstacles,...this.closedLiftBarrier()],true);
+ }
+ private closedLiftBarrier():Obstacle[]{
+  const lift=this.terrain.liftBridge;
+  return lift&&!this.liftBridgeOpen?[lift.closedBarrier]:[];
+ }
  private waterfrontLandmarks(){
   if(this.area.id!=='B14')return;
   const water=this.terrain.waters.find(w=>w.kind==='harbor')??this.terrain.waters[0];if(!water||water.width<6||water.depth<4)return;
@@ -526,36 +1037,62 @@ export class SceneBuilder implements WorldQuery {
   if([...this.area.obstacles,...this.terrain.barriers,...this.layoutObstacles].some(o=>Math.abs(o.x-x)<o.width/2+radius&&Math.abs(o.z-z)<o.depth/2+radius))return false;
   if(this.area.objects.some(o=>Math.hypot(o.x-x,o.z-z)<(tall?2:1.4)+radius)||this.area.exits.some(e=>Math.hypot(e.x-x,e.z-z)<2.2+radius))return false;
   if(Math.hypot(this.area.spawn.x-x,this.area.spawn.z-z)<(tall?2.6:1.6))return false;
-  if(this.terrain.waters.some(w=>Math.abs(x-w.x)<w.width/2+.5&&Math.abs(z-w.z)<w.depth/2+.5))return false;
-  return !this.approaches.some(route=>route.some((b,i)=>{if(!i)return false;const a=route[i-1],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<(tall?1.25:.65)+radius;}));
+  if(this.onBridgeDeck(x,z,radius+.35))return false;
+  if(this.terrain.waters.some(w=>waterInset(w,x,z)>-.5&&Math.abs(z-w.z)<w.depth/2+.5))return false;
+  return ![this.roadNetwork,this.accessRoutes].some(routes=>routes.some(route=>route.some((b,i)=>{if(!i)return false;const a=route[i-1],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<(tall?1.25:.65)+radius;})));
  }
  private setDressing(){
   if(this.area.kind==='interior')return;
-  // Small dressing grows out of an edge, bank or an existing solid footprint.
-  // These are non-blocking groups: the broad floor and travel lanes stay calm.
-  const anchors:{x:number;z:number;seed:number}[]=[];
-  for(const [i,o]of [...this.area.obstacles,...this.area.buildings].entries()){
-   const solid='kind'in o?['tree','rock','wall','building'].includes(o.kind):true;if(!solid)continue;
-   for(const side of [-1,1])anchors.push({x:o.x+side*(o.width/2+.95),z:o.z+(noise(i,side+43)-.5)*o.depth,seed:i*2+(side>0?1:0)});
+  if(!this.painted){
+   // Small dressing grows out of an edge, bank or an existing solid footprint.
+   // These are non-blocking groups: the broad floor and travel lanes stay calm.
+   const anchors:{x:number;z:number;seed:number}[]=[];
+   for(const [i,o]of [...this.area.obstacles,...this.area.buildings].entries()){
+    const solid='kind'in o?['tree','rock','wall','building'].includes(o.kind):true;if(!solid)continue;
+    for(const side of [-1,1])anchors.push({x:o.x+side*(o.width/2+.95),z:o.z+(noise(i,side+43)-.5)*o.depth,seed:i*2+(side>0?1:0)});
+   }
+   for(let side=0;side<4;side++)for(let i=0;i<5;i++){
+    const horizontal=side%2===0,length=horizontal?this.area.width:this.area.depth,t=-length/2+(i+.35+noise(i,side)*.45)*length/5;
+    anchors.push({x:horizontal?t:(side===1?1:-1)*(this.area.width/2-3.5),z:horizontal?(side===0?1:-1)*(this.area.depth/2-3.5):t,seed:200+side*5+i});
+   }
+   for(const [i,water]of this.terrain.waters.entries())for(let side=0;side<4;side++)for(let j=0;j<3;j++){
+    const horizontal=side%2===0,t=(j+.35+noise(i+j,side)*.3)/3-.5;
+    anchors.push({x:water.x+(horizontal?t*water.width:(side===1?1:-1)*(water.width/2+1.2)),z:water.z+(horizontal?(side===0?1:-1)*(water.depth/2+1.2):t*water.depth),seed:400+i*12+side*3+j});
+   }
+   const used=new Set<string>();
+   for(const p of anchors){const key=Math.round(p.x/3)+','+Math.round(p.z/3);if(used.has(key))continue;used.add(key);this.groundCluster(p.x,p.z,p.seed,'ground-cluster');}
   }
-  for(let side=0;side<4;side++)for(let i=0;i<5;i++){
-   const horizontal=side%2===0,length=horizontal?this.area.width:this.area.depth,t=-length/2+(i+.35+noise(i,side)*.45)*length/5;
-   anchors.push({x:horizontal?t:(side===1?1:-1)*(this.area.width/2-3.5),z:horizontal?(side===0?1:-1)*(this.area.depth/2-3.5):t,seed:200+side*5+i});
-  }
-  for(const [i,water]of this.terrain.waters.entries())for(let side=0;side<4;side++)for(let j=0;j<3;j++){
-   const horizontal=side%2===0,t=(j+.35+noise(i+j,side)*.3)/3-.5;
-   anchors.push({x:water.x+(horizontal?t*water.width:(side===1?1:-1)*(water.width/2+1.2)),z:water.z+(horizontal?(side===0?1:-1)*(water.depth/2+1.2):t*water.depth),seed:400+i*12+side*3+j});
-  }
-  const used=new Set<string>();
-  for(const p of anchors){const key=Math.round(p.x/3)+','+Math.round(p.z/3);if(used.has(key))continue;used.add(key);this.groundCluster(p.x,p.z,p.seed,'ground-cluster');}
   this.pathsideDressing();
   this.entranceDressing();
-  // Storefront activity occupies the buildings' already blocked footprints.
-  if(this.area.kind==='town'||this.area.kind==='camp')for(const b of this.area.buildings){
-   const yaw=b.rotation??0,a=yaw*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a);
-   for(let i=0;i<3;i++){const side=i===2?-1:1,along=b.width*.34*side,x=b.x+tx*along-dx*(b.depth/2-.35),z=b.z+tz*along-dz*(b.depth/2-.35);
-    this.asset(i===1?'crate':'barrel',x,this.height({x,z})+(i===1?.83:0),z,{width:.85,height:i===1?.62:1.05,depth:.85,yaw:yaw+i*19});
+  if(this.painted){
+   const details=planEdgeDressing(this.area,this.terrain,this.roadsForDressing,(x,z,r)=>this.clearForDecoration(x,z,r));
+   for(const p of details){
+    const node=new Node('Edge:'+p.edge+':'+p.key);this.root.addChild(node);
+    node.setPosition(p.x,this.height(p)+.025,p.z);
+    this.flatMapObjects.push({node,key:p.key,kind:'asset',dimensions:new Vec3(p.width,p.height,p.depth),decorative:true,terrainRole:'verge'});
    }
+  }
+  for(const chest of this.area.objects.filter(o=>o.action==='treasure_chest')){
+   for(const [key,dx,dz,width,height,depth,yaw] of CACHE_DRESSING[chest.eventId??'']??[]){
+    const x=chest.x+dx,z=chest.z+dz;
+    if(this.clearForDecoration(x,z,Math.hypot(width,depth)/2)){
+     this.decoration(key,x,this.height({x,z}),z,{width,height,depth,yaw},'ground-cluster');
+    }
+   }
+  }
+  // Stonebridge already has individually placed frontage props. Elsewhere,
+  // use the building's purpose to pick a small ground-level group.
+  if(this.area.id!=='S01'&&(this.area.kind==='town'||this.area.kind==='camp'))for(const [index,b] of this.area.buildings.entries()){
+   if(b.style==='ruin'||b.style==='gate')continue;
+   const yaw=b.rotation??0,a=yaw*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a);
+   const service=b.style==='barn'||b.style==='workshop'||b.style==='mill',side=index%2?-1:1,along=b.width*.32*side;
+   const place=(key:string,offset:number,width:number,height:number,depth:number,turn:number)=>{
+    const x=b.x+tx*(along+offset)-dx*(b.depth/2-.25),z=b.z+tz*(along+offset)-dz*(b.depth/2-.25);
+    this.asset(key,x,this.height({x,z}),z,{width,height,depth,yaw:yaw+turn});
+   };
+   if(service){place('barrel',0,.76,.91,.75,8);place('crate',-side*1.08,1.05,.56,.72,23);}
+   else if(b.style==='tent'){place('crate',0,.9,.47,.66,17);}
+   else{place('stool',0,.58,.46,.56,-13);place('jug',-side*.72,.31,.38,.3,31);}
   }
  }
  private entranceDressing(){
@@ -576,7 +1113,7 @@ export class SceneBuilder implements WorldQuery {
     candidates.push({x:water.x+side*(water.width/2+1.3),z:Math.max(water.z-water.depth/2+.8,Math.min(water.z+water.depth/2-.8,spawn.z+.6))});
     candidates.push({x:Math.max(water.x-water.width/2+.8,Math.min(water.x+water.width/2-.8,spawn.x-.7)),z:water.z+side*(water.depth/2+1.3)});
    }
-   const main=this.approaches.slice(0,this.area.exits.length).find(route=>route.length>1),step=main?.find((p,i)=>i>0&&Math.hypot(p.x-spawn.x,p.z-spawn.z)>.1),dx=step?step.x-spawn.x:0,dz=step?step.z-spawn.z:1,length=Math.hypot(dx,dz)||1,fx=dx/length,fz=dz/length;
+   const main=this.roadNetwork.slice(0,this.area.exits.length).find(route=>route.length>1),step=main?.find((p,i)=>i>0&&Math.hypot(p.x-spawn.x,p.z-spawn.z)>.1),dx=step?step.x-spawn.x:0,dz=step?step.z-spawn.z:1,length=Math.hypot(dx,dz)||1,fx=dx/length,fz=dz/length;
    // Three compositions and a few offset alternatives, not a circular scatter.
    for(const [side,along]of [[-2.8,1.9],[3.5,-.8],[-1.9,-4.3],[3.1,3.2],[-4.4,-.7],[1.7,-4.4],[-3.8,3.5],[4.7,.9]])candidates.push({x:spawn.x-fz*side+fx*along,z:spawn.z+fx*side+fz*along});
   }
@@ -606,10 +1143,9 @@ export class SceneBuilder implements WorldQuery {
   const cave=this.area.kind==='underground',stone=this.area.palette==='stone',town=this.area.kind==='town'||this.area.kind==='camp',points:{x:number;z:number;seed:number}[]=[],used=new Set<string>();
   // Keep the established framing/collider candidates stable. Low decoration
   // selects separated groups from these candidates instead of filling each one.
-  for(const route of this.approaches)for(let i=1;i<route.length;i++){
-   const a=route[i-1],b=route[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<1)continue;
-   for(let along=2;along<len;along+=4.2)for(const side of [-1,1]){
-    const x=a.x+dx/len*along-dz/len*side*(1.9+noise(along,i)*.5),z=a.z+dz/len*along+dx/len*side*(1.9+noise(along,i)*.5),key=Math.round(x)+','+Math.round(z);
+  for(const [i,route] of this.roadNetwork.entries()){
+   for(const p of roadSamples(route,2,4.2))for(const side of [-1,1]){
+    const shoulder=side*(1.9+noise(p.along,i)*.5),x=p.x-p.dz*shoulder,z=p.z+p.dx*shoulder,key=Math.round(x)+','+Math.round(z);
     if(used.has(key))continue;used.add(key);points.push({x,z,seed:points.length});
    }
   }
@@ -619,7 +1155,7 @@ export class SceneBuilder implements WorldQuery {
   let groups=0,tall=0;const lowGroups:Point[]=[];
   for(const p of points){
    const {x,z,seed}=p;
-   if(groups<(cave?14:town?18:30)&&seed<1000&&noise(seed,121)>.56&&Math.hypot(x-this.area.spawn.x,z-this.area.spawn.z)>4.5&&!lowGroups.some(q=>Math.hypot(q.x-x,q.z-z)<6.5)&&this.clearForDecoration(x,z,.35)){
+   if(!this.painted&&groups<(cave?14:town?18:30)&&seed<1000&&noise(seed,121)>.56&&Math.hypot(x-this.area.spawn.x,z-this.area.spawn.z)>4.5&&!lowGroups.some(q=>Math.hypot(q.x-x,q.z-z)<6.5)&&this.clearForDecoration(x,z,.35)){
     this.groundCluster(x,z,seed,'verge');lowGroups.push({x,z});groups++;
    }
    if(tall>=(cave||town?10:18)||seed%3!==0)continue;
@@ -642,9 +1178,9 @@ export class SceneBuilder implements WorldQuery {
      this.addDressingObstacle('rock',xx,zz,1.1,.9,1.4);
     }
    }else if(town){
-    this.asset('barrel',xx,yy,zz,{width:.75,height:.9,depth:.75,yaw:seed*37});
-    this.asset('crate',xx+.12,yy+.9,zz,{width:.55,height:.35,depth:.55,yaw:seed*51});
-    this.addDressingObstacle('barrel',xx,zz,.85,.85,1.2);
+    const crate=tall%3!==1,key=crate?'crate':'barrel',height=crate?.72:.94;
+    this.asset(key,xx,yy,zz,{width:crate?.87:.75,height,depth:crate?.73:.75,yaw:seed*37});
+    this.addDressingObstacle(key,xx,zz,.85,.85,height);
    }else{
     this.asset('rocks-'+seed%6,xx,yy-.12,zz,{width:1.3,height:.7+noise(seed,38)*.7,depth:1.1,yaw:seed*43});
     this.addDressingObstacle('rock',xx,zz,1.3,1.1,1);
@@ -654,10 +1190,33 @@ export class SceneBuilder implements WorldQuery {
  }
  private addDressingObstacle(kind:string,x:number,z:number,width:number,depth:number,height:number){const o={kind,x,z,width,depth,height};this.layoutObstacles.push(o);this.obstacle(o);}
  private build(){
-  this.ground();this.waterworks();this.waterfrontLandmarks();for(const b of this.area.buildings)this.building(b);
+  if(this.vault){
+   const {width,depth,floorPolygons}=this.vault,positions:number[]=[],indices:number[]=[];
+   for(const polygon of floorPolygons){
+    const base=positions.length/3;
+    for(const p of polygon)positions.push(p.x,this.height(p),p.z);
+    for(let i=1;i<polygon.length-1;i++)indices.push(base,base+i+1,base+i);
+   }
+   // Match ground picking to the grade and bridge silhouette. The traversable
+   // incline also keeps the capsule from catching on individual stair risers.
+   const mesh=utils.createMesh({positions,indices},undefined,{calculateBounds:true});this.generatedMeshes.add(mesh);
+   const floor=new Node('DungeonGroundCollision');this.root.addChild(floor);
+   const collider=floor.addComponent(MeshCollider);collider.mesh=mesh;collider.convex=false;collider.setGroup(4);collider.setMask(8);
+   for(const obstacle of this.area.obstacles)this.obstacle(obstacle);
+   // A turn starts just before the previous waypoint. Reserve 26 cm on each
+   // side so the capsule can round the surveyed corners and furniture.
+   const turningSpace=this.navigation.obstacles.map(o=>({...o,width:o.width+.52,depth:o.depth+.52}));
+   this.vaultRouting=new Navigation(width,depth,turningSpace,true);
+   const portalPlan=planExitSigils(this.area,point=>this.height(point));
+   this.mountedPortals.push(...portalPlan.mounts);this.portalPlacementReport=portalPlan.report;
+   this.presentation=new EnvironmentPresentation(this,this.practicalSources);
+   return;
+  }
+  this.ground();this.waterworks();this.buildLiftBridge();this.waterfrontLandmarks();for(const b of this.area.buildings)this.building(b);
   for(const o of [...this.area.obstacles,...this.terrain.barriers,...this.layoutObstacles]){
-   this.obstacle(o);if(o.kind==='building'||o.kind==='water'||o.kind==='gorge')continue;if(this.furnishing(o))continue;
-   if(o.kind==='tree')this.tree(o.x,o.z,Math.max(2.6,o.height),Math.round(o.x+o.z));
+   this.obstacle(o);if(o===this.meetingTable||o.kind==='cave-pier'||o.kind==='building'||o.kind==='water'||o.kind==='gorge'||o.kind?.startsWith('atlas-'))continue;if(this.furnishing(o))continue;
+   if(o.kind==='orchard')this.asset('tree',o.x,this.height(o),o.z,{width:o.height*.94,height:o.height,depth:o.height*.94});
+   else if(o.kind==='tree')this.tree(o.x,o.z,Math.max(2.6,o.height),Math.round(o.x+o.z));
    else if(o.kind==='barrel')this.asset('barrel',o.x,this.height(o),o.z,{width:o.width,height:Math.min(o.height,1.4),depth:o.depth,yaw:o.x*13});
    else if(o.kind==='crate')this.asset('crate',o.x,this.height(o),o.z,{width:o.width,height:o.height,depth:o.depth,yaw:0});
    else if(o.kind==='rock')this.asset('rocks-'+Math.abs(Math.round(o.x+o.z)%6),o.x,this.height(o)-.08,o.z,{width:o.width,height:o.height,depth:o.depth,yaw:o.x*7});
@@ -670,6 +1229,7 @@ export class SceneBuilder implements WorldQuery {
    else this.tree(x,z,6.5+noise(i,8)*3,i+side*30,true);
   }
   for(const o of this.area.objects)this.prop(o);
+  if(!this.painted&&this.fittedCounters.length)this.nativeCounterJoinery();
   this.setDressing();
   const portalPlan=planExitSigils(this.area,point=>this.height(point));
   this.mountedPortals.push(...portalPlan.mounts);this.portalPlacementReport=portalPlan.report;
@@ -683,7 +1243,7 @@ export class SceneBuilder implements WorldQuery {
  move(from:Point,delta:Point,radius:number):Point {
   this.syncPhysics();
   const distance=Math.hypot(delta.x,delta.z),steps=Math.max(1,Math.ceil(distance/.15));const p={...from};
-  const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),true);
+  const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true);
   for(let i=0;i<steps;i++){const x=p.x+delta.x/steps,z=p.z+delta.z/steps;if(x!==p.x&&!navigation.blockedAt(x,p.z,radius))p.x=x;if(z!==p.z&&!navigation.blockedAt(p.x,z,radius))p.z=z;}return p;
  }
  visible(from:Point,to:Point):boolean {
@@ -703,9 +1263,29 @@ export class SceneBuilder implements WorldQuery {
   if(insert>=0){const offset=insert*4;keys[offset]=from.x;keys[offset+1]=from.z;keys[offset+2]=to.x;keys[offset+3]=to.z;flags[insert]=1|(npc?2:0)|(visible?4:0);}
   return visible;
  }
- path(from:Point,to:Point){return this.navigation.path(from,to);}
+ path(from:Point,to:Point){
+  const routing=this.vaultRouting;
+  if(!routing||Math.hypot(to.x-from.x,to.z-from.z)<=1.4)return this.navigation.path(from,to);
+  // For a player against the wall or a destination beside a display, connect
+  // the exact endpoint to the wider aisle over a physically clear short leg.
+  const aisle=(p:Point)=>{
+   if(!routing.blocked(p,.42))return p;
+   for(let d=.35;d<=1.4;d+=.35)for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,q={x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d};
+    if(!routing.blocked(q,.42)&&this.navigation.visible(p,q,.32))return q;
+   }
+   return p;
+  };
+  const start=aisle(from),end=aisle(to),route=routing.path(start,end);
+  if(!route.length)return this.navigation.path(from,to);
+  if(start!==from)route.unshift({...from});
+  if(end!==to)route.push({...to});
+  return route;
+ }
  recoverPosition(point:Point,radius:number):Point|undefined {
-  const nav=this.navigation;if(!nav.blocked(point,radius))return point;
+  const nav=this.navigation,room=this.area.kind==='interior';
+  // Old room coordinates can land in a narrow pocket between storage and a wall.
+  if(!nav.blocked(point,radius)&&(!room||nav.path(this.area.spawn,point).length))return point;
   // Use the final terrain/dressing footprints and existing navigation. A nearby
   // empty pocket across water or on another floor is not a valid recovery site.
   const height=this.height(point);
@@ -713,7 +1293,8 @@ export class SceneBuilder implements WorldQuery {
    const angle=i*Math.PI/12,candidate={x:point.x+Math.cos(angle)*distance,z:point.z+Math.sin(angle)*distance};
    if(!nav.blocked(candidate,radius)&&Math.abs(this.height(candidate)-height)<.6&&nav.path(this.area.spawn,candidate).length>1)return candidate;
   }
+  if((room||dungeonPlan(this.area.id)||(this.terrain.atlasBanks?.distance(point.x,point.z)??0)>0)&&!nav.blocked(this.area.spawn,radius))return {...this.area.spawn};
   return undefined;
  }
- destroy(){this.navigation.dispose();this.movementNavigation?.dispose();this.roadNavigation?.dispose();this.presentation?.destroy();this.root.destroy();const unique=new Set<Mesh>();this.meshes.forEach(mesh=>unique.add(mesh));this.generatedMeshes.forEach(mesh=>unique.add(mesh));unique.forEach(mesh=>mesh.destroy());for(const material of this.materials.values())material.destroy();for(const texture of this.textures)texture.destroy();this.meshes.clear();this.generatedMeshes.clear();this.materials.clear();this.textures.clear();}
+ destroy(){this.navigation.dispose();this.movementNavigation?.dispose();this.vaultRouting?.dispose();this.presentation?.destroy();this.root.destroy();const unique=new Set<Mesh>();this.meshes.forEach(mesh=>unique.add(mesh));this.generatedMeshes.forEach(mesh=>unique.add(mesh));unique.forEach(mesh=>mesh.destroy());for(const material of this.materials.values())material.destroy();for(const texture of this.textures)texture.destroy();this.meshes.clear();this.generatedMeshes.clear();this.materials.clear();this.textures.clear();}
 }

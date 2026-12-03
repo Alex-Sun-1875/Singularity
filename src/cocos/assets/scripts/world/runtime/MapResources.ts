@@ -6,8 +6,7 @@ import {getMapArt} from '../data/MapArt';
 type AssetType<T extends Asset>={new(...args:any[]):T};
 type Region={assets:Set<Asset>;loaded:Map<string,Asset>;pending:Map<string,Promise<Asset>>;prefetched:Set<string>;allowed:Set<string>|null};
 const createRegion=(allowed:Set<string>|null=null):Region=>({assets:new Set(),loaded:new Map(),pending:new Map(),prefetched:new Set(),allowed});
-const surfacePaths=(area:AreaDef)=>area.id==='S01-T1'?['flat2d/maps/inn-readable-v4/texture']:
- Array.from(new Set(Object.values(getMapArt(area)).filter((value):value is {resource:string}=>!!value&&typeof value==='object'&&'resource'in value).map(surface=>surface.resource+'/texture')));
+const surfacePaths=(area:AreaDef)=>Array.from(new Set(Object.values(getMapArt(area)).filter((value):value is {resource:string}=>!!value&&typeof value==='object'&&'resource'in value).map(surface=>surface.resource+'/texture')));
 const keyPath=(key:string)=>key.slice(key.indexOf(':')+1);
 
 /** Own decoded map resources only in the current one-hop exit neighborhood.

@@ -1,6 +1,6 @@
 # 开发与打包规范
 
-2026-11-15 起生效，适用于 `src/cocos/` 的 TapTap 小游戏工程。开发入口为 [singularity-development](../../.agents/skills/singularity-development/SKILL.md)，界面任务同时遵守 [singularity-ui-design](../../.agents/skills/singularity-ui-design/SKILL.md)。
+2026-11-15 起生效，适用于 `src/cocos/` 的 TapTap 和微信小游戏工程。开发入口为 [singularity-development](../../.agents/skills/singularity-development/SKILL.md)，界面任务同时遵守 [singularity-ui-design](../../.agents/skills/singularity-ui-design/SKILL.md)。
 
 ## 三种玩法档位
 
@@ -28,8 +28,8 @@
 ## 版本与产物
 
 - 根 `package.json.version` 是唯一版本来源。沿用现有打包入口：每次实际打包 patch +1，同次调用内部重试不重复递增，Web 预览不递增。dev / test / release 共用一直递增的版本序列，失败不回退；不因创建文档、准备日志或 `-ValidateOnly` 校验而递增版本。
-- 平台身份维护在 `src/cocos/release/taptap-project.json`；资源与分包复用 `release/taptap.json`、统一入口 `tools/build-taptap.cjs` 及现有官方转换工具（`Build-TapTap.ps1` 仅转发兼容）。不手改生成的运行版本或平台配置。
-- 交付统一为 `src/out/<版本号>/SwordAndFire_<版本号>.zip`，不增加日期、任务或档位后缀。dev / test / release 在编译配置、包内 `release-info.json` 与包旁清单中区分；dev 另记录实际加速开关与倍率。内部记录应包含版本、构建时间、源码提交及必要的工作区内容快照、登录方式、ZIP 与 SHA-256、验证结果及待办。
+- 平台身份维护在 `src/cocos/release/taptap/project.json`；资源与分包复用 `release/shared/resources.json`、统一入口 `tools/taptap/build.cjs` 及现有官方转换工具（`Build-TapTap.ps1` 仅转发兼容）。不手改生成的运行版本或平台配置。
+- 交付统一为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，不增加日期、任务或档位后缀。dev / test / release 在编译配置、包内 `release-info.json` 与包旁清单中区分；dev 另记录实际加速开关与倍率。内部记录应包含版本、构建时间、源码提交及必要的工作区内容快照、登录方式、ZIP 与 SHA-256、验证结果及待办。
 - 版本号仍为三段整数，不以拼接 `-dev` / `-test` 替代平台版本；档位单独记录。现有 `guest-test` / `audit` 等包名用于既有登录或审计变体，不表示新增玩法档位。
 - 完整上传 ZIP、首包、可玩前资源量分别记录；本地审计量与平台实际限制分开。改动包内容后必须重新生成相关报告与校验值，不能沿用旧哈希。
 - 已有类型检查、规则检查、分包校验与手动验证优先复用；按本次变更检查档位和机制，不默认新增测试代码或依赖。
@@ -44,7 +44,7 @@
 1. 从已确认的发布记录、release 日志、标签、提交或产物清单确定上一正式发布的版本及内容基线。结合 Git 差异、工作区改动和资源／构建清单整理本次实际交付内容，不要求为了打包擅自提交代码。
 2. 按玩家可理解的功能、调整、修复，以及必要的兼容／存档变化归纳，合并重复记录，剔除已撤销或未进入本次包的内容。不把开发加速写成正式玩法，也不把计划或未验收内容写成完成。
 3. 写明本次版本、日期、对比基线、源码／产物范围、更新内容、验证结果和已知问题。首次正式发布标注“首次发布”，说明本次实际范围；确有上一版本但内容基线缺失时列出缺口并补齐，不能伪造完整差异。
-4. 归档到 `docs/releases/<当前版本>.md`，并在本次 release 交付目录附同内容的 `RELEASE_NOTES.md`，与 ZIP、报告和校验文件一起交付。不能只在聊天中口述或拿构建日志替代；打包失败时只能记为草稿，不能记作已发布。
+4. 归档到 `docs/releases/<平台>/<当前版本>.md`，并在本次 release 交付目录附同内容的 `RELEASE_NOTES.md`，与 ZIP、报告和校验文件一起交付。不能只在聊天中口述或拿构建日志替代；打包失败时只能记为草稿，不能记作已发布。
 5. 本地 release 包完成与线上发布是不同状态。没有实际发布证据时，不推进“上一次已发布版本”的基线，不写“已上线”。
 
 日志采用以下内容结构，按实际变化省略空类别；没有对应变化时不要填虚构条目：
@@ -97,9 +97,9 @@ Boss 保底仅 dev 启用：每次有效击杀分别结算一件传奇和一件�
 ## 更新条目与正式发布基线
 
 - 完成实际新增、调整、修复、兼容／存档或已知问题记录时，在 `src/cocos/release/changes.json` 追加唯一 `id`、`category` 与 `summary`。只写当前实际实现的行为；已发布条目不改写，后续修正使用新 ID。打包流程不需要再手工复制更新内容。
-- `tools/release-notes.cjs` 从 `release/published-release.json` 查找上一已登记正式版本，并校验其源码清单。未发布过且项目明确记录 `publiclyReleased: false` 时生成首次发布日志；若已有发布但基线缺失或损坏则停止，不能取最近 test／dev 或 `lastSubmittedVersion` 代替。
+- `tools/release-notes.cjs` 从 `release/<平台>/published-release.json` 查找该平台上一已登记正式版本，并校验其源码清单。未发布过且项目明确记录 `publiclyReleased: false` 时生成首次发布日志；若已有发布但基线缺失或损坏则停止，不能取最近 test／dev 或 `lastSubmittedVersion` 代替。
 - 自动汇总上一正式清单未包含的更新条目，以及构建输入的新增、修改、删除与 SHA-256 差异。包括暂存、未暂存和未跟踪但未被忽略的源码／资源；不依赖先提交 Git。使用 Git 枚举与 Node 内置文件／哈希能力，无新增运行依赖。源码差异不能单独推断玩家效果，缺少语义条目时如实标注。
-- 导出前生成日志、`source-manifest.json` 和 `release-changes.json`；导出后复核输入未变化，再纳入官方 ZIP。包体检查通过后同时复制到交付目录，日志归档到 `docs/releases/<版本>.md`。ZIP CRC、清单一致性与哈希继续检查，失败不归档成功日志。
+- 导出前生成日志、`source-manifest.json` 和 `release-changes.json`；导出后复核输入未变化，再纳入官方 ZIP。包体检查通过后同时复制到交付目录，日志归档到 `docs/releases/<平台>/<版本>.md`。ZIP CRC、清单一致性与哈希继续检查，失败不归档成功日志。
 - 制作候选包不会修改发布基线。**实际正式上线后**，在已授权记录发布结果的任务中执行 `npm run release:tap:record -- <已发布包的交付目录>`，核对交付 ZIP 哈希及其内嵌说明／清单后保存正式清单。只记录已上线的 release，拒绝 test、dev、旧版本、损坏包或不一致的旁置文件；该命令不上传、不提审、不公开发布。
 
 命名示例中的时间以 UTC 为准，日志日期使用 Asia/Shanghai。版本始终取仓库根版本；不可通过手改包名、清单或日志把低版本升级或改变档位。

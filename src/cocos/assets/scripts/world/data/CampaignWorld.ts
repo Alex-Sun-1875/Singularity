@@ -1,7 +1,11 @@
+import {regionalBearing} from './RegionalAtlas';
 import type {AreaDef,Building,EnemySpawn,ExitDef,InteractionDef,Point} from '../../core/Contracts';
 import {CAMPAIGN_BOSSES,CAMPAIGN_ENEMY_TEMPLATES,CAMPAIGN_LEVEL_LIST,type CampaignLevelDef} from '../../campaign/data/Campaign';
+import {HRAG_HUNT_OPEN,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../../chapters/data/MainStoryBosses';
 import {CAMPAIGN_ATLAS,CAMPAIGN_ROADS} from './CampaignGeography';
 import {CAMPAIGN_EVENT_LIST} from '../../campaign/data/CampaignEvents';
+import {building as mapBuilding} from './AreaDefinitions';
+import {PALACE_SITES,palaceFootprint} from './PalaceSites';
 
 const p=(x:number,z:number):Point=>({x,z});
 /** Landmarks are authored by location; collision/roads reuse the existing scene loader. */
@@ -43,16 +47,22 @@ const LANDMARKS:Record<string,string[]>={
 function landmark(name:string,i:number):Building {
  const places=[[-38,29],[38,29],[-38,-27],[38,-27]],at=places[i%4];
  const style:Building['style']=/门|岗|堡/.test(name)?'gate':/棚|帐/.test(name)?'tent':/工|机|泵|镜|绞|炉/.test(name)?'workshop':/库|仓|军械/.test(name)?'barn':/廊|殿|龛|墓/.test(name)?'ruin':'house';
- return {name,style,x:at[0],z:at[1],width:20,depth:16,height:style==='gate'?9:style==='tent'?5:7};
+ return mapBuilding(name,style,at[0],at[1],20,16,style==='gate'?9:style==='tent'?5:7);
 }
 function createArea(def:CampaignLevelDef):AreaDef {
  const underground=def.region[0]==='U',safe=def.encounter==='无';
  const kind:AreaDef['kind']=underground?'underground':/镇|街|市集|外集|旅店|农庄|工匠院/.test(def.name)?'town':/营|堡|公署|文书/.test(def.name)?'camp':/廊|堂|墓|旧|档案/.test(def.name)?'ruin':'wild';
  const palette:AreaDef['palette']=underground?def.id==='U1-08'?'warm':'cave':def.region==='R2'?'stone':def.region==='R3'?'marsh':def.region==='R4'?'stone':'forest';
  const buildings=(LANDMARKS[def.id]??[`${def.name}值房`,`${def.name}侧屋`]).map(landmark);
+ const palace=PALACE_SITES[def.id];
+ if(palace){
+  const hall=buildings.find(b=>b.name===palace.landmark)!;
+  hall.width=palace.width;hall.depth=palace.depth;hall.height=palace.height;
+ }
  const objects:InteractionDef[]=def.id==='H18'||def.id==='H19'?[]:[{id:`campaign-clue-${def.id}`,label:`观察 · ${def.name}的现场`,action:'inspect',evidence:`campaign-clue-${def.id}`,x:-38,z:17,radius:2.5,description:`${def.objective}。现场的${buildings[0].name}与${buildings[1].name}由能原路折返的道路相连；记录只根据实际观察保存。`}];
+ if(palace)objects[0].description+=' '+palace.observation;
  if(safe)objects.push({id:`campaign-cp-${def.id}`,label:'安全整备与保存',action:'checkpoint',x:0,z:-40,radius:2.5,description:`${def.name}的来路留有安全整备面，可以保存与整理装备；已经领取的物资、敌人和机关保持原来的世界记录。`});
- return {id:def.id,name:def.name,subtitle:def.objective,kind,palette,width:144,depth:128,spawn:p(0,-40),atlas:CAMPAIGN_ATLAS[def.id]??p(50,50),exits:[],objects,buildings,enemies:[],obstacles:buildings.map(building=>({...building,kind:'building'})),checkpoint:safe,recommendedLevel:def.encounterLevel,campaignRegion:def.region};
+ return {id:def.id,name:def.name,subtitle:def.objective,kind,palette,width:144,depth:128,spawn:p(0,-40),atlas:CAMPAIGN_ATLAS[def.id]??p(50,50),exits:[],objects,buildings,enemies:[],obstacles:buildings.flatMap(b=>palaceFootprint(b,palace)),checkpoint:safe,recommendedLevel:def.encounterLevel,campaignRegion:def.region};
 }
 const enemyKind=(id:string):EnemySpawn['kind']=>{
  if(id.startsWith('BOSS_')||id.startsWith('ELITE_'))return 'captain';
@@ -61,18 +71,24 @@ const enemyKind=(id:string):EnemySpawn['kind']=>{
 };
 function authoredEnemies(def:CampaignLevelDef,previous:EnemySpawn[]):EnemySpawn[] {
  const encounter=def.encounter.split('（')[0],templates:Array<string>=[];
- for(const match of encounter.matchAll(/(BOSS_(?:[RU]\d|GARETH|NAILOS)|ELITE_\d\d|[RU]\d-\d)(?:×(\d+))?/g))for(let i=0;i<Number(match[2]??1);i++)templates.push(match[1]);
+ const storyPack=MAIN_STORY_BOSS_PACKS.find(pack=>pack.area===def.id);
+ for(const match of encounter.matchAll(/(BOSS_[RU]\d|ELITE_\d\d|[RU]\d-\d)(?:×(\d+))?/g)){
+  if(match[1]===storyPack?.enemies[0].bossId)continue;
+  for(let i=0;i<Number(match[2]??1);i++)templates.push(match[1]);
+ }
  const used=new Set<number>();
  const spots=[p(0,15),p(-13,17),p(14,19),p(-20,3),p(20,4),p(-6,28),p(8,31)];
- return templates.map((templateId,i)=>{
+ const ordinary=templates.map((templateId,i)=>{
   const kind=enemyKind(templateId),match=previous.findIndex((enemy,index)=>!used.has(index)&&enemy.kind===kind);
   if(match>=0)used.add(match);
   const retained=match>=0?previous[match]:undefined,template=CAMPAIGN_ENEMY_TEMPLATES[templateId];
   return {...(retained??{id:`campaign-${def.id}-${templateId}-${i+1}`,kind,...spots[i%spots.length]}),...(templateId==='BOSS_R2'?p(0,42):{}),kind,templateId,contentId:templateId,level:template.level??def.encounterLevel,...(template.arena?{bossId:templateId,hp:template.hp}:{})};
  });
+ // These enemies use specific arena positions and are activated by the story.
+ return [...ordinary,...(storyPack?.enemies.map(enemy=>({...enemy}))??[])];
 }
 type Side='north'|'south'|'east'|'west';
-function side(from:AreaDef,to:AreaDef):Side {const dx=to.atlas.x-from.atlas.x,dz=to.atlas.z-from.atlas.z;return Math.abs(dx)>Math.abs(dz)?dx>0?'east':'west':dz>0?'north':'south';}
+function side(from:AreaDef,to:AreaDef):Side {const {x:dx,z:dz}=regionalBearing(from,to);return Math.abs(dx)>Math.abs(dz)?dx>0?'east':'west':dz>0?'north':'south';}
 function border(area:AreaDef,direction:Side,along:number,inset:number):Point {return direction==='east'?p(area.width/2-inset,along):direction==='west'?p(-area.width/2+inset,along):direction==='north'?p(along,area.depth/2-inset):p(along,-area.depth/2+inset);}
 function vacantPort(area:AreaDef,toward:AreaDef):{at:Point;entry:Point} {
  const direction=side(area,toward),length=direction==='east'||direction==='west'?area.depth:area.width;
@@ -120,7 +136,7 @@ export function installCampaign(areas:Record<string,AreaDef>):void {
   road(areas,edge.a,edge.b,require[key],key==='H08|H09'?true:undefined);
  }
  road(areas,'H15','H18','early:c2-command-source',true);
- road(areas,'H08','H19','highland:gareth-banner',true);
+ road(areas,'H08',MAIN_STORY_BOSSES.hrag.area,HRAG_HUNT_OPEN,true);
  road(areas,'S16','H01');road(areas,'H16','B02');road(areas,'S15','B15');road(areas,'B16','F01');
  port(areas,'H05','U1-09','E05','e05_open');
  port(areas,'B08','U2-05','E06');
@@ -136,9 +152,11 @@ export function installCampaign(areas:Record<string,AreaDef>):void {
  areas.H02.objects.push({id:'h02-severin',label:'瑟维恩 · 宝石与法术饰品',action:'merchant',merchant:'severin',actor:'shop-npc-severin',actorModel:'npc-severin',description:'瑟维恩的研究台上保留现代拓本与货单，可以在现场核对研究商货。沉钟之泪只有一件，不会因回访补货。',x:38,z:17,radius:2.5});
  // The later-chapter merchant remains represented by her appraisal station.
  areas.B03.objects.push({id:'b03-elise',label:'艾莉丝鉴定台：灰烬礼袍',action:'merchant',merchant:'elise',description:'艾莉丝的鉴定台上摊开完好的旧绳货号与封签。灰烬司祭礼袍只有一件，完成现场鉴定不要求购买。',x:38,z:17,radius:2.5});
- // The expanded source budget needs a real clear firing floor in every boss scene.
- for(const boss of CAMPAIGN_BOSSES){
-  const current=areas[boss.arena!];
+ // Nailos's underground sluice has an authored battle floor and pillars.
+ // Other arenas use the standard central layout and cover.
+ const centralArenas=CAMPAIGN_BOSSES.filter(boss=>boss.id!==MAIN_STORY_BOSSES.nailos.id).map(boss=>boss.arena!);
+ for(const arena of [...centralArenas,MAIN_STORY_BOSSES.hrag.area]){
+  const current=areas[arena];
   for(const building of current.buildings)if(Math.abs(building.x)-building.width/2<19&&Math.abs(building.z-15)-building.depth/2<14){
    const collision=current.obstacles.find(obstacle=>obstacle.kind==='building'&&obstacle.x===building.x&&obstacle.z===building.z);
    building.x=(building.x<0?-1:1)*(20+building.width/2);if(collision)collision.x=building.x;

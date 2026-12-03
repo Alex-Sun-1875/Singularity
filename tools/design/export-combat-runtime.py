@@ -92,6 +92,30 @@ def apply_runtime_revisions(skills: dict) -> None:
     chain_arrow["mechanic"] = re.sub(r"^保留[^。]+。", "施放时序采用当前战斗节奏修订。", chain_arrow["mechanic"])
 
 
+def apply_ranged_reach(skills: dict) -> dict:
+    revision = json.loads(Path(__file__).with_name("ranged-reach-revision-v1.json").read_text(encoding="utf-8"))
+    previous = {}
+    for skill in skills["skills"]:
+        update = revision["skills"].get(skill["id"])
+        if update is None:
+            continue
+        previous[skill["id"]] = []
+        radii = update.get("radiusMetres", [None] * len(skill["ranks"]))
+        for rank, reach, radius in zip(skill["ranks"], update["castRangeMetres"], radii, strict=True):
+            old = copy.deepcopy(rank)
+            rank["rangeMetres"] = rank["castRangeMetres"] = reach
+            geometry = rank.get("geometry", {})
+            if geometry.get("origin") == "caster" and "lengthMetres" in geometry:
+                geometry["lengthMetres"] = reach
+            if radius is not None:
+                rank["radiusMetres"] = geometry["radiusMetres"] = radius
+                for field in ("evolution", "upgradeEffect", "effect"):
+                    if field in rank:
+                        rank[field] = re.sub(r"半径[0-9.]+米", f"半径{radius:g}米", rank[field])
+            previous[skill["id"]].append({key: value for key, value in old.items() if value != rank[key]})
+    return previous
+
+
 def export(skills_only: bool = False) -> None:
     skills = json.loads((SOURCE / "skill-catalog.json").read_text(encoding="utf-8"))
     apply_runtime_revisions(skills)
@@ -192,6 +216,7 @@ def export(skills_only: bool = False) -> None:
     # Preserve exact pre-wave transient casts for validation; restore discards them.
     pre_moving_warrior_ranks = copy.deepcopy(next(s for s in skills["skills"] if s["id"] == "WAR_05")["ranks"])
     apply_runtime_revision(skills, "warrior-ultimate-moving-hits-v1.json")
+    prior_ranged_ranks = apply_ranged_reach(skills)
     for family in ["WAR", "BOW", "FIR", "THU"]:
         family_skills = [s for s in skills["skills"] if s["style"] == family]
         single = next(s for s in family_skills if s["damageRole"] == "single")
@@ -260,6 +285,7 @@ export type PureSkillRank = CombatSkillRank;
           + "export const COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(COMBAT_SKILL_LIST.map(skill=>[skill.id,skill]));\n"
           + "export const PRE_BALANCE_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_balance_ranks) + ";\n"
           + "export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = " + literal(pre_moving_warrior_ranks) + ";\n"
+          + "export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_ranged_ranks) + ";\n"
           + "export const PURE_SKILLS = COMBAT_SKILLS;\n"
           + "// Frozen V2 definitions are read only by save validation, never by the playable skill catalog.\n"
           + "const LEGACY_SKILL_OVERRIDES:Record<string,CombatSkillDef> = " + literal({s["id"]: s for s in legacy if s not in skills["skills"]}) + ";\n"

@@ -53,6 +53,6 @@ Legacy 管线在 Cocos 3.8.8 中受支持，但官方计划在后续大版本移
 
 工作区同时存在其他界面调整，本轮保留这些内容；共享面板文件中只有遮罩导入替换属于本次性能修改。包内已检查优化标记，工作区哈希清单是在打包后记录，不冒充不可变的源码与包体对应清单。
 
-证据：[结构化验证记录](../../src/cocos/release/taptap-device91-memory-validation.json)、[A/B 数据](../../src/cocos/test-results/device91-memory-v2/local-comparison.json)、[两分钟战斗](../../src/cocos/test-results/device91-memory-v2/gameplay.json)。完整分配与 CPU profile 保存在 `src/cocos/temp/device91-memory-v2/`。
+证据：[结构化验证记录](../../src/cocos/release/taptap/evidence/taptap-device91-memory-validation.json)、[A/B 数据](../../src/cocos/test-results/device91-memory-v2/local-comparison.json)、[两分钟战斗](../../src/cocos/test-results/device91-memory-v2/gameplay.json)。完整分配与 CPU profile 保存在 `src/cocos/temp/device91-memory-v2/`。
 
 官方依据：[Cocos 管线概览](https://docs.cocos.com/creator/3.8/manual/en/render-pipeline/overview.html)、[TapTap Cocos 适配](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)、[TapTap 性能测试](https://developer.taptap.cn/minigameapidoc/dev/tutorial/performance/performance-test/)、[评测标准](https://developer.taptap.cn/minigameapidoc/dev/tutorial/performance/performance-standards/)、[内存优化](https://developer.taptap.cn/minigameapidoc/dev/tutorial/performance/runtime/memory/)。

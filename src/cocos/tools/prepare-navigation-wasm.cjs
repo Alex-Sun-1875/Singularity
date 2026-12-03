@@ -7,10 +7,10 @@ const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const bytes=fs.readFileSync(binary);
 if(manifest.abi!==3||manifest.sourceSha256!==hash(fs.readFileSync(path.join(directory,'navigation.rs')))||manifest.sha256!==hash(bytes)||manifest.bytes!==bytes.length||!bytes.subarray(0,8).equals(Buffer.from([0,97,115,109,1,0,0,0])))throw Error('Stale/invalid navigation WASM. Run tools/navigation-wasm/Build-NavigationWasm.ps1.');
 const relative='cocos-js/assets/navigation-search-'+manifest.sha256.slice(0,12)+'.wasm';
-const profile=JSON.parse(fs.readFileSync(path.join(project,'release/taptap.json'),'utf8'));
+const profile=JSON.parse(fs.readFileSync(path.join(project,'release/shared/resources.json'),'utf8'));
 // The module stays packaged when default-off, so one immutable build supports
 // runtime A/B comparisons. Cocos' package policy still controls availability.
-if(typeof profile.computationWasm!=='boolean')throw Error('release/taptap.json.computationWasm must be true or false.');
+if(typeof profile.computationWasm!=='boolean')throw Error('release/shared/resources.json.computationWasm must be true or false.');
 const available=profile.engineWasmSubpackage!==false;
 const enabled=profile.computationWasm!==false&&available;
 const args=process.argv.slice(2),at=args.indexOf('--build');

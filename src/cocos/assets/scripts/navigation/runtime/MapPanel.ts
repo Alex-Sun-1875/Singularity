@@ -2,17 +2,21 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {ButtonComponent as Button,Color,KeyCode,Label,Node,Rect,ScrollView,UITransform,Vec2,sys} from 'cc';
 import {AutoSizeType,Event as FUIEvent,GComponent,GGraph,GRoot,GTextField} from 'fairygui-cc';
+import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
 import {AREAS,R1_ROADS} from '../../world/data/WorldData';
+import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {playableArea,playableExits} from '../../journey/data/ChapterJourney';
 import type {GameSession} from '../../core/GameSession';
 import {authoredWaypoint,waypointUnlocked,type Waypoint} from '../common/FastTravel';
 import {navigationText as T} from '../locales';
+import {ATLAS_ROADS} from '../../world/data/RegionalRoads';
+import {regionalSite,atlasPosition} from '../../world/data/RegionalAtlas';
 import {CAMPAIGN_ATLAS} from '../../world/data/CampaignGeography';
 import type {AreaDef,Point} from '../../core/Contracts';
 import type {Hud} from '../../app/Hud';
 import {AtlasUi as UI,AtlasViewport,ATLAS_COLORS as C} from '../../shared/ui/AtlasUi';
 import {LocalCartography as Chart} from './LocalCartography';
-import {LocalMapCapture} from './LocalMapCapture';
+import type {LocalMapCapture} from './LocalMapCapture';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {GoldPanelHeader} from '../../shared/ui/GoldPanelHeader';
 import {applyRpgFont,fitRpgLine} from '../../shared/ui/RpgFont';
@@ -29,7 +33,7 @@ const LAYERS=[
  {id:'necropolis',name:'沉钟禁域',image:'necropolis',match:(id:string)=>id.startsWith('U2-')},
 ].filter(layer=>!['riverbend','city','necropolis'].includes(layer.id));
 type XY={x:number;y:number};
-type Poi={id:string;label:string;detail:string;point:Point;kind:'player'|'exit'|'npc'|'quest'|'merchant'|'checkpoint';destination?:string;locked?:boolean};
+type Poi={id:string;label:string;detail:string;point:Point;kind:'player'|'exit'|'npc'|'quest'|'merchant'|'checkpoint';destination?:string;locked?:boolean;doorway?:boolean};
 export interface MapTaskMarker {id:string;entryId:string;area:string;point?:Point;label:string}
 export interface MapFocus {area:string;point?:Point;entryId?:string;markerId?:string;custom?:boolean;regionOnly?:true}
 export interface MapPointSelection {area:string;point:Point;label:string}
@@ -46,7 +50,8 @@ const CYAN=C.route,GOLD=C.gold,RED=C.red,GREEN=C.green;
 
 /** FairyGUI provides clipping, drag capture and buttons; map data stays real. */
 export class MapPanel {
- private root:GRoot|null=null;private pendingHost:Node|null=null;private capture:LocalMapCapture|null=null;
+ private root:GRoot|null=null;private pendingHost:Node|null=null;
+ private lastSurvey:LocalMapCapture|null=null;
  private game:GameSession;private regionMenuOpen=false;private legendOpen=false;private worldMode=false;private waypoint='';private unit=1;private layoutKey='';private listOffset=0;
  private current='';private visited:Record<string,boolean>={};private localMode=false;private layer=0;private selected='';private selectedPoi='player';private marked='';private localMark:Point|null=null;
  private zoom=1;private pan:XY={x:0,y:0};private needsFit=true;private field:GComponent|null=null;private viewport:GComponent|null=null;private mapW=0;private mapH=0;private fieldW=0;private fieldH=0;private mapScale=1;private zoomLabel:GTextField|null=null;private compact=false;private dragged=false;private font=18;private controlH=48;
@@ -56,7 +61,7 @@ export class MapPanel {
  private focused:MapFocus|undefined;private focusRequest='';private focusPending=false;private focusZoomNeeded=false;private captureCount=0;private tasksSignature='';
  constructor(private readonly hud:Hud){}
  private closeMarkerPicker():void{if(this.markerPicker&&!this.markerPicker.isDisposed)this.markerPicker.dispose();if(this.markerDismiss&&!this.markerDismiss.isDisposed)this.markerDismiss.dispose();this.markerPicker=null;this.markerDismiss=null;}
- private disposeSurface():void{this.pendingHost=null;this.closeMarkerPicker();this.capture?.destroy();this.capture=null;if(this.field&&!this.field.isDisposed)this.field.stopDrag();this.field=null;this.viewport=null;this.zoomLabel=null;this.mapFrame=null;this.waypointRail=null;this.selectionView=null;this.taskPins.clear();this.tasksSignature='';if(this.surface&&!this.surface.isDisposed)this.surface.dispose();this.surface=null;}
+ private disposeSurface():void{this.pendingHost=null;this.closeMarkerPicker();if(this.field&&!this.field.isDisposed)this.field.stopDrag();this.field=null;this.viewport=null;this.zoomLabel=null;this.mapFrame=null;this.waypointRail=null;this.selectionView=null;this.taskPins.clear();this.tasksSignature='';if(this.surface&&!this.surface.isDisposed)this.surface.dispose();this.surface=null;}
  unmount():void{Chart.flush();this.disposeSurface();const root=this.root,owned=this.ownsRoot;this.root=null;this.ownsRoot=false;this.embedded=null;this.modeMenuOpen=false;this.regionMenuOpen=false;if(root&&owned&&!root.isDisposed){root.node.active=false;root.node.removeFromParent();root.dispose();}}
  hide():void{this.unmount();}
  refreshLayout():void{if(!this.embedded&&this.root&&!this.root.isDisposed&&this.layoutKey!==this.layoutSignature())this.build();}
@@ -66,7 +71,7 @@ export class MapPanel {
  private prepare(game:GameSession,visited:Record<string,boolean>):void{
   const replaced=this.game!==game;if(replaced){this.current='';this.selected='';this.waypoint='';this.marked='';this.focused=undefined;this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;}
   this.game=game;const current=game.state.area;
-  if(current!==this.current){this.localMode=false;this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
+  if(current!==this.current){this.localMode=!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
   this.current=current;this.visited=visited;
  }
  show(game:GameSession,visited:Record<string,boolean>,selected?:string):void{
@@ -85,7 +90,7 @@ export class MapPanel {
   const resized=!previous||previous.width!==options.width||previous.height!==options.height||previous.unit!==options.unit||previous.minTouch!==options.minTouch||previous.x!==options.x||previous.y!==options.y;
   const request=options.focus?this.focusKey(options.focus):'',newFocus=!!options.focus&&request!==this.focusRequest;let changedMode=false;
   if(newFocus){this.focusRequest=request;changedMode=this.applyFocus(options.focus!);}
-  if(changedHost||resized||oldGame!==game||oldCurrent!==this.current||changedMode||!this.surface||this.surface.isDisposed||!UI.ready){this.build();return;}
+  if(this.needsFit||changedHost||resized||oldGame!==game||oldCurrent!==this.current||changedMode||!this.surface||this.surface.isDisposed||!UI.ready){this.build();return;}
   this.updateTaskMarkers();this.updateLocalMark();this.renderSelection();this.renderWaypointRail();if(this.focusPending)this.centerFocus();this.transform();
  }
  updateSelection(selection?:MapSelection):void{if(!this.embedded)return;this.embedded.selection=selection;this.renderSelection();}
@@ -105,9 +110,9 @@ export class MapPanel {
   else if(!this.worldMode&&AREAS[target.area]&&playableArea(target.area)){const p=this.position(target.area);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};}
  }
  key(code:KeyCode):boolean{if(!this.root||!this.field)return false;if(code===KeyCode.EQUAL||code===KeyCode.NUM_PLUS){this.scale(1.25);return true;}if(code===KeyCode.DASH||code===KeyCode.NUM_SUBTRACT){this.scale(.8);return true;}const directions:Record<number,XY>={[KeyCode.ARROW_LEFT]:{x:90,y:0},[KeyCode.ARROW_RIGHT]:{x:-90,y:0},[KeyCode.ARROW_UP]:{x:0,y:90},[KeyCode.ARROW_DOWN]:{x:0,y:-90}};if(directions[code]){this.pan.x+=directions[code].x;this.pan.y+=directions[code].y;this.transform();return true;}if(code===KeyCode.HOME){this.locate();return true;}return false;}
- private currentId():string{return this.current.startsWith('S')?this.current.slice(0,3):this.current;}
- private layerFor(id:string):number{const index=LAYERS.findIndex(layer=>layer.match(id.startsWith('S')?id.slice(0,3):id));return Math.max(0,index);}
- private areas():AreaDef[]{return Object.values(AREAS).filter(a=>playableArea(a.id)&&LAYERS[this.layer].match(a.id));}
+ private currentId():string{return dungeonPlan(this.current)?.parent??(this.current.startsWith('S')?this.current.slice(0,3):this.current);}
+ private layerFor(id:string):number{const parent=dungeonPlan(id)?.parent??id,index=LAYERS.findIndex(layer=>layer.match(parent.startsWith('S')?parent.slice(0,3):parent));return Math.max(0,index);}
+ private areas():AreaDef[]{return Object.values(AREAS).filter(a=>playableArea(a.id)&&!dungeonPlan(a.id)&&LAYERS[this.layer].match(a.id));}
  private known(id:string):boolean{return id===this.currentId()||!!this.visited[id]||Object.keys(this.visited).some(key=>this.visited[key]&&key.startsWith(id+'-'));}
  private edges():[string,string][]{if(this.layer===0)return R1_ROADS;const ids=new Set(this.areas().map(a=>a.id));return this.areas().flatMap(a=>a.exits.filter(e=>ids.has(e.to)&&a.id<e.to).map(e=>[a.id,e.to]as[string,string]));}
  private route():string[]{const start=this.currentId();if(!LAYERS[this.layer].match(start)||!this.marked)return [];const queue=[[start]],seen=new Set([start]);while(queue.length){const path=queue.shift()!,last=path[path.length-1];if(last===this.marked)return path;for(const[a,b]of this.edges()){const next=a===last?b:b===last?a:'';if(next&&!seen.has(next)){seen.add(next);queue.push(path.concat(next));}}}return [];}
@@ -256,6 +261,12 @@ export class MapPanel {
  }
  private destinations():Waypoint[]{return this.game?Object.values(AREAS).filter(area=>waypointUnlocked(this.game.state.flags,area)).map(area=>authoredWaypoint(area)!).sort((a,b)=>this.layerFor(a.area)-this.layerFor(b.area)||a.id.localeCompare(b.id)):[];}
  private selectWaypoint(id:string):void{this.waypoint=id;this.selected=id;this.localMode=false;this.worldMode=false;this.layer=this.layerFor(id);this.hud.mapTravel.error='';this.reset();this.build();this.zoom=Math.max(this.zoom,1.5);const p=this.position(id);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}
+ openRegion(area:string):void{
+  this.layer=this.layerFor(area);this.worldMode=false;this.localMode=false;
+  this.selected=area.startsWith('S01-T')?'S01':area;this.marked='';this.focused=undefined;
+  this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;this.regionMenuOpen=false;this.modeMenuOpen=false;
+  this.reset();
+ }
  private reset():void{this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;}
  private regionMenu(parent:GComponent,x:number,y:number,w:number):void{
   const width=this.embedded?this.mapW:this.hud.width,height=this.embedded?this.mapH:this.hud.height,u=this.unit,gap=8*u,pad=8*u;
@@ -271,25 +282,33 @@ export class MapPanel {
  }
  private createField(viewport:GComponent):void{
   const area=AREAS[this.current];
-  if(this.localMode){this.mapScale=Math.max(this.mapW/area.width,this.mapH/area.depth)*1.06;this.fieldW=area.width*this.mapScale;this.fieldH=area.depth*this.mapScale;}
-  else{const cover=Math.max(this.mapW/1536,this.mapH/1024);this.fieldW=1536*cover;this.fieldH=1024*cover;}
+  if(this.localMode){this.mapScale=Math.min(this.mapW/area.width,this.mapH/area.depth);this.fieldW=area.width*this.mapScale;this.fieldH=area.depth*this.mapScale;}
+  else{const fit=Math.min(this.mapW/1536,this.mapH/1024);this.fieldW=1536*fit;this.fieldH=1024*fit;}
   if(this.needsFit){this.zoom=this.minimumZoom();this.needsFit=false;}
   const field=UI.place(viewport,new GComponent(),'MapField',0,0,this.fieldW,this.fieldH);this.field=field;field.opaque=true;field.draggable=true;
   if(this.worldMode){this.createWorld(field);}
   else if(this.localMode){
-   const floor=UI.place(field,new GGraph(),'CoordinateTerrain',0,0,this.fieldW,this.fieldH);floor.touchable=false;Chart.drawTerrain(floor._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2);
-   if(this.current===this.game.state.area){const snapshot=UI.place(field,new GComponent(),'TerrainSnapshot',0,0,this.fieldW,this.fieldH);snapshot.touchable=false;this.capture=new LocalMapCapture(snapshot.node,area,0,0,this.fieldW,this.fieldH);this.captureCount++;}
-   const fog=UI.place(field,new GGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2);
+   const survey=this.hud.areaSurvey?.areaId===area.id?this.hud.areaSurvey:null;
+   if(!survey?.frame){
+    const floor=UI.place(field,new GGraph(),'CoordinateTerrain',0,0,this.fieldW,this.fieldH);floor.touchable=false;Chart.drawTerrain(floor._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2);
+   }
+   if(survey){
+    const snapshot=UI.place(field,new GComponent(),'TerrainSnapshot',0,0,this.fieldW,this.fieldH);snapshot.touchable=false;
+    survey.attach(snapshot.node,this.fieldW,this.fieldH,this.fieldW/2,-this.fieldH/2);
+    if(survey!==this.lastSurvey){this.lastSurvey=survey;this.captureCount++;}
+   }
+   const roofs=Chart.surveyedRoofs(area,this.game);
+   const fog=UI.place(field,new GGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2,this.game,regionalSite(area.id)?Chart.regionalFog:1,roofs);
    for(const poi of this.pois())this.localPin(field,poi);
    if(this.localMark)this.localPin(field,{id:'custom',label:'自定标记',detail:'探索用标记',point:this.localMark,kind:'quest'},true);
    field.onClick((event:FUIEvent)=>{if(this.dragged)return;const p=field.globalToLocal(event.pos.x,event.pos.y),point={x:(p.x-this.fieldW/2)/this.mapScale,z:(this.fieldH/2-p.y)/this.mapScale};if(Math.abs(point.x)>area.width/2||Math.abs(point.z)>area.depth/2)return;this.localMark=point;this.selectedPoi='custom';this.waypoint='';if(this.embedded){this.closeMarkerPicker();this.updateLocalMark();this.transform();this.embedded.onSelectPoint?.({area:this.current,point:{...point},label:'自定标记'});return;}this.later(()=>this.build());});
   }else{
    UI.image(field,'TerrainIllustration','atlas/'+LAYERS[this.layer].image,0,0,this.fieldW,this.fieldH,Color.WHITE);
-   const fog=UI.place(field,new GGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16;
-   for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(p=>Math.hypot(x+step/2-p.x,y+step/2-p.y)));const t=Math.max(0,Math.min(1,(d-88*this.unit)/(82*this.unit)));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(248*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
+   const fog=UI.place(field,new GGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16,fogAlpha=regionalSite(this.areas()[0]?.id)?135:248;
+   for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(p=>Math.hypot(x+step/2-p.x,y+step/2-p.y)));const t=Math.max(0,Math.min(1,(d-88*this.unit)/(82*this.unit)));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(fogAlpha*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
    const roads=UI.place(field,new GGraph(),'RoadOverlay',0,0,this.fieldW,this.fieldH);roads.touchable=false;const rg=roads._content;rg.lineWidth=1.7;rg.strokeColor=new Color(C.line.r,C.line.g,C.line.b,160);
-   for(const[a,b]of this.edges())if(this.known(a)&&this.known(b)){const p=this.position(a),q=this.position(b);rg.moveTo(p.x,-p.y);rg.lineTo(q.x,-q.y);rg.stroke();}
-   const route=this.route();rg.lineWidth=3;rg.strokeColor=C.route;for(let i=1;i<route.length;i++)if(this.known(route[i-1])&&this.known(route[i])){const p=this.position(route[i-1]),q=this.position(route[i]);rg.moveTo(p.x,-p.y);rg.lineTo(q.x,-q.y);rg.stroke();}
+   for(const[a,b]of this.edges())if(this.known(a)&&this.known(b))this.drawConnection(roads,a,b);
+   const route=this.route();rg.lineWidth=3;rg.strokeColor=C.route;for(let i=1;i<route.length;i++)if(this.known(route[i-1])&&this.known(route[i]))this.drawConnection(roads,route[i-1],route[i]);
    for(const a of this.areas())if(this.known(a.id))this.worldPin(field,a);
    for(const point of this.destinations())if(/^S\d\d-/.test(point.area)&&this.layer===0)this.worldPin(field,AREAS[point.area]);
   }
@@ -297,7 +316,26 @@ export class MapPanel {
  }
  private pois():Poi[]{
   const area=AREAS[this.current],game=this.game,p=game?.state.area===area.id?game.state.player:area.spawn;const result:Poi[]=[{id:'player',label:'拉斐尔',detail:'队伍当前位置',point:p,kind:'player'}];
-  for(const e of playableExits(area))if(Chart.revealed(area.id,e)){const destination=AREAS[e.to]?.name??e.to,locked=!!game?.exitRequirement(e);result.push({id:'exit:'+e.id,label:destination,detail:`${locked?`需要 Lv${e.requiredLevel??1}；`:'等级已满足，可自由通行；'}请前往现场${locked?'查看通行条件':sys.isMobile?'点交互进入目的地':'按 F 进入目的地'}。`,point:e,kind:'exit',destination,locked});}
+  const markedHouses=new Set<string>();
+  for(const e of playableExits(area)){
+   if(!Chart.exitRevealed(area.id,e,game))continue;
+   const destination=AREAS[e.to]?.name??e.to;
+   if(e.doorway){
+    if(area.id==='S01'&&markedHouses.has(e.to))continue;
+    markedHouses.add(e.to);
+    const n=e.doorway.direction,side=n.x>0?'东门':n.x<0?'西门':n.z>0?'北门':'南门';
+    const label=dungeonPlan(e.to)||dungeonPlan(area.id)?e.label:area.id==='S01'?destination:side+' · '+destination;
+    result.push({id:'exit:'+e.id,label,detail:'沿门槛步行通往'+destination+'。',point:e,kind:'exit',destination:label,doorway:true});
+    continue;
+   }
+   const entry=UNDERGROUND_ACCESS[e.id];
+   if(entry){
+    const blocked=game?.exitRequirement(e),label=entry.name+' · '+destination;
+    result.push({id:'exit:'+e.id,label,destination:label,detail:blocked??entry.way,point:e,kind:'exit',locked:!!blocked});
+    continue;
+   }
+   const locked=!!game?.exitRequirement(e);result.push({id:'exit:'+e.id,label:destination,detail:`${locked?`需要 Lv${e.requiredLevel??1}；`:'等级已满足，可自由通行；'}请前往现场${locked?'查看通行条件':sys.isMobile?'点交互进入目的地':'按 F 进入目的地'}。`,point:e,kind:'exit',destination,locked});
+  }
   for(const o of area.objects){if(game&&!game.interactionVisible(o)||!Chart.revealed(area.id,o))continue;const kind=Chart.kind(o);if(kind==='place')continue;
    const merchantKnown=!!o.merchant&&!!game?.state.discoveredMerchants.includes(o.merchant);
    const detail=kind==='checkpoint'?'已发现的休整点；请前往现场休整。':merchantKnown?'已发现的商人；请前往现场交谈，查看本趟余货。':kind==='quest'?'已发现的任务地点；请前往现场交谈或调查。':'已发现的人物；请前往现场交谈。';
@@ -305,14 +343,15 @@ export class MapPanel {
   }return result;
  }
  private localPin(parent:GComponent,poi:Poi,custom=false):void{
-  const x=this.fieldW/2+poi.point.x*this.mapScale,y=this.fieldH/2-poi.point.z*this.mapScale,size=sys.isMobile?Math.max(84,this.controlH):48,color=F.color(poi.kind==='exit'?'map.exit':poi.kind==='player'?'map.player':poi.kind==='npc'||poi.kind==='checkpoint'?'map.ally':'map.task');
+  const x=this.fieldW/2+poi.point.x*this.mapScale,y=this.fieldH/2-poi.point.z*this.mapScale,size=poi.doorway?this.controlH:sys.isMobile?Math.max(84,this.controlH):48,color=poi.doorway?GOLD:F.color(poi.kind==='exit'?'map.exit':poi.kind==='player'?'map.player':poi.kind==='npc'||poi.kind==='checkpoint'?'map.ally':'map.task');
   const marker=UI.place(parent,new GComponent(),'map:place:'+poi.id,x,y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new GGraph(),'MarkerIcon',size/2-7,size/2-7,14,14);icon.touchable=false;
-  if(poi.kind==='exit'){icon.name='ExitRuneIcon';icon.node.name=icon.name;icon.setPosition(size/2-15,size/2-15);icon.setSize(30,30);this.exitRune(icon,poi.locked);}
+  if(poi.doorway){icon.visible=false;this.legendGlyph(marker,'exit',size/2-10,size/2-10,20,color);}
+  else if(poi.kind==='exit'){icon.name='ExitRuneIcon';icon.node.name=icon.name;icon.setPosition(size/2-15,size/2-15);icon.setSize(30,30);this.exitRune(icon,poi.locked);}
   else if(poi.kind==='merchant'){icon.visible=false;this.legendGlyph(marker,'merchant',size/2-12,size/2-12,24,color);}
   else if(poi.kind==='npc')icon.drawEllipse(1,C.dark,color);else icon.drawRegularPolygon(1.5,poi.kind==='player'?C.ink:color,poi.kind==='player'?CYAN:C.dark,4,0);
   if(poi.id===this.selectedPoi){const ring=UI.place(marker,new GGraph(),'SelectedRing',size/2-12,size/2-12,24,24);ring.drawEllipse(1,color,Color.TRANSPARENT);ring.touchable=false;}
   if(custom)this.text(marker,'⚑',size/2-12,size/2-18,24,32,this.font,GOLD,true);
-  if(poi.kind==='exit'){
+  if(poi.kind==='exit'&&(!poi.doorway||poi.id===this.selectedPoi)){
    const width=Math.max(140,Math.min(sys.isMobile?300:230,(poi.destination?.length??6)*this.font+24)),height=this.font+12,dx=Math.max(width/2+4,Math.min(this.fieldW-width/2-4,x))-x,below=y+24+height<this.fieldH;
    const labelX=(size-width)/2+dx,labelY=below?size/2+22:size/2-22-height;
    UI.fill(marker,'ExitNameBacking',labelX-3,labelY-2,width+6,height+4,new Color(16,11,26,242));const text=this.text(marker,poi.destination??poi.label,labelX,labelY,width,height,this.font,poi.locked?C.purple:C.route,true);text.name='ExitDestinationName';text.node.name=text.name;text.touchable=false;
@@ -373,7 +412,21 @@ export class MapPanel {
   visible.forEach((entry,row)=>this.button(panel,'map:task-select:'+entry.id,entry.label,8*u,header+8*u+row*(h+gap),width-16*u,h,()=>{this.closeMarkerPicker();this.embedded?.onSelectMarker(entry.entryId,entry.id);}));
   if(pages>1){const y=height-h-8*u,w=(width-24*u)/2;const previous=this.button(panel,'map:task-previous','上一页',8*u,y,w,h,()=>this.chooseTaskMarkers(entries,index-1));previous.enabled=index>0;const next=this.button(panel,'map:task-next','下一页',16*u+w,y,w,h,()=>this.chooseTaskMarkers(entries,index+1));next.enabled=index<pages-1;}
  }
- private position(id:string):XY{const atlasId=id.startsWith('S')?id.slice(0,3):id,point=CAMPAIGN_ATLAS[atlasId]??AREAS[id].atlas;return{x:point.x/100*this.fieldW,y:(1-point.z/100)*this.fieldH};}
+ private drawConnection(roads:GGraph,from:string,to:string){
+  const g=roads._content,a=this.position(from),b=this.position(to);
+  const forward=from<to,turns=ATLAS_ROADS[forward?from+'|'+to:to+'|'+from];
+  g.moveTo(a.x,-a.y);
+  if(turns)for(let i=0;i<turns.length;i++){
+   const [x,y]=turns[forward?i:turns.length-1-i];g.lineTo(x*this.fieldW/768,-y*this.fieldH/512);
+  }
+  g.lineTo(b.x,-b.y);g.stroke();
+ }
+ private position(id:string):XY{
+  const atlasId=dungeonPlan(id)?.parent??(id.startsWith('S01-T')?'S01':id),site=regionalSite(atlasId);
+  const door=atlasId!==id?AREAS[atlasId].exits.find(exit=>exit.to===id):undefined;
+  const point=site?atlasPosition(site,door??(atlasId==='S01'?AREAS.S01.spawn:{x:0,z:0})):CAMPAIGN_ATLAS[atlasId]??AREAS[id].atlas;
+  return {x:point.x*this.fieldW/100,y:(1-point.z/100)*this.fieldH};
+ }
  private worldPin(parent:GComponent,area:AreaDef):void{
   const waypoint=waypointUnlocked(this.game.state.flags,area),p=this.position(area.id),known=this.known(area.id),current=area.id===this.currentId(),selected=area.id===this.selected,size=this.controlH,color=current?CYAN:selected?GOLD:known?C.ink:C.muted;
   const marker=UI.place(parent,new GComponent(),'map:place:'+area.id,p.x,p.y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new GGraph(),'MarkerIcon',size/2-9,size/2-9,18,18);icon.touchable=false;if(waypoint){icon.setPosition(size/2-13*this.unit,size/2-13*this.unit);icon.setSize(26*this.unit,26*this.unit);this.exitRune(icon);}else icon.drawRegularPolygon(1.5,color,C.dark,4,0);

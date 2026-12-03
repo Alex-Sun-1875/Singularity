@@ -13,7 +13,7 @@ export interface EnemyGeometry {
 }
 export type EnemyStatusDef={kind:'slow';percent:number;seconds:number}|{kind:'burn';baseDamagePerSecond:number;seconds:number};
 export interface EnemyAttackableAnchor {kind:'stake'|'mirrorFrame'|'chainLock';placement:'casterFront'|'zoneEnd'|'zoneCenter';offsetMetres?:number;hp:number;radius:number;directHitsOnly:true;reward:false;expiresWithZone?:true;expiresWithStep?:true;interruptOwner?:true;interruptSeconds?:number}
-export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;previousSpeed?:number|readonly number[];range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false|{turnRadiansPerSecond:number};trackLaunch?:true;pullMetres?:number}
+export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;previousSpeed?:number|readonly number[];previousBaseDamage?:number;legacyStoryBaseDamage?:number;range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false|{turnRadiansPerSecond:number};trackLaunch?:true;pullMetres?:number}
 export interface EnemyZoneDef {duration:number;tickInterval:number;tickBaseDamage:number;element:EnemyDamageElement;maxTicks:number;maxActivePerOwner:number;status?:EnemyStatusDef;attackableAnchor?:EnemyAttackableAnchor;hitOncePerTarget?:boolean;blocksMovement:boolean;escapeWidthMetres?:number}
 export interface EnemySelfMove {mode:'charge'|'visibleReposition';distance:number;duration:number;collisionStops:true;collisionStaggerSeconds?:number;easeTravel?:true;stopShortOfTarget?:number;allowStationary?:true}
 export interface EnemySupportDef {effect:'nextWindupReduction'|'rallyApproach';radius:number;maxAffected:number;hasteSeconds?:number;minWindup?:number;duration:number;excludeSelf:true;affectsExistingOnly:true}
@@ -25,6 +25,7 @@ export interface BossFollowUp {
  signedAngleDegrees?:readonly [number,number];
  maxHealth?:number;minPhase?:BossPhase;escape?:true;otherwise?:'skip';
  requiresPreviousHit?:true;
+ allowHitDuringPreviousStepProtection?:true;
 }
 export interface EnemyAttackStep {
  id:string;windup:number;lock:number;active:number;baseDamage:number;element:EnemyDamageElement;geometry:EnemyGeometry[];
@@ -32,6 +33,8 @@ export interface EnemyAttackStep {
  projectile?:EnemyProjectileDef;zone?:EnemyZoneDef;selfMove?:EnemySelfMove;support?:EnemySupportDef;attackableAnchor?:EnemyAttackableAnchor;
  bossCue?:'sweep'|'rush'|'fault'|'shockwave'|'vent'|'chains'|'volley'|'reposition'|'heal';
  waveThicknessMetres?:number;
+ /** The fan continues to this radius after the active pose, without extending the combo. */
+ waveTravel?:{radiusMetres:number;duration:number};
  sweepArc?:'clockwise'|'counterclockwise';
  impactDelaySeconds?:number;
  extendOffscreenWindup?:false;
@@ -42,7 +45,7 @@ export interface EnemyAttackStep {
  bossPoseVariant?:0|1|2|3;
  bossFlatPose?:string;
  bossFollowUp?:BossFollowUp;
- bossWindupMove?:{mode:'side'|'back'|'forward';distance:number;start?:number};
+ bossWindupMove?:{mode:'side'|'back'|'forward';distance:number;start?:number;duration?:number};
  bossContactWidth?:number;
  bossSweptContact?:true;
  bossFacingOffsetDegrees?:number;
@@ -61,6 +64,10 @@ export interface EnemyAttackDef {
  minRange:number;maxRange:number;steps:EnemyAttackStep[];recovery:number;interruptible:boolean;cooldown?:number;requiresLivingAllies?:boolean;
  bossSignature?:true;bossMaxConsecutive?:number;
  bossCadence?:'short'|'combo';bossFinalRecovery?:number;
+ bossOpeningWindup?:number;bossOpeningRecovery?:number;
+ /** Applied on contact so already-flying projectiles remain valid across balance updates. */
+ bossImpactMultiplier?:number;
+ bossRecoveryByPhase?:readonly [number,number,number];
  saveOnly?:true;
 }
 export interface BossAppearance {
@@ -80,7 +87,7 @@ export interface EnemyCombatProfile {
  bossAppearance?:BossAppearance;
  bossThrownWeapons?:true;
  bossReleaseMaterial?:BossReleaseMaterial;
- bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedPressureId?:string};
+ bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedDistance?:number;rangedPressureId?:string;retreatInterceptId?:string};
  policy:{playerForcedDisplacement:0;hitReactionMovesEnemy:boolean;teleport:false;spawnReinforcements:false;idleBetweenMoves:number;offscreenTellSeconds:number};
  source:{catalog:string;catalogSha256:string;description:string;adapterTuning:string[]};
 }

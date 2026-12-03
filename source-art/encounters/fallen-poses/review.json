@@ -1,0 +1,421 @@
+{
+  "generation": {
+    "provider": "OpenAI image_gen (Codex built-in)",
+    "commonPrompt": "prompt.txt",
+    "references": "reference-1.jpg … reference-8.jpg, from the in-game idle textures",
+    "plates": [
+      {
+        "source": "paint-1.png",
+        "sha256": "e7befbc45f6c9c7090eab921e8fa452f0bdaddb52f54a6d76429fa605b7133cf",
+        "subjects": "subjects-1.txt"
+      },
+      {
+        "source": "paint-2.png",
+        "sha256": "d181a863b9e23ef1b12d005db0c718b831d3a23c662ffdb4c6543cd8763d7688",
+        "subjects": "subjects-2.txt"
+      },
+      {
+        "source": "paint-3.png",
+        "sha256": "c5f56618811ef2a1440d410f9eadd6fa49e32eacac5d80c7b6e326d4939af0c5",
+        "subjects": "subjects-3.txt"
+      },
+      {
+        "source": "paint-4.png",
+        "sha256": "2e2454729aeb6792ab9383394d5ba4eddb8a8838a9694af315accf4d3271bc5b",
+        "subjects": "subjects-4.txt"
+      },
+      {
+        "source": "paint-5.png",
+        "sha256": "e6bc655ee9b15cd60ce684bfbb25a8ac04b11ea360ae121fb2947c348526bcfc",
+        "subjects": "subjects-5.txt"
+      },
+      {
+        "source": "paint-6.png",
+        "sha256": "4afd2117338c207c91ed26cdca52678899faef7260504f1d0ae601fd6ed9e8e1",
+        "subjects": "subjects-6.txt"
+      },
+      {
+        "source": "paint-7.png",
+        "sha256": "4513ff9c0864297e78c7bca77ca282253f85847c96b1afaae413f3d8c384068f",
+        "subjects": "subjects-7.txt"
+      },
+      {
+        "source": "paint-8.png",
+        "sha256": "718673bed0a6bcbafdbee46d02e438a7174c5fdcafe095129450f4e008438d58",
+        "subjects": "subjects-8.txt"
+      }
+    ]
+  },
+  "artReview": {
+    "sheet": "roster.jpg",
+    "reviewed": "2026-12-01",
+    "coverage": {
+      "profiles": 62,
+      "distinctCurrentLooks": 48,
+      "chapterBossAndEliteLooks": 19,
+      "newCurrentRestingPaintings": 43,
+      "existingTwoStageWildlifeLooks": 5
+    },
+    "distribution": [
+      {
+        "ids": [
+          "BOSS_R1"
+        ],
+        "name": "裂隘铁侯·莫德兰",
+        "folder": "chapters/chapter-01/bosses/grey-captain/appearance"
+      },
+      {
+        "ids": [
+          "BEAST_HRAG"
+        ],
+        "name": "熄炬狼王·赫拉格",
+        "folder": "chapters/chapter-01/bosses/hrag/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_01"
+        ],
+        "name": "断镐监工",
+        "folder": "chapters/chapter-01/bosses/pick-foreman/appearance"
+      },
+      {
+        "ids": [
+          "BOSS_R2"
+        ],
+        "name": "断岳铁卫·守桥铠卫",
+        "folder": "chapters/chapter-02/bosses/bridge-warden/appearance"
+      },
+      {
+        "ids": [
+          "SIDE_C2_FORGE"
+        ],
+        "name": "夺料机首",
+        "folder": "chapters/chapter-02/bosses/cargo-reclaimer/appearance"
+      },
+      {
+        "ids": [
+          "SIDE_C2_ORDERS"
+        ],
+        "name": "井链号令卫",
+        "folder": "chapters/chapter-02/bosses/chainwell-warden/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_05"
+        ],
+        "name": "震炉巨像",
+        "folder": "chapters/chapter-02/bosses/furnace-colossus/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_06"
+        ],
+        "name": "断誓锁卫",
+        "folder": "chapters/chapter-02/bosses/oath-sentinel/appearance"
+      },
+      {
+        "ids": [
+          "BEAST_RIDGEBREAKER"
+        ],
+        "name": "裂岳獠王",
+        "folder": "chapters/chapter-02/bosses/ridgebreaker/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_02"
+        ],
+        "name": "裂风督猎",
+        "folder": "chapters/chapter-02/bosses/riftwind-hunter/appearance"
+      },
+      {
+        "ids": [
+          "SIDE_C2_BRIDGE"
+        ],
+        "name": "截路督军",
+        "folder": "chapters/chapter-02/bosses/roadblock-warlord/appearance"
+      },
+      {
+        "ids": [
+          "BOSS_R3"
+        ],
+        "name": "焚潮统领·灰烬掠夺者",
+        "folder": "chapters/chapter-03/bosses/ash-tide-commander/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_07"
+        ],
+        "name": "深闸镇守",
+        "folder": "chapters/chapter-03/bosses/deepgate-keeper/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_08"
+        ],
+        "name": "覆文守秘者",
+        "folder": "chapters/chapter-03/bosses/runic-custodian/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_03"
+        ],
+        "name": "沉船打捞王",
+        "folder": "chapters/chapter-03/bosses/salvage-king/appearance"
+      },
+      {
+        "ids": [
+          "BOSS_GARETH"
+        ],
+        "name": "沉港骑士·加雷斯",
+        "folder": "chapters/chapter-03/bosses/sunken-harbor-knight/appearance"
+      },
+      {
+        "ids": [
+          "BOSS_NAILOS"
+        ],
+        "name": "沉钟石像鬼·奈洛斯",
+        "folder": "chapters/chapter-03/bosses/tide-gargoyle/appearance"
+      },
+      {
+        "ids": [
+          "BOSS_R4"
+        ],
+        "name": "黑冠统帅·阿德里安",
+        "folder": "chapters/chapter-04/bosses/black-crown-adrian/appearance"
+      },
+      {
+        "ids": [
+          "ELITE_04"
+        ],
+        "name": "铁棘典狱长",
+        "folder": "chapters/chapter-04/bosses/ironthorn-jailer/appearance"
+      },
+      {
+        "ids": [
+          "BEAST_BRAMBLE_BOAR"
+        ],
+        "name": "棘牙野猪",
+        "folder": "flat2d/characters/bramble-boar"
+      },
+      {
+        "ids": [
+          "BEAST_CAVE_SPIDER"
+        ],
+        "name": "灰纹洞穴蛛",
+        "folder": "flat2d/characters/cave-spider"
+      },
+      {
+        "ids": [
+          "BEAST_ROCK_SCORPION"
+        ],
+        "name": "岩尾蝎",
+        "folder": "flat2d/characters/rock-scorpion"
+      },
+      {
+        "ids": [
+          "BEAST_HOUND",
+          "BEAST_BRUSH_PUP",
+          "BEAST_RED_FANG",
+          "BEAST_DUSK_HOUND",
+          "BEAST_IRON_HIDE",
+          "BEAST_THORN_ALPHA",
+          "BEAST_SCREE_HOUND",
+          "BEAST_FROST_HOUND",
+          "BEAST_QUARRY_MAW",
+          "BEAST_ASH_ALPHA"
+        ],
+        "name": "荆背猎兽",
+        "folder": "flat2d/characters/thorn-hound"
+      },
+      {
+        "ids": [
+          "BEAST_SPITTER",
+          "BEAST_MOSS_SPITTER",
+          "BEAST_MIRE_SPITTER",
+          "BEAST_ASH_SPITTER"
+        ],
+        "name": "沼囊吐兽",
+        "folder": "flat2d/characters/marsh-spitter"
+      },
+      {
+        "ids": [
+          "R1-1"
+        ],
+        "name": "灰披刀兵",
+        "folder": "flat2d/characters/raider"
+      },
+      {
+        "ids": [
+          "R1-2"
+        ],
+        "name": "铁板盾卫",
+        "folder": "flat2d/characters/raider-shield"
+      },
+      {
+        "ids": [
+          "R1-3"
+        ],
+        "name": "猎径弩手",
+        "folder": "flat2d/characters/raider-archer"
+      },
+      {
+        "ids": [
+          "R1-4"
+        ],
+        "name": "绊索猎兵",
+        "folder": "flat2d/characters/r1-4"
+      },
+      {
+        "ids": [
+          "R2-1"
+        ],
+        "name": "裂岩镐卫",
+        "folder": "flat2d/characters/mine-worker"
+      },
+      {
+        "ids": [
+          "R2-2"
+        ],
+        "name": "岩脊弩哨",
+        "folder": "flat2d/characters/r2-2"
+      },
+      {
+        "ids": [
+          "R2-3",
+          "MACHINE_CINDER_CRAWLER"
+        ],
+        "name": "废矿爬机",
+        "folder": "flat2d/characters/mine-crawler"
+      },
+      {
+        "ids": [
+          "R2-4"
+        ],
+        "name": "断岳号兵",
+        "folder": "flat2d/characters/r2-4"
+      },
+      {
+        "ids": [
+          "R3-1"
+        ],
+        "name": "码头快刀",
+        "folder": "flat2d/characters/r3-1"
+      },
+      {
+        "ids": [
+          "R3-2"
+        ],
+        "name": "赤焰术士",
+        "folder": "flat2d/characters/r3-2"
+      },
+      {
+        "ids": [
+          "R3-3"
+        ],
+        "name": "青铜钟卫",
+        "folder": "flat2d/characters/r3-3"
+      },
+      {
+        "ids": [
+          "R3-4"
+        ],
+        "name": "钩刃战士",
+        "folder": "flat2d/characters/r3-4"
+      },
+      {
+        "ids": [
+          "R4-1"
+        ],
+        "name": "黑冠盾兵",
+        "folder": "flat2d/characters/r4-1"
+      },
+      {
+        "ids": [
+          "R4-2"
+        ],
+        "name": "堡垒重弩手",
+        "folder": "flat2d/characters/r4-2"
+      },
+      {
+        "ids": [
+          "R4-3"
+        ],
+        "name": "折镜工兵",
+        "folder": "flat2d/characters/r4-3"
+      },
+      {
+        "ids": [
+          "R4-4"
+        ],
+        "name": "铁旗军士",
+        "folder": "flat2d/characters/r4-4"
+      },
+      {
+        "ids": [
+          "U1-1"
+        ],
+        "name": "铸炉卫兵",
+        "folder": "flat2d/characters/u1-1"
+      },
+      {
+        "ids": [
+          "U1-2",
+          "MACHINE_SCRAP_SCARAB"
+        ],
+        "name": "鸣震甲虫",
+        "folder": "flat2d/characters/u1-2"
+      },
+      {
+        "ids": [
+          "U1-3"
+        ],
+        "name": "提灯狱卒",
+        "folder": "flat2d/characters/u1-3"
+      },
+      {
+        "ids": [
+          "U1-4"
+        ],
+        "name": "负重搬机",
+        "folder": "flat2d/characters/u1-4"
+      },
+      {
+        "ids": [
+          "U2-1"
+        ],
+        "name": "渠底爬卫",
+        "folder": "flat2d/characters/u2-1"
+      },
+      {
+        "ids": [
+          "U2-2"
+        ],
+        "name": "铭板守卫",
+        "folder": "flat2d/characters/u2-2"
+      },
+      {
+        "ids": [
+          "U2-3"
+        ],
+        "name": "巡游镜眼",
+        "folder": "flat2d/characters/u2-3"
+      },
+      {
+        "ids": [
+          "U2-4"
+        ],
+        "name": "撞钟傀儡",
+        "folder": "flat2d/characters/u2-4"
+      }
+    ],
+    "visualChecks": [
+      "Approved pilot plate 1 against the actual six source characters before expanding to plates 2–8.",
+      "Inspected the isolated silhouettes and equipment on all plates.",
+      "Corrected the vertical texture orientation and checked the final resting contact against the floor in the Web-mobile camera."
+    ],
+    "inGame": "in-game.jpg",
+    "runtime": "62 combat profiles sampled through defeat, fade, expiry and revival in the test Web-mobile build. Victory conversation, post-dialogue pose, save restoration and reduced motion sampled with Mordran.",
+    "device": "TapTap phone review pending.",
+    "nativeHrag": "The native 36-joint Hrag model was checked alive, during collapse and at rest in the S07 battle scene. Final bank was 70 degrees; forelegs, hind leg and neck were sampled independently."
+  }
+}

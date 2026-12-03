@@ -1,5 +1,5 @@
 import {_decorator,ButtonComponent as Button,Camera,Component,Graphics,Node,UITransform,Vec3,sys} from 'cc';
-import {isTapMinigame} from '../../platform/RuntimePlatform';
+import {isMinigameRuntime} from '../../platform/RuntimePlatform';
 import {retainViewportMetrics,viewportMetrics} from '../../platform/ViewportMetrics';
 import {bindButtonFeedback,type ButtonFeedbackState} from './ButtonFeedback';
 import {CompactGraphics} from './CompactGraphics';
@@ -75,8 +75,8 @@ export class GoldPanelHeader extends Component {
  private capsule():Bounds|null {
   const rect=viewportMetrics.menuRect,size=viewportMetrics.windowSize;
   if(rect){this.capsuleSource='native';return {left:rect.left/rect.windowWidth*size.width,right:rect.right/rect.windowWidth*size.width,bottom:size.height-rect.bottom/rect.windowHeight*size.height,top:size.height-rect.top/rect.windowHeight*size.height};}
-  if(!isTapMinigame){this.capsuleSource='none';return null;}
-  // Older TapTap hosts: reserve the existing conservative header corner, never invent a measured rectangle.
+  if(!isMinigameRuntime){this.capsuleSource='none';return null;}
+  // Older hosts: reserve the existing conservative header corner.
   this.capsuleSource='reserved';const density=viewportMetrics.devicePixelRatio;
   return {left:size.width-H.fallbackCapsuleWidth*density,right:size.width,bottom:size.height-H.fallbackCapsuleHeight*density,top:size.height};
  }

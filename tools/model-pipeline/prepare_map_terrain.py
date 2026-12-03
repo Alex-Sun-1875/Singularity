@@ -16,12 +16,17 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import sys
 import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, __version__ as PILLOW_VERSION
 
 ROOT = Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / 'src/cocos/tools'))
+from archived_assets import resolve_source, source_label
+
 SOURCE = ROOT / 'source-art/maps/terrain-production-v1'
 RAW = SOURCE / 'raw'
 OUTPUT = ROOT / 'src/cocos/assets/resources/flat2d/terrain-v1'
@@ -34,7 +39,7 @@ SPRITES = ['rocks-a', 'rocks-b', 'rocks-c', 'rocks-d', 'rocks-e', 'rocks-f',
 
 
 def relative(path: Path) -> str:
-    return path.relative_to(ROOT).as_posix()
+    return source_label(path)
 
 
 def sha256(path: Path) -> str:
@@ -282,8 +287,8 @@ def export_atlas() -> dict:
 
 def export_muted_trees() -> dict:
     """Select only green foliage inside three existing tree sprite rectangles."""
-    legacy = json.loads(LEGACY.read_text(encoding='utf-8'))
-    source = ROOT / 'src/cocos/assets/resources/flat2d/world/world-props-natural-v3.png'
+    legacy = json.loads(resolve_source(LEGACY).read_text(encoding='utf-8'))
+    source = resolve_source(ROOT / 'src/cocos/assets/resources/flat2d/world/world-props-natural-v3.png')
     source_hash = sha256(source)
     with Image.open(source) as image:
         original = np.asarray(image.convert('RGBA')).copy()
@@ -364,7 +369,7 @@ def export_shipwreck() -> dict | None:
 
 
 def export_manifest() -> dict:
-    manifest = json.loads(LEGACY.read_text(encoding='utf-8'))
+    manifest = json.loads(resolve_source(LEGACY).read_text(encoding='utf-8'))
     props = json.loads((SOURCE/'processed-props.json').read_text(encoding='utf-8'))
     for key in KEYS:
         path = OUTPUT / (key+'.png')

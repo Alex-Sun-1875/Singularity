@@ -10,7 +10,7 @@ const fighters=new Map<string,CampaignFighter>();
 /** Content-owned tuning; no reward or multiplier fields are trusted from a save. */
 export const campaignFighter=(e:Pick<EnemySpawn,'id'|'templateId'>)=>{const tuned=fighters.get(e.id);return tuned&&(tuned.templateId===e.templateId||tuned.previousTemplateId!==undefined&&tuned.previousTemplateId===e.templateId)?tuned:undefined;};
 export const combatGroup=(e:Pick<EnemySpawn,'id'|'templateId'|'packId'>)=>e.packId??campaignFighter(e)?.group;
-export const countsForCampaignClear=(enemy:Pick<EnemySpawn,'respawnSeconds'|'bossId'>)=>!enemy.respawnSeconds&&enemy.bossId!==MAIN_STORY_BOSSES.hrag.id&&enemy.bossId!==BRIDGE_WARDEN_ID;
+export const countsForCampaignClear=(enemy:Pick<EnemySpawn,'respawnSeconds'|'bossId'>)=>!enemy.respawnSeconds&&enemy.bossId!==MAIN_STORY_BOSSES.nailos.id&&enemy.bossId!==BRIDGE_WARDEN_ID;
 const fullHealth=(e:EnemySpawn)=>enemyContentHealth({...e,level:e.level??CAMPAIGN_ENEMY_TEMPLATES[e.templateId??'']?.level??1});
 const unit=(id:string,templateId:string,x:number,z:number,level:number):EnemySpawn=>({id,kind:templateId.includes('SPITTER')?'archer':'raider',templateId,contentId:templateId,x,z,level});
 /** Each combatant owns a role-weighted HP budget. Only the original IDs roll

@@ -43,15 +43,17 @@ export class NailosEffects implements BossVisuals {
   const {ground,height,visible}=this.ctx;
   const sideSign=step.sweepArc==='clockwise'?1:-1;
   const halfArc=shape.angleDegrees/2;
-  const from=-halfArc*sideSign;
-  const to=(current.angle-shape.angle)/radians+14*sideSign;
-  ground.grid('nailosSweep',12,4,1,false,(u,v,p)=>{
+  const to=(current.angle-shape.angle)/radians+current.angleDegrees/2*sideSign;
+  const from=sideSign*Math.max(-halfArc,to*sideSign-55);
+  const stroke=Math.sin(Math.PI*unit(progress));
+  ground.grid('nailosSweep',14,4,.84+.16*stroke,sideSign<0,(u,v,p)=>{
    const angle=shape.angle+(from+(to-from)*u)*radians;
-   const at=local(shape,angle,0,shape.radius-.95+v*1.00);
-   p.set(at.x,height(at)+.075+(1-v)*.045,at.z);
-  },undefined,p=>visible(shape,p),{coverage:(_p,u,v)=>ease(u/.14)*ease((1-v)/.14)});
-  const tip=local(shape,current.angle,0,shape.radius-.34);
-  if(visible(shape,tip))ground.stamp('nailosContact',tip,current.angle,1.3,.94,.94);
+   const radius=shape.innerRadius+v*(shape.radius-shape.innerRadius);
+   const at=local(shape,angle,0,radius);
+   p.set(at.x,height(at)+.07+(1-v)*.08+stroke*u*.20,at.z);
+  },undefined,p=>visible(shape,p),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
+  const tip=local(shape,current.angle,0,shape.radius-.38);
+  if(visible(shape,tip))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
  }
 
  private billboard(kind:typeof pillars[number],at:Point,width:number,height:number,lift:number,opacity:number){
@@ -72,14 +74,16 @@ export class NailosEffects implements BossVisuals {
    const reach=dist(combat.origin,shape);
    const start=local(combat.origin,angle,0,Math.min(1.12,reach*.32)),tip=between(start,shape,t);
    const startY=height(start)+1.53,endY=height(shape)+.09;
-   // One flight axis from release to the resolved point. The tip owns the impact anchor.
-   const slope=(endY-startY)/Math.max(.25,dist(start,shape));
-   const worldY=startY+(endY-startY)*t;
-   const stoneLength=1.50,stoneWidth=.80,trailOffset=stoneLength*.90;
+   // A heavy slab rises out of the overhead release and tips down into the locked point.
+   const span=Math.max(.25,dist(start,shape)),crest=Math.min(1.38,.43+reach*.097);
+   const altitude=(time:number)=>startY+(endY-startY)*time+4*crest*time*(1-time);
+   const slope=(endY-startY+4*crest*(1-2*t))/span;
+   const worldY=altitude(t);
+   const stoneLength=1.58,stoneWidth=.84,trailOffset=Math.min(span*t,stoneLength*.90);
    const shadow=local(tip,angle,0,-stoneLength*.49);
-   ground.stamp('nailosDust',shadow,angle,.88,.60,.23+.10*t,false,'#433c31');
+   ground.stamp('nailosDust',shadow,angle,.94,.64,.18+.16*ease(t),false,'#433c31');
    const trail=local(tip,angle,0,-trailOffset);
-   ground.releaseFlight('nailosDust',trail,angle,worldY-trailOffset*slope-height(trail),1.06,.31,.35*ease(t/.16),.88,slope);
+   ground.releaseFlight('nailosDust',trail,angle,altitude(t-trailOffset/span)-height(trail),1.17,.36,.35*ease(t/.19),.88,slope);
    ground.releaseFlight('nailosSlab',tip,angle,worldY-height(tip),stoneLength,stoneWidth,1,.985,slope,true);
    return;
   }
@@ -93,15 +97,21 @@ export class NailosEffects implements BossVisuals {
   const {ground,height,visible}=this.ctx;
   for(const shape of shapes){
    const front=enemyActiveGeometry(shape,step,progress*step.active);
+   const inner=Math.max(shape.innerRadius,front.innerRadius-.62);
+   ground.grid('nailosSweep',8,3,.64*(1-ease((progress-.83)/.17)),false,(u,v,p)=>{
+    const angle=front.angle+(u-.5)*front.angleDegrees*radians;
+    const at=local(front,angle,0,inner+(front.radius-inner)*v);
+    p.set(at.x,height(at)+.055+.13*v,at.z);
+   },undefined,p=>visible(shape,p),{coverage:(_p,u,v)=>ease(u/.14)*ease((1-u)/.14)*ease(v/.64)*ease((1-v)/.12)});
    for(const bend of [-.30,0,.30]){
     const angle=front.angle+bend*front.angleDegrees*radians;
     const at=local(front,angle,0,Math.max(front.innerRadius,front.radius-.38));
     if(!visible(shape,at))continue;
-    const spread=.55+progress*.75;
+    const spread=Math.max(.48,2*front.radius*Math.sin(front.angleDegrees*radians/2)/3);
     ground.grid('nailosShards',2,2,1,false,(u,v,p)=>{
      const pos=local(at,angle,(v-.5)*spread,(u-.58)*1.44);
-     p.set(pos.x,height(pos)+.12+(1-v)*.36,pos.z);
-    });
+     p.set(pos.x,height(pos)+.12+(1-v)*.42,pos.z);
+    },undefined,p=>visible(shape,p));
    }
   }
  }

@@ -1,11 +1,11 @@
 # 激励视频与自动操作时长
 
-2026-11-18，按用户确认实现：完整观看一次 TapTap 激励视频，解锁 **30分钟自动／挂机共用时长**。最初按“暂时注释掉入口”准备代码；随后用户明确要求启用并限定 **仅 TapTap 小游戏 release 档位**。最新代码按平台与档位双重判断，HTML、dev、test 保持免费自动／挂机，不创建广告时长账本，不要求观看广告。真实广告位仍待后台关联完成，不代表广告已投放或平台验收通过。
+完整观看一次 TapTap 激励视频，可解锁 **30 分钟自动／挂机共用时长**。按 2026-11-18 确认的范围，仅 TapTap 的 release 档位启用。微信小游戏、HTML 及 TapTap dev／test 免费使用自动／挂机。真实广告位仍待后台关联。
 
 ## 当前开关与后台配置
 
-- `platform/TapAdConfig.ts` 的 `automationAdAccessRequired(isTapMinigame, BUILD_PROFILE.name)` 是统一开关，仅 TapTap＋release 返回 true。`ChapterGame.click` 进入解锁流程前检查它，处理入口、视频播放与计时方法也各自保留相同门禁；HTML 的 release 也不启用。
-- `platform/TapAdConfig.ts` 的 `TAP_AD_CONFIG.adUnitId` 暂为空，不能填游戏 AppID 或示例广告位。广告对象按玩家明确选择观看时才创建。
+- `platform/taptap/TapPlatform.ts` 按 `BUILD_PROFILE.name` 决定是否启用广告时长。玩法通过 `platform/RuntimePlatform.ts` 读取 `automationAdsEnabled`，用于解锁入口、视频播放和计时。
+- 广告位配置位于 `platform/taptap/TapAdConfig.ts`。取得本游戏的真实激励视频广告位后填写 `TAP_AD_CONFIG.adUnitId`，广告对象在玩家选择观看时创建。
 - 已进入 Dirichlet 后台并填写《剑与火：破晓之战》的正式 Tap 小游戏媒体表单，行业为游戏-中重度。必填的“选择 TapTap 上架的游戏/应用”列表为空，搜索剑与火仍显示无匹配结果，未提交媒体或创建广告位。TapTap 项目概览同时显示线上页“尚未发布”。账户审核通过不能代替媒体／广告位创建。
 - 需要先解决游戏发布状态或媒体关联列表，再创建激励视频推广位并取得真实 ID。不能用游戏 ID、MiniApp ID、其他项目或示例广告位代替。当前 TapTap release 点击后会明确显示“暂未开放”，观看按钮禁用，不模拟成功或赠送时长。取得广告位并完成下方验收后才制作可验证真实广告的 release 交付包。
 
@@ -29,7 +29,7 @@
 
 ## 平台边界
 
-- `PlatformServices` 通过 `RuntimePlatform.readTapAPI` 选择 TapTap；HTML 不读取注入的 `tap` 来判平台，也不模拟完整观看。空 ID 或缺失能力返回明确不可用状态。
+- TapTap 的广告适配位于 `platform/taptap/TapRewardedVideo.ts`，由 `TapPlatform` 提供给 `PlatformServices`。空广告位或宿主缺少能力时返回不可用状态。微信和 HTML 使用各自的平台入口。
 - 激励视频为原生单例，适配器只维护一个请求与一组监听；加载可超时，后台期间完成的加载不能迟到弹广告。
 - 原生视频可能触发游戏进入后台，正在展示时保留真实关闭回调；只有加载阶段的后台中断会取消请求。广告期间暂停游戏输入与音频，返回后不绕过登录和生命周期门禁。
 - 销毁场景时清理广告监听、待处理请求和原生实例。没有引入第三方原生 SDK、npm 依赖或 Maker / Lua 广告流程。

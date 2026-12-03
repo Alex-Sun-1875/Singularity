@@ -5,19 +5,20 @@ import {enemyActiveGeometry,enemyCompletedBossStep,type EnemyResolvedGeometry} f
 import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
 import {sector} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {HRAG_ID,HRAG_MOVES,HRAG_POUNCE_BITE} from '../data/Hrag';
+import {HRAG_ID,HRAG_LEFT_CLAW,HRAG_MOVES,isHragClawStep} from '../data/Hrag';
 
 const launchStyles:Readonly<Partial<Record<string,{wake:number;width:number;landing:number;life:number}>>>={
- [HRAG_MOVES.pounce]:{wake:1.48,width:.72,landing:1.12,life:.36},
  [HRAG_MOVES.hunt]:{wake:1.85,width:.79,landing:1.26,life:.42},
 };
 type Style=NonNullable<typeof launchStyles[string]>;
 type Travel={ownerId:string;castId:string;step:number;from:Point;angle:number;style:Style;bias:number};
 type Mark={ownerId:string;at:Point;angle:number;start:number;life:number;size:number;kind:'mouth'|'land'};
 type Sweep={ownerId:string;castId:string;step:EnemyAttackStep;geometry:EnemyResolvedGeometry;start:number;front:EnemyResolvedGeometry};
+type ClawAsh={ownerId:string;front:EnemyResolvedGeometry;originRadius:number;fromLeft:boolean;endsAt:number;sampledAt:number};
 const snapshot=({x,z}:Point):Point=>({x,z});
 const EMBER='#f79038';
 const ASH_LIFE=.56;
+const CLAW_ASH_LIFE=.12;
 const FIREBALL_HEIGHT=1.12;
 const COMET_COLUMNS=18;
 const COMET_HEAD_COLUMNS=5;
@@ -30,18 +31,29 @@ export class HragEffects implements BossVisuals {
  private readonly travel=new Map<string,Travel>();
  private readonly marks=new Map<string,Mark>();
  private readonly sweeps=new Map<string,Sweep>();
+ private readonly clawAsh=new Map<string,ClawAsh>();
  constructor(private readonly context:BossVisualContext){}
 
  release(e:EnemyState,step:EnemyAttackStep,event:GameEvent,shape:EnemyResolvedGeometry|undefined,from:Point,angle:number){
   const move=String(event.moveId),stepIndex=Number(event.stepIndex??0),castId=String(event.castId);
   const key=`${castId}:${stepIndex}`,style=launchStyles[move];
-  if(move===HRAG_MOVES.fireball&&shape){
-   if(this.context.visible(from,shape))this.context.host.burst('ember',shape,FIREBALL_HEIGHT,this.context.reducedMotion()?1:4,.62,EMBER);
+  const claw=isHragClawStep(step.id);
+  if(claw){
+   if(shape){
+    const launch=local(shape,shape.angle,0,shape.innerRadius);
+    if(this.context.visible(from,launch))this.context.host.burst('ember',launch,.29,this.context.reducedMotion()?2:6,.99,EMBER);
+   }
    return true;
   }
-  if(move===HRAG_MOVES.turn&&shape){
-   this.sweeps.set(key,{ownerId:e.id,castId,step,geometry:shape,start:this.context.now(),front:enemyActiveGeometry(shape,step,0)});
-   if(this.context.visible(from,shape))this.context.host.burst('ember',shape,.10,this.context.reducedMotion()?2:5,.72,EMBER);
+  if(move===HRAG_MOVES.turn){
+   if(shape){
+    this.sweeps.set(key,{ownerId:e.id,castId,step,geometry:shape,start:this.context.now(),front:enemyActiveGeometry(shape,step,0)});
+    if(this.context.visible(from,shape))this.context.host.burst('ember',shape,.10,this.context.reducedMotion()?2:5,.72,EMBER);
+   }
+   return true;
+  }
+  if(move===HRAG_MOVES.fireball&&shape){
+   if(this.context.visible(from,shape))this.context.host.burst('ember',shape,FIREBALL_HEIGHT,this.context.reducedMotion()?1:4,.62,EMBER);
    return true;
   }
   if(style&&step.selfMove?.mode==='charge'){
@@ -49,7 +61,7 @@ export class HragEffects implements BossVisuals {
     bias:move===HRAG_MOVES.hunt?(stepIndex%2===0?-.32:.32):0});
    return true;
   }
-  if(move!==HRAG_MOVES.bite&&step.id!==HRAG_POUNCE_BITE)return false;
+  if(move!==HRAG_MOVES.bite)return false;
   const mouth=local(from,angle,stepIndex%2===1?-.18:0,1.05);
   this.marks.set(key,{ownerId:e.id,at:mouth,angle,start:this.context.now(),
    life:.23,size:.76,kind:'mouth'});
@@ -60,6 +72,9 @@ export class HragEffects implements BossVisuals {
  active(e:EnemyState,step:EnemyAttackStep,progress:number){
   const c=e.combat!,style=launchStyles[c.moveId];
   const key=`${c.castId}:${c.stepIndex}`;
+  // A released claw paints from the advancing hit band in update, even after
+  // the next step starts or the wolf is already recovering.
+  if(isHragClawStep(step.id))return true;
   if(c.moveId===HRAG_MOVES.turn){
    const geometry=c.geometry[0];
    if(geometry){
@@ -69,8 +84,7 @@ export class HragEffects implements BossVisuals {
    }
    return true;
   }
-  if(step.id===HRAG_POUNCE_BITE)return true;
-  if(!style)return c.moveId===HRAG_MOVES.bite||c.moveId===HRAG_MOVES.fireball;
+  if(!style||step.selfMove?.mode!=='charge')return c.moveId===HRAG_MOVES.bite||c.moveId===HRAG_MOVES.fireball;
   if(!this.travel.has(key))this.travel.set(key,{ownerId:e.id,castId:c.castId,step:c.stepIndex,from:snapshot(c.origin),
    angle:e.angle,style,bias:c.moveId===HRAG_MOVES.hunt?(c.stepIndex%2===0?-.32:.32):0});
   const travel=this.travel.get(key)!;
@@ -82,6 +96,47 @@ export class HragEffects implements BossVisuals {
     style.width,length,angle,this.context.now(),.76*(1-.45*progress),e);
   }
   return true;
+ }
+
+ private paintClawWake(front:EnemyResolvedGeometry,originRadius:number,opacity:number,fromLeft:boolean){
+  const edge=front.innerRadius+.42*(front.radius-front.innerRadius);
+  const depth=Math.min(1.20,edge-originRadius);
+  if(depth<.09)return;
+  const {start,arc}=sector(front);
+  this.context.ground.grid('hragSweepAsh',22,3,opacity,fromLeft,(u,v,p)=>{
+   const at=local(front,start+arc*u,0,edge-depth*v);
+   p.set(at.x,this.context.height(at)+.065,at.z);
+  },'#cdb8a6',p=>this.context.visible(front,p),{
+   coverage:(_p,u,v)=>Math.min(1,8*u,8*(1-u))*(1-v)**1.5,
+  });
+ }
+
+ private paintClawWave(front:EnemyResolvedGeometry,originRadius:number,elapsed:number,duration:number,fromLeft:boolean){
+  const depth=front.radius-front.innerRadius;
+  if(depth<.025)return;
+  const progress=Math.min(1,elapsed/duration);
+  const settling=Math.max(0,(progress-.65)/.35);
+  const fade=1-.48*settling*settling;
+  this.paintClawWake(front,originRadius,.48*fade,fromLeft);
+  const {start,arc}=sector(front);
+  const opacity=Math.min(1,.32+depth/.36)*fade;
+  const turn=Math.min(1,elapsed/.13);
+  const sweep=fromLeft?turn:1-turn;
+  const columns=Math.max(24,Math.min(36,Math.ceil(arc*front.radius/.46)));
+  this.context.ground.grid('hragSweepFront',columns,5,opacity,fromLeft,(u,v,p)=>{
+   const radius=front.radius-depth*v;
+   const at=local(front,start+arc*u,0,radius);
+   const crown=Math.sin(Math.PI*u)**.85*(.92+.08*Math.sin(u*37));
+   const lift=(.64-.22*progress)*Math.sin(Math.PI*v)*crown;
+   p.set(at.x,this.context.height(at)+.095+lift,at.z);
+  },'#ffffff',p=>this.context.visible(front,p),{
+   sampleV:[.08,1],
+   // The fire follows the striking paw across the advancing front.
+   coverage:(_p,u,v)=>{
+    const accent=(1-.65*turn)*Math.max(0,1-Math.abs(u-sweep)*1.8);
+    return (.73+.27*accent)*Math.min(1,u*10,(1-u)*10)*(1-.54*v);
+   },
+  });
  }
 
  projectile(p:ProjectileState,_length:number,path:readonly Point[]){
@@ -160,9 +215,28 @@ export class HragEffects implements BossVisuals {
  }
 
  update(game:GameSession){
-  if(!this.travel.size&&!this.marks.size&&!this.sweeps.size)return;
+  if(!game.enemyWaves.length&&!this.clawAsh.size&&!this.travel.size&&!this.marks.size&&!this.sweeps.size)return;
   const time=this.context.now();
   const wolves=game.state.enemies.filter(e=>e.bossId===HRAG_ID);
+  for(const wave of game.enemyWaves){
+   const wolf=wolves.find(e=>e.id===wave.ownerId);
+   if(!wolf||wolf.hp<=0||wolf.bossReturning)continue;
+   const {front,elapsed,duration}=wave,fromLeft=wave.stepId===HRAG_LEFT_CLAW;
+   if(dist(front,game.state.player)>18)continue;
+   this.paintClawWave(front,wave.geometry.innerRadius,elapsed,duration,fromLeft);
+   this.clawAsh.set(`${wave.castId}:${wave.stepIndex}`,{ownerId:wave.ownerId,front,originRadius:wave.geometry.innerRadius,
+    fromLeft,endsAt:wave.startedAt+duration,sampledAt:time});
+  }
+  for(const [key,ash] of this.clawAsh){
+   if(ash.sampledAt===time)continue;
+   const age=time-ash.endsAt,wolf=wolves.find(e=>e.id===ash.ownerId);
+   if(!wolf||wolf.hp<=0||wolf.bossReturning||age<0||age>=CLAW_ASH_LIFE){
+    this.clawAsh.delete(key);
+    continue;
+   }
+   if(dist(ash.front,game.state.player)<=18)
+    this.paintClawWake(ash.front,ash.originRadius,.38*(1-age/CLAW_ASH_LIFE)**1.4,ash.fromLeft);
+  }
   for(const [key,sweep] of this.sweeps){
    const wolf=wolves.find(e=>e.id===sweep.ownerId),c=wolf?.combat;
    const active=c?.castId===sweep.castId&&wolf?.phase==='active';
@@ -171,7 +245,8 @@ export class HragEffects implements BossVisuals {
     this.sweeps.delete(key);
     continue;
    }
-   const finished=c?.castId===sweep.castId&&enemyCompletedBossStep(c)?.moveId===HRAG_MOVES.turn;
+   const completed=c?.castId===sweep.castId?enemyCompletedBossStep(c):undefined;
+   const finished=completed?.moveId===HRAG_MOVES.turn;
    if(finished)sweep.front=enemyActiveGeometry(sweep.geometry,sweep.step,sweep.step.active);
    const fade=Math.max(0,1-age/.13);
    if(dist(sweep.front,game.state.player)<=18&&this.context.visible(wolf,game.state.player))
@@ -205,5 +280,5 @@ export class HragEffects implements BossVisuals {
   }
  }
 
- clear(){this.travel.clear();this.marks.clear();this.sweeps.clear();}
+ clear(){this.travel.clear();this.marks.clear();this.sweeps.clear();this.clawAsh.clear();}
 }

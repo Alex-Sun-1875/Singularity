@@ -278,9 +278,16 @@ export class Automation {
     return e.phase==='active'||e.phase==='windup'&&(e.phaseTime<=.35||!!profile?.bossEncounter&&c?.locked===true);
    });
    const geometry=enemies.flatMap(e=>{const c=e.combat,step=c&&enemyProfile(e)?.attacks[c.moveId]?.steps[c.stepIndex];return step&&(step.baseDamage>0||step.projectile||step.zone)?c?.telegraphGeometry??c?.geometry??[]:[];});
+   const waves=game.enemyWaves.filter(wave=>!wave.hit&&wave.elapsed<wave.duration);
+   const waveDanger=(q:Point)=>waves.some(wave=>enemyContains(wave.geometry,q)&&
+    distance(wave.front,q)+.32>=wave.front.innerRadius&&this.visible(world,wave.geometry,q));
+   const travelingThreat=waveDanger(p)||enemies.some(e=>{
+    const c=e.combat,step=c&&enemyProfile(e)?.attacks[c.moveId]?.steps[c.stepIndex];
+    return !!step?.waveTravel&&(c?.telegraphGeometry??c?.geometry)?.some(g=>enemyContains(g,p));
+   });
    const hazards=s.enemyHazards.filter(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status)).flatMap(h=>h.geometry);
    const legacy=enemies.filter(e=>!e.combat&&distance(p,e)<4);
-   const danger=(q:Point)=>geometry.some(g=>enemyContains(g,q))||hazards.some(g=>enemyContains(g,q))||s.fireZones.some(f=>distance(f,q)<f.radius+.4)||legacy.some(e=>distance(q,e)<(e.attackKind==='charge'?4:2.4)&&Math.cos(Math.atan2(q.x-e.x,q.z-e.z)-e.targetAngle)>.1);
+   const danger=(q:Point)=>geometry.some(g=>enemyContains(g,q))||waveDanger(q)||hazards.some(g=>enemyContains(g,q))||s.fireZones.some(f=>distance(f,q)<f.radius+.4)||legacy.some(e=>distance(q,e)<(e.attackKind==='charge'?4:2.4)&&Math.cos(Math.atan2(q.x-e.x,q.z-e.z)-e.targetAngle)>.1);
    if(danger(p)){
     const profile=game.basicAttackProfile(),melee=profile.angleDegrees>0;
     const target=boss??s.enemies.find(e=>e.id===this.enemyId&&e.hp>0)??s.enemies.filter(e=>e.hp>0&&this.visible(world,p,e)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
@@ -300,7 +307,8 @@ export class Automation {
      // A small safe step keeps melee contacts and placed fields useful. Only
      // search the larger ring when every nearby candidate is actually unsafe.
      if(this.evadeGoal){
-      if(radius>2){
+      // Advancing waves can overtake a short step. Check the full roll landing even on a nearby route.
+      if(radius>2||travelingThreat){
        const end=dodgeLanding(this.evadeGoal);
        this.evadeDashSafe=!!end&&arenaLanding(arena,end)&&!danger(end)&&this.visible(world,p,end);
       }

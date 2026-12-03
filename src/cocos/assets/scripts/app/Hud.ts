@@ -3,6 +3,7 @@ import {platformStorage} from '../platform/PlatformStorage';
 import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {CompactMask as Mask} from '../shared/ui/CompactMask';
+import type {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
 import {LabelVariants} from '../shared/ui/LabelVariants';
 import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
@@ -71,6 +72,8 @@ export class Hud {
  readonly modalDisposers=new Set<()=>void>();
  private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastExperience=-1;private lastExperienceLevel=-1;
  readonly mapTravel={busy:false,error:''};
+ areaSurvey:LocalMapCapture|null=null;
+ streetSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
@@ -594,5 +597,5 @@ export class Hud {
   for(const child of obsolete)child.destroy();
   this.labels.clear();this.build();return true;
  }
- destroy(){this.deactivateControls(this.root);this.miniMap?.destroy();this.clearModal();this.root.destroy();this.camera.node.destroy();}
+ destroy(){this.deactivateControls(this.root);this.miniMap?.destroy();this.clearModal();this.areaSurvey?.destroy();this.root.destroy();this.camera.node.destroy();}
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {MAIN_STORY_BOSSES,mainStoryBossExperience} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,WorldQuery} from '../assets/scripts/core/Contracts';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
@@ -17,7 +18,7 @@ import {campaignPrerequisiteTargets} from '../assets/scripts/campaign/common/Cam
 import {chestById,chestObjectId,clueObjectId,trailById} from '../assets/scripts/treasure/data/TreasureCatalog';
 import {HIGHLAND_ERRAND_BOARD,HIGHLAND_ERRAND_XP} from '../assets/scripts/chapters/chapter-02/common/HighlandErrands';
 import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_PATROL_RECORD} from '../assets/scripts/chapters/chapter-02/data/HighlandBlueprints';
-import {HIGHLAND_PATROL_RECIPE_ROUNDS} from '../assets/scripts/chapters/chapter-02/common/HighlandPatrol';
+import {HIGHLAND_PATROL_BLUEPRINT_FORGE,HIGHLAND_PATROL_RECIPE_ROUNDS} from '../assets/scripts/chapters/chapter-02/common/HighlandPatrol';
 import {blueprintCollected,chestReward,highlandBlueprintCount} from '../assets/scripts/treasure/common/TreasureRules';
 import {journalEntry,specialQuestNotices} from '../assets/scripts/journey/common/AdventureJournal';
 import {CLOCK_QUEST} from '../assets/scripts/equipment/data/GrowingEquipment';
@@ -180,7 +181,7 @@ test('hidden cases guarantee the blueprint and keep a seeded bonus until claimed
  assert.equal(highlandBlueprintCount(game.state),1);
 });
 
-test('a full material ledger cannot craft a ring without the blueprint',()=>{
+test('the smithy checks all three blueprint pages, grants the ring once and recognizes former highland claims',()=>{
  const game=new GameSession(73014,world);
  awardXp(game.state.progression,'unit:forge-entry',cumulativeXp(11));
  game.enter(AREAS.H03);
@@ -188,10 +189,37 @@ test('a full material ledger cannot craft a ring without the blueprint',()=>{
  const forge=game.highlandErrands.patrol.forgeView()!;
  assert.deepEqual(forge.counts,Array(3).fill(HIGHLAND_PATROL_RECIPE_ROUNDS));
  assert.equal(forge.ready,false);
- game.enter({...AREAS.H03,enemies:[]},forge.object);game.state.enemies=[];
+ assert.equal(forge.area,'S01-T3');game.enter(AREAS[forge.area],forge.object);game.state.enemies=[];
  game.interact(forge.object);
  assert.equal(game.state.dialogue?.options.some(option=>option.id==='craft'),false);
  assert.ok(game.state.dialogue?.options.some(option=>option.id==='blueprint'));
+ game.choose('leave');
+ const visit=(area:string,id:string)=>{
+  const def=AREAS[area],o=def.objects.find(value=>value.id===id)!;
+  game.enter({...def,enemies:[]},o);game.state.enemies=[];game.interact(o);
+ };
+ for(const cache of HIGHLAND_BLUEPRINT_CACHES){
+  for(const clue of trailById(cache.id)!.clues){visit(clue.area,clueObjectId(clue.id));game.choose('leave');}
+  visit(cache.area,chestObjectId(cache.id));game.choose('recover-blueprint');game.choose('leave');
+ }
+ visit(forge.area,forge.object.id);assert.ok(game.state.dialogue?.options.some(option=>option.id==='craft'));
+ game.choose('craft');
+ const item=Object.keys(game.state.provenance).find(id=>game.state.provenance[id]==='highland-patrol:forge:stonebridge')!;
+ assert.ok(item);assert.equal(game.state.inventory[item],1);
+ const saved=game.snapshot(),loaded=GameSession.restore(saved,world);
+ assert.equal(loaded.highlandErrands.patrol.forgeView()!.done,true);
+ visit(forge.area,forge.object.id);assert.ok(!game.state.dialogue?.options.some(option=>option.id==='craft'));
+ assert.equal(game.state.inventory[item],1);
+ // A pre-move blueprint receipt only required a visit to H03.
+ game.choose('leave');game.enter(AREAS.H03);
+ const former=game.snapshot(),source=former.provenance[item];
+ delete former.flags['visited:S01-T3'];former.provenance[item]=HIGHLAND_PATROL_BLUEPRINT_FORGE;
+ former.dice.gear![item].source=HIGHLAND_PATROL_BLUEPRINT_FORGE;
+ for(const key of [source,`grant:${source}:${item}`]){
+  former.receipts[key.replace(source,HIGHLAND_PATROL_BLUEPRINT_FORGE)]=former.receipts[key];delete former.receipts[key];
+ }
+ delete former.encounters['S01-T3'];
+ const legacy=GameSession.restore(former,world);assert.ok(legacy.highlandErrands.patrol.forgeView()!.done);
 });
 
 test('an active field-route save preserves its main objectives and can discover new treasure',()=>{
@@ -282,7 +310,9 @@ test('registered main stages cover chapter growth while exploration adds an opti
  }
  assert.ok(campaignStageExperienceView('c1-exit')!.targetTotalXp>=cumulativeXp(10));
  assert.equal(cumulativeXp(20)-campaignStageExperienceView('c2-pressure')!.targetTotalXp,6766);
- for(const [stage,source] of [['c1-wolf','enemy:S07:s07-hrag'],['c2-gareth','enemy:H18:campaign-H18-BOSS_GARETH-1'],['c2-nailos','enemy:H19:campaign-H19-BOSS_NAILOS-1']]){
+ const {nailos,gareth,hrag}=MAIN_STORY_BOSSES;
+ for(const [stage,boss] of [['c1-nailos',nailos],['c2-gareth',gareth],['c2-hrag',hrag]] as const){
+  const source=mainStoryBossExperience(boss);
   assert.ok(campaignStageExperienceView(stage)!.sources.some(row=>row.source===source&&row.amount>0),stage);
  }
  assert.equal(campaignExperienceQuote('enemy:H08:campaign-H08-BOSS_R2-1').category,'exploration');

@@ -17,31 +17,33 @@ export const CHEST_NAMES:Record<ChestTier,TreasureTextKey>={1:'bronze',2:'silver
 export const CHEST_RANKS:Record<ChestTier,string>={1:'Ⅰ',2:'Ⅱ',3:'Ⅲ',4:'Ⅳ',5:'Ⅴ'};
 export const CHEST_DC:Record<ChestTier,number>={1:8,2:10,3:13,4:16,5:20};
 export const TREASURE_POLICY={initialTools:3,toolBundle:3,toolPrice:15,kitPrice:60,passiveRadius:5,leadRadius:6,trapHpFraction:.08} as const;
+// Walkable pockets beside the actual warehouses, rock cuts and workrooms.
+// Keep the site ID so existing clues, rolls and loot receipts follow the chest.
 export const CHESTS:ChestDef[]=[
- {id:'town-supplies',area:'S01',chapter:1,tier:1,hidden:false,trap:false,breakable:true,at:{x:8,z:-18}},
- {id:'ferry-iron',area:'S02',chapter:1,tier:2,hidden:false,trap:false,breakable:true,at:{x:-15,z:-14}},
- {id:'grave-cache',area:'S03',chapter:1,tier:2,hidden:true,trap:false,breakable:true,at:{x:9,z:-12}},
- {id:'forest-cache',area:'S04',chapter:1,tier:1,hidden:true,trap:false,breakable:true,at:{x:10,z:-15}},
- {id:'military-pay',area:'S07',chapter:1,tier:3,hidden:true,trap:true,breakable:true,chain:'military',at:{x:8,z:-12}},
- {id:'quarry-cache',area:'S13',chapter:1,tier:3,hidden:false,trap:true,breakable:true,at:{x:8,z:-16}},
- {id:'highland-supplies',area:'H01',chapter:2,tier:1,hidden:false,trap:false,breakable:true,at:{x:10,z:-10}},
- {id:'worksite-cache',area:'H04',chapter:2,tier:2,hidden:true,trap:false,breakable:true,at:{x:9,z:-10}},
- {id:'miners-legacy',area:'H05',chapter:2,tier:4,hidden:true,trap:true,breakable:true,chain:'forge',at:{x:8,z:-13}},
- {id:'pass-cache',area:'H07',chapter:2,tier:3,hidden:false,trap:true,breakable:true,at:{x:-9,z:-14}},
- {id:'gallery-cache',area:'U1-03',chapter:1,tier:2,hidden:true,trap:false,breakable:true,at:{x:9,z:-12}},
- {id:'godforged-reliquary',area:'U1-09',chapter:2,tier:5,hidden:true,trap:true,breakable:false,chain:'oath',sealed:true,at:{x:9,z:-12}},
+ {id:'town-supplies',area:'S01',chapter:1,tier:1,hidden:false,trap:false,breakable:true,at:{x:26,z:-32}},
+ {id:'ferry-iron',area:'S02',chapter:1,tier:2,hidden:false,trap:false,breakable:true,at:{x:-37,z:24}},
+ {id:'grave-cache',area:'S03',chapter:1,tier:2,hidden:true,trap:false,breakable:true,at:{x:29,z:36}},
+ {id:'forest-cache',area:'S04',chapter:1,tier:1,hidden:true,trap:false,breakable:true,at:{x:-47,z:-8}},
+ {id:'military-pay',area:'S07',chapter:1,tier:3,hidden:true,trap:true,breakable:true,chain:'military',at:{x:-45,z:32}},
+ {id:'quarry-cache',area:'S13',chapter:1,tier:3,hidden:false,trap:true,breakable:true,at:{x:43,z:-33}},
+ {id:'highland-supplies',area:'H01',chapter:2,tier:1,hidden:false,trap:false,breakable:true,at:{x:-46,z:29}},
+ {id:'worksite-cache',area:'H04',chapter:2,tier:2,hidden:true,trap:false,breakable:true,at:{x:46,z:29}},
+ {id:'miners-legacy',area:'H05',chapter:2,tier:4,hidden:true,trap:true,breakable:true,chain:'forge',at:{x:47,z:29}},
+ {id:'pass-cache',area:'H07',chapter:2,tier:3,hidden:false,trap:true,breakable:true,at:{x:-46,z:-27}},
+ {id:'gallery-cache',area:'U1-03',chapter:1,tier:2,hidden:true,trap:false,breakable:true,at:{x:25,z:-27}},
+ {id:'godforged-reliquary',area:'U1-09',chapter:2,tier:5,hidden:true,trap:true,breakable:false,chain:'oath',sealed:true,at:{x:47,z:29}},
 ];
 export const TREASURE_TRAILS:TreasureTrail[]=[
  {id:'military',chapter:1,name:'military',chest:'military-pay',clues:[
   {id:'military-0',area:'S01',name:'military0',text:'militaryText0',at:{x:6,z:-7}},
   {id:'military-1',area:'S02',name:'military1',text:'militaryText1',at:{x:9,z:-10}},
-  {id:'military-2',area:'S07',name:'military2',text:'militaryText2',at:{x:5,z:-17}},
+  {id:'military-2',area:'S07',name:'military2',text:'militaryText2',at:{x:-42,z:21}},
  ]},
  {id:'forge',chapter:2,name:'forge',chest:'miners-legacy',
   lead:{title:'forgeLead',direction:'forgeLeadDirection',nearby:'forgeLeadNearby',event:{id:'side-ledger-settle',choice:'copies',hint:'forgeLeadChoice'}},clues:[
   {id:'forge-0',area:'H01',name:'forge0',text:'forgeText0',at:{x:-8,z:-6}},
   {id:'forge-1',area:'H04',name:'forge1',text:'forgeText1',at:{x:5,z:-16}},
-  {id:'forge-2',area:'H05',name:'forge2',text:'forgeText2',at:{x:5,z:-19}},
+  {id:'forge-2',area:'H05',name:'forge2',text:'forgeText2',at:{x:43,z:20}},
  ]},
  {id:'oath',chapter:2,name:'oath',chest:'godforged-reliquary',
   lead:{title:'oathLead',direction:'oathLeadDirection',nearby:'oathLeadNearby',event:{id:'c1-old-sentinel',hint:'oathLeadTask'}},clues:[

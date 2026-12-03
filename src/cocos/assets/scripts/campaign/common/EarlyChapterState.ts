@@ -14,7 +14,7 @@ export function earlyNpcVisible(id:string,s:State):boolean {
 }
 export type EarlyWorldKind='lamp'|'wheel'|'bench'|'switch'|'record';
 export interface EarlyWorldState {id:string;eventId:string;kind:EarlyWorldKind;visible:boolean;complete:boolean}
-const stateProps=new Set(['side-lantern-lamp','side-water-turn','c1-town-return','c2-stop-west','c2-stop-east','field-lamp-fallback','side-repairs-lamp','side-forge-bench-test','side-ledger-settle','side-repairs-settle','c2-pressure-return','c2-contact-failsafe','c2-post-settle','c2-field-hoist','c2-field-rope','c2-field-winch']);
+const stateProps=new Set(['side-lantern-lamp','side-water-turn','c1-town-return','c2-stop-west','c2-stop-east','field-lamp-fallback','side-repairs-lamp','side-forge-bench-test','side-ledger-settle','side-repairs-settle','c2-pressure-return','c2-contact-failsafe','c2-post-settle','c2-field-hoist','c2-field-rope','c2-field-winch','h08-lower-bridge']);
 const expeditionProps=CHAPTER_EXPEDITIONS.flatMap(({id,clues,controls})=>controls.map((_,index)=>({
  area:clues[index+1].area,eventId:expeditionEventId(id,'control-'+index),brief:expeditionEventId(id,'brief'),
 })));
@@ -49,6 +49,7 @@ function baseWorldStates(area:string,f:Record<string,boolean>):EarlyWorldState[]
   case 'U1-07':return [state('furnace-disconnect','c2-pressure-return','switch',has('u107_furnace_stopped'),has('early:c2-pressure-return'))];
   case 'U1-08':return [state('contact-disconnect','c2-contact-failsafe','switch',has('m4_contact'),has('early:c2-contact-failsafe'))];
   case 'H07':return [state('outpost-record','c2-post-settle','record',has('journey:task:highland-ridge'),has('early:c2-post-settle'))];
+  case 'H08':return [state('mine-bridge-winch','h08-lower-bridge','wheel',true,has('m4_bridge_open'))];
   case 'H05':return [state('mine-hoist-stop','c2-field-hoist','wheel',has('early:c2-field-hoist-mark'),has('early:c2-field-hoist'))];
   case 'H15':return [state('evacuation-anchor','c2-field-rope','switch',has('early:c2-field-rope-mark'),has('early:c2-field-rope'))];
   case 'U1-09':return [state('winch-return-lever','c2-field-winch','switch',has('early:c2-field-winch-mark'),has('early:c2-field-winch'))];

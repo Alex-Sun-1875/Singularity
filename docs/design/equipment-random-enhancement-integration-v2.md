@@ -48,7 +48,7 @@
 
 材质、细铜框、按钮、静态标志和图标从项目自己的设计稿确定性提取；人物、空工坊、大剑和补充技能图由云端 OpenAI image_gen 生成并单独归档。字体复用本机安装的 Noto Serif SC，按 OFL 1.1 子集化、改名并随包附带许可证；无字体或模型下载。
 
-本轮运行资源源文件共59件、9,847,002字节（约9.39MiB，包含字体及许可；不含.meta），清单见[源资源校验](../../source-art/ui/character-panels-bg3-v2/runtime-asset-manifest.json)。`release/taptap.json`为界面材质与技能图分别增加 `panel-art`、`skill-icons` 分包配置，沿用现有构建时路由生成和 `GameResources` 加载层。此处是源文件与配置检查，未重新测量TapTap完整上传包、首包或可玩前下载量；后续平台构建必须分别登记。官方依据：[Cocos适配](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)、[分包规范](https://developer.taptap.cn/minigameapidoc/dev/tutorial/basic/subpackage/)。
+本轮运行资源源文件共59件、9,847,002字节（约9.39MiB，包含字体及许可；不含.meta），清单见[源资源校验](../../source-art/ui/character-panels-bg3-v2/runtime-asset-manifest.json)。`release/shared/resources.json`为界面材质与技能图分别增加 `panel-art`、`skill-icons` 分包配置，沿用现有构建时路由生成和 `GameResources` 加载层。此处是源文件与配置检查，未重新测量TapTap完整上传包、首包或可玩前下载量；后续平台构建必须分别登记。官方依据：[Cocos适配](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)、[分包规范](https://developer.taptap.cn/minigameapidoc/dev/tutorial/basic/subpackage/)。
 
 原稿、提示词、来源、许可证及生成／美术验收状态见[资源记录](../../source-art/ui/character-panels-bg3-v2/README.md)。手机布局保留至少48逻辑像素触控尺寸与8像素间距，按844×390、932×430检查；概念图中紧凑的视觉按钮与实际触控区分开处理。
 

@@ -1,5 +1,7 @@
 {
-  "revision": "chain-whole-body-v2-palette",
+  "relief": {"image":"surface-relief.png","regions":{"whole-body":[2,2,308,60]},"sheen":0.82},
+  "fallen": {"image": "fallen.png","width": 2.7121,"duration": 0.76,"impact": 0.67,"roll": 1.12,"tuck": 0.23},
+  "revision": "chain-whole-body-v3-linked-strikes",
   "frameWidth": 184,
   "frameHeight": 184,
   "origin": [
@@ -198,56 +200,67 @@
       ]
     },
     "attack_sword": {
-      "frames": 3,
-      "frameIndices": [
-        0,
-        1,
-        0
-      ],
-      "phaseStarts": [
-        0,
-        0.5,
-        0.83
-      ]
+      "frames": 5,
+      "frameIndices": [0, 0, 1, 1, 0],
+      "phaseStarts": [0, 0.32, 0.65, 0.82, 0.94],
+      "bossPhaseAnchors": [0.65, 0.82],
+      "bossHoldFacingOnRecovery": true
     },
     "attack_sword_step0": {
-      "frames": 3,
-      "frameIndices": [
-        0,
-        1,
-        0
-      ],
-      "phaseStarts": [
-        0,
-        0.5,
-        0.83
-      ]
+      "frames": 5,
+      "frameIndices": [0, 0, 1, 1, 0],
+      "phaseStarts": [0, 0.32, 0.65, 0.82, 0.94],
+      "bossPhaseAnchors": [0.65, 0.82],
+      "bossHoldFacingOnRecovery": true
     },
     "attack_sword_step1": {
-      "frames": 3,
-      "frameIndices": [
-        0,
-        2,
-        0
-      ],
-      "phaseStarts": [
-        0,
-        0.5,
-        0.83
-      ]
+      "frames": 5,
+      "frameIndices": [1, 1, 2, 2, 0],
+      "phaseStarts": [0, 0.32, 0.65, 0.82, 0.94],
+      "bossPhaseAnchors": [0.65, 0.82],
+      "bossHoldFacingOnRecovery": true
     },
     "attack_sword_step2": {
-      "frames": 3,
-      "frameIndices": [
-        0,
-        3,
-        0
-      ],
-      "phaseStarts": [
-        0,
-        0.5,
-        0.83
-      ]
+      "frames": 5,
+      "frameIndices": [2, 2, 3, 3, 0],
+      "phaseStarts": [0, 0.32, 0.65, 0.82, 0.94],
+      "bossPhaseAnchors": [0.65, 0.82],
+      "bossHoldFacingOnRecovery": true
+    },
+    "chain_anchor": {
+      "frames": 5,
+      "frameIndices": [0, 3, 1, 1, 0],
+      "phaseStarts": [0, 0.22, 0.64, 0.84, 0.92],
+      "bossPhaseAnchors": [0.64, 0.84],
+      "bossHoldFacingOnRecovery": true
+    },
+    "chain_recall": {
+      "frames": 5,
+      "frameIndices": [1, 1, 3, 3, 0],
+      "phaseStarts": [0, 0.28, 0.62, 0.83, 0.94],
+      "bossPhaseAnchors": [0.62, 0.83],
+      "bossHoldFacingOnRecovery": true
+    },
+    "chain_enclosure": {
+      "frames": 5,
+      "frameIndices": [0, 3, 2, 2, 0],
+      "phaseStarts": [0, 0.24, 0.67, 0.84, 0.92],
+      "bossPhaseAnchors": [0.67, 0.84],
+      "bossHoldFacingOnRecovery": true
+    },
+    "chain_collapse": {
+      "frames": 5,
+      "frameIndices": [2, 2, 3, 3, 0],
+      "phaseStarts": [0, 0.28, 0.64, 0.83, 0.93],
+      "bossPhaseAnchors": [0.64, 0.83],
+      "bossHoldFacingOnRecovery": true
+    },
+    "chain_intercept": {
+      "frames": 5,
+      "frameIndices": [3, 2, 1, 1, 0],
+      "phaseStarts": [0, 0.31, 0.64, 0.83, 0.93],
+      "bossPhaseAnchors": [0.64, 0.83],
+      "bossHoldFacingOnRecovery": true
     }
   }
 }

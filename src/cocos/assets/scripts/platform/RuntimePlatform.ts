@@ -1,8 +1,14 @@
 import {sys} from 'cc';
 import {MINIGAME} from 'cc/env';
+import {tapPlatform} from './taptap/TapPlatform';
+import {wechatPlatform} from './wechat/WechatPlatform';
 
-/** Runtime target is independent of dev/test/release and resource-preview modes. */
-export const isTapMinigame=MINIGAME;
+/** Both hosts use Cocos wechatgame. Each packager writes its destination
+ * before the first module executes. Host globals are accessed only after selection. */
+const target=MINIGAME?(globalThis as {__SINGULARITY_MINIGAME_TARGET__?:string}).__SINGULARITY_MINIGAME_TARGET__:undefined;
+export const isMinigameRuntime=MINIGAME;
+export const isTapMinigame=target==='taptap';
+export const isWechatMinigame=target==='wechat';
 export const isHtmlRuntime=!MINIGAME&&sys.isBrowser;
-/** Never inspect a browser-injected tap object to decide the runtime. */
-export function readTapAPI<T>():T|undefined{return isTapMinigame?(globalThis as {tap?:T}).tap:undefined;}
+export const minigamePlatform=isTapMinigame?tapPlatform:isWechatMinigame?wechatPlatform:undefined;
+export const automationAdsEnabled=minigamePlatform?.automationAdsEnabled===true;

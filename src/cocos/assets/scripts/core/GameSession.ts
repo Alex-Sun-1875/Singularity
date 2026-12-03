@@ -74,7 +74,9 @@ import {CAMPAIGN_STAGES,campaignStageKey,campaignStageDone,campaignStageSatisfie
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
 import {equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
 import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
-import {mainStoryBoss} from '../chapters/data/MainStoryBosses';
+import {mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
+import {borderMainStoryInteractionVisible} from '../chapters/chapter-01/data/MainBossStory';
+import {GARETH_BANNER,highlandMainStoryResponse,HRAG_HUNT_OPEN,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED} from '../chapters/chapter-02/data/MainBossStory';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {DevelopmentTools} from '../debug/common/DevelopmentTools';
 import {highlightedEquipment} from '../equipment/common/LootFeedback';
@@ -93,8 +95,8 @@ export const DISENGAGEMENT_SECONDS={cleared:1,retreat:5} as const;
 // Shared by basic attack execution and its targeting and character displays.
 export const BASIC_ATTACK={
  sword:{rangeMetres:1.85,angleDegrees:110,baseDamage:24},
- bow:{rangeMetres:9,angleDegrees:0,baseDamage:COMBAT_BALANCE.bowTapDamage},
- staff:{rangeMetres:7,angleDegrees:0,baseDamage:16},
+ bow:{rangeMetres:7.3,angleDegrees:0,baseDamage:COMBAT_BALANCE.bowTapDamage},
+ staff:{rangeMetres:5.9,angleDegrees:0,baseDamage:16},
 } as const;
 export interface PlayerState extends Point { hp:number; maxHp:number; focus:number; maxFocus:number; resourceVersion:1; staminaPotions:number; manaPotions:number; healthPotions:number; focusPotions:number; gold:number; iron:number; runes:number; cores:number; angle:number; hurtTime:number; shield:number; movingTime:number }
 export interface EnemyState extends EnemySpawn { hp:number; maxHp:number; angle:number; phase:'idle'|'approach'|'windup'|'active'|'recovery'|'stagger'|'dead'; phaseTime:number; attackCount:number; targetAngle:number; attackKind:'swing'|'charge'|'shot'|'short'; struck:boolean; markedUntil:number; lightningUntil:number; pushImmuneUntil:number; staggerProtectedUntil:number; halfAnnounced:boolean;combat?:EnemyMoveState;respawnAt?:number;respawnCount?:number;diedAt?:number;spawnedAt?:number;bossHome?:Point;bossReturning?:true }
@@ -103,7 +105,7 @@ export const LOOT_PICKUP_RADIUS=1.35;
 export const CORPSE_SECONDS=30;
 /** The retired oil kind is accepted only while validating legacy saves. */
 export interface ProjectileState extends Point, SkillProjectileMetadata, EnemyProjectileMetadata { id:string; kind:'arrow'|'staff'|'spell'|'crossbow'|'oil'|'blade'|'flame'; accuracy?:number; angle:number; speed:number; remaining:number; damage:number; owner:'player'|'enemy'; weapon:string; hits:string[]; leg:'out'|'back'; returning:boolean; charged:boolean; pierce:number; age:number; target?:Point; origin?:Point; releasedAt?:number }
-export interface DialogueState { id:string; speaker:string; text:string; options:{id:string;label:string}[] }
+export interface DialogueState { id:string; speaker:string; speakerActor?:string; text:string; options:{id:string;label:string}[] }
 export interface ActionState extends AttackFeedbackMetadata { accuracy?:number; id:string; kind:string; elapsed:number; duration:number; angle:number; hits:string[]; emitted:boolean; damage:number; target?:Point; charged?:boolean; skillId?:string; rank?:number; releaseAt?:number;comboStage?:number }
 export interface FireZone extends Point { id:string; remaining:number; tick:number; radius:number }
 export interface BarrelState extends Point { id:string; fuse:number; exploded:boolean }
@@ -176,13 +178,14 @@ export class GameSession {
  private previous:InputFrame={x:0,z:0};
  private events:GameEvent[]=[];
  private merchant:string|null=null;
- private merchantAnchor:Point|null=null;
+ private merchantAnchor:InteractionDef|null=null;
  private navigation=new Map<string,{points:Point[];until:number}>();
  private secondaryCounts=new Map<string,number>();
  private explosionDamage=new Map<string,number>();
  private nextSupplySweep=0;
  private readonly meleeChain=new MeleeCombo();
  private rewardedEvadeAction='';
+ private lastPlayerHitId:string|undefined;
  private tacticalCounterAction:{id:string;until:number}|undefined;
  private combatRules:PureCombat=new PureCombat({state:()=>this.state,visible:(a,b)=>this.visible(a,b),height:p=>this.world.height(p),move:(p,d,r)=>this.move(p,d,r),id:p=>this.id(p),emit:(type,text,extra)=>this.emit(type,text,extra),damage:(e,value,cast,element,angle,critical,damageType)=>this.damageEnemy(e,value,cast,element==='relic'||element==='relicPhysical'||element==='secondary'||element==='burn'?element:['FIR','THU'].includes(element)?'spell':'pure',angle,{element,critical,damageType}),miss:(e,action,chance,roll)=>this.missEnemy(e,action,chance,roll),anchors:()=>this.enemyRules.anchors(),damageAnchor:(id,damage,cast)=>this.enemyRules.damageAnchor(id,petOutgoingDamage(this.state,damage),cast),changed:()=>this.changed()});
  private lootRules=new CampaignLoot({state:()=>this.state,grant:(item,count,source,at)=>at?this.dropEquipment(item,source,at):this.grant(item,count,source),supply:(item,count,source,at)=>this.dropSupply(item,count,source,at),cultivation:enemy=>this.cultivation.defeat(enemy),changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
@@ -214,7 +217,8 @@ export class GameSession {
  });
  readonly campaign=new CampaignDirector({state:()=>this.state,spawnWave:enemies=>this.spawnCampaignWave(enemies),experience:(source,amount)=>{this.gainExperience(source,amount);},changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
  readonly chapterTwo=new ChapterTwoEncounters({state:()=>this.state,withdraw:ids=>this.withdrawChapterTwoEnemies(ids),battleReady:()=>this.campaign.battleReady(),changed:()=>this.changed(),emit:(type,text)=>this.emit(type,text)});
- private enemyRules:EnemyCombat=new EnemyCombat({speed:e=>this.combatRules.enemySpeed(e),playerRunSpeed:()=>this.movementSpeed,state:()=>this.state,id:prefix=>this.id(prefix),visible:(a,b)=>this.visible(a,b),move:(p,d,r)=>this.move(p,d,r),path:(a,b)=>this.world.path?.(a,b)??[],emit:(type,text,extra)=>this.emit(type,text,extra),hurt:(damage,source,heavy,element,ground,hitId)=>this.hurt(damage,source,heavy,element,ground,hitId),changed:()=>this.changed()});
+ get enemyWaves(){return this.enemyRules.waves;}
+ private enemyRules:EnemyCombat=new EnemyCombat({speed:e=>this.combatRules.enemySpeed(e),playerRunSpeed:()=>this.movementSpeed,state:()=>this.state,id:prefix=>this.id(prefix),visible:(a,b)=>this.visible(a,b),move:(p,d,r)=>this.move(p,d,r),path:(a,b)=>this.world.path?.(a,b)??[],emit:(type,text,extra)=>this.emit(type,text,extra),hurt:(damage,source,heavy,element,ground,hitId,previousStepHitId)=>this.hurt(damage,source,heavy,element,ground,hitId,undefined,previousStepHitId),changed:()=>this.changed()});
  private hitResponse=new EnemyHitResponse({state:()=>this.state,move:(e,d,r)=>this.move(e,d,r),height:p=>this.world.height(p),shift:(e,d)=>this.enemyRules.shiftCaster(e,d),emit:(t,m,x)=>this.emit(t,m,x)});
  petCombatView(){return this.petCombat.view();}
  petSkillStatus(id:string){return this.petCombat.status(id);}
@@ -566,16 +570,21 @@ export class GameSession {
   if(s.dialogue||s.action||s.dice.active||s.combat.casts.length||s.projectiles.length)return {available:false,reason:'请先结束交谈或当前动作'};
   return {available:true,reason:''};
  }
+ get activeMerchant(){return this.merchant;}
+ endMerchantVisit(){this.merchant=null;this.merchantAnchor=null;}
+ private atServiceCounter(merchant:string){
+  const service=SHOP_SERVICES[merchant];
+  return !!service&&this.areaDef?.id===service.area&&this.state.area===service.area&&
+   this.merchant===merchant&&this.merchantAnchor?.id===service.objectId;
+ }
  gemAvailability():{available:boolean;reason:string}{
-  if(this.merchant&&SHOP_SERVICES[this.merchant]?.gems){const access=this.merchantAvailability(this.merchant);if(access.available)return access;}
-  return this.forgingAvailability();
+  if(this.merchant&&SHOP_SERVICES[this.merchant]?.gems&&this.atServiceCounter(this.merchant))return this.merchantAvailability(this.merchant);
+  return {available:false,reason:gemText('reason.busy')};
  }
  forgingAvailability():{available:boolean;reason:string}{
-  const s=this.state,access=this.equipmentAvailability();if(!access.available)return access;
-  if(s.dialogue||s.action||s.combat.casts.length||s.projectiles.length)return {available:false,reason:'请先完成当前交谈或攻击动作'};
-  const anchors:Point[]=[];if(this.merchant==='lorn'&&this.merchantAnchor)anchors.push(this.merchantAnchor);if(s.discoveredMerchants.includes('lorn'))anchors.push(...this.areaDef?.objects.filter(o=>o.action==='merchant'&&canonicalMerchant(o.merchant??o.actor??'')==='lorn')??[]);
-  const atLorn=anchors.some(anchor=>dist(s.player,anchor)<=1.35&&this.visible(s.player,anchor));
-  return this.checkpointNear()||atLorn?{available:true,reason:atLorn?'洛恩工坊 · 可以强化与镶嵌':'安全检查点 · 可以强化与镶嵌'}:{available:false,reason:'请前往安全检查点，或到洛恩工坊现场整备'};
+  if(!this.atServiceCounter('lorn'))return {available:false,reason:'请到洛恩的锻炉前与他交谈'};
+  const access=this.merchantAvailability('lorn');
+  return access.available?{available:true,reason:'洛恩的锻炉'}:access;
  }
  equip(item:string,slot?:string):boolean{
   const id=canonicalItem(item),def=EQUIPMENT[id];if(!def||!this.state.provenance[id]||!this.equipmentAvailability().available||this.state.progression.level<(def.requiredLevel??1))return false;
@@ -603,7 +612,7 @@ export class GameSession {
   if(o.action==='pet_journey')return this.petJourneys.visibility(o.id);
   if(o.action==='campaign_event'&&o.eventId){
    if(isChapterFieldEvent(o.eventId)&&!usesChapterFieldRoute(this.state.receipts))return false;
-   if(!chapterTwoSideQuestEventVisible(o.eventId,this.state))return false;
+   if(!borderMainStoryInteractionVisible(o.eventId,this.state.flags)||!chapterTwoSideQuestEventVisible(o.eventId,this.state))return false;
   }
   if(o.action==='growing_rematch'&&chapterTwoBattleStopped(this.state,this.state.area))return false;
   if(o.action==='journey_task')return this.journey.visible(o.eventId??'');
@@ -616,7 +625,7 @@ export class GameSession {
   if(isChapterFieldEvent(id)&&!usesChapterFieldRoute(s.receipts))return status(false,false,campaignText('event.unavailable'));
   if(!s.progression.secondChapter&&CHAPTER_TWO_SIDE_QUEST_EVENTS.some(event=>event.id===id))return status(false,false,sideQuestText('require.chapterOpen'));
   if(d.chapterTwoAction){const available=chapterTwoActionAvailability(s,d.chapterTwoAction);if(!requirementsOnly&&d.area!==s.area)return status(false,false,campaignText('event.unavailable'));if(!requirementsOnly&&available.available&&!this.safe())return status(false,false,campaignText('event.leaveCombat'));return {...available,confirmLabel:encounterText('choice.confirm')};}
-  if(s.receipts[`campaign:${id}`])return status(false,true,d.completionText??d.choices?.find(c=>c.id===s.receipts[`campaign:choice:${id}`])?.text??campaignText('event.complete',{label:d.label}));
+  if(s.receipts[`campaign:${id}`])return status(false,true,highlandMainStoryResponse(id,s.flags)??d.completionText??d.choices?.find(c=>c.id===s.receipts[`campaign:choice:${id}`])?.text??campaignText('event.complete',{label:d.label}));
   if(!requirementsOnly&&d.area!==s.area)return status(false,false,campaignText('event.unavailable'));
   // Creator's loose spread transform treats Set as one array element; materialise it explicitly.
   const describe=(flags:string[])=>Array.from(new Set(flags.map(flag=>d.prerequisiteHints?.[flag]??Object.values(CAMPAIGN_EVENTS).find(event=>event.sets?.includes(flag))?.label??campaignText('event.requires'))));
@@ -852,7 +861,9 @@ export class GameSession {
   if(a)speed*=a.skillId==='BOW_07'&&a.emitted&&a.elapsed<(a.releaseAt??0)+.2?0:a.skillId==='WAR_02'&&a.emitted&&a.elapsed<(a.releaseAt??0)?0:a.skillId==='COM_02'&&this.equipped('DE03')?1:a.kind==='dash'?0:a.kind==='bowAim'?.6:a.kind==='sword'&&a.elapsed>=(a.releaseAt??.12)&&a.elapsed<(a.releaseAt??.12)+.10?.35:.65;
   const before={x:p.x,z:p.z};this.move(p,{x:input.x/norm*speed*dt,z:input.z/norm*speed*dt});s.movedDistance+=dist(before,p);this.combatRules.growingMove(dist(before,p),dt);this.petCombat.moved(dist(before,p),dt);
   if(a)this.actionStep(a,dt,input.attack===true,input.aim);
+  this.enemyRules.observePlayerMovement(before,dt);
   this.collectNearbyLoot();
+  this.enemyRules.advanceWaves();
   for(const e of s.enemies){const reeling=this.hitResponse.step(e,dt);if(e.hp>0&&!reeling)this.enemyStep(e,dt);}
   this.projectilesStep(dt);this.environmentStep(dt);this.petCombat.observe(this.events);this.deaths(idleHunting);this.syncCampaignStages();
  }
@@ -907,7 +918,7 @@ export class GameSession {
    else if(a.kind==='bow')this.projectile(a,'arrow',a.damage,BASIC_ATTACK.bow.rangeMetres,COMBAT_RULES.playerProjectileSpeeds.basicArrow);
    else if(a.kind==='skill'){
     if(s.player.focus>=20){s.player.focus-=20;const kind=EQUIPMENT[s.equipment.weapon].kind;s.cooldowns.skill=kind==='sword'?6:kind==='bow'?8:7;
-     if(kind==='sword'){this.move(s.player,direction(a.angle,.8));this.arc(a,24*1.2,BASIC_ATTACK.sword.rangeMetres,BASIC_ATTACK.sword.angleDegrees,false,true);}else this.projectile(a,kind==='bow'?'arrow':'staff',kind==='bow'?18:19.2,kind==='bow'?9:7,kind==='bow'?COMBAT_RULES.playerProjectileSpeeds.basicArrow:COMBAT_RULES.playerProjectileSpeeds.basicMagic,2);this.changed();}
+     if(kind==='sword'){this.move(s.player,direction(a.angle,.8));this.arc(a,24*1.2,BASIC_ATTACK.sword.rangeMetres,BASIC_ATTACK.sword.angleDegrees,false,true);}else this.projectile(a,kind==='bow'?'arrow':'staff',kind==='bow'?18:19.2,BASIC_ATTACK[kind==='bow'?'bow':'staff'].rangeMetres,kind==='bow'?COMBAT_RULES.playerProjectileSpeeds.basicArrow:COMBAT_RULES.playerProjectileSpeeds.basicMagic,2);this.changed();}
    }else if(a.kind.startsWith('spell:')){
     const id=a.kind.slice(6);if((s.inventory[id]??0)>0){s.inventory[id]--;s.cooldowns[id]=id==='T01'?6:8;this.projectile(a,'spell',a.damage,7,COMBAT_RULES.playerProjectileSpeeds.basicMagic,1,id);this.changed();}
    }
@@ -972,7 +983,8 @@ export class GameSession {
   let counter=false;
   if(direct){if((s.combat.buffs.tacticalCounterUntil??0)>s.time){delete s.combat.buffs.tacticalCounterUntil;this.tacticalCounterAction={id:action,until:s.time+4};}if(this.tacticalCounterAction?.id===action&&this.tacticalCounterAction.until>s.time){counter=true;value*=COMBAT_TACTICS.counterMultiplier;}}
   const mitigated=resolveDamage(value,this.enemyHitRating(e,damageType),source==='environment'?0:equippedPenetration(s));
-  const applied=source==='environment'?mitigated:petOutgoingDamage(s,mitigated,e);const oldHp=e.hp;e.hp=Math.max(e.trainingDummy?1:0,e.hp-applied);if(oldHp>0&&e.hp<=0){this.combatRules.growingKill(action,source,e);if(['main','pure','spell','skill','basic'].includes(source)&&Object.values(s.equipment).some(id=>typeof id==='string'&&EQUIPMENT[id]?.passive==='hunt-renewal')&&!(s.cooldowns.lifecycleHeal>0)&&s.player.hp>0){const healed=restorePlayerHealth(s,(s.player.maxHp-s.player.hp)*.03);s.cooldowns.lifecycleHeal=5;if(healed>0)this.emit('heal',gearText('loot.huntHeal',{amount:Math.round(healed)}),{value:healed});}}this.emit('hit',undefined,{id:e.id,value:applied,hpLost:oldHp-e.hp,...audio,material:guardedSource&&guardFactor<1||profile?.body==='machine'?'metal':'soft',element:feedback?.element??source,damageType,critical:feedback?.critical??false,lethal:e.hp<=0,petEligible:this.petEligibleTarget(e)&&direct&&skillId!=='FIR_04'&&skillId!=='BOW_06',skillId,stepGuarded,charged:s.projectiles.find(q=>q.id===action||q.feedbackActionId===action)?.charged??false,angle,source,action,comboStage:s.action?.id===action?s.action.comboStage:undefined,at:{x:e.x,z:e.z},opening:opening>1&&(e.phase==='recovery'||e.phase==='stagger')});
+  const applied=source==='environment'?mitigated:petOutgoingDamage(s,mitigated,e);
+  const oldHp=e.hp;e.hp=Math.max(e.trainingDummy?1:0,e.hp-applied);if(oldHp>0&&e.hp<=0){this.combatRules.growingKill(action,source,e);if(['main','pure','spell','skill','basic'].includes(source)&&Object.values(s.equipment).some(id=>typeof id==='string'&&EQUIPMENT[id]?.passive==='hunt-renewal')&&!(s.cooldowns.lifecycleHeal>0)&&s.player.hp>0){const healed=restorePlayerHealth(s,(s.player.maxHp-s.player.hp)*.03);s.cooldowns.lifecycleHeal=5;if(healed>0)this.emit('heal',gearText('loot.huntHeal',{amount:Math.round(healed)}),{value:healed});}}this.emit('hit',undefined,{id:e.id,value:applied,hpLost:oldHp-e.hp,...audio,material:guardedSource&&guardFactor<1||profile?.body==='machine'?'metal':'soft',element:feedback?.element??source,damageType,critical:feedback?.critical??false,lethal:e.hp<=0,petEligible:this.petEligibleTarget(e)&&direct&&skillId!=='FIR_04'&&skillId!=='BOW_06',skillId,stepGuarded,charged:s.projectiles.find(q=>q.id===action||q.feedbackActionId===action)?.charged??false,angle,source,action,comboStage:s.action?.id===action?s.action.comboStage:undefined,at:{x:e.x,z:e.z},opening:opening>1&&(e.phase==='recovery'||e.phase==='stagger')});
   if(e.hp<oldHp){if(counter)this.emit('counter_hit',undefined,{id:e.id,at:{x:e.x,z:e.z},action,duration:.35});this.recordCombat(e);s.combat.buffs[`aggro:${e.id}`]=s.time+20;this.enemyRules.alertPack(e);this.hitResponse.hit(e,action,source,angle);}
   if(source==='main'||source==='skill'){
    const weapon=s.equipment.weapon;
@@ -990,8 +1002,10 @@ export class GameSession {
  }
  private missEnemy(e:EnemyState,action:string,chance:number,roll:number){this.recordCombat(e);this.state.combat.buffs[`aggro:${e.id}`]=this.state.time+20;this.enemyRules.alertPack(e);this.emit('miss','MISS',{id:e.id,action,reason:'accuracy',chance,roll,at:{x:e.x,z:e.z}});this.changed();}
  private poise(e:EnemyState,amount:number){const s=this.state,key=`poise:${s.area}:${e.id}`;if(e.hp<=0||s.time<e.staggerProtectedUntil||(s.cooldowns[key]??0)>0)return;s.effectCounters[key]=(s.effectCounters[key]??0)+amount;this.emit('poise','回敬：削韧 +4',{id:e.id,value:amount});if(s.effectCounters[key]>=100&&(e.kind!=='captain'||!['windup','active'].includes(e.phase))){s.effectCounters[key]=0;e.phase='stagger';e.phaseTime=.6;s.cooldowns[key]=8.6;this.emit('stagger','失衡',{id:e.id,value:.6});}}
- private hurt(damage:number,source:string,heavy=false,element:EnemyDamageElement=source==='fire'?'fire':'physical',ground=false,hitId?:string,accuracy?:number):boolean{
-  const s=this.state,p=s.player;if(p.hp<=0||p.hurtTime>0||!(damage>0))return false;
+ private hurt(damage:number,source:string,heavy=false,element:EnemyDamageElement=source==='fire'?'fire':'physical',ground=false,hitId?:string,accuracy?:number,previousStepHitId?:string):boolean{
+  const s=this.state,p=s.player;
+  const followsPreviousHit=previousStepHitId!==undefined&&previousStepHitId===this.lastPlayerHitId;
+  if(p.hp<=0||p.hurtTime>0&&!followsPreviousHit||!(damage>0))return false;
   const attacker=s.enemies.find(e=>e.id===source);
   this.recordCombat(attacker);
   const a=s.action;
@@ -1004,10 +1018,12 @@ export class GameSession {
   const pressureSource=attacker??(fieldOwner?s.enemies.find(enemy=>enemy.id===fieldOwner):undefined);
   if(pressureSource&&bossDefense(pressureSource)){
    const c=pressureSource.combat;
-   damage*=c?.finalTriggered?BOSS_INCOMING.final:c?.halfTriggered?BOSS_INCOMING.second:BOSS_INCOMING.opening;
+   const pressure=mainStoryBoss(pressureSource.bossId)?.phaseDamage??BOSS_INCOMING;
+   damage*=c?.finalTriggered?pressure.final:c?.halfTriggered?pressure.second:pressure.opening;
   }
   const mitigated=resolvePlayerDamage(damage,defenseRating(equippedDefense(s),element),protection,this.combatRules.consumeDirectWard(ground,attacker?.id));
   let amount=this.petCombat.beforeHurt(petIncomingDamage(s,mitigated),!!attacker&&this.petEligibleTarget(attacker));const absorbed=Math.min(p.shield,amount);p.shield-=absorbed;this.combatRules.absorbed(absorbed);amount-=absorbed;const oldHp=p.hp;if(source==='fire'||!this.combatRules.preventGrowingDeath(amount))p.hp=Math.max(0,p.hp-amount);else amount=Math.max(0,oldHp-1);p.hurtTime=.45;this.meleeChain.reset();
+  this.lastPlayerHitId=hitId;
   if(heavy&&a&&a.elapsed<(a.skillId?(a.releaseAt??0):a.kind.startsWith('spell:')?.25:a.kind==='sword'?(a.releaseAt??.12):.12)){if(a.kind.startsWith('spell:'))s.cooldowns.spellRetry=.4;s.action=null;this.emit('player_control',undefined,{source,duration:.45,petEligible:!!attacker&&this.petEligibleTarget(attacker)});}
   this.combatRules.afterHurt(element==='fire'&&amount>0);this.emit('hurt',undefined,{value:amount,hpLost:oldHp-p.hp,absorbed,source,element,action:hitId??`${source}:${attacker?.attackCount??0}`,petEligible:!!attacker&&this.petEligibleTarget(attacker)});this.changed();return true;
  }
@@ -1056,7 +1072,7 @@ export class GameSession {
    q.age+=dt;
    if(q.leg==='back')q.angle=aim(q,s.player);
    else if(q.owner==='enemy'&&q.remaining>0)this.enemyRules.steerProjectile(q,dt);
-   const travel=q.owner==='enemy'&&q.enemyId&&q.origin?Math.min(q.remaining,q.speed*dt):q.speed*dt;
+   const travel=q.owner==='player'||q.enemyId&&q.origin?Math.min(q.remaining,q.speed*dt):q.speed*dt;
    const before={x:q.x,z:q.z},move=direction(q.angle,travel);
    let next={x:q.x+move.x,z:q.z+move.z};q.remaining-=travel;
    if(!this.visible(before,next)){
@@ -1256,7 +1272,7 @@ export class GameSession {
   }else if(a==='checkpoint'){this.setCheckpoint();this.rest();}
   else if(a==='cache')this.cache(object);
   else if(a==='merchant'){
-   const id=canonicalMerchant(object.merchant??object.actor??'');if(MERCHANTS[id]){if(id==='mira'&&!s.flags.accepted){this.emit('notice','弥菈的补给只向接约者开放');}else{if(!s.discoveredMerchants.includes(id))s.discoveredMerchants.push(id);this.merchant=id;this.merchantAnchor={x:object.x,z:object.z};this.emit('shop',MERCHANTS[id].name,{id});this.changed();}}
+   const id=canonicalMerchant(object.merchant??object.actor??'');if(MERCHANTS[id]){if(id==='mira'&&!s.flags.accepted){this.emit('notice','弥菈的补给只向接约者开放');}else{if(!s.discoveredMerchants.includes(id))s.discoveredMerchants.push(id);this.merchant=id;this.merchantAnchor=def??object;this.emit('shop',MERCHANTS[id].name,{id});this.changed();}}
   }else if(a==='secret_pass'){s.flags[`evidence:${object.id}`]=true;s.receipts[`interaction:${s.area}:${object.id}`]=true;this.emit('inspect',object.description,{id:object.id});this.changed();}
   else if(a==='barrel'){this.emit('inspect','封存的军需桶，不参与战斗爆炸');}
   else {if(object.evidence)s.flags[object.evidence]=true;s.receipts[`interaction:${s.area}:${object.id}`]=true;this.emit('inspect',object.description,{id:object.id});this.changed();}
@@ -1294,7 +1310,7 @@ export class GameSession {
  }
  private beginCampaignEvent(id:string){const d=CAMPAIGN_EVENTS[id],s=this.state;if(!d||d.area!==s.area)return;const status=this.campaignEventAvailability(id);if(!status.available){this.emit(status.completed?'inspect':'notice',status.reason,{id});return;}
   if(d.chapterTwoAction){this.beginChapterTwoAction(d);return;}
-  const itemOptions=(d.choiceItems??[]).filter(item=>!s.inventory[item]&&(!GROWING_EQUIPMENT[item]||!growingOwned(s,item)));if(d.choices?.length){this.dialogue(`campaign:${id}`,d.optional?d.label:'现场行动',d.description,[...d.choices.map(c=>[c.id,c.label] as [string,string]),['cancel:campaign',worldText('talk.later')]]);}else if(itemOptions.length){this.dialogue(`campaign:${id}`,'武备自选',d.description,[...itemOptions.map(item=>[`equipment:${item}`,EQUIPMENT[item]?.name??item] as [string,string]),['cancel:campaign',worldText('talk.later')]]);}else this.finishCampaignEvent(d);
+  const itemOptions=(d.choiceItems??[]).filter(item=>!s.inventory[item]&&(!GROWING_EQUIPMENT[item]||!growingOwned(s,item)));if(d.choices?.length){this.dialogue(`campaign:${id}`,d.optional?d.label:'现场行动',d.descriptionFor?.(s.flags)??d.description,[...d.choices.map(c=>[c.id,c.label] as [string,string]),['cancel:campaign',worldText('talk.later')]]);}else if(itemOptions.length){this.dialogue(`campaign:${id}`,'武备自选',d.description,[...itemOptions.map(item=>[`equipment:${item}`,EQUIPMENT[item]?.name??item] as [string,string]),['cancel:campaign',worldText('talk.later')]]);}else this.finishCampaignEvent(d);
  }
  private finishCampaignEvent(d:CampaignEventDef,choice?:string){const s=this.state,key=`campaign:${d.id}`;if(s.receipts[key])return;const choiceDef=d.choices?.find(c=>c.id===choice),chosenItem=choice?.startsWith('equipment:')?choice.slice(10):null;if(d.choices?.length&&!choiceDef||chosenItem&&!d.choiceItems?.includes(chosenItem))return;
   const object=this.areaDef?.objects.find(object=>object.action==='campaign_event'&&object.eventId===d.id);
@@ -1306,7 +1322,7 @@ export class GameSession {
    e.hp=0;e.phase='dead';this.once(`kill:${s.area}:${e.id}`,()=>{const level=e.level??1,template=CAMPAIGN_ENEMY_TEMPLATES[e.templateId??''];if(!isExpeditionGuard(e.id)&&!campaignFighter(e)?.deferExperience)this.gainExperience(`enemy:${s.area}:${e.id}`,template?.firstClearExperience??(20+8*(level-1)));this.lootRules.enemy(e);});
   }if(retired.length){this.withdrawChapterTwoEnemies(retired.map(e=>e.id));s.enemies.push(...retired);}}s.encounters[s.area]=clone(s.enemies);this.lootRules.encounter();
   if(!shared){if(!campaignExperienceQuote(d.experienceEvent??key,d.experience??0).registered){if(d.gold)this.gold(key,d.gold);s.player.iron=Math.min(9999,s.player.iron+(d.iron??0));s.player.runes=Math.min(9999,s.player.runes+(d.runes??0));s.player.cores=Math.min(9999,s.player.cores+(d.cores??0));}for(const item of d.items??[])this.grant(item,1,key);if(chosenItem)this.grant(chosenItem,1,key);else if(d.choiceItems?.length&&!d.choiceItems.some(item=>!s.inventory[item])){s.player.iron=Math.min(9999,s.player.iron+2);creditGold(s,12);}if(d.experienceEvent)this.awardExperience(d.experienceEvent);}
-  s.receipts[key]=true;if(!shared)this.gainExperience(key,d.experience??0);if(choice)s.receipts[`campaign:choice:${d.id}`]=choice;if(!isExpeditionEvent(d.id))this.cultivation.reward(key,chapterForArea(d.area)===2?2:1);s.dialogue=null;this.syncProgression();this.syncEarlyEnemies();this.syncCampaignStages();if(d.id.startsWith('investigate-'))this.growingLoot.opportunity();this.campaign.task(d.id);if(s.flags.m8_complete){s.flags.complete=true;s.status='complete';this.emit('complete','终局行动已完成，世界进度已保存');}this.changed();this.emit('quest',choiceDef?.text??d.completionText??campaignText('event.complete',{label:d.label}),{id:d.id});
+  s.receipts[key]=true;if(!shared)this.gainExperience(key,d.experience??0);if(choice)s.receipts[`campaign:choice:${d.id}`]=choice;if(!isExpeditionEvent(d.id))this.cultivation.reward(key,chapterForArea(d.area)===2?2:1);s.dialogue=null;this.syncProgression();this.syncEarlyEnemies();this.syncCampaignStages();if(d.id.startsWith('investigate-'))this.growingLoot.opportunity();this.campaign.task(d.id);if(s.flags.m8_complete){s.flags.complete=true;s.status='complete';this.emit('complete','终局行动已完成，世界进度已保存');}this.changed();this.emit('quest',highlandMainStoryResponse(d.id,s.flags)??choiceDef?.text??d.completionText??campaignText('event.complete',{label:d.label}),{id:d.id});
   this.treasure.onCampaignEvent(d.id);
  }
  private cache(o:InteractionDef){
@@ -1316,9 +1332,9 @@ export class GameSession {
   for(const [key,left]of Object.entries(s.pending)){if(!key.startsWith(`${source}|`))continue;delete s.pending[key];this.grant(key.split('|')[1],left,source);}
   if(this.equipped('A12'))for(const object of this.areaDef?.objects??[])if(object.id!==o.id&&dist(s.player,object)<=4&&this.visible(s.player,object))this.emit('clue_reveal',object.label,{id:object.id,at:{x:object.x,z:object.z},duration:3});
  }
- private dialogue(id:string,speaker:string,text:string,options:[string,string][]){
+ private dialogue(id:string,speaker:string,text:string,options:[string,string][],speakerActor?:string){
   if(id==='offer'&&this.state.area==='S01-T1'&&!this.state.flags.recovered){options=[...options];for(const [key,label]of [['mira-motive','察迹 · 留意她收信时的停顿'],['mira-terms','对证 · 将抄件与附约摆在一起']])if(!this.state.dice.records[key]?.committed)options.push(['check:'+key,label]);}
-  this.state.dialogue={id,speaker,text,options:options.map(([id,label])=>({id,label}))};this.previous={x:0,z:0};this.state.action=null;this.emit('dialogue',text,{id});}
+  this.state.dialogue={id,speaker,text,...(speakerActor?{speakerActor}:{}),options:options.map(([id,label])=>({id,label}))};this.previous={x:0,z:0};this.state.action=null;this.emit('dialogue',text,{id});}
  private offer(){const s=this.state;
   if(s.flags.recovered){this.dialogue('debrief','弥菈',s.flags.saw_copy?'你看过求援段。她隐瞒的是伊芙琳的身份。下面还有人等着开门。':'她认出了落款。“接约前我读过信。先把门打开，再解释。” 委托按完成的行动结算，独立追查仍可继续。',s.flags.accepted?[['shop','看看契约补给与探险印戒'],['leave','前往地下寻找伊芙琳']]:[['leave','前往地下寻找伊芙琳']]);}
   else if(s.flags.accepted)this.dialogue('accepted','弥菈','共同署名与分成写在契约上。样片只投出零散星点；完整星片仍在截获的匣中。',[['shop','看看契约补给与探险印戒'],['leave','沿线索出发']]);
@@ -1337,13 +1353,13 @@ export class GameSession {
   }
   if(d.id.startsWith('campaign:')){if(id==='cancel:campaign'){s.dialogue=null;this.changed();return this.drain();}const event=CAMPAIGN_EVENTS[d.id.slice(9)];if(event)this.finishCampaignEvent(event,id);return this.drain();}
   if(d.id==='offer'&&id.startsWith('check:')){this.beginCheck(id.slice(6),'t1-mira');return this.drain();}
-  if(id==='shop'&&s.flags.accepted){const anchor=this.areaDef?.objects.find(o=>o.action==='offer'&&o.merchant==='mira');if(anchor&&dist(s.player,anchor)<=1.35&&this.visible(s.player,anchor)&&this.safe()){this.merchant='mira';this.merchantAnchor={x:anchor.x,z:anchor.z};if(!s.discoveredMerchants.includes('mira'))s.discoveredMerchants.push('mira');s.dialogue=null;this.emit('shop',MERCHANTS.mira.name,{id:'mira'});this.changed();return this.drain();}}
+  if(id==='shop'&&s.flags.accepted){const anchor=this.areaDef?.objects.find(o=>o.action==='offer'&&o.merchant==='mira');if(anchor&&dist(s.player,anchor)<=1.35&&this.visible(s.player,anchor)&&this.safe()){this.merchant='mira';this.merchantAnchor=anchor;if(!s.discoveredMerchants.includes('mira'))s.discoveredMerchants.push('mira');s.dialogue=null;this.emit('shop',MERCHANTS.mira.name,{id:'mira'});this.changed();return this.drain();}}
   if(d.id==='offer'&&id==='ask_letter'){s.flags.saw_copy=true;this.dialogue('offer','弥菈','她展示抄件日期和求援段，遮住姓名。“近日确实有人求援；那个人，我会亲自去找。”',[['accept','带着这些已公开的信息接约，预支60金币。'],['reject','保留立场，独立追查。']]);this.changed();return this.drain();}
   if(d.id==='offer'&&id==='accept'&&!s.flags.recovered){s.flags.accepted=true;s.flags.rejected=false;this.gold('design_reward_coin_ch01_obj01',60);}
   if(d.id==='offer'&&id==='reject'){s.flags.rejected=true;this.emit('quest','可从信使与军营线索独立追查，未领取预支。');}
   if(d.id==='letter'&&id==='read_letter'){s.flags.read_letter=true;this.awardInspiration('read-letter');this.emit('quest','原信已读：去地下长桌找伊芙琳。');}
   if(d.id==='meeting'){
-   if(id==='ask_truth'){s.flags.truth_asked=true;this.awardInspiration('ask-truth');this.dialogue('meeting','弥菈',s.flags.saw_copy?'“你知道有人求援。我没说她是谁。十八年前我答应上去找船，她在下面等。”':'“接约前我读过信。知道她还在。我想先把门打开，再解释我怎么让她等到现在。”',[['cooperate','先帮开门，重新谈约定并共同署名。'],['star_copy','继续独立寻宝，保留星片副本。']]);this.changed();return this.drain();}
+   if(id==='ask_truth'){s.flags.truth_asked=true;this.awardInspiration('ask-truth');this.dialogue('meeting','弥菈',s.flags.saw_copy?'“你知道有人求援。我没说她是谁。十八年前我答应上去找船，她在下面等。”':'“接约前我读过信。知道她还在。我想先把门打开，再解释我怎么让她等到现在。”',[['cooperate','先帮开门，重新谈约定并共同署名。'],['star_copy','继续独立寻宝，保留星片副本。']],'mira');this.changed();return this.drain();}
    s.flags.meeting=true;s.flags.cooperation_chosen=id==='cooperate';s.flags.star_copy_chosen=id==='star_copy';s.flags.choice_made=true;
   }
   s.dialogue=null;this.previous={x:0,z:0};this.syncProgression();this.changed();return this.drain();
@@ -1351,7 +1367,7 @@ export class GameSession {
  exitRequirement(exit:ExitDef):string|null {
   if(!playableArea(exit.to))return '第3—8章尚未开放；当前可游玩第一、第二章';
   if(exit.storyGate&&exit.requires&&!this.state.flags[exit.requires]){
-   const text:Record<string,string>={'early:c2-command-source':'先在石梁前哨核对现行号令与旧档','highland:gareth-banner':'先击败加雷斯，再在沉渡旧栈桥取回军令','m4_bridge_open':'先在断岳前堡放下矿桥'};
+   const text:Record<string,string>={[NAILOS_TRAIL_OPEN]:'先在断轮磨坊的地窖入口调查钟声','early:c2-command-source':'先在石梁前哨核对现行号令与旧档',[HRAG_HUNT_OPEN]:'先在 H09 领取武备，再与伊妲和布伦商量撤离分工','m4_bridge_open':'先在断岳前堡放下矿桥'};
    return text[exit.requires]??'先完成对应的主线行动';
   }
   const level=exit.requiredLevel;
@@ -1374,7 +1390,7 @@ export class GameSession {
   return `${this.objective()}\n${p.level<p.maxLevel?`升级经验 ${p.xp} / ${p.xpToNext}`:'已达最高等级，继续狩猎可获得掉落'}\n${ground?`本地游荡怪 ${alive} / ${HUNT_ENCOUNTERS[s.area].length}`:`推荐 Lv${hunt.level} ${CAMPAIGN_LEVELS[suggested]?.name??suggested}`}：${names}。同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。\n${growingJournal(s.area,s.flags,s.receipts,s.inventory)}\n任务路线：${this.journey.taskHint()}\n狩猎路线：自由选择猎区成长，再挑战本章关底。\nN 打开旅程 · 八章规划，当前开放前两章`;
  }
  private canComplete(){const f=this.state.flags;return f.captain_defeated&&f.gate_raised&&f.recovered&&f.read_letter&&f.meeting&&f.workers_released&&(f.trap_handled||f.trap_disabled)&&f.choice_made;}
- questObjective():string{if(this.areaDef?.objects.some(o=>o.action==='journey_board'))return this.journey.taskHint();const f=this.state.flags;if(f.m8_complete)return '终局已完成 · 可继续探索已开放道路';if(!f.accepted&&!f.independent_clue&&!f.recovered)return f.rejected?'向信使或军营取得独立线索':'与弥菈谈委托，或向信使独立追查';if(!f.recovered)return '找回圣匣车中被截获的原信与完整星片';if(!f.read_letter)return '亲自阅读遗物匣中的原信';if(!f.meeting)return '前往 U1-04 长桌，与伊芙琳见面并表明立场';if(!f.workers_released)return '前往 U1-05 释放被扣押的工匠';if(!f.workers_departed)return '从 U1-05 核验过的出口带工匠实际离场';if(!f.captain_defeated)return '回地表击败 S10 莫德兰';if(!f.gate_raised)return '亲手抬起 S10 横杆，领取未熄之誓';if(!f.choice_made)return '回 U1-04 长桌确认救援与星片的约定';if(!f.m3_heat_test)return '前往 H03 疏散工位，实际完成散热回退试验';if(!f.m4_bridge_open)return '在 H08 接回手柄，放下通往军械岸的矿桥';if(!f.m4_bridge_reward)return '在 H09 打开桥后武备台';if(!f.m4_contact)return '前往 U1-08，建立第一次可中止接触';if(!f.m5_pressure)return '从 U2-03 内侧分区泄压，打开深闸';if(!f.m5_archive)return '在 U2-06 核验两个角度的原刻与现代拓本';if(!f.m6_verified)return '在 B10 战后完成校光、复秤、封签并开匣';if(!f.m7_prepared)return '在 F04 或 F07 实际核验一条安全出口';if(!f.west_tower_down||!f.east_tower_down)return `亲手卸下${!f.west_tower_down?' F09 西':''}${!f.east_tower_down?' F10 东':''}弩台固定销`;if(!f['boss_defeated:BOSS_R4'])return '进入 F13 决战庭，击败阿德里安';if(!f.m7_vault)return '在 F14 转动同侧绞盘，开启黑冠主箱';if(!f.core_plans_known)return '在 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.core_exit_verified)return '在 U1-08 实走迁行口，核验两端安全线';return '回 U1-08 选择并亲手执行终局方案';}
+ questObjective():string{if(this.areaDef?.objects.some(o=>o.action==='journey_board'))return this.journey.taskHint();const f=this.state.flags;if(f.m8_complete)return '终局已完成 · 可继续探索已开放道路';if(!f.accepted&&!f.independent_clue&&!f.recovered)return f.rejected?'向信使或军营取得独立线索':'与弥菈谈委托，或向信使独立追查';if(!f.recovered)return '找回圣匣车中被截获的原信与完整星片';if(!f.read_letter)return '亲自阅读遗物匣中的原信';if(!f.meeting)return '前往 U1-04 长桌，与伊芙琳见面并表明立场';if(!f.workers_released)return '前往 U1-05 释放被扣押的工匠';if(!f.workers_departed)return '从 U1-05 核验过的出口带工匠实际离场';if(!f.captain_defeated)return '回地表击败 S10 莫德兰';if(!f.gate_raised)return '亲手抬起 S10 横杆，领取未熄之誓';if(!f.choice_made)return '回 U1-04 长桌确认救援与星片的约定';if(!f.m3_heat_test)return '前往 H03 疏散工位，实际完成散热回退试验';if(!f[GARETH_BANNER])return '前往 H18 沉渡旧栈桥，查明加雷斯守船的军令';if(!f[INTERLOCK_CONFIRMED])return '在 H08 对照军令和从磨坊带来的闸钥';if(!f.m4_bridge_open)return '在 H08 接回手柄，放下通往军械岸的矿桥';if(!f.m4_bridge_reward)return '在 H09 打开桥后武备台';if(!f[HRAG_HUNT_OPEN])return '在 H09 与同伴商量去沉钟泄洪闸的准备';if(!f[HRAG_SLUICE_SAFE])return '前往 H19 阻止赫拉格，并在干阶核对撤离情况';if(!f.m4_contact)return '前往 U1-08，建立第一次可中止接触';if(!f.m5_pressure)return '从 U2-03 内侧分区泄压，打开深闸';if(!f.m5_archive)return '在 U2-06 核验两个角度的原刻与现代拓本';if(!f.m6_verified)return '在 B10 战后完成校光、复秤、封签并开匣';if(!f.m7_prepared)return '在 F04 或 F07 实际核验一条安全出口';if(!f.west_tower_down||!f.east_tower_down)return `亲手卸下${!f.west_tower_down?' F09 西':''}${!f.east_tower_down?' F10 东':''}弩台固定销`;if(!f['boss_defeated:BOSS_R4'])return '进入 F13 决战庭，击败阿德里安';if(!f.m7_vault)return '在 F14 转动同侧绞盘，开启黑冠主箱';if(!f.core_plans_known)return '在 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.core_exit_verified)return '在 U1-08 实走迁行口，核验两端安全线';return '回 U1-08 选择并亲手执行终局方案';}
  private fastTravelOrigin:{state:GameState;area:AreaDef}|undefined;
  private discoverWaypoint():void {
   const area=this.areaDef;if(!area||this.state.flags[`waypoint:${area.id}`])return;
@@ -1421,7 +1437,9 @@ export class GameSession {
  }
  travel(exit:ExitDef):GameEvent[]{
   const s=this.state,def=this.areaDef?.exits.find(e=>e.id===exit.id&&e.to===exit.to);if(!def||s.status==='dead'||s.dialogue||s.dice.active)return [];
-  if(dist(s.player,def)>1.35||!this.visible(s.player,def)){this.emit('notice','走到出口再离开');return this.drain();}
+  const gate=def.doorway,n=gate?.direction,t=gate?.threshold;
+  const atThreshold=!!n&&!!t&&Math.abs((s.player.x-t.x)*n.x+(s.player.z-t.z)*n.z)<.35&&Math.abs((s.player.x-t.x)*n.z-(s.player.z-t.z)*n.x)<.94;
+  if(atThreshold?!this.visible(s.player,t!):dist(s.player,def)>1.35||!this.visible(s.player,def)){this.emit('notice','走到出口再离开');return this.drain();}
   const requirement=this.exitRequirement(def);if(requirement){this.emit('notice',requirement);return this.drain();}
   if(this.exitThreat()){this.emit('notice','先离开敌人的攻击范围');return this.drain();}
   this.enemyRules.reset();

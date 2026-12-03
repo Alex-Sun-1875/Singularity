@@ -38,6 +38,6 @@
 
 因此，降速可以缓和探索节奏，但不能据此认定石场发热已解决。下一步真机采样应分别覆盖静止、持续跑动、首次进入未探索地段和接近怪群，并保持亮度、充电状态和帧率一致。
 
-证据：[结构化结论](../../src/cocos/release/taptap-quarry-cpu-gpu-validation.json)、[原始探索性采样](../../src/cocos/test-results/quarry-cpu-gpu-v1/discovery.json)、[显卡计数复核](../../src/cocos/test-results/quarry-cpu-gpu-v1/confirmation.json)。
+证据：[结构化结论](../../src/cocos/release/taptap/evidence/taptap-quarry-cpu-gpu-validation.json)、[原始探索性采样](../../src/cocos/test-results/quarry-cpu-gpu-v1/discovery.json)、[显卡计数复核](../../src/cocos/test-results/quarry-cpu-gpu-v1/confirmation.json)。
 
 测量依据：[Chrome Performance 协议](https://chromedevtools.github.io/devtools-protocol/tot/Performance/)、[Khronos GPU 计时扩展](https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query_webgl2/)、[Microsoft 计时计数器](https://learn.microsoft.com/en-us/windows/win32/wmisdk/timer-algorithm-counter-types)、[Windows GPU 占用统计](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)。

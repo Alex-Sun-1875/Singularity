@@ -114,7 +114,7 @@ def prepare_appearance(inputs):
     idle_scale = 166 / float(np.median([frame.height for frame in directions]))
     idle = [place(frame, idle_scale, .50, .86) for frame in directions]
     frame_layout = dict(frameWidth=CELL, frameHeight=CELL, origin=PIVOT, columns=4)
-    manifest = dict(revision='nailos-combat-v1', image='idle.png', **frame_layout, directions=FACING,
+    manifest = dict(revision='nailos-combat-v2', image='idle.png', **frame_layout, directions=FACING,
                     steadyFrames=True, alphaThreshold=.035,
                     camera=dict(worldUnitsPerPixel=WORLD_SCALE, projectedFootprint=True),
                     alphaBounds=pack(idle, dest / 'idle.png'))
@@ -143,28 +143,28 @@ def prepare_appearance(inputs):
                               alphaBounds=pack(aligned, dest / image), **frame_layout)
     manifest['directionalAtlases'] = {view: layout[QUADRANT[view]] for view in FACING}
 
-    def clip(indices, starts=None, walk=False):
+    def clip(indices, starts=None, anchors=None, walk=False):
         result = dict(frameIndices=indices, absoluteFrameIndices=True, loop=walk,
                       directionalFrames={view: [idle_indices[view] if index == 12 else index for index in indices]
                                          for view in FACING})
         if starts:
-            result.update(phaseStarts=starts, bossPhaseAnchors=[starts[2], starts[3]],
+            result.update(phaseStarts=starts, bossPhaseAnchors=anchors,
                           bossHoldFacingOnRecovery=True)
         if walk:
             result.update(strideMetres=1.55, nominalSpeedMetresPerSecond=3.25)
         return result
 
-    phases = [0, .25, .50, .75, .98]
     manifest['actions'] = {
         'idle': dict(frames=1, fps=1, directionFrameIndices=list(range(8))),
         'walk': clip([12, 3, 12, 3], walk=True),
-        'attack_sword': clip([12, 0, 1, 2, 12], phases),
-        'attack_sword_step0': clip([12, 0, 1, 2, 12], phases),
-        'attack_sword_step1': clip([12, 6, 7, 9, 12], phases),
-        'attack_sword_step2': clip([12, 8, 9, 9, 12], phases),
-        'attack_sword_step3': clip([12, 8, 10, 11, 11], [0, .26, .49, .65, .97]),
-        'wing_return': clip([2, 0, 1, 2, 12], phases),
-        'spell': clip([12, 4, 5, 9, 12], phases),
+        'attack_sword': clip([12, 0, 1, 2, 12], [0, .12, .46, .79, .96], [.46, .79]),
+        'wing_return': clip([2, 2, 1, 0, 12], [0, .16, .46, .80, .95], [.46, .8]),
+        'wing_from_hook': clip([9, 0, 1, 2, 12], [0, .14, .46, .79, .95], [.46, .79]),
+        'hook_cast': clip([12, 6, 7, 9, 12], [0, .16, .49, .80, .96], [.49, .8]),
+        'spell': clip([12, 4, 5, 9, 12], [0, .14, .49, .82, .96], [.49, .82]),
+        'stone_return': clip([9, 4, 5, 9, 12], [0, .16, .49, .82, .96], [.49, .82]),
+        'pillars': clip([12, 8, 9, 9, 12], [0, .17, .48, .79, .95], [.48, .79]),
+        'bell_burst': clip([12, 8, 10, 11, 12], [0, .22, .48, .84, .97], [.48, .84]),
     }
     path = dest / 'manifest.json'
     write_json(path, manifest)

@@ -57,7 +57,7 @@ def add_swings(actions):
         lift = f'swing_{hand}_lift{suffix}'
         downstroke = f'swing_{hand}_downstroke{suffix}'
         sweep = f'swing_{hand}_sweep{suffix}'
-        return dict(sequence=[entry, lift, downstroke, sweep, sweep, guard], phaseStarts=[0, .14, .40, .52, .82, .958],
+        return dict(sequence=[entry, lift, downstroke, sweep, sweep, guard], phaseStarts=[0, .12, .35, .52, .82, .94],
                     bossPhaseAnchors=[.52, .82], bossHoldFacingOnRecovery=True)
 
     actions.update({
@@ -71,6 +71,43 @@ def add_swings(actions):
         'axe_wide_right': swing('swing_left_sweep', 'right'),
     })
     actions['attack_sword'] = actions['axe_low']
+    # Plant the lead boot before the wide cut. After a charge it is planted already.
+    # The reciprocal cleaves retain the preceding planted cel while the hips turn.
+    wide = actions['axe_wide_left']
+    wide['sequence'].insert(1, drive)
+    wide['phaseStarts'] = [0, .07, .19, .39, .52, .82, .95]
+    actions['axe_wide_follow']['phaseStarts'] = [0, .10, .37, .52, .82, .95]
+    actions['axe_wide_right']['phaseStarts'] = [0, .10, .32, .52, .82, .95]
+    for clip in ('axe_throw_left', 'axe_throw_left_both', 'axe_throw_right_left'):
+        actions[clip]['bossContinuationFrame'] = 1
+
+
+def boot_landmarks(frame, origin):
+    """Registered screen-left and screen-right soles, in pixels relative to the ground origin."""
+    alpha = frame.getchannel('A').point(lambda value: 255 if value >= 120 else 0)
+    left, top, right, bottom = alpha.getbbox()
+    cutoff = bottom - round((bottom - top) * .22)
+    columns = []
+    for x in range(left, right):
+        ink = alpha.crop((x, cutoff, x + 1, bottom)).getbbox()
+        if ink:
+            columns.append((x, cutoff + ink[3] - 1, ink[3] ** 2))
+    # Each boot has a long flat sole. Weight its low pixels more than a
+    # neighboring cloak hem. In profile the two projected soles may overlap.
+    split = (columns[0][0] + columns[-1][0]) / 2
+    for _ in range(5):
+        groups = [[p for p in columns if (p[0] <= split) == left_side] for left_side in (True, False)]
+        if not all(groups):
+            groups = [columns, columns]
+            break
+        centers = [sum(x * w for x, _, w in group) / sum(w for _, _, w in group) for group in groups]
+        split = sum(centers) / 2
+    points = []
+    for group in groups:
+        sole = max(y for _, y, _ in group)
+        contact = [x for x, y, _ in group if y >= sole - 3]
+        points.extend((round(sum(contact) / len(contact) - origin[0]), origin[1] - sole))
+    return points
 
 
 def pack_body(artwork, actions, sockets):
@@ -79,7 +116,7 @@ def pack_body(artwork, actions, sockets):
     base = [pose for pose in used if pose not in downstrokes]
     poses = base+downstrokes
     count = len(poses)*len(DIRECTIONS)
-    rects, origins = [None]*count, [None]*count
+    rects, origins, boots = [None]*count, [None]*count, [None]*count
     frame_sockets = {name: [None]*count for name in sockets}
     page_for_pose = {}
     first_page = set(base[:len(base)//2])
@@ -105,6 +142,7 @@ def pack_body(artwork, actions, sockets):
                 x1, y1 = min(frame.width, x1+1), min(frame.height, y1+1)
                 index = direction*len(poses)+slot
                 center_padding = (frame.width - WIDTH) // 2
+                boots[index] = boot_landmarks(frame, (ORIGIN[0] + center_padding, ORIGIN[1]))
                 origins[index] = [ORIGIN[0]+center_padding-x0, ORIGIN[1]-y0]
                 for name, samples in sockets.items():
                     point = samples[pose][direction] if pose in samples else None
@@ -144,13 +182,13 @@ def pack_body(artwork, actions, sockets):
                             frameImages=[page_for_pose[pose] for pose in sequence],
                             **{key: value for key, value in clip.items() if key != 'sequence'})
     return dict(columns=len(poses), perFrameRects=rects, perFrameOrigins=origins,
-                frameSockets=frame_sockets, actions=packed)
+                frameSockets=frame_sockets, perFrameBoots=boots, actions=packed)
 
 
 if __name__ == '__main__':
     artwork, actions, sockets = load_artwork()
     add_swings(actions)
-    manifest = dict(revision='mordran-v46-axe-proportions', frameWidth=WIDTH, frameHeight=HEIGHT,
+    manifest = dict(revision='mordran-v47-planted-axe-chain', frameWidth=WIDTH, frameHeight=HEIGHT,
                     origin=ORIGIN, image='whole-body.png', directions=DIRECTIONS, steadyFrames=True,
                     alphaThreshold=.025, camera={'worldUnitsPerPixel': .0138},
                     **pack_body(artwork, actions, sockets))

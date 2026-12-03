@@ -14,6 +14,8 @@ import uuid
 from pathlib import Path
 from PIL import Image
 
+from archived_assets import resolve_source
+
 PROJECT = Path(__file__).resolve().parents[1]
 REPO = PROJECT.parents[1]
 ROOT = PROJECT / 'assets/resources/equipment/v3'
@@ -58,7 +60,7 @@ def main(write):
              'files': [], 'subMetas': {}, 'userData': {}})
     for key, art in source['items'].items():
         resource = source['images'][art['image']]['resource']
-        image_path = PROJECT / ('assets/resources/' + resource + '.png')
+        image_path = resolve_source(PROJECT / ('assets/resources/' + resource + '.png'))
         with Image.open(image_path) as image:
             image = image.convert('RGBA')
             rects = [art['rect'], *art.get('slotRects', {}).values()]
@@ -98,7 +100,7 @@ def main(write):
     if write:
         save(ROOT / 'manifest.json', result)
         save(ARCHIVE / 'validation.json', {'method': 'Lossless region copy with 2px source padding; original PNGs and manifest preserved.', 'images': records})
-        profile_path = PROJECT / 'release/taptap.json'
+        profile_path = PROJECT / 'release/shared/resources.json'
         profile = json.loads(profile_path.read_text(encoding='utf8'))
         pack = next(p for p in profile['packs'] if p['name'] == 'equipment-art')
         pack['excludeFiles'] = sorted(set(pack.get('excludeFiles', [])) | {v['resource'].removeprefix('equipment/') + '.png' for v in source['images'].values()})

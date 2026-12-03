@@ -1,11 +1,11 @@
 import {Asset,AssetManager,assetManager,resources as localResources} from 'cc';
-import {isTapMinigame} from '../../platform/RuntimePlatform';
-import {htmlBundlePreview} from '../../platform/HtmlPreview';
+import {isMinigameRuntime} from '../../platform/RuntimePlatform';
+import {htmlBundlePreview} from '../../platform/html/HtmlPreview';
 import {loadBundleWithDependencies} from './AssetBundles';
 import {RESOURCE_PACKS,RESOURCE_ASSET_PACKS} from './ResourcePacks';
 
 /** Explicit HTML bundle preview shares the resource graph, never platform identity. */
-export const usesAssetBundles=isTapMinigame||htmlBundlePreview();
+export const usesAssetBundles=isMinigameRuntime||htmlBundlePreview();
 type AssetType<T extends Asset>={new(...args:any[]):T};
 function loadAsset<T extends Asset>(bundle:AssetManager.Bundle,path:string,type:AssetType<T>,complete:(error:Error|null,asset:T)=>void,priority?:number):void {
  const load=()=>priority===undefined?bundle.load(path,type,complete):assetManager.loadAny({path,type,bundle:bundle.name},{priority},complete);

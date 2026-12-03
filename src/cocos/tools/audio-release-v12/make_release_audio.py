@@ -6,15 +6,19 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
 TOOLS = ROOT / 'src/cocos/tools'
-import importlib.util
+sys.path.insert(0, str(TOOLS))
+from archived_assets import resolve_source, source_label
+
 spec = importlib.util.spec_from_file_location('_release12_tools', TOOLS / 'audio-impact-v10/make_game_contacts.py')
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
@@ -72,10 +76,10 @@ def main():
         pcm.meta(folder, 'directory')
         for variation in (1, 2, 3):
             target = folder / f'{cue}_v{variation}.wav'
-            source = RUNTIME.parent / 'combat-v11' / family / target.name
             if cue == 'war_swing':
+                source = resolve_source(RUNTIME.parent / 'combat-v11' / family / target.name)
                 shutil.copyfile(source, target)
-                provenance = dict(source=source.relative_to(ROOT).as_posix(), sourceSha256=tool.digest(source), bytePreserved=True)
+                provenance = dict(source=source_label(source), sourceSha256=tool.digest(source), bytePreserved=True)
             else:
                 writer.write_runtime(target, make_air(cue, variation, cfg, shared))
                 provenance = dict(source='Original project band-limited noise and smooth air envelope; deterministic seed includes cue and variation.', bytePreserved=False)

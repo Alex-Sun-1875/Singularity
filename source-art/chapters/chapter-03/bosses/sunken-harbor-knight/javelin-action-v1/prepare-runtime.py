@@ -181,6 +181,7 @@ manifest = {
         'spell': {
             'frameIndices': list(range(16)), 'absoluteFrameIndices': True, 'loop': False,
             'phaseStarts': fraction, 'bossPhaseAnchors': [23 / samples[-1], 31 / samples[-1]],
+            'bossContinuationFrame': 1,
         },
         'attack_sword': {
             'image': 'charge.png', 'frameWidth': charge_width, 'frameHeight': charge_height,

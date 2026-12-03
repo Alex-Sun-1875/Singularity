@@ -28,6 +28,7 @@ export class PortalPresentation {
 
  build():Promise<void>{if(this.disposed)return Promise.resolve();return this.building??=this.load();}
  private async load():Promise<void>{
+  if(!this.world.portalMounts.length)return;
   const textures=await Promise.all([RESOURCE,GLOW_RESOURCE].map(path=>new Promise<Texture2D>((resolve,reject)=>this.world.loadAsset(path+'/texture',Texture2D,(error,asset)=>error?reject(new Error('Rune sigil '+path+': '+error.message)):resolve(asset)))));
   if(this.disposed||!this.world.root.isValid)return;
   [this.texture,this.glowTexture]=textures;

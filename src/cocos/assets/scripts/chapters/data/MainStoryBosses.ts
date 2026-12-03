@@ -1,9 +1,36 @@
+import type {EnemySpawn} from '../../core/Contracts';
+
+export const NAILOS_TRAIL_OPEN='border:nailos-trail';
+export const MILL_LIGHTS='border:mill-lights';
+export const HARBOR_ORDERS='highland:harbor-orders';
+export const HRAG_HUNT_OPEN='highland:hrag-hunt-open';
+
+export const MAIN_STORY_CASTS_PER_ROTATION=20;
+const storyStartInterval=30/MAIN_STORY_CASTS_PER_ROTATION;
+export const MAIN_STORY_BOSS_START_INTERVALS=[storyStartInterval,storyStartInterval,storyStartInterval] as const;
+
 export const MAIN_STORY_BOSSES={
- hrag:{id:'BEAST_HRAG',area:'S07',spawn:'s07-hrag',level:6,chapter:1,final:false},
- mordran:{id:'BOSS_R1',area:'S10',spawn:'s10-captain',level:10,chapter:1,final:true},
- gareth:{id:'BOSS_GARETH',area:'H18',spawn:'campaign-H18-BOSS_GARETH-1',level:17,chapter:2,final:false},
- nailos:{id:'BOSS_NAILOS',area:'H19',spawn:'campaign-H19-BOSS_NAILOS-1',level:20,chapter:2,final:true},
+ nailos:{id:'BOSS_NAILOS',area:'U1-11',spawn:'u111-nailos',level:6,chapter:1,final:false,firstClearExperience:260,
+  durability:11.65,damage:1.03,phaseDamage:{opening:1.05,second:1.20,final:1.43}},
+ mordran:{id:'BOSS_R1',area:'S10',spawn:'s10-captain',level:10,chapter:1,final:true,
+  durability:13.2,damage:1.23,phaseDamage:{opening:1.14,second:1.33,final:1.53}},
+ gareth:{id:'BOSS_GARETH',area:'H18',spawn:'campaign-H18-BOSS_GARETH-1',level:17,chapter:2,final:false,
+  durability:14.5,damage:1.16,phaseDamage:{opening:1.16,second:1.38,final:1.62}},
+ hrag:{id:'BEAST_HRAG',area:'H19',spawn:'h19-hrag',level:20,chapter:2,final:true,firstClearExperience:2850,
+  durability:13.4,damage:1.06,phaseDamage:{opening:1.04,second:1.29,final:1.60}},
 } as const;
+
+export const MAIN_STORY_BOSS_PACKS=[
+ storyPack(MAIN_STORY_BOSSES.nailos,[NAILOS_TRAIL_OPEN],0,15),
+ storyPack(MAIN_STORY_BOSSES.mordran,[MILL_LIGHTS,'workers_departed'],0,5),
+ storyPack(MAIN_STORY_BOSSES.gareth,[HARBOR_ORDERS],0,15),
+ storyPack(MAIN_STORY_BOSSES.hrag,['m4_bridge_reward',HRAG_HUNT_OPEN],0,15),
+];
+
+function storyPack(boss:{id:string;area:string;spawn:string;level:number},requires:string[],x:number,z:number){
+ const enemy:EnemySpawn={id:boss.spawn,kind:'captain',bossId:boss.id,templateId:boss.id,contentId:boss.id,level:boss.level,x,z};
+ return {area:boss.area,requires,enemies:[enemy]};
+}
 
 export const mainStoryBoss=(id:string|undefined)=>Object.values(MAIN_STORY_BOSSES).find(boss=>boss.id===id);
 export const mainStoryBossExperience=(boss:{area:string;spawn:string})=>`enemy:${boss.area}:${boss.spawn}`;

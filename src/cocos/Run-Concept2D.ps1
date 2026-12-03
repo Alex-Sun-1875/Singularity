@@ -11,7 +11,7 @@ function Get-PreviewFingerprint {
  $inputs=@(foreach($directory in @('assets','settings','build-templates','tools')){
   Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $directory) -File -Recurse | Where-Object {$_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.FullName -ne (Join-Path $PSScriptRoot 'assets/scripts/shared/BuildProfile.ts')}
  })
- $inputs+=Get-Item -LiteralPath @((Join-Path $PSScriptRoot '../../package.json'),(Join-Path $PSScriptRoot 'Build-Local.ps1'),(Join-Path $PSScriptRoot 'Run-Concept2D.ps1'),(Join-Path $PSScriptRoot 'release/taptap.json'),(Join-Path $PSScriptRoot 'release/taptap-project.json'),(Join-Path $PSScriptRoot 'release/taptap-auth.json'))
+ $inputs+=Get-Item -LiteralPath @((Join-Path $PSScriptRoot '../../package.json'),(Join-Path $PSScriptRoot 'Build-Local.ps1'),(Join-Path $PSScriptRoot 'Run-Concept2D.ps1'),(Join-Path $PSScriptRoot 'release/shared/resources.json'),(Join-Path $PSScriptRoot 'release/taptap/project.json'),(Join-Path $PSScriptRoot 'release/taptap/auth.json'))
  $textExtensions=@('.ts','.json','.meta','.ps1','.py','.cjs','.js','.mjs','.html','.scene','.prefab','.effect','.glsl','.txt','.yaml','.yml','.xml','.svg')
  $description=($inputs | Sort-Object FullName | ForEach-Object {
   $stamp=if($_.Extension -in $textExtensions){(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}else{[string]$_.Length+'|'+$_.LastWriteTimeUtc.Ticks}

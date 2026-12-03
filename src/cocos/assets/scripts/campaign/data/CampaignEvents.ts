@@ -6,12 +6,13 @@ import {CHAPTER_TWO_ACTIONS,chapterTwoEventId,type ChapterTwoActionId} from '../
 import {encounterText} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
 import {CHAPTER_TWO_SIDE_QUEST_EVENTS} from '../../chapters/chapter-02/data/ChapterTwoSideQuests';
 import {EARLY_MAIN_EVENTS,EARLY_EXPLORATION_EVENTS} from './EarlyChapterContent';
-import {HIGHLAND_MAIN_BOSS_EVENTS,NAILOS_KEY} from '../../chapters/chapter-02/data/MainBossStory';
-import {HRAG_TRAIL,HRAG_ID} from '../../chapters/chapter-01/bosses/hrag/data/Hrag';
+import {HIGHLAND_MAIN_BOSS_EVENTS,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED,NAILOS_KEY} from '../../chapters/chapter-02/data/MainBossStory';
+import {BORDER_MAIN_BOSS_EVENTS} from '../../chapters/chapter-01/data/MainBossStory';
 /** Physical actions and their persistent outcomes. Walking into a region never pays a quest. */
 export interface CampaignChoiceDef {id:string;label:string;text:string;sets:string[];retry?:boolean}
 export interface CampaignEventDef {
  id:string;area:string;label:string;description:string;requires?:string[];requiresAny?:string[];
+ descriptionFor?:(flags:Readonly<Record<string,boolean>>)=>string|undefined;
  at?:{x:number;z:number};actor?:string;actorModel?:string;
  clearEncounter?:boolean;sets?:string[];gold?:number;iron?:number;runes?:number;cores?:number;
  items?:string[];experienceEvent?:string;experience?:number;
@@ -25,8 +26,7 @@ export interface CampaignEventDef {
 }
 const event=(id:string,area:string,label:string,description:string,extra:Omit<CampaignEventDef,'id'|'area'|'label'|'description'>={}):CampaignEventDef=>({id,area,label,description,...extra});
 export const CAMPAIGN_EVENT_LIST:CampaignEventDef[]=[
- HRAG_TRAIL,
- event('c1-mill-relight','S07','重新点亮磨坊水渠的火柱','狼王倒下后，守夜人从水轮院带来灯油。扶起火柱，让运粮车和逃难居民在天黑后也能沿水渠通过。',{at:{x:-14,z:39},requires:['boss_defeated:'+HRAG_ID],sets:['border:mill-lights']}),
+ ...BORDER_MAIN_BOSS_EVENTS,
  ...HIGHLAND_MAIN_BOSS_EVENTS,
  event('s07-skill-archive','S07','阅读磨坊的永久技能档案','把旧驿房的练习记录与水轮院猎记逐页比对，保存一次档案经验。旧符咒已退役，不因阅读补回任何消耗品。',{experience:220}),
  event('s13-evacuate','S13','先疏散工人，固定吊料机','沿旧石场侧面打开工棚出口，让工人离开吊料落区，再把机台固定在地面的安全卡位。',{sets:['s13_workers_safe']}),
@@ -38,11 +38,11 @@ export const CAMPAIGN_EVENT_LIST:CampaignEventDef[]=[
  event('m3-heat-test','H03','转开散热叶片，完成回退试验','在停稳的镜架旁实际转动散热叶片，读取升温与回落的两组刻线。试验可以安全中止；完成后从工匠整理的现有武备中自选一件，其余款式可在高地战利品中寻找。',{requires:['h03_workers_safe','workers_released','gate_raised'],sets:['m3_heat_test'],gold:180,iron:10,runes:8,choiceItems:[...H03_EQUIPMENT_OPTIONS],experienceEvent:'M3_XP_1',clearEncounter:true}),
  event('h05-stop-hoist','H05','停下采掘机，打开井架安全锁','把采掘机停在标定的地面安全位，再打开上方机械锁。井下的人不能隔墙操作，未开井仍可从山路返回。',{clearEncounter:true,sets:['e05_open'],iron:3,gold:30}),
  event('h07-skill-archive','H07','查阅石柜中的永久技能档案','旧石柜保存的是军中练习记录。按自己的角色等级学习，档案只结算一次经验，不再补充任何战斗符咒。',{experience:450}),
- event('h08-lower-bridge','H08','用沉钟闸钥解除联锁，放下矿桥','清理绞盘附近的桥哨，再用奈洛斯守护的沉钟闸钥解除联锁。接回近侧手柄，把矿桥放到军械岸。',{at:{x:-15,z:-16},requires:['m3_heat_test',NAILOS_KEY],clearEncounter:true,sets:['m4_bridge_open']}),
+ event('h08-lower-bridge','H08','接回手柄，放下矿桥','布伦已解开联锁。清理绞盘边的桥哨，接回近侧手柄，把矿桥放到军械岸。',{at:{x:36,z:-22.4},requires:['m3_heat_test',NAILOS_KEY,INTERLOCK_CONFIRMED],clearEncounter:true,sets:['m4_bridge_open']}),
  event('m4-bridge-reward','H09','打开桥后武备台','站在已放下的桥同岸，解开武备台的封扣；固定装备与工艺自选属于同一个主线奖包。',{requires:['m4_bridge_open'],sets:['m4_bridge_reward'],gold:180,iron:12,runes:4,items:['W03','A05'],choiceItems:['DR2-01','DR2-02','DR2-03','DR2-04'],experienceEvent:'M4_XP_1'}),
  event('u106-stop-array','U1-06',encounterText('action.oath-read.label'),encounterText('action.oath-read.description'),{chapterTwoAction:'oath-read'}),
  event('u107-pressure','U1-07','先护住工位，再泄压停炉','沿检修侧路逐段放开泄压轮，工位后的退路始终保留。停机后巨像失去驱动，不要求用某个职业或稀有物品解锁。',{sets:['u107_furnace_stopped'],peacefulResolution:true}),
- event('m4-contact','U1-08','建立可中止的第一次接触','把手放在外侧的冷白接触台，听取核心的回应，再主动断开连接；不同意它的请求也能完成观察与记录。',{requires:['m4_bridge_reward'],sets:['m4_contact'],gold:80,iron:4,experienceEvent:'M4_XP_2'}),
+ event('m4-contact','U1-08',campaignText('event.firstContactLabel'),campaignText('event.firstContactBody'),{requires:['m4_bridge_reward',HRAG_SLUICE_SAFE],completionText:campaignText('event.firstContactDone'),sets:['m4_contact'],gold:80,iron:4,experienceEvent:'M4_XP_2'}),
  event('u108-exit-check','U1-08','实走迁行口并核验两端安全线','从接触台走到迁行口，核对两侧回退刻线。看过迁行和静眠原图后，最终行动才有可执行的安全方案。',{requires:['m5_archive'],sets:['core_exit_verified']}),
  event('u110-open-exit','U1-10','从内侧解除见日长廊的出口门','用洞内可见的旧门闩打开旱谷出口，再实际踏上采光的平台；首次从地表无法隔门开闩。',{sets:['e07_open'],gold:30}),
  event('b04-mirror-test','B04','校准反光壶，确认影船只是重播','把灯坊的反光壶摆到两道刻线之间，先遮光再重放。校光的结果记录为旁证，不把别人的旧声音当成现在的同意。',{sets:['shadowship_calibrated']}),
@@ -78,7 +78,7 @@ export const CAMPAIGN_EVENT_LIST:CampaignEventDef[]=[
 for(const level of CAMPAIGN_LEVEL_LIST){
  const gold=Number(/金币(\d+)/.exec(level.reward)?.[1]??0),iron=Number(/铁(\d+)/.exec(level.reward)?.[1]??0);
  if((!gold&&!iron)||['H05','U1-10','U2-03','U2-04','U2-09','B11'].includes(level.id))continue;
- CAMPAIGN_EVENT_LIST.push(event(`investigate-${level.id}`,level.id,`完成现场调查 · ${level.name}`,`${level.objective}。在现场核对可复查的痕迹与退路后结算这一处有限调查奖励；普通回访不会重发。`,{gold,iron,clearEncounter:level.encounter!=='无'}));
+ CAMPAIGN_EVENT_LIST.push(event(`investigate-${level.id}`,level.id,`完成现场调查 · ${level.name}`,`${level.objective}。在现场核对可复查的痕迹与退路后结算这一处有限调查奖励；普通回访不会重发。`,{gold,iron,clearEncounter:level.encounter!=='无',...(level.id==='S01-T4'?{at:{x:4.7,z:-2.9}}:{})}));
 }
 CAMPAIGN_EVENT_LIST.push(
  event('q1-old-command','S12','记录旧命令与空基座原件','从空基座旁的原命令与搬运簿记录三天轮换的承诺。这里只取得证据，不需要先表态支持任何阵营。',{requires:['s12-command'],sets:['q1_original']}),
@@ -94,7 +94,7 @@ CAMPAIGN_EVENT_LIST.push(
  event('q4-evidence','U2-06','保存演示与原刻的反证','将炉槽演示和两角度原刻并列，明确哪些相同、哪些不同。技术推测不能抹掉誓言对当事人的约束。',{requires:['q4_demonstrated','m5_archive'],sets:['q4_evidence']}),
  event('q4-settle','F06','请在场者复核并见证记录','在征掘令正本旁完成最后的重复演示，让见证者自行说明结论与限制；保留不同解释而完成同一调查。',{requires:['q4_evidence','current_order_verified'],sets:['q4_complete'],gold:180,iron:8,experience:3075,choiceItems:['DU1-04','DU2-02','DU2-03']}),
  event('q5-route','U1-03','亲自复核两段可折返路图','把凯尔留下的两段测距线从岔口实走到固定梯下方，分别核对当前通路与尚未放下的梯；路线事实不依赖购买或战斗表现。',{sets:['q5_route_checked']}),
- event('q5-return','S01-T6','核对工匠实际回镇并完成回访','确认获释者已经离开监区、拥有实走过的回返路，再在广场与他们复核各自的去向；不会复制一位仍在地下的人。',{requires:['workers_returned','q5_route_checked'],sets:['q5_complete'],gold:140,iron:6,experience:615,choiceItems:['DR1-02','DU1-02','DU2-01']}),
+ event('q5-return','S01-T6','核对工匠实际回镇并完成回访','确认获释者已经离开监区、拥有实走过的回返路，再在广场与他们复核各自的去向；不会复制一位仍在地下的人。',{at:{x:-7.7,z:3.4},requires:['workers_returned','q5_route_checked'],sets:['q5_complete'],gold:140,iron:6,experience:615,choiceItems:['DR1-02','DU1-02','DU2-01']}),
  event('q6-weigh','B14','核对船体潮痕和装载重量','先将船体潮痕与灯坊校光后的影像分开，再复秤能够实际接触的货件；旧影像不替任何藏品持有人作决定。',{requires:['shadowship_calibrated'],sets:['q6_weighed']}),
  event('q6-settle','B09','比较退款原件与装载副页','将稳定校光、复秤和实际船体的记录与退款原件并列，明确归还与收藏的边界；保留完整藏品，账目按唯一收据结清。',{requires:['q6_weighed'],sets:['q6_complete'],gold:160,iron:6,experience:3293,choiceItems:['DR3-04','DU2-04','DR4-04']}),
 );

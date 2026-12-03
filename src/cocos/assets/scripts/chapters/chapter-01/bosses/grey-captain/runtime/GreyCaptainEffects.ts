@@ -1,7 +1,7 @@
 import {Vec3} from 'cc';
 import type {GameEvent,Point} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
-import type {EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
+import {enemyActiveGeometry,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
 import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
 import {ease} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
@@ -132,24 +132,52 @@ export class GreyCaptainEffects implements BossVisuals {
  }
 
  private drawWave(wave:AxeWave,launch:Vec3,age:number){
-  const {camera,ground,height,visible}=this.context,{shape,step}=wave;
-  const travel=1-(1-Math.min(1,age/(step.active+.065)))**2;
-  const end=local(shape,shape.angle,0,shape.radius-.22);
-  const x=launch.x+(end.x-launch.x)*travel,z=launch.z+(end.z-launch.z)*travel;
-  const y=launch.y+(height(end)+1.10-launch.y)*travel;
-  const sin=Math.sin(shape.angle),cos=Math.cos(shape.angle);
-  const maxSpan=Math.min(4.9,2*shape.radius*Math.sin(shape.angleDegrees*Math.PI/360)*.91);
-  const span=maxSpan*(.47+.53*travel),depth=.57+.49*travel;
-  const up=camera?.node.up;
-  // Tilt the trailing brush away from the view ray so the crescent keeps
-  // a visible cross-section when the locked attack points along the camera.
-  const backLift=up&&(up.x*sin+up.z*cos)>.06?-.72:.72;
-  const fadeStart=step.active*.98;
-  const opacity=.98*(1-ease((age-fadeStart)/(step.active-fadeStart+waveFadeSeconds)));
-  ground.grid('mordranAxeWave',10,3,opacity,false,(u,v,p)=>{
-   const across=u-.5,back=(v-waveCrestV)*depth+across*across*.90;
-   p.set(x+cos*across*span-sin*back,y+(v-waveCrestV)*backLift,z-sin*across*span-cos*back);
+  const {ground,height,visible}=this.context,{shape,step}=wave;
+  const progress=Math.min(1,age/step.active);
+  const front=enemyActiveGeometry(shape,step,Math.min(age,step.active));
+  const sign=step.sweepArc==='counterclockwise'?-1:1;
+  const span=front.angleDegrees*Math.PI/180;
+  const sweep=shape.angleDegrees*Math.PI/180;
+  // The front edge turns with the damaging slice. Only the receding brush
+  // trails the blade, including when the opposite hand reverses direction.
+  const leading=front.angle+sign*span/2;
+  const ribbon=span+Math.min(.55,progress*(sweep-span));
+  const fade=.98*(1-ease((age-step.active)/waveFadeSeconds));
+  const handBlend=1-ease(progress/.36);
+  ground.grid('mordranAxeWave',12,4,fade,sign<0,(u,v,p)=>{
+   const angle=leading-sign*(1-u)*ribbon;
+   const radius=shape.radius-.48*(v-waveCrestV);
+   const x=shape.x+Math.sin(angle)*radius,z=shape.z+Math.cos(angle)*radius;
+   const y=height({x,z})+1.10+(waveCrestV-v)*.60;
+   p.set(x+(launch.x-x)*handBlend,y+(launch.y-y)*handBlend,z+(launch.z-z)*handBlend);
   },'#ffffff',p=>visible(shape,p));
+ }
+
+ private drawGatebreaker(front:EnemyResolvedGeometry,step:EnemyAttackStep,launch:Vec3,age:number){
+  const {ground,height,visible}=this.context;
+  const turn=step.id==='axe-wide-right';
+  const thickness=front.radius-front.innerRadius;
+  if(thickness<.025)return;
+  const flight=age/step.waveTravel!.duration;
+  const fan=front.angleDegrees*Math.PI/180;
+  const fade=1-.63*ease((flight-.62)/.38);
+  const handBlend=1-ease(age/.13);
+  const bladeProgress=ease(age/.18);
+  const lead=turn?1-bladeProgress:bladeProgress;
+  // The crest leaves the release socket, settles to the floor and then follows the damage band.
+  const segments=Math.max(12,Math.min(30,Math.ceil(front.radius*fan/.45)));
+  ground.grid('mordranAxeWave',segments,5,fade,turn,(u,v,p)=>{
+   const radius=front.radius-thickness*v;
+   const at=local(front,front.angle+fan*(u-.5),0,radius);
+   const crest=Math.sin(Math.PI*u)*(.94+.06*Math.cos(u*21));
+   const y=height(at)+.08+(1-v)*crest*(.47-.23*flight);
+   p.set(at.x+(launch.x-at.x)*handBlend,y+(launch.y-y)*handBlend,at.z+(launch.z-at.z)*handBlend);
+  },'#e8e2d8',p=>visible(front,p),{
+   coverage:(_p,u,v)=>{
+    const bright=.58+.42*Math.max(0,1-1.7*Math.abs(u-lead));
+    return Math.min(1,u*11,(1-u)*11)*(1-.48*v)*(bright+(1-bright)*bladeProgress);
+   },
+  });
  }
 
  update(game:GameSession){
@@ -159,11 +187,14 @@ export class GreyCaptainEffects implements BossVisuals {
   }
   this.waves=this.waves.filter(wave=>{
    const age=time-wave.at;
-   if(age>=wave.step.active+waveFadeSeconds)return false;
+   if(age>=(wave.step.waveTravel?.duration??wave.step.active+waveFadeSeconds))return false;
    const owner=enemies.find(enemy=>enemy.id===wave.ownerId);
    if(!owner||owner.hp<=0||owner.bossReturning)return false;
    wave.launch??=this.launchPoint(wave,owner);
-   this.drawWave(wave,wave.launch,Math.max(0,age));
+   if(wave.step.waveTravel){
+    const active=game.enemyWaves.find(front=>front.castId===wave.castId&&front.stepIndex===wave.stepIndex);
+    if(active)this.drawGatebreaker(active.front,wave.step,wave.launch,active.elapsed);
+   }else this.drawWave(wave,wave.launch,Math.max(0,age));
    return true;
   });
  }

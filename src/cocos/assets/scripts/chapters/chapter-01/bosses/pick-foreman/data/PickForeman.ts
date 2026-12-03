@@ -1,5 +1,5 @@
 import type {EnemyCombatProfile} from '../../../../../combat/data/EnemyCombat';
-import {addBossShot,addCloseMove,fan,lane,pressureImpact,pressureLines,pressureVolley,ring,setBossRangedPressure,setBossRotations,step,useCloseCadence,stageBossCombo,useBossKit} from '../../../../../combat/data/BossEncounterRules';
+import {addBossShot,addCloseMove,BOSS_PRESSURE_MIN_RANGE,fan,lane,pressureImpact,pressureLines,pressureVolley,ring,setBossRangedPressure,setBossRotations,step,useCloseCadence,stageBossCombo,useBossKit} from '../../../../../combat/data/BossEncounterRules';
 
 export function configurePickForeman(foreman:EnemyCombatProfile){
  foreman.bossReleaseMaterial='rubble';
@@ -24,6 +24,7 @@ export function configurePickForeman(foreman:EnemyCombatProfile){
  ]);
  foreman.attacks['rope-pull'].cooldown=6.2;
  addBossShot(foreman,'pick-shards','boss.foremanShot',{reach:14,speed:13.5,damage:14,element:'physical',radius:.33});
+ foreman.attacks['pick-shards'].minRange=BOSS_PRESSURE_MIN_RANGE;
  setBossRangedPressure(foreman,'split-vein','boss.splitVein',
   pressureLines('pick-split-vein',14,1.5,[0],'physical','hammer'),
   pressureVolley('pick-shrapnel',14,13.5,28,'physical'),

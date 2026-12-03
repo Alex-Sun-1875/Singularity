@@ -1,6 +1,6 @@
 import {_decorator,BlockInputEvents,Color,Component,Label,Node,Sprite,UITransform,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
-import type {LoginState} from '../../platform/TapLogin';
+import type {LoginState} from '../../platform/shared/MinigameLogin';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {UI_START_MENU} from '../../shared/ui/UiChrome';

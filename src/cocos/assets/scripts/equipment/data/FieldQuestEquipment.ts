@@ -13,4 +13,4 @@ for(const [style,kind,family,art]of [['WAR','sword','单手剑','W03'],['BOW','b
  FIELD_QUEST_ITEMS.push({id:'SQ_ARMS_'+style,name:'归还者的'+({WAR:'剑',BOW:'弓',FIR:'火杖',THU:'雷杖'}[style]),kind,slot:'weapon',weaponFamily:family,twoHanded:style!=='WAR',level:2,requiredLevel:16,chapter:2,quality:'史诗',growthMode:'fixed',power,armor,artSource:art,description:`武器强度 ${power}，护甲 +${armor}。追回的军械终于交到了有名字的人手里。`,source:'野外支线「失窃的军械」四流派自选奖励'});
 }
 for(const item of FIELD_QUEST_ITEMS)item.source=equipmentText('loot.randomBossSource',{chapter:item.chapter??1});
-FIELD_QUEST_ITEMS.push({id:HIGHLAND_PATROL_RING,name:'归途之戒',kind:'ring',slot:'ringLeft',level:2,requiredLevel:18,chapter:2,quality:'神器',growthMode:'fixed',maxHp:54,armor:5,description:'最大生命 +54，护甲 +5。工匠依据从三处藏匣寻回的图纸，为高地的归途铸成这枚戒指。',source:'熔镜工匠院 · 神器合成委托',acquisitionSource:'熔镜工匠院 · 神器合成委托'});
+FIELD_QUEST_ITEMS.push({id:HIGHLAND_PATROL_RING,name:'归途之戒',kind:'ring',slot:'ringLeft',level:2,requiredLevel:18,chapter:2,quality:'神器',growthMode:'fixed',maxHp:54,armor:5,description:'最大生命 +54，护甲 +5。工匠依据从三处藏匣寻回的图纸，为高地的归途铸成这枚戒指。',source:'石桥镇洛恩铁匠铺 · 高地巡猎合成',acquisitionSource:'石桥镇洛恩铁匠铺 · 高地巡猎合成'});

@@ -1,5 +1,6 @@
 import type {Camera,Node} from 'cc';
 import type {GameSession} from '../../core/GameSession';
+import type {NpcConversation} from './NpcMotion';
 import type {GameEvent} from '../../core/Contracts';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {Actors} from './Actors';
@@ -9,13 +10,19 @@ import type {CampaignBeat} from '../../cinematics/data/CampaignScenes';
 /** Reuse the native skinned hero inside the existing painted world and cast. */
 export class Player3DActors {
  readonly player:Actors;
- readonly cast:FlatActors;
+ cast:FlatActors;
  private ownsPlayer=true;private ready=false;
  set reducedMotion(value:boolean){this.player.reducedMotion=value;this.cast.reducedMotion=value;}
  get reducedMotion(){return this.cast.reducedMotion;}
  constructor(scene:Node,world:SceneBuilder,camera:Camera,player?:Actors){
   this.player=player??new Actors(scene,world,true);if(player)this.player.adoptWorld(world);
   this.cast=new FlatActors(scene,world,camera,true);
+ }
+ walkInto(world:SceneBuilder,cast:FlatActors){
+  const hero=this.player.world.root.getChildByName('player');
+  this.cast=cast;this.player.world=world;
+  // Keep the same motion graph, attachment sockets and equipment at the threshold.
+  hero?.setParent(world.root);
  }
  takePlayer():Actors|undefined{if(!this.ready||!this.ownsPlayer)return;this.player.detachPlayer();this.ownsPlayer=false;return this.player;}
  async build(game:GameSession,onProgress?:(done:number,total:number)=>void){
@@ -29,7 +36,7 @@ export class Player3DActors {
   this.player.update(game,0,false);this.ready=true;onProgress?.(total+1,total+1);
  }
  preparePlayerWeapon(id:string){return this.player.preparePlayerWeapon(id);}
- update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1){if(!this.ready)return;this.cast.update(game,dt,moving,paused,moveAmount);if(this.ownsPlayer)this.player.update(game,dt,moving,paused,moveAmount);}
+ update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation){if(!this.ready)return;this.cast.update(game,dt,moving,paused,moveAmount,conversation);if(this.ownsPlayer)this.player.update(game,dt,moving,paused,moveAmount);}
  onCombatEvents(events:readonly GameEvent[],time:number){this.cast.onCombatEvents(events,time);this.player.onCombatEvents(events,time);}
  playerPresentation(){return this.player.playerPresentation();}
  playerModel(){return this.player.playerModel();}

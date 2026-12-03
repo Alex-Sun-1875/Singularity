@@ -8,9 +8,9 @@ type Hunt={piece:HighlandBlueprintPiece;round:number;clues:readonly [Site,Site];
 
 // Each trail has two landmarks and one sealed case containing its blueprint page.
 const hunts:readonly Hunt[]=[
- {piece:'setting',round:8,clues:[{area:'H04',at:{x:-24,z:10}},{area:'H05',at:{x:16,z:-10}}],chest:{x:25,z:7}},
- {piece:'engraving',round:28,clues:[{area:'H13',at:{x:-16,z:8}},{area:'H12',at:{x:14,z:-16}}],chest:{x:-7,z:-25}},
- {piece:'casting',round:48,clues:[{area:'H15',at:{x:-20,z:-4}},{area:'H11',at:{x:-14,z:8}}],chest:{x:14,z:11}},
+ {piece:'setting',round:8,clues:[{area:'H04',at:{x:-24,z:10}},{area:'H05',at:{x:16,z:-10}}],chest:{x:-29,z:-27}},
+ {piece:'engraving',round:28,clues:[{area:'H13',at:{x:-16,z:8}},{area:'H12',at:{x:14,z:-16}}],chest:{x:-49,z:-28}},
+ {piece:'casting',round:48,clues:[{area:'H15',at:{x:-20,z:-4}},{area:'H11',at:{x:-14,z:8}}],chest:{x:-46,z:29}},
 ];
 export const HIGHLAND_BLUEPRINT_CACHES=hunts.map(hunt=>({
  id:`highland-blueprint-${hunt.piece}-1`,piece:hunt.piece,round:hunt.round,

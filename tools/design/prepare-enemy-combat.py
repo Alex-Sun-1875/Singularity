@@ -30,6 +30,7 @@ export type BossWeaponHand='left'|'right';
 export interface BossFollowUp {
  minRange?:number;maxRange?:number;minAngleDegrees?:number;maxAngleDegrees?:number;maxTurnDegrees?:number;
  maxHealth?:number;minPhase?:BossPhase;escape?:true;otherwise?:'skip';
+ allowHitDuringPreviousStepProtection?:true;
 }
 export interface EnemyAttackStep {
  id:string;windup:number;lock:number;active:number;baseDamage:number;element:EnemyDamageElement;geometry:EnemyGeometry[];
@@ -37,6 +38,8 @@ export interface EnemyAttackStep {
  projectile?:EnemyProjectileDef;zone?:EnemyZoneDef;selfMove?:EnemySelfMove;support?:EnemySupportDef;attackableAnchor?:EnemyAttackableAnchor;
  bossCue?:'sweep'|'rush'|'fault'|'shockwave'|'vent'|'chains'|'volley'|'reposition'|'heal';
  waveThicknessMetres?:number;
+ /** The fan continues to this radius after the active pose, without extending the combo. */
+ waveTravel?:{radiusMetres:number;duration:number};
  extendOffscreenWindup?:false;
  advanceDuringWindup?:true;
  keepLockedAim?:true;

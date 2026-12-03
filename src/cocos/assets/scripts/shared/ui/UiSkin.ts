@@ -17,8 +17,6 @@ const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
  'loot-drop-panel-v1':[38,38,24,24],
  'rpg-tab-selected-v3':[24,24,12,12],'rpg-button-gold-v3':[24,24,12,12],'rpg-button-dark-v3':[24,24,12,12],'rpg-selection-frame-v3':[24,24,18,18],
- 'rpg-outer-frame-v2':[32,32,32,32],'rpg-inner-frame-v2':[32,32,32,32],
- 'rpg-button-gold-v2':[24,24,12,12],'rpg-button-dark-v2':[24,24,12,12],
  'unified-gold-panel-v13':[24,24,24,24],
  'menu-panel-frame-v5':[40,40,40,40],'menu-panel-inset-v5':[40,40,40,40],
  'menu-pill-frame-v5':[64,64,64,64],'menu-pill-inset-v5':[64,64,64,64],
@@ -64,7 +62,7 @@ export class UiSkin {
  }
  static readyFrame(path:string,inset:number,owner:Node){return this.frames.getReady(path+':'+inset+(this.panelRegion(path)?':panel':''),owner);}
  private static makeFrame(path:string,inset:number,texture:Texture2D,region?:readonly [number,number,number,number]):SpriteFrame{
-   const mipmappedChrome=path.startsWith('ui/combat-relief/')||path===ROOT+'hud-skill-face-v19'||path===ROOT+'unified-gold-skill-v18'||path===ROOT+'unified-gold-skill-v14'||path===ROOT+'unified-gold-skill-v15'||path===ROOT+'unified-gold-ring-v15'||path===ROOT+'unified-gold-skill-v16'||path===ROOT+'unified-gold-ring-v16'||path===ROOT+'skill-soft-shadow-v17'||path===ROOT+'skill-soft-halo-v17';
+   const mipmappedChrome=path.startsWith('ui/combat-relief/')||path===ROOT+'hud-skill-face-v19'||path===ROOT+'unified-gold-ring-v16'||path===ROOT+'skill-soft-shadow-v17'||path===ROOT+'skill-soft-halo-v17';
    if(path.startsWith(ROOT)||path.startsWith('ui/combat-relief/')){
     texture.setWrapMode(Texture2D.WrapMode.CLAMP_TO_EDGE,Texture2D.WrapMode.CLAMP_TO_EDGE);texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);
     // A mip sampler does not allocate mip levels. TapTap can discard decoded

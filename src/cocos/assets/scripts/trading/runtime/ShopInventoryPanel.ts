@@ -85,7 +85,7 @@ export function renderShopInventory(hud:Hud,game:GameSession,menu:string,merchan
  ui.label(t('unitPrice',{gold:format(product.price)})+'  ·  '+after,cx,h-132,detailW,20,11.5,q.remaining>=0?C.muted:F.color('state.failure'));
  const quantityW=(detailW-2*ui.gap)/3;
  [1,5,10].forEach((count,i)=>ui.action('×'+count,detailLeft+quantityW/2+i*(quantityW+ui.gap),h-92,quantityW,`shop-item:${product.id}:${count}`,product.kind!=='equipment'||count===1,count===v!.quantity));
- const hasGems=catalog.some(p=>p.kind==='gem'),service=hasGems?{label:t('cultivate'),action:'gems'}:merchant==='lorn'?{label:t('forge'),action:'forge'}:undefined;
+ const service=SHOP_SERVICES[merchant].gems?{label:t('cultivate'),action:'gems'}:merchant==='lorn'?{label:t('forge'),action:'forge'}:undefined;
  if(service)ui.link(service.label+' ›',left+58,h-32,116,service.action);
  const pending=game.pendingGold();if(pending)ui.link(t('pendingShort',{gold:pending}),left+gridW-75,h-32,150,'wallet-claim');
  else ui.label(t('itemCount',{count:products.length}),service?left+124+(gridW-124)/2:left+gridW/2,h-32,service?gridW-124:gridW,24,11.5,C.muted);

@@ -53,6 +53,6 @@ S13 四种位置/缩放/旋转下，以引擎原生模型 AABB 和当前视锥�
 
 待在 iPhone 14 的真实 TapTap 环境复测：相同亮度、充电状态、室温与画质下，石场分别静止、跑动、原地攻击、移动攻击，各持续 10–15 分钟，记录稳定阶段温度、帧率、内存和可获得的 CPU/GPU 指标。当前没有把本地通过表述成平台或真机验收，也没有上传包体。
 
-证据：[采样摘要](../../src/cocos/test-results/combat-move-heat-v1/summary.json)、[移动战斗原始数据](../../src/cocos/test-results/combat-move-heat-v1/final-ab/results.json)、[同帧渲染对照](../../src/cocos/test-results/combat-move-heat-v1/render-control/render-results.json)、[跨地图检查](../../src/cocos/test-results/combat-move-heat-v1/world-qa/results.json)、[发布验证](../../src/cocos/release/taptap-iphone14-combat-heat-validation.json)。
+证据：[采样摘要](../../src/cocos/test-results/combat-move-heat-v1/summary.json)、[移动战斗原始数据](../../src/cocos/test-results/combat-move-heat-v1/final-ab/results.json)、[同帧渲染对照](../../src/cocos/test-results/combat-move-heat-v1/render-control/render-results.json)、[跨地图检查](../../src/cocos/test-results/combat-move-heat-v1/world-qa/results.json)、[发布验证](../../src/cocos/release/taptap/evidence/taptap-iphone14-combat-heat-validation.json)。
 
 依据：[Cocos 节点激活接口](https://docs.cocos.com/creator/3.8/manual/en/scripting/basic-node-api.html)、[Cocos geometry API](https://docs.cocos.com/creator/3.8/api/en/namespace/geometry)、[CDP Performance](https://chromedevtools.github.io/devtools-protocol/tot/Performance/)、[Android 模拟器硬件加速](https://developer.android.com/studio/run/emulator-acceleration)、[Windows GPU 累计计数换算](https://learn.microsoft.com/en-us/windows/win32/wmisdk/timer-algorithm-counter-types)。

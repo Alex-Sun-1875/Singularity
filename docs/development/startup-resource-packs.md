@@ -2,7 +2,7 @@
 
 2026-11-17：TapTap 下载的是完整分包。Cocos 单张纹理的低优先级不能阻止首次访问触发整包下载，因此不能用普通 HTML 的传输量或启动秒数代替小游戏结论。
 
-`release/taptap.json` 的 `selectivePacks` 定义开局界面、HUD 图标、公共特效、战士特效／声音和首发武器。`prepare-taptap.py` 从原始 `.meta` 收集 UUID，在 `assets/bundle-groups/` 生成带 `Asset[]` 引用的入口 Prefab。Cocos 依赖收集与更高的 Bundle 优先级负责导出和去重；入口不在游戏中实例化，不移动或改写原画、模型及其 importer UUID，也不使用嵌套 Asset Bundle。
+`release/shared/resources.json` 的 `selectivePacks` 定义开局界面、HUD 图标、公共特效、战士特效／声音和首发武器。`prepare-taptap.py` 从原始 `.meta` 收集 UUID，在 `assets/bundle-groups/` 生成带 `Asset[]` 引用的入口 Prefab。Cocos 依赖收集与更高的 Bundle 优先级负责导出和去重；入口不在游戏中实例化，不移动或改写原画、模型及其 importer UUID，也不使用嵌套 Asset Bundle。
 
 `ResourcePacks.ts` 同时生成目录路由与精确 UUID 路由。`GameResources` 只在明确的小游戏／分包资源图模式下使用精确路由，通过原生 `loadBundle`、`loadAny` 和公共缓存加载原资源；普通 HTML 保留原 resources 路径。加载失败沿用错误回调，不静默切换资源后端。`report-taptap.py` 对每个精确路由核对最终分包配置中的 UUID，缺失或空包必须阻止交付。
 

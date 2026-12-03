@@ -7,14 +7,14 @@ export function createChainwellWarden(template:EnemyCombatProfile){
  const orders=createSideBossProfile(SIDE_BOSS_ORDERS,template);
  orders.bossReleaseMaterial='spectralChain';
  orders.bossAppearance={flatAsset:'elite-06/chainwell-full',skeletalAsset:'raider-shield',
-  flatPoseAliases:{spell:'attack_sword_step2'},flatGlide:true};
- orders.bossTactics={signatureGap:4.8,startIntervals:BOSS_START_INTERVALS.heavy};
+  flatPoseAliases:{spell:'attack_sword_step2'},flatGlide:true,flatMotion:{reach:.046,brace:.044,twist:.054}};
+ orders.bossTactics={signatureGap:4.8,startIntervals:BOSS_START_INTERVALS.heavy,rangedDistance:4.1};
  orders.attacks['three-blades'].interruptible=false;
  orders.attacks['oath-cut'].interruptible=true;
- orders.source.adapterTuning.push('Committed three-cut combo retains separate 0.9/0.85/1.1s anticipation and final 0.3/0.3/0.35s direction locks, then a 2s opening. The 12m pursuit cut remains interruptible and has its existing 7s cooldown.');
+ orders.source.adapterTuning.push('Blade carriers transfer their previous follow-through into the next opening. The 4.1m ranged threshold covers the approach between their blades and the outer chain ring.');
  const blades=orders.attacks['three-blades'];
- Object.assign(blades.steps[0],{bossCue:'sweep',bossPoseVariant:0,windup:.52,lock:.40,active:.20,geometry:[fan(2.8,110)]});
- Object.assign(blades.steps[1],{bossCue:'sweep',bossPoseVariant:1,windup:.34,lock:.34,active:.18,geometry:[fan(2.8,135)],bossFollowUp:{maxRange:3.2},extendOffscreenWindup:false});
+ Object.assign(blades.steps[0],{bossCue:'sweep',bossPoseVariant:0,sweepArc:'clockwise',windup:.52,lock:.40,active:.20,geometry:[fan(2.8,110)]});
+ Object.assign(blades.steps[1],{bossCue:'sweep',bossPoseVariant:1,sweepArc:'counterclockwise',windup:.34,lock:.34,active:.18,geometry:[fan(2.8,135)],bossFollowUp:{maxRange:3.2},extendOffscreenWindup:false});
  Object.assign(blades.steps[2],{bossCue:'fault',bossPoseVariant:2,windup:.42,lock:.42,active:.24,geometry:[lane(7,1.7)],bossFollowUp:{maxRange:7.3},extendOffscreenWindup:false});
  blades.cooldown=5.8;
  blades.recovery=.72;
@@ -32,27 +32,30 @@ export function createChainwellWarden(template:EnemyCombatProfile){
   {...pressureImpact('chain-lock-burst',1.8,'arcane'),bossLeadSeconds:.92});
  setBossRangedPressure(orders,'chainwell-enclosure','boss.chainwellEnclosure',
   step('chain-enclosure',1.02,.82,14,{...ring(3.5,1.35),origin:'lockedTarget',offsetZ:-1.8,gapAngleDegrees:82,gapDirectionDegrees:115},'chains',{
-   element:'arcane',active:.45,waveThicknessMetres:1.25,bossBrush:'chain',
+   element:'arcane',active:.45,waveThicknessMetres:1.25,bossBrush:'chain',bossFlatPose:'chain_enclosure',
   }),
-  {...pressureImpact('chain-collapse',1.75,'arcane'),bossBrush:'chain',keepLockedAim:true,geometry:[{...target(1.75),offsetZ:-1.8}]},
-  {...pressureLines('chain-intercept',14,1.72,[0],'arcane'),bossLeadSeconds:.90});
+  {...pressureImpact('chain-collapse',1.75,'arcane'),bossBrush:'chain',bossFlatPose:'chain_collapse',
+   keepLockedAim:true,geometry:[{...target(1.75),offsetZ:-1.8}]},
+  {...pressureLines('chain-intercept',14,1.72,[0],'arcane'),bossFlatPose:'chain_intercept',bossLeadSeconds:.90});
+ orders.attacks['chainwell-enclosure'].minRange=4.1;
  add(orders,'short-blade','boss.ordersShort',[step('cut',.46,.35,12,fan(2.6,110),'sweep',{active:.18,bossPoseVariant:0})],2.8,.58,{cooldown:2.0});
  add(orders,'offset-blades','boss.ordersBladePair',[
-  {...blades.steps[0],baseDamage:12},
+  {...blades.steps[0],baseDamage:12,bossWindupMove:{mode:'forward',distance:.76,start:.04,duration:.23}},
   {...blades.steps[1],id:'offset-cut',baseDamage:12,bossFollowUp:closeFollowUp(3.15),bossFacingOffsetDegrees:12},
- ],3.08,.72,{cooldown:4.6,interruptible:true});
+ ],3.76,.72,{cooldown:4.6,interruptible:true});
  useCloseCadence(orders.attacks['short-blade'],0);
  useCloseCadence(orders.attacks['offset-blades'],0,1);
  useCloseCadence(blades,0,1);
  const chainLane=lane(7.6,1.35);
  add(orders,'command-chain','boss.ordersSeal',[
-  step('chain',.66,.54,17,chainLane,'fault',{element:'arcane',active:.32,bossPoseVariant:0,
+  step('chain',1.02,.70,17,chainLane,'fault',{element:'arcane',active:.32,bossFlatPose:'chain_anchor',
    geometry:[{...chainLane,angleOffsetDegrees:-25},{...chainLane,angleOffsetDegrees:25}],
-   attackableAnchor:{kind:'chainLock',placement:'casterFront',offsetMetres:1.5,hp:75,radius:.45,directHitsOnly:true,reward:false,expiresWithStep:true,interruptOwner:true,interruptSeconds:1.25},
+   attackableAnchor:{kind:'chainLock',placement:'casterFront',offsetMetres:1.5,hp:45,radius:.45,directHitsOnly:true,reward:false,expiresWithStep:true,interruptOwner:true,interruptSeconds:1.25},
   }),
-  step('recall',.44,.44,17,{...ring(8,2.5),gapAngleDegrees:72,gapDirectionDegrees:180},'chains',{
-   bossWindupMove:{mode:'side',distance:2},keepLockedAim:true,extendOffscreenWindup:false,
-   element:'arcane',waveThicknessMetres:2.4,bossBrush:'chain',bossPoseVariant:2,
+  step('recall',.56,.56,17,{...ring(8,2.5),gapAngleDegrees:72,gapDirectionDegrees:180},'chains',{
+   bossWindupMove:{mode:'side',distance:2},bossFollowUp:{maxRange:8.3,maxAngleDegrees:135},
+   keepLockedAim:true,extendOffscreenWindup:false,
+   element:'arcane',waveThicknessMetres:2.4,bossBrush:'chain',bossFlatPose:'chain_recall',
   }),
  ],7.9,1.05,{cooldown:8.2,pose:'spell',bossSignature:true});
  encounter(orders,23,1.17,'#d6b6ed',['offset-blades','three-blades','offset-blades'],

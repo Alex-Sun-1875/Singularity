@@ -8,7 +8,10 @@
     246
   ],
   "directions": [
-    "down"
+    "down",
+    "left",
+    "up",
+    "right"
   ],
   "alphaBounds": [
     [
@@ -24,10 +27,63 @@
   },
   "actions": {
     "idle": {
+      "image": "idle-facings.png",
+      "frameWidth": 127,
+      "frameHeight": 252,
+      "columns": 4,
       "frames": 1,
       "fps": 1,
       "loop": true,
-      "absoluteFrameIndices": true
+      "directionFrameIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "perFrameOrigins": [
+        [
+          37,
+          246
+        ],
+        [
+          76,
+          246
+        ],
+        [
+          63,
+          246
+        ],
+        [
+          45,
+          246
+        ]
+      ],
+      "alphaBounds": [
+        [
+          10,
+          6,
+          117,
+          246
+        ],
+        [
+          12,
+          6,
+          115,
+          246
+        ],
+        [
+          6,
+          6,
+          121,
+          246
+        ],
+        [
+          9,
+          6,
+          118,
+          246
+        ]
+      ]
     }
   }
 }

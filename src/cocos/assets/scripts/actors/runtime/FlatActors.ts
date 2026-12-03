@@ -11,13 +11,16 @@ import {MONSTER_ACTORS} from '../../world/data/MonsterEcology';
 import {campaignBattle,type CampaignBeat} from '../../cinematics/data/CampaignScenes';
 import {CAMPAIGN_SPEAKERS,campaignCastModels,type CampaignScene} from '../../cinematics/common/CinematicTypes';
 import {cinematicMark,type CinematicFraming} from '../../cinematics/runtime/CinematicBlocking';
-import type {GameEvent,Point} from '../../core/Contracts';
+import type {GameEvent,InteractionDef,Point} from '../../core/Contracts';
+import {NpcMotion,npcTurn,type NpcConversation} from './NpcMotion';
 import {impactStyle,impactKey,type ImpactStyle} from '../../combat/data/CombatImpact';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {playerActionPose,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
 import {BOSS_GUARD_STEP_METRES,bossActionFraction,bossActionPose,flatBossTransition,sampleBossAction,type BossActionSample} from './BossActionPresentation';
 import {BossFlatMotion} from './BossFlatMotion';
+import type {BootAnchors} from './BossFootwork';
 import {BossPoseBlend,type BossArmPose,type BossArmSprite} from './BossPoseBlend';
+import {FlatCorpsePresentation,type CorpseFrameBounds,type FallenPose} from './FlatCorpsePresentation';
 import {playerHandOffset} from './PlayerHandAnchors';
 import {fieldNpcVisible} from '../../campaign/data/FieldQuests';
 import {chapterTwoEnemyRetired} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
@@ -29,20 +32,26 @@ type Origin=[number,number]|{x:number;y:number};
 type EquipmentAnchor={x:number;y:number;angle:number};
 type MovementEquipment={image:string;hands?:Record<string,FlatAction>;weapons:Record<string,Partial<Record<'held'|'stowed'|'quiver',FlatAction>>>};
 type FrameOrigins=Origin[]|Record<string,Origin|Origin[]>;
-type AtlasFrameAlias={image:string;rect:[number,number,number,number]};
-export type FlatAction={image?:string;frameImages?:string[];frameWidth?:number;frameHeight?:number;perFrameRects?:[number,number,number,number][];frameRectsByImage?:Record<string,[number,number,number,number][]>;origin?:Origin;frames?:number;fps?:number;columns?:number;frameIndices?:number[];directionFrameIndices?:number[];directionalFrames?:Record<string,number[]>;phaseStarts?:number[];bossPhaseAnchors?:readonly [number,number];bossHoldFacingOnRecovery?:boolean;worldUnitsPerPixel?:number;loop?:boolean;row?:number;absoluteFrameIndices?:boolean;perFrameOrigins?:FrameOrigins;alphaBounds?:number[][];strideMetres?:number;nominalSpeedMetresPerSecond?:number;equipmentLayer?:'held'|'stowed';equipmentAnchors?:Partial<Record<'held'|'stowed',Record<string,EquipmentAnchor[]>>>;sharedBody?:string;handOcclusion?:string};
+type AtlasRect=[number,number,number,number];
+type AtlasFrameAlias={image:string;rect:AtlasRect};
+type PackedFrame=AtlasFrameAlias&{offset:[number,number];flipX?:boolean};
+type PackedAtlases={sheets:Record<string,[number,number]>;frames:Record<string,Record<string,PackedFrame>>};
+type PackedSampling={tiling:Vec4;bounds:Vec4};
+export type FlatAction={image?:string;frameImages?:string[];frameWidth?:number;frameHeight?:number;perFrameRects?:[number,number,number,number][];frameRectsByImage?:Record<string,[number,number,number,number][]>;origin?:Origin;frames?:number;fps?:number;columns?:number;frameIndices?:number[];directionFrameIndices?:number[];directionalFrames?:Record<string,number[]>;phaseStarts?:number[];bossPhaseAnchors?:readonly [number,number];bossContinuationFrame?:number;bossHoldFacingOnRecovery?:boolean;worldUnitsPerPixel?:number;loop?:boolean;row?:number;absoluteFrameIndices?:boolean;perFrameOrigins?:FrameOrigins;alphaBounds?:number[][];strideMetres?:number;nominalSpeedMetresPerSecond?:number;equipmentLayer?:'held'|'stowed';equipmentAnchors?:Partial<Record<'held'|'stowed',Record<string,EquipmentAnchor[]>>>;sharedBody?:string;handOcclusion?:string};
 type FlatDirectionalAtlas=Required<Pick<FlatAction,'image'|'frameWidth'|'frameHeight'|'columns'|'origin'|'worldUnitsPerPixel'|'alphaBounds'>> & {
  sockets?:Record<string,Origin>;frameSockets?:Record<string,Array<Origin|null>>;
 };
 type CutoutArtwork={rect:[number,number,number,number];origin:[number,number]};
 type ArmPartArtwork=CutoutArtwork&{pivot:[number,number]};
 type ArmArtwork={upper:ArmPartArtwork;lower:ArmPartArtwork;pauldron:CutoutArtwork;wrist:[number,number];hammerHead:[number,number];behindBody:boolean;showOuterShoulder?:boolean};
-export type FlatActorManifest={frameWidth:number;frameHeight:number;origin:Origin;directions:string[];columns?:number;image?:string;poseBlendEffect?:string;steadyFrames?:boolean;alphaThreshold?:number;edgeWidth?:number;perFrameOrigins?:FrameOrigins;perFrameFootAnchors?:[number,number][];perFrameArmPoses?:BossArmPose[];armFrames?:ArmArtwork[];perFrameRects?:FlatAction['perFrameRects'];frameSockets?:Record<string,Array<Origin|null>>;alphaBounds?:number[][];frameScaleFactors?:Record<string,number[]>;atlasFrameAliases?:Record<string,Record<string,AtlasFrameAlias>>;camera?:{worldUnitsPerPixel?:number;projectedFootprint?:true};directionalAtlases?:Record<string,FlatDirectionalAtlas>;actions:Record<string,FlatAction>;movementEquipment?:MovementEquipment};
-type FlatFrame={frame:SpriteFrame;mesh:Mesh;texture:Texture2D;origin:[number,number];foot?:[number,number];arm?:BossArmSprite;armPose?:BossArmPose;index:number;scaleFactor:number};
+type SurfaceAtlas={image:string;regions:Record<string,[number,number,number,number]>;sheen:number};
+type SurfaceMaterial={effect:EffectAsset;texture:Texture2D;regions:Map<string,Vec4>};
+export type FlatActorManifest={relief?:SurfaceAtlas;packedAtlases?:PackedAtlases;fallen?:FallenPose;frameWidth:number;frameHeight:number;origin:Origin;directions:string[];columns?:number;image?:string;poseBlendEffect?:string;steadyFrames?:boolean;alphaThreshold?:number;edgeWidth?:number;perFrameOrigins?:FrameOrigins;perFrameFootAnchors?:[number,number][];perFrameBoots?:BootAnchors[];perFrameArmPoses?:BossArmPose[];armFrames?:ArmArtwork[];perFrameRects?:FlatAction['perFrameRects'];frameSockets?:Record<string,Array<Origin|null>>;alphaBounds?:number[][];frameScaleFactors?:Record<string,number[]>;atlasFrameAliases?:Record<string,Record<string,AtlasFrameAlias>>;camera?:{worldUnitsPerPixel?:number;projectedFootprint?:true};directionalAtlases?:Record<string,FlatDirectionalAtlas>;actions:Record<string,FlatAction>;movementEquipment?:MovementEquipment};
+type FlatFrame={frame:SpriteFrame;mesh:Mesh;texture:Texture2D;packed?:PackedSampling;reliefRegion?:Vec4;origin:[number,number];foot?:[number,number];arm?:BossArmSprite;armPose?:BossArmPose;index:number;scaleFactor:number};
 type CachedFrame={key:string;plain:FlatFrame;meshed?:FlatFrame};
-type FlatAsset={id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>};
+type FlatAsset={relief?:SurfaceMaterial;id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>};
 type CampaignActorSnapshot={position:Vec3;active:boolean;angle:number;state:string;requestedAction:string;clock:number;progress?:number;tint?:Color|Vec4};
-export type FlatActor={root:Node;model:Node;sprite:Node;renderer:MeshRenderer;material:Material;quadFrame?:SpriteFrame;quadTiling?:Vec4;edgeMaterial?:Material;edges?:{node:Node;renderer:MeshRenderer;x:number;y:number}[];id:string;modelId:string;asset:FlatAsset;state:string;requestedAction:string;sampledAction:string;clock:number;frame:number;ordinal:number;progress?:number;direction:number;facingAngle?:number;facingRevision?:number;facingHysteresis?:number;angle:number;speed:number;actionId?:string;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;motion?:PlayerActionSample;bossMotion?:BossActionSample;bossAppearance?:BossAppearance;reusedConcept:boolean;equipment?:{root:Node;sprite:Node;renderer:MeshRenderer;handSprite:Node;handRenderer:MeshRenderer;backRoot:Node;backSprite:Node;backRenderer:MeshRenderer;material:Material}};
+export type FlatActor={ground?:{x:number;z:number;plane:Vec4};root:Node;model:Node;sprite:Node;renderer:MeshRenderer;material:Material;quadFrame?:SpriteFrame;quadTiling?:Vec4;quadRelief?:Vec4;edgeMaterial?:Material;edges?:{node:Node;renderer:MeshRenderer;x:number;y:number}[];id:string;modelId:string;asset:FlatAsset;state:string;requestedAction:string;sampledAction:string;clock:number;frame:number;ordinal:number;progress?:number;direction:number;facingAngle?:number;facingRevision?:number;facingHysteresis?:number;angle:number;speed:number;actionId?:string;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;motion?:PlayerActionSample;bossMotion?:BossActionSample;bossAppearance?:BossAppearance;reusedConcept:boolean;equipment?:{root:Node;sprite:Node;renderer:MeshRenderer;handSprite:Node;handRenderer:MeshRenderer;backRoot:Node;backSprite:Node;backRenderer:MeshRenderer;material:Material}};
 export type FlatPortrait={frame:SpriteFrame;texture:Texture2D;rect:Rect;origin:[number,number];worldUnitsPerPixel:number;conceptAsset:string;bounds?:number[]};
 
 const RESOURCE='flat2d/characters/';
@@ -86,6 +95,7 @@ const xy=(origin:Origin|undefined,fallback:[number,number]):[number,number]=>Arr
 const imageName=(name:string)=>name.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\.(png|webp|jpg|jpeg)$/i,'');
 const normalDirection=(name:string)=>name.toLowerCase().replace(/[\s_-]/g,'');
 const directionAngles:Record<string,number>={up:0,upright:Math.PI/4,right:Math.PI/2,downright:Math.PI*3/4,down:Math.PI,downleft:-Math.PI*3/4,left:-Math.PI/2,upleft:-Math.PI/4};
+const NO_SURFACE=new Vec4(0,0,0,0);
 const NEUTRAL_TONE=[1,1,1] as const;
 const weaponFamily=(id:string):'bow'|'staff'|'sword'=>EQUIPMENT[id]?.kind==='bow'?'bow':EQUIPMENT[id]?.kind==='staff'?'staff':'sword';
 const MONSTER_CONCEPTS=new Set(Object.values(MONSTER_ACTORS));
@@ -118,6 +128,11 @@ export class FlatActors {
  private readonly bossStrides=new WeakMap<FlatActor,number>();
  private readonly bossTransitions=new WeakMap<FlatActor,{facing:number;walkDistance:number;lastWalkAt:number}>();
  private readonly poseBlends=new WeakMap<FlatActor,BossPoseBlend>();
+ private readonly corpses:FlatCorpsePresentation;
+ private readonly sceneNpcs=new Map<FlatActor,{home:number;locations:InteractionDef[];near:boolean;nextSight:number}>();
+ private readonly npcMotions=new Map<FlatActor,NpcMotion>();
+ private readonly settledInVictory=new WeakSet<FlatActor>();
+ private readonly corpseBounds=new WeakMap<FlatFrame,CorpseFrameBounds>();
  private disposed=false;
  private carryReadiness:WeaponReadiness={ready:false,until:-Infinity};
  private combatReady=false;
@@ -130,7 +145,7 @@ export class FlatActors {
  private nativeEnemies?:Actors;
  private readonly directionTargets=new WeakMap<string[],number[]>();
  private facingRotation:Quat|undefined;private facingRevision=0;
- constructor(readonly scene:Node,readonly world:SceneBuilder,readonly camera:Camera,private readonly omitPlayer=false){this.quad=utils.createMesh(primitives.quad(),undefined,{calculateBounds:true});this.quad.name='FlatActorSharedQuad';}
+ constructor(readonly scene:Node,readonly world:SceneBuilder,readonly camera:Camera,private readonly omitPlayer=false){this.quad=utils.createMesh(primitives.quad(),undefined,{calculateBounds:true});this.quad.name='FlatActorSharedQuad';this.corpses=new FlatCorpsePresentation(world,camera);}
  onCombatEvents(events:readonly GameEvent[],time:number){
   this.nativeEnemies?.onCombatEvents(events,time);
   const blocked=new Set(events.filter(e=>e.type==='block').map(impactKey));
@@ -162,21 +177,31 @@ export class FlatActors {
     if(count<1||!Number.isInteger(count))throw new Error(`Invalid flat frame count: ${id}/${name}`);
     if(action.frameImages&&(action.frameImages.length!==count||action.frameImages.some(image=>typeof image!=='string'||!image)))throw new Error(`Invalid flat frameImages: ${id}/${name}`);
     for(const [direction,indices] of Object.entries(action.directionalFrames??{})){
-     const atlas=manifest.directionalAtlases?.[direction];
-     if(!atlas||!manifest.directions.includes(direction)||indices.length!==count||
-      indices.some(index=>!Number.isInteger(index)||!atlas.alphaBounds[index]))throw new Error(`Invalid directional frames: ${id}/${name}/${direction}`);
+     const bounds=manifest.directionalAtlases?.[direction]?.alphaBounds??action.alphaBounds;
+     if(!bounds||!manifest.directions.includes(direction)||indices.length!==count||
+      indices.some(index=>!Number.isInteger(index)||!bounds[index]))throw new Error(`Invalid directional frames: ${id}/${name}/${direction}`);
     }
     if(starts&&(starts.length!==count||starts[0]!==0||starts.some((value,index)=>!Number.isFinite(value)||value<0||value>1||(index>0&&value<starts[index-1]))))throw new Error(`Invalid normalized phaseStarts: ${id}/${name}`);
     const anchors=action.bossPhaseAnchors;
     if(anchors&&(!starts||anchors.length!==2||!(anchors[0]>0&&anchors[1]>anchors[0]&&anchors[1]<1)||anchors.some(anchor=>!starts.includes(anchor))))throw new Error(`Invalid boss phase anchors: ${id}/${name}`);
+    const link=action.bossContinuationFrame;
+    if(link!==undefined&&(!anchors||!starts||!Number.isInteger(link)||link<0||link>=count||starts[link]>=anchors[0]))throw new Error(`Invalid boss continuation frame: ${id}/${name}`);
     if(action.worldUnitsPerPixel!==undefined&&(!Number.isFinite(action.worldUnitsPerPixel)||action.worldUnitsPerPixel<=0))throw new Error(`Invalid flat worldUnitsPerPixel: ${id}/${name}`);
     if(action.strideMetres!==undefined&&(!Number.isFinite(action.strideMetres)||action.strideMetres<=0))throw new Error(`Invalid flat strideMetres: ${id}/${name}`);
    }
-   const names=new Set(Object.values(manifest.actions).flatMap(a=>(a.frameImages??[a.image??manifest.image??'atlas.png']).map(imageName)));
-   for(const atlas of Object.values(manifest.directionalAtlases??{}))names.add(imageName(atlas.image));
-   for(const aliases of Object.values(manifest.atlasFrameAliases??{})){
-    for(const {image} of Object.values(aliases))names.add(imageName(image));
+   const names=new Set<string>(),packed=manifest.packedAtlases;
+   if(packed){
+    if(!manifest.relief||manifest.poseBlendEffect||manifest.armFrames)throw new Error('Invalid packed relief actor: '+id);
+    for(const frames of Object.values(packed.frames))for(const {image} of Object.values(frames))names.add(imageName(image));
+   }else{
+    for(const a of Object.values(manifest.actions))for(const image of a.frameImages??[a.image??manifest.image??'atlas.png'])names.add(imageName(image));
+    for(const atlas of Object.values(manifest.directionalAtlases??{}))names.add(imageName(atlas.image));
+    for(const aliases of Object.values(manifest.atlasFrameAliases??{})){
+     for(const {image} of Object.values(aliases))names.add(imageName(image));
+    }
    }
+   if(manifest.relief)names.add(imageName(manifest.relief.image));
+   if(manifest.fallen)names.add(imageName(manifest.fallen.image));
    if(manifest.movementEquipment)names.add(imageName(manifest.movementEquipment.image));
    const textures=new Map<string,Texture2D>();
    const poseEffect=manifest.poseBlendEffect?await new Promise<EffectAsset>((resolve,reject)=>
@@ -196,7 +221,19 @@ export class FlatActors {
     texture.setWrapMode(Texture2D.WrapMode.CLAMP_TO_EDGE,Texture2D.WrapMode.CLAMP_TO_EDGE);
     texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);texture.setMipFilter(Texture2D.Filter.NONE);textures.set(name,texture);
    }));
-   const asset:FlatAsset={id,manifest,poseEffect,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap()};
+   let relief:SurfaceMaterial|undefined;
+   if(manifest.relief&&!poseEffect){
+    const texture=textures.get(imageName(manifest.relief.image))!;
+    const effect=await new Promise<EffectAsset>((resolve,reject)=>this.world.loadAsset('materials/enemy-relief',EffectAsset,
+     (error,asset)=>error?reject(error):resolve(asset)));
+    const regions=new Map<string,Vec4>();
+    for(const [name,[x,y,w,h]] of Object.entries(manifest.relief.regions)){
+     if((!packed?.sheets[name]&&!textures.has(name))||w<=0||h<=0||x<0||y<0||x+w>texture.width||y+h>texture.height)throw new Error('Invalid enemy surface atlas: '+id+'/'+name);
+     regions.set(name,new Vec4(w/texture.width,h/texture.height,x/texture.width,y/texture.height));
+    }
+    relief={texture,effect,regions};
+   }
+   const asset:FlatAsset={id,manifest,poseEffect,relief,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap()};
    if(!this.disposed)this.assets.set(id,asset);return asset;
   })().catch(error=>{this.pending.delete(id);throw error;});
   this.pending.set(id,promise);return promise;
@@ -252,33 +289,56 @@ export class FlatActors {
   let cached=ordinals.get(ordinal);
   if(!cached){
    const m=asset.manifest,view=this.directionalAtlas(m,action,direction),layout=view??action;
-   const name=imageName(view?.image??action.frameImages?.[ordinal]??action.image??m.image??'atlas.png'),layoutTexture=asset.textures.get(name)!;
+   const name=imageName(view?.image??action.frameImages?.[ordinal]??action.image??m.image??'atlas.png'),layoutTexture=asset.textures.get(name);
    const cellWidth=layout.frameWidth??m.frameWidth,cellHeight=layout.frameHeight??m.frameHeight;
-   const columns=layout.columns??m.columns??Math.max(1,Math.floor(layoutTexture.width/cellWidth));
+   const layoutWidth=m.packedAtlases?.sheets[name]?.[0]??layoutTexture!.width;
+   const columns=layout.columns??m.columns??Math.max(1,Math.floor(layoutWidth/cellWidth));
    const column=action.frameIndices?.[ordinal]??ordinal;
    const index=action.directionalFrames?.[m.directions[direction]]?.[ordinal]??action.directionFrameIndices?.[direction]??
     (action.absoluteFrameIndices?column:(action.row??direction)*columns+column);
    const rect=view?undefined:action.frameRectsByImage?.[name]?.[index]??action.perFrameRects?.[index]??m.perFrameRects?.[index];
    const sourceRect=rect??[index%columns*cellWidth,Math.floor(index/columns)*cellHeight,cellWidth,cellHeight] as const;
-   // Only redirect the texels. Sockets, pose timing and geometry still use the authored sample.
+   // The authored rectangle defines the pose geometry and sockets.
    const alias=m.atlasFrameAliases?.[name]?.[sourceRect.join(',')];
-   const textureName=alias?imageName(alias.image):name,texture=alias?asset.textures.get(textureName)!:layoutTexture;
-   const [x,y,width,height]=alias?.rect??sourceRect;
-   const key=textureName+':'+(m.armFrames?'':index+':')+[x,y,width,height].join(',');
-   const frame=this.atlasFrame(asset,key,texture,x,y,width,height);
+   const sheet=alias?imageName(alias.image):name;
+   const logicalRect=alias?.rect??sourceRect;
+   const rectKey=logicalRect.join(',');
+   const packed=m.packedAtlases?.frames[sheet]?.[rectKey];
+   if(m.packedAtlases&&!packed)throw new Error('Missing packed actor frame: '+asset.id+'/'+sheet+'/'+rectKey);
+   const texture=asset.textures.get(packed?imageName(packed.image):sheet)!;
+   const key=sheet+':'+(m.armFrames?'':index+':')+rectKey;
+   const frame=this.atlasFrame(asset,key,texture,...(packed?.rect??logicalRect),[logicalRect[2],logicalRect[3]]);
+   let reliefRegion=asset.relief?.regions.get(sheet);
+   let sampling:PackedSampling|undefined;
+   if(packed){
+    const [dx,dy]=packed.offset,[x,y,width,height]=packed.rect,[sx,sy,fullWidth,fullHeight]=logicalRect;
+    const [oldWidth,oldHeight]=m.packedAtlases!.sheets[sheet];
+    const uStart=(x+(packed.flipX?width:0))/texture.width;
+    const uStep=(packed.flipX?-1:1)*fullWidth/texture.width,vStep=-fullHeight/texture.height;
+    sampling={
+     tiling:new Vec4(uStep,vStep,uStart-dx/fullWidth*uStep,(y+height)/texture.height-(1-(dy+height)/fullHeight)*vStep),
+     bounds:new Vec4(x/texture.width,y/texture.height,(x+width)/texture.width,(y+height)/texture.height),
+    };
+    if(reliefRegion){
+     const shiftX=(packed.flipX?-1:1)*texture.width/oldWidth,shiftY=texture.height/oldHeight;
+     const fromX=(sx+dx)/oldWidth-uStart*shiftX,fromY=(sy+dy)/oldHeight-y/texture.height*shiftY;
+     reliefRegion=new Vec4(reliefRegion.x*shiftX,reliefRegion.y*shiftY,
+      reliefRegion.z+reliefRegion.x*fromX,reliefRegion.w+reliefRegion.y*fromY);
+    }
+   }
    const anchor=m.perFrameFootAnchors?.[index];
    const foot:[number,number]|undefined=anchor&&[anchor[0]/cellWidth,1-anchor[1]/cellHeight];
    const art=m.armFrames?.[direction];
    const arm=art&&{
-    upper:{frame:this.atlasFrame(asset,`${name}:upper:${direction}`,layoutTexture,...art.upper.rect),
+    upper:{frame:this.atlasFrame(asset,`${name}:upper:${direction}`,layoutTexture!,...art.upper.rect),
      origin:art.upper.origin,pivot:art.upper.pivot},
-    lower:{frame:this.atlasFrame(asset,`${name}:lower:${direction}`,layoutTexture,...art.lower.rect),
+    lower:{frame:this.atlasFrame(asset,`${name}:lower:${direction}`,layoutTexture!,...art.lower.rect),
      origin:art.lower.origin,pivot:art.lower.pivot},
-    pauldron:{frame:this.atlasFrame(asset,`${name}:pauldron:${direction}`,layoutTexture,...art.pauldron.rect),
+    pauldron:{frame:this.atlasFrame(asset,`${name}:pauldron:${direction}`,layoutTexture!,...art.pauldron.rect),
      origin:art.pauldron.origin},
     wrist:art.wrist,hammerHead:art.hammerHead,behindBody:art.behindBody,showOuterShoulder:art.showOuterShoulder,
    };
-   cached={key,plain:{frame,mesh:this.quad,texture,origin:this.origin(asset,layout,direction,index,ordinal),
+   cached={key,plain:{frame,mesh:this.quad,texture,packed:sampling,reliefRegion,origin:this.origin(asset,layout,direction,index,ordinal),
     foot,arm,armPose:m.perFrameArmPoses?.[index],index,scaleFactor:m.frameScaleFactors?.[name]?.[index]??1}};
    ordinals.set(ordinal,cached);
   }
@@ -295,13 +355,13 @@ export class FlatActors {
   }
   return cached.meshed={...cached.plain,mesh};
  }
- private atlasFrame(asset:FlatAsset,key:string,texture:Texture2D,x:number,y:number,width:number,height:number){
+ private atlasFrame(asset:FlatAsset,key:string,texture:Texture2D,x:number,y:number,width:number,height:number,logicalSize:[number,number]=[width,height]){
   const cached=asset.frames.get(key);
   if(cached)return cached;
   if(x<0||y<0||x+width>texture.width||y+height>texture.height)throw new Error(`Flat concept frame outside atlas: ${asset.id}/${key}`);
   const frame=new SpriteFrame();
   frame.name=asset.id+':'+key;
-  frame.reset({texture,rect:new Rect(x,y,width,height),originalSize:new Size(width,height)});
+  frame.reset({texture,rect:new Rect(x,y,width,height),originalSize:new Size(...logicalSize)});
   frame.packable=false;
   asset.frames.set(key,frame);
   return frame;
@@ -344,7 +404,11 @@ export class FlatActors {
   for(const node of[root,model,sprite])node.layer=LAYER;
   const material=new Material();material.name='FlatConcept:'+id;
   if(asset.poseEffect)material.initialize({effectAsset:asset.poseEffect});
-  else material.initialize({effectName:'builtin-unlit',technique:1,defines:{USE_TEXTURE:true,USE_ALPHA_TEST:!!asset.manifest.alphaThreshold},states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false}}});
+  else if(asset.relief){
+   material.initialize({effectAsset:asset.relief.effect});
+   material.setProperty('reliefMap',asset.relief.texture);
+   material.setProperty('sheen',asset.manifest.relief!.sheen);
+  }else material.initialize({effectName:'builtin-unlit',technique:1,defines:{USE_TEXTURE:true,USE_ALPHA_TEST:!!asset.manifest.alphaThreshold},states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false}}});
   if(!material.passes.length){root.destroy();material.destroy();throw new Error('Flat actor requires the bundled builtin-unlit transparent technique');}
   material.setProperty('mainColor',Color.WHITE);
   // Some generated cutouts retain 1–5/255 alpha in otherwise empty pixels.
@@ -383,13 +447,20 @@ export class FlatActors {
  async build(game:GameSession,onProgress?:(completed:number,total:number)=>void){
   const s=game.state,requests:Promise<unknown>[]=this.omitPlayer?[]:[this.create('player','raphael',s.player.x,s.player.z)];
   const scheduled=new Set<string>(['player']);
-  for(const object of this.world.area.objects){if(!object.actor)continue;const id=object.actor.toLowerCase();if(scheduled.has(id))continue;scheduled.add(id);requests.push(this.create(id,object.actorModel??id,object.x+(object.action==='meeting'?2.3:0),object.z).then(actor=>{if(actor)actor.root.active=npcVisible(id,s);return actor;}));}
+  for(const object of this.world.area.objects){if(!object.actor)continue;const id=object.actor.toLowerCase();if(scheduled.has(id))continue;scheduled.add(id);requests.push(this.create(id,object.actorModel??id,object.staffPosition?.x??(object.x+(object.action==='meeting'?2.3:0)),object.staffPosition?.z??object.z).then(actor=>{if(actor)actor.root.active=npcVisible(id,s);return actor;}));}
   if(this.world.area.id==='U1-04')for(const[id,x,z]of[['mira',-3,3],['kael',3,3]]as const)if(!scheduled.has(id)){scheduled.add(id);requests.push(this.create(id,id,x,z));}
   for(const enemy of s.enemies)requests.push(this.createEnemy(enemy));
   for(const wave of campaignBattle(s.area)?.waves??[])for(const enemy of wave.enemies)requests.push(this.load(enemyConcept(enemy,enemyProfile(enemy)?.bossAppearance)).then(()=>undefined));
   if(['H08','U1-06'].includes(s.area))for(let i=0;i<3;i++)requests.push(this.create('campaign-sentry-'+i,'u1-1',s.player.x+(i-1)*2.3,s.player.z+5).then(actor=>{if(actor)actor.root.active=false;return actor;}));
   if(s.area==='H03')for(const [i,model] of WORKSHOP_WORKER_ART.entries())requests.push(this.create('campaign-worker-'+i,model,(i-1)*5,-16));
   let completed=0;await Promise.all(requests.map(request=>request.then(result=>{onProgress?.(++completed,requests.length);return result;})));
+  for(const actor of this.active.values()){
+   if(actor.id==='player'||actor.id.startsWith('campaign-')||s.enemies.some(enemy=>enemy.id===actor.id))continue;
+   const locations=this.world.area.objects.filter(object=>object.actor?.toLowerCase()===actor.id||object.npcId===actor.id);
+   const counter=locations.find(o=>o.staffPosition);
+   if(counter?.staffPosition)actor.angle=Math.atan2(counter.x-counter.staffPosition.x,counter.z-counter.staffPosition.z);
+   this.sceneNpcs.set(actor,{home:actor.angle,locations,near:false,nextSight:0});
+  }
   // The loading/menu pause can precede the first gameplay update. Sample the
   // actual equipped item now rather than leaving a default sword on restores.
   this.update(game,0,false);
@@ -401,7 +472,8 @@ export class FlatActors {
   // calculation is reused, so authored frame and facing changes stay immediate.
   const gait=actor.state==='walk'||actor.state==='run';
   const distanceWalk=gait&&!!actor.asset.manifest.actions[actor.state]?.strideMetres;
-  const hysteresis=actor.bossAppearance?(distanceWalk?.14:actor.asset.manifest.steadyFrames?.04:.10):0;
+  const npc=this.sceneNpcs.has(actor)||this.npcMotions.has(actor);
+  const hysteresis=actor.bossAppearance?(distanceWalk?.14:actor.asset.manifest.steadyFrames?.04:.10):npc?.10:0;
   if(actor.direction>=0&&actor.facingAngle===actor.angle&&actor.facingRevision===this.facingRevision&&actor.facingHysteresis===hysteresis)return actor.direction;
   const angle=actor.angle,directions=actor.asset.manifest.directions;
   let targets=this.directionTargets.get(directions);if(!targets){targets=directions.map(name=>directionAngles[normalDirection(name)]??0);this.directionTargets.set(directions,targets);}
@@ -417,7 +489,21 @@ export class FlatActors {
   actor.facingAngle=angle;actor.facingRevision=this.facingRevision;actor.facingHysteresis=hysteresis;
   return best;
  }
+ private placeLivingShadow(actor:FlatActor){
+  const {x,y,z}=actor.root.position;
+  const ground=actor.ground??(actor.ground={x,z,plane:new Vec4()});
+  const plane=ground.plane;
+  if(plane.y===0||Math.abs(x-ground.x)+Math.abs(z-ground.z)>.65){
+   const r=.42;
+   plane.x=(this.world.height({x:x-r,z})-this.world.height({x:x+r,z}))/(2*r);
+   plane.z=(this.world.height({x,z:z-r})-this.world.height({x,z:z+r}))/(2*r);
+   plane.y=1;ground.x=x;ground.z=z;
+  }else if(Math.abs(plane.x*x+y+plane.z*z+plane.w)<.012)return;
+  plane.w=-(plane.x*x+y+plane.z*z);
+  actor.material.setProperty('groundPlane',plane);
+ }
  private show(actor:FlatActor,state:string,dt:number,progress?:number,restart=false,requested=state){
+  if(actor.asset.relief&&state!=='death')this.placeLivingShadow(actor);
   if(actor.state!==state||actor.requestedAction!==requested||restart){
    // Drawing or stowing a weapon must not restart an otherwise continuous stride.
    if(actor.state!==state||restart||!['walk','run'].includes(state))actor.clock=0;
@@ -434,7 +520,7 @@ export class FlatActors {
    // 每张图集自己的阶段索引决定拉弓、释放与收势；玩家蓄力进度止于.74。
   }
   const direction=this.direction(actor);
-  faceCamera(actor.model,this.camera);
+  if(state!=='death'||requested==='death')faceCamera(actor.model,this.camera);
   const poses=this.poseBlends.get(actor);
   if(poses){
    const first=this.frame(actor.asset,action,direction,ordinal,false);
@@ -458,7 +544,7 @@ export class FlatActors {
   const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
   // primitives.quad is one metre at unit scale; SpriteFrame's UI pixelsToUnit
   // is intentionally not part of this geometry's size conversion.
-  const width=sample.frame.rect.width,height=sample.frame.rect.height;
+  const {width,height}=sample.frame.originalSize;
   let depth=.035;
   if(manifest.camera?.projectedFootprint){
    // A broad painted footprint extends below its centre on screen. Move only
@@ -474,7 +560,18 @@ export class FlatActors {
   position(actor.sprite,(width/2-sample.origin[0])*upp,(sample.origin[1]-height/2)*upp,depth);
   // Every body frame is the same quad. Move its atlas rectangle through the
   // existing unlit UV uniform, retaining native SubModels and uniform buffers.
-  if(actor.quadFrame!==sample.frame){const uv=sample.frame.uv,tiling=actor.quadTiling??(actor.quadTiling=new Vec4());tiling.set(uv[2]-uv[0],uv[5]-uv[1],uv[0],uv[1]);actor.material.setProperty('tilingOffset',tiling);actor.edgeMaterial?.setProperty('tilingOffset',tiling);actor.quadFrame=sample.frame;}
+  if(actor.quadFrame!==sample.frame){
+   const uv=sample.frame.uv,tiling=actor.quadTiling??(actor.quadTiling=new Vec4());
+   tiling.set(uv[2]-uv[0],uv[5]-uv[1],uv[0],uv[1]);
+   actor.material.setProperty('tilingOffset',sample.packed?.tiling??tiling);
+   actor.edgeMaterial?.setProperty('tilingOffset',tiling);
+   if(sample.packed)actor.material.setProperty('artBounds',sample.packed.bounds);
+   if(actor.asset.relief&&actor.quadRelief!==sample.reliefRegion){
+    actor.material.setProperty('reliefRegion',sample.reliefRegion??NO_SURFACE);
+    actor.quadRelief=sample.reliefRegion;
+   }
+   actor.quadFrame=sample.frame;
+  }
   if(actor.material.getProperty('mainTexture')!==sample.texture)actor.material.setProperty('mainTexture',sample.texture);
   this.showEquipment(actor,action,direction,ordinal);
   if(actor.edges){
@@ -483,14 +580,14 @@ export class FlatActors {
   }
   actor.direction=direction;actor.frame=sample.index;actor.ordinal=ordinal;actor.progress=progress;
  }
- update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1){
+ update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation){
   if(this.disposed)return;
   if(this.nativeEnemies){this.nativeEnemies.reducedMotion=this.reducedMotion;this.nativeEnemies.update(game,dt,false,paused);}
   const enemies=game.state.enemies;
   if(this.frameEnemies.size!==enemies.length||enemies.some(enemy=>!this.frameEnemies.has(enemy.id)))this.frameEnemies.clear();
   for(const enemy of enemies)this.frameEnemies.set(enemy.id,enemy);
   for(const actor of this.active.values()){if(this.cinematicOriginals.has(actor))continue;if(chapterTwoEnemyRetired(game.state,actor.id)||peacefulBossRetired(game.state,actor.id))actor.root.active=false;else if(actor.id.includes('-npc-'))actor.root.active=npcVisible(actor.id,game.state);}
-  if(paused){this.impacts.clear();for(const actor of this.active.values())if(actor.id!=='player'&&!(this.frameEnemies.get(actor.id)?.hp<=0)){
+  if(paused){this.updateNpcs(game,dt,true,conversation);this.impacts.clear();for(const actor of this.active.values())if(actor.id!=='player'&&!(this.frameEnemies.get(actor.id)?.hp<=0)){
    const enemy=this.frameEnemies.get(actor.id),boss=enemy&&enemyProfile(enemy)?.bossEncounter,size=boss?.scale??1;
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;
    scale(actor.model,size,size,1);if(actor.sprite.eulerAngles.z!==0)actor.sprite.setRotationFromEuler(0,0,0);setActorTint(actor,r,g,b,1);
@@ -550,6 +647,11 @@ export class FlatActors {
    actor.speed=travelDistance/Math.max(.001,dt);
    if(dx||dz)position(actor.root,enemy.x,this.world.height(enemy),enemy.z);
    const profile=enemyProfile(enemy),boss=profile?.bossEncounter,attack=profile?.attacks[enemy.combat?.moveId??''];
+   if(enemy.hp<=0){
+    this.presentCorpse(actor,enemy,game,dt,boss?.scale??1,boss?.tone??NEUTRAL_TONE);
+    continue;
+   }
+   if(actor.phase==='dead'){this.settledInVictory.delete(actor);this.corpses.hide(actor.root);position(actor.model,0,0,0);faceCamera(actor.model,this.camera);}
    const grip=profile?.bossThrownWeapons?enemyWeaponGrip(enemy,game.state.projectiles):undefined;
    const motion=profile?sampleBossAction(enemy,profile):undefined;
    actor.bossMotion=motion;
@@ -561,14 +663,15 @@ export class FlatActors {
    const gliding=actor.bossAppearance?actor.bossAppearance.flatGlide:actor.modelId==='elite-06';
    const actions=actor.asset.manifest.actions;
    const recoveryWalk=motion?.beat==='recover'&&actor.speed>.12&&!gliding&&!!actions.walk;
+   const movingBetweenMoves=enemy.phase==='approach'||!!boss&&enemy.phase==='idle';
    const hurtUntil=this.hurtUntil.get(enemy.id);
    const hurtAge=hurtUntil===undefined?Infinity:Math.max(0,.16+game.state.time-hurtUntil);
    const committed=enemy.phase==='active'||enemy.phase==='windup'&&enemy.combat?.locked;
    const steadyFrames=actor.asset.manifest.steadyFrames||!!actor.asset.poseEffect;
-   const hurtFrame=steadyFrames&&!!actions.hit&&hurtAge<.14&&!committed;
-   const reaction=game.enemyHitReaction(enemy.id),state=enemy.hp<=0?'death':enemy.phase==='stagger'||hurtFrame||reaction?.flinch&&!attacking?'hit':
+   const hurtFrame=steadyFrames&&!!actions.hit&&hurtAge<.14&&!committed&&!(motion&&actor.bossAppearance?.flatMotion);
+   const reaction=game.enemyHitReaction(enemy.id),state=enemy.phase==='stagger'||hurtFrame||reaction?.flinch&&!attacking?'hit':
     motion?recoveryWalk?'walk':bossActionPose(motion,pose=>!!(actions[pose]||actions[actor.bossAppearance?.flatPoseAliases?.[pose]??'']),gliding):
-    attacking?(pose??actor.enemyPose??(enemy.kind==='archer'?'attack_bow':'attack_sword')):enemy.phase==='approach'&&actor.speed>.08&&!gliding?'walk':'idle';
+    attacking?(pose??actor.enemyPose??(enemy.kind==='archer'?'attack_bow':'attack_sword')):movingBetweenMoves&&actor.speed>.08&&!gliding?'walk':'idle';
    if(actor.phase!==enemy.phase){actor.phase=enemy.phase;actor.phaseDuration=Math.max(.001,enemy.phaseTime);}
    const authored=actor.bossAppearance?.flatTransitions;
    let transition:ReturnType<typeof flatBossTransition>;
@@ -584,7 +687,10 @@ export class FlatActors {
     const walking=state==='walk'||state==='run';
     // Directional gait follows the path around corners. Authored attacks keep their committed facing.
     const followingPath=!locked&&walking&&!!actions[state]?.strideMetres&&actor.speed>.12;
-    const facing=followingPath?Math.atan2(dx,dz):tracking?(Math.hypot(px,pz)>.18?Math.atan2(px,pz):prior?.facing??enemy.angle):
+    // Aim offsets and movement leads already belong to the attack. Showing
+    // the player's feet instead would turn the silhouette at the lock frame.
+    const aiming=enemy.phase==='windup'&&!!actor.bossAppearance?.flatMotion;
+    const facing=motion?.beat==='handoff'&&prior?prior.facing:aiming?enemy.targetAngle:followingPath?Math.atan2(dx,dz):tracking?(Math.hypot(px,pz)>.18?Math.atan2(px,pz):prior?.facing??enemy.angle):
      holdRecoveryFacing?enemy.targetAngle:enemy.angle;
     const previous=prior??{facing,walkDistance:0,lastWalkAt:-Infinity};
     const turn=Math.atan2(Math.sin(facing-previous.facing),Math.cos(facing-previous.facing));
@@ -610,9 +716,13 @@ export class FlatActors {
    const activeStart=clip.phaseStarts?.[Math.max(0,count-2)]??(sampled==='attack_bow'?.75:.28),recoveryStart=clip.phaseStarts?.[count-1]??(sampled==='attack_bow'?.875:.6);
    const fraction=clamp(1-enemy.phaseTime/(actor.phaseDuration??1));
    const anchors=clip.bossPhaseAnchors;
+   const castElapsed=enemy.combat?.stepElapsed??0;
+   const castFraction=clamp(castElapsed/Math.max(.001,castElapsed+enemy.phaseTime));
+   const entry=motion&&motion.stepIndex>0&&clip.bossContinuationFrame!==undefined?clip.phaseStarts![clip.bossContinuationFrame]:0;
+   const windupProgress=motion?.beat==='travel'?castFraction:motion?.progress??0;
    const authoredProgress=anchors&&motion?(motion.beat==='handoff'?anchors[1]:
-    enemy.phase==='windup'?Math.min(anchors[0]-.000001,(motion.beat==='travel'?fraction:motion.progress)*anchors[0]):
-    enemy.phase==='active'?anchors[0]+fraction*(anchors[1]-anchors[0]):anchors[1]+fraction*(1-anchors[1])):undefined;
+    enemy.phase==='windup'?Math.min(anchors[0]-.000001,entry+(anchors[0]-entry)*windupProgress):
+    enemy.phase==='active'?anchors[0]+motion.strike*(anchors[1]-anchors[0]):anchors[1]+motion.progress*(1-anchors[1])):undefined;
    let guardProgress:number|undefined;
    if(motion?.step.guard&&clip.phaseStarts){
     const age=enemyGuardContactAge(enemy,game.state.time);
@@ -631,77 +741,150 @@ export class FlatActors {
     sampled==='walk'||sampled==='run'):
     attacking?(enemy.phase==='windup'?fraction*Math.max(0,activeStart-.000001):enemy.phase==='active'?activeStart+fraction*Math.max(0,recoveryStart-activeStart-.000001):recoveryStart+fraction*(1-recoveryStart)):undefined);
    const nominal=state==='walk'?actor.asset.manifest.actions[variant]?.nominalSpeedMetresPerSecond:undefined;
-   const dead=enemy.hp<=0,deathAge=dead?Math.max(0,game.state.time-(enemy.diedAt??game.state.time)):0,authoredDeath=!!actor.asset.manifest.actions.death;
-   const fall=dead?(this.reducedMotion?1:clamp(deathAge/.4)):0;
    const impact=this.impacts.get(enemy.id),age=impact?game.state.time-impact.start:Infinity,hold=!steadyFrames&&!this.reducedMotion&&!attacking&&age<(impact?.style.hold??0);
-   if(dead){
-    // Hold the authored final death frame; concepts without one use their own
-    // idle image collapsed at the death anchor, including after reload.
-    const deathClip=actor.asset.manifest.actions.death,frames=deathClip?.frameIndices?.length??deathClip?.frames??1;
-    this.show(actor,authoredDeath?'death':actions.idle_outbound?'idle_outbound':'idle',0,authoredDeath?clamp(deathAge*(deathClip?.fps??8)/frames):0);
-   }else if(!hold)this.show(actor,state,nominal&&!steadyFrames?dt*Math.max(.1,Math.min(2,actor.speed/nominal)):dt,progress,false,variant);
+   if(!hold)this.show(actor,state,nominal&&!steadyFrames?dt*Math.max(.1,Math.min(2,actor.speed/nominal)):dt,progress,false,variant);
    const size=boss?.scale??1;
    const animatedFeet=this.poseBlends.get(actor);
    if(animatedFeet){
-    if(walkDistance!==undefined&&!this.reducedMotion&&!dead&&travelDistance>.001){
+    if(walkDistance!==undefined&&!this.reducedMotion&&travelDistance>.001){
      const {right,up}=this.camera.node,{x:width,y:height}=actor.sprite.scale;
      animatedFeet.step(walkDistance,(dx*right.x+dz*right.z)/(travelDistance*width*size),
       (dx*up.x+dz*up.z)/(travelDistance*height*size),up.y/(height*size),dt);
-    }else animatedFeet.step(undefined,0,0,0,this.reducedMotion||dead?0:dt);
+    }else animatedFeet.step(undefined,0,0,0,this.reducedMotion?0:dt);
    }
    const movement=actor.bossAppearance?.flatMotion;
    let rig=this.bossMeshes.get(actor.id);
-   if(movement&&motion&&!rig&&!dead&&!this.reducedMotion){rig=new BossFlatMotion();this.bossMeshes.set(actor.id,rig);}
-   if(rig&&movement&&!dead&&!this.reducedMotion){
+   if(movement&&motion&&!rig&&!this.reducedMotion){rig=new BossFlatMotion(!!actor.asset.manifest.perFrameBoots);this.bossMeshes.set(actor.id,rig);}
+   if(rig&&movement&&!this.reducedMotion){
     const right=this.camera.node.right;
     const facing=Math.sin(actor.angle)*right.x+Math.cos(actor.angle)*right.z;
     const travel=travelDistance>.001?(dx*right.x+dz*right.z)/travelDistance:facing;
     const {position:at,scale:frameScale}=actor.sprite;
-    const lift=rig.render(actor.renderer,movement,motion&&state!=='hit'?motion:undefined,facing,travel,
-     -at.x/frameScale.x,clamp(.5-at.y/frameScale.y)-.5,dt);
-    position(actor.model,0,lift,0);
-   }else{
-    if(actor.renderer.mesh!==this.quad)actor.renderer.mesh=this.quad;
-    const airborne=actor.bossAppearance?.flatAirborne;
-    const move=motion?.step.selfMove;
-    const inFlight=airborne&&!this.reducedMotion&&move?.mode==='charge'&&enemy.phase==='active';
-    const flightProgress=inFlight?motion.strike/(actor.bossAppearance?.flatLandingAt??1):0;
-    const liftScale=inFlight&&move.stopShortOfTarget!==undefined&&move.distance>0&&enemy.combat?
-     enemyChargeDistance(move,enemy.combat,enemy.targetAngle)/move.distance:1;
-    position(actor.model,0,inFlight&&flightProgress<1?airborne*liftScale*Math.sin(clamp(flightProgress)*Math.PI):0,0);
-   }
+    const across=Math.cos(actor.angle)*right.x-Math.sin(actor.angle)*right.z;
+    const soles=actor.asset.manifest.perFrameBoots?.[actor.frame],rect=actor.quadFrame?.originalSize;
+    const boots=soles&&rect?{anchors:soles,direction:actor.direction,width:rect.width,height:rect.height}:undefined;
+    rig.render(actor.renderer,movement,motion&&state!=='hit'?motion:undefined,facing,across,travel,
+     -at.x/frameScale.x,clamp(.5-at.y/frameScale.y)-.5,dt,boots);
+   }else if(actor.renderer.mesh!==this.quad)actor.renderer.mesh=this.quad;
+   const airborne=actor.bossAppearance?.flatAirborne??movement?.lift;
+   const move=motion?.step.selfMove;
+   const inFlight=airborne&&!this.reducedMotion&&move?.mode==='charge'&&enemy.phase==='active';
+   const flightProgress=inFlight?motion.strike/(actor.bossAppearance?.flatLandingAt??1):0;
+   const liftScale=inFlight&&move.stopShortOfTarget!==undefined&&move.distance>0&&enemy.combat?
+    enemyChargeDistance(move,enemy.combat,enemy.targetAngle)/move.distance:1;
+   position(actor.model,0,inFlight&&flightProgress<1?airborne*liftScale*Math.sin(clamp(flightProgress)*Math.PI):0,0);
    const pulse=steadyFrames?0:
     impact&&age<.22?Math.sin(Math.min(1,age/.22)*Math.PI):0;
    const side=Math.sign(Math.sin(impact?.angle??reaction?.angle??0)*this.camera.node.right.x+Math.cos(impact?.angle??reaction?.angle??0)*this.camera.node.right.z)||1;
    const heavyContact=impact&&['heavy','critical','kill'].includes(impact.style.kind);
    const strength=(this.reducedMotion?0:reaction?.resisted?(heavyContact?.65:.4):1)*(impact?.style.recoil??0)/.2;
-   const lowBody=actor.bossAppearance?actor.bossAppearance.flatLowBody:MONSTER_CONCEPTS.has(actor.modelId)||['mine-crawler','u1-2'].includes(actor.modelId);
-   scale(actor.model,size*(dead&&!authoredDeath?(lowBody?.9:.72):1+pulse*.09*strength),
-    size*(dead&&!authoredDeath?1-fall*(lowBody?.65:.32):1-pulse*.12*strength),1);
-   const roll=dead?(authoredDeath?0:-(lowBody?12:78)*fall):-side*pulse*(impact?.style.kind==='armor'?3:10)*strength;
+   scale(actor.model,size*(1+pulse*.09*strength),size*(1-pulse*.12*strength),1);
+   const roll=-side*pulse*(impact?.style.kind==='armor'?3:10)*strength;
    if(Math.abs(actor.sprite.eulerAngles.z-roll)>.000001)actor.sprite.setRotationFromEuler(0,0,roll);
-   const alpha=Math.round(255*game.corpseOpacity(enemy));
    const flash=!this.reducedMotion&&impact?.style.kind!=='burn'&&age>=0&&age<(heavyContact?.08:.055),tint=F.color(impact?.style.role??'damage.physical');
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;
-   if(steadyFrames)setActorTint(actor,r,g,b,alpha/255);
-   else setActorTint(actor,flash?tint.r/255*1.9:r,flash?tint.g/255*1.9:g,flash?tint.b/255*1.9:b,alpha/255);
+   if(steadyFrames)setActorTint(actor,r,g,b,1);
+   else setActorTint(actor,flash?tint.r/255*1.9:r,flash?tint.g/255*1.9:g,flash?tint.b/255*1.9:b,1);
    if(age>.3)this.impacts.delete(enemy.id);
-   actor.root.active=alpha>0;
+   actor.root.active=true;
    if((this.hurtUntil.get(enemy.id)??Infinity)<=game.state.time){this.hurtUntil.delete(enemy.id);this.electricHurt.delete(enemy.id);}
    if((this.defeatedUntil.get(enemy.id)??Infinity)<=game.state.time)this.defeatedUntil.delete(enemy.id);
   }
-  for(const actor of this.active.values())if(actor.id!=='player'&&!actor.id.startsWith('campaign-')&&!this.frameEnemies.has(actor.id)){
-   if(actor.id.startsWith('field-npc-')){
-    const objects=this.world.area.objects.filter(o=>o.npcId===actor.id||o.actor===actor.id),target=objects.find(o=>game.interactionVisible(o));
-    const at=target??objects[0];if(at)actor.root.setPosition(at.x,this.world.height(at),at.z);
-   }
-   this.show(actor,'idle',dt);
-  }
-  if(game.state.area==='H03')for(let i=0;i<3;i++){const actor=this.active.get('campaign-worker-'+i);if(!actor)continue;const key=i<2?`campaign:wave-time:workshop-defense:${i}`:'campaign:battle-time:workshop-defense',start=game.state.receipts[key],progress=typeof start==='number'?Math.min(1,Math.max(0,(game.state.time-start)/7)):game.state.flags['campaign:battle:workshop-defense:complete']?1:0;const x=(i-1)*(5+progress*3),z=-16-progress*11;actor.root.setPosition(x,this.world.height({x,z}),z);actor.angle=Math.PI;this.show(actor,progress>0&&progress<1?'walk':'idle',dt);}
+  this.updateNpcs(game,dt,false);
+  for(const actor of this.active.values())if(actor.phase==='dead'&&!this.frameEnemies.has(actor.id)){actor.root.active=false;this.corpses.hide(actor.root);}
+  if(game.state.area==='H03')for(let i=0;i<3;i++){const actor=this.active.get('campaign-worker-'+i);if(!actor)continue;const key=i<2?`campaign:wave-time:workshop-defense:${i}`:'campaign:battle-time:workshop-defense',start=game.state.receipts[key],progress=typeof start==='number'?Math.min(1,Math.max(0,(game.state.time-start)/7)):game.state.flags['campaign:battle:workshop-defense:complete']?1:0;const x=(i-1)*(5+progress*3),z=-16-progress*11;actor.root.setPosition(x,this.world.height({x,z}),z);actor.angle=Math.PI;if(progress>0&&progress<1){actor.renderer.mesh=this.quad;this.show(actor,'walk',dt);}else this.presentNpc(actor,dt,Math.hypot(x-p.x,z-p.z)<13);}
   // Every point on a camera-facing image has the holder's ground depth plus
   // the same small bias. Keep the shared transparent priority at zero so the
   // native back-to-front queue also sorts correctly against other flat props
   // and effects, rather than forcing all characters above those renderers.
+ }
+ private updateNpcs(game:GameSession,dt:number,paused:boolean,conversation?:NpcConversation){
+  const player=game.state.player;
+  for(const [actor,station] of this.sceneNpcs){
+   if(!actor.root.active||this.cinematicOriginals.has(actor))continue;
+   const engaged=conversation?.actorId===actor.id;
+   if(paused&&!engaged)continue;
+   if(!paused&&actor.id.startsWith('field-npc-')){
+    const target=station.locations.find(o=>game.interactionVisible(o))??station.locations[0];
+    if(target)position(actor.root,target.x,this.world.height(target),target.z);
+   }
+   const at=actor.root.position,dx=player.x-at.x,dz=player.z-at.z,distance=Math.hypot(dx,dz);
+   if(!paused){
+    if(distance>(station.near?3.25:2.75)){station.near=false;station.nextSight=0;}
+    else if(game.state.time>=station.nextSight){
+     station.nextSight=game.state.time+.18;
+     const point={x:at.x,z:at.z,actor:actor.id};
+     station.near=Math.abs(at.y-this.world.height(player))<1.2&&this.world.visible(player,point);
+    }
+   }
+   const facing=(station.near||engaged)&&distance>.12?Math.atan2(dx,dz):station.home;
+   actor.angle=npcTurn(actor.angle,facing,dt,this.reducedMotion);
+   this.presentNpc(actor,dt,distance<13||engaged,engaged&&conversation?.talking?conversation.cue:undefined);
+  }
+ }
+ private presentNpc(actor:FlatActor,dt:number,animate:boolean,cue?:object){
+  this.show(actor,cue?'talk':'idle',dt);
+  if(!animate||this.reducedMotion||!actor.quadFrame||actor.sampledAction==='talk'){
+   if(actor.renderer.mesh!==this.quad)actor.renderer.mesh=this.quad;
+   return;
+  }
+  let motion=this.npcMotions.get(actor);
+  if(!motion){
+   let seed=0;for(const c of actor.id)seed=(seed*31+c.charCodeAt(0))>>>0;
+   motion=new NpcMotion(seed%31*.15);this.npcMotions.set(actor,motion);
+  }
+  const manifest=actor.asset.manifest,direction=manifest.directions[actor.direction];
+  const layout=manifest.actions[actor.sampledAction]??manifest.actions.idle;
+  const {width,height}=actor.quadFrame.rect,{position:at,scale:frame}=actor.sprite;
+  const [left,top,right]=(layout.alphaBounds??manifest.alphaBounds)?.[actor.frame]??[0,0,width];
+  motion.render(actor.renderer,dt,direction,Math.max(-.5,Math.min(.3,-at.y/frame.y)),.5-top/height,(left+right)/(2*width)-.5,(right-left)/width,cue);
+ }
+ private presentCorpse(actor:FlatActor,enemy:GameSession['state']['enemies'][number],game:GameSession,dt:number,size:number,tone:readonly [number,number,number],victory=false){
+  const alpha=victory?1:game.corpseOpacity(enemy);
+  actor.root.active=alpha>0;
+  if(actor.phase!=='dead'){
+   if(actor.ground){actor.ground.plane.y=0;actor.material.setProperty('groundPlane',NO_SURFACE);}
+   actor.phase='dead';actor.bossMotion=undefined;this.bossTransitions.delete(actor);
+   this.impacts.delete(enemy.id);this.hurtUntil.delete(enemy.id);this.electricHurt.delete(enemy.id);this.defeatedUntil.delete(enemy.id);
+  }
+  if(alpha<=0){this.corpses.hide(actor.root);return;}
+  const manifest=actor.asset.manifest,actions=manifest.actions,death=actions.death;
+  const age=Math.max(0,game.state.time-(enemy.diedAt??game.state.time));
+  if(manifest.fallen){
+   const style=manifest.fallen,texture=actor.asset.textures.get(imageName(style.image))!;
+   if(victory)this.settledInVictory.add(actor);
+   const progress=this.settledInVictory.has(actor)||this.reducedMotion?1:clamp(age/style.duration);
+   const opacity=this.corpses.showPainted(actor.root,actor.model,this.quad,texture,style,size,enemy.angle,progress,alpha,tone);
+   setActorTint(actor,tone[0],tone[1],tone[2],opacity);
+   return;
+  }
+  const duration=death?(death.frameIndices?.length??death.frames??1)/(death.fps??8):.50;
+  const progress=this.reducedMotion?1:clamp(age/duration);
+  const requested=death?'death':actions.idle_outbound?'idle_outbound':'idle';
+  actor.angle=enemy.angle;
+  this.show(actor,'death',dt,death?progress:0,false,requested);
+  this.poseBlends.get(actor)?.step(undefined,0,0,0,this.reducedMotion?0:dt);
+  if(actor.renderer.mesh!==this.quad)actor.renderer.mesh=this.quad;
+  if(actor.sprite.eulerAngles.z!==0)actor.sprite.setRotationFromEuler(0,0,0);
+  const lowBody=actor.bossAppearance?!!actor.bossAppearance.flatLowBody:MONSTER_CONCEPTS.has(actor.modelId)||actor.modelId==='mine-crawler'||actor.modelId==='u1-2';
+  // On the two-pose wildlife sheets the second drawing takes the weight.
+  const contact=death&&lowBody?clamp((progress-.50)/.50):0;
+  const recoil=Math.sin(Math.PI*contact)*(1-contact);
+  const collapse=!death&&lowBody?1-.32*progress*progress:1-.12*recoil;
+  scale(actor.model,size*(1+.045*recoil),size*collapse,1);
+  const [,action]=this.action(actor,requested);
+  const layout=this.directionalAtlas(manifest,action,actor.direction)??action;
+  const sample=this.frame(actor.asset,action,actor.direction,actor.ordinal,false);
+  let bounds=this.corpseBounds.get(sample);
+  if(!bounds){
+   const {width,height}=sample.frame.originalSize,[x,y]=sample.origin;
+   const unit=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
+   const [left,top,right,bottom]=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index]??[width*.19,height*.18,width*.81,Math.min(height,y+4)];
+   bounds={left:(left-x)*unit,right:(right-x)*unit,bottom:(y-bottom)*unit,top:(y-top)*unit};
+   this.corpseBounds.set(sample,bounds);
+  }
+  this.corpses.show(actor.root,actor.model,bounds,actor.sprite.position.z,enemy.angle,progress,alpha,!!death,lowBody);
+  setActorTint(actor,tone[0],tone[1],tone[2],alpha);
  }
  /** Existing CharacterPreview assumes a skinned 3D model. Use playerPortrait. */
  playerModel():Node|null{return null;}
@@ -762,11 +945,15 @@ export class FlatActors {
    if(model!=='boss')members.push(positionOf(actor));
   }
   if(boss){
-   if(scene.trigger==='victory'&&part==='boss'){
+   const enemy=this.frameEnemies.get(boss.id);
+   if(scene.trigger==='victory'&&(part==='boss'||(enemy&&enemy.hp<=0&&this.cinematicOriginals.get(boss)?.active))){
     // The captain speaks from his defeat pose while the battle clock is frozen.
     boss.root.active=true;
     setActorTint(boss,1,1,1,1);
-    this.show(boss,'death',0,1);
+    if(enemy&&boss.asset.manifest.fallen){
+     const look=enemyProfile(enemy)?.bossEncounter;
+     this.presentCorpse(boss,enemy,game,0,look?.scale??1,look?.tone??NEUTRAL_TONE,true);
+    }else this.show(boss,'death',0,1);
    }else boss.root.active=this.cinematicOriginals.get(boss)!.active;
    const point=positionOf(boss);
    if(boss.root.active&&Math.hypot(point.x-player.x,point.z-player.z)<=7)members.push(point);
@@ -777,6 +964,7 @@ export class FlatActors {
  clearCampaignCast(){
   if(!this.cinematicScene)return;
   for(const [actor,snapshot] of this.cinematicOriginals){
+   if(this.npcMotions.has(actor))actor.renderer.mesh=this.quad;
    actor.root.setPosition(snapshot.position);
    actor.root.active=snapshot.active;
    actor.angle=snapshot.angle;
@@ -787,6 +975,7 @@ export class FlatActors {
   for(const actor of this.cinematicCast.values()){
    if(this.cinematicOriginals.has(actor))continue;
    this.active.delete(actor.id);
+   this.npcMotions.get(actor)?.destroy();this.npcMotions.delete(actor);
    actor.root.active=false;
    actor.root.destroy();
    actor.material.destroy();
@@ -794,6 +983,16 @@ export class FlatActors {
   this.cinematicCast.clear();
   this.cinematicOriginals.clear();
   this.cinematicScene=undefined;
+ }
+ animateCampaignCast(beat:CampaignBeat,dt:number,game:GameSession){
+  const part=CAMPAIGN_SPEAKERS[beat.speaker],speaker=part&&this.cinematicCast.get(part);
+  for(const [name,actor] of this.cinematicCast){
+   if(name==='boss'||!actor.root.active)continue;
+   const target=speaker&&speaker!==actor?speaker.root.position:game.state.player;
+   const at=actor.root.position,dx=target.x-at.x,dz=target.z-at.z;
+   if(Math.hypot(dx,dz)>.12)actor.angle=npcTurn(actor.angle,Math.atan2(dx,dz),dt,this.reducedMotion);
+   this.presentNpc(actor,dt,true,actor===speaker?beat:undefined);
+  }
  }
  presentCampaign(beat:CampaignBeat|undefined,time:number,game:GameSession){
   for(let i=0;i<3;i++){const a=this.active.get('campaign-sentry-'+i);if(!a)continue;if(beat?.turnArmy&&!this.cinematicOriginals.has(a))this.rememberCampaignActor(a);a.root.active=!!beat?.turnArmy;if(!a.root.active)continue;const p=game.state.player,u=this.camera.node.up,r=this.camera.node.right,n=Math.max(.01,Math.hypot(u.x,u.z)),x=p.x+u.x/n*4+(i-1)*r.x*2.3,z=p.z+u.z/n*4+(i-1)*r.z*2.3;a.root.setPosition(x,this.world.height({x,z}),z);a.angle=Math.PI*.5*Math.min(1,time/1.4);this.show(a,time<1.4?'walk':'attack_sword',.02,time<1.4?undefined:.35);}
@@ -808,7 +1007,7 @@ export class FlatActors {
   const manifest=actor.asset.manifest,layout=this.directionalAtlas(manifest,action,actor.direction)??action;
   const bounds=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index];
   const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
-  const top=Math.max(.30,(sample.origin[1]-(bounds?.[1]??sample.frame.rect.height*.1))*upp);
+  const top=Math.max(.30,(sample.origin[1]-(bounds?.[1]??sample.frame.originalSize.height*.1))*upp);
   const enemy=this.frameEnemies.get(id),size=enemy?(enemyProfile(enemy)?.bossEncounter?.scale??1):1;
   return actor.root.worldPosition.clone().add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,top*size+.10)).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.forward,-.07));
  }
@@ -817,17 +1016,22 @@ export class FlatActors {
   const actor=this.active.get(id);
   if(!actor?.root.activeInHierarchy)return;
   const manifest=actor.asset.manifest,view=manifest.directionalAtlases?.[manifest.directions[actor.direction]];
-  const packed=manifest.frameSockets?.[name]?.[actor.frame],rect=actor.quadFrame?.rect;
+  const packed=manifest.frameSockets?.[name]?.[actor.frame],rect=actor.quadFrame?.originalSize;
+  const rig=!this.reducedMotion?this.bossMeshes.get(id):undefined;
   if(packed&&rect){
    const [x,y]=xy(packed,[0,0]);
-   return Vec3.transformMat4(new Vec3(),new Vec3(x/rect.width-.5,.5-y/rect.height,0),actor.sprite.worldMatrix);
+   const local=new Vec3(x/rect.width-.5,.5-y/rect.height,0),offset=rig?.paintedOffset(local.x,local.y);
+   if(offset)local.add3f(offset.x,offset.y,0);
+   return Vec3.transformMat4(new Vec3(),local,actor.sprite.worldMatrix);
   }
   const point=view?.frameSockets?.[name]?.[actor.frame]??view?.sockets?.[name];
   if(!view||!point)return;
   const [x,y]=xy(point,[0,0]),[ox,oy]=xy(view.origin,[0,0]),{right,up}=this.camera.node;
   const scale=view.worldUnitsPerPixel*actor.model.scale.x;
-  return actor.root.worldPosition.clone().add(Vec3.multiplyScalar(new Vec3(),right,(x-ox)*scale))
-   .add(Vec3.multiplyScalar(new Vec3(),up,(oy-y)*scale));
+  const offset=rig?.paintedOffset(x/view.frameWidth-.5,.5-y/view.frameHeight);
+  return actor.root.worldPosition.clone().add3f(0,actor.model.position.y,0)
+   .add(Vec3.multiplyScalar(new Vec3(),right,(x-ox+(offset?.x??0)*view.frameWidth)*scale))
+   .add(Vec3.multiplyScalar(new Vec3(),up,(oy-y+(offset?.y??0)*view.frameHeight)*scale));
  }
  /** A calibrated camera-plane hand/staff point on the currently sampled pose.
   * Effects consume it after update(); it never changes projectile collision. */
@@ -867,7 +1071,9 @@ export class FlatActors {
  destroy(){
   if(this.disposed)return;this.disposed=true;
   this.nativeEnemies?.destroy();this.nativeEnemies=undefined;
+  this.corpses.destroy();
   this.clearCampaignCast();
+  for(const motion of this.npcMotions.values())motion.destroy();this.npcMotions.clear();this.sceneNpcs.clear();
   this.impacts.clear();this.hurtUntil.clear();this.electricHurt.clear();this.defeatedUntil.clear();this.frameEnemies.clear();
   for(const actor of this.active.values()){if(actor.root.isValid)actor.root.destroy();actor.edgeMaterial?.destroy();actor.equipment?.material.destroy();actor.material.destroy();}this.active.clear();
   for(const motion of this.bossMeshes.values())motion.destroy();this.bossMeshes.clear();

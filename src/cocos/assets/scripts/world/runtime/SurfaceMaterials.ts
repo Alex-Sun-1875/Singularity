@@ -1,6 +1,7 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Color,Material,Texture2D,Vec3,Vec4,gfx} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
+import {getMapArt} from '../data/MapArt';
 
 export type Surface='wood'|'cobble'|'grass'|'earth'|'rock'|'plaster'|'leather'|'fabric'|'roof'|'metal';
 const SURFACES:Surface[]=['wood','cobble','grass','earth','rock','plaster','leather','fabric','roof','metal'];
@@ -36,12 +37,14 @@ export class SurfaceMaterials {
  static tileMetres(surface:Surface):number{return TILE_METRES[surface];}
 
  static ground(area:AreaDef):Surface {
-  if(area.kind==='interior')return area.id==='S01-T6'?'cobble':'wood';
-  if(area.kind==='underground'||area.palette==='cave'||area.palette==='stone')return 'rock';
-  // Reuse the matched grass maps for forest verges. Earth remains the path and
-  // wetland surface, so woodland no longer reads as one uninterrupted dirt sheet.
-  if(area.kind==='town')return 'grass';
-  return area.palette==='marsh'?'earth':'grass';
+  const key=getMapArt(area).ground.key;
+  switch(key){
+   case 'meadow':return 'grass';
+   case 'cobble':case 'flagstone':return 'cobble';
+   case 'bedrock':return 'rock';
+   case 'wood':return 'wood';
+   default:return 'earth';
+  }
  }
 
  static scenery(name:string,area:AreaDef):Surface|undefined {

@@ -646,9 +646,9 @@ export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = [
   {id:MAIN_STORY_BOSSES.gareth.id,region:'R2',arena:MAIN_STORY_BOSSES.gareth.area,
    name:combatText('boss.garethName'),level:MAIN_STORY_BOSSES.gareth.level,hp:2800,
    baseDamage:20,firstClearExperience:1150,mandatory:true},
-  {id:MAIN_STORY_BOSSES.nailos.id,region:'R2',arena:MAIN_STORY_BOSSES.nailos.area,
-   name:combatText('boss.nailosName'),level:MAIN_STORY_BOSSES.nailos.level,hp:3800,
-   baseDamage:22,firstClearExperience:2850,mandatory:true},
+  {id:MAIN_STORY_BOSSES.nailos.id,region:'U1',arena:MAIN_STORY_BOSSES.nailos.area,
+   name:combatText('boss.nailosName'),level:MAIN_STORY_BOSSES.nailos.level,hp:192,
+   baseDamage:19,firstClearExperience:MAIN_STORY_BOSSES.nailos.firstClearExperience,mandatory:true},
   {
     "id": "BOSS_R1",
     "region": "R1",

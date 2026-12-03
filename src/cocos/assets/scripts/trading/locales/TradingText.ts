@@ -11,7 +11,7 @@ const zh={
  out:'售罄',remaining:'本旅程余货 {count}',chapter:'第{chapter}章供货 · Lv{level}',rule:'宝石可购买或通过兑换码领取；打怪与任务提供强化材料。',
  saved:'交易完成，已保存。',failed:'交易未完成，请重新查看条件。',empty:'当前货架没有商品',
  greet:'我把每件货物的用途和价钱都写清楚了。挑路上用得上的，也可以先问问。',returned:'回镇的工匠已经重新开工，镇上的路和货架也渐渐恢复了。',
- firstGem:'宝石培养已开放，可在石桥镇广场找琳娜；商人服务里可以查看路线。',
+ firstGem:'宝石培养已开放，可在洛恩铁匠铺的珠宝柜找琳娜；商人服务里可以查看路线。',
 };
 const en:Record<keyof typeof zh,string>={
  priceAscending:'Cost ↑',priceDescending:'Cost ↓',tierSuffix:' tier',ownedCompact:'Owned {count}',unitPrice:'Each {gold}',afterCompact:'Left {gold}',shortfall:'Need {gold} gold',total:'Total',
@@ -25,7 +25,7 @@ const en:Record<keyof typeof zh,string>={
  out:'Sold out',remaining:'Journey stock {count}',chapter:'Chapter {chapter} supply · Lv{level}',rule:'Gems come from shops or redemption codes. Combat and quests provide upgrade materials.',
  saved:'Trade complete and saved.',failed:'Trade failed. Review the current requirements.',empty:'No goods in this category',
  greet:'Every item has its purpose and price listed. Browse what you need for the road, or ask first.',returned:'The rescued craftspeople are back at work. Roads and trade are recovering.',
- firstGem:'Gem cultivation is available. Find Lina in Stonebridge square; Merchant services can guide you.',
+ firstGem:'Gem cultivation is available. Find Lina at the jewelry counter in Lorn’s smithy; Merchant services can guide you.',
 };
 const translate=registerMessages('trading',zh,en);
 export const tradingText=(key:keyof typeof zh,values:Record<string,string|number>={})=>translate(key,values,'zh-CN');

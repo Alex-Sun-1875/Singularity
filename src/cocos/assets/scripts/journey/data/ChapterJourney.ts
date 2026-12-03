@@ -1,4 +1,5 @@
 import type {AreaDef} from '../../core/Contracts';
+import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {chapterStoryText} from '../locales/ChapterStoryText';
 import {CAMPAIGN_PHASES} from '../../progression/data/CampaignProgression';
 
@@ -23,10 +24,10 @@ export function journeyChapterDisplay(chapter:JourneyChapter){
  return {id:chapter.id,name,title:chapterStoryText('chapter.title',{chapter:chapter.id,name}),story:chapter.available?chapter.story:chapterStoryText(chapter.id===3?'chapter3.story':'upcoming.story'),available:chapter.available};
 }
 export const PLAYABLE_CHAPTERS=JOURNEY_CHAPTERS.filter((c):c is Extract<typeof JOURNEY_CHAPTERS[number],{available:true}>=>c.available);
-export function playableArea(id:string){return /^(S\d\d(?:-T[1-6])?|T[1-6]|H\d\d|U1-\d\d)$/.test(id);}
+export function playableArea(id:string){return /^(S\d\d(?:-T[1-6])?|T[1-6]|H\d\d|U1-\d\d)$/.test(dungeonPlan(id)?.parent??id);}
 /** Keep the full planning graph; only these exits participate in live play. */
 export function playableExits(area:AreaDef){return playableArea(area.id)?area.exits.filter(exit=>playableArea(exit.to)):[];}
-export const chapterForArea=(id:string)=>id.startsWith('H')||/^U1-(06|07|08|09|10)$/.test(id)?2:1;
+export function chapterForArea(id:string){const parent=dungeonPlan(id)?.parent??id;return parent.startsWith('H')||/^U1-(06|07|08|09|10)$/.test(parent)?2:1;}
 /** Experience is the authored distribution weight. Live rewards and previews
  * resolve through ChapterJourney.rewardView and the shared campaign registry;
  * gold/iron below are fallbacks for sources outside the registered campaign. */
@@ -41,7 +42,7 @@ export function installJourney(areas:Record<string,AreaDef>){
  for(const area of Object.values(areas)){
   if(!playableArea(area.id))continue;
   const chapter=PLAYABLE_CHAPTERS.find(c=>c.id===chapterForArea(area.id))!;
-  area.objects.push({id:`journey-board:${area.id}`,action:'journey_board',label:'旅程 · 任务与狩猎',description:`第${chapter.id}章 ${chapter.name}。任务与狩猎均可成长，实际击败${chapter.bossName}完成本章。`,x:area.spawn.x-3,z:area.spawn.z,radius:1.35});
+  area.objects.push({id:`journey-board:${area.id}`,action:'journey_board',label:'旅程 · 任务与狩猎',description:`第${chapter.id}章 ${chapter.name}。任务与狩猎均可成长，实际击败${chapter.bossName}完成本章。`,x:area.spawn.x-(area.kind==='interior'?2:3),z:area.kind==='interior'?-area.depth/2+1.9:area.spawn.z,radius:1.35});
   for(const exit of area.exits)if(!playableArea(exit.to))exit.label+=' · 后续章节尚未开放';
  }
  for(const task of JOURNEY_TASKS){

@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-30",
+  "source": {
+    "generator": "Codex built-in cloud OpenAI image_gen",
+    "prompt": "prompt.txt",
+    "outputSha256": "6fd94e3e7f1d2208a179d535d04cb40e065b233debfce93cc9dcf83f7cec9569",
+    "archive": "terrain-source.jpg",
+    "archiveSha256": "5ef744ba55ce380ac819efde42895fa9cda0093d3cb651f260fd69a29590445d",
+    "quadrants": [
+      "birch litter and moss",
+      "reed bank silt",
+      "quarry limestone",
+      "worn trail earth"
+    ]
+  },
+  "processing": {
+    "materials": "Crop quadrants, remove repeated broad illumination, blend narrow opposing edges, mix with previous material detail and grade to the daylight material palette. Other tiles use their existing brushwork. The game varies UVs and light over ground in world space.",
+    "canopy": "Reuse Stonebridge canopy RGB in the original atlas with the full original alpha channel.",
+    "regions": "Grade existing border, highlands and undercity plates with luminance-dependent lifts. Guard the 380 × 364 px Stonebridge inset and feather outside it.",
+    "local": "Cocos orthographic render of static terrain and world-footprint cutouts. Capture once per visit. World camera, explored cells and dynamic pins render separately."
+  },
+  "changes": {
+    "flat2d/terrain-v1/forest-v2.png": {
+      "before": "a358b553191d26c2611fd964612e9c07d8ba8869ec9226ab09f63e4cec7e5376",
+      "after": "3aa664ce0a2e33d5f27b405995a71ad8c395da2635f9aae9aab7e07ffdeced06"
+    },
+    "flat2d/terrain-v1/wet-earth-v2.png": {
+      "before": "329c7208ece7c5cf81fa3b7c46fa43757e8f6aafa4a1e569f5aa0fddc2313704",
+      "after": "d7212338d33867f0d45ef1988e5cf7a7c8189ac7c12d2b9ad5d29058fbade0aa"
+    },
+    "flat2d/terrain-v1/bedrock-v2.png": {
+      "before": "0a5b4dca145847687b79ef216e35ac67911b65ca559f2eb41ddac17476b9b597",
+      "after": "357edb03e2e8e189c3aacad607fe8e36d286cc4fffaf018e333c317fe5199e5a"
+    },
+    "flat2d/terrain-v1/earth-v2.png": {
+      "before": "3b7d365a0dcbb92e8281cde166fdd5dd34694b452f64016e8e37170f91924077",
+      "after": "c3f1a5594559bb032280ea19bb03d5b014f232cc3964cb6bf9b81238ddad620d"
+    },
+    "flat2d/terrain-v1/meadow-v2.png": {
+      "before": "20502f3b4312ca8948ce0ef39ff29f586238e63c0c615f3c33a0505cb06ec858",
+      "after": "cd5790cab591d74b410bb0b61c2b05865c2e94160fd6329076dbbc073e8180c8"
+    },
+    "flat2d/terrain-v1/cobble-v2.png": {
+      "before": "42bcdc31789178cb6181b3fda7094fd37f844fbfc46021e595ffe4b7b5cc507d",
+      "after": "9143f7afcf18bb0c8f8a9ad7157c49cfcf2617343a13769a9cd36df0f1a6c212"
+    },
+    "flat2d/terrain-v1/flagstone-v2.png": {
+      "before": "7260a3d07dfe252b2cf9fccb41fd077fe12baa06619ba6c2bbdce193667ecce0",
+      "after": "2b26d53c43009c8efa3c55f9f8abb9194cc0853421cda767bd2b1bb781d27c3a"
+    },
+    "flat2d/terrain-v1/wood-v2.png": {
+      "before": "2ec024637c04515e8de64c2beecbd0c2ed8192472457527a7d96b1e9c6418cb5",
+      "after": "03b63462d4f382ffcab4e68ffe9d9e1c873139a0015db7ff31a6dc1151abb2fc"
+    },
+    "flat2d/terrain-v1/water-v2.png": {
+      "before": "49b093fcf10b18543489905679c70f5ea9cd0b743def98de1111dc1dab5c6432",
+      "after": "5c02ee1f65790b79875db93e75673552642494ea22d8d08f14155eb87cc5ec71"
+    },
+    "flat2d/terrain-v1/world-props-bright-v2.png": {
+      "before": "35585db7e5989402ec2bf2598c5ca03730ca887d2f7216e534bd9ea6a622ebb7",
+      "after": "f5986f65f64ec8110a2598b17bb8e63ec1e1a1efe9f96d6cb6ba1dbb0a8919b0"
+    },
+    "atlas/stonebridge.png": {
+      "before": "5f5b3873c069e3894c96ecffd89384d90965321bcd6741675d3eebab5d13c1f2",
+      "after": "462b40d7fc97b260437006ea60dfb810020b779c86e0f9cce5072fad4096c9df"
+    },
+    "atlas/highlands.png": {
+      "before": "ee9ff72ab1a1d8d8381f4e9fe75a33d8821bbe0af2343ec143d12b4c319c2ea8",
+      "after": "dcf83db738987f1bcff8ce6abcb419d7c5b5fa20f26dc65637d5d6247ee8e5b7"
+    },
+    "atlas/undercity.png": {
+      "before": "8c7ab4ce409d22c978f76167bd65216c5455660aae76e84695aac8652a6f584d",
+      "after": "e9b2872cb14b67561b43aebc5f0a2622ce82a8690d8e0080cab365230ccacf10"
+    }
+  },
+  "review": "Visual and runtime evidence recorded separately in review.json."
+}

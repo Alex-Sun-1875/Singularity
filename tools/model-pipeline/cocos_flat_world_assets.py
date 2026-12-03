@@ -5,16 +5,20 @@ the built-in image tool; prompts and original paths live in world/sources.json.
 Run: python tools/model-pipeline/cocos_flat_world_assets.py
 """
 from pathlib import Path
-import hashlib,json
+import hashlib,json,sys
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / 'src/cocos/tools'))
+from archived_assets import resolve_source
+
 OUT=ROOT/'src/cocos/assets/resources/flat2d/world'
 SPRITES={}
 IMAGES={}
 
 def inspect(file,names,columns,rows):
-    path=OUT/file
+    path=resolve_source(OUT/file)
     image=Image.open(path).convert('RGBA')
     width,height=image.size
     token=path.stem
@@ -39,7 +43,7 @@ inspect('small-props-v1.png',['chair','stool','round-table','table','barrel','cr
 inspect('structures-v1.png',['pillar','gate','wagon','waterwheel','gravestone','crystal','rope-fence','broken-wall','footbridge'],3,3)
 inspect('house-v1.png',['house'],1,1)
 inspect('tower-v1.png',['tower'],1,1)
-water=OUT/'water-v1.png'
+water=resolve_source(OUT/'water-v1.png')
 with Image.open(water) as image:
     IMAGES['water-v1']={'resource':'flat2d/world/water-v1','dimensions':list(image.size),'sha256':hashlib.sha256(water.read_bytes()).hexdigest()}
 library=json.loads((ROOT/'src/cocos/assets/resources/environment/library.json').read_text())

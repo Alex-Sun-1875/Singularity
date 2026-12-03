@@ -1,4 +1,5 @@
 import {validateTreasure,validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
+import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {validateEconomyRewards} from '../../economy/common/EconomyRewards';
 import {validateShopReceipts} from '../../trading/common/Trading';
 import {GOLD_CAPACITY} from '../../economy/data/Economy';
@@ -45,7 +46,7 @@ const record=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Arr
 const number=(v:unknown,min=0,max=1e10):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v:unknown,min=0,max=1e10)=>number(v,min,max)&&Number.isInteger(v);
 const point=(v:any)=>record(v)&&number(v.x,-5000,5000)&&number(v.z,-5000,5000);
-const area=(id:unknown)=>typeof id==='string'&&/^(S(0[1-9]|1\d|20)|S01-T[1-6]|T[1-6]|H(0[1-9]|1\d|20)|B(0[1-9]|1\d|20)|F(0[1-9]|1\d|20)|U1-(0[1-9]|10)|U2-0[1-9])$/.test(id);
+const area=(id:unknown)=>typeof id==='string'&&(!!dungeonPlan(id)||/^(S(0[1-9]|1\d|20)|S01-T[1-6]|T[1-6]|H(0[1-9]|1\d|20)|B(0[1-9]|1\d|20)|F(0[1-9]|1\d|20)|U1-(0[1-9]|1[01])|U2-0[1-9])$/.test(id));
 const strings=(v:unknown,max=20000)=>Array.isArray(v)&&v.length<=max&&v.every(k=>typeof k==='string'&&k.length<200);
 /** Run only on a validated copy. Historical roll proofs stay intact; retired items do not resume. */
 export function migrateRemovedOil(s:GameState):boolean {

@@ -5,7 +5,7 @@ import {resourceProfile,skillResourceText} from './ClassResource';
 import {skillWeaponCompatible,skillWeaponRequirement} from './SkillWeapons';
 import type {CombatSkillEvent, Point} from '../../core/Contracts';
 import type {ActionState,EnemyState,GameState,ProjectileState} from '../../core/GameSession';
-import {COMBAT_RULES,PURE_SKILLS,LEGACY_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES,PRE_MOVING_WARRIOR_ULTIMATE_RANKS,combatSkillCatalog,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
+import {COMBAT_RULES,PURE_SKILLS,LEGACY_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES,PRE_MOVING_WARRIOR_ULTIMATE_RANKS,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES,combatSkillCatalog,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
 import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier} from '../../equipment/data/Equipment';
 import {skillPower,allocatedSkillRank,skillUnlocked,levelAttributeBonus,type ProgressionState} from '../../progression/common/Progression';
 import {equippedPowerMultiplier,equippedAttributeMultiplier,combatCriticalChance,combatCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
@@ -448,8 +448,9 @@ export class PureCombat {
  /** The follow-up uses the existing real projectile path and one damage budget. */
  private automaticVolley(e:EnemyState,angle:number){
   const s=this.s,b=this.c.buffs;if((b.bowVolleyReadyUntil??0)<=s.time)return;
+  const r=allocatedSkillRank(s.progression,'BOW_03');
+  if(!r||e.hp<=0||distance(s.player,e)>r.castRangeMetres||!this.host.visible(s.player,e))return;
   b.bowVolleyReadyUntil=0;
-  const r=allocatedSkillRank(s.progression,'BOW_03');if(!r||e.hp<=0)return;
   const equipment=Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),id=this.host.id('autoVolley'),chance=combatCriticalChance(s),roll=random(s.seed,`${id}:crit`);
   const c:CombatCast={id,skillId:'BOW_03',rank:copy(r),from:at(s.player),to:at(e),angle,elapsed:0,released:true,nextSegment:0,targets:[e.id],hits:[],breakHits:[],critical:roll<chance,criticalChance:chance,criticalRoll:roll,criticalMultiplier:combatCriticalMultiplier(s),accuracy:playerCombatAttributes(s).accuracy,power:skillPower(s.progression)*equippedPowerMultiplier(s),attributeMultiplier:equippedAttributeMultiplier(s,'dexterity'),damageBonus:0,chargeGranted:false,chargeBonus:0,procs:['automatic'],equipment,passives:Object.fromEntries(this.c.passiveSlots.filter((v):v is string=>!!v).map(v=>[v,this.passive(v)])),weapon:s.equipment.weapon,growthLevel:s.progression.level,releaseTime:s.time};
   this.upgrades.prepare(c);this.c.casts.push(c);this.event('skill_release',c,{phase:'automatic'});this.segment(c,0);c.nextSegment=1;
@@ -546,6 +547,8 @@ function acceptedRankSnapshot(id:string,rank:CombatSkillRank,version=5){
  const current=combatSkillCatalog(version)[id]?.ranks[rank.rank-1];if(!current)return false;
  const prior=version===5?PRE_BALANCE_SKILL_RANK_PATCHES[id]?.[rank.rank-1]:undefined;
  const authored=[current];
+ const priorRange=version===5?PRE_SHORTER_RANGED_SKILL_RANK_PATCHES[id]?.[rank.rank-1]:undefined;
+ if(priorRange)authored.push({...current,...priorRange});
  if(version===5&&id==='WAR_05')authored.push(PRE_MOVING_WARRIOR_ULTIMATE_RANKS[rank.rank-1]);
  const matches=(candidate:CombatSkillRank)=>authored.some(snapshot=>JSON.stringify(candidate)===JSON.stringify(snapshot)||!!prior&&JSON.stringify(candidate)===JSON.stringify({...snapshot,...prior}));
  if(matches(rank))return true;

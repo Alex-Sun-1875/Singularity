@@ -1,5 +1,5 @@
 import {game,Game,screen} from 'cc';
-import {isHtmlRuntime,readTapAPI} from './RuntimePlatform';
+import {isHtmlRuntime,minigamePlatform} from './RuntimePlatform';
 
 type MenuRect=Readonly<{left:number;top:number;right:number;bottom:number;windowWidth:number;windowHeight:number}>;
 type Metrics=Readonly<{windowSize:Readonly<{width:number;height:number}>;devicePixelRatio:number;menuRect:MenuRect|null}>;
@@ -15,11 +15,10 @@ function read():Metrics{
  if(!snapshot||owners===0){
   const size=screen.windowSize;
   let menuRect:MenuRect|null=null;
-  // TapTap's installed official plugin declares this synchronous menu API.
-  // Its rectangle and getWindowInfo dimensions use window logical pixels.
-  const tap=readTapAPI<{getMenuButtonBoundingClientRect?():{left:number;top:number;right:number;bottom:number};getWindowInfo?():{windowWidth:number;windowHeight:number}}>();
+  // Both hosts return the menu and window dimensions in logical pixels.
+  const host=minigamePlatform?.readAPI<{getMenuButtonBoundingClientRect?():{left:number;top:number;right:number;bottom:number};getWindowInfo?():{windowWidth:number;windowHeight:number}}>();
   try{
-   const menu=tap?.getMenuButtonBoundingClientRect?.(),window=tap?.getWindowInfo?.();
+   const menu=host?.getMenuButtonBoundingClientRect?.(),window=host?.getWindowInfo?.();
    if(menu&&window&&[menu.left,menu.top,menu.right,menu.bottom,window.windowWidth,window.windowHeight].every(Number.isFinite)&&menu.right>menu.left&&menu.bottom>menu.top&&window.windowWidth>0&&window.windowHeight>0)
     menuRect=Object.freeze({...menu,windowWidth:window.windowWidth,windowHeight:window.windowHeight});
   }catch{/* Older hosts retain the Cocos safe rectangle and reserved header corner. */}
@@ -43,10 +42,7 @@ export function retainViewportMetrics():()=>void{
   // Embedded Web exports can resize without a Cocos event when the frame uses percentage sizing.
   if(isHtmlRuntime)globalThis.addEventListener('resize',invalidate);
   game.on(Game.EVENT_SHOW,invalidate);
-  const tap=readTapAPI<{onMenuButtonBoundingClientRectWeightChange?(run:()=>void):void;offMenuButtonBoundingClientRectWeightChange?(run:()=>void):void}>();
-  if(tap?.onMenuButtonBoundingClientRectWeightChange&&tap.offMenuButtonBoundingClientRectWeightChange){
-   try{tap.onMenuButtonBoundingClientRectWeightChange(invalidate);releaseMenuChanges=()=>tap.offMenuButtonBoundingClientRectWeightChange!(invalidate);}catch{/* Optional on older hosts. */}
-  }
+  releaseMenuChanges=minigamePlatform?.watchMenuChanges?.(invalidate);
  }
  let released=false;
  return()=>{

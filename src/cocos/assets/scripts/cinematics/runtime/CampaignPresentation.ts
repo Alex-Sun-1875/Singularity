@@ -15,6 +15,7 @@ import type {CinematicFraming} from './CinematicBlocking';
 interface CampaignCast {
  prepareCampaignCast(scene:CampaignScene):Promise<void>;
  frameCampaignCast(scene:CampaignScene,beat:CampaignBeat,game:GameSession):CinematicFraming;
+ animateCampaignCast(beat:CampaignBeat,dt:number,game:GameSession):void;
  clearCampaignCast():void;
 }
 
@@ -43,7 +44,7 @@ export class CampaignPresentation {
  get active(){return !!this.scene;}
  get foreground(){return this.framedCast;}
  private current(){return this.scene!.beats[this.beat];}
- private focus(){return this.current().focus??this.world.area.objects.find(o=>!!this.scene?.focusActor&&o.actor===this.scene.focusActor);}
+ private focus(){const actor=this.world.area.objects.find(o=>o.actor&&o.actor===this.scene?.focusActor);return this.current().focus??actor?.staffPosition??actor;}
  inspect(){return this.scene?{id:this.scene.id,beat:this.beat,page:this.page,pages:this.pages.length,time:this.time,
   title:cinematicText(this.scene.title),phase:this.leaving?'leaving':this.entrance<S.enter?'entering':'playing',subtitles:this.view.inspect()}:null;}
  private restore(){for(const[n,active]of this.hidden)if(isValid(n,true))n.active=active;this.hidden.clear();}
@@ -98,6 +99,7 @@ export class CampaignPresentation {
   }
   this.entrance+=dt;this.change+=dt;const fade=this.hud.reducedMotion?1:Math.min(1,this.entrance/S.enter);
   this.view.fade(fade,this.hud.reducedMotion?1:Math.min(1,this.change/S.change));this.shot.update(dt,this.hud.reducedMotion);
+  this.cast?.animateCampaignCast(b,dt,this.game);
   this.army(b,this.time);this.cues.draw(b,this.time);this.time+=dt;this.pageTime+=dt;
   if(this.pageTime>=subtitleSeconds(this.pages[this.page],b.seconds,this.pages.length))this.next();return true;
  }

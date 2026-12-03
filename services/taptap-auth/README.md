@@ -27,7 +27,7 @@ node --env-file=.env server.mjs
 2. 在已有服务器上按上述 Node 命令运行并使用服务管理器守护；或构建下面的容器。服务本身监听 HTTP，外层必须有 HTTPS 反向代理/托管入口，使用有效证书并禁止公网访问内部 HTTP 端口。
 3. 使用已备案的 HTTPS 域名作为入口，例如 `https://你的登录域名`。代理转发 `/auth/*` 和 `/healthz`，限制请求体 4KB、超时 15 秒，可在入口按 IP 限流。访问日志不得记录 Authorization、请求体或上游完整 URL。
 4. 在 TapTap 后台「小游戏管理 → 开放能力 → 服务器域名」添加该 **request 域名**。遵循平台 HTTPS、备案及域名要求，不配置 IP、localhost 或自定义端口。
-5. 将公开地址填入 `src/cocos/release/taptap-auth.json` 的 `serviceUrl`，不带 `/auth/taptap` 后缀。客户端 MiniApp ID 统一读取 `taptap-project.json`，必须与服务器环境变量一致。脚本将这些公开值生成到 `TapAuthConfig.ts`。
+5. 将公开地址填入 `src/cocos/release/taptap/auth.json` 的 `serviceUrl`，不带 `/auth/taptap` 后缀。客户端 MiniApp ID 统一读取 `taptap-project.json`，必须与服务器环境变量一致。脚本将这些公开值生成到 `TapAuthConfig.ts`。
 6. 在仓库根目录运行 `npm run build:tap`，版本读取根目录 `package.json`，再上传并进行 TapTap 真机扫码验收。未填服务地址时正式构建会拒绝；`build:tap:audit` 仅用于本地检查，不能上传代替正式包。
 
 Docker（已有直连 Docker 环境时执行；本轮未下载镜像或运行 Docker）：

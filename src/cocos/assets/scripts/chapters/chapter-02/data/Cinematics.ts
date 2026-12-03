@@ -1,6 +1,6 @@
 import {beat,type CampaignScene} from '../../../cinematics/common/CinematicTypes';
 import {MAIN_STORY_BOSSES} from '../../data/MainStoryBosses';
-const {gareth,nailos}=MAIN_STORY_BOSSES;
+const {gareth,hrag}=MAIN_STORY_BOSSES;
 export const CHAPTER_2_SCENES:CampaignScene[]=[
  {id:'highland-arrival',chapter:2,area:'H01',title:'scene.highland-arrival.title',trigger:'approach',beats:[beat('speaker.scout','scene.highland-arrival.line.1',5,{cue:'furnace'}),beat('speaker.raphael','scene.highland-arrival.line.2',5)]},
  {id:'highland-front-after',chapter:2,area:'H01',title:'scene.highland-front-after.title',trigger:'task',task:'highland-front',beats:[beat('speaker.lorn','scene.highland-front-after.line.1',6),beat('speaker.raphael','scene.highland-front-after.line.2',4)]},
@@ -13,6 +13,6 @@ export const CHAPTER_2_SCENES:CampaignScene[]=[
  {id:'highland-boss',chapter:2,area:'H08',title:'scene.highland-boss.title',trigger:'approach',boss:'BOSS_R2',radius:22,beats:[beat('speaker.warden','scene.highland-boss.line.1',5,{cue:'furnace'}),beat('speaker.raphael','scene.highland-boss.line.2',5),beat('speaker.warden','scene.highland-boss.line.3',4,{cue:'alarm'})]},
  {id:'highland-victory',chapter:2,area:'H08',title:'scene.highland-warden-victory.title',trigger:'victory',boss:'BOSS_R2',beats:[beat('speaker.raphael','scene.highland-warden-victory.line.1',4,{cue:'quiet'})]},
  {id:'highland-gareth',chapter:2,area:gareth.area,title:'scene.highland-gareth.title',trigger:'approach',boss:gareth.id,radius:23,beats:[beat('speaker.gareth','scene.highland-gareth.line.1',5),beat('speaker.raphael','scene.highland-gareth.line.2',5)]},
- {id:'highland-nailos',chapter:2,area:nailos.area,title:'scene.highland-nailos.title',trigger:'approach',boss:nailos.id,radius:23,beats:[beat('speaker.bells','scene.highland-nailos.line.1',5,{cue:'bells'}),beat('speaker.raphael','scene.highland-nailos.line.2',5)]},
- {id:'highland-nailos-victory',chapter:2,area:nailos.area,title:'scene.highland-victory.title',trigger:'victory',boss:nailos.id,beats:[beat('speaker.raphael','scene.highland-victory.line.1',5,{cue:'quiet'}),beat('speaker.deep-guards','scene.highland-victory.line.2',6,{cue:'command',turnArmy:true}),beat('speaker.record','scene.highland-victory.line.3',5,{cue:'crown'}),beat('speaker.bells','scene.highland-victory.line.4',6,{cue:'bells'}),beat('speaker.raphael','scene.highland-victory.line.5',6)]},
+ {id:'highland-hrag',chapter:2,area:hrag.area,title:'scene.highland-hrag.title',trigger:'approach',boss:hrag.id,radius:23,beats:[beat('early.bren','scene.highland-hrag.line.1',5,{cue:'quiet'}),beat('speaker.raphael','scene.highland-hrag.line.2',5)]},
+ {id:'highland-hrag-victory',chapter:2,area:hrag.area,title:'scene.highland-victory.title',trigger:'victory',boss:hrag.id,beats:[beat('early.ida','scene.highland-victory.line.1',5,{cue:'quiet'}),beat('early.bren','scene.highland-victory.line.2',5),beat('speaker.record','scene.highland-victory.line.3',5,{cue:'crown'}),beat('speaker.raphael','scene.highland-victory.line.4',5)]},
 ];

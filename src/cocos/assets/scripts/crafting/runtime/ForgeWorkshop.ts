@@ -17,12 +17,14 @@ import {PREPARATION_DESIGN as D,preparationSkinAsset} from '../../shared/ui/Prep
 import {gemText} from '../../gems/locales';
 import {materialName,materialBalance} from '../common/CultivationRewards';
 function art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number){const sprite=UiSkin.asset(parent,id,w*ui.scale,h*ui.scale,false);sprite.node.setPosition(x,y);return sprite;}
-export function workshopStatus(game:GameSession){const access=game.forgingAvailability();return access.available?(game.preparationAvailability().available?'安全检查点 · 可强化':'洛恩工坊 · 可强化'):access.reason.includes('请前往')?'前往检查点或洛恩工坊整备':access.reason;}
+export function workshopStatus(game:GameSession){return game.forgingAvailability().reason;}
 /** The approved metal tabs sit inside independent 48px mobile targets. */
-export function workshopHeader(ui:RpgPanel,id:string,active:'enhance'|'transfer'|'gems'){
- const u=ui.scale,cy=ui.contentTop+ui.hit/u/2;art(ui,ui.panel,'rpg-anvil-v2',ui.x(43),ui.y(cy),34,23);ui.text(ui.panel,'洛恩的工坊',ui.x(178),ui.y(cy),198*u,30*u,C.ink,20*u);
- const tabs:[string,string,string][]=[['强化',`forge-item:${id}`,'enhance'],[gemText('workshop.tab'),`gems:${id}`,'gems'],['传承',`forge-targets:${id}`,'transfer']];
- tabs.forEach(([label,action,key],i)=>{const selected=key===active,n=ui.tab(ui.panel,label,ui.x(344+i*88),ui.y(cy),76*u,action),plate=art(ui,n,selected?'rpg-forge-tab-gold-v7':'rpg-forge-tab-dark-v7',0,0,selected?79:76,selected?28:25);plate.node.setSiblingIndex(0);n.children.filter(c=>c.getComponent(Label)).forEach(c=>{const text=c.getComponent(Label)!;text.color=selected?C.dark:C.ink;text.fontSize=17*u;});});
+export function workshopHeader(ui:RpgPanel,id:string,active:'enhance'|'materials'|'transfer'|'gems'){
+ const u=ui.scale,cy=ui.contentTop+ui.hit/u/2;
+ const tabs=active==='gems'?
+  [[gemText('workshop.tab'),'gems:'+id,'gems'],[gemText('action.synthesis'),'gem-synthesis:'+id,'synthesis'],[gemText('action.transfer'),'gem-targets:'+id,'transfer']]:
+  [['强化','forge-item:'+id,'enhance'],['强化石','forge-materials','materials'],['传承','forge-targets:'+id,'transfer']];
+ tabs.forEach(([label,action,key],i)=>{const selected=key===active,n=ui.tab(ui.panel,label,ui.x(80+i*105),ui.y(cy),92*u,action),plate=art(ui,n,selected?'rpg-forge-tab-gold-v7':'rpg-forge-tab-dark-v7',0,0,selected?92:89,selected?28:25);plate.node.setSiblingIndex(0);n.children.filter(c=>c.getComponent(Label)).forEach(c=>{const text=c.getComponent(Label)!;text.color=selected?C.dark:C.ink;text.fontSize=17*u;});});
  art(ui,ui.panel,'rpg-forge-header-rule-v7',ui.x(704),ui.y(cy),218,9.4);
 }
 function painted(ui:RpgPanel,parent:Node,item:ItemDef,size:number){const kind=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot;return art(ui,parent,kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),0,0,size,size);}
@@ -58,7 +60,7 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  const title=text(scene,`${item.name} +${v.rank}`,titleX,h/2-29,titleWidth,42,16.5);title.enableWrapText=true;text(scene,`${item.quality} · ${equipmentTypeName(item)}`,titleX,h/2-64,titleWidth,24,12.5,F.color(qualityFeedbackRole(item.quality)));art(ui,scene,'rpg-forge-name-rule-v7',titleX*u,(h/2-81)*u,112,9);
  art(ui,scene,'rpg-forge-stamp-v7',0,(-h/2+18)*u,174,29.4);text(scene,v.rank?'强化锻印 · 已完成':'洛恩的强化台',13,-h/2+18,137,24,12.5,C.ink,true);
  const transaction=result?s.forging.transactions.slice().reverse().find(t=>t.kind==='enhance'&&t.item===id):undefined,cost=transaction?.kind==='enhance'?transaction:q.step;
- const reason=q.reason.includes('请前往')?'需在检查点或洛恩工坊操作':!q.step?(v.rank>=v.maximum?'已达装备强化极限':next?`Lv${next.level} 开放强化 +${next.rank}`:'已达当前等级上限'):q.reason,roll=v.lastRoll;
+ const reason=q.reason.includes('请前往')?'请到石桥镇的洛恩铁匠铺':!q.step?(v.rank>=v.maximum?'已达装备强化极限':next?`Lv${next.level} 开放强化 +${next.rank}`:'已达当前等级上限'):q.reason,roll=v.lastRoll;
  const list=ui.scroll(right,0,0,246*u,h*u,(pool?Math.max(h,110+(v.capacity+(q.next?.candidates.length??0))*31):costDetails?Math.max(h,280+hu):Math.max(h,304+2*hu))*u);
  const line=(value:string,y:number,size=14,color=C.ink,center=false,height=25)=>text(list,value,0,-y,236,height,size,color,center);
  const rule=(y:number)=>art(ui,list,'rpg-forge-rule-v7',0,-y*u,238,6.9);
@@ -86,9 +88,9 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
   line('费用含强化石 · 查看明细 ›',feesY+hu/2+36,11.5,C.gold,true);
   const feedback=result?'强化记录已保存':q.allowed?'D20 点数决定词条数值':reason;rule(feesY+hu/2+55);line(feedback,feesY+hu/2+77,12.5,result||q.allowed?F.color('state.success'):F.color('state.blocked'),true,38);
  }
- const primary=result?{label:q.step?'继续强化':'返回强化',action:'forge-item:'+id,enabled:true,primary:true}:{label:q.step?`掷骰强化 · ${q.step.gold}金币`:v.rank>=v.maximum?'已达装备极限':next?`Lv${next.level} 开放 +${next.rank}`:'已达等级上限',action:q.step?`forge-submit:${id}:${q.token}`:'forge-info',enabled:q.allowed,primary:true};
+ const primary=result?{label:q.step?'继续强化':'返回强化',action:'forge-item:'+id,enabled:true,primary:true} :{label:q.step?`掷骰强化 · ${q.step.gold}金币`:v.rank>=v.maximum?'已达装备极限':next?`Lv${next.level} 开放 +${next.rank}`:'已达等级上限',action:q.step?`forge-submit:${id}:${q.token}`:'forge-info',enabled:q.allowed,primary:true};
  const secondary={back:pool||costDetails,label:pool||costDetails?'返回预览':'传承预览',action:pool||costDetails?'forge-item:'+id:'forge-targets:'+id};
- ui.footer(workshopStatus(game),[secondary,primary,{label:'返回旅途',action:'close'}]);
+ ui.footer(workshopStatus(game),[secondary,primary,...(secondary.back?[]:[{back:true,label:'返回洛恩',action:'shop'}])]);
  const confirm=ui.panel.children.find(n=>n.name===primary.action),back=!secondary.back&&ui.panel.children.find(n=>n.name===secondary.action);if(confirm){confirm.getComponent(UITransform)!.width=176*u;confirm.setPosition(ui.x(744),ui.footerY);confirm.children.forEach(n=>{const label=n.getComponent(Label);if(label){n.getComponent(UITransform)!.width=168*u;label.overflow=Label.Overflow.CLAMP;}});}if(back)back.setPosition(ui.x(570),ui.footerY);
  const status=ui.panel.children.find(n=>n.name==='FooterStatus');if(status){const bounds=status.getComponent(UITransform)!,left=status.position.x-bounds.width/2,right=ui.x(secondary.back?656:500)-ui.gap,width=Math.max(90*u,right-left);bounds.width=width;status.setPosition(left+width/2,ui.footerY);status.children.forEach(n=>{const bounds=n.getComponent(UITransform);if(bounds)bounds.width=width;});}ui.panel.children.filter(n=>n.name==='FooterFlourish').forEach(n=>n.active=false);
  workshopConfirm(ui,primary.action,primary.enabled);workshopHeader(ui,id,'enhance');

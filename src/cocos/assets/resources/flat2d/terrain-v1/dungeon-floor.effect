@@ -1,0 +1,75 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: dungeon-paving-vs:vert
+      frag: dungeon-paving-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: true }
+      properties:
+        mainTexture: { value: white }
+        bedTexture: { value: black }
+        ambientTone: { value: [0.71, 0.745, 0.845, 0.96] }
+        sanctuaryTint: { value: [0.145, 0.133, 0.112, 0.0] }
+        stoneTint: { value: [1.0, 1.0, 1.0, 0.0] }
+}%
+
+CCProgram dungeon-paving-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  out vec2 uv;
+  out vec2 rockPosition;
+  out vec4 illumination;
+  vec4 vert () {
+    uv = a_texCoord;
+    rockPosition = a_position.xz;
+    illumination = a_color;
+    return cc_matViewProj * cc_matWorld * vec4(a_position, 1.0);
+  }
+}%
+
+CCProgram dungeon-paving-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  uniform sampler2D mainTexture;
+  uniform sampler2D bedTexture;
+  uniform VaultLighting {
+    vec4 ambientTone;
+    vec4 sanctuaryTint;
+    vec4 stoneTint;
+  };
+  in vec2 uv;
+  in vec2 rockPosition;
+  in vec4 illumination;
+  vec2 mirrored (vec2 p) {
+    return 1.0 - abs(mod(p, 2.0) - 1.0);
+  }
+  vec4 frag () {
+    // Project one continuous rock surface through the hall and its doorways.
+    vec2 p = rockPosition;
+    vec2 twist = vec2(sin(p.y*.27 + p.x*.09), cos(p.x*.23 - p.y*.07))*.28;
+    vec2 turn = mat2(.80, .60, -.60, .80) * p;
+    const vec3 luma = vec3(.24,.64,.12);
+    float rock = dot(texture(bedTexture, mirrored((p + twist)*.085)).rgb, luma);
+    float closeGrain = dot(texture(bedTexture, mirrored(turn*.22 + .37)).rgb, luma);
+    float charcoal = .042 + rock*.61 + closeGrain*.12;
+    vec3 base = charcoal*vec3(.99,1.0,.995);
+    if (illumination.a > .49) {
+      float face = dot(texture(mainTexture, uv).rgb,luma);
+      vec3 worn = vec3(.995,1.0,.99)*(.052 + face*.235 + closeGrain*.11);
+      base = mix(base, worn, smoothstep(.50,.84,illumination.a));
+    }
+    // The mesh encodes ambient shade, lamps and the hall's focal light
+    // independently. The bridge and far recess can have the same stone.
+    vec3 ambient = (base*vec3(1.54,1.43,1.22) + vec3(.089,.072,.043))*ambientTone.rgb;
+    const vec3 luminance = vec3(.2126,.7152,.0722);
+    ambient = mix(ambient,vec3(dot(ambient,luminance)),.68)*stoneTint.rgb;
+    vec3 pool = vec3(.185,.122,.052) + base*vec3(.52,.31,.12);
+    vec3 key = sanctuaryTint.rgb * (.70 + base*.91);
+    vec3 lit = ambient*illumination.r + illumination.g*ambientTone.a*pool + illumination.b*key;
+    return CCFragOutput(vec4(SRGBToLinear(clamp(lit, 0.0, 1.0)), 1.0));
+  }
+}%

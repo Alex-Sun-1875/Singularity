@@ -1,6 +1,6 @@
 # 安卓模拟器石场跑动 CPU / GPU 实测与寻路优化
 
-后续参数更新：用户将默认跑动设为5.0米/秒、慢走2.0米/秒，[功能复核已通过](../../src/cocos/release/taptap-movement-speed-v4-validation.json)。下文保留当时4.0／5.2米/秒的安卓性能采样，不作为新参数的真机温度结论。
+后续参数更新：用户将默认跑动设为5.0米/秒、慢走2.0米/秒，[功能复核已通过](../../src/cocos/release/taptap/evidence/taptap-movement-speed-v4-validation.json)。下文保留当时4.0／5.2米/秒的安卓性能采样，不作为新参数的真机温度结论。
 
 2026-11-12，Cocos3.8.8 / 0.3.21，本轮保留60帧设置和默认4.0米/秒跑速。使用本机已有Android14镜像，没有下载运行环境或依赖。
 
@@ -47,7 +47,7 @@ CPU使用CDP threadTicks增量／实际帧数，另留安卓/proc的Chrome进程
 
 这是Android Chrome测试，尚未在TapTap客户端／荣耀X60i ARM真机中验证，未测物理手机温度、功耗或降频。40KB缓存不是游戏总内存减少量；Chrome量化堆快照和仅浏览器进程的meminfo也不能替代原TapTap内存指标。此前0.3.21游客ZIP尚未包含本次寻路优化；本轮未打新TapTap包、未上传。
 
-[结构化结论](../../src/cocos/release/taptap-android-quarry-cpu-gpu-validation.json)、[空缓存原始对照](../../src/cocos/test-results/android-quarry-v1/cold-ab.json)、[正常缓存复核](../../src/cocos/test-results/android-quarry-v1/steady.json)、[CPU剖析](../../src/cocos/test-results/android-quarry-v1/quarry-run.cpuprofile)、[源码差异](../../src/cocos/test-results/android-quarry-v1/navigation.patch)。独立预览：[7492](http://127.0.0.1:7492/?view=2d&player=3d)。
+[结构化结论](../../src/cocos/release/taptap/evidence/taptap-android-quarry-cpu-gpu-validation.json)、[空缓存原始对照](../../src/cocos/test-results/android-quarry-v1/cold-ab.json)、[正常缓存复核](../../src/cocos/test-results/android-quarry-v1/steady.json)、[CPU剖析](../../src/cocos/test-results/android-quarry-v1/quarry-run.cpuprofile)、[源码差异](../../src/cocos/test-results/android-quarry-v1/navigation.patch)。独立预览：[7492](http://127.0.0.1:7492/?view=2d&player=3d)。
 
 ![安卓模拟器石场实拍](F:/workspace/Singularity/src/cocos/test-results/android-quarry-v1/android-quarry-preview.png)
 

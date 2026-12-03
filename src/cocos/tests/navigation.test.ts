@@ -51,18 +51,19 @@ test('a real radius .32 actor can leave a narrow clearance buffer without telepo
 });
 
 test('H14 guidance skips the embedded nearest monster and retains genuine blocked results',()=>{
- const area=getArea('H14'),nav=new Navigation(area.width,area.depth,[...area.obstacles,{kind:'rock',x:18.091021411510045,z:-31.96191826854661,width:1.3,depth:1.1,height:1}]);
+ const area=getArea('H14'),home=area.enemies.find(e=>e.id==='hunt-H14-0-2')!;
+ const nav=new Navigation(area.width,area.depth,[...area.obstacles,{kind:'rock',x:home.x,z:home.z,width:1.3,depth:1.1,height:1}]);
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:(a,b)=>nav.visible(a,b),height:()=>0,path:(a,b)=>nav.path(a,b)};
  const game=new GameSession(1,world);game.enter(area);game.state.progression.level=18;
  for(const task of JOURNEY_TASKS.filter(t=>t.chapter===2))game.state.receipts[`journey:task:${task.id}`]=true;
  const embedded=game.state.enemies.find(e=>e.id==='hunt-H14-0-2')!,other=game.state.enemies.find(e=>e.id==='hunt-H14-1-1')!;
- Object.assign(game.state.player,{x:15,z:-33});for(const enemy of game.state.enemies)if(enemy!==embedded&&enemy!==other)enemy.hp=0;
+ Object.assign(game.state.player,{x:home.x-3,z:home.z-1});for(const enemy of game.state.enemies)if(enemy!==embedded&&enemy!==other)enemy.hp=0;
  assert.equal(nav.blocked(embedded,0),true);assert.ok(nav.path(game.state.player,other).length);
  const guide=journeyGuidance(game,AREAS,world,undefined,'hunt',2)!;
  assert.equal(guide.blocked,false);assert.equal(guide.targetId,other.id);
  other.hp=0;
  assert.equal(journeyGuidance(game,AREAS,world,undefined,'hunt',2)!.blocked,true,'a truly inaccessible remaining monster stays blocked');
- embedded.x=21;
+ embedded.x=home.x+3;
  const recovered=journeyGuidance(game,AREAS,world,undefined,'hunt',2)!;
  assert.equal(recovered.blocked,false);assert.equal(recovered.targetId,embedded.id,'moving targets are rechecked');
 });

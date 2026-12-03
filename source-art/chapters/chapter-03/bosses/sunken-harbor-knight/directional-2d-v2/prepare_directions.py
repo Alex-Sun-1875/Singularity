@@ -31,6 +31,42 @@ SAMPLES = {
 }
 
 
+
+# The frames below reuse the registered whole-body paintings. Consecutive
+# clips share the preceding pose's final hoof and shoulder positions.
+RETURN_TIPS = {
+    'down': (126, 44), 'downleft': (104, 53), 'left': (71, 66),
+    'upleft': (160, 48), 'up': (198, 56), 'upright': (150, 64), 'right': (120, 40),
+}
+
+
+def add_mounted_combinations(manifest):
+    views = manifest['directionalAtlases']
+    actions = manifest['actions']
+    actions['attack_sword_step0']['bossPhaseAnchors'][1] = actions['attack_sword_step0']['phaseStarts'][6]
+    for direction, view in views.items():
+        view['sockets']['sabreReturnTip'] = RETURN_TIPS[direction]
+
+    def action(source, frames, directions, starts, anchors):
+        inherited = {key: value for key, value in actions[source].items() if key not in {
+            'frameIndices', 'directionalFrames', 'phaseStarts', 'bossPhaseAnchors', 'bossContinuationFrame',
+        }}
+        return {
+            **inherited, 'frameIndices': frames, 'phaseStarts': starts, 'bossPhaseAnchors': anchors,
+            'directionalFrames': {direction: directions for direction in views},
+        }
+
+    actions['gareth_sabre_return'] = action('attack_sword_step0', [6, 5, 4, 2, 2, 1, 0],
+        [10, 9, 9, 8, 8, 11, 0], [0, .15, .31, .47, .59, .71, 1], [.47, .59])
+    actions['gareth_short_charge'] = action('attack_sword', [0, 1, 2, 3, 4, 6, 9, 12, 14, 15],
+        [0, 4, 4, 5, 5, 6, 6, 7, 7, 0], [0, .10, .23, .37, .46, .55, .65, .77, .88, 1], [.37, .77])
+    throws = [0, .10, .24, .46, .53, .68, 1]
+    actions['gareth_javelin_reload'] = action('spell', [10, 1, 4, 7, 8, 10, 15],
+        [3, 1, 1, 2, 2, 3, 0], throws, [.46, .68])
+    actions['gareth_charge_throw'] = action('spell', [0, 1, 4, 7, 8, 10, 15],
+        [7, 1, 1, 2, 2, 3, 0], throws, [.46, .68])
+    manifest['revision'] = 'gareth-combat-v14'
+
 def painted_poses(image):
     """Find the main rider in each cell without cutting its weapon at grid lines."""
     labels, _ = label(np.asarray(image.getchannel('A')) >= 36, np.ones((3, 3)))
@@ -113,4 +149,5 @@ def pack_directions(manifest, appearance, palette, body_unit):
         action = manifest['actions'][name]
         assert len(samples) == len(action['frameIndices'])
         action['directionalFrames'] = {direction: samples for direction in views}
-    manifest.update(revision='gareth-combat-v13', directions=DIRECTIONS, directionalAtlases=views)
+    manifest.update(directions=DIRECTIONS, directionalAtlases=views)
+    add_mounted_combinations(manifest)

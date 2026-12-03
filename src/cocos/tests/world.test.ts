@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS, R1_ROADS, getArea } from '../assets/scripts/world/data/WorldData';
 import type { AreaDef, Point, WorldQuery } from '../assets/scripts/core/Contracts';
+import {PALACE_SITES} from '../assets/scripts/world/data/PalaceSites';
+import {PALACE_DUNGEONS,dungeonPlan} from '../assets/scripts/world/data/PalaceDungeons';
 import { Navigation } from '../assets/scripts/navigation/runtime/Navigation';
 import { GameSession } from '../assets/scripts/core/GameSession';
 import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/campaign/data/Campaign';
 import {CAMPAIGN_EVENTS} from '../assets/scripts/campaign/data/CampaignEvents';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {CAMPAIGN_ROADS} from '../assets/scripts/world/data/CampaignGeography';
+import {MAIN_STORY_BOSSES} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/campaign/data/EarlyChapterContent';
 
 const expectedRoads = `01-02 01-03 01-04 01-20 02-18 02-19 03-04 03-19 04-07 04-08 05-19 05-06 05-07 06-14 06-15 07-08 07-13 07-14 07-17 08-09 08-11 09-10 09-20 10-11 11-12 11-17 12-13 12-16 13-14 13-16 13-17 14-15 15-16`.split(' ').map(edge => edge.split('-').map(id => `S${id}`).sort().join('|')).sort();
@@ -31,12 +34,17 @@ test('v3 roads give exactly the approved 33 bidirectional walking connections', 
 });
 
 test('town districts and the first underground loop preserve the geography graph', () => {
-  const townEdges = new Set(Object.values(AREAS).filter(area => /^S01-T[1-6]$/.test(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('S01-T')).map(exit => edge(area.id, exit.to))));
-  assert.deepEqual([...townEdges].sort(), ['1-2','2-6','6-3','3-4','4-1','5-2','5-6'].map(pair => edge(...pair.split('-').map(id => `S01-T${id}`) as [string,string])).sort());
-  const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')).map(exit => edge(area.id, exit.to))));
+  const rooms=Object.values(AREAS).filter(area=>/^S01-T[1-6]$/.test(area.id));
+  assert.equal(rooms.length,6);
+  for(const room of rooms)assert.ok(room.exits.length>=2&&room.exits.every(e=>e.to==='S01'&&e.doorway),room.id);
+  const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')&&!dungeonPlan(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')&&!dungeonPlan(exit.to)).map(exit => edge(area.id, exit.to))));
   assert.deepEqual([...underground].sort(), CAMPAIGN_ROADS.filter(road=>road.a.startsWith('U1-')).map(road=>edge(road.a,road.b)).sort());
-  assert.equal(Object.keys(AREAS).filter(id => id.startsWith('U2-')).length,9);
-  assert.deepEqual(Object.keys(AREAS).sort(),CAMPAIGN_LEVEL_LIST.map(area=>area.id).sort());
+  assert.equal(Object.keys(AREAS).filter(id => id.startsWith('U2-')&&!dungeonPlan(id)).length,9);
+  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(PALACE_DUNGEONS)].sort());
+  for(const plan of Object.values(PALACE_DUNGEONS)){
+    assert.ok(getArea(plan.parent).exits.some(exit=>exit.to===plan.id&&exit.doorway));
+    assert.deepEqual(getArea(plan.id).exits.map(exit=>exit.to),[plan.parent]);
+  }
   assert.ok(getArea('S16').exits.some(exit=>exit.to==='H01'));
   assert.ok(getArea('S15').exits.some(exit=>exit.to==='B15'));
   assert.ok(getArea('U2-01').exits.some(exit=>exit.to==='U2-02'&&exit.requires==='u2_deep_gate_open'));
@@ -81,7 +89,7 @@ test('permanent equipment sources remain finite and do not duplicate merchant st
   assert.ok(!caches.some(cache=>cache.item?.startsWith('T')));
   assert.ok(getArea('S07').objects.some(object=>object.eventId==='s07-skill-archive'));
   assert.ok(!objects().some(object => object.action === 'cache' && ['A10','A13','J03','W02','T03'].includes(object.item!)));
-  assert.deepEqual(objects().filter(object => object.merchant).map(object => [object.area,object.merchant]).sort(), [['S01','jeweler'],['S01','supplies'],['S01-T1','mira'],['S01-T3','lorn'],['S05','nightqi'],['H02','severin'],['B03','elise']].sort());
+  assert.deepEqual(objects().filter(object => object.merchant).map(object => [object.area,object.merchant]).sort(), [['S01-T3','jeweler'],['S01-T1','supplies'],['S01-T1','mira'],['S01-T3','lorn'],['S05','nightqi'],['H02','severin'],['B03','elise']].sort());
 });
 
 // Test real navigation: a 0.6m radius walker must reach every interactive point,
@@ -106,8 +114,10 @@ function reachableCells(area: AreaDef): Set<string> {
 test('all local points and return entries are collision free and physically reachable', () => {
   const ids: string[] = [];
   for (const area of Object.values(AREAS)) {
-    assert.ok(area.width >= (area.kind === 'interior' ? 28 : 90) && area.width <= 160 && area.depth >= (area.kind === 'interior' ? 28 : 90) && area.depth <= 160, `${area.id} has usable landmark space`);
-    if (area.kind !== 'interior') assert.ok(area.buildings.length >= 2, `${area.id} has several landmark spaces`);
+    const dungeon=dungeonPlan(area.id),minSpan=dungeon?45:area.kind==='interior'?10:90;
+    assert.ok(area.width >= minSpan && area.width <= 160 && area.depth >= minSpan && area.depth <= 160, `${area.id} has usable landmark space`);
+    if(dungeon)assert.ok(dungeon.rooms.length>=4&&dungeon.walls.length>=16&&area.obstacles.some(o=>o.kind==='dungeon-plinth'),`${area.id} has connected interior rooms and a physical shrine`);
+    else if (area.kind !== 'interior') assert.ok(area.buildings.length >= 2, `${area.id} has several landmark spaces`);
     const cells = reachableCells(area);
     for (const object of [...area.objects, ...area.exits, ...area.enemies]) {
       ids.push(object.id);
@@ -120,7 +130,22 @@ test('all local points and return entries are collision free and physically reac
       assert.ok(Math.abs(exit.x) >= area.width / 2 - 3 || Math.abs(exit.z) >= area.depth / 2 - 3 || exit.id.includes('door') || exit.id.includes('E0'), `${area.id}/${exit.id} is on an actual border or doorway`);
       for (const other of area.exits) if (other.id !== exit.id) assert.ok(distance(exit,other) > 3, `${area.id} has distinct walking thresholds for ${exit.id} and ${other.id}`);
     }
-    for (const building of area.buildings) assert.ok(area.obstacles.some(obstacle => obstacle.kind === 'building' && obstacle.x === building.x && obstacle.z === building.z && obstacle.width === building.width && obstacle.depth === building.depth), `${area.id}/${building.name} has matching collision`);
+    for (const building of area.buildings) {
+      if(area.id==='S01'&&building.enter){
+        const room=getArea(building.enter),townNav=new Navigation(area.width,area.depth,area.obstacles);
+        for(const exit of room.exits){
+          const outside=area.exits.find(e=>e.to===room.id&&e.id.replace(/-S01$/,'')===exit.id.replace(/-S01-T[1-6]$/,''));
+          assert.ok(outside?.doorway&&exit.doorway&&exit.to===area.id,exit.id);
+          const threshold={x:building.x+exit.doorway.threshold.x,z:building.z+exit.doorway.threshold.z};
+          assert.ok(distance(threshold,outside.doorway.threshold)<.1&&!townNav.blocked(threshold,.32),exit.id);
+        }
+      }else if(PALACE_SITES[area.id]?.landmark===building.name&&['armory','reflector'].includes(PALACE_SITES[area.id]!.kind)){
+        const nav=new Navigation(area.width,area.depth,area.obstacles),{x,z}=building;
+        for(let offset=-7;offset<=0;offset++)assert.ok(!nav.blocked({x,z:z+offset},.32)&&cells.has(`${x},${z+offset}`),`${area.id} has an accessible central aisle`);
+        assert.ok(nav.blocked({x,z:z+4.4},.32),`${area.id} rear dais is solid`);
+        for(const side of [-1,1])assert.ok(nav.blocked({x:x+side*(area.id==='U1-06'?8:7.25),z:z-4.25},.32),`${area.id} stone pier is solid`);
+      }else assert.ok(area.obstacles.some(obstacle => obstacle.kind === 'building' && obstacle.x === building.x && obstacle.z === building.z && obstacle.width === building.width && obstacle.depth === building.depth), `${area.id}/${building.name} has matching collision`);
+    }
     for (const obstacle of area.obstacles) assert.ok(Math.abs(obstacle.x) + obstacle.width / 2 <= area.width / 2 && Math.abs(obstacle.z) + obstacle.depth / 2 <= area.depth / 2, `${area.id} collider remains inside bounds`);
     assert.ok(area.objects.every(object => object.description.length > 12), `${area.id} interactions explain a distinct situation`);
   }
@@ -136,9 +161,26 @@ test('town interiors are furnished rooms at human scale with walls and reachable
   }
   for (let n = 1; n <= 6; n++) {
     const room = getArea(`S01-T${n}`);
-    assert.ok(room.width <= 48 && room.depth <= 40, `${room.id} is a room or compact courtyard, not a field`);
-    assert.ok(room.obstacles.filter(o => o.kind === 'wall').length >= 8, `${room.id} has perimeter and internal walls`);
-    assert.ok(room.obstacles.filter(o => ['table','bench','shelf','forge'].includes(o.kind!)).length >= 3, `${room.id} has usable room furnishings`);
+    assert.ok(room.width <= 20 && room.depth <= 16, `${room.id} is a room or compact courtyard, not a field`);
+    assert.ok(room.obstacles.filter(o => o.kind === 'wall').length >= 4+room.exits.length, `${room.id} has perimeter and internal walls`);
+    assert.ok(room.obstacles.filter(o => ['desk','counter','table','bench','shelf','forge'].includes(o.kind!)).length >= 3, `${room.id} has usable room furnishings`);
+    for (const merchant of room.objects.filter(o=>o.merchant)) {
+      const staff=merchant.staffPosition;
+      assert.ok(staff,`${merchant.id} has a staffed work area`);
+      const nav=new Navigation(room.width,room.depth,room.obstacles);
+      assert.ok(!nav.blocked(staff,.32) && nav.path(room.spawn,merchant).length,`${merchant.id} has space on both sides`);
+      if(merchant.merchant==='lorn'){
+        const forge=room.obstacles.find(o=>o.kind==='forge')!;
+        for(const point of [staff,merchant]){
+          const dx=Math.max(0,Math.abs(point.x-forge.x)-forge.width/2),dz=Math.max(0,Math.abs(point.z-forge.z)-forge.depth/2);
+          assert.ok(Math.hypot(dx,dz)<1.1,'both the smith and customer stand within reach of the hearth');
+        }
+        assert.ok(nav.visible(merchant,staff),'the smith can receive the player directly beside the furnace');
+        continue;
+      }
+      const middle={x:(merchant.x+staff.x)/2,z:(merchant.z+staff.z)/2};
+      assert.ok(room.obstacles.some(o=>o.kind==='counter' && o.width>=4 && Math.abs(middle.x-o.x)<o.width/2 && Math.abs(middle.z-o.z)<o.depth/2),`${merchant.id} serves across a long counter`);
+    }
     for (const exit of room.exits) assert.ok(walkable(room, exit), `${exit.id} goes through a physical wall opening`);
   }
 });
@@ -172,11 +214,23 @@ test('encounters leave safe entrances, NPC positions and checkpoints and keep th
   }
   const boss = getArea('S10');
   assert.deepEqual(boss.enemies.map(enemy => enemy.kind), ['captain']);
-  for(const definition of CAMPAIGN_BOSSES){
-    const arena=getArea(definition.arena!);
-    assert.ok(arena.enemies.some(enemy=>enemy.bossId===definition.id),`${definition.id} appears in its real arena`);
+  const {hrag,nailos}=MAIN_STORY_BOSSES;
+  for(const [id,areaId] of [...CAMPAIGN_BOSSES.map(def=>[def.id,def.arena!] as const),[hrag.id,hrag.area] as const]){
+    const arena=getArea(areaId);
+    const spawn=arena.enemies.find(enemy=>enemy.bossId===id);
+    assert.ok(spawn,`${id} appears in its real arena`);
+    if(id===nailos.id){
+      const navigation=new Navigation(arena.width,arena.depth,arena.obstacles);
+      assert.equal(arena.kind,'underground');
+      assert.equal(arena.enemies.length,1,'Nailos has a dedicated battle space');
+      assert.ok(navigation.path(arena.spawn,spawn).length>1,'the dry platform is reachable from the cellar');
+      const returnDoor=arena.exits.find(exit=>exit.to==='U1-01');
+      assert.ok(returnDoor&&!returnDoor.requires);
+      assert.ok(navigation.path(arena.spawn,returnDoor).length>1,'the underground retreat stays open');
+      continue;
+    }
     assert.deepEqual(arena.obstacles.filter(obstacle=>obstacle.kind==='pillar').map(obstacle=>[obstacle.x,obstacle.z]).sort(),[[-11,12],[11,12]]);
-    assert.ok(arena.obstacles.filter(obstacle=>obstacle.kind!=='pillar').every(obstacle=>Math.abs(obstacle.x)-obstacle.width/2>=18||Math.abs(obstacle.z-15)-obstacle.depth/2>=13),`${definition.id} has 36×26m firing floor with sparse cover`);
+    assert.ok(arena.obstacles.filter(obstacle=>obstacle.kind!=='pillar').every(obstacle=>Math.abs(obstacle.x)-obstacle.width/2>=18||Math.abs(obstacle.z-15)-obstacle.depth/2>=13),`${id} has 36×26m firing floor with sparse cover`);
   }
 });
 

@@ -1,0 +1,236 @@
+{
+  "date": "2026-11-30",
+  "build": "npm run build:tap:preview",
+  "profile": "test",
+  "viewportCSS": [
+    844,
+    390
+  ],
+  "deviceScaleFactor": 2,
+  "comparison": "Same S01 player coordinates and camera height per row; temporary browser session. Local atlas comparison revealed the same exterior cells by surveying both builds.",
+  "positions": {
+    "square": [
+      0,
+      -12
+    ],
+    "inn": [
+      -29,
+      -52
+    ],
+    "riverbank": [
+      25,
+      -6
+    ]
+  },
+  "sameRuntimeGeography": [
+    "width",
+    "depth",
+    "spawn",
+    "buildings",
+    "objects",
+    "exits",
+    "waters",
+    "bridges",
+    "roads",
+    "obstacles"
+  ],
+  "roadPolylines": 20,
+  "streetDoors": 6,
+  "reviewAreas": {
+    "street": "review/street-comparison.jpg",
+    "localAndRegion": "review/map-comparison.jpg"
+  },
+  "presentation": {
+    "area": "S01",
+    "local": true,
+    "field": [
+      1029.3415384615384,
+      950.1614201183432
+    ],
+    "pins": 15,
+    "plate": true,
+    "capture": false,
+    "terrain": 6.8,
+    "mode": "map",
+    "viewport": [
+      971.0769230769231,
+      505.8461538461538
+    ],
+    "roofCenterRevealed": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "platePixels": [
+      1040,
+      960
+    ],
+    "buildingKeys": [
+      "stonebridge-inn",
+      "stonebridge-guild",
+      "stonebridge-smith",
+      "stonebridge-warehouse",
+      "stonebridge-watch",
+      "stonebridge-pavilion"
+    ],
+    "regionalRoomPins": {
+      "S01-T1": {
+        "x": 122.53649668944772,
+        "y": 575.8164736003641
+      },
+      "S01-T2": {
+        "x": 196.20940411055224,
+        "y": 517.5258215748748
+      },
+      "S01-T3": {
+        "x": 122.53649668944772,
+        "y": 517.5258215748748
+      },
+      "S01-T4": {
+        "x": 196.20940411055224,
+        "y": 575.8164736003641
+      },
+      "S01-T5": {
+        "x": 159.37295039999998,
+        "y": 482.5514303595813
+      },
+      "S01-T6": {
+        "x": 159.37295039999998,
+        "y": 610.7908648156578
+      }
+    },
+    "surfaces": [
+      "flat2d/terrain-v1/stonebridge-verge",
+      "flat2d/terrain-v1/stonebridge-river",
+      "flat2d/terrain-v1/stonebridge-setts",
+      "flat2d/terrain-v1/wood-v2",
+      "flat2d/terrain-v1/stonebridge-limestone",
+      "flat2d/terrain-v1/stonebridge-square"
+    ],
+    "squareMeshes": 1,
+    "squareCollider": false,
+    "mini": {
+      "imageSize": [
+        1280,
+        1280
+      ],
+      "originalSize": [
+        260,
+        240
+      ],
+      "mapArea": "S01",
+      "drawArea": [
+        301.8355680061163,
+        278.61744739026125
+      ],
+      "chartedSize": [
+        301.8355680061163,
+        278.61744739026125
+      ]
+    },
+    "trips": [
+      {
+        "dest": "S01-T1",
+        "selection": [
+          "door-town-1-S01",
+          "door-town-1-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-1-S01-T1",
+          "door-town-1-S01-T1",
+          ""
+        ]
+      },
+      {
+        "dest": "S01-T2",
+        "selection": [
+          "door-town-2-S01",
+          "door-town-2-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-2-S01-T2",
+          "door-town-2-S01-T2",
+          ""
+        ]
+      },
+      {
+        "dest": "S01-T3",
+        "selection": [
+          "door-town-3-S01",
+          "door-town-3-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-3-S01-T3",
+          "door-town-3-S01-T3",
+          ""
+        ]
+      },
+      {
+        "dest": "S01-T4",
+        "selection": [
+          "door-town-4-S01",
+          "door-town-4-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-4-S01-T4",
+          "door-town-4-S01-T4",
+          ""
+        ]
+      },
+      {
+        "dest": "S01-T5",
+        "selection": [
+          "door-town-5-S01",
+          "door-town-5-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-5-S01-T5",
+          "door-town-5-S01-T5",
+          ""
+        ]
+      },
+      {
+        "dest": "S01-T6",
+        "selection": [
+          "door-town-6-S01",
+          "door-town-6-S01",
+          ""
+        ]
+      },
+      {
+        "dest": "S01",
+        "selection": [
+          "door-town-6-S01-T6",
+          "door-town-6-S01-T6",
+          ""
+        ]
+      }
+    ]
+  },
+  "pageOrResourceErrors": [],
+  "projectTestsPassed": 232,
+  "deviceCheck": "pending — Web preview only"
+}

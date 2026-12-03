@@ -1,6 +1,8 @@
 # 第一章 · 阵亡者的晚饭
 
-2026-11-13 当前登录统一为小游戏原生 `tap.login` / `tap.checkSession`，不再使用自建账号后端、`serviceUrl`、openid 换码或自定义 token。浏览器仍为显式预览，普通小游戏测试和正式构建使用平台登录，独立游客构建保留原有测试边界。本机存档不因登录调整而清空或迁移；账号云同步尚未接入。详见 [当前发布与登录说明](release/README.md)。
+微信和 TapTap 使用各自的 `tools/wechat/` 与 `tools/taptap/` 构建。两端运行时位于 `assets/scripts/platform/` 下的同名目录。[微信小游戏上架](release/wechat/README.md) · [TapTap 发布配置](release/taptap/README.md)
+
+TapTap 使用 `tap.login` / `tap.checkSession`，微信使用 `wx.login` / `wx.checkSession`。普通测试和正式构建使用各自的宿主登录接口，旅程保存在本机。浏览器提供预览，TapTap 另有显式游客测试包。[当前发布与登录说明](release/README.md)
 
 2026-11-12 技能库恢复为33项、165阶；战斗布局为大普攻＋闪避＋四普通技能＋独立终极，总共七按钮。原30项技能、减速火墙、陷阱与撤射均保留，终极继续使用职业资源。旧档迁移与可选技能见[当前方案](../../docs/design/restored-skill-library-v1.md)。
 
@@ -146,13 +148,13 @@ python tools/report-build.py build/web-mobile
 
 **基础接入更新 0.3.2：** 版本、标识、运行配置、分包审计和上传清单已统一；新增保存后更新提示与启动资源失败重试。后续统一使用根目录 `npm run version:tap -- patch` 更新版本。当前要求、操作命令和仍待后台完成的事项见 [`release/README.md`](release/README.md)，下方 0.3.0/0.3.1 内容为此前阶段记录。
 
-**历史登录更新 0.3.1（已被 2026-11-13 平台登录方案替代）：** 客户端已接入 `tap.login → 服务端 code2Session → 自定义会话`，增加登录门禁、失败重试、`tap.checkSession` 前台恢复及过期重登。可部署服务和操作步骤见 [登录服务](../../services/taptap-auth/README.md)。公开配置为 [`release/taptap-auth.json`](release/taptap-auth.json)，Secret 只配置在服务器。当前 `serviceUrl` 为空，正式身份构建会拒绝，需部署及配置请求域名后再出上传包；本地审计和 Web 预览仍可构建。旧 `build/taptap-release-package/game.zip`（0.3.0）不包含完整登录，请勿作为本次登录更新包上传。真实 TapTap 身份交换与真机验收尚未进行。
+**历史登录更新 0.3.1（已被 2026-11-13 平台登录方案替代）：** 客户端已接入 `tap.login → 服务端 code2Session → 自定义会话`，增加登录门禁、失败重试、`tap.checkSession` 前台恢复及过期重登。可部署服务和操作步骤见 [登录服务](../../services/taptap-auth/README.md)。公开配置为 [`release/taptap/auth.json`](release/taptap/auth.json)，Secret 只配置在服务器。当前 `serviceUrl` 为空，正式身份构建会拒绝，需部署及配置请求域名后再出上传包；本地审计和 Web 预览仍可构建。旧 `build/taptap-release-package/game.zip`（0.3.0）不包含完整登录，请勿作为本次登录更新包上传。真实 TapTap 身份交换与真机验收尚未进行。
 
-本次类型检查、100 项客户端/规则检查及 3 项登录服务检查通过。浏览器以隔离响应 fixture 验证登录门禁、重试、前台失败暂停和过期重登，未访问真实 TapTap；915×412 横屏重试按钮高约55px，375×812 竖屏保留旋转提示。桌面/手机横屏既有移动、攻击、行囊、存档重载检查通过，运行错误和失败请求为0。细节见 [`release/taptap-auth-validation.json`](release/taptap-auth-validation.json)。
+本次类型检查、100 项客户端/规则检查及 3 项登录服务检查通过。浏览器以隔离响应 fixture 验证登录门禁、重试、前台失败暂停和过期重登，未访问真实 TapTap；915×412 横屏重试按钮高约55px，375×812 竖屏保留旋转提示。桌面/手机横屏既有移动、攻击、行囊、存档重载检查通过，运行错误和失败请求为0。细节见 [`release/taptap-auth-validation.json`](release/taptap/evidence/taptap-auth-validation.json)。
 
-发布配置在 [`release/taptap.json`](release/taptap.json)。复用已安装的官方 `taptap-minigame-tools` 1.2.2、Cocos 原生 Bundle 和小游戏分包；下载来源与 SHA-256 保留在 `tools/tap-extension-source.json`。没有新增运行依赖、上传或公开发布。
+发布配置在 [`release/shared/resources.json`](release/shared/resources.json)。复用已安装的官方 `taptap-minigame-tools` 1.2.2、Cocos 原生 Bundle 和小游戏分包；下载来源与 SHA-256 保留在 `tools/taptap/extension-source.json`。没有新增运行依赖、上传或公开发布。
 
-2026-11-10 已在开发者中心创建「剑与火：破晓之战」。游戏 ID 为 `1046344`，**小游戏专用 MiniApp ID 为 `tapmcddcmbhf5lxqng`**，由后台「小游戏管理 → 开放能力 → 小游戏基本信息」读取。两者不同，构建参数 `-TapAppId` 使用后者。公开标识与后台地址记录在 [`release/taptap-project.json`](release/taptap-project.json)，未读取或保存 Secret。
+2026-11-10 已在开发者中心创建「剑与火：破晓之战」。游戏 ID 为 `1046344`，**小游戏专用 MiniApp ID 为 `tapmcddcmbhf5lxqng`**，由后台「小游戏管理 → 开放能力 → 小游戏基本信息」读取。两者不同，构建参数 `-TapAppId` 使用后者。公开标识与后台地址记录在 [`release/taptap/project.json`](release/taptap/project.json)，未读取或保存 Secret。
 
 在仓库根目录执行：
 
@@ -168,7 +170,7 @@ npm run pack:taptap           # 默认正常测试包；release 仅在明确要�
 
 资源按地图图册、室内、地形、场景物件、传送点、环境、装备、战斗特效、3D 主角、材质和各个 2D NPC/敌人拆包。只在发布构建中过滤历史 2D 主角图集、旧主角模型和未使用的旧地图/传送点图片，源素材与原 UUID 不移动、不删除。`GameResources.ts` 将既有资源路径接到 Cocos 按需 Bundle 加载，Web 验证使用相同路径规则。构建参数使用本机 3.8.8 自带的 `bundleConfigs` 与资源过滤能力，未修改官方插件。
 
-本轮实测：同平台小游戏全量原始体积由 699.32 MiB 降至 280.75 MiB（约减少 59.9%），官方转换器生成的完整上传 ZIP 为 259.84 MiB。声明分包之外的本地首包为原始 4.62 MiB、ZIP 1.09 MiB。按开场观察到的 Bundle 加上两份生成的 WASM 分包计算，开场依赖原始资源约 163.30 MiB；首包数字不代表已经可以开始游玩的总下载量。当前优先需要优化的是开场资源量及真机内存。汇总证据见 [`release/taptap-size-report.json`](release/taptap-size-report.json)。
+本轮实测：同平台小游戏全量原始体积由 699.32 MiB 降至 280.75 MiB（约减少 59.9%），官方转换器生成的完整上传 ZIP 为 259.84 MiB。声明分包之外的本地首包为原始 4.62 MiB、ZIP 1.09 MiB。按开场观察到的 Bundle 加上两份生成的 WASM 分包计算，开场依赖原始资源约 163.30 MiB；首包数字不代表已经可以开始游玩的总下载量。当前优先需要优化的是开场资源量及真机内存。汇总证据见 [`release/taptap-size-report.json`](release/taptap/evidence/taptap-size-report.json)。
 
 既有95项规则与类型检查通过。复用现有发布版浏览器检查，桌面和手机横屏通过 Lv1 新旅程、3D 主角、移动、手机触控攻击、行囊及存档重载；行囊检查等待实际图片 Promise 完成后再重载，避免将主动换页取消的请求当成加载失败。另通过 S01、S03、U1-01、H01、H04 的受控资源加载检查，未发现运行错误或失败请求；这些切区检查不代表自然通关或真机性能验收。
 

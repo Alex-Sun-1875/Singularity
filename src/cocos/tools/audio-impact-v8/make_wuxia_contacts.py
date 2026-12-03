@@ -22,6 +22,10 @@ import wave
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from archived_assets import resolve_source, source_label
+
+
 
 ROOT=Path(__file__).resolve().parents[4]
 PROJECT=ROOT/'src/cocos'
@@ -167,9 +171,9 @@ def main(argv=None):
  weights=load('_wuxia_metrics',here.parent/'audio-impact-v6/make_weight_studies.py')
  metadata=load('_wuxia_metadata',PROJECT/'tools/prepare-combat-audio.py')
  delivery.STUDY=OUT
- old_files=sorted(BASE.glob('*/*.wav'))
+ old_files=sorted(resolve_source(BASE).glob('*/*.wav'))
  if len(old_files)!=45:raise ValueError('Expected a complete 45-file V7 baseline')
- protected={p.relative_to(ROOT).as_posix():digest(p) for p in old_files}
+ protected={source_label(p):digest(p) for p in old_files}
  protected_music={p.relative_to(ROOT).as_posix():digest(p) for p in (PROJECT/'assets/resources/audio/music').glob('*') if p.is_file()}
  for folder in (OUT/'clips',OUT/'audition',RUNTIME):folder.mkdir(parents=True,exist_ok=True)
  metadata.meta(RUNTIME,'directory')
@@ -190,7 +194,7 @@ def main(argv=None):
   else:
    shutil.copyfile(original,destination);shutil.copyfile(original,master);audio=old;copied_count+=1
    if digest(destination)!=digest(original):raise ValueError('A preserved runtime sound changed')
-   item=dict(cue=cue,variation=variation,family=family.upper(),changed=False,copiedByteExactlyFrom=original.relative_to(ROOT).as_posix())
+   item=dict(cue=cue,variation=variation,family=family.upper(),changed=False,copiedByteExactlyFrom=source_label(original))
   metadata.meta(destination,'audio-clip')
   new_meta=json.loads(Path(str(destination)+'.meta').read_text(encoding='utf-8'));old_meta=json.loads(Path(str(original)+'.meta').read_text(encoding='utf-8'))
   if new_meta['uuid']==old_meta['uuid']:raise ValueError('Copied source UUID instead of generating the V8 path UUID')
@@ -228,7 +232,7 @@ def main(argv=None):
   result=delivery.emit(args.ffmpeg,OUT/'audition','v7-v8-matched','剑与火 · V7合成与V8真实金属同响度对照',comparison,scratch)
   result.update(pairLevels=pair_levels,markers=[dict(version='v7',start=0,end=8),dict(kind='silence',start=8,end=9),dict(version='v8',start=9,end=17)]);outputs.append(result)
   dump(OUT/'audition/v7-v8-matched.markers.json',dict(seconds=18,sections=result['markers'],sameAttackPattern=pair_markers,levels=pair_levels,note='V7 0–8s, one-second gap, V8 9–17s; WAV pair loudness is matched.'))
- if any(digest(ROOT/p)!=sha for p,sha in protected.items()):raise ValueError('V7 runtime bank changed')
+ if any(digest(resolve_source(ROOT/p))!=sha for p,sha in protected.items()):raise ValueError('V7 runtime bank changed')
  if any(digest(ROOT/p)!=sha for p,sha in protected_music.items()):raise ValueError('Music changed')
  license_record=dict(author='StarNinjas',license='CC0-1.0',sourcePage=source_record['sourcePage'],licenseURL=source_record['licenseURL'],sourceEvidence=(SOURCE/'source-manifest.json').relative_to(ROOT).as_posix(),sourceEvidenceSha256=digest(SOURCE/'source-manifest.json'),attribution='Sword recordings by StarNinjas (OpenGameArt.org), CC0. Edited by the Sword and Fire project.',recordingProvenance='Author says two knives were used and the recordings were edited in Audacity; not extracted from a film soundtrack.',approvalScope='Source/declared license verified. New processing and audition are not user or device listening acceptance.')
  dump(OUT/'license-provenance.json',license_record)

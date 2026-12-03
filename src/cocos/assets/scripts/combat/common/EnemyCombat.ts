@@ -1,9 +1,10 @@
 import type {Point} from '../../core/Contracts';
 import type {EnemyState,GameState,ProjectileState} from '../../core/GameSession';
 import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWeaponHand,type EnemyCombatProfile,type EnemyAttackDef,type EnemyAttackStep,type EnemyGeometry,type EnemyDamageElement,type EnemyStatusDef,type EnemyAttackableAnchor,type EnemySelfMove} from '../data/EnemyCombat';
-import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_RANGED_DISTANCE} from '../data/BossEncounterRules';
+import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../data/BossEncounterRules';
 import {campaignFighter,combatGroup} from '../../campaign/data/CampaignBattles';
 import {SIDE_BOSS_FORGE} from '../../chapters/chapter-02/data/SideBosses';
+import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_CASTS_PER_ROTATION,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export interface EnemyResolvedGeometry extends Point {kind:EnemyGeometry['kind'];angle:number;radius:number;innerRadius:number;angleDegrees:number;gapAngle:number;gapDirection:number;width:number;startWidth?:number;length:number;origin:EnemyGeometry['origin']}
 export interface EnemyMoveState {
@@ -17,6 +18,9 @@ export interface EnemyMoveState {
  bossCastPhase?:BossPhase;
  bossPendingPhase?:1|2;
  bossLastStartAt?:number;
+ /** Next independent cast, on the same combat clock at every distance. */
+ bossNextStartAt?:number;
+ bossOpeningOnly?:true;
  bossSignatureNeedsFiller?:true;
  bossRage?:{until:number;maximumAt:number};
 }
@@ -30,10 +34,18 @@ export interface EnemyHazardState extends Point {
  remaining:number;tick:number;interval:number;ticks:number;maxTicks:number;damage:number;element:EnemyDamageElement;status?:EnemyStatusDef;
  hitOnce:boolean;hit:boolean;hp:number;maxHp:number;radius:number;anchorKind?:EnemyAttackableAnchor['kind'];interruptOwner:boolean;expiresWithStep:boolean;
 }
+export interface EnemyWaveState {
+ readonly ownerId:string;readonly moveId:string;readonly castId:string;readonly stepIndex:number;readonly stepId:string;
+ readonly startedAt:number;readonly duration:number;elapsed:number;
+ readonly geometry:EnemyResolvedGeometry;front:EnemyResolvedGeometry;hit:boolean;
+}
+type ActiveEnemyWave=EnemyWaveState&{step:EnemyAttackStep;nearRadius:number};
 export interface EnemyProjectileMetadata {enemyId?:string;enemyMoveId?:string;enemyCastId?:string;enemyStepIndex?:number;enemyElement?:EnemyDamageElement;enemyStatus?:EnemyStatusDef;enemyRadius?:number;enemyWeaponHand?:BossWeaponHand}
 interface EnemyCombatHost {
  state():GameState;id(prefix:string):string;visible(a:Point,b:Point):boolean;move(p:Point,d:Point,r?:number):void;path(a:Point,b:Point):Point[];
- emit(type:string,text?:string,extra?:Record<string,unknown>):void;hurt(damage:number,source:string,heavy:boolean,element:EnemyDamageElement,ground:boolean,hitId?:string):boolean;changed():void;
+ emit(type:string,text?:string,extra?:Record<string,unknown>):void;
+ hurt(damage:number,source:string,heavy:boolean,element:EnemyDamageElement,ground:boolean,hitId?:string,previousStepHitId?:string):boolean;
+ changed():void;
  speed?(enemy:EnemyState):number;
  playerRunSpeed?():number;
 }
@@ -54,6 +66,9 @@ export {enemyHealthMultiplier} from '../data/EnemyBalance';
 export {enemyDamageMultiplier} from '../data/EnemyBalance';
 import {enemyDamageMultiplier} from '../data/EnemyBalance';
 const scale=(e:EnemyState,base:number)=>base*enemyDamageMultiplier(e);
+function impactDamage(damage:number,e:EnemyState|undefined,moveId:string|undefined){
+ return e?.bossId&&moveId?damage*(enemyProfile(e)?.attacks[moveId]?.bossImpactMultiplier??1):damage;
+}
 /** Named bosses can override the underlying enemy template. */
 export const enemyProfile=(e:Pick<EnemyState,'templateId'|'bossId'|'contentId'>)=>e.bossId&&ENEMY_COMBAT_PROFILES[e.bossId]||ENEMY_COMBAT_PROFILES[e.templateId??e.contentId??''];
 type BossWeaponGrip='both'|'left'|'right'|'empty';
@@ -128,6 +143,9 @@ export function enemyContains(g:EnemyResolvedGeometry,p:Point,radius=.32){const 
 export function enemyWaveFront(g:EnemyResolvedGeometry,elapsed:number,active:number,thicknessMetres?:number):EnemyResolvedGeometry {
  const start=g.kind==='circle'?0:g.innerRadius;
  const radius=start+(g.radius-start)*clamp(elapsed/active,0,1);
+ return waveAtRadius(g,start,radius,thicknessMetres);
+}
+function waveAtRadius(g:EnemyResolvedGeometry,start:number,radius:number,thicknessMetres:number|undefined):EnemyResolvedGeometry{
  const thickness=thicknessMetres??(g.kind==='circle'?g.radius*.30:Math.min(2.2,Math.max(1.15,(g.radius-start)*.43)));
  return {...g,kind:g.kind==='fan'?'fan':'ring',radius,innerRadius:Math.max(start,radius-thickness)};
 }
@@ -160,8 +178,10 @@ function closeTiming(c:EnemyMoveState,move:EnemyAttackDef){
  return move.bossCadence&&c.bossCastPhase!==undefined?BOSS_CLOSE_TIMING[move.bossCadence]:undefined;
 }
 export function enemyMoveRecovery(c:EnemyMoveState,move:EnemyAttackDef){
+ if(c.bossOpeningOnly)return move.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY;
  if(c.bossCastPhase===2&&move.bossFinalRecovery!==undefined)return move.bossFinalRecovery;
- return closeTiming(c,move)?.recovery[c.bossCastPhase!]??Math.max(.5,move.recovery);
+ return (c.bossCastPhase===undefined?undefined:move.bossRecoveryByPhase?.[c.bossCastPhase])??
+  closeTiming(c,move)?.recovery[c.bossCastPhase!]??Math.max(.5,move.recovery);
 }
 function bossLockSeconds(c:EnemyMoveState,step:EnemyAttackStep,windup:number){
  return c.bossCastPhase!==undefined&&step.bossFastTell?Math.min(step.lock,windup*.6):step.lock;
@@ -169,7 +189,7 @@ function bossLockSeconds(c:EnemyMoveState,step:EnemyAttackStep,windup:number){
 function settleBossCooldowns(c:EnemyMoveState,p:EnemyCombatProfile,move:EnemyAttackDef,retry=false){
  const tactics=p.bossTactics;
  if(!tactics)return;
- const seconds=retry?1:(move.cooldown??0)*(closeTiming(c,move)?.cooldown[c.bossCastPhase!]??1);
+ const seconds=retry?1:c.bossOpeningOnly?0:(move.cooldown??0)*(closeTiming(c,move)?.cooldown[c.bossCastPhase!]??1);
  if(seconds)c.cooldowns[move.id]=Math.max(c.cooldowns[move.id]??0,seconds);
  if(!retry){
   const groups=c.bossGroupCooldowns??={};
@@ -192,12 +212,20 @@ function bossMayUse(c:EnemyMoveState,move:EnemyAttackDef){
  });
 }
 
+function canRepeatOpening(move:EnemyAttackDef,rangedId:string|undefined,pressureId:string|undefined){
+ const first=move.steps[0];
+ return !move.bossSignature&&(!!move.bossCadence||move.id===rangedId||move.id===pressureId||move.steps.length>1)&&
+  first.baseDamage>0&&!first.selfMove&&!first.bossRage&&!first.zone?.blocksMovement&&
+  !first.attackableAnchor&&!first.zone?.attackableAnchor;
+}
+
 /** Executes authored move steps using the existing six enemy phases and world queries. */
 export class EnemyCombat {
  private paths=new Map<string,{until:number;target:Point;points:Point[]}>();
  private windupMoves=new WeakMap<EnemyMoveState,{start:number;duration:number;target:Point;speed:number}>();
  private pulls=new WeakMap<EnemyMoveState,{angle:number;speed:number;remaining:number}>();
- private playerSample?:Point;
+ private travelingWaves:ActiveEnemyWave[]=[];
+ get waves():readonly Readonly<EnemyWaveState>[]{return this.travelingWaves;}
  private playerVelocity:Point={x:0,z:0};
  private nextPackAlert=0;
  constructor(private host:EnemyCombatHost){}
@@ -360,13 +388,15 @@ export class EnemyCombat {
   if((c.bossRage?.until??0)>this.s.time&&step.bossCue==='sweep'&&index!==2)windup=Math.max(.28,windup*.82);
   if(index===0&&(c.hasteUntil??0)>this.s.time){windup=Math.min(windup,Math.max(c.minWindup??.65,windup-(c.hasteSeconds??.1)));c.hasteUntil=0;c.hasteSeconds=0;}
   if((step.bossFastTell||step.extendOffscreenWindup!==false)&&!p.movement.stationary&&distance(e,this.s.player)>6&&(step.baseDamage>0||step.projectile||(step.zone?.tickBaseDamage??0)>0))windup=Math.max(windup,p.policy.offscreenTellSeconds);
+  if(c.bossOpeningOnly&&attack.bossOpeningWindup!==undefined)windup=attack.bossOpeningWindup;
   const lockSeconds=bossLockSeconds(c,step,windup);
   e.phaseTime=windup;
   if(step.bossWindupMove){
    const target=this.windupDestination(e,step.bossWindupMove);
    if(!target&&!step.bossRage){this.finishMove(e,p,attack,index?'routeBlocked':'unavailable');return;}
    if(target){
-    const start=step.bossWindupMove.start??0,duration=Math.max(.02,windup-start);
+    const start=step.bossWindupMove.start??0;
+    const duration=Math.max(.02,Math.min(windup-start,step.bossWindupMove.duration??Infinity));
     this.windupMoves.set(c,{start,duration,target,speed:distance(e,target)/duration});
     c.origin=point(target);
    }
@@ -380,6 +410,7 @@ export class EnemyCombat {
  }
  private nextStep(e:EnemyState,p:EnemyCombatProfile,attack:EnemyAttackDef){
   const c=this.ensure(e),player=this.s.player;
+  if(c.bossOpeningOnly){this.finishMove(e,p,attack);return;}
   for(let index=c.stepIndex+1;index<attack.steps.length;index++){
    const step=attack.steps[index],follow=step.bossFollowUp;
    if(step.bossRequiredWeapons&&!weaponRequirement(enemyWeaponGrip(e,this.s.projectiles),step.bossRequiredWeapons))break;
@@ -423,6 +454,7 @@ export class EnemyCombat {
   const c=this.ensure(e);
   if(!c.moveId)return;
   if(attack)settleBossCooldowns(c,p,attack,reason==='unavailable');
+  if(reason!=='complete')delete c.bossNextStartAt;
   this.expireStepAnchors(e);this.windupMoves.delete(c);
   this.event('enemy_attack_end',e,duration===undefined?{reason}:{reason,duration});
   c.moveId='';c.geometry=[];c.windupHp=undefined;
@@ -577,12 +609,15 @@ export class EnemyCombat {
   if(step.zone?.blocksMovement&&!this.canPlaceBarriers(e,c,step)){
    this.finishMove(e,p,attack,'noEscape');return true;
   }
-  e.phase='active';e.phaseTime=Math.max(.02,step.active);c.stepElapsed=0;
+  const hook=step.projectile;
+  const active=c.bossOpeningOnly&&attack.bossOpeningWindup!==undefined&&hook?.pullMetres?Math.min(step.active,distance(e,c.target)/hook.speed+.18):step.active;
+  e.phase='active';e.phaseTime=Math.max(.02,active);c.stepElapsed=0;
   const group=releasedBossGroup(step);
   if(p.bossTactics&&group){const used=c.bossReleasedGroups??=[];if(!used.includes(group))used.push(group);}
   if(!attack.bossSignature&&step.baseDamage>0)c.bossSignatureNeedsFiller=undefined;
-  this.event('enemy_attack_release',e,{duration:step.active,pose:attack.pose,element:step.element,interruptible:attack.interruptible});
-  if(step.impactDelaySeconds===0||step.impactDelaySeconds===undefined&&step.bossCue==='sweep'&&!step.selfMove)this.hitPlayer(e,step,player);
+  this.event('enemy_attack_release',e,{duration:active,pose:attack.pose,element:step.element,interruptible:attack.interruptible});
+  if(step.waveTravel)this.launchWaves(e,step,c);
+  else if(step.impactDelaySeconds===0||step.impactDelaySeconds===undefined&&step.bossCue==='sweep'&&!step.selfMove)this.hitPlayer(e,step,player);
   if(step.projectile)this.projectiles(e,step);if(step.zone)this.spawnHazard(e,step,step.zone);if(step.support)this.support(e,step);
   if(step.bossRage){
    c.bossRage={until:this.s.time+step.bossRage.duration,maximumAt:this.s.time+step.bossRage.maximum};
@@ -630,7 +665,7 @@ export class EnemyCombat {
  }
  if(p.bossEncounter&&this.leash(e))return true;
  const impact=step.impactDelaySeconds;
- if(impact===undefined||previous<impact&&c.stepElapsed+1e-8>=impact)this.hitPlayer(e,step,player,swept);
+ if(!step.waveTravel&&(impact===undefined||previous<impact&&c.stepElapsed+1e-8>=impact))this.hitPlayer(e,step,player,swept);
  if(blocked){
   completedBossSteps.set(c,{moveId:attack.id,stepIndex:c.stepIndex});
   this.finishMove(e,p,attack,'collision');
@@ -642,7 +677,8 @@ export class EnemyCombat {
   this.expireStepAnchors(e);
   if(step.bossEndsChain)this.finishMove(e,p,attack);else this.nextStep(e,p,attack);
  }return true;}
- if(e.phase==='recovery'){
+ const finishingRecovery=e.phase==='recovery';
+ if(finishingRecovery){
   if(e.phaseTime>1e-8){
    const completed=completedBossSteps.get(c),finished=completed&&p.attacks[completed.moveId];
    const recovery=finished?enemyMoveRecovery(c,finished):0;
@@ -660,14 +696,16 @@ export class EnemyCombat {
  }
  const aware=d<=((this.s.combat.buffs[`aggro:${e.id}`]??0)>this.s.time?p.movement.damagedAwarenessRange:p.movement.awarenessRange);if(!aware){e.phase='idle';return true;}
  const pressureId=p.bossTactics?.rangedPressureId,rangedId=p.bossTactics?.rangedAttackId;
- const distantPressure=pressureId&&d>=BOSS_PRESSURE_DISTANCE?p.attacks[pressureId]:undefined;
- const ranged=rangedId&&d>=BOSS_RANGED_DISTANCE?p.attacks[rangedId]:undefined;
+ const pressureMove=pressureId?p.attacks[pressureId]:undefined,rangedMove=rangedId?p.attacks[rangedId]:undefined;
+ const distantPressure=d>=BOSS_PRESSURE_DISTANCE?pressureMove:undefined;
+ const ranged=d>=(p.bossTactics?.rangedDistance??BOSS_PRESSURE_DISTANCE)?rangedMove:undefined;
  const approachSpeed=Math.max(p.movement.speed,distantPressure?this.playerRunSpeed+BOSS_PURSUIT_SPEED_BONUS[bossPhase(c)]:ranged?3.7:0);
  if(!this.host.visible(e,player)){e.phase=p.movement.stationary?'idle':'approach';this.moveToward(e,player,dt,approachSpeed);return true;}
  if(!p.movement.stationary&&(c.rallyUntil??0)>this.s.time&&d>p.movement.preferredRange){e.phase='approach';this.moveToward(e,player,dt,p.movement.speed);return true;}
  if(!e.packId&&combatGroup(e)&&e.kind==='archer'&&!p.movement.stationary&&d>p.movement.preferredRange+.15){e.phase='approach';this.moveToward(e,player,dt,Math.min(p.movement.speed,(d-p.movement.preferredRange)/dt));return true;}
  const held=p.bossThrownWeapons?enemyWeaponGrip(e,this.s.projectiles):'both';
- const eligible=(a:EnemyAttackDef)=>!a.saveOnly&&!(c.cooldowns[a.id]>0)&&weaponRequirement(held,a.steps[0]?.bossRequiredWeapons)&&(!p.bossTactics||bossMayUse(c,a))&&!((this.host.speed?.(e)??1)===0&&a.steps.some(step=>(a.id!==pressureId||!step.bossFollowUp)&&(step.selfMove||step.bossWindupMove)))&&(!a.requiresLivingAllies||this.hasSupportTarget(e,a));
+ const available=(a:EnemyAttackDef)=>!a.saveOnly&&weaponRequirement(held,a.steps[0]?.bossRequiredWeapons)&&(!p.bossTactics||bossMayUse(c,a))&&!((this.host.speed?.(e)??1)===0&&a.steps.some(step=>(a.id!==pressureId||!step.bossFollowUp)&&(step.selfMove||step.bossWindupMove)))&&(!a.requiresLivingAllies||this.hasSupportTarget(e,a));
+ const eligible=(a:EnemyAttackDef)=>!(c.cooldowns[a.id]>0)&&available(a);
  const health=e.hp/e.maxHp;
  const latest=startIntervals?c.finalTriggered:health<=BOSS_PHASE_THRESHOLDS[1];
  const cycle=(c.finalTriggered?final?.cycle:undefined)??(latest?p.bossTactics?.finalPhaseCycle:undefined)??(c.halfTriggered?p.bossEncounter?.secondPhaseCycle??p.bossTactics?.secondPhaseCycle:undefined)??p.cycle;
@@ -676,6 +714,9 @@ export class EnemyCombat {
  const queued=c.queuedMoveId?p.attacks[c.queuedMoveId]:undefined;
  const rangedReady=ranged&&eligible(ranged)?ranged:undefined;
  const pressureReady=distantPressure&&eligible(distantPressure)?distantPressure:undefined;
+ const interceptId=p.bossTactics?.retreatInterceptId;
+ const retreatSpeed=d>0?((player.x-e.x)*this.playerVelocity.x+(player.z-e.z)*this.playerVelocity.z)/d:0;
+ const intercept=interceptId&&d>=BOSS_PRESSURE_DISTANCE&&(retreatSpeed>1.4||c.lastMoveId===rangedId)?p.attacks[interceptId]:undefined;
  const rangedChoice=rangedReady&&inRange(rangedReady)?rangedReady:undefined;
  const pressureChoice=pressureReady&&inRange(pressureReady)?pressureReady:undefined;
  const otherInRange=(a:EnemyAttackDef)=>a.id!==c.lastMoveId&&inRange(a);
@@ -685,18 +726,58 @@ export class EnemyCombat {
  // can alternate on cooldown. A missing range or group cooldown skips that turn.
  const signature=startIntervals&&c.finalTriggered&&e.attackCount%6===4
   ?ordered.find(a=>a.bossSignature&&otherInRange(a)):undefined;
- const chosen=queued&&eligible(queued)&&inRange(queued)?queued:
-  (c.lastMoveId===rangedId?pressureChoice??rangedChoice:rangedChoice??pressureChoice)??signature??closeCombo??ordered.find(otherInRange)??ordered.find(inRange);
+ const interceptChoice=intercept&&eligible(intercept)&&inRange(intercept)?intercept:undefined;
+ // Keep phase openers queued when the target is already running through
+ // the setup or beyond a ground strike's reach. Recheck after the intercept.
+ const opener=queued?.steps[0];
+ const deferOpener=queued&&opener&&retreatSpeed>1.4&&interceptChoice&&(
+  opener.bossRage||opener.zone?.blocksMovement||
+  !opener.projectile&&!opener.selfMove&&d+retreatSpeed*(opener.windup+opener.active)>this.startRange(queued,p.movement.stationary)
+ );
+ const fullCast=queued&&!deferOpener&&eligible(queued)&&inRange(queued)?queued:
+  interceptChoice??(c.lastMoveId===rangedId?pressureChoice??rangedChoice:rangedChoice??pressureChoice)??signature??closeCombo??ordered.find(otherInRange)??ordered.find(inRange)??
+  [rangedMove,pressureMove].find((a):a is EnemyAttackDef=>!!a&&inRange(a)&&eligible(a));
+ // A normal strike can use its first beat while its full combo is cooling.
+ // Movement, phase commands and signature moves keep their individual gates.
+ const storyCadence=startIntervals===MAIN_STORY_BOSS_START_INTERVALS;
+ const interval=(startIntervals?.[bossPhase(c)]??0)*(!storyCadence&&(c.bossRage?.until??0)>this.s.time?.86:1);
+ const due=c.bossNextStartAt??(interval&&c.bossLastStartAt!==undefined?c.bossLastStartAt+interval:0);
+ // Keep each 30-second rotation anchored. Within it a recovered boss may start a little early,
+ // leaving room for a longer combo without clipping its last hit or counter window.
+ const lead=storyCadence&&e.attackCount%MAIN_STORY_CASTS_PER_ROTATION!==0&&c.bossNextStartAt!==undefined?interval:0;
+ const earliest=due-lead;
+ const late=finishingRecovery&&c.bossNextStartAt!==undefined?clamp(this.s.time-earliest,0,(storyCadence?5:2)*interval):0;
+ // After a short strike, show the next new move in full before repeating its opening.
+ const seenFullCast=fullCast&&c.cooldowns[fullCast.id]!==undefined;
+ const canShorten=fullCast&&late>(storyCadence?.06:.30)&&(!c.bossOpeningOnly||seenFullCast)&&
+  fullCast.steps[0].baseDamage>0&&(!fullCast.bossSignature||storyCadence&&seenFullCast)&&
+  fullCast!==queued&&!(fullCast===interceptChoice&&retreatSpeed>1.4);
+ const opening=startIntervals&&(!fullCast||canShorten)
+  ?[fullCast,rangedMove,pressureMove,...cycle.map(id=>p.attacks[id])].find((a):a is EnemyAttackDef=>
+    !!a&&(!canShorten||c.cooldowns[a.id]!==undefined)&&available(a)&&inRange(a)&&canRepeatOpening(a,rangedId,pressureId)):undefined;
+ const chosen=opening??fullCast;
  const gap=(a:EnemyAttackDef)=>Math.max(a.minRange-d,d-this.startRange(a,p.movement.stationary),0);
  const nearest=chosen??ordered.reduce<EnemyAttackDef|undefined>((best,a)=>!best||gap(a)<gap(best)?a:best,rangedReady??pressureReady);
  if(!nearest&&!ranged&&!distantPressure){e.phase='idle';this.keepRange(e,p,dt);return true;}
  if(!nearest||d>this.startRange(nearest,p.movement.stationary)){
-  e.phase=p.movement.stationary?'idle':'approach';this.moveToward(e,player,dt,approachSpeed);return true;
+  e.phase=p.movement.stationary?'idle':'approach';
+  const pursuitSpeed=startIntervals?this.playerRunSpeed+BOSS_PURSUIT_SPEED_BONUS[bossPhase(c)]:0;
+  this.moveToward(e,player,dt,Math.max(approachSpeed,pursuitSpeed));return true;
  }
  if(d<nearest.minRange){this.keepRange(e,p,dt,nearest.minRange+.2);return true;}
  let activeCost=0,packAttacks=0;const group=combatGroup(e);for(const other of this.s.enemies)if(other!==e&&other.hp>0&&(other.phase==='windup'||other.phase==='active')){activeCost+=enemyProfile(other)?.attackSlotCost??(other.kind==='captain'?2:1);if(group&&combatGroup(other)===group)packAttacks++;}
- const nextStart=startIntervals&&c.bossLastStartAt!==undefined?c.bossLastStartAt+startIntervals[bossPhase(c)]*((c.bossRage?.until??0)>this.s.time?.86:1):0;
- if(e.phaseTime<=0&&this.s.time+1e-8>=nextStart&&activeCost+p.attackSlotCost<=3&&(!group||packAttacks<2)){if(c.queuedMoveId===nearest.id)c.queuedMoveId=undefined;this.beginMove(e,p,nearest);}else this.keepRange(e,p,dt,clamp(p.movement.preferredRange,nearest.minRange,this.startRange(nearest,p.movement.stationary)));return true;
+ if(e.phaseTime<=0&&this.s.time+1e-8>=earliest&&activeCost+p.attackSlotCost<=3&&(!group||packAttacks<2)){
+  if(interval){
+   // Carry time spent completing a long combo across the next short openings.
+   // Approaching, losing sight and waiting for an attack slot earn no credit.
+   c.bossOpeningOnly=opening?true:undefined;
+   const keepClock=storyCadence&&c.bossNextStartAt!==undefined&&(finishingRecovery||this.s.time<=due+dt);
+   c.bossNextStartAt=(keepClock?Math.max(due,this.s.time-5*interval):this.s.time-late)+interval;
+  }
+  if(c.queuedMoveId===nearest.id)c.queuedMoveId=undefined;
+  this.beginMove(e,p,nearest);
+ }else this.keepRange(e,p,dt,clamp(p.movement.preferredRange,nearest.minRange,this.startRange(nearest,p.movement.stationary)));
+ return true;
  }
  private hitPlayer(e:EnemyState,step:EnemyAttackStep,player:Point,swept?:Point){
   const c=this.ensure(e);
@@ -719,12 +800,59 @@ export class EnemyCombat {
   if(!hit)return;
   if(!step.bossContactWidth&&step.selfMove?.mode==='charge'&&distance(e,player)>Math.max(1,enemyHurtRadius(e)+.32))return;
   c.hitSteps.push(c.stepIndex);e.struck=true;
-  const value=scale(e,step.baseDamage);
-  if(this.host.hurt(value,e.id,step.baseDamage>=18,step.element,false,`${c.castId}:${c.stepIndex}`)){
+  this.strikePlayer(e,step,c.castId,c.stepIndex,{
+   ...(contact?{contact:point(contact),contactRadius:contact.radius}:{}),...(waveFront?{waveFront}:{})});
+ }
+ private strikePlayer(e:EnemyState,step:EnemyAttackStep,castId:string,stepIndex:number,extra:Record<string,unknown>,moveId=e.combat?.moveId){
+  const value=impactDamage(scale(e,step.baseDamage),e,moveId);
+  const previousStepHitId=step.bossFollowUp?.allowHitDuringPreviousStepProtection?`${castId}:${stepIndex-1}`:undefined;
+  if(this.host.hurt(value,e.id,step.baseDamage>=18,step.element,false,`${castId}:${stepIndex}`,previousStepHitId)){
    extendBossRage(e,this.s.time);
-   this.event('enemy_attack_hit',e,{value,element:step.element,targetId:'player',
-    ...(contact?{contact:point(contact),contactRadius:contact.radius}:{}),...(waveFront?{waveFront}:{})});
+   this.event('enemy_attack_hit',e,{value,element:step.element,targetId:'player',castId,stepIndex,...extra});
   }
+ }
+ private launchWaves(e:EnemyState,step:EnemyAttackStep,c:EnemyMoveState){
+  const travel=step.waveTravel!;
+  for(const g of c.geometry){
+   if(g.kind!=='fan'||!this.host.visible(e,g))continue;
+   const geometry={...g,radius:travel.radiusMetres};
+   const wave:ActiveEnemyWave={ownerId:e.id,moveId:c.moveId,castId:c.castId,stepIndex:c.stepIndex,stepId:step.id,
+    startedAt:this.s.time,duration:travel.duration,elapsed:0,geometry,front:enemyActiveGeometry(g,step,0),
+    step,nearRadius:g.radius,hit:false};
+   this.travelingWaves.push(wave);
+   this.hitWave(e,wave);
+  }
+ }
+ private hitWave(e:EnemyState,wave:ActiveEnemyWave){
+  const player=this.s.player;
+  if(wave.hit||!enemyContains(wave.front,player)||!this.host.visible(wave.geometry,player))return;
+  // A roll, shield or evasion consumes this wave's only contact opportunity.
+  wave.hit=true;
+  const c=e.combat;
+  if(c?.castId===wave.castId&&c.stepIndex===wave.stepIndex){
+   c.hitSteps.push(wave.stepIndex);
+   e.struck=true;
+  }
+  this.strikePlayer(e,wave.step,wave.castId,wave.stepIndex,{
+   moveId:wave.moveId,angle:wave.geometry.angle,geometry:[wave.geometry],waveFront:wave.front},wave.moveId);
+ }
+ advanceWaves(){
+  if(!this.travelingWaves.length)return;
+  const s=this.s;
+  this.travelingWaves=this.travelingWaves.filter(wave=>{
+   const owner=s.enemies.find(e=>e.id===wave.ownerId);
+   if(!owner||owner.hp<=0||bossDisengaged(owner,s.player)||wave.elapsed>=wave.duration)return false;
+   const {geometry,nearRadius,step,duration}=wave;
+   const age=s.time-wave.startedAt;
+   if(age<0)return false;
+   wave.elapsed=age+1e-8>=duration?duration:age;
+   const start=geometry.innerRadius;
+   const radius=wave.elapsed<=step.active?start+(nearRadius-start)*(wave.elapsed/step.active):
+    nearRadius+(geometry.radius-nearRadius)*((wave.elapsed-step.active)/(duration-step.active));
+   wave.front=waveAtRadius(geometry,start,radius,step.waveThicknessMetres);
+   this.hitWave(owner,wave);
+   return true;
+  });
  }
  private projectiles(e:EnemyState,step:EnemyAttackStep){
   const c=this.ensure(e),p=step.projectile!,port=c.geometry.find(g=>g.origin==='arenaPoint');
@@ -754,10 +882,12 @@ export class EnemyCombat {
  }
  projectileHit(q:ProjectileState){
   const player=this.s.player,hp=player.hp,shield=player.shield;
-  const landed=this.host.hurt(q.damage,q.enemyId??q.id,q.damage>=18,q.enemyElement??'physical',false,q.id);
+  const owner=this.s.enemies.find(e=>e.id===q.enemyId);
+  const damage=impactDamage(q.damage,owner,q.enemyMoveId);
+  const landed=this.host.hurt(damage,q.enemyId??q.id,q.damage>=18,q.enemyElement??'physical',false,q.id);
   if(!landed)return;
   if(q.enemyStatus)this.applyStatus(q.enemyStatus,q.enemyId??q.id);
-  const owner=this.s.enemies.find(e=>e.id===q.enemyId),combat=owner?.combat;
+  const combat=owner?.combat;
   if(owner)extendBossRage(owner,this.s.time);
   const pull=owner?enemyProfile(owner)?.attacks[q.enemyMoveId??'']?.steps[q.enemyStepIndex??-1]?.projectile?.pullMetres:undefined;
   if(owner&&pull&&player.hp<hp&&combat&&combat.castId===q.enemyCastId&&combat.stepIndex===q.enemyStepIndex&&owner.phase==='active'){
@@ -766,7 +896,7 @@ export class EnemyCombat {
    if(!combat.hitSteps.includes(combat.stepIndex))combat.hitSteps.push(combat.stepIndex);
   }
   this.host.emit('enemy_attack_hit',undefined,{enemyId:q.enemyId,moveId:q.enemyMoveId,castId:q.enemyCastId,
-   stepIndex:q.enemyStepIndex,projectileId:q.id,angle:q.angle,element:q.enemyElement,value:q.damage,
+   stepIndex:q.enemyStepIndex,projectileId:q.id,angle:q.angle,element:q.enemyElement,value:damage,
    shielded:shield>player.shield&&hp===player.hp,targetId:'player'});
  }
  returnWeapon(q:ProjectileState){
@@ -798,16 +928,16 @@ export class EnemyCombat {
  for(;reach>=-1e-8;reach-=.15){const offset=direction(angle,Math.max(0,reach)),candidate={x:origin.x+offset.x,z:origin.z+offset.z};if(clear(candidate))return candidate;}return clear(origin)?origin:undefined;}
  private spawnHazard(e:EnemyState,step:EnemyAttackStep,zone?:EnemyAttackStep['zone'],anchor?:EnemyAttackableAnchor){const c=this.ensure(e),a=anchor??zone?.attackableAnchor,geometries=zone?this.clipZone(e,clone(c.geometry)):clone(c.geometry),g=geometries[0];if(zone&&!geometries.length)return false;const at=a?this.anchorPoint(e,g,a):point(g??e);if(!at)return false;if(zone){const existing=this.hazards().filter(h=>h.ownerId===e.id&&h.remaining>0&&!h.expiresWithStep);while(existing.length>=zone.maxActivePerOwner){existing.shift()!.remaining=0;}}
  const h:EnemyHazardState={id:this.host.id('enemyHazard'),ownerId:e.id,profileId:enemyProfile(e)!.id,moveId:c.moveId,castId:c.castId,stepIndex:c.stepIndex,x:at.x,z:at.z,geometry:geometries,remaining:zone?.duration??step.windup+step.active,tick:zone?.tickInterval??0,interval:zone?.tickInterval??1,ticks:0,maxTicks:zone?.maxTicks??0,damage:scale(e,zone?.tickBaseDamage??0),element:zone?.element??step.element,status:zone?.status,hitOnce:zone?.hitOncePerTarget??false,hit:false,hp:a?.hp??0,maxHp:a?.hp??0,radius:a?.radius??0,anchorKind:a?.kind,interruptOwner:a?.interruptOwner??false,expiresWithStep:a?.expiresWithStep??false};this.hazards().push(h);this.event('enemy_zone',e,{id:h.id,at:point(h),geometry:clone(h.geometry),duration:h.remaining,element:h.element,anchorKind:h.anchorKind,anchorHp:h.hp,anchorRadius:h.radius});return true;}
+ /** Pair displacement with its own substep. A rendered frame can end with
+  * a shorter substep, so the next tick's duration is not a valid sample. */
+ observePlayerMovement(before:Point,dt:number){
+  const player=this.s.player,dx=player.x-before.x,dz=player.z-before.z;
+  const factor=dt>0&&Math.hypot(dx,dz)<=this.playerRunSpeed*1.35*dt?1/dt:0;
+  this.playerVelocity.x=dx*factor;this.playerVelocity.z=dz*factor;
+ }
  tick(dt:number){
-  const player=this.s.player,sample=this.playerSample;
-  if(sample&&dt>0){
-   const dx=player.x-sample.x,dz=player.z-sample.z;
-   const factor=Math.hypot(dx,dz)<=this.playerRunSpeed*1.35*dt?1/dt:0;
-   this.playerVelocity.x=dx*factor;this.playerVelocity.z=dz*factor;
-   sample.x=player.x;sample.z=player.z;
-  }else this.playerSample=point(player);
   this.alertPacks();for(const enemy of this.s.enemies)if(enemy.bossHome)this.leash(enemy);const b=this.s.combat.buffs;if((b.enemyBurnUntil??0)+1e-8>=this.s.time&&this.s.time+1e-8>=(b.enemyBurnNext??0)){this.host.hurt(b.enemyBurnDamage,'enemyBurn',false,'fire',true);b.enemyBurnNext+=1;}
- for(const h of this.hazards()){h.remaining-=dt;h.tick-=dt;if(h.remaining< -1e-8||h.maxHp>0&&h.hp<=0||!h.maxTicks||h.hitOnce&&h.hit||h.damage<=0&&!h.status)continue;const inside=h.geometry.some(g=>enemyContains(g,this.s.player)&&this.host.visible(g,this.s.player));if(inside&&(h.hitOnce||h.tick<=1e-8)&&h.ticks<h.maxTicks){h.hit=true;h.ticks++;h.tick=h.interval;const landed=h.damage<=0||this.host.hurt(h.damage,h.id,false,h.element,true);if(landed&&h.status)this.applyStatus(h.status,h.ownerId);if(landed)this.host.emit('enemy_attack_hit',undefined,{enemyId:h.ownerId,moveId:h.moveId,castId:h.castId,stepIndex:h.stepIndex,targetId:'player',value:h.damage,element:h.element,hazardId:h.id});}}
+ for(const h of this.hazards()){h.remaining-=dt;h.tick-=dt;if(h.remaining< -1e-8||h.maxHp>0&&h.hp<=0||!h.maxTicks||h.hitOnce&&h.hit||h.damage<=0&&!h.status)continue;const inside=h.geometry.some(g=>enemyContains(g,this.s.player)&&this.host.visible(g,this.s.player));if(inside&&(h.hitOnce||h.tick<=1e-8)&&h.ticks<h.maxTicks){h.hit=true;h.ticks++;h.tick=h.interval;const damage=impactDamage(h.damage,this.s.enemies.find(e=>e.id===h.ownerId),h.moveId);const landed=damage<=0||this.host.hurt(damage,h.id,false,h.element,true);if(landed&&h.status)this.applyStatus(h.status,h.ownerId);if(landed)this.host.emit('enemy_attack_hit',undefined,{enemyId:h.ownerId,moveId:h.moveId,castId:h.castId,stepIndex:h.stepIndex,targetId:'player',value:damage,element:h.element,hazardId:h.id});}}
  this.s.enemyHazards=this.hazards().filter(h=>h.remaining>0&&!(h.maxHp>0&&h.hp<=0));}
  applyStatus(status:EnemyStatusDef,source:string){const b=this.s.combat.buffs;if(status.kind==='slow'){const previous=(b.enemySlowUntil??0)>this.s.time?b.enemySlowPercent??0:0;b.enemySlowUntil=Math.max(b.enemySlowUntil??0,this.s.time+status.seconds);b.enemySlowPercent=Math.max(previous,status.percent);}else {const e=this.s.enemies.find(e=>e.id===source);b.enemyBurnUntil=this.s.time+status.seconds;b.enemyBurnNext=this.s.time+1;b.enemyBurnDamage=e?scale(e,status.baseDamagePerSecond):status.baseDamagePerSecond;}this.host.emit('enemy_status',undefined,{enemyId:source,targetId:'player',status:status.kind,duration:status.seconds,value:status.kind==='slow'?status.percent:status.baseDamagePerSecond});}
  playerMoveMultiplier(){return (this.s.combat.buffs.enemySlowUntil??0)>this.s.time?1-Math.min(.8,this.s.combat.buffs.enemySlowPercent??0):1;}
@@ -816,8 +946,11 @@ export class EnemyCombat {
   return this.hazards().flatMap(h=>h.remaining>0&&ENEMY_COMBAT_PROFILES[h.profileId]?.attacks[h.moveId]?.steps[h.stepIndex]?.zone?.blocksMovement?h.geometry:[]);
  }
  damageAnchor(id:string,damage:number,action:string){const h=this.anchors().find(h=>h.id===id);if(!h||damage<=0)return false;h.hp=Math.max(0,h.hp-Math.round(damage));this.host.emit('enemy_anchor_hit',undefined,{id:h.id,at:point(h),value:Math.round(damage),action,enemyId:h.ownerId});if(h.hp<=0){h.remaining=0;this.host.emit('enemy_anchor_broken',undefined,{id:h.id,at:point(h),enemyId:h.ownerId});const owner=this.s.enemies.find(e=>e.id===h.ownerId);if(h.interruptOwner&&owner?.combat?.castId===h.castId&&owner.hp>0){const step=ENEMY_COMBAT_PROFILES[h.profileId]?.attacks[h.moveId]?.steps[h.stepIndex];owner.phase='stagger';owner.phaseTime=(h.expiresWithStep?step?.attackableAnchor:step?.zone?.attackableAnchor)?.interruptSeconds??.6;}}this.host.changed();return true;}
- dangerAt(p:Point){return this.hazards().some(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status)&&h.geometry.some(g=>enemyContains(g,p)));}
- reset(){this.s.enemyHazards=[];this.paths.clear();this.nextPackAlert=0;this.playerSample=undefined;this.playerVelocity.x=0;this.playerVelocity.z=0;}
+ dangerAt(p:Point){
+  return this.travelingWaves.some(w=>!w.hit&&enemyContains({...w.geometry,innerRadius:w.front.innerRadius},p)&&this.host.visible(w.geometry,p))||
+   this.hazards().some(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status)&&h.geometry.some(g=>enemyContains(g,p)));
+ }
+ reset(){this.s.enemyHazards=[];this.travelingWaves=[];this.paths.clear();this.nextPackAlert=0;this.playerVelocity.x=0;this.playerVelocity.z=0;}
  static restoreHazards(hazards:EnemyHazardState[]){
   // Old saves may contain a fire field whose move no longer defines a zone.
   return hazards.filter(h=>h.maxHp>0||!!ENEMY_COMBAT_PROFILES[h.profileId]?.attacks[h.moveId]?.steps[h.stepIndex]?.zone);
@@ -831,6 +964,7 @@ export class EnemyCombat {
    if(e.phase==='windup'&&c.windupHp!==undefined)c.queuedMoveId=c.moveId;
    const attack=p.attacks[c.moveId];
    if(attack)settleBossCooldowns(c,p,attack);
+   delete c.bossNextStartAt;
    e.phase='recovery';e.phaseTime=.5;c.moveId='';c.geometry=[];c.windupHp=undefined;
    guardContacts.delete(c);
    if(p.bossTactics)c.telegraphGeometry=[];
@@ -855,6 +989,8 @@ export function validateEnemyCombat(e:EnemyState,time=1e10){const p=enemyProfile
  if(c.bossCastPhase!==undefined&&(!hasCadence||![0,1,2].includes(c.bossCastPhase)))return fail();
  if(c.bossPendingPhase!==undefined&&(!hasCadence||![1,2].includes(c.bossPendingPhase)))return fail();
  if(c.bossLastStartAt!==undefined&&(!hasCadence||!enemyNumber(c.bossLastStartAt,0,time)))return fail();
+ if(c.bossNextStartAt!==undefined&&(!hasCadence||!enemyNumber(c.bossNextStartAt,0,time+5)))return fail();
+ if(c.bossOpeningOnly!==undefined&&(!hasCadence||c.bossOpeningOnly!==true||c.stepIndex!==0))return fail();
  if(c.bossSignatureNeedsFiller!==undefined&&(!hasCadence||c.bossSignatureNeedsFiller!==true))return fail();
  if(c.bossRage!==undefined&&(!rageDefinition(p)||!c.bossRage||!enemyNumber(c.bossRage.maximumAt,0,time+8)||
   !enemyNumber(c.bossRage.until,0,c.bossRage.maximumAt)))return fail();
@@ -874,6 +1010,13 @@ export function validateEnemyProjectile(q:ProjectileState,enemies:EnemyState[]){
   q.enemyCastId.length>200||!Number.isInteger(q.enemyStepIndex)||!validSpeed||q.enemyRadius!==def.radius||
   !enemyNumber(q.damage,0,10000)||q.remaining>def.range+.001||q.enemyElement!==def.element||
   q.enemyWeaponHand!==step.bossThrowWeapon||
-  q.kind!==(def.kind==='crossbow'?'crossbow':'flame')||Math.abs(q.damage-scale(e,step.baseDamage))>.001||
+  q.kind!==(def.kind==='crossbow'?'crossbow':'flame')||
   JSON.stringify(q.enemyStatus)!==JSON.stringify(def.status)||!validEnemyStatus(q.enemyStatus))throw new Error('无效的敌人弹体存档');
+ if(Math.abs(q.damage-scale(e,step.baseDamage))<=.001)return;
+ if(def.previousBaseDamage!==undefined&&Math.abs(q.damage-scale(e,def.previousBaseDamage))<=.001)return;
+ // Story bosses previously shared one damage scale. An already released projectile keeps its damage.
+ const story=mainStoryBoss(e.bossId);
+ const previousDamage=story?scale(e,def.legacyStoryBaseDamage??def.previousBaseDamage??step.baseDamage)*1.15/story.damage:NaN;
+ if(Math.abs(q.damage-previousDamage)<=.001)return;
+ throw new Error('无效的敌人弹体存档');
 }

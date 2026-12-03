@@ -1,0 +1,47 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: haze-vertex:vert
+      frag: haze-fragment:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one
+          blendSrcAlpha: zero
+          blendDstAlpha: one
+}%
+
+CCProgram haze-vertex %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec4 a_color;
+  out vec3 p;
+  out float density;
+  vec4 vert () {
+    p = a_position;
+    density = a_color.a;
+    return cc_matViewProj * cc_matWorld * vec4(a_position,1.0);
+  }
+}%
+
+CCProgram haze-fragment %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/output-standard>
+  in vec3 p;
+  in float density;
+  vec4 frag () {
+    float drift = cc_time.x*.115;
+    float bank = sin(p.x*.52 + p.z*.32 - p.y*.48 + drift
+      + sin(p.z*.43 + p.y*.23)*1.38)*.5+.5;
+    float streak = sin(p.z*.97 - p.x*.26 - drift*.85 + sin(p.x*.51 + p.y*.81))*.5+.5;
+    float tint = bank*.62 + streak*.38;
+    vec3 ember = mix(vec3(.55,.037,.042),vec3(.94,.126,.082),tint);
+    return CCFragOutput(vec4(SRGBToLinear(ember),density*(.35+tint*.74)));
+  }
+}%

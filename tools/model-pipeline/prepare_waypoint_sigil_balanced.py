@@ -15,7 +15,7 @@ def main():
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
     SOURCE.mkdir(parents=True, exist_ok=True)
-    previous = Image.open(OUTPUT / 'ancient-sigil.png').convert('RGBA')
+    previous = Image.open(helper.resolve_source(OUTPUT / 'ancient-sigil.png')).convert('RGBA')
     pixels = np.asarray(previous)
     coverage = np.clip((pixels[:, :, 3].astype(float) - 38) / 162, 0, 1)
     coverage = coverage * coverage * (3 - 2 * coverage)
@@ -43,7 +43,7 @@ def main():
     }
     record = {
         'method': 'Pillow/NumPy deterministic alpha dilation and layered violet strokes from the original accepted sigil',
-        'source': helper.image_record(OUTPUT / 'ancient-sigil.png'), 'runtime': helper.image_record(target),
+        'source': helper.image_record(helper.resolve_source(OUTPUT / 'ancient-sigil.png')), 'runtime': helper.image_record(target),
         'structure': 'Original two rings, central branching star and eight sparse glyph clusters retained; no added rune bands',
         'strokeLayers': {'outlineMaxFilter': 7, 'bodyMaxFilter': 5, 'highlightMaxFilter': 3},
         'halo': {'rgb': [126, 76, 226], 'radius': 4, 'opacity': .72},

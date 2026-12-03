@@ -13,7 +13,7 @@ import {CAMPAIGN_CHAPTER_TWO_EXPERIENCE_V3,CAMPAIGN_MAIN_EXPERIENCE_V2,LEGACY_CA
 import {pacingFightEnemies} from '../../campaign/data/EarlyChapterContent';
 import {campaignPatrolTargets,patrolMemberDefeated} from '../../chapters/chapter-02/data/ChapterPatrols';
 import {isExpeditionEvent,isExpeditionGuard} from '../../chapters/chapter-02/data/ChapterExpeditions';
-import {mainStoryBoss,mainStoryBossExperience,MAIN_STORY_BOSSES} from '../../chapters/data/MainStoryBosses';
+import {mainStoryBoss,mainStoryBossExperience,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../../chapters/data/MainStoryBosses';
 
 export interface CampaignExperienceSource {
  source:string;amount:number;chapter:number;category:'main'|'exploration';pool:'main'|'exploration';
@@ -110,6 +110,7 @@ if(totalXp(Array.from(sources.values()).filter(entry=>entry.chapter===2))!==CAMP
  * geometry, victory and actual content duration still require play evidence. */
 export function campaignSourceReachability(areas:readonly AreaDef[],probabilistic=false):CampaignSourceReachability {
  const released=areas.filter(area=>playableArea(area.id)),byId=new Map(released.map(area=>[area.id,area]));
+ const storySpawnGates=new Map(MAIN_STORY_BOSS_PACKS.flatMap(pack=>pack.enemies.map(enemy=>[enemy.id,pack.requires] as const)));
  const reached=new Set<string>(byId.has('S01-T1')?['S01-T1']:byId.has('S01')?['S01']:[]),flags=new Set<string>(),events=new Set<string>();
  let rounds=0,changed=true;
  const add=(values:readonly (string|undefined)[])=>{for(const value of values)if(value&&!flags.has(value)){flags.add(value);changed=true;}};
@@ -124,6 +125,7 @@ export function campaignSourceReachability(areas:readonly AreaDef[],probabilisti
     if(id==='U1-05'&&has('workers_released','early:c1-exit-test'))add(['workers_returned','workers_departed']);
    }
    for(const enemy of area.enemies){
+    if(storySpawnGates.get(enemy.id)?.some(flag=>!flags.has(flag)))continue;
     if(enemy.bossId)add(['boss_defeated:'+enemy.bossId]);
     if(enemy.bossId==='BOSS_R1'||!enemy.bossId&&enemy.kind==='captain')add(['captain_defeated']);
    }

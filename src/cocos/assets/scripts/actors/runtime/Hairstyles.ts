@@ -1,5 +1,5 @@
 import {platformStorage} from '../../platform/PlatformStorage';
-import {htmlPreviewOption,rememberHtmlPreviewOption} from '../../platform/HtmlPreview';
+import {htmlPreviewOption,rememberHtmlPreviewOption} from '../../platform/html/HtmlPreview';
 
 export interface HairstyleDefinition {id:string;label:string;description:string;nodes:string[];geometryRoot?:string}
 export interface HairstyleOption {id:string;label:string;description:string;selected:boolean}

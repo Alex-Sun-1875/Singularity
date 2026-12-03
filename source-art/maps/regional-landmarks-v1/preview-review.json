@@ -1,0 +1,55 @@
+{
+  "platform": "Cocos 3.8.8 / Web test preview",
+  "viewport": [
+    844,
+    390
+  ],
+  "artSources": "Original regional PNGs, unchanged from the pre-grade source hashes",
+  "playableAreas": 55,
+  "distinctNonInteriorAreas": 49,
+  "surveyShared": 55,
+  "fullRegionOnOpen": [
+    "S01",
+    "S02",
+    "S05",
+    "U1-04",
+    "H04",
+    "H07",
+    "U1-08"
+  ],
+  "explicitTaskFocus": true,
+  "routeChecks": {
+    "baseCollisionRadiusMetres": 0.32,
+    "segmentsWithBaseCollision": 0,
+    "unconnectedExits": [],
+    "sceneDressingCollision": {},
+    "landmarks": {
+      "S01": {
+        "roads": 15,
+        "curved": 10,
+        "shared": 11
+      },
+      "S05": {
+        "roads": 7,
+        "curved": 5,
+        "shared": 4
+      },
+      "U1-04": {
+        "roads": 10,
+        "curved": 9,
+        "shared": 6
+      },
+      "H04": {
+        "roads": 7,
+        "curved": 6,
+        "shared": 4
+      }
+    }
+  },
+  "gateTrips": [
+    "road-S01-S02",
+    "road-S02-S01",
+    "road-S01-S03",
+    "road-S03-S01"
+  ]
+}

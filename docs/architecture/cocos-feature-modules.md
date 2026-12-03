@@ -1,6 +1,6 @@
 # Cocos 源码、章节与资源归属
 
-2026-11-25 更新。主工程为 Cocos Creator 3.8.8 / TypeScript，发布目标为 TapTap 小游戏。
+主工程使用 Cocos Creator 3.8.8 和 TypeScript，面向 TapTap 与微信小游戏，同时提供 HTML 试玩。
 
 ## 目录与职责
 
@@ -9,7 +9,11 @@ src/cocos/assets/
   scripts/
     app/                 启动、主循环、HUD 与系统组合
     core/                跨域状态契约与 GameSession
-    platform/            TapTap 与 HTML 平台适配
+    platform/            平台选择、服务组合、统一存储
+      shared/            小游戏共用的登录、更新、常亮和能力契约
+      taptap/            TapTap 宿主入口、激励视频、成就与配置
+      wechat/            微信宿主入口与微信 API
+      html/              浏览器宿主、试玩参数与屏幕常亮
     shared/              通用资源、输入、界面及国际化
     combat/              命中、弹道、通用演出与渲染
     world/               地理汇总、场景与地图资源生命周期
@@ -78,12 +82,12 @@ Boss 图片和装饰性头像通过 `chapters/data/BossAssets.ts` 查询。灰�
 
 ## 平台能力
 
-平台接口保留在 `platform/`，玩法通过 `PlatformServices` 使用；存档与偏好共用 `PlatformStorage`。运行平台由 `RuntimePlatform` 统一选择，与 dev / test / release 及 `usesAssetBundles` 资源模式独立。HTML 不因 `tap` 全局对象切换接口，小游戏缺少平台能力时也不回退浏览器实现。完整差异表、入口与存储约束见 [TapTap 与 HTML 平台隔离规范](../development/platform-adapters.md)。
+平台接口集中在 `platform/`。玩法通过 `PlatformServices` 使用能力，旅程和偏好共用 `PlatformStorage`。根目录的 `RuntimePlatform.ts` 根据 Cocos 环境和小游戏入口标记选择宿主。三端分别从 `taptap/TapPlatform.ts`、`wechat/WechatPlatform.ts` 和 `html/HtmlPlatform.ts` 提供实现。构建档位与 Asset Bundle 资源模式各自独立。[三端平台适配规范](../development/platform-adapters.md)
 
-常亮通过无引擎、无 DOM 的 `ScreenAwake` 契约统一前台／后台／销毁入口，具体实现分别维护：
+屏幕常亮共用 `platform/shared/ScreenAwake.ts` 的前台、后台和销毁契约。
 
-- `TapScreenAwake.ts` 只接入 [TapTap `setKeepScreenOn`](https://developer.taptap.cn/minigameapidoc/dev/api/device/screen/tap.setKeepScreenOn/)，处理官方回调与 Promise。
-- `HtmlScreenAwake.ts` 只接入 [浏览器 Screen Wake Lock](https://www.w3.org/TR/screen-wake-lock/)，仅在页面可见且处于安全上下文时请求；页面隐藏或退出时释放，回前台恢复，系统撤销后等待下次前台、可见性或用户交互再尝试，不轮询。浏览器支持、安全上下文、权限及系统策略限制单独记录，不能用 Web 检查替代 TapTap 真机验收。
+- `platform/shared/MinigameScreenAwake.ts` 使用所选小游戏宿主的 `setKeepScreenOn`。TapTap 和微信的宿主入口各自提供对应 API。[TapTap 常亮接口](https://developer.taptap.cn/minigameapidoc/dev/api/device/screen/tap.setKeepScreenOn/) · [微信常亮接口](https://developers.weixin.qq.com/minigame/dev/api/device/screen/wx.setKeepScreenOn.html)
+- `platform/html/HtmlScreenAwake.ts` 在页面可见且处于安全上下文时请求常亮，页面隐藏或退出时释放。系统撤销后，在下次前台、可见性变化或用户交互时重试。[浏览器 Screen Wake Lock](https://www.w3.org/TR/screen-wake-lock/)
 
 ## 剧情过场
 

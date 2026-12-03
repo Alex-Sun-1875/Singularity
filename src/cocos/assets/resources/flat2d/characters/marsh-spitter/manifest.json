@@ -1,4 +1,5 @@
 {
+  "relief": {"image":"surface-relief.png","regions":{"atlas":[2,2,308,205]},"sheen":0.1},
   "revision": "monster-ecology-v1-six-authored-poses",
   "sourceDesign": "source-art/encounters/monster-ecology-v1/marsh-spitter/raw.png",
   "loaded3DModel": false,
@@ -320,13 +321,84 @@
       ],
       "fps": 6,
       "loop": false
+    },
+    "death": {
+      "image": "death-poses.png",
+      "frameWidth": 256,
+      "frameHeight": 192,
+      "columns": 4,
+      "frames": 2,
+      "fps": 5,
+      "loop": false,
+      "directionalFrames": {
+        "down": [
+          2,
+          3
+        ],
+        "left": [
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1
+        ],
+        "right": [
+          2,
+          3
+        ]
+      },
+      "perFrameOrigins": [
+        [
+          128,
+          168
+        ],
+        [
+          128,
+          168
+        ],
+        [
+          128,
+          168
+        ],
+        [
+          128,
+          168
+        ]
+      ],
+      "alphaBounds": [
+        [
+          19,
+          51,
+          236,
+          170
+        ],
+        [
+          9,
+          64,
+          247,
+          170
+        ],
+        [
+          17,
+          54,
+          239,
+          170
+        ],
+        [
+          6,
+          66,
+          249,
+          170
+        ]
+      ]
     }
   },
   "limitations": [
     "Four actually drawn directions, no invented diagonal or mirrored views.",
     "Six authored poses, not a skeletal animation or generated in-between sequence.",
     "One fixed support-plane pivot per direction across all six source cells; no per-frame fitting or scaling.",
-    "No independent corpse drawing. A real defeat may briefly fade the current pose.",
+    "Separate left and right buckle and settled death poses, also used from front and back.",
     "Windup, active and recovery use the real EnemyCombat phase, not a separate timer."
   ]
 }

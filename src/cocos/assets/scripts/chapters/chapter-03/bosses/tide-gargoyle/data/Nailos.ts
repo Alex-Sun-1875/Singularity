@@ -1,5 +1,5 @@
 import {createBeastCombatProfile} from '../../../../../combat/data/BeastCombatProfile';
-import {add,encounter,fan,followWith,lane,setBossRotations,step,target,useBossKit,useCloseCadence} from '../../../../../combat/data/BossEncounterRules';
+import {add,encounter,fan,followWith,lane,setBossImpact,setBossRotations,step,target,useBossKit,useCloseCadence} from '../../../../../combat/data/BossEncounterRules';
 import {combatText} from '../../../../../combat/locales';
 import {MAIN_STORY_BOSSES} from '../../../../data/MainStoryBosses';
 
@@ -18,50 +18,64 @@ export function createNailosProfile(){
   source:{catalog:'docs/design/campaign-boss-roster-v2.md',catalogSha256:'',
    description:'Stone wings, ballistic slabs, a physical hook, temporary barriers and a four-part burst.',adapterTuning:[]},
  });
- profile.bossAppearance={flatAsset:NAILOS_ASSET,skeletalAsset:'captain',flatLowBody:true};
+ profile.recoveryDamageMultiplier=1.40;
+ profile.bossAppearance={flatAsset:NAILOS_ASSET,skeletalAsset:'captain',flatLowBody:true,
+  flatMotion:{reach:.071,brace:.070,twist:.096}};
 
- const wingRange=4.6,wingArc=115;
- const wing=step(NAILOS_WING,.50,.27,24,{...fan(wingRange,wingArc),innerRadiusMetres:.7},'sweep',{
-  active:.18,sweepArc:'clockwise',bossPoseVariant:0,extendOffscreenWindup:false,
+ const wingRange=5.55,wingArc=126;
+ const wing=step(NAILOS_WING,.58,.34,20,{...fan(wingRange,wingArc),innerRadiusMetres:.72},'sweep',{
+  active:.19,sweepArc:'clockwise',bossFlatPose:'attack_sword',extendOffscreenWindup:false,
  });
- const backWing={...followWith(wing,.42),sweepArc:'counterclockwise' as const,bossFlatPose:'wing_return',
-  bossFollowUp:{minPhase:2 as const,maxRange:3.8,maxAngleDegrees:100,maxTurnDegrees:50},
+ const backWing={...followWith(wing,.29),baseDamage:5,active:.21,
+  sweepArc:'counterclockwise' as const,bossFlatPose:'wing_return',
+  bossFollowUp:{minPhase:1 as const,maxRange:4.65,maxAngleDegrees:94,maxTurnDegrees:46,allowHitDuringPreviousStepProtection:true as const},
  };
- add(profile,NAILOS_WING,'boss.nailosWing',[wing,backWing],wingRange,.65,{cooldown:.65,bossFinalRecovery:.96});
+ add(profile,NAILOS_WING,'boss.nailosWing',[wing,backWing],wingRange,1.06,{
+  cooldown:.48,bossRecoveryByPhase:[1.06,1.02,.98],
+ });
  useCloseCadence(profile.attacks[NAILOS_WING]);
 
- const stoneRange=16,stoneFlight=.36;
- const stone=step(NAILOS_STONE,.85,.31,26,target(2),'volley',{
-  active:stoneFlight+.12,impactDelaySeconds:stoneFlight,extendOffscreenWindup:false,
+ const stoneMinRange=5,stoneRange=17,stoneFlight=.38;
+ const stone=step(NAILOS_STONE,.80,.45,25,target(2.28),'volley',{
+  active:stoneFlight+.08,impactDelaySeconds:stoneFlight,bossLeadSeconds:.82,bossFlatPose:'spell',extendOffscreenWindup:false,
  });
- const secondStone={...followWith(stone,.82),bossFollowUp:{minPhase:2 as const,minRange:7,maxRange:stoneRange,maxAngleDegrees:100}};
- add(profile,NAILOS_STONE,'boss.nailosStone',[stone,secondStone],stoneRange,.63,{
-  minRange:7,cooldown:1.65,legacyKind:'shot',pose:'spell',bossFinalRecovery:1.02,
+ const secondStone={...followWith(stone,.56),baseDamage:21,bossLeadSeconds:.84,bossFlatPose:'stone_return',
+  bossFollowUp:{minPhase:0 as const,minRange:6.2,maxRange:stoneRange,maxAngleDegrees:87}};
+ const lastStone={...followWith(stone,.52),baseDamage:18,bossLeadSeconds:.79,bossFlatPose:'stone_return',
+  bossFollowUp:{minPhase:2 as const,minRange:7,maxRange:stoneRange,maxAngleDegrees:82}};
+ add(profile,NAILOS_STONE,'boss.nailosStone',[stone,secondStone,lastStone],stoneRange,.66,{
+  minRange:stoneMinRange,cooldown:.70,bossOpeningWindup:.50,bossOpeningRecovery:.16,legacyKind:'shot',pose:'spell',bossFinalRecovery:.86,
  });
 
- const hookRange=10;
- const hook=step(NAILOS_HOOK,.64,.29,15,{...lane(hookRange,.86),offsetX:.52,offsetZ:.75},'volley',{
-  active:.70,bossPoseVariant:1,extendOffscreenWindup:false,
-  projectile:{kind:'spell',speed:24,range:hookRange,radius:.43,count:1,spreadDegrees:0,element:'physical',
-   collidesWithWalls:true,homing:false,trackLaunch:true,pullMetres:1.6},
+ // Leave the full flight at long range while a close catch can immediately lower the planted wing.
+ const hookStartRange=13,hookFlightRange=18;
+ const hook=step(NAILOS_HOOK,.68,.28,22,{...lane(hookFlightRange,.86),offsetX:.52,offsetZ:.75},'volley',{
+  active:.81,bossLeadSeconds:.76,bossFlatPose:'hook_cast',extendOffscreenWindup:false,
+  projectile:{kind:'spell',speed:24,range:hookFlightRange,radius:.43,count:1,spreadDegrees:0,element:'physical',
+   collidesWithWalls:true,homing:false,trackLaunch:true,pullMetres:3.25,previousBaseDamage:15},
  });
- const catchWing={...followWith(wing,.46),bossFollowUp:{minPhase:1 as const,maxRange:wingRange,
-  maxAngleDegrees:90,maxTurnDegrees:55,requiresPreviousHit:true as const}};
- add(profile,NAILOS_HOOK,'boss.nailosHook',[hook,catchWing],hookRange,.76,{
-  minRange:4,cooldown:3.2,legacyKind:'shot',bossFinalRecovery:1.02,
+ const catchWing={...followWith(wing,.37),baseDamage:16,bossFlatPose:'wing_from_hook',
+  bossFollowUp:{minPhase:1 as const,maxRange:wingRange,maxAngleDegrees:90,maxTurnDegrees:55,
+   requiresPreviousHit:true as const,otherwise:'skip' as const}};
+ const throwAfterHook={...followWith(stone,.61),baseDamage:21,bossFlatPose:'stone_return',
+  bossFollowUp:{minPhase:1 as const,minRange:5.2,maxRange:stoneRange,maxAngleDegrees:88}};
+ add(profile,NAILOS_HOOK,'boss.nailosHook',[hook,catchWing,throwAfterHook],hookStartRange,.72,{
+  minRange:4,cooldown:1.65,bossOpeningWindup:.50,bossOpeningRecovery:.16,legacyKind:'shot',bossFinalRecovery:.90,
  });
 
  const pillars=step(NAILOS_BARRIERS,.90,.48,19,target(.65),'fault',{
-  active:.16,impactDelaySeconds:0,bossPoseVariant:2,extendOffscreenWindup:false,
+  active:.21,impactDelaySeconds:0,bossFlatPose:'pillars',extendOffscreenWindup:false,
   geometry:[{...target(.65),offsetX:-1.60,offsetZ:.18},{...target(.65),offsetX:1.60,offsetZ:.18},{...target(.65),offsetZ:-1.75}],
   zone:{duration:2,tickInterval:1,tickBaseDamage:0,element:'physical',maxTicks:0,maxActivePerOwner:1,
    blocksMovement:true,escapeWidthMetres:2},
  });
- add(profile,NAILOS_BARRIERS,'boss.nailosBarriers',[pillars],9,.88,{minRange:3,cooldown:5.4});
+ const stoneAfterPillars={...followWith(stone,.97),lock:.80,bossLeadSeconds:1.12,bossFlatPose:'stone_return',
+  bossFollowUp:{minPhase:1 as const,minRange:5.2,maxRange:13,maxAngleDegrees:55,escape:true as const}};
+ add(profile,NAILOS_BARRIERS,'boss.nailosBarriers',[pillars,stoneAfterPillars],12,.89,{minRange:3,cooldown:4.6});
 
- const burstRadius=6.5,burstSector=55;
- const burst=step(NAILOS_BURST,1.05,.66,30,fan(burstRadius,burstSector),'shockwave',{
-  active:.55,waveThicknessMetres:1.18,bossPoseVariant:3,extendOffscreenWindup:false,
+ const burstRadius=10.8,burstSector=54;
+ const burst=step(NAILOS_BURST,1.08,.73,24,fan(burstRadius,burstSector),'shockwave',{
+  active:.82,waveThicknessMetres:1.18,bossFlatPose:'bell_burst',extendOffscreenWindup:false,
   geometry:[0,90,180,270].map(angleOffsetDegrees=>({...fan(burstRadius,burstSector),innerRadiusMetres:1.20,angleOffsetDegrees})),
  });
  add(profile,NAILOS_BURST,'boss.nailosBurst',[burst],burstRadius,1.15,{bossSignature:true,bossFinalRecovery:1.15});
@@ -73,5 +87,8 @@ export function createNailosProfile(){
  profile.bossEncounter!.finalPhase={threshold:.25,cycle:final,opener:NAILOS_BURST};
  setBossRotations(profile,'heavy',5.7,[opening,second,final]);
  useBossKit(profile,NAILOS_STONE,NAILOS_HOOK);
+ setBossImpact(profile,1.22,{[NAILOS_STONE]:1.76,[NAILOS_HOOK]:1.76,[NAILOS_BURST]:.91});
+ profile.bossTactics!.rangedDistance=stoneMinRange;
+ profile.bossTactics!.retreatInterceptId=NAILOS_HOOK;
  return profile;
 }

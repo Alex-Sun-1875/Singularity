@@ -1,89 +1,115 @@
 import type {CampaignEnemyDef} from '../../../../../campaign/data/Campaign';
-import type {CampaignEventDef} from '../../../../../campaign/data/CampaignEvents';
-import type {AreaDef,EnemySpawn} from '../../../../../core/Contracts';
 import {createBeastCombatProfile} from '../../../../../combat/data/BeastCombatProfile';
-import {add,chargeStep,closeFollowUp,encounter,fan,lane,setBossRangedPressure,setBossRotations,step,useBossKit,useCloseCadence} from '../../../../../combat/data/BossEncounterRules';
+import {add,chargeStep,closeFollowUp,encounter,fan,lane,setBossImpact,setBossRotations,step,useBossKit} from '../../../../../combat/data/BossEncounterRules';
 import {combatText} from '../../../../../combat/locales';
 import {MAIN_STORY_BOSSES} from '../../../../data/MainStoryBosses';
 
-const {id:HRAG_ID,area:mill,spawn:spawnId,level}=MAIN_STORY_BOSSES.hrag;
+const {id:HRAG_ID,area,level,firstClearExperience}=MAIN_STORY_BOSSES.hrag;
 export {HRAG_ID};
-export const HRAG_TRAIL_OPEN='hrag:trail-open';
-const spawn:EnemySpawn={id:spawnId,kind:'captain',bossId:HRAG_ID,templateId:HRAG_ID,level,x:-8,z:53};
-export const HRAG_TRAIL_PACK={area:mill,requires:[HRAG_TRAIL_OPEN],enemies:[spawn]};
-
-export const HRAG_TRAIL:CampaignEventDef={
- id:'hrag-trail',area:mill,label:combatText('boss.hragTrail'),description:combatText('boss.hragTrailDescription'),
- at:{x:-8,z:39},
- choices:[{id:'follow-hrag',label:combatText('boss.hragTrailFollow'),text:combatText('boss.hragTrailSeen'),sets:[HRAG_TRAIL_OPEN]}],
-};
 
 export const HRAG_ENEMY:CampaignEnemyDef={
- id:HRAG_ID,name:combatText('boss.hragName'),region:'R1',hp:192,baseHp:192,baseDamage:16,
- level,arena:mill,mandatory:true,firstClearExperience:260,
+ id:HRAG_ID,name:combatText('boss.hragName'),region:'R2',hp:3800,baseHp:3800,baseDamage:16,
+ level,arena:area,mandatory:true,firstClearExperience,
 };
 
-export function installHragEncounter(areas:Record<string,AreaDef>){
- areas[mill].enemies.push({...spawn});
-}
-
 export const HRAG_MOVES={
- pounce:'hrag-pounce',turn:'hrag-turn',bite:'hrag-bite',fireball:'hrag-vault',hunt:'hrag-hunt',
+ claw:'hrag-pounce',turn:'hrag-turn',bite:'hrag-bite',fireball:'hrag-vault',hunt:'hrag-hunt',
 } as const;
-export const HRAG_POUNCE_BITE='landing-bite';
+export const HRAG_RIGHT_CLAW='low-pounce',HRAG_LEFT_CLAW='landing-bite';
+export const isHragClawStep=(id:string)=>id===HRAG_RIGHT_CLAW||id===HRAG_LEFT_CLAW;
 
 export function createHragProfile(){
- const {pounce,turn,bite,fireball,hunt}=HRAG_MOVES;
+ const {claw,turn,bite,fireball,hunt}=HRAG_MOVES;
  const wolf=createBeastCombatProfile(HRAG_ID,HRAG_ENEMY.name,[],2.8,{
   hurtRadius:.82,solidBody:true,attackSlotCost:2,
   movement:{speed:2.8,turnRate:7,preferredRange:1.9,awarenessRange:16,damagedAwarenessRange:24},
   source:{catalog:'docs/design/campaign-boss-roster-v2.md',catalogSha256:'',
-   description:'Optional mill encounter. Prototype timing and geometry for the five Hrag moves.',adapterTuning:[]},
+   description:'Sluice finale. Five moves including a grounded alternating claw combo.',adapterTuning:[]},
  });
- wolf.bossAppearance={flatAsset:'hrag/whole-body',skeletalAsset:HRAG_ID,flatLowBody:true,flatAirborne:.20,flatLandingAt:.90,fireSprites:true,
+ wolf.recoveryDamageMultiplier=1.47;
+ wolf.bossAppearance={flatAsset:'hrag/whole-body',skeletalAsset:HRAG_ID,flatLowBody:true,flatMotion:{reach:.037,brace:.047,twist:.034,lift:.20},flatAirborne:.20,flatLandingAt:.90,fireSprites:true,
   flatTransitions:{charge:'attack_sword_step0',chargeRecover:'attack_sword_pounce_recover'}};
- const leap=chargeStep('low-pounce',.89,.34,17,8.42,1.78,.56,.85,{bossPoseVariant:0});
- add(wolf,pounce,'boss.hragPounce',[
-  {...leap,selfMove:{...leap.selfMove!,stopShortOfTarget:1.08,easeTravel:true}},
-  // Give the landing contact's hurt window time to clear before the jaw closes.
-  step(HRAG_POUNCE_BITE,.50,.24,14,fan(2.58,94),undefined,{
-   active:.20,bossPoseVariant:3,bossFollowUp:{...closeFollowUp(2.72,58),maxAngleDegrees:85},extendOffscreenWindup:false,
-  }),
- ],9.5,.86,{minRange:2.6,cooldown:3.4,legacyKind:'charge'});
+ const waveOrigin=.80;
+ const clawWave=(reach:number)=>({...fan(reach-waveOrigin,120),offsetZ:waveOrigin,innerRadiusMetres:.76});
+ // The claws retain the .43-second combo while their released waves travel on.
+ const rightSwipe=step(HRAG_RIGHT_CLAW,.66,.33,16,clawWave(4.35),'sweep',{
+  active:.16,waveThicknessMetres:.94,waveTravel:{radiusMetres:8.70-waveOrigin,duration:.58},bossFlatPose:'claw_right',
+ });
+ const leftSwipe=step(HRAG_LEFT_CLAW,.13,.08,10,clawWave(3.95),'sweep',{
+  active:.14,waveThicknessMetres:.84,waveTravel:{radiusMetres:7.90-waveOrigin,duration:.54},bossFlatPose:'claw_left',
+  bossFollowUp:{...closeFollowUp(3.72,38),maxAngleDegrees:64,allowHitDuringPreviousStepProtection:true},extendOffscreenWindup:false,
+ });
+ // Leave room for the .54 m step and the leading edge of the first claw wave.
+ add(wolf,claw,'boss.hragPounce',[
+  {...rightSwipe,bossWindupMove:{mode:'forward',distance:.54,start:.04,duration:.24}},
+  leftSwipe,
+ ],4.22,1.12,{minRange:1.84,cooldown:.85,bossRecoveryByPhase:[1.12,1.04,.98]});
+ // Both bites use the first heading. A sidestep past the jaw clears the return bite.
+ const quickBite={active:.105,bossFollowUp:{maxRange:3.1,maxAngleDegrees:42},extendOffscreenWindup:false,keepLockedAim:true} as const;
  add(wolf,bite,'boss.hragBite',[
-  step('bite',.64,.40,20,fan(2.7,84),undefined,{active:.19}),
-  step('snap-back',.45,.40,15,fan(2.55,100),undefined,{
-   active:.18,bossFollowUp:{...closeFollowUp(3.1),minPhase:1},extendOffscreenWindup:false,
+  step('bite',.55,.44,9,fan(2.7,66),undefined,{active:.105}),
+  step('snap-back',.16,.096,6,fan(2.55,50),undefined,{...quickBite,bossEndsChain:true}),
+  // Preserve the old longer sequence for saves made mid-cast.
+  step('close-jaw',.195,.117,17,fan(2.8,50),undefined,{
+   ...quickBite,bossFollowUp:{...quickBite.bossFollowUp,minPhase:1},
   }),
-  step('close-jaw',.46,.46,17,fan(2.8,90),undefined,{
-   active:.18,bossFollowUp:{...closeFollowUp(3.1),minPhase:2},extendOffscreenWindup:false,
+  step('counter-jaw',.16,.096,15,fan(2.55,50),undefined,{
+   ...quickBite,bossFollowUp:{...quickBite.bossFollowUp,maxRange:3,minPhase:2},bossEndsChain:true,
   }),
- ],2.65,.65,{cooldown:1.8});
- useCloseCadence(wolf.attacks[bite],0,1,2);
+  step('last-jaw',.16,.096,15,fan(2.55,50),undefined,{
+   ...quickBite,bossFollowUp:{...quickBite.bossFollowUp,maxRange:3,minPhase:2},
+  }),
+ ],2.65,1.08,{cooldown:.82,bossRecoveryByPhase:[1.08,1.02,.96]});
  add(wolf,turn,'boss.hragTurn',[
-  step('ash-sweep',.95,.35,17,{...fan(4.2,150),offsetZ:.82},undefined,{
+  step('ash-sweep',.95,.35,12,{...fan(4.2,150),offsetZ:.82},undefined,{
    active:.42,element:'fire',waveThicknessMetres:.85,bossPoseVariant:1,extendOffscreenWindup:false,
   }),
- ],4.85,.85,{cooldown:6.0});
- const shot=step('fireball',1.08,.80,20,{...lane(14,.88),offsetZ:1.28},'volley',{
-  active:.22,element:'fire',bossPoseVariant:2,
-  projectile:{kind:'spell',speed:13.5,range:14,radius:.44,count:1,spreadDegrees:0,element:'fire',
-   collidesWithWalls:true,homing:{turnRadiansPerSecond:Math.PI}},
+ ],4.85,.85,{minRange:.85,cooldown:4.4});
+ const shot=step('fireball',.90,.40,20,{...lane(17,.88),offsetZ:1.28},'volley',{
+  active:.10,element:'fire',bossPoseVariant:2,bossLeadSeconds:.53,
+  projectile:{kind:'spell',speed:16,previousSpeed:13.5,range:17,radius:.44,count:1,spreadDegrees:0,element:'fire',
+   collidesWithWalls:true,homing:{turnRadiansPerSecond:1.45}},
  });
- add(wolf,fireball,'boss.hragFireball',[shot],12,1.08,{minRange:5.5,cooldown:4.5,legacyKind:'shot'});
+ // Closing inside the muzzle or crossing behind a shoulder breaks the next breath.
+ const breathFollow={minRange:4.6,maxRange:15,maxAngleDegrees:46};
+ const followBall={...shot.projectile!,homing:{turnRadiansPerSecond:.96}};
+ add(wolf,fireball,'boss.hragFireball',[
+  shot,
+  {...shot,id:'second-fireball',windup:.30,lock:.18,baseDamage:25,bossLeadSeconds:.64,
+   bossFollowUp:breathFollow,projectile:{...followBall,previousBaseDamage:16},extendOffscreenWindup:false},
+  {...shot,id:'third-fireball',windup:.31,lock:.186,baseDamage:28,bossLeadSeconds:.70,
+   bossFollowUp:{...breathFollow,minPhase:1},projectile:{...followBall,previousBaseDamage:18},extendOffscreenWindup:false},
+  {...shot,id:'fourth-fireball',windup:.25,lock:.155,
+   bossFollowUp:{...breathFollow,minPhase:1},projectile:followBall,extendOffscreenWindup:false},
+  {...shot,id:'fifth-fireball',windup:.25,lock:.155,baseDamage:25,bossLeadSeconds:.64,
+   bossFollowUp:{...breathFollow,minPhase:2},projectile:followBall,extendOffscreenWindup:false},
+ ],14.5,.52,{minRange:5.1,cooldown:.7,bossOpeningWindup:.58,bossOpeningRecovery:.31,bossFinalRecovery:.54,interruptible:true,legacyKind:'shot'});
+ // The chest and near forepaws catch the target just ahead of the landing feet.
+ const huntLeap=(id:string,windup:number,damage:number,distance:number,width:number,duration:number)=>
+  chargeStep(id,windup,.32,damage,distance,width,duration,.85,{
+   bossPoseVariant:0,bossSweptContact:true,geometry:[{...lane(distance,width),offsetZ:.55}],
+   selfMove:{mode:'charge',distance,duration,collisionStops:true,collisionStaggerSeconds:.85,
+    easeTravel:true,stopShortOfTarget:1.60},
+  });
+ const firstLeap=huntLeap('first-pounce',.79,17,16.2,2.0,.49);
+ const secondLeap=huntLeap('second-pounce',.56,19,9.3,1.95,.38);
  add(wolf,hunt,'boss.hragHunt',[
-  chargeStep('first-pounce',.79,.51,16,4.4,1.75,.33,.85,{bossPoseVariant:0}),
-  chargeStep('second-pounce',.56,.38,19,4.8,1.9,.36,.85,{
-   bossPoseVariant:0,bossFollowUp:{maxRange:6,maxTurnDegrees:72},extendOffscreenWindup:false,
-  }),
- ],6.0,1.02,{minRange:2.8,cooldown:6.0,legacyKind:'charge',bossSignature:true});
- useCloseCadence(wolf.attacks[hunt]);
- const first=[bite,pounce,fireball],second=[turn,pounce,bite,fireball],final=[hunt,turn,bite,pounce,fireball];
+  {...firstLeap,bossLeadSeconds:.78},
+  {...secondLeap,bossLeadSeconds:.72,bossFollowUp:{minRange:3.18,maxRange:7.4,maxAngleDegrees:72,otherwise:'skip'},
+   bossEndsChain:true,extendOffscreenWindup:false},
+  {...rightSwipe,windup:.51,lock:.22,baseDamage:14,bossFlatPose:'pounce_claw_right',
+   bossFollowUp:{...closeFollowUp(3.55,52),maxAngleDegrees:70,minPhase:1},extendOffscreenWindup:false},
+  {...leftSwipe,baseDamage:9},
+ ],12.2,.5,{minRange:3.35,cooldown:4.8,legacyKind:'charge',bossSignature:true});
+ const first=[bite,claw,hunt,fireball,turn];
+ const second=[bite,claw,hunt,bite,claw,turn,fireball];
+ const final=[hunt,bite,claw,bite,claw,turn,fireball];
  encounter(wolf,34,1,'#aaa99d',first,second,turn);
- setBossRotations(wolf,'pursuit',4.8,[first,second,final]);
+ setBossRotations(wolf,'pursuit',2.6,[first,second,final]);
  wolf.bossEncounter!.finalPhase={threshold:.25,cycle:final,opener:hunt};
  useBossKit(wolf,fireball);
- setBossRangedPressure(wolf,fireball,'boss.hragFireball',shot,{...shot,id:'second-fireball',baseDamage:16},
-  {...shot,id:'third-fireball',baseDamage:18});
+ setBossImpact(wolf,4.15,{[claw]:2.13,[hunt]:6.08,[fireball]:3.02});
+ wolf.bossTactics!.rangedDistance=5.1;
+ wolf.bossTactics!.retreatInterceptId=hunt;
  return wolf;
 }

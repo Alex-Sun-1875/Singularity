@@ -23,8 +23,8 @@ export function sampleBossAction(enemy:EnemyState,profile:EnemyCombatProfile):Bo
  const stepIndex=phase==='recovery'?completed?.stepIndex??c.stepIndex:c.stepIndex;
  const step=attack?.steps[stepIndex];
  if(!step||!profile.bossEncounter&&!step.bossCue)return;
- const sample=(beat:BossBeat,progress:number,effort:number,poseStep=step,strike=0):BossActionSample=>({
-  moveId:attack.id,castId:c.castId,stepIndex,beat,progress,effort,strike,step:poseStep,pose:attack.pose,
+ const sample=(beat:BossBeat,progress:number,effort:number,poseStep=step,strike=0,poseIndex=stepIndex):BossActionSample=>({
+  moveId:attack.id,castId:c.castId,stepIndex:poseIndex,beat,progress,effort,strike,step:poseStep,pose:attack.pose,
  });
  if(phase==='recovery'){
   if(!completed)return;
@@ -35,7 +35,7 @@ export function sampleBossAction(enemy:EnemyState,profile:EnemyCombatProfile):Bo
  if(phase==='windup'){
   const previous=completed?.moveId===attack.id&&completed.stepIndex<c.stepIndex?attack.steps[completed.stepIndex]:undefined;
   const handoff=previous?Math.min(.055,duration*.14):0;
-  if(previous&&elapsed<handoff)return sample('handoff',elapsed/handoff,mix(settleEffort,0,smooth(elapsed/handoff)),previous);
+  if(previous&&completed&&elapsed<handoff)return sample('handoff',elapsed/handoff,mix(settleEffort,0,smooth(elapsed/handoff)),previous,0,completed.stepIndex);
   const progress=clamp((elapsed-handoff)/Math.max(.001,duration-handoff));
   // The feet take weight before release. Uncoil toward the contact pose over
   // the last third of the tell, with matching effort at the active boundary.

@@ -31,12 +31,9 @@ export type PreparationSkinName=keyof typeof PREPARATION_SKINS;
 /** Compatibility for existing dynamic skin names; new components use the catalog above. */
 export function preparationSkinAsset(name:string):string{return PREPARATION_SKINS[name as PreparationSkinName]?.asset??`prep-${name}-v2`;}
 
-const legacyInsets:Record<string,Insets>={
- 'prep-card-v2':[28,28,28,28],'prep-attribute-row-v2':[24,24,24,24],
- 'prep-skill-row-v2':[24,24,20,20],'prep-skill-selected-v2':[24,24,20,20],
-};
-for(const definition of Object.values(PREPARATION_SKINS))if(definition.insets)legacyInsets[definition.asset]=definition.insets;
-export const PREPARATION_SKIN_INSETS:Readonly<Record<string,Insets>>=legacyInsets;
+const skinInsets:Record<string,Insets>={};
+for(const definition of Object.values(PREPARATION_SKINS))if(definition.insets)skinInsets[definition.asset]=definition.insets;
+export const PREPARATION_SKIN_INSETS:Readonly<Record<string,Insets>>=skinInsets;
 
 /** Layout values use the 844×390 artwork grid, except explicitly logical-screen values. */
 export const PREPARATION_DESIGN={

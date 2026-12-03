@@ -117,6 +117,10 @@ export const CAMPAIGN_ATLAS:Record<string,Point> = {
     "x": 53.958,
     "z": 18.125
   },
+  "U1-11": {
+    "x": 6.12,
+    "z": 47.46
+  },
   "U1-10": {
     "x": 68.133,
     "z": 44.375
@@ -548,6 +552,11 @@ export const CAMPAIGN_ROADS:{a:string;b:string;conditional:boolean}[] = [
     "a": "U1-01",
     "b": "U1-04",
     "conditional": false
+  },
+  {
+    "a": "U1-01",
+    "b": "U1-11",
+    "conditional": true
   },
   {
     "a": "U1-02",

@@ -111,7 +111,7 @@ export const zh = {
   "reason.shopLocked": "这个宝石品阶需要达到等级并进入对应的真实开放章节",
   "event.purchase": "宝石商货已购入",
   "reason.unowned": "尚未拥有这件装备",
-  "reason.busy": "请在安全检查点或洛恩工坊操作",
+  "reason.busy": "请到珠宝柜前与宝石商交谈",
   "reason.noDrills": "开孔材料不足，可狩猎积累或到宝石商补购",
   "reason.noShards": "宝石碎片不足，可通过普通狩猎积累",
   "reason.noCrystals": "对应属性和等级的晶质不足",

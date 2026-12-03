@@ -9,6 +9,7 @@ import {CAMPAIGN_BATTLES,campaignFighter} from '../assets/scripts/campaign/data/
 import {enemyContentHealth,enemyDamageMultiplier} from '../assets/scripts/combat/data/EnemyBalance';
 import {damageTakenMultiplier,playerDamageTakenMultiplier,defensePenetration,defenseRating,resolveDamage} from '../assets/scripts/combat/data/CombatBalance';
 import {equippedDefense} from '../assets/scripts/equipment/common/EquipmentDice';
+import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {CAMPAIGN_PHASES} from '../assets/scripts/progression/data/CampaignProgression';
 import {EquipmentForging,validateForging,forgingSignature,itemForgingView,forgingStage} from '../assets/scripts/crafting/common/EquipmentForging';
 import {forgingThreshold,forgingCost,forgingRankWeight,FORGING_EQUIVALENT_RANKS,FORGING_RANK_LEVELS,forgingLevelCap,forgingNextUnlock} from '../assets/scripts/crafting/data/EquipmentForging';
@@ -17,6 +18,7 @@ import {GemWorkshop,itemGemView,validateGems,gemSignature} from '../assets/scrip
 import {GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,gemTierForLevel,gemSocketCapForLevel,gemNextUnlock,gemTierCap,type GemStat} from '../assets/scripts/gems/data/Gems';
 import {CAMPAIGN_EQUIPMENT_GROWTH,equipmentSourceAllocation,type EquipmentRewardKind} from '../assets/scripts/equipment/data/CampaignEquipmentGrowth';
 import {combatRandomRoll,validateCombat} from '../assets/scripts/combat/common/PureCombat';
+import {PRE_SHORTER_RANGED_SKILL_RANK_PATCHES} from '../assets/scripts/combat/data/PureSkills';
 import {growingStats} from '../assets/scripts/equipment/data/GrowingEquipment';
 import {bossDropTier,BOSS_LOOT_POLICY,bossRandomPool} from '../assets/scripts/equipment/common/BossLoot';
 import {gemCapacity} from '../assets/scripts/gems/data/Gems';
@@ -25,6 +27,11 @@ import {Automation,type AutomationStep} from '../assets/scripts/automation/commo
 import type { AreaDef, WorldQuery, InteractionDef,InputFrame } from '../assets/scripts/core/Contracts';
 
 function level(g:GameSession,n:number){if(n>1)awardXp(g.state.progression,'fixture',cumulativeXp(n));g.state.player.maxHp=baseMaxHp(g.state.progression);g.state.player.hp=g.state.player.maxHp;g.state.progression.ultimateGiftClaimed=n>=11;activateCombatLoadout(g.state.combat,g.state.progression);}
+function prepareMordranEncounter(g:GameSession){
+ const pack=MAIN_STORY_BOSS_PACKS.find(pack=>pack.area===MAIN_STORY_BOSSES.mordran.area)!;
+ for(const flag of pack.requires)g.state.flags[flag]=true;
+ g.state.receipts['campaign:c1-exit-test']=true;
+}
 const world: WorldQuery = {move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 const area = (id='S01', enemies:AreaDef['enemies']=[]):AreaDef => ({id,name:id,subtitle:'',kind:'wild',palette:'meadow',width:40,depth:40,spawn:{x:0,z:0},atlas:{x:0,z:0},exits:[],objects:[],buildings:[],obstacles:[],enemies,checkpoint:true});
 function at(g:GameSession, action:string, extra:Partial<InteractionDef>={}) { const object={id:action,label:action,action,description:'',x:g.state.player.x,z:g.state.player.z,...extra}; g.interact(object); }
@@ -76,7 +83,7 @@ test('legendary and artifact keep separate cultivation caps and every high-quali
 
 test('a boss retreats beyond its arena, resets its cast and cannot be damaged from outside',()=>{
  const arena={...area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:5}]),width:100,depth:100};
- const g=new GameSession(410,world);g.enter(arena,{x:0,z:3.5});
+ const g=new GameSession(410,world);prepareMordranEncounter(g);g.enter(arena,{x:0,z:3.5});
  const s=g.state,boss=s.enemies.find(e=>e.bossId==='BOSS_R1')!;
  boss.hp=Math.floor(boss.maxHp*.4);tick(g,.06);
  assert.equal(boss.combat?.halfTriggered,true);
@@ -104,7 +111,7 @@ test('a boss retreats beyond its arena, resets its cast and cannot be damaged fr
 
 test('Mordran opens the harness once at the final bloodline and heavy stagger ends the speed bonus',()=>{
  const arena=area('S10',[{id:'s10-captain',kind:'captain',bossId:'BOSS_R1',templateId:'BOSS_R1',x:0,z:5}]);
- const g=new GameSession(410,world);g.enter(area());level(g,10);g.enter(arena,{x:0,z:-6});
+ const g=new GameSession(410,world);g.enter(area());level(g,10);prepareMordranEncounter(g);g.enter(arena,{x:0,z:-6});
  const boss=g.state.enemies[0];boss.hp=Math.floor(boss.maxHp*.48);
  tick(g,.06);
  assert.equal(boss.combat?.halfTriggered,true);
@@ -133,7 +140,7 @@ test('starter and chapter weapons both damage a boss, with larger hits from the 
  function strike(weapon?:string,recovery=false){
   const g=new GameSession(410,world);g.enter(area());level(g,10);
   if(weapon){g.state.inventory[weapon]=1;g.state.provenance[weapon]='balance-fixture';assert.ok(g.equip(weapon));}
-  g.enter(arena);
+  prepareMordranEncounter(g);g.enter(arena);
   const boss=g.state.enemies[0],before=boss.hp;
   if(recovery){boss.phase='recovery';boss.phaseTime=2;}
   const events=g.castSkill('WAR_01',{x:0,z:1.3},0);
@@ -155,7 +162,7 @@ test('boss impact depends on equipped armor and allocated vitality rather than p
   const g=new GameSession(410,world);g.enter(area());level(g,playerLevel);
   if(vitality>10)assert.ok(g.applyAttributePlan({strength:10,dexterity:10,intellect:10,vitality},g.attributePlanToken()));
   for(const item of armor){g.state.inventory[item]=1;g.state.provenance[item]='balance-fixture';assert.ok(g.equip(item));}
-  g.enter(arena);
+  prepareMordranEncounter(g);g.enter(arena);
   for(let i=0;i<100;i++){
    const hit=g.advance(.02,{x:0,z:0}).find(e=>e.type==='hurt'&&e.source==='s10-captain');
    if(hit)return {damage:Number(hit.value),armor:equippedDefense(g.state).armor,maxHp:g.state.player.maxHp};
@@ -194,7 +201,7 @@ test('level and legal attribute plans change real attacks, defenses and the shar
    assert.equal(g.state.player.maxFocus,preview.maxResource);
    assert.deepEqual(equippedDefense(g.state),preview.defense);
   }
-  g.enter(arena);
+  prepareMordranEncounter(g);g.enter(arena);
   for(let i=0;i<50;i++){
    const hit=g.advance(.02,{x:0,z:0,aim:0,attack:true}).find(e=>e.type==='hit'&&e.id==='s10-captain');
    if(hit)return {damage:Number(hit.value),preview};
@@ -397,14 +404,33 @@ test('contract choices do not mint gold and copy changes later knowledge',()=>{c
 test('captain defeat alone does not grant W02 and chapter one does not finish the whole campaign',()=>{const g=new GameSession(1,world);g.enter(area('S10',[{id:'captain',kind:'captain',x:0,z:1,hp:6}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);assert.ok(g.state.flags.captain_defeated);assert.equal(g.state.inventory.W02,undefined);at(g,'captain_gate');assert.equal(g.state.inventory.W02,1);at(g,'recover');at(g,'letter');g.choose('read_letter');at(g,'finish');assert.equal(g.state.flags.chapter1_complete,undefined);at(g,'meeting');g.choose('cooperate');at(g,'release_workers');at(g,'disable_trap');at(g,'finish');assert.ok(g.state.flags.chapter1_complete);assert.equal(g.state.flags.complete,undefined);assert.equal(g.state.status,'playing');assert.equal(g.state.inventory.T03,undefined);GameSession.restore(g.snapshot(),world);});
 test('walls and range prevent interaction and exit commits',()=>{const g=new GameSession(1,{...world,visible:()=>false});const a=area();a.exits=[{id:'e',x:0,z:0,to:'S02',label:'road',entry:{x:0,z:0}}];g.enter(a);at(g,'cache',{item:'gold',amount:15});assert.equal(g.state.player.gold,0);g.travel(a.exits[0]);assert.equal(g.state.area,'S01');});
 test('sword waits for its active phase and one critical or normal swing hits once',()=>{const g=new GameSession(1,world);g.enter(area('S02',[{id:'r',kind:'raider',x:0,z:1,hp:72}]));const events=g.advance(.02,{x:0,z:0,attack:true});assert.equal(g.state.enemies[0].hp,72);events.push(...g.advance(.23,{x:0,z:0}));assert.ok([20,31].includes(72-g.state.enemies[0].hp));assert.equal(events.filter(e=>e.type==='hit'&&e.id==='r').length,1);assert.equal(g.state.combat.charge,0);assert.equal(g.state.player.focus,100);});
-test('bow and staff emit real projectiles and released skills retain cooldown through rest and restore',()=>{const g=new GameSession(1,world);g.enter(area());assert.ok(g.equip('W07'));tick(g,.9,{x:0,z:0,attack:true});assert.equal(g.state.projectiles.length,0);g.advance(.02,{x:0,z:0});tick(g,.13);assert.equal(g.state.projectiles[0].kind,'arrow');tick(g,1);assert.ok(g.equip('W11'));g.advance(.02,{x:0,z:0,attack:true});tick(g,.21);assert.equal(g.state.projectiles[g.state.projectiles.length-1].kind,'staff');tick(g,.7);g.castSkill('FIR_01',{x:0,z:8});const first=g.state.action!.id;tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.castSkill('FIR_01',{x:0,z:8});assert.equal(g.state.action!.id,first);tick(g,3.1);assert.ok(g.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));tick(g,.8);g.rest();assert.ok(g.state.combat.cooldowns.FIR_01>0);const remaining=g.state.combat.cooldowns.FIR_01;const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.combat.cooldowns.FIR_01,remaining);assert.ok(!restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));tick(restored,remaining+.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));assert.equal(restored.state.inventory.T01,undefined);});
+test('bow and staff emit real projectiles and released skills retain cooldown through rest and restore',()=>{const g=new GameSession(1,world);g.enter(area());assert.ok(g.equip('W07'));tick(g,.9,{x:0,z:0,attack:true});assert.equal(g.state.projectiles.length,0);g.advance(.02,{x:0,z:0});tick(g,.13);assert.equal(g.state.projectiles[0].kind,'arrow');tick(g,1);assert.ok(g.equip('W11'));g.advance(.02,{x:0,z:0,attack:true});tick(g,.21);assert.equal(g.state.projectiles[g.state.projectiles.length-1].kind,'staff');tick(g,.7);g.castSkill('FIR_01',{x:0,z:5});const first=g.state.action!.id;tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.castSkill('FIR_01',{x:0,z:5});assert.equal(g.state.action!.id,first);tick(g,3.1);assert.ok(g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(g,.8);g.rest();assert.ok(g.state.combat.cooldowns.FIR_01>0);const remaining=g.state.combat.cooldowns.FIR_01;const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.combat.cooldowns.FIR_01,remaining);assert.ok(!restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(restored,remaining+.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));assert.equal(restored.state.inventory.T01,undefined);});
+test('archer and both mages respect the displayed reach and older windups still restore',()=>{
+ for(const [family,weapon,reach,basic] of [['BOW','W07',7.8,7.3],['FIR','W11',6.2,5.9],['THU','W11',6.5,5.9]] as const){
+  const g=new GameSession(1,world);g.enter(area());assert.ok(g.applyCombatLoadout(family,weapon));
+  const id=family+'_01',target={x:0,z:reach-.15};
+  g.enter(area('S02',[{id:'range-target',kind:'raider',...target,hp:2000}]));
+  const e=g.state.enemies[0];e.phase='recovery';e.phaseTime=5;
+  assert.equal(g.combatSkillView([id])[0].range,reach);
+  assert.equal(g.basicAttackProfile().rangeMetres,basic);
+  assert.ok(!g.castSkill(id,{x:0,z:reach+.25},0).some(event=>event.type==='skill_cast'));
+  assert.equal(g.state.combat.cooldowns[id]??0,0);
+  assert.ok(g.castSkill(id,target,0).some(event=>event.type==='skill_cast'));
+  const saved=g.snapshot();
+  Object.assign(saved.combat.casts[0].rank,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES[id][0]);
+  const restored=GameSession.restore(saved,world);
+  assert.equal(restored.state.combat.casts.length,0);
+  assert.equal(restored.combatSkillView([id])[0].range,reach);
+  tick(g,1);assert.ok(e.hp<2000,family);
+ }
+});
 test('cleared encounter and receipt survive entering again and restore',()=>{const g=new GameSession(2,world);const a=area('S02',[{id:'r',kind:'raider',x:0,z:1,hp:20}]);g.enter(a);g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);const iron=g.state.player.iron;g.enter(a);assert.equal(g.state.enemies[0].hp,0);assert.equal(g.state.player.iron,iron);const r=GameSession.restore(g.snapshot(),world);r.enter(a);assert.equal(r.state.enemies[0].hp,0);assert.equal(r.state.player.iron,iron);});
 test('merchant stock is atomic and rest does not restock',()=>{const g=new GameSession(1,world);g.enter(area());g.state.player.gold=200;at(g,'offer');g.choose('accept');at(g,'merchant',{merchant:'mira'});assert.ok(g.buy('mira','J03'));assert.equal(g.state.player.gold,20);assert.equal(g.buy('mira','J03'),false);g.rest();assert.equal(g.state.merchantStock.mira.J03,0);assert.equal(g.state.inventory.T01,undefined);assert.equal('craft' in g,false);assert.equal('craft' in g.forging,false);assert.equal('recipes' in g.state,false);const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.inventory.J03,1);assert.equal(restored.state.merchantStock.mira.J03,0);});
 test('snapshot validation rejects nonfinite, unknown catalog and forged reward ownership',()=>{const g=new GameSession(1,world);g.enter(area());for(const change of [(s:any)=>s.player.hp=Infinity,(s:any)=>s.inventory.A05=1,(s:any)=>s.inventory.W02=1,(s:any)=>s.inventory.T01=13,(s:any)=>s.recipes=[]]){const s=g.snapshot();change(s);assert.throws(()=>GameSession.restore(s,world));}});
 
-test('heavy damage interrupts a skill before release and permits free pre-release retry; a successful retry starts cooldown',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.enter(area('S02',[{id:'shield',kind:'shield',x:0,z:1}]));const e=g.state.enemies[0];e.phase='active';e.attackKind='charge';e.phaseTime=.2;e.targetAngle=Math.PI;e.angle=Math.PI;g.castSkill('FIR_01',{x:0,z:8});g.advance(.02,{x:0,z:0});assert.equal(g.state.action,null);assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);assert.equal(g.state.inventory.T01,undefined);assert.ok(g.state.player.hp<120);assert.ok(g.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));tick(g,.8);assert.ok(g.state.combat.cooldowns.FIR_01>0);assert.ok(!g.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));});
+test('heavy damage interrupts a skill before release and permits free pre-release retry; a successful retry starts cooldown',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.enter(area('S02',[{id:'shield',kind:'shield',x:0,z:1}]));const e=g.state.enemies[0];e.phase='active';e.attackKind='charge';e.phaseTime=.2;e.targetAngle=Math.PI;e.angle=Math.PI;g.castSkill('FIR_01',{x:0,z:5});g.advance(.02,{x:0,z:0});assert.equal(g.state.action,null);assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);assert.equal(g.state.inventory.T01,undefined);assert.ok(g.state.player.hp<120);assert.ok(g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(g,.8);assert.ok(g.state.combat.cooldowns.FIR_01>0);assert.ok(!g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));});
 test('simultaneous lethal fire retains captain defeat through retry and waits for gate',()=>{const g=new GameSession(1,world);const a=area('S10',[{id:'captain',kind:'captain',x:0,z:1,hp:6}]);g.enter(a);g.state.player.hp=3;g.state.fireZones.push({id:'fire',x:0,z:0,remaining:4,tick:0,radius:1.1});g.advance(.3,{x:0,z:0});assert.equal(g.state.status,'dead');assert.ok(g.state.flags.captain_defeated);assert.equal(g.state.inventory.W02,undefined);g.retry();g.enter(a,{x:0,z:0});at(g,'captain_gate');assert.equal(g.state.inventory.W02,1);assert.equal(g.state.enemies[0].hp,0);});
-test('primary, dodge, ultimate and equipment cooldown debt survives retry and restore',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:0,z:8});tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.state.player.hp=0;g.advance(.02,{x:0,z:0});g.retry();assert.ok(g.state.combat.cooldowns.FIR_01>0);const saved=g.snapshot();saved.combat.cooldowns.FIR_01=2;saved.combat.cooldowns.COM_01=1;saved.combat.cooldowns.skillRetry=.35;saved.combat.cooldowns.A07=3;saved.combat.ultimateLock=1.5;const restored=GameSession.restore(saved,world);assert.equal(restored.combatSkillView().find(v=>v.id==='FIR_01')!.cooldown,2);assert.equal(restored.combatSkillView().find(v=>v.id==='COM_01')!.cooldown,1);assert.equal(restored.state.combat.ultimateLock,1.5);assert.equal(restored.state.combat.cooldowns.A07,3);assert.ok(!restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));tick(restored,2.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));assert.equal(g.state.inventory.T01,undefined);});
+test('primary, dodge, ultimate and equipment cooldown debt survives retry and restore',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:0,z:5});tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.state.player.hp=0;g.advance(.02,{x:0,z:0});g.retry();assert.ok(g.state.combat.cooldowns.FIR_01>0);const saved=g.snapshot();saved.combat.cooldowns.FIR_01=2;saved.combat.cooldowns.COM_01=1;saved.combat.cooldowns.skillRetry=.35;saved.combat.cooldowns.A07=3;saved.combat.ultimateLock=1.5;const restored=GameSession.restore(saved,world);assert.equal(restored.combatSkillView().find(v=>v.id==='FIR_01')!.cooldown,2);assert.equal(restored.combatSkillView().find(v=>v.id==='COM_01')!.cooldown,1);assert.equal(restored.state.combat.ultimateLock,1.5);assert.equal(restored.state.combat.cooldowns.A07,3);assert.ok(!restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(restored,2.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));assert.equal(g.state.inventory.T01,undefined);});
 test('projectiles stop at walls instead of dealing ranged damage through cover',()=>{const w={...world,visible:(a:any,b:any)=>!(Math.min(a.z,b.z)<.6&&Math.max(a.z,b.z)>=.6)};const g=new GameSession(1,w);const a=area();g.enter(a);g.equip('W11');a.enemies=[{id:'r',kind:'raider',x:0,z:1.2,hp:72}];g.enter(a);g.state.enemies.push({...({id:'r',kind:'raider',x:0,z:1.2,hp:72,maxHp:72,angle:0,phase:'idle',phaseTime:10,attackCount:0,targetAngle:0,attackKind:'swing',struck:false,markedUntil:0,lightningUntil:0,pushImmuneUntil:0,staggerProtectedUntil:0,halfAnnounced:false} as any)});g.advance(.02,{x:0,z:0,attack:true});tick(g,.6);assert.equal(g.state.enemies[0].hp,72);assert.equal(g.state.projectiles.length,0);});
 test('walking away from a merchant cannot submit a remote purchase',()=>{const g=new GameSession(1,world);g.enter(area());g.state.player.gold=200;at(g,'offer');g.choose('accept');at(g,'merchant',{merchant:'mira'});tick(g,1,{x:1,z:0});assert.equal(g.buy('mira','J03'),false);assert.equal(g.state.player.gold,200);});
 test('return to a previous area preserves its own defeated encounter after travel save',()=>{const g=new GameSession(1,world);const a=area('S02',[{id:'raider',kind:'raider',x:0,z:1,hp:20}]),b=area('S03',[{id:'archer',kind:'archer',x:5,z:4}]);a.exits=[{id:'road',to:'S03',label:'road',x:0,z:0,entry:{x:0,z:0}}];g.enter(a);g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);g.travel(a.exits[0]);const saved=g.snapshot();const r=GameSession.restore(saved,world);r.enter(b);assert.equal(r.state.enemies[0].id,'archer');r.enter(a);assert.equal(r.state.enemies[0].hp,0);});
@@ -424,7 +450,7 @@ function legend(id:string,enemies:AreaDef['enemies']){
  const spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;
  for(let seed=1;seed<1000;seed++){
   const g=new GameSession(seed,world);
-  g.enter(arena,spawn);g.bossLoot.selectStyle(id==='L02'?'BOW':'WAR');
+  prepareMordranEncounter(g);g.enter(arena,spawn);g.bossLoot.selectStyle(id==='L02'?'BOW':'WAR');
   g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
   const drop=g.state.groundLoot.find(d=>d.item===id);if(!drop)continue;
   assert.match(drop.source,/^boss:v3:/);
@@ -450,10 +476,10 @@ test('A09 requires an actual precision dodge and adds4break to the next WAR skil
 test('A13 reduces physical damage during iron shield and enemies never force player displacement',()=>{const charge=(boots:boolean)=>{const g=new GameSession(1,world);g.enter(area());if(boots){g.state.player.gold=200;at(g,'offer');g.choose('accept');at(g,'merchant',{merchant:'lorn'});g.buy('lorn','A13');g.equip('A13');}level(g,8);g.state.combat.activeSlots=['WAR_03',null,null,null];g.enter(area('S02',[{id:'s',kind:'shield',x:0,z:1,hp:105}]));g.state.enemies[0].phase='recovery';g.state.enemies[0].phaseTime=20;g.castSkill('WAR_03');tick(g,.6);const e=g.state.enemies[0];e.phase='windup';e.attackKind='charge';e.phaseTime=.06;e.targetAngle=Math.PI;e.angle=Math.PI;g.state.player.shield=50;const events=g.advance(.15,{x:0,z:0});assert.equal(events.filter(e=>e.type==='player_push').length,0);assert.equal(g.state.player.x,0);assert.equal(g.state.player.z,0);return 50-g.state.player.shield;};assert.ok(charge(true)<charge(false));});
 test('holding bow can update aim before its legal release locks the shot',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W07');tick(g,.8,{x:0,z:0,aim:0,attack:true});g.advance(.02,{x:0,z:0,aim:Math.PI/2,attack:true});g.advance(.02,{x:0,z:0,aim:Math.PI/2});assert.ok(g.state.projectiles[0].x>0);assert.ok(Math.abs(g.state.projectiles[0].z)<.001);});
 test('merged fire field freezes its location, slows movement and releases the slow after leaving',()=>{
- const g=new GameSession(1,world);g.enter(area());g.equip('W11');level(g,6);const target={x:0,z:6};g.castSkill('FIR_05',target,Math.PI/2);target.z=30;assert.deepEqual(g.state.action!.target,{x:0,z:6});tick(g,.6);
- g.enter(area('S02',[{id:'pursuer',kind:'raider',x:0,z:6,hp:1000}]));
+ const g=new GameSession(1,world);g.enter(area());g.equip('W11');level(g,6);const target={x:0,z:5};g.castSkill('FIR_05',target,Math.PI/2);target.z=30;assert.deepEqual(g.state.action!.target,{x:0,z:5});tick(g,.6);
+ g.enter(area('S02',[{id:'pursuer',kind:'raider',x:0,z:5,hp:1000}]));
  // Area changes clear placed effects. Cast the wall in the actual encounter.
- g.state.combat.cooldowns.FIR_05=0;g.castSkill('FIR_05',{x:0,z:6},Math.PI/2);tick(g,.6);assert.equal(g.state.combat.statuses.pursuer.slowPercent,.35);assert.ok(g.state.combat.cooldowns.FIR_05>0);assert.equal(g.state.player.z,0);
+ g.state.combat.cooldowns.FIR_05=0;g.castSkill('FIR_05',{x:0,z:5},Math.PI/2);tick(g,.6);assert.equal(g.state.combat.statuses.pursuer.slowPercent,.35);assert.ok(g.state.combat.cooldowns.FIR_05>0);assert.equal(g.state.player.z,0);
  const e=g.state.enemies[0];e.x=8;e.z=8;tick(g,.5);assert.ok(g.state.combat.statuses.pursuer.slowUntil<=g.state.time);
  const bad=new GameSession(1,world);bad.enter(area());bad.equip('W11');level(bad,6);bad.castSkill('FIR_05',{x:0,z:30});assert.equal(bad.state.action,null);assert.equal(bad.state.combat.cooldowns.FIR_05??0,0);
 });
@@ -469,9 +495,9 @@ test('bow trap arms once, roots ordinary pursuers, reduces boss control and reje
 
 test('blocked nonfinite and disconnected skill targets reject without cooldown or resources',()=>{for(const query of [{...world,visible:()=>false},{...world,height:(p:{x:number;z:number})=>p.x>1?3:0},world]){const g=new GameSession(1,query);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:query===world?NaN:4,z:0});g.advance(.5,{x:0,z:0});assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);assert.equal(g.state.action,null);assert.equal(g.state.player.focus,100);}});
 test('skill cancellation before release costs nothing and a released projectile retains cooldown through restore',()=>{
- const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:0,z:8});tick(g,.1);g.cancelInput();tick(g,.5);assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);
- g.castSkill('FIR_01',{x:0,z:8});tick(g,.28);g.cancelInput();assert.ok(g.state.combat.cooldowns.FIR_01>0);assert.equal(g.state.projectiles.length,1);tick(g,.5);assert.ok(!g.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));
- const remaining=g.state.combat.cooldowns.FIR_01,restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.combat.cooldowns.FIR_01,remaining);assert.ok(!restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));tick(restored,remaining+.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:8}).some(e=>e.type==='skill_cast'));
+ const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:0,z:5});tick(g,.1);g.cancelInput();tick(g,.5);assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);
+ g.castSkill('FIR_01',{x:0,z:5});tick(g,.28);g.cancelInput();assert.ok(g.state.combat.cooldowns.FIR_01>0);assert.equal(g.state.projectiles.length,1);tick(g,.5);assert.ok(!g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));
+ const remaining=g.state.combat.cooldowns.FIR_01,restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.combat.cooldowns.FIR_01,remaining);assert.ok(!restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(restored,remaining+.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));
 });
 
 test('content durability covers world and reinforcements and refreshes wounded saves once without restoring deaths or rewards',()=>{
@@ -492,7 +518,7 @@ test('content durability covers world and reinforcements and refreshes wounded s
  const hp=active.hp;restored.enter(AREAS.S03);restored.enter(AREAS.S02);restored.enter(AREAS.S03);assert.equal(restored.state.enemies.find(e=>e.id===current)!.hp,hp);
  const again=GameSession.restore(restored.snapshot(),world);assert.equal(again.state.enemies.find(e=>e.id===current)!.hp,hp);
  for(const scene of Object.values(AREAS))for(const enemy of scene.enemies){const max=enemyContentHealth(enemy);assert.ok(max>0&&max<=100000&&Number.isInteger(max));}
- const lateBosses=CAMPAIGN_PHASES.map(p=>enemyContentHealth({kind:'captain',bossId:p.chapter===2?'BOSS_NAILOS':`BOSS_R${p.chapter}`,level:p.recommendedBossLevel}));
+ const lateBosses=CAMPAIGN_PHASES.map(p=>enemyContentHealth({kind:'captain',bossId:p.chapter===2?'BEAST_HRAG':`BOSS_R${p.chapter}`,level:p.recommendedBossLevel}));
  assert.equal(lateBosses[7],63025);assert.ok(lateBosses.every((hp,i)=>hp<=100000&&(i===0||hp>lateBosses[i-1])));
  for(const battle of CAMPAIGN_BATTLES)for(const wave of battle.waves)for(const enemy of wave.enemies){const fighter=campaignFighter(enemy)!;assert.ok(fighter.maxHp>=enemyContentHealth(enemy));assert.equal(fighter.damage,1);}
  const base={kind:'raider' as const,level:11,templateId:'BEAST_SCREE_HOUND'};

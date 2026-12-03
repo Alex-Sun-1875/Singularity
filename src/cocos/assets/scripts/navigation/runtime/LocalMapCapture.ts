@@ -1,18 +1,54 @@
 import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,SpriteFrame,UITransform,Vec3,director} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
 
-/** One native top-camera frame; actor layer18 is excluded, and capture stops. */
+/** One surveyed frame per visit. The chart and minimap borrow the same frame
+ * until the scene changes. The camera and temporary symbols live for one draw. */
 export class LocalMapCapture {
- private camera:Camera|null=null;private texture:RenderTexture|null=null;private frame:SpriteFrame|null=null;private image:Node|null=null;private disposed=false;
- constructor(parent:Node,area:AreaDef,x:number,y:number,w:number,h:number){
+ static readonly landmarkLayer=1<<17;
+ readonly areaId:string;
+ private camera:Camera|null=null;
+ private texture:RenderTexture|null=null;
+ private image:SpriteFrame|null=null;
+ private releaseLandmarks?:()=>void;
+ private views=new Set<Sprite>();
+ ready=false;
+ get frame(){return this.ready?this.image:null;}
+
+ constructor(area:AreaDef,terrainLayer:number,drawLandmarks?:()=>void|(()=>void)){
+  this.areaId=area.id;
   const scene=director.getScene();if(!scene)return;
   try{
-   const width=768,height=Math.max(128,Math.round(width*area.depth/area.width)),texture=new RenderTexture();texture.reset({width,height});this.texture=texture;
-   const image=new Node('CapturedTerrain');image.layer=Layers.Enum.UI_2D;parent.addChild(image);image.setPosition(x+w/2,-y-h/2);image.addComponent(UITransform).setContentSize(w,h);const sprite=image.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;
-   const frame=new SpriteFrame();frame.texture=texture;frame.packable=false;frame.flipUVX=true;this.frame=frame;sprite.spriteFrame=frame;sprite.color=Color.WHITE;image.active=false;this.image=image;
-   const node=new Node('LocalMapCaptureCamera');scene.addChild(node);node.setPosition(0,180,0);node.lookAt(Vec3.ZERO,new Vec3(0,0,1));const camera=node.addComponent(Camera);this.camera=camera;camera.enabled=false;camera.projection=Camera.ProjectionType.ORTHO;camera.orthoHeight=area.depth/2;camera.near=.1;camera.far=250;camera.visibility=Layers.Enum.DEFAULT;camera.clearColor=new Color(7,9,9,255);camera.clearFlags=Camera.ClearFlag.SOLID_COLOR;camera.priority=-10;camera.targetTexture=texture;
-   director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.disposed||!camera.isValid)return;camera.enabled=true;director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.disposed||!camera.isValid)return;camera.enabled=false;if(image.isValid)image.active=true;});});
-  }catch(error){this.destroy();console.warn('[Map] Native terrain capture unavailable; coordinate chart retained',String(error));}
+   const texture=this.texture=new RenderTexture(),scale=Math.min(768/area.width,768/area.depth);
+   texture.reset({width:Math.max(1,Math.round(area.width*scale)),height:Math.max(1,Math.round(area.depth*scale))});
+   const frame=this.image=new SpriteFrame();frame.texture=texture;frame.packable=false;frame.flipUVX=true;
+   const node=new Node('LocalMapCaptureCamera');scene.addChild(node);node.setPosition(0,180,0);node.lookAt(Vec3.ZERO,new Vec3(0,0,1));
+   const camera=this.camera=node.addComponent(Camera);camera.projection=Camera.ProjectionType.ORTHO;camera.orthoHeight=area.depth/2;
+   camera.near=.1;camera.far=250;camera.visibility=terrainLayer|LocalMapCapture.landmarkLayer;camera.clearColor=new Color(7,9,9,255);
+   camera.clearFlags=Camera.ClearFlag.SOLID_COLOR;camera.priority=-10;camera.targetTexture=texture;
+   this.releaseLandmarks=drawLandmarks?.()||undefined;
+   director.once(Director.EVENT_AFTER_DRAW,this.finish,this);
+  }catch(error){this.destroy();console.warn('[Map] Terrain capture unavailable',String(error));}
  }
- destroy():void{this.disposed=true;if(this.camera){this.camera.enabled=false;this.camera.targetTexture=null;this.camera.node.destroy();}this.image?.destroy();this.frame?.destroy();this.texture?.destroy();this.camera=null;this.image=null;this.frame=null;this.texture=null;}
+ private stopCamera(){
+  if(this.camera){this.camera.enabled=false;this.camera.targetTexture=null;this.camera.node.destroy();this.camera=null;}
+  this.releaseLandmarks?.();this.releaseLandmarks=undefined;
+ }
+ private finish(){
+  this.stopCamera();this.ready=true;
+  for(const sprite of this.views)if(sprite.isValid)sprite.spriteFrame=this.image;
+ }
+ attach(parent:Node,width:number,height:number,x=0,y=0):Sprite{
+  const node=new Node('SurveyedTerrain');node.layer=Layers.Enum.UI_2D;parent.addChild(node);node.setPosition(x,y);
+  node.addComponent(UITransform).setContentSize(width,height);
+  const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;
+  this.views.add(sprite);node.once(Node.EventType.NODE_DESTROYED,()=>this.views.delete(sprite));
+  if(this.ready)sprite.spriteFrame=this.image;
+  return sprite;
+ }
+ destroy(){
+  director.off(Director.EVENT_AFTER_DRAW,this.finish,this);this.stopCamera();
+  for(const sprite of this.views)if(sprite.isValid)sprite.spriteFrame=null;
+  this.views.clear();
+  this.ready=false;this.image?.destroy();this.texture?.destroy();this.image=null;this.texture=null;
+ }
 }

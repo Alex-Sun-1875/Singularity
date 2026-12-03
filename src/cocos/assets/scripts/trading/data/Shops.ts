@@ -7,10 +7,10 @@ import {playableArea,chapterForArea} from '../../journey/data/ChapterJourney';
 
 export interface ShopProduct {id:string;kind:'equipment'|'gem'|'drills'|'supply';name:string;description:string;price:number;level:number;chapter:number;item?:string;stat?:GemStat;tier?:number;supply?:SupplyId}
 export const SHOP_SERVICES:Record<string,{area:string;objectId:string;label:string;service:string;public?:boolean;gems?:boolean;supplies?:boolean}>={
- supplies:{area:'S01',objectId:'s01-supplies',label:'布兰 · 杂货商',service:'补给与护具',public:true,supplies:true},
- jeweler:{area:'S01',objectId:'s01-jeweler',label:'琳娜 · 宝石商',service:'宝石与镶嵌',public:true,gems:true},
+ supplies:{area:'S01-T1',objectId:'s01-supplies',label:'布兰 · 旅店药柜',service:'药水与护具',public:true,supplies:true},
+ jeweler:{area:'S01-T3',objectId:'s01-jeweler',label:'琳娜 · 宝石商',service:'宝石与镶嵌',public:true,gems:true},
  mira:{area:'S01-T1',objectId:'t1-mira',label:'弥菈',service:'契约探险装备'},
- lorn:{area:'S01-T3',objectId:'t3-lorn',label:'洛恩',service:'装备与培养',public:true},
+ lorn:{area:'S01-T3',objectId:'t3-lorn',label:'洛恩',service:'装备强化与材料合成',public:true},
  nightqi:{area:'S05',objectId:'s05-nightqi',label:'夜祈',service:'猎装与狩猎委托'},
  severin:{area:'H02',objectId:'h02-severin',label:'瑟维恩',service:'宝石与法术饰品',gems:true},
  elise:{area:'B03',objectId:'b03-elise',label:'艾莉丝',service:'鉴定与法术防具'},

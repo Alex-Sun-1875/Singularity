@@ -51,7 +51,7 @@ export function combatBudgetLevel(level:number):number {
 
 export const CAMPAIGN_PHASES=[
  {chapter:1,level:1,endLevel:10,enhance:1,recommendedBossLevel:10,bossContentLevel:10,bossDurabilityMultiplier:14,released:true},
- {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.nailos.level,bossContentLevel:MAIN_STORY_BOSSES.nailos.level,bossDurabilityMultiplier:12,released:true},
+ {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.hrag.level,bossContentLevel:MAIN_STORY_BOSSES.hrag.level,bossDurabilityMultiplier:12,released:true},
  {chapter:3,level:21,endLevel:30,enhance:3,recommendedBossLevel:30,bossContentLevel:30,bossDurabilityMultiplier:17,released:false},
  {chapter:4,level:31,endLevel:40,enhance:4,recommendedBossLevel:40,bossContentLevel:40,bossDurabilityMultiplier:18,released:false},
  {chapter:5,level:41,endLevel:50,enhance:5,recommendedBossLevel:50,bossContentLevel:50,bossDurabilityMultiplier:18.5,released:false},
@@ -75,12 +75,12 @@ export const RELEASED_CHAPTER_XP_SOURCES:Record<number,{story:string[];fixedFirs
   'enemy:S07:campaign-mill-hound-a','enemy:S07:campaign-mill-hound-b',
   'enemy:S09:s09-tax-shield','enemy:S09:s09-back-archer','enemy:S09:s09-tax-raider','enemy:S09:s09-back-raider',
   'enemy:U1-03:campaign-U1-03-U1-4-1','enemy:U1-03:u103-prospector-raider','enemy:U1-03:campaign-U1-03-U1-2-3',
-  mainStoryBossExperience(MAIN_STORY_BOSSES.hrag),mainStoryBossExperience(MAIN_STORY_BOSSES.mordran),
+  mainStoryBossExperience(MAIN_STORY_BOSSES.nailos),mainStoryBossExperience(MAIN_STORY_BOSSES.mordran),
  ]},
  2:{story:['journey:task:highland-front','journey:task:highland-workers','journey:task:highland-hunt','journey:task:highland-ridge','journey:task:highland-oath','M3_XP_1','M4_XP_1','M4_XP_2'],fixedFirstClear:[
   'enemy:H03:campaign-H03-U1-1-1','enemy:H03:campaign-H03-R2-1-2',
   'enemy:H03:campaign-workshop-crawler','enemy:H03:campaign-workshop-spitter','enemy:H03:campaign-workshop-hound-a','enemy:H03:campaign-workshop-hound-b',
-  mainStoryBossExperience(MAIN_STORY_BOSSES.gareth),mainStoryBossExperience(MAIN_STORY_BOSSES.nailos),'enemy:H08:campaign-H08-R2-2-2','enemy:H08:campaign-H08-R2-2-3',
+  mainStoryBossExperience(MAIN_STORY_BOSSES.gareth),mainStoryBossExperience(MAIN_STORY_BOSSES.hrag),'enemy:H08:campaign-H08-R2-2-2','enemy:H08:campaign-H08-R2-2-3',
  ]},
 };
 

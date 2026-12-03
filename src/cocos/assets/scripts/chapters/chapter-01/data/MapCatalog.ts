@@ -94,20 +94,12 @@ export const CHAPTER_1_SURFACE_LEVELS:CampaignLevelDef[] = [
     "encounterLevel": 5
   },
   {
-    "id": "S07",
-    "region": "R1",
-    "name": "断轮磨坊",
-    "kind": "据点",
-    "encounter": "R1-1×1+R1-2×1+R1-3×1",
-    "objective": "核对回短信号，开地窖E01",
-    "reward": "技能档案经验+220；P_R1机会",
-    "route": "正门、侧巷或付款副本交涉；E01可原路退",
-    "recommendedLevel": [
-      1,
-      10
-    ],
-    "encounterLevel": 4,
-    "rangedLayoutReview": "not implemented; verify visible 12–18m firing lanes, cover and legal exits"
+    id:'S07',region:'R1',name:'断轮磨坊',kind:'主线战斗',
+    encounter:'R1-1×1+R1-2×1+R1-3×1',
+    objective:'救出磨坊里的伤工，调查水轮下的钟声',
+    reward:'磨坊救援与技能档案',
+    route:'循磨坊水道走下地窖 E01，沿暗仓南侧干阶探查旧闸',
+    recommendedLevel:[4,6],encounterLevel:4
   },
   {
     "id": "S08",
@@ -486,5 +478,20 @@ export const CHAPTER_1_UNDERGROUND_LEVELS:CampaignLevelDef[] = [
     ],
     "encounterLevel": 7,
     "rangedLayoutReview": "not implemented; verify visible 12–18m firing lanes, cover and legal exits"
+  },
+  {
+    "id": "U1-11",
+    "region": "U1",
+    "name": "沉钟闸室",
+    "kind": "主线首领",
+    "encounter": "沉钟石像鬼·奈洛斯",
+    "objective": "沿磨坊地窖探查沉钟，击败奈洛斯并取回联锁闸钥",
+    "reward": "联锁闸钥与主线首胜",
+    "route": "从暗仓南侧闸门进入，沿干台原路折返",
+    "recommendedLevel": [
+      6,
+      6
+    ],
+    "encounterLevel": 6
   }
 ];

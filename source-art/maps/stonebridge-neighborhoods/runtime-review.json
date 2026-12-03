@@ -1,0 +1,55 @@
+{
+  "environment": "Cocos Creator 3.8.8, local test Web gameplay, 844 x 390",
+  "scenes": [
+    "S01",
+    "S02",
+    "S01"
+  ],
+  "defaultRegionalView": true,
+  "sharedMapAndMini": true,
+  "blockedRoads": [],
+  "roadCount": 43,
+  "areaChecks": {
+    "groundProfile": "flat2d/terrain-v1/stonebridge-green",
+    "groundPasses": [
+      "TownGround:leaf",
+      "TownGround:lane",
+      "TownGround:barley",
+      "TownGround:garden",
+      "TownGround:court",
+      "TownGround:shore"
+    ],
+    "designatedEntrances": 6,
+    "orchardTrunks": 112,
+    "matchingRoofs": true,
+    "reverseRoofs": 11,
+    "bridgeNavigable": true,
+    "watercourses": [
+      "s01-stonebridge-river",
+      "s01-west-reach"
+    ],
+    "bankSamples": 181,
+    "shoreBlocked": true,
+    "unreachable": [],
+    "deckAccess": [
+      {
+        "id": "s01-complete-stone-bridge",
+        "reachable": true,
+        "deckHeight": 0
+      },
+      {
+        "id": "s01-west-towpath-bridge",
+        "reachable": true,
+        "deckHeight": 0
+      },
+      {
+        "id": "s01-south-quay",
+        "reachable": true,
+        "deckHeight": 0
+      }
+    ],
+    "exits": 10,
+    "publicLandmarks": 6,
+    "streetBuildings": 31
+  }
+}

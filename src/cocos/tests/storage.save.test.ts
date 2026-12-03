@@ -4,12 +4,16 @@ import {GameSession} from '../assets/scripts/core/GameSession';
 import {SaveStore,checksum,CAMPAIGN_SAVE_PREFIX,type KeyValueStore} from '../assets/scripts/persistence/common/SaveStore';
 import {AutoSavePolicy} from '../assets/scripts/persistence/common/AutoSavePolicy';
 import {AREAS,getArea} from '../assets/scripts/world/data/WorldData';
+import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {supplyDrop,supplySource} from '../assets/scripts/equipment/data/Supplies';
 const world={move:(p:any,d:any)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 class Memory implements KeyValueStore { data=new Map<string,string>();fail=false;truncate=false;getItem(k:string){return this.data.get(k)??null;}setItem(k:string,v:string){if(this.fail)throw new Error('disk full');this.data.set(k,this.truncate?v.slice(0,20):v);}}
 test('dual slots restore the newest complete revision with rewards unchanged',()=>{const m=new Memory(),s=new SaveStore(m),g=new GameSession(7,world);assert.equal(s.write(g).ok,true);g.state.player.gold=20;g.state.receipts.reward=true;assert.equal(s.write(g).ok,true);const loaded=new SaveStore(m).load(world);assert.equal(loaded.session!.state.player.gold,20);assert.equal(loaded.session!.state.receipts.reward,true);assert.equal(m.data.size,2);});
 test('compact saves refresh ordinary encounters on reload and preserve fixed kills and Boss progress',()=>{
  const game=new GameSession(7,world),arena=Object.values(AREAS).find(area=>area.enemies.some(enemy=>enemy.bossId==='BOSS_R1'))!;
+ const encounter=MAIN_STORY_BOSS_PACKS.find(pack=>pack.area===MAIN_STORY_BOSSES.mordran.area)!;
+ for(const flag of encounter.requires)game.state.flags[flag]=true;
+ game.state.receipts['campaign:c1-exit-test']=true;
  game.enter(arena);
  const boss=game.state.enemies.find(enemy=>enemy.bossId==='BOSS_R1')!;
  boss.hp=Math.floor(boss.maxHp/2);

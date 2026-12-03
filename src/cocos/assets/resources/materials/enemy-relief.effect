@@ -1,0 +1,140 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: enemy-relief-vs:bodyVert
+      frag: enemy-body-fs:frag
+      priority: 128
+      rasterizerState: &raster { cullMode: none }
+      depthStencilState: &depth { depthTest: true, depthWrite: false }
+      blendState: &blend
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendSrcAlpha: one
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        mainTexture: { value: white }
+        reliefMap: { value: grey }
+        mainColor: { value: [1, 1, 1, 1], linear: true, editor: { type: color } }
+        tilingOffset: { value: [1, 1, 0, 0] }
+        reliefRegion: { value: [0, 0, 0, 0] }
+        artBounds: { value: [0, 0, 1, 1] }
+        groundPlane: { value: [0, 0, 0, 0] }
+        sheen: { value: 0.4, target: surface.x }
+        alphaThreshold: { value: 0.008, target: surface.y }
+    - vert: enemy-relief-vs:shadowVert
+      frag: enemy-shadow-fs:frag
+      priority: 0
+      propertyIndex: 0
+      rasterizerState: *raster
+      depthStencilState: *depth
+      blendState: *blend
+}%
+
+CCProgram enemy-relief-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec2 v_uv;
+  out vec2 v_relief;
+  out vec3 v_light;
+  out float v_height;
+  uniform Relief {
+    vec4 mainColor;
+    vec4 tilingOffset;
+    vec4 reliefRegion;
+    vec4 artBounds;
+    vec4 groundPlane;
+    vec4 surface;
+  };
+  void atlasUV () {
+    v_uv = a_texCoord * tilingOffset.xy + tilingOffset.zw;
+    v_relief = v_uv * reliefRegion.xy + reliefRegion.zw;
+  }
+  vec4 bodyVert () {
+    atlasUV();
+    v_light = mat3(cc_matView) * -cc_mainLitDir.xyz;
+    v_height = 0.0;
+    return cc_matViewProj * cc_matWorld * vec4(a_position, 1.0);
+  }
+  vec4 shadowVert () {
+    atlasUV();
+    vec3 world = (cc_matWorld * vec4(a_position, 1.0)).xyz;
+    vec3 ray = cc_mainLitDir.xyz;
+    // Project onto the sloping walk surface. Restrict very low sun angles to
+    // keep distant shadows inside the readable combat footprint.
+    ray.y = min(-0.65, ray.y);
+    float above = dot(world, groundPlane.xyz) + groundPlane.w;
+    v_height = max(0.0, above);
+    world += ray * (above / max(0.35, -dot(ray, groundPlane.xyz)));
+    world.y += 0.025;
+    v_light = vec3(0.0);
+    return cc_matViewProj * vec4(world, 1.0);
+  }
+}%
+
+CCProgram enemy-shadow-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  in vec2 v_relief;
+  in float v_height;
+  uniform sampler2D reliefMap;
+  uniform Relief {
+    vec4 mainColor;
+    vec4 tilingOffset;
+    vec4 reliefRegion;
+    vec4 artBounds;
+    vec4 groundPlane;
+    vec4 surface;
+  };
+  vec4 frag () {
+    if (groundPlane.y < 0.5 || reliefRegion.x == 0.0) discard;
+    float coverage = texture(reliefMap, v_relief).b;
+    float opacity = coverage * mix(0.48, 0.21, smoothstep(0.0, 2.3, v_height)) * mainColor.a;
+    if (opacity < 0.012) discard;
+    return CCFragOutput(vec4(0.032,0.025,0.023,opacity));
+  }
+}%
+
+CCProgram enemy-body-fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/output-standard>
+  in vec2 v_uv;
+  in vec2 v_relief;
+  in vec3 v_light;
+  uniform sampler2D mainTexture;
+  uniform sampler2D reliefMap;
+  uniform Relief {
+    vec4 mainColor;
+    vec4 tilingOffset;
+    vec4 reliefRegion;
+    vec4 artBounds;
+    vec4 groundPlane;
+    vec4 surface;
+  };
+  vec4 frag () {
+    if (any(lessThan(v_uv, artBounds.xy)) || any(greaterThan(v_uv, artBounds.zw))) discard;
+    vec4 art = texture(mainTexture, v_uv);
+    if (art.a < surface.y) discard;
+    vec3 colour = SRGBToLinear(art.rgb);
+    if (reliefRegion.x != 0.0) {
+      vec2 slope = texture(reliefMap, v_relief).rg * 2.0 - 1.0;
+      vec3 normal = vec3(slope,sqrt(max(0.001,1.0-dot(slope,slope))));
+      vec3 light = normalize(v_light + vec3(0.0,0.0,0.0001));
+      float diffuse = max(0.0,dot(normal,light));
+      float modelling = clamp(1.0 + 1.07*(diffuse-max(0.0,light.z)) + 0.16*(normal.z-1.0),0.48,1.72);
+      vec3 key = cc_mainLitColor.rgb / max(0.01,max(max(cc_mainLitColor.r,cc_mainLitColor.g),cc_mainLitColor.b));
+      colour *= modelling * mix(vec3(0.96,0.98,1.04),mix(vec3(1.0),key,0.24),diffuse);
+      // A bright plate catches a tighter highlight than hide, fur or woven cloth.
+      vec3 halfDir = normalize(light+vec3(0.0,0.0,1.001));
+      float spec = pow(max(0.0,dot(normal,halfDir)),16.0);
+      float paint = dot(art.rgb,vec3(0.26,0.56,0.18));
+      colour += key*spec*surface.x*smoothstep(0.18,0.78,paint)*0.16;
+    }
+    return CCFragOutput(vec4(colour*mainColor.rgb,art.a*mainColor.a));
+  }
+}%

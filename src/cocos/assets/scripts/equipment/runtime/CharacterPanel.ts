@@ -4,46 +4,38 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
-import {FeedbackView as F} from '../../shared/ui/FeedbackView';
-import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
-import {equipmentIconFrame} from './EquipmentIconFrame';
-import {BlockInputEvents,ButtonComponent as Button,Color,EventTouch,Graphics,Label,Node,ScrollView,ScrollBar,sys,UITransform} from 'cc';
+import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,ScrollBar,sys,UITransform} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import {SKILLS,ACTION_NAMES,type SkillId} from '../../progression/common/SkillChecks';
-import {EQUIPMENT,type EquipmentSlot,type ItemDef} from '../data/Equipment';
+import {EQUIPMENT} from '../data/Equipment';
 import {getArea} from '../../world/data/WorldData';
 import {Hud} from '../../app/Hud';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {GoldPanelHeader} from '../../shared/ui/GoldPanelHeader';
-import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {EQUIPMENT_SLOT_NAMES,EQUIPMENT_SLOT_ICONS} from './EquipmentPresentation';
 import {CharacterPreview} from '../../actors/runtime/CharacterPreview';
 import {headgearHidden,headgearVisible} from '../../actors/runtime/Hairstyles';
 import {preparationText as pt} from '../../progression/locales';
 import {FlatCharacterPreview} from '../../actors/runtime/FlatCharacterPreview';
-import {EquipmentArt} from './EquipmentArt';
 import {COMBAT_RULES} from '../../combat/data/PureSkills';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {renderEquipmentGallery} from './EquipmentGallery';
 import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 
-export type CharacterTab='inventory'|'attributes'|'skills'|'catalog';
-type Filter='all'|'weapon'|'armor'|'jewelry'|'hairstyle';
-type ViewState={selected:string;filter:Filter;skill:SkillId};
+export type CharacterTab='appearance'|'attributes'|'skills'|'catalog';
+type ViewState={skill:SkillId};
 const states=new WeakMap<GameSession,ViewState>();
 const SKILL_TEXT:Record<SkillId,string>={insight:'读懂人物的言外之意，判断其动机与隐瞒。',persuasion:'比对抄件、证词与记录，找出可以被现场验证的矛盾。',investigation:'仔细寻找文字、机关与遗物留下的线索。',sleight:'用灵巧的双手处理锁具、诱片和精密装置。',athletics:'凭借力量与身体控制，应对攀爬、推移和障碍。'};
 
-/** Paper doll, inspectable inventory and actual game statistics. UI state never grants an item. */
-export function renderCharacterPanel(hud:Hud,game:GameSession,tab:CharacterTab='inventory',appearance=false){
- const state=states.get(game)??{selected:game.state.equipment.weapon,filter:'all' as Filter,skill:'insight' as SkillId};states.set(game,state);
- if(appearance)state.filter='hairstyle';
+/** Character appearance, exploration checks and the equipment catalogue. */
+export function renderCharacterPanel(hud:Hud,game:GameSession,tab:CharacterTab){
+ const state=states.get(game)??{skill:'insight' as SkillId};states.set(game,state);
  new CharacterPanel(hud,game,tab,state).show();
 }
 
 class CharacterPanel {
  private readonly mobile=sys.isMobile;private readonly font:number;private readonly hit:number;
- private hover:Node|null=null;private panel:Node;private right:Node;private summaryHost:Node;private skillButtons=new Map<SkillId,Node>();private detail:Node|null=null;private preview:CharacterPreview|FlatCharacterPreview|null=null;
+ private panel:Node;private right:Node;private summaryHost:Node;private skillButtons=new Map<SkillId,Node>();private preview:CharacterPreview|FlatCharacterPreview|null=null;
  private width=0;private height=0;private bodyH=0;private leftW=0;private middleW=0;private rightW=0;
  constructor(private readonly hud:Hud,private readonly game:GameSession,private readonly tab:CharacterTab,private readonly state:ViewState){const cssHeight=viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio);this.font=this.mobile?Math.max(28,Math.ceil(14*hud.height/cssHeight)):17;this.hit=this.mobile?Math.max(88,Math.ceil(48*hud.height/cssHeight)):48;}
  private label(parent:Node,value:string,x:number,y:number,w:number,size=this.font,color=C.ink,h=40){const actual=Math.max(size,12*this.hud.height/390),l=this.hud.text(parent,value,x,y,w,actual,color,Math.max(h,actual*1.34));applyRpgFont(l);l.lineHeight=actual*1.34;l.overflow=Label.Overflow.CLAMP;l.enableWrapText=true;return l;}
@@ -60,9 +52,9 @@ class CharacterPanel {
   this.width=Math.min(right-left,1460);this.height=Math.min(top-bottom,676);this.panel=this.hud.panel(this.hud.modal,(left+right)/2,(top+bottom)/2,this.width,this.height,C.background);this.panel.name='CharacterPanel';
   this.leftW=this.mobile?250:224;this.middleW=440;this.rightW=this.width-this.leftW-this.middleW-64;this.bodyH=this.height-this.hit-112;
   const headerY=this.height/2-this.hit/2-10;this.label(this.panel,'拉斐尔',-this.width/2+this.hit+115,headerY,190,this.mobile?32:25,C.gold,this.hit);
- const tabs:[CharacterTab,string,string][]=[['inventory','装备与背包','inventory'],['attributes','属性成长','attributes'],['skills','战斗技能','checks'],['catalog','装备图谱','equipment-catalog']];const tabW=this.mobile?156:126;
+ const tabs:[CharacterTab,string,string][]=[['appearance','外观','appearance'],['attributes','属性成长','attributes'],['skills','战斗技能','checks'],['catalog','装备图谱','equipment-catalog']];const tabW=this.mobile?156:126;
  tabs.forEach(([id,title,action],i)=>this.button(this.panel,title,-100+i*(tabW+Math.max(8,8*this.hud.height/390)),headerY,tabW,this.hit,'character:tab:'+id,()=>this.hud.actions.click(action),this.tab===id&&id!=='skills'));
-  GoldPanelHeader.attach(this.panel,{width:this.width,unit:this.hud.uiUnit,hit:this.hit,centerY:headerY,viewport:this.hud,action:'character:return'},()=>{if(this.tab==='inventory')this.state.filter='all';this.hud.actions.click(this.tab==='inventory'?'inventory':'close');});
+  GoldPanelHeader.attach(this.panel,{width:this.width,unit:this.hud.uiUnit,hit:this.hit,centerY:headerY,viewport:this.hud,action:'character:return'},()=>this.hud.actions.click(this.tab==='appearance'?'attributes':'close'));
   this.rule(this.panel,this.height/2-this.hit-15,this.width-36);
   const bodyY=-8;const leftX=-this.width/2+16+this.leftW/2,middleX=-this.width/2+this.leftW+32+this.middleW/2,rightX=this.width/2-16-this.rightW/2;
   if(this.tab==='catalog'){
@@ -89,7 +81,7 @@ class CharacterPanel {
  }
  private paperDoll(host:Node){
   const well=this.hud.node('PortraitWell',host,0,0,this.middleW,this.bodyH),back=well.addComponent(CompactGraphics);back.fillColor=C.dark;back.roundRect(-this.middleW/2,-this.bodyH/2,this.middleW,this.bodyH,3);back.fill();
-  const canStyle=this.tab==='inventory'&&this.hud.hairstyles.length>0;
+  const canStyle=this.tab==='appearance'&&this.hud.hairstyles.length>0;
   const gap=Math.max(8,8*this.hud.height/390),portraitW=this.middleW-48,portraitH=this.bodyH-this.hit-2*gap-(canStyle?this.hit+gap:0),portraitY=canStyle?0:this.hit/2;
   const portrait=this.hud.node('CharacterPortrait',host,0,portraitY,portraitW,portraitH);
   const source=(this.hud as Hud&{previewSource?:Node}).previewSource;
@@ -98,11 +90,15 @@ class CharacterPanel {
   else if(!this.hud.flatMode&&source?.isValid)this.preview=new CharacterPreview(portrait,source,portraitW,portraitH,this.game.state.equipment);
   else this.label(portrait,'人物正在准备',0,0,portraitW,this.font,C.muted,60).horizontalAlign=Label.HorizontalAlign.CENTER;
   if(this.preview){const preview=this.preview;this.hud.modalDisposers.add(()=>preview.destroy());}
-  if(canStyle){const current=this.hud.hairstyles.find(s=>s.selected);this.button(host,current?'发型 · '+current.label:'发型',0,this.bodyH/2-this.hit/2-8,portraitW-(this.mobile?32:0),this.hit,'character:hairstyles',()=>{this.state.filter='hairstyle';this.paintRight();},this.state.filter==='hairstyle');}
+  if(canStyle){const current=this.hud.hairstyles.find(s=>s.selected);this.label(host,current?'发型 · '+current.label:'发型',0,this.bodyH/2-this.hit/2-8,portraitW,this.font,C.gold,this.hit).horizontalAlign=Label.HorizontalAlign.CENTER;}
   // Worn sockets already belong to the equipment page; keep this preview clear for styling.
   const arrowY=-this.bodyH/2+this.hit/2+8;this.button(host,'左转',-(this.hit+gap)/2,arrowY,this.hit,this.hit,'character:rotate:left',()=>this.preview?.rotate(this.hud.flatMode?-90:-30));this.button(host,'右转',(this.hit+gap)/2,arrowY,this.hit,this.hit,'character:rotate:right',()=>this.preview?.rotate(this.hud.flatMode?90:30));
  }
- private paintRight(){this.hover?.destroy();this.hover=null;for(const child of this.right.children)child.destroy();this.right.removeAllChildren();this.detail=null;const hair=this.tab==='inventory'&&this.state.filter==='hairstyle'&&this.hud.hairstyles.length>0;if(this.preview instanceof CharacterPreview)this.preview.focusHead(hair);if(hair)this.hairstyles();else if(this.tab==='inventory')this.inventory();else if(this.tab==='skills')this.skills();else this.attributes();}
+ private paintRight(){
+  const hair=this.tab==='appearance'&&this.hud.hairstyles.length>0;
+  if(this.preview instanceof CharacterPreview)this.preview.focusHead(hair);
+  if(this.tab==='appearance')this.hairstyles();else if(this.tab==='skills')this.skills();else this.attributes();
+ }
  private hairstyles(){
   const w=this.rightW,h=this.bodyH,rowH=this.hit+this.font+20,footer=this.hit+14,viewH=h-96-footer;
   this.label(this.right,'发型款式',0,h/2-24,w-28,this.font+3,C.gold,42).horizontalAlign=Label.HorizontalAlign.CENTER;
@@ -111,35 +107,6 @@ class CharacterPanel {
   this.button(content,pt(headgearHidden()?'appearance.hidden':'appearance.visible'),0,toggleY,w-44,this.hit,'character:headgear',()=>this.hud.actions.click('appearance:headgear-toggle'),headgearHidden());
   this.label(content,pt('appearance.headHint'),0,toggleY-this.hit/2-this.font*.65-7,w-48,this.font-2,C.muted,this.font+12).horizontalAlign=Label.HorizontalAlign.CENTER;
   this.hud.hairstyles.forEach((style,i)=>{const y=-(i+1)*rowH-this.hit/2-4;this.button(content,style.label+(style.selected?' · 已使用':''),0,y,w-44,this.hit,'character:hairstyle:'+style.id,()=>this.hud.actions.click('hairstyle:'+style.id),style.selected);this.label(content,style.description,0,y-this.hit/2-this.font*.65-7,w-48,this.font-2,C.muted,this.font+12).horizontalAlign=Label.HorizontalAlign.CENTER;});
- }
- private inventory(){
- const w=this.rightW,h=this.bodyH,top=h/2-12,filterH=this.hit,gap=Math.max(8,8*this.hud.height/390),filterW=(w-24-3*gap)/4,filterNames:[Filter,string][]=[['all','全部'],['weapon','武器'],['armor','防具'],['jewelry','首饰']];
-  filterNames.forEach(([filter,label],i)=>this.button(this.right,label,(i-1.5)*(filterW+gap),top-filterH/2,filterW,filterH,'inventory:filter:'+filter,()=>{this.state.filter=filter;this.state.selected='';this.paintRight();},this.state.filter===filter));
- const ids=Object.keys(this.game.state.inventory).filter(id=>this.game.state.inventory[id]>0).filter(id=>{const d=EQUIPMENT[id];return !!d&&d.kind!=='spell'&&(this.state.filter==='all'||this.state.filter==='weapon'&&['sword','bow','staff'].includes(d.kind)||this.state.filter==='armor'&&d.kind==='armor'||this.state.filter==='jewelry'&&['ring','necklace'].includes(d.kind));});
-  const detailH=this.mobile?128:144,actionH=this.hit,gridH=h-filterH-detailH-actionH-38,cols=this.mobile?Math.max(1,Math.min(8,Math.floor((w-30+gap)/(this.hit+gap)))):7,cell=(w-30-gap*(cols-1))/cols,rows=Math.max(4,Math.ceil(ids.length/cols)),content=this.scroll(this.right,0,top-filterH-gap-gridH/2,w-20,gridH,rows*(cell+gap)+12);
-  const worn=new Set(Object.entries(this.game.state.equipment).filter(([k,v])=>k!=='spells'&&v).map(([,v])=>v));
-  for(let i=0;i<rows*cols;i++){const id=ids[i],item=id?EQUIPMENT[id]:null,x=-w/2+15+cell/2+(i%cols)*(cell+gap),y=-cell/2-Math.floor(i/cols)*(cell+gap)-4;const n=this.hud.node(id?'inventory:item:'+id:'inventory:empty:'+i,content,x,y,cell,cell),frame=equipmentIconFrame(n,cell,cell,{quality:item?.quality,selected:!!id&&id===this.state.selected});
- if(!item)continue;EquipmentArt.rawIcon(frame.content,item,cell*.90,cell*.90);const button=n.addComponent(Button);button.transition=Button.Transition.NONE;ButtonSurface.attach(n,{parent:frame.host,after:frame.content,width:cell-6,height:cell-6,radius:Math.max(1,cell*.12-2),overlay:true});n.on(Button.EventType.CLICK,()=>{this.state.selected=id;this.paintRight();});
-   if(worn.has(id))this.label(n,'◆',-cell/2+12,cell/2-12,22,this.mobile?22:14,C.green,24).horizontalAlign=Label.HorizontalAlign.CENTER;
-   if(this.game.state.inventory[id]>1){const count=this.label(n,'×'+this.game.state.inventory[id],cell/2-23,-cell/2+13,42,this.mobile?20:14,C.ink,26);count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableWrapText=false;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;}
-   n.on(Node.EventType.MOUSE_ENTER,()=>{if(!this.mobile)this.showHover(item);});n.on(Node.EventType.MOUSE_LEAVE,()=>{this.hover?.destroy();this.hover=null;});
-  }
-  if(!ids.length)this.label(content,'尚未获得此类物品',0,-58,w-40,this.font,C.muted,60).horizontalAlign=Label.HorizontalAlign.CENTER;
-  this.paintDetail(top-filterH-gridH-25,detailH);
- const selected=EQUIPMENT[this.state.selected],isOwned=!!this.game.state.inventory[this.state.selected],equipped=worn.has(this.state.selected);
- const access=this.availability(),canChange=!equipped,actionW=(w-24-gap)/2,actionX=(i:number)=>-w/2+12+actionW/2+i*(actionW+gap);const equip=this.button(this.right,equipped?'已装备':!access.available?'暂时无法换装':'装备选中物品',actionX(1),-h/2+actionH/2+8,actionW,actionH,'inventory:equip',()=>{if(selected&&isOwned&&canChange&&access.available)this.hud.actions.click('equip:'+selected.id);});equip.getComponent(Button)!.interactable=!!selected&&isOwned&&canChange&&access.available;
- this.button(this.right,'养成',actionX(0),-h/2+actionH/2+8,actionW,actionH,'inventory:cultivation',()=>this.hud.actions.click(selected&&isOwned?'forge-item:'+selected.id:'forge'));
- }
- private availability(){return (this.game as GameSession&{equipmentAvailability?:()=>{available:boolean;reason:string}}).equipmentAvailability?.()??{available:true,reason:''};}
- private showHover(item:ItemDef){
-  this.hover?.destroy();const w=Math.min(370,this.rightW-20),h=180,x=this.right.position.x-this.rightW/2-w/2-10;const tooltip=this.hud.panel(this.panel,x,20,w,h,C.button);this.hover=tooltip;tooltip.name='ItemHoverTooltip';
-  const textW=w-2*D.contentInsets.text;this.label(tooltip,item.name,0,h/2-28,textW,this.font+2,F.color(qualityFeedbackRole(item.quality)),38);this.label(tooltip,item.quality,0,h/2-62,textW,this.font-2,C.muted,28);this.rule(tooltip,h/2-80,w-2*D.contentInsets.rule);this.label(tooltip,this.game.itemView(item.id).description,0,-40,textW,this.font,C.ink,88);
- }
- private paintDetail(y:number,height:number){
-  this.detail?.destroy();this.detail=this.hud.node('ItemDetail',this.right,0,y-height/2+12,this.rightW-28,height);const d=this.game.itemView(this.state.selected),w=this.rightW-40;if(!d){this.label(this.detail,'选择物品或装备部位查看详情',0,0,w,this.font,C.muted,height);return;}
-  this.label(this.detail,d.name,-w*.10,height/2-24,w*.80,this.font+2,F.color(qualityFeedbackRole(d.quality)),40);this.label(this.detail,d.quality,w*.39,height/2-24,w*.20,this.font-2,F.color(qualityFeedbackRole(d.quality)),40).horizontalAlign=Label.HorizontalAlign.RIGHT;
- const access=this.availability(),equipped=Object.entries(this.game.state.equipment).some(([k,v])=>k!=='spells'&&v===d.id),blocked=!access.available&&!equipped,text=blocked?access.reason+'\n'+d.description:d.description,textH=Math.max(height-60,(Math.ceil(text.length/Math.max(10,Math.floor(w/this.font)))+text.split('\n').length)*this.font*1.34+8),body=this.scroll(this.detail,0,-24,w,height-56,textH);
- this.label(body,text,0,-textH/2,w-12,this.font,blocked?C.red:C.ink,textH);this.rule(this.detail,height/2,w);
  }
  private attributes(){
  const w=this.rightW,h=this.bodyH,s=this.game.state,progress=this.game.progressionView(),weapon=this.game.itemView(s.equipment.weapon);const rows:[string,string][]=[['角色等级',`Lv${progress.level} / ${progress.maxLevel}`],['当前武器',weapon?.name??'未装备'],['装备效果',weapon?.description??'脱战后可随时选择装备。'],['技能威力',progress.baseSkillPower.toFixed(1)],['命中值',progress.accuracy.toFixed(1)],['闪避值',progress.evasion.toFixed(1)],[resourceProfile(s).name,`${Math.floor(s.player.focus)} / ${s.player.maxFocus}`],['主线目标',this.game.objective()],['地点',getArea(s.area).name],['本次行程',Math.floor(s.movedDistance)+' 米']];

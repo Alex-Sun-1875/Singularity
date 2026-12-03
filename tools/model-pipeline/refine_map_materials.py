@@ -74,7 +74,7 @@ def main():
         # settings; generation never changes platform texture policy.
         meta_path = output.with_suffix('.png.meta')
         meta = json.loads(meta_path.read_text(encoding='utf-8'))
-        previous = json.loads((RUNTIME / (key + '.png.meta')).read_text(encoding='utf-8'))
+        previous = json.loads(pipeline.resolve_source(RUNTIME / (key + '.png.meta')).read_text(encoding='utf-8'))
         if 'compressSettings' in previous['userData']:
             meta['userData']['compressSettings'] = deepcopy(previous['userData']['compressSettings'])
             write_json(meta_path, meta)
@@ -90,10 +90,10 @@ def main():
     })
     # Reuse the original accepted tree pixels, lifting only foliage RGB in its
     # existing three rectangles. Alpha, trunks and other props stay exact.
-    tree_source = ROOT / 'src/cocos/assets/resources/flat2d/world/world-props-natural-v3.png'
+    tree_source = pipeline.resolve_source(ROOT / 'src/cocos/assets/resources/flat2d/world/world-props-natural-v3.png')
     rgba = np.asarray(Image.open(tree_source).convert('RGBA')).copy()
     original = rgba.copy()
-    legacy = json.loads(pipeline.LEGACY.read_text(encoding='utf-8'))
+    legacy = json.loads(pipeline.resolve_source(pipeline.LEGACY).read_text(encoding='utf-8'))
     selected = np.zeros(rgba.shape[:2], dtype=bool)
     for key in ['oak', 'birch', 'pine']:
         x, y, w, h = legacy['sprites'][key]['rect']
@@ -111,7 +111,7 @@ def main():
     pipeline.texture_meta(tree_output, alpha=True)
     tree_meta_path = tree_output.with_suffix('.png.meta')
     tree_meta = json.loads(tree_meta_path.read_text(encoding='utf-8'))
-    old_tree_meta = json.loads((RUNTIME / 'world-props-muted.png.meta').read_text(encoding='utf-8'))
+    old_tree_meta = json.loads(pipeline.resolve_source(RUNTIME / 'world-props-muted.png.meta').read_text(encoding='utf-8'))
     if 'compressSettings' in old_tree_meta['userData']:
         tree_meta['userData']['compressSettings'] = deepcopy(old_tree_meta['userData']['compressSettings'])
         write_json(tree_meta_path, tree_meta)

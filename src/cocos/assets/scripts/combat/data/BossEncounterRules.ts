@@ -1,19 +1,22 @@
 import type {EnemyAttackDef,EnemyAttackStep,EnemyCombatProfile,EnemyDamageElement,EnemyGeometry,EnemyProjectileDef} from './EnemyCombat';
 import {combatText} from '../locales';
+import {MAIN_STORY_BOSS_START_INTERVALS,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export const AREA_ACTIVE_SECONDS=.5;
 const COMBO_GAP_SECONDS=.36;
 export const BOSS_PHASE_THRESHOLDS=[.5,.25] as const;
 export const BOSS_START_INTERVALS={
- standard:[2.15,1.70,1.35],
- heavy:[2.35,1.90,1.48],
- pursuit:[1.95,1.55,1.25],
+ standard:[2.45,2.30,2.15],
+ heavy:[2.60,2.45,2.30],
+ pursuit:[2.25,2.10,1.95],
 } as const;
+// Recovery after just the opening strike of a regular move.
+export const BOSS_SINGLE_BEAT_RECOVERY=.55;
 export const BOSS_CLOSE_TIMING={
- opening:[.44,.38,.34],followUp:[.38,.32,.36],
+ opening:[.50,.44,.34],followUp:[.38,.32,.36],
  finalThirdBeat:.46,
- short:{recovery:[.53,.47,.57],cooldown:[1,.85,.67]},
- combo:{recovery:[.74,.68,1.02],cooldown:[1,.88,.57]},
+ short:{recovery:[.72,.66,.70],cooldown:[1,.85,.67]},
+ combo:{recovery:[.96,.90,1.02],cooldown:[1,.88,.57]},
 } as const;
 
 export function useCloseCadence(attack:EnemyAttackDef,...fastSteps:number[]){
@@ -48,6 +51,8 @@ export function add(profile:EnemyCombatProfile,id:string,label:Parameters<typeof
 
 export const BOSS_RANGED_DISTANCE=6.5;
 export const BOSS_PRESSURE_DISTANCE=5.5;
+// Inside normal bow range the opening can cover the gap beyond the melee kit.
+export const BOSS_PRESSURE_MIN_RANGE=3.2;
 export const BOSS_PURSUIT_SPEED_BONUS=[.55,.80,1.05] as const;
 
 export function setBossRangedAttack(profile:EnemyCombatProfile,attack:EnemyAttackDef){
@@ -69,7 +74,7 @@ export function setBossRangedPressure(profile:EnemyCombatProfile,id:string,label
  }));
  profile.attacks[id]={
   id,label:combatText(label),pose:primary.pose,legacyKind:primary.legacyKind,steps:beats,
-  minRange:BOSS_PRESSURE_DISTANCE,maxRange:reach,recovery:1.08,cooldown:4.5,interruptible:true,
+  minRange:BOSS_PRESSURE_MIN_RANGE,maxRange:reach,recovery:1.08,cooldown:4.5,interruptible:true,
  };
  tactics.rangedPressureId=id;
 }
@@ -131,9 +136,18 @@ export function setBossRotations(profile:EnemyCombatProfile,timing:keyof typeof 
  setBossTurnTiming(profile);
 }
 
+/** Tune landed attacks without changing their tells, travel or cooldowns. */
+export function setBossImpact(profile:EnemyCombatProfile,ordinary:number,overrides:Readonly<Record<string,number>>){
+ for(const move of Object.values(profile.attacks)){
+  if(!move.saveOnly)move.bossImpactMultiplier=overrides[move.id]??ordinary;
+ }
+}
+
 /** Limit new casts to the configured rotations and phase or ranged openers. */
 export function useBossKit(profile:EnemyCombatProfile,rangedId:string,pressureId=rangedId){
  const tactics=profile.bossTactics!;
+ const story=mainStoryBoss(profile.id);
+ if(story)tactics.startIntervals=MAIN_STORY_BOSS_START_INTERVALS;
  tactics.rangedAttackId=rangedId;
  tactics.rangedPressureId=pressureId;
  const encounter=profile.bossEncounter,final=encounter?.finalPhase;

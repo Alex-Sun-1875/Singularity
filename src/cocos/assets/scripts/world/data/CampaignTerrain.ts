@@ -8,6 +8,7 @@ export type CampaignBridgeSpec=[string,number,number,number,number,'x'|'z','ston
 export type CampaignGorgeSpec=[string,number,number,number,number,number,'gorge'|'dry-moat'|'quarry',boolean];
 export interface CampaignTerrainSpec {
  ramp?:CampaignRampSpec;waters?:CampaignWaterSpec[];bridges?:CampaignBridgeSpec[];gorges?:CampaignGorgeSpec[];
+ lift?:{bridge:CampaignBridgeSpec;requires:string;exit:string};
  note:string;
 }
 const rise=(id:string,height:number,x1=0,z1=-50,x2=0,z2=50):CampaignRampSpec=>[id,x1,z1,x2,z2,height];
@@ -16,12 +17,15 @@ export const CAMPAIGN_TERRAIN:Readonly<Record<string,CampaignTerrainSpec>>={
  H01:{ramp:rise('h01-mountain-road',2.4),note:'入山驿路为宽缓上坡，门前和返程口保持干燥。'},
  H02:{ramp:rise('h02-mining-town-terrace',2.2),note:'矿镇沿缓坡分层；街巷与研究台不增加水坑。'},
  H03:{ramp:rise('h03-workshop-court',2),note:'工匠院使用缓坡工作平台，镜架前保留完整地面。'},
- H04:{ramp:rise('h04-quarry-levels',3.6,-52,-48,52,-48),gorges:[['h04-east-extraction',44,-24,20,26,1.8,'quarry',true],['h04-west-extraction',-54,2,14,20,1.4,'quarry',true]],note:'双采面为有缓坡可走的干采坑，主通道和工作点均可绕行。'},
+ H04:{ramp:rise('h04-quarry-levels',3.6,-52,-48,52,-48),gorges:[['h04-east-extraction',26,-7,32,24,2.1,'quarry',true],['h04-west-extraction',-30,7,44,32,2.8,'quarry',true]],note:'双采面为有缓坡可走的干采坑，主通道和工作点均可绕行。'},
  H05:{ramp:rise('h05-mine-approach',3),note:'井架在高台，广坡提供地面与井口间的可走高差。'},
  H06:{ramp:rise('h06-shelter-street',2),note:'棚街顺山缓升，居住院面保持干净。'},
  H07:{ramp:rise('h07-stonebeam-ascent',3.2,-18,-50,-18,50),gorges:[['h07-dry-gorge',6,0,8,128,2.3,'gorge',false]],bridges:[['h07-natural-stonebeam',6,0,32,7,'x','stone']],note:'跨南北干峡谷的静态天然石梁，与H08剧情升降桥分开；桥头和各来路均可折返。'},
- H08:{ramp:rise('h08-front-fort-terrace',2.8),note:'仅塑造前堡高台，不添加绕过H08到H09机关条件的永久桥。'},
- H09:{ramp:rise('h09-armory-bank',2.2),note:'桥后武备岸是可原路返回的干燥高台，不新增跨区连接。'},
+ H08:{ramp:rise('h08-front-fort-terrace',2.8),gorges:[['h08-mine-bridge-cut',60,-20,24,24,2.6,'gorge',false]],
+  lift:{bridge:['h08-mine-lift-bridge',55.5,-20,33,7,'x','wood'],requires:'m4_bridge_open',exit:'campaign-road-H08-H09'},
+  note:'矿桥落在东侧矿沟，放桥前岸上道路止于绞盘，石梁与泄洪闸方向留有独立干路。'},
+ H09:{ramp:rise('h09-armory-bank',2.2),gorges:[['h09-mine-bridge-cut',-65,0,14,24,2.25,'gorge',false]],
+  bridges:[['h09-armory-receiving-span',-61,0,22,7,'x','wood']],note:'回前堡的木桥接到军械岸，矿沟终止于桥台；北侧干路继续通往巨岩矿门。'},
  H10:{ramp:rise('h10-ancient-mine-gate',3.4),note:'矿门与采掘设施沿宽岩坡展开。'},
  H11:{ramp:rise('h11-deed-court',2),note:'公署院落缓升，文书与交涉点保持完整干地。'},
  H12:{ramp:rise('h12-north-camp-terrace',2.6),note:'军寨高台有连续实体坡面。'},
@@ -74,6 +78,7 @@ export const CAMPAIGN_TERRAIN:Readonly<Record<string,CampaignTerrainSpec>>={
  'U1-07':{note:'冷白工坊保留平整工作地面，不改为熔岩或水牢。'},
  'U1-08':{note:'天火核心与迁行口保留干燥生命空间，不加熔岩池。'},
  'U1-09':{ramp:rise('u109-winch-approach',3),gorges:[['u109-dry-winch-shaft',52,-25,18,32,3,'gorge',false]],note:'绞盘井侧面为干井切口，E05及现有北侧通道保留可达。'},
+ 'U1-11':{waters:[['u111-east-sluice-channel',33,17,11,56,'canal']],note:'南侧干阶通往平整闸台，东缘是旧排水渠，沉钟闸架与取钥点均留在干岸。'},
  'U1-10':{ramp:rise('u110-daylight-approach',2.4),note:'见日长廊以连续上坡接干燥出口，E07仍从内侧开启。'},
  'U2-02':{ramp:rise('u202-dry-channel-levels',1.2),waters:[['u202-receded-stone-canal',40,-23,10,46,'canal']],bridges:[['u202-dry-stone-crossing',40,-22,26,7,'x','stone']],note:'退水侧渠与宽干路并行，镜眼接近面不要求涉水。'},
  'U2-03':{ramp:rise('u203-sluice-court',1.2),waters:[['u203-pressure-channel',44,-24,14,40,'canal']],bridges:[['u203-control-crossing',44,-22,30,8,'x','stone']],note:'闸室广场以侧渠表现水压，内侧泄压位和原出口保持干燥。'},

@@ -275,10 +275,10 @@ export const CHAPTER_2_SURFACE_LEVELS:CampaignLevelDef[] = [
     reward:'主线首领战利品',route:'从吊崖道进入，沿岸原路折返',
     recommendedLevel:[16,18],encounterLevel:MAIN_STORY_BOSSES.gareth.level,
   },{
-    id:MAIN_STORY_BOSSES.nailos.area,region:'R2',name:'沉钟泄洪闸',kind:'章节关底',
-    encounter:MAIN_STORY_BOSSES.nailos.id,objective:'击败奈洛斯，回收控制矿桥的联锁闸钥',
-    reward:'第二章关底首胜与主线首领战利品',route:'从断岳前堡进出，战后回前堡放桥',
-    recommendedLevel:[20,20],encounterLevel:MAIN_STORY_BOSSES.nailos.level,
+    id:MAIN_STORY_BOSSES.hrag.area,region:'R2',name:'沉钟泄洪闸',kind:'章节关底',
+    encounter:MAIN_STORY_BOSSES.hrag.id,objective:'在泄洪闸击败赫拉格，解除下游威胁',
+    reward:'第二章关底首胜与主线首领战利品',route:'在军械岸整备后从断岳前堡进入，战后沿检修干阶折返',
+    recommendedLevel:[20,20],encounterLevel:MAIN_STORY_BOSSES.hrag.level,
   },
 ];
 

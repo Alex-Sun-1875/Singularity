@@ -1,8 +1,26 @@
+import {bayPartitions} from './StonebridgeInteriors';
 import type {AreaDef, Building, EnemySpawn, InteractionDef, Obstacle, Point} from '../../core/Contracts';
 
 export const p = (x: number, z: number): Point => ({ x, z });
+// Small sheds and homes already at walking scale pass through unchanged.
+// Compress only the excess, giving landmarks more room than everyday houses.
+const buildingScale:Record<Building['style'],readonly [number,number,number,number]>={
+  house:[7,5.5,4.4,.30],
+  barn:[7,5.5,4.1,.42],
+  inn:[10,8,5.8,.43],
+  mill:[12,8,6.8,.42],
+  workshop:[8,6,4.4,.40],
+  tent:[4,3,2.8,.34],
+  gate:[12,6,6,.58],
+  tower:[8,7,8,.55],
+  ruin:[10,7,4.5,.48],
+};
+
 export function building(name: string, style: Building['style'], x: number, z: number, width: number, depth: number, height = 6, enter?: string, rotation?: number): Building {
-  return { name, style, x, z, width, depth, height, ...(enter ? { enter } : {}), ...(rotation ? { rotation } : {}) };
+  const scale=enter==='S01-T2'?buildingScale.inn:enter==='S01-T6'?buildingScale.tent:buildingScale[style];
+  const fit=(value:number,base:number)=>Math.round((value-Math.max(0,value-base)*(1-scale[3]))*10)/10;
+  return { name, style, x, z, width:fit(width,scale[0]),depth:fit(depth,scale[1]),height:fit(height,scale[2]),
+    ...(enter ? { enter } : {}), ...(rotation ? { rotation } : {}) };
 }
 export function obstacle(kind: string, x: number, z: number, width: number, depth = width, height = 2): Obstacle {
   return { kind, x, z, width, depth, height };
@@ -25,7 +43,7 @@ export function area(id: string, name: string, subtitle: string, kind: AreaDef['
 }
 
 // Human scale indoor floors have cut wall segments, rather than solid building
-// boxes masquerading as enterable rooms. Four metre door gaps admit both the
+// boxes masquerading as enterable rooms. Paired door leaves admit both the
 // player collider and a readable threshold. All furniture is also collision.
 export function townRoom(id: string, name: string, subtitle: string, width: number, depth: number, doors: string, objects: InteractionDef[], furniture: Obstacle[], partitions: Obstacle[], palette: AreaDef['palette'] = 'warm'): AreaDef {
   const walls: Obstacle[] = [];
@@ -34,10 +52,10 @@ export function townRoom(id: string, name: string, subtitle: string, width: numb
     const length = horizontal ? width : depth;
     const fixed = (horizontal ? depth : width) / 2 - .3;
     const sign = side === 'south' || side === 'west' ? -1 : 1;
-    const add = (along: number, size: number) => walls.push(obstacle('wall',horizontal ? along : fixed*sign,horizontal ? fixed*sign : along,horizontal ? size : .6,horizontal ? .6 : size,id === 'S01-T6' ? 1.3 : 3.2));
-    if (doors.includes(side[0])) { const size = (length-4)/2; add(-2-size/2,size); add(2+size/2,size); }
+    const add = (along: number, size: number) => walls.push(obstacle('wall',horizontal ? along : fixed*sign,horizontal ? fixed*sign : along,horizontal ? size : .6,horizontal ? .6 : size,id === 'S01-T6' ? .85 : 2.65));
+    if (doors.includes(side[0])) { const doorWidth = 2.6, size = (length-doorWidth)/2; add(-(doorWidth+size)/2,size); add((doorWidth+size)/2,size); }
     else add(0,length);
   }
-  return area(id,name,subtitle,'interior',palette,width,depth,p(18,40),[],objects,[],[...walls,...partitions,...furniture],p(0,-7),id === 'S01-T1');
+  return area(id,name,subtitle,'interior',palette,width,depth,p(18,40),[],objects,[],[...walls,...bayPartitions(id),...partitions,...furniture],p(0,-depth/2+3.8),id === 'S01-T1');
 }
 

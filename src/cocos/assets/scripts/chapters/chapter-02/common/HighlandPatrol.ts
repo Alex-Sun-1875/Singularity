@@ -15,7 +15,9 @@ export const HIGHLAND_PATROL_FORGE='highland-patrol:forge';
 export const HIGHLAND_PATROL_BLUEPRINT_FORGE='highland-patrol:forge:blueprint';
 export const HIGHLAND_PATROL_RECIPE_ROUNDS=64;
 const LEGACY_RECIPE_ROUNDS=72;
-const forgePost={id:'highland-patrol-forge-post',area:'H03'};
+const forgePost={id:'highland-patrol-forge-post',area:'S01-T3'};
+const smithyForgeSource='highland-patrol:forge:stonebridge';
+const forgeSources=[HIGHLAND_PATROL_FORGE,HIGHLAND_PATROL_BLUEPRINT_FORGE,smithyForgeSource];
 type Leg={area:string;kills:Record<string,number>};
 type Patrol={rounds:number;areas:string[];leg:Leg;cache:0|1|2};
 type Put=(area:AreaDef,object:InteractionDef)=>void;
@@ -37,7 +39,7 @@ export function installHighlandPatrol(areas:Record<string,AreaDef>,put:Put){
   put(area,post);
   put(area,{id:cacheId(id),action:'highland_patrol_cache',label:T('patrolCache'),description:T('patrolCacheDetail'),x:post.x+Math.sign(-post.x||1)*19,z:post.z+Math.sign(-post.z||1)*14,radius:1.6});
  }
- put(areas[forgePost.area],{id:forgePost.id,action:'highland_patrol_forge',label:T('patrolForge'),description:T('patrolForgeDetail'),x:-16,z:8,radius:1.65});
+ areas[forgePost.area].objects.push({id:forgePost.id,action:'highland_patrol_forge',label:T('patrolForge'),description:T('patrolForgeDetail'),x:-2.3,z:-3.6,radius:1.65});
 }
 
 interface Host {
@@ -91,7 +93,7 @@ export class HighlandPatrol {
  forgeView(){
   const record=this.record,object=patrolAreas[forgePost.area]?.objects.find(value=>value.id===forgePost.id);
   if(!record||!object)return null;
-  const done=[HIGHLAND_PATROL_FORGE,HIGHLAND_PATROL_BLUEPRINT_FORGE].some(key=>this.s.receipts[key]===HIGHLAND_PATROL_RING),need=HIGHLAND_PATROL_RECIPE_ROUNDS;
+  const done=forgeSources.some(key=>this.s.receipts[key]===HIGHLAND_PATROL_RING),need=HIGHLAND_PATROL_RECIPE_ROUNDS;
   const count=(leg:number)=>Math.min(need,record.rounds+Number(record.areas.length>leg));
   const counts=done?[0,0,0]:[count(0),count(1),count(HIGHLAND_PATROL_STOPS-1)];
   const blueprints=highlandBlueprintCount(this.s),total=HIGHLAND_BLUEPRINT_PIECES.length;
@@ -126,7 +128,8 @@ export class HighlandPatrol {
  choose(action:string){
   if(this.s.dialogue?.id===HIGHLAND_PATROL_FORGE){
    const forge=this.forgeView();
-   if(!forge||this.s.area!==forge.area||!this.host.safe()||!this.s.dialogue.options.some(option=>option.id===action))return;
+   if(action==='leave'){this.s.dialogue=null;this.host.changed();return;}
+   if(!forge||this.s.area!==forge.area||Math.hypot(this.s.player.x-forge.object.x,this.s.player.z-forge.object.z)>1.35||!this.host.safe()||!this.s.dialogue.options.some(option=>option.id===action))return;
    this.s.dialogue=null;this.host.changed();
    if(action==='blueprint'){
     const trail=nextHighlandBlueprintTrail(this.s);
@@ -134,8 +137,8 @@ export class HighlandPatrol {
     return;
    }
    if(action==='craft'&&forge.ready){
-    this.s.receipts[HIGHLAND_PATROL_BLUEPRINT_FORGE]=HIGHLAND_PATROL_RING;
-    this.host.forge(HIGHLAND_PATROL_RING,HIGHLAND_PATROL_BLUEPRINT_FORGE);this.host.changed();
+    this.s.receipts[smithyForgeSource]=HIGHLAND_PATROL_RING;
+    this.host.forge(HIGHLAND_PATROL_RING,smithyForgeSource);this.host.changed();
    }
    return;
   }
@@ -167,7 +170,7 @@ export class HighlandPatrol {
 
 export const isHighlandPatrol=(action:string)=>action==='highland_patrol_post'||action==='highland_patrol_cache'||action==='highland_patrol_forge';
 export const isHighlandPatrolDialogue=(id:string)=>id===HIGHLAND_PATROL_REPORT||id===HIGHLAND_PATROL_FORGE;
-export const isHighlandForgeSource=(source:string)=>source===HIGHLAND_PATROL_FORGE||source===HIGHLAND_PATROL_BLUEPRINT_FORGE;
+export const isHighlandForgeSource=(source:string)=>forgeSources.includes(source);
 export const validHighlandForgeSource=(s:GameState,id:string,source:string)=>isHighlandForgeSource(source)&&id===HIGHLAND_PATROL_RING&&s.receipts[source]===id;
 
 export function validateHighlandPatrol(s:GameState){
@@ -189,10 +192,11 @@ export function validateHighlandPatrol(s:GameState){
   const day=key.slice(HIGHLAND_PATROL_DAILY.length);
   if(!record||!/^(0|[1-9]\d{0,6})$/.test(day)||Number(day)>Number(s.receipts['battle:daily:day']??-1)||typeof value!=='number'||!Number.isSafeInteger(value)||value<1||value>record.rounds||s.receipts['highland-errand:claim:'+day]===undefined)return invalid();
  }
- const legacy=s.receipts[HIGHLAND_PATROL_FORGE],current=s.receipts[HIGHLAND_PATROL_BLUEPRINT_FORGE];
- if(legacy!==undefined&&current!==undefined)return invalid();
- for(const source of [HIGHLAND_PATROL_FORGE,HIGHLAND_PATROL_BLUEPRINT_FORGE])if(s.receipts[source]!==undefined){
-  const needsBlueprint=source===HIGHLAND_PATROL_BLUEPRINT_FORGE,rounds=needsBlueprint?HIGHLAND_PATROL_RECIPE_ROUNDS:LEGACY_RECIPE_ROUNDS;
-  if(!record||record.rounds<rounds||s.flags['visited:'+forgePost.area]!==true||s.receipts[source]!==HIGHLAND_PATROL_RING||s.receipts[`grant:${source}:${HIGHLAND_PATROL_RING}`]!==true||needsBlueprint&&highlandBlueprintCount(s)!==HIGHLAND_BLUEPRINT_PIECES.length)return invalid();
+ const claimed=forgeSources.filter(source=>s.receipts[source]!==undefined);
+ if(claimed.length>1)return invalid();
+ for(const source of claimed){
+  const needsBlueprint=source!==HIGHLAND_PATROL_FORGE,rounds=needsBlueprint?HIGHLAND_PATROL_RECIPE_ROUNDS:LEGACY_RECIPE_ROUNDS;
+  const craftingArea=source===smithyForgeSource?forgePost.area:'H03';
+  if(!record||record.rounds<rounds||s.flags['visited:'+craftingArea]!==true||s.receipts[source]!==HIGHLAND_PATROL_RING||s.receipts[`grant:${source}:${HIGHLAND_PATROL_RING}`]!==true||needsBlueprint&&highlandBlueprintCount(s)!==HIGHLAND_BLUEPRINT_PIECES.length)return invalid();
  }
 }

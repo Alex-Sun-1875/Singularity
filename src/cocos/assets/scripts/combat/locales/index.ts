@@ -1,6 +1,6 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
- 'boss.hragName':'熄炬狼王·赫拉格','boss.hragPounce':'压肩撕扑','boss.hragTurn':'踏烬横扫',
+ 'boss.hragName':'熄炬狼王·赫拉格','boss.hragPounce':'左右连爪','boss.hragTurn':'踏烬横扫',
  'boss.garethName':'沉港骑士·加雷斯','boss.garethJavelin':'骑阵投枪','boss.garethCharge':'破阵冲撞','boss.garethSabre':'鞍侧劈斩','boss.garethGuard':'立刃格挡',
  'boss.garethShortCharge':'贴身冲撞',
  'boss.nailosName':'沉钟石像鬼·奈洛斯','boss.nailosWing':'翼铡裂地','boss.nailosStone':'掷碑坠击',
@@ -57,7 +57,7 @@ const zh={
  'feedback.evasion':'闪避','feedback.critical':'暴击','feedback.absorbed':'吸收',
 };
 const en:Record<keyof typeof zh,string>={
- 'boss.hragName':'Torchsnuff Wolf King · Hrag','boss.hragPounce':'Low pounce','boss.hragTurn':'Ashen sweep',
+ 'boss.hragName':'Torchsnuff Wolf King · Hrag','boss.hragPounce':'Alternating claw rakes','boss.hragTurn':'Ashen sweep',
  'boss.garethName':'Sunken Harbor Knight · Gareth','boss.garethJavelin':'Mounted javelin throw','boss.garethCharge':'Linebreaker charge','boss.garethSabre':'Saddle-side slash','boss.garethGuard':'Upright blade guard',
  'boss.garethShortCharge':'Close charge',
  'boss.nailosName':'Drowned Bell Gargoyle · Nailos','boss.nailosWing':'Wing guillotine','boss.nailosStone':'Gravestone lob',

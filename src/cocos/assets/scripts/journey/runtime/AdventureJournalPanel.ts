@@ -30,7 +30,7 @@ type DocumentBlock={kind:'title'|'status'|'heading'|'text'|'update'|'button'|'sp
 /** One session-local book: browsing never starts a route or changes quest state. */
 export class AdventureJournalPanel {
  private game:GameSession|undefined;private visited:Record<string,boolean>={};private entries:JournalEntry[]=[];
- private mode:JournalMode='journal';private filter:JournalFilter='current';private selected='';private targetId='';
+ private mode:JournalMode='journal';private filter:JournalFilter='current';private selected='';private targetId='';private focusMapTarget=false;
  private customPoint:{area:string;point:Point;label:string}|undefined;
  private expanded=new Set<number>([1]);private futureOpen=false;private offsets=new Map<string,number>();
  private treasureExpanded=new Set<number>();
@@ -46,7 +46,10 @@ export class AdventureJournalPanel {
  show(game:GameSession,visited:Record<string,boolean>,options:JournalOpenOptions={}):void {
   const changedGame=this.game!==game;
   if(changedGame){this.hide();this.game=game;this.mode='journal';this.filter='current';this.selected='';this.targetId='';this.customPoint=undefined;this.expanded=new Set([1]);this.sideExpanded.clear();this.replayExpanded.clear();this.treasureExpanded.clear();this.hideCompleted=false;this.futureOpen=false;this.offsets.clear();}
-  const requested=options.entryId??(options.area?'area:'+options.area:undefined);
+  const overview=options.mode==='map'&&!options.entryId&&!options.area;
+  const requested=options.entryId??(options.area?'area:'+options.area:overview?'area:'+game.state.area:undefined);
+  if(overview){this.focusMapTarget=false;this.map.openRegion(game.state.area);}
+  else if(requested)this.focusMapTarget=true;
   this.visited=visited;const entries=journalEntries(game),preview=(requested??this.selected).startsWith('area:')?journalEntry(game,requested??this.selected):null;
   if(preview&&!entries.some(entry=>entry.id===preview.id))entries.push(preview);
   const key=JSON.stringify([entries,this.hud.mapTravel]),changedModel=key!==this.modelKey;this.entries=entries;this.modelKey=key;
@@ -62,7 +65,7 @@ export class AdventureJournalPanel {
   if(!this.game||!this.root||this.root.isDisposed)return true;
   this.saveScrolls();
   if(action==='journal:walk-mark'){if(!this.hud.mapTravel.busy&&this.customPoint?.area===this.game.state.area)this.hud.actions.navigate({...this.customPoint,point:{...this.customPoint.point}});return true;}
-  if(action.startsWith('journal:mode:')){const mode=action.slice(13);if(mode==='journal'||mode==='map')this.mode=mode;this.renderHeader();this.renderTree(true);this.renderRight();return true;}
+  if(action.startsWith('journal:mode:')){const mode=action.slice(13);if(mode==='map'){this.show(this.game,this.visited,{mode:'map'});return true;}if(mode==='journal')this.mode=mode;this.renderHeader();this.renderTree(true);this.renderRight();return true;}
   if(action.startsWith('journal:filter:')){const filter=action.slice(15);if(filter==='current'||filter==='completed'||filter==='locations')this.filter=filter;this.renderTree();return true;}
   if(action==='journal:hide-completed'){this.hideCompleted=!this.hideCompleted;this.filter='current';this.renderTree();return true;}
   if(action.startsWith('journal:group:')){const [,kind,chapterId]=action.slice(8).split(':'),chapter=Number(chapterId),set=kind==='side'?this.sideExpanded:kind==='treasure'?this.treasureExpanded:this.replayExpanded;if(Number.isInteger(chapter)){if(set.has(chapter))set.delete(chapter);else set.add(chapter);this.renderTree();}return true;}
@@ -74,7 +77,7 @@ export class AdventureJournalPanel {
    this.select('chapter:'+chapter,false);return true;
   }
   if(action.startsWith('journal:entry:')){try{this.select(decodeURIComponent(action.slice(14)));}catch{}return true;}
-  if(action.startsWith('journal:target:')){try{const id=decodeURIComponent(action.slice(15));if(this.entry()?.targets.some(target=>target.id===id)){this.targetId=id;this.mode='map';this.renderHeader();this.renderRight();}}catch{}return true;}
+  if(action.startsWith('journal:target:')){try{const id=decodeURIComponent(action.slice(15));if(this.entry()?.targets.some(target=>target.id===id)){this.targetId=id;this.focusMapTarget=true;this.mode='map';this.renderHeader();this.renderRight();}}catch{}return true;}
   return true;
  }
  hide():void {
@@ -96,7 +99,7 @@ export class AdventureJournalPanel {
  }
  private select(id:string,expand=true,targetId=''):void {
   if(!this.entries.some(entry=>entry.id===id))return;
-  this.selected=id;this.targetId=targetId;this.customPoint=undefined;if(expand)this.revealSelection(true);
+  this.focusMapTarget=true;this.selected=id;this.targetId=targetId;this.customPoint=undefined;if(expand)this.revealSelection(true);
   this.renderHeader();this.renderTree(true);this.renderRight();
  }
  private later(action:string):void {
@@ -178,7 +181,7 @@ export class AdventureJournalPanel {
    if(this.mapHost&&(this.mapHost.width!==width||this.mapHost.height!==l.bodyH)){this.map.unmount();this.mapHost.dispose();this.mapHost=null;}
    if(!this.mapHost){right.removeChildren(0,-1,true);this.clearNative(right);this.mapHost=UI.place(right,new GComponent(),'JournalMapPane',0,0,width,l.bodyH);}
    const target=this.selectedTarget(entry),custom=this.customPoint?.area===game.state.area?this.customPoint:undefined;
-   const focus:MapFocus|undefined=custom?{area:custom.area,point:custom.point,entryId:entry.id,custom:true}:target?{area:target.area,point:target.point,entryId:entry.id,markerId:target.id,regionOnly:target.regionOnly}:undefined;
+   const focus:MapFocus|undefined=custom?{area:custom.area,point:custom.point,entryId:entry.id,custom:true}:target&&this.focusMapTarget?{area:target.area,point:target.point,entryId:entry.id,markerId:target.id,regionOnly:target.regionOnly}:undefined;
    this.map.mount(game,this.visited,{host:this.mapHost,root,width,height:l.bodyH,unit:this.unit,minTouch:this.hit,markers:journalMarkers(game,entry.id),...(focus?{focus}:{}),selection:this.mapSelection(entry,target),onSelectMarker:(id,markerId)=>this.later('journal:marker:'+encodeURIComponent(id)+':'+encodeURIComponent(markerId??'')),onSelectArea:area=>this.later('journal:entry:'+encodeURIComponent('area:'+area)),onSelectPoint:point=>{this.customPoint={...point,point:{...point.point}};this.map.updateSelection(this.mapSelection(entry,target));},onClearPoint:()=>{this.customPoint=undefined;this.map.updateSelection(this.mapSelection(entry,target));}});
    return;
   }

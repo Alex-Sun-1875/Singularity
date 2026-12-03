@@ -17,6 +17,10 @@ import tempfile
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from archived_assets import resolve_source, source_label
+
+
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = ROOT / 'src/cocos'
 TOOLS = PROJECT / 'tools'
@@ -139,10 +143,10 @@ def main():
     shared = physical._v5()
     previous.validate_source()
     delivery.STUDY = OUT
-    originals = sorted(BASE.glob('*/*.wav'))
+    originals = sorted(resolve_source(BASE).glob('*/*.wav'))
     if len(originals) != 45:
         raise ValueError('Expected complete 45-clip baseline bank')
-    protected = {p.relative_to(ROOT).as_posix(): digest(p) for p in originals}
+    protected = {source_label(p): digest(p) for p in originals}
     music = {p.relative_to(ROOT).as_posix(): digest(p) for p in (BASE.parent / 'music').glob('*') if p.is_file()}
     for folder in (OUT / 'clips', OUT / 'audition', RUNTIME):
         folder.mkdir(parents=True, exist_ok=True)
@@ -158,13 +162,13 @@ def main():
         destination = folder / original.name
         old = pcm.read_wav(original)
         item = dict(cue=cue, variation=variation, changed=cue in CONFIG,
-                    source=original.relative_to(ROOT).as_posix(), sourceSha256=digest(original))
+                    source=source_label(original), sourceSha256=digest(original))
         if cue in CONFIG:
-            weight_path = BASE.parent / 'combat-v7' / family / original.name
+            weight_path = resolve_source(BASE.parent / 'combat-v7' / family / original.name)
             audio, edits = make_contact(cue, variation, old, pcm.read_wav(weight_path), shared, war, bow)
             master = OUT / 'clips' / f'{cue}_v{variation:02d}.wav'
             legacy._write_wav(master, audio)
-            item.update(edits=edits, weightSource=weight_path.relative_to(ROOT).as_posix(), weightSourceSha256=digest(weight_path),
+            item.update(edits=edits, weightSource=source_label(weight_path), weightSourceSha256=digest(weight_path),
                         sourceMaster=master.relative_to(ROOT).as_posix(), sourceMasterSha256=digest(master),
                         quantization=previous.write_runtime(destination, audio))
         else:
@@ -214,7 +218,7 @@ def main():
         result = delivery.emit(args.ffmpeg, OUT / 'audition', f'v{VERSION-1}-v{VERSION}-matched', '剑与火 · 击打音色同响度对照', comparison, scratch)
         result.update(pairLevels=pair_levels, sections=[dict(version=f'v{VERSION-1}',start=0,end=8),dict(kind='silence',start=8,end=9),dict(version=f'v{VERSION}',start=9,end=17)])
         outputs.append(result)
-    if any(digest(ROOT / p) != sha for p, sha in {**protected, **music}.items()):
+    if any(digest(resolve_source(ROOT / p)) != sha for p, sha in {**protected, **music}.items()):
         raise ValueError('Protected baseline or music changed')
     if any(a['sha256'] != a['sourceSha256'] for a in assets if not a['changed']):
         raise ValueError('Preserved cue changed')

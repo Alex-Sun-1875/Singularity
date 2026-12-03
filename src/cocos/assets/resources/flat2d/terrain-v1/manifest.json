@@ -1,16 +1,21 @@
 {
   "version": "painted-terrain-materials-v2",
-  "status": "processed-art; see material-refinement-v2/natural-green-v3/runtime-review.json for latest meadow review",
+  "status": "Daylight material atlas and field survey integrated; see campaign-daylight-v1 for review.",
   "coordinateFrame": "Existing +X/+Z metre coordinates, navigation, colliders and height fields unchanged",
-  "coverage": "97 area profiles use painted terrain and cutout families; the original 32 retain their terrain values. S01-T1 keeps its whole-map inn-readable-v4 painting. New campaign water, bridge and gorge geometry is reviewed separately.",
+  "coverage": "97 area profiles use painted terrain and cutout families. The Stonebridge rooms use their furnished floor plans for play and survey.",
   "images": {
-    "water-v1": {
-      "resource": "flat2d/world/water-v1",
+    "crypt-ruin": {
+      "resource": "flat2d/terrain-v1/crypt-ruin",
+      "dimensions": [302, 287],
+      "sha256": "bdd9094dd1028715ae5dd6ea3452741c473e1272941f8b67dfe3805a3c6cf2a1"
+    },
+    "countryside-edges-v1": {
+      "resource": "flat2d/terrain-v1/countryside-edges-v1",
       "dimensions": [
-        1254,
-        1254
+        768,
+        256
       ],
-      "sha256": "2ca68e7b133ee1cf6da1c640a9305a6fcd2425394adc2abec30c77c4dee13d09"
+      "sha256": "cd43d8e0b682a3ad31754624fee2a7de75ff5a218816b808bc68b97638178dd1"
     },
     "world-props-natural-v3": {
       "resource": "flat2d/terrain-v1/world-props-bright-v2",
@@ -18,7 +23,7 @@
         1254,
         1254
       ],
-      "sha256": "cd6928be16b636aafc0e6fc2b922bfb9e234653d837ebee8c8b13dde0f57141a"
+      "sha256": "f5986f65f64ec8110a2598b17bb8e63ec1e1a1efe9f96d6cb6ba1dbb0a8919b0"
     },
     "small-props-natural-v3": {
       "resource": "flat2d/world/small-props-natural-v3",
@@ -52,77 +57,13 @@
       ],
       "sha256": "e569877fff0004d3d3dcb4d6704038bb5c055aa5c9a047b3917dce47831529fa"
     },
-    "terrain-flagstone": {
-      "resource": "flat2d/terrain-v1/flagstone-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "2ff33b8958d782ba38bfeafe38e49de6238f88cc27ea2ac6651572941facc1a5"
-    },
-    "terrain-forest": {
-      "resource": "flat2d/terrain-v1/forest-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "4a40ceae708a38e4c90a2b152effa22f3ae821e809230ec5f06308cf9f8013df"
-    },
-    "terrain-cobble": {
-      "resource": "flat2d/terrain-v1/cobble-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "ba4117456c0f28910b198ee65ca5820a4eabca1141888104b712ac1db7dc5e1d"
-    },
-    "terrain-earth": {
-      "resource": "flat2d/terrain-v1/earth-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "2b8a5d22b06f581507f80079ec37b3044d7d6a44d1efcd022dae05eb5fb6c84d"
-    },
-    "terrain-meadow": {
-      "resource": "flat2d/terrain-v1/meadow-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "215cd662b796a6d9176f62ec51cc3ee712ab143564a8a7f9806d0996fc22ecc6"
-    },
-    "terrain-wet-earth": {
-      "resource": "flat2d/terrain-v1/wet-earth-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "5b57d6c6081425317ce7ed09b87862ef3efe3cdce446efe12c08b3b1c1920b40"
-    },
-    "terrain-bedrock": {
-      "resource": "flat2d/terrain-v1/bedrock-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "ef5d23c32241a5421fafc0e1bf866e4bc4ad6bb55041676d760e11c84fb69f63"
-    },
-    "terrain-wood": {
-      "resource": "flat2d/terrain-v1/wood-v2",
-      "dimensions": [
-        512,
-        512
-      ],
-      "sha256": "200dc80c7d9e51bd699194463e6f5f4f60226a7243c730dc4c01138840228c5f"
-    },
     "terrain-water": {
       "resource": "flat2d/terrain-v1/water-v2",
       "dimensions": [
         512,
         512
       ],
-      "sha256": "570e152e0d96b86f13673c1101b5715610ad89b7a8c9907182633d8c0003987d"
+      "sha256": "5c02ee1f65790b79875db93e75673552642494ea22d8d08f14155eb87cc5ec71"
     },
     "terrain-props": {
       "resource": "flat2d/terrain-v1/terrain-props",
@@ -138,57 +79,156 @@
         1024,
         358
       ],
-      "sha256": "a62f3e4d1a80be23b2b4a91ce4995608703a88d9d1e94341d56309f5c003df69"
+      "sha256": "4f9d664284c82de1bf39844a97239c0d01d104dfd052d4cf23a4c20d55af13c2"
+    },
+    "stonebridge-buildings": {
+      "resource": "flat2d/terrain-v1/stonebridge-buildings",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "026f17e0f21efbbf89d46fbc1e4e69539af5439d8e9e5244635c4dce5b479f30"
+    },
+    "stonebridge-streets": {
+      "resource": "flat2d/terrain-v1/stonebridge-streets",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sha256": "cd59e7cdf6282f3e265bc8204ed1254c03c25a9695c4b2a8256e1a78c77df0de"
+    },
+    "shop-fixtures": {
+      "resource": "flat2d/terrain-v1/shop-fixtures",
+      "dimensions": [
+        1024,
+        512
+      ],
+      "sha256": "c7533e676b08e06710e30536eaf5933126971aae20b5f2703bbf2bcb1b8c03ed"
+    },
+    "counter-instruments": {
+      "resource": "flat2d/terrain-v1/counter-instruments",
+      "dimensions": [
+        512,
+        512
+      ],
+      "sha256": "98bb562637879ad85c2fdebae51081145eb0e665e925f386024b3e19d66d44ef"
+    },
+    "valley-trees": {
+      "resource": "flat2d/terrain-v1/valley-trees",
+      "dimensions": [
+        1024,
+        512
+      ],
+      "sha256": "9e0f34820deeed8daca55b3316967c15c61c4fb6b887b039b5595ceeacce2eb4"
     }
   },
   "sprites": {
-    "oak": {
-      "image": "world-props-natural-v3",
+    "crypt-ruin": {
+      "image": "crypt-ruin",
+      "rect": [0, 0, 302, 287],
+      "source": "Existing world-props-natural-v3 ruin; deterministic charcoal stone and desaturated lichen grade for underground locations."
+    },
+    "edge-grass": {
+      "image": "countryside-edges-v1",
       "rect": [
-        10,
-        5,
-        304,
-        307
+        4,
+        4,
+        247,
+        94
+      ]
+    },
+    "edge-fern": {
+      "image": "countryside-edges-v1",
+      "rect": [
+        260,
+        4,
+        247,
+        98
+      ]
+    },
+    "edge-reed": {
+      "image": "countryside-edges-v1",
+      "rect": [
+        516,
+        4,
+        247,
+        119
+      ]
+    },
+    "edge-gravel": {
+      "image": "countryside-edges-v1",
+      "rect": [
+        4,
+        132,
+        247,
+        43
+      ]
+    },
+    "edge-bank-stone": {
+      "image": "countryside-edges-v1",
+      "rect": [
+        260,
+        132,
+        247,
+        69
+      ]
+    },
+    "edge-slate": {
+      "image": "countryside-edges-v1",
+      "rect": [
+        516,
+        132,
+        247,
+        68
+      ]
+    },
+    "oak": {
+      "image": "valley-trees",
+      "rect": [
+        4,
+        38,
+        405,
+        452
       ],
       "cell": [
-        0,
-        0,
-        314,
-        314
+        2,
+        36,
+        409,
+        456
       ],
-      "source": "Built-in ImageGen natural-v3 edit; native SpriteFrame alpha-bound crop only"
+      "source": "Original ImageGen tree sheet, landscape-palette/tree-source.png"
     },
     "birch": {
-      "image": "world-props-natural-v3",
+      "image": "valley-trees",
       "rect": [
-        314,
-        5,
-        269,
-        304
+        417,
+        20,
+        280,
+        470
       ],
       "cell": [
-        314,
-        0,
-        313,
-        314
+        415,
+        18,
+        284,
+        474
       ],
-      "source": "Built-in ImageGen natural-v3 edit; native SpriteFrame alpha-bound crop only"
+      "source": "Original ImageGen tree sheet, landscape-palette/tree-source.png"
     },
     "pine": {
-      "image": "world-props-natural-v3",
+      "image": "valley-trees",
       "rect": [
-        673,
-        5,
-        231,
-        303
+        705,
+        20,
+        259,
+        470
       ],
       "cell": [
-        627,
-        0,
-        313,
-        314
+        703,
+        18,
+        263,
+        474
       ],
-      "source": "Built-in ImageGen natural-v3 edit; native SpriteFrame alpha-bound crop only"
+      "source": "Original ImageGen tree sheet, landscape-palette/tree-source.png"
     },
     "rocks": {
       "image": "world-props-natural-v3",
@@ -1102,6 +1142,363 @@
         1024,
         358
       ]
+    },
+    "stonebridge-inn": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        18,
+        32,
+        475,
+        476
+      ],
+      "cell": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "stonebridge-guild": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        527,
+        27,
+        482,
+        481
+      ],
+      "cell": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "stonebridge-smith": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        1040,
+        30,
+        480,
+        478
+      ],
+      "cell": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "stonebridge-warehouse": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        5,
+        625,
+        502,
+        395
+      ],
+      "cell": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "stonebridge-watch": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        552,
+        521,
+        432,
+        499
+      ],
+      "cell": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "stonebridge-pavilion": {
+      "image": "stonebridge-buildings",
+      "rect": [
+        1048,
+        596,
+        464,
+        424
+      ],
+      "cell": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "source": "Stonebridge Town daylight study, built-in ImageGen"
+    },
+    "town-roof-inn": {
+      "image": "stonebridge-streets",
+      "rect": [
+        4,
+        4,
+        248,
+        194
+      ]
+    },
+    "town-roof-guild": {
+      "image": "stonebridge-streets",
+      "rect": [
+        260,
+        4,
+        248,
+        192
+      ]
+    },
+    "town-roof-smith": {
+      "image": "stonebridge-streets",
+      "rect": [
+        516,
+        4,
+        248,
+        213
+      ]
+    },
+    "town-roof-warehouse": {
+      "image": "stonebridge-streets",
+      "rect": [
+        772,
+        4,
+        248,
+        187
+      ]
+    },
+    "town-roof-watch": {
+      "image": "stonebridge-streets",
+      "rect": [
+        4,
+        260,
+        248,
+        227
+      ]
+    },
+    "town-roof-pavilion": {
+      "image": "stonebridge-streets",
+      "rect": [
+        260,
+        260,
+        248,
+        155
+      ]
+    },
+    "town-cottage": {
+      "image": "stonebridge-streets",
+      "rect": [
+        516,
+        260,
+        248,
+        204
+      ]
+    },
+    "town-granary": {
+      "image": "stonebridge-streets",
+      "rect": [
+        772,
+        260,
+        248,
+        239
+      ]
+    },
+    "town-booth": {
+      "image": "stonebridge-streets",
+      "rect": [
+        4,
+        516,
+        248,
+        212
+      ]
+    },
+    "town-orchard": {
+      "image": "stonebridge-streets",
+      "rect": [
+        260,
+        516,
+        248,
+        237
+      ]
+    },
+    "town-roof-cottage": {
+      "image": "stonebridge-streets",
+      "rect": [
+        516,
+        516,
+        248,
+        191
+      ]
+    },
+    "town-roof-granary": {
+      "image": "stonebridge-streets",
+      "rect": [
+        772,
+        516,
+        248,
+        238
+      ]
+    },
+    "town-roof-booth": {
+      "image": "stonebridge-streets",
+      "rect": [
+        4,
+        772,
+        248,
+        197
+      ]
+    },
+    "town-roof-orchard": {
+      "image": "stonebridge-streets",
+      "rect": [
+        260,
+        772,
+        248,
+        246
+      ]
+    },
+    "smithy-hearth": {
+      "image": "shop-fixtures",
+      "rect": [
+        5,
+        9,
+        330,
+        356
+      ]
+    },
+    "apothecary": {
+      "image": "shop-fixtures",
+      "rect": [
+        349,
+        5,
+        316,
+        369
+      ]
+    },
+    "jewel-bench": {
+      "image": "shop-fixtures",
+      "rect": [
+        681,
+        51,
+        336,
+        273
+      ]
+    },
+    "red-flask": {
+      "image": "shop-fixtures",
+      "rect": [
+        5,
+        387,
+        51,
+        72
+      ]
+    },
+    "blue-flask": {
+      "image": "shop-fixtures",
+      "rect": [
+        65,
+        386,
+        45,
+        75
+      ]
+    },
+    "linen-rolls": {
+      "image": "shop-fixtures",
+      "rect": [
+        120,
+        384,
+        66,
+        51
+      ]
+    },
+    "gem-samples": {
+      "image": "shop-fixtures",
+      "rect": [
+        196,
+        378,
+        131,
+        121
+      ]
+    },
+    "forge-tongs": {
+      "image": "shop-fixtures",
+      "rect": [
+        340,
+        382,
+        75,
+        42
+      ]
+    },
+    "counter-scales": {
+      "image": "counter-instruments",
+      "rect": [
+        22,
+        5,
+        211,
+        246
+      ]
+    },
+    "counter-ledger": {
+      "image": "counter-instruments",
+      "rect": [
+        261,
+        16,
+        246,
+        224
+      ]
+    },
+    "counter-vise": {
+      "image": "counter-instruments",
+      "rect": [
+        5,
+        271,
+        246,
+        225
+      ]
+    },
+    "counter-vitrine": {
+      "image": "counter-instruments",
+      "rect": [
+        278,
+        260,
+        212,
+        244
+      ]
+    },
+    "town-strongbox": {
+      "image": "shop-fixtures",
+      "rect": [
+        430,
+        378,
+        153,
+        128
+      ]
+    },
+    "town-freight-box": {
+      "image": "shop-fixtures",
+      "rect": [
+        597,
+        378,
+        154,
+        129
+      ]
+    },
+    "dried-herbs": {
+      "image": "shop-fixtures",
+      "rect": [
+        768,
+        377,
+        68,
+        129
+      ]
     }
   },
   "sourceAssetFamilies": {
@@ -1301,20 +1698,12 @@
     ]
   },
   "groundSources": [
-    "flat2d/terrain-v1/meadow-v2",
-    "flat2d/terrain-v1/earth-v2",
-    "flat2d/terrain-v1/forest-v2",
-    "flat2d/terrain-v1/wet-earth-v2",
-    "flat2d/terrain-v1/bedrock-v2",
-    "flat2d/terrain-v1/cobble-v2",
-    "flat2d/terrain-v1/flagstone-v2",
-    "flat2d/terrain-v1/wood-v2",
     "flat2d/terrain-v1/water-v2"
   ],
   "groundLicenses": "Project cloud-generated painted materials; generation records retained separately. Existing natural-v3 cutouts retain their own provenance; no new CC0-stock claim is made for generated terrain.",
   "limits": [
     "Architecture retains compatible shared natural-v3 cutout families; it is not a unique illustration for every named building.",
-    "Nine v2 painted ground textures are RGB 512 square with repeat/linear mip sampling; local preparation adjusts broad illumination, palette and narrow opposing edge pixels.",
+    "The water-v2 texture uses a 512 by 512 image with repeat wrapping and linear mip sampling.",
     "Twelve new rock/grass/fern/reed sprites preserve their full-resolution transparent atlas and separately inspected crop bounds.",
     "Tree foliage reuses the original natural-v3 atlas with selective brightness/saturation in oak/birch/pine green pixels; alpha and all non-tree sprites remain exact.",
     "Pixel edge continuity does not itself establish visually seamless patterns; 3x3 tiling and normal camera review remain separate.",
@@ -1331,6 +1720,7 @@
     "source-art/maps/material-refinement-v2/generation.json",
     "source-art/maps/terrain-production-v1/processed-textures.json",
     "source-art/maps/material-refinement-v2/processed-foliage.json",
-    "source-art/maps/material-refinement-v2/natural-green-v3/processing.json"
+    "source-art/maps/material-refinement-v2/natural-green-v3/processing.json",
+    "source-art/maps/campaign-daylight-v1/provenance.json"
   ]
 }

@@ -1,6 +1,8 @@
 import type {CreateBossVisuals} from '../../combat/runtime/BossVisuals';
 import {GreyCaptainEffects} from '../chapter-01/bosses/grey-captain/runtime/GreyCaptainEffects';
 import {BridgeWardenEffects} from '../chapter-02/bosses/bridge-warden/runtime/BridgeWardenEffects';
+import {SIDE_BOSS_ORDERS} from '../chapter-02/data/SideBosses';
+import {ChainwellEffects} from '../chapter-02/bosses/chainwell-warden/runtime/ChainwellEffects';
 import {HRAG_ID} from '../chapter-01/bosses/hrag/data/Hrag';
 import {createHragMotion} from '../chapter-01/bosses/hrag/runtime/HragMotion';
 import {createHragFlames} from '../chapter-01/bosses/hrag/runtime/HragFlames';
@@ -21,6 +23,7 @@ export const BOSS_MODEL_APPEARANCES:Readonly<Partial<Record<string,typeof create
 export const createBossVisuals:CreateBossVisuals=context=>({
  BOSS_R1:new GreyCaptainEffects(context),
  BOSS_R2:new BridgeWardenEffects(context),
+ [SIDE_BOSS_ORDERS]:new ChainwellEffects(context),
  [HRAG_ID]:new HragEffects(context),
  [GARETH_ID]:new GarethEffects(context),
  [NAILOS_ID]:new NailosEffects(context),

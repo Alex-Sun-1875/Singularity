@@ -12,33 +12,67 @@ export interface MapArtSurface {
  readonly tileMetres:number;
  readonly tint:string;
 }
+type FloorLight=readonly [exposure:number,reflected:number,warmth:number];
 export interface MapArtProfile {
  readonly family:MapArtFamily;
  readonly ground:MapArtSurface;
+ readonly groundVariation?:MapArtSurface;
+ readonly floorLight?:FloorLight;
  readonly road:MapArtSurface;
  readonly grass:MapArtSurface;
  readonly paving:MapArtSurface;
+ readonly square?:MapArtSurface;
  readonly wood:MapArtSurface;
  readonly water:MapArtSurface;
  readonly propTints:{readonly stone:string;readonly foliage:string;readonly timber:string};
 }
 
 export const MAP_ART_TEXTURE_ROOT='flat2d/terrain-v1/';
-// Versioned siblings retain the original art for comparison. The existing map
-// resource scope and terrain bundle continue to own the same nine textures.
-const surface=(key:MapArtTexture,tileMetres:number,tint='#FFFFFF'):MapArtSurface=>({key,resource:MAP_ART_TEXTURE_ROOT+key+'-v2',tileMetres,tint});
+const surface=(key:MapArtTexture,tileMetres:number,tint='#FFFFFF',name=key+'-v3'):MapArtSurface=>({key,resource:MAP_ART_TEXTURE_ROOT+name,tileMetres,tint});
 export const MAP_ART_SURFACES:Readonly<Record<MapArtTexture,MapArtSurface>>={
- cobble:surface('cobble',2.2),
- earth:surface('earth',5.6),
- meadow:surface('meadow',5.6),
- forest:surface('forest',5.8),
- 'wet-earth':surface('wet-earth',5.4),
- bedrock:surface('bedrock',5.8),
- flagstone:surface('flagstone',2.8),
- wood:surface('wood',2.8),
- water:surface('water',6.5),
+ cobble:surface('cobble',5.7),
+ earth:surface('earth',6.2),
+ meadow:surface('meadow',6.8,'#FFFFFF','meadow-v4'),
+ forest:surface('forest',6.7),
+ 'wet-earth':surface('wet-earth',6.8),
+ bedrock:surface('bedrock',7.6,'#FFFFFF','bedrock-v4'),
+ flagstone:surface('flagstone',6.8,'#FFFFFF','flagstone-v4'),
+ wood:surface('wood',4.8),
+ water:surface('water',6.5,'#FFFFFF','water-v2'),
 };
 const s=MAP_ART_SURFACES;
+const oatTurf=surface('meadow',4.6,'#F4F1E3','oat-turf');
+const birchLitter=surface('forest',3.1,'#E4E9E5','birch-litter');
+const tidalSilt=surface('wet-earth',4.8,'#E7EBEB','tidal-silt');
+const schistScree=surface('bedrock',4.6,'#ECE8E4','schist-scree');
+const streetSetts=surface('cobble',3.6,'#F2EBDB','street-setts');
+const salvagedFlags=surface('flagstone',6.7,'#E1D9CA','crypt-salvaged-flags');
+const mountainGrit=surface('earth',7.1,'#E3D5BF','mountain-grit-v3');
+const caveBed=surface('bedrock',8.2,'#D2CDC1','crypt-fractured-bed');
+// Base, exposed bedding and worn road in metres. Oxide is confined to the
+// exposed seams of the mine and workshops; the travelled stone stays grey.
+const cavernStone={
+ limestone:{floor:'#DCE0E0',seam:'#C6C8C7',road:'#E6E0D3'},
+ iron:{floor:'#C8CBCD',seam:'#C8BDB8',road:'#DED7C8'},
+ inhabited:{floor:'#D8DADA',seam:'#B9BFC0',road:'#E7E1D2'},
+ deep:{floor:'#C4C8C9',seam:'#ACB1B2',road:'#DFD9CA'},
+};
+interface CavernFloor {floor:string;seam:string;road:string;light:FloorLight}
+const limestone:CavernFloor={floor:'#E3E6E5',seam:'#CDCFCD',road:'#E8E9E4',light:[1.59,.060,.24]};
+const bastion:CavernFloor={floor:'#D4D8D7',seam:'#BEC2C2',road:'#E2E4DF',light:[1.57,.067,.23]};
+const ironstone:CavernFloor={floor:'#D7DAD9',seam:'#CCC6BF',road:'#E6E6DF',light:[1.61,.066,.19]};
+const earlyCavernFloors:Readonly<Partial<Record<string,CavernFloor>>>={
+ S17:limestone,'U1-01':limestone,'U1-02':limestone,
+ 'U1-03':{floor:'#E1E3E0',seam:'#D0CFCA',road:'#E5E6DF',light:[1.66,.069,.12]},
+ 'U1-04':{floor:'#E4DFD5',seam:'#C8C7C2',road:'#ECE7D9',light:[1.45,.055,.59]},
+ 'U1-05':bastion,'U1-06':bastion,'U1-07':ironstone,
+ 'U1-08':{floor:'#E0E3E2',seam:'#CACBC7',road:'#EBEBE3',light:[1.55,.061,.16]},
+ 'U1-09':ironstone,
+ 'U1-10':{floor:'#DFE3E1',seam:'#C8CEC9',road:'#ECEDE6',light:[1.40,.048,.14]},
+ 'U1-11':{floor:'#DBDFD8',seam:'#BFCAC5',road:'#E3DFCD',light:[1.52,.055,.18]},
+};
+const periodOak=surface('wood',3.35,'#FFFFFF','period-oak');
+const workedFloor=surface('flagstone',7.4,'#D5C4AE','worked-floor-v4');
 const profile=(family:MapArtFamily,ground:MapArtSurface,road:MapArtSurface,stone='#FCF7E7',foliage='#EDFFE0'):MapArtProfile=>({
  family,ground,road,grass:s.meadow,paving:s.flagstone,wood:s.wood,water:s.water,
  propTints:{stone,foliage,timber:'#FFF4DE'},
@@ -65,8 +99,8 @@ const FAMILY_IDS:Readonly<Record<MapArtFamily,readonly string[]>>={
  'town-stone':['S01','S10','S01-T4','S01-T6','H02','H03','H08','H09','H11','H12','B03','B06','B09','B10','B11','B16','B18','F01','F02','F03','F05','F06','F07','F08','F09','F10','F12','F13'],
  'meadow-earth':['S03','S09','S18','B02','B07','B15','F16'],
  'birch-forest':['S05','S07','S19'],
- 'reed-marsh':['S02','S06','S14','B12','B13','B14'],
- 'mountain-quarry':['S04','S08','S11','S13','S16','S17','S20','H01','H04','H05','H07','H14','H15','H16','H17','B01','F17','U1-02'],
+ 'reed-marsh':['S02','S06','S14','H18','B12','B13','B14'],
+ 'mountain-quarry':['S04','S08','S11','S13','S16','S17','S20','H01','H04','H05','H07','H14','H15','H16','H17','H19','B01','F17','U1-02'],
  'oath-ruin':['S12','S15','H10','H13','B08','B17','F11','U1-06'],
  'warm-interior':['S01-T1','S01-T2','S01-T3','S01-T5','H06','B04','B05','F04','F14','F15','U2-04'],
  'inhabited-undercity':['U1-01','U1-03','U1-04','U1-05','U1-07','U1-08','U1-09','U1-10'],
@@ -76,13 +110,23 @@ const AREA_FAMILIES=new Map<string,MapArtFamily>();
 for(const family of Object.keys(FAMILY_IDS)as MapArtFamily[])for(const id of FAMILY_IDS[family])AREA_FAMILIES.set(id,family);
 
 const OVERRIDES:Readonly<Record<string,Partial<MapArtProfile>>>={
+ S01:{
+  ground:{...s.meadow,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-green',tileMetres:6.4},
+  road:{...s.cobble,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-setts',tileMetres:3.8},
+  paving:{...s.flagstone,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-limestone',tint:'#FFF2D8'},
+  water:{...s.water,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-flow',tileMetres:7.4},
+  propTints:{stone:'#FCF7E7',foliage:'#FFFBED',timber:'#FFF4DE'},
+  square:{...s.cobble,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-square',tileMetres:12},
+ },
  // Fortifications, warehouses and small paved shelters need built floors,
  // unlike the grassy outer streets of S01 and the larger living settlements.
- S10:{ground:s.bedrock,road:s.cobble},
- 'S01-T3':{ground:s.flagstone,road:s.flagstone},
- 'S01-T4':{ground:s.cobble,road:s.cobble},
- 'S01-T5':{ground:s.flagstone,road:s.flagstone},
- 'S01-T6':{ground:s.flagstone,road:s.flagstone},
+ S10:{ground:mountainGrit,groundVariation:s.flagstone,road:s.cobble},
+ 'S01-T1':{ground:{...periodOak,tint:'#F1E4D1'},road:periodOak,wood:periodOak},
+ 'S01-T2':{ground:{...periodOak,tint:'#E4D6C3'},road:periodOak,wood:periodOak},
+ 'S01-T3':{ground:{...periodOak,tint:'#E1D4C1'},road:periodOak,paving:workedFloor,wood:periodOak},
+ 'S01-T4':{ground:s.cobble,road:s.cobble,wood:periodOak},
+ 'S01-T5':{ground:s.flagstone,road:s.flagstone,wood:periodOak},
+ 'S01-T6':{ground:s.flagstone,road:s.flagstone,wood:periodOak},
  S11:{road:s.flagstone},
  S14:{road:s.cobble},
  S15:{ground:s['wet-earth'],road:s.flagstone},
@@ -110,6 +154,8 @@ const OVERRIDES:Readonly<Record<string,Partial<MapArtProfile>>>={
  H13:{ground:s.flagstone,road:s.flagstone},
  H15:{ground:s.bedrock,road:s.flagstone},
  H17:{ground:s.earth,road:s.flagstone},
+ H18:{ground:s['wet-earth'],road:s.earth},
+ H19:{ground:s.bedrock,road:s.flagstone},
  // R3: only actual decks/platforms use the separate wood surface. The ground
  // around dockyards, river inns and lamp workshops is dry or damp earth/stone,
  // while Terrain's real bridge slabs retain their own wood/paving selection.
@@ -163,7 +209,61 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
    ?{ground:s.cobble,road:s.cobble}
    :family==='town-stone'&&area.kind!=='interior'&&area.palette==='marsh'
     ?{ground:s['wet-earth'],road:s.cobble}:{};
- return {...base,...context,...override};
+ const art={...base,...context,...override};
+ if(area.kind!=='underground'&&area.kind!=='interior'&&(art.ground.key===art.road.key||
+  ['bedrock','cobble','flagstone'].includes(art.ground.key)&&['cobble','flagstone'].includes(art.road.key))){
+  art.ground={...art.ground,tint:'#DBE2E0'};
+  art.road={...art.road,tint:'#FFF5DA'};
+ }
+ // Regional pigments on metre-scaled local stone, soil and water textures.
+ if(/^S\d{2}$/.test(area.id)){
+  art.ground={...art.ground,tint:area.palette==='forest'?'#D5DBC6':'#E6E5D1'};
+  art.road={...art.road,tint:'#ECE0CB'};
+  art.water={...art.water,tint:'#A4C6C8'};
+  if(area.id!=='S01')art.propTints={stone:'#EAE5D9',foliage:'#D8DFBC',timber:'#EBD7B9'};
+ }else if(/^H\d{2}$/.test(area.id)){
+  art.ground={...art.ground,tint:'#C1BEB6'};
+  art.road={...art.road,tint:'#E0D2BB'};
+  art.water={...art.water,tint:'#9BBCC3'};
+  art.propTints={stone:'#D5D1C6',foliage:'#C2C9A9',timber:'#D2BEA4'};
+ }
+ if(area.kind==='underground'||area.id==='S17'){
+  const natural=area.id==='S17'||/^U1-0[1239]$/.test(area.id);
+  const livedIn=area.id==='U1-04'||area.id==='U1-10'||area.id==='U2-04';
+  const iron=/^U1-0[3789]$/.test(area.id);
+  const early=earlyCavernFloors[area.id];
+  const stone=early??(livedIn?cavernStone.inhabited:iron?cavernStone.iron:natural?cavernStone.limestone:cavernStone.deep);
+  if(early)art.floorLight=early.light;
+  const vaulted=area.id.endsWith('-D');
+  art.ground={...(natural?caveBed:salvagedFlags),tint:vaulted?'#C9C4B8':stone.floor};
+  art.groundVariation={...(natural?salvagedFlags:caveBed),tint:vaulted?'#BDB8AA':stone.seam};
+  art.road={...salvagedFlags,tint:vaulted?'#DCD4C4':stone.road};
+  art.paving=vaulted?salvagedFlags:art.road;
+  art.water={...art.water,tint:area.id==='U1-11'?'#8BA6A5':'#807E6D'};
+  art.propTints={stone:'#B8B3A6',foliage:'#918A70',timber:'#BDA98B'};
+ }else if(area.kind!=='interior'){
+  const ground=art.ground.key;
+  if(ground==='wet-earth'){
+   // Wet silt follows the waterline; old peaty soil remains on higher ground.
+   art.ground=tidalSilt;
+   art.groundVariation={...s['wet-earth'],tint:'#D7CFC9'};
+   art.grass=oatTurf;
+  }else if(ground==='forest'){
+   art.ground={...s.forest,tint:'#D7DDD8'};
+   art.groundVariation=birchLitter;
+   art.grass={...s.forest,tint:'#D5D8CD'};
+  }else if(ground==='meadow'){
+   art.ground={...art.ground,tint:area.id==='S01'?'#F2E1DC':'#EBE5E0'};
+   art.groundVariation=oatTurf;
+   art.grass=oatTurf;
+  }else if(!art.groundVariation){
+   if(ground==='bedrock')art.groundVariation=schistScree;
+   else if(ground==='earth')art.groundVariation=area.palette==='stone'?mountainGrit:oatTurf;
+   else art.groundVariation=area.palette==='marsh'?tidalSilt:mountainGrit;
+  }
+  if(art.road.key==='cobble'&&area.id!=='S01')art.road=streetSetts;
+ }
+ return art;
 }
 
 /** Names of the already constructed walk surfaces. Other surfaces such as
@@ -171,7 +271,8 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
 export function mapArtSurface(profile:MapArtProfile,name:string):MapArtSurface|undefined {
  if(name==='Ground')return profile.ground;
  if(name==='Road')return profile.road;
+ if(name==='TownSquare')return profile.square;
  if(name==='GrassCover')return profile.grass;
- if(name==='ResidenceStoneFloor'||name==='HearthStone'||name==='Flagstone')return profile.paving;
+ if(name==='ResidenceStoneFloor'||name==='RoomFoundationStone'||name==='HearthStone'||name==='Flagstone')return profile.paving;
  return undefined;
 }

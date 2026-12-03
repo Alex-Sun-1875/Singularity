@@ -145,7 +145,7 @@ export const CHAPTER_EXPEDITIONS:readonly Expedition[]=[
     response:['后院安全，侧门框的夹缝印已经可以核对。','The yard is safe. Check the stamp in the side shutter.'],
    },
   ],
-  chestAt:[33,31],
+  chestAt:[30,29],
  },
  {
   id:'coldlight',title:['冷渠深处的应急灯','The Emergency Lamps in the Coolant Run'],
@@ -203,16 +203,16 @@ export const CHAPTER_EXPEDITIONS:readonly Expedition[]=[
     response:['侧廊已安全。走到试表座后核对钥匙和藏灯箱。','The gallery is safe. Inspect the key and lamp chest behind the gauge.'],
    },
   ],
-  chestAt:[-30,27],
+  chestAt:[-29,29],
  },
  {
   id:'bridge',title:['桥背面留给下一班的物资','Supplies for the Next Bridge Crew'],
-  opensAfter:'m4_bridge_open',briefingAt:[-18,-16],
+  opensAfter:'m4_bridge_open',briefingAt:[33,-19],
   briefing:['桥落下后，近岸手柄旁露出被压住的交班页。过桥找旧储料库，让后面的工匠带着修桥物资接班。','Lowering the bridge exposes a handover sheet by the near handle. Cross to find supplies for the next repair crew.'],
   clues:[
    {
     area:'H08',
-    at:[-25,-21],
+    at:[36.5,-26.5],
     title:['桥手柄下面的交班页','Handover sheet beneath the bridge handle'],
     text:['交班页上画的是回收架，不是武备台的奖励封签。到军械岸，先锁住靠地面的回程挡爪，再松上方捆带。','The sheet shows a recovery rack distinct from the armoury seal. On the far bank, lock the lower pawl before releasing the upper strap.'],
    },
@@ -261,7 +261,7 @@ export const CHAPTER_EXPEDITIONS:readonly Expedition[]=[
     response:['检修面清空。进去检查储料封签，并取桥修工具。','The landing is clear. Check the seal and collect the bridge repair tools.'],
    },
   ],
-  chestAt:[-31,31],
+  chestAt:[-27,29],
  },
 ];
 

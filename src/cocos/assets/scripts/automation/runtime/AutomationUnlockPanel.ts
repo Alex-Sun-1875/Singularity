@@ -1,11 +1,11 @@
 import type {Hud} from '../../app/Hud';
 import type {AutomationTimeBank} from '../common/AutomationTimeBank';
-import type {TapRewardedVideo} from '../../platform/TapRewardedVideo';
+import type {PlatformServices} from '../../platform/PlatformServices';
 import {automationAdText as t,automationTimeLabel} from '../locales/AutomationAdText';
 
 export interface AutomationUnlockView {mode:'quest'|'idle';busy:boolean;message:string}
 /** Reuse the existing dark-gold modal and its safe-area/touch layout. */
-export function renderAutomationUnlock(hud:Hud,time:AutomationTimeBank,video:TapRewardedVideo,state:AutomationUnlockView){
+export function renderAutomationUnlock(hud:Hud,time:AutomationTimeBank,video:PlatformServices['rewardedVideo'],state:AutomationUnlockView){
  const failure=time.failure?t(time.failure):'',availability=video.availability;
  const unavailable=availability==='unconfigured'?t('unconfigured'):availability!=='available'?t('unsupported'):'';
  const body=[t('description'),t('remaining',{time:automationTimeLabel(time.remainingSeconds)}),failure||state.message||unavailable].filter(Boolean).join('\n\n');

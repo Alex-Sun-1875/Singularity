@@ -1,0 +1,81 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: room-cutaway-vs:vert
+      frag: room-cutaway-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: true }
+      properties:
+        mainTexture: { value: white }
+        walker: { value: [0, 0, 0, 0] }
+        roofFade: { value: [1, 0, 0, 0] }
+}%
+
+CCProgram room-cutaway-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  uniform RoomParams { vec4 walker; };
+  out vec2 uv;
+  out vec4 pigment;
+  out vec3 sightline;
+  vec4 vert () {
+    vec4 world = cc_matWorld * vec4(a_position, 1.0);
+    #if FADE_ROOF
+      sightline = vec3(0.0, 0.0, abs(cc_matView[1].y));
+    #else
+      sightline = mat3(cc_matView) * (world.xyz - walker.xyz);
+      if (walker.w < .5 || abs(cc_matView[1].y) < .2) sightline.z = -100.0;
+    #endif
+    uv = a_texCoord;
+    pigment = a_color;
+    return cc_matViewProj * world;
+  }
+}%
+
+CCProgram room-cutaway-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  uniform sampler2D mainTexture;
+  in vec2 uv;
+  in vec4 pigment;
+  in vec3 sightline;
+  uniform RoomParams { vec4 walker; };
+  #if FADE_ROOF
+    uniform RoofParams { vec4 roofFade; };
+  #endif
+  vec4 frag () {
+    #if FADE_ROOF
+      // Only the walking camera fades roofs. The top-down survey retains depth and color.
+      if (sightline.z >= .2 && roofFade.x < 1.0) {
+        float screenDoor = fract(dot(floor(gl_FragCoord.xy), vec2(.75488, .56984)));
+        if (screenDoor >= smoothstep(0.0, 1.0, roofFade.x)) discard;
+      }
+    #else
+    if (sightline.z > .10 && sightline.z < max(7.0, walker.w)) {
+      float distanceToWalker = length(sightline.xy / vec2(.63, .93));
+      if (distanceToWalker < 1.12) {
+        float coverage = smoothstep(.78, 1.12, distanceToWalker);
+        float screenDoor = fract(dot(floor(gl_FragCoord.xy), vec2(.75488, .56984)));
+        if (coverage <= screenDoor) discard;
+      }
+    }
+    #endif
+    vec3 stone = texture(mainTexture, uv).rgb;
+    #if CAVERN_RELIEF
+      vec3 surface = stone * pigment.rgb;
+      float value = dot(surface, vec3(.24,.63,.13));
+      // The cut rock catches scattered light on the faces, while deep joints,
+      // black openings and the bright oil wick preserve their contrast.
+      float face = smoothstep(.014,.086,value) * (1.0-smoothstep(.46,.78,value));
+      vec3 reflected = vec3(max(0.0,sqrt(value)-value)*.37) * vec3(.99,1.0,1.015);
+      vec3 color = SRGBToLinear(mix(surface,vec3(value),face*.14) + face*reflected);
+    #else
+      vec3 color = SRGBToLinear(stone) * SRGBToLinear(pigment.rgb);
+    #endif
+    return CCFragOutput(vec4(color, 1.0));
+  }
+}%

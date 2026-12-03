@@ -2,7 +2,7 @@ import {gemSocketPreview} from '../common/GemPreview';
 import {Label} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {EQUIPMENT,MERCHANTS} from '../../equipment/data/Equipment';
 import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
 import {equipmentIconFrame} from '../../equipment/runtime/EquipmentIconFrame';
 import {forgingSlot} from '../../crafting/data/EquipmentForging';
@@ -34,14 +34,6 @@ const synthesisOutput=(units:number)=>{
  const count=Math.floor(units/GEM_POLICY.synthesisUnits),remainder=units%GEM_POLICY.synthesisUnits;
  return remainder?t('synthesis.yieldExtra',{count,remainder}):t('synthesis.yield',{count});
 };
-const returnMenus=new WeakMap<GameSession,string>();
-/** Called only when entering gem cultivation from a different feature. */
-export function beginGemVisit(game:GameSession,previousMenu:string){
- if(previousMenu==='gems'||previousMenu.startsWith('gems:')||previousMenu.startsWith('gem-'))return;
- const requested=previousMenu.split(':')[1],item=EQUIPMENT[requested]?requested:game.state.equipment.weapon;
- returnMenus.set(game,previousMenu.startsWith('shop')?'shop':previousMenu==='forge'||previousMenu.startsWith('forge-')?'forge-item:'+item:'inventory');
-}
-
 /** Gem operations are explicit, quoted actions. The app owns all mutations and routes. */
 export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
  if(menu!=='gems'&&!/^(gems|gem-select|gem-preview|gem-synthesis(?:-preview|-result)?|gem-exchange|gem-targets|gem-transfer-preview|gem-recycle-preview|gem-pending|gem-sources|gem-stock):/.test(menu))return false;
@@ -59,7 +51,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
    {label:t('sources.quality'),detail:t('item.qualityRule')+'\n'+tierUnlocks()+'\n'+socketUnlocks(),action:'gem-sources:'+id,disabled:true},
    {label:t('sources.hunting'),detail:t('sources.huntingDetail'),action:'gem-sources:'+id,disabled:true},
    {label:t('sources.journey'),detail:t('sources.journeyDetail'),action:'gem-sources:'+id,disabled:true},
-   {label:t('sources.exchange'),detail:t('sources.exchangeDetail'),action:'services:gem'},
+   {label:t('sources.exchange'),detail:t('sources.exchangeDetail'),action:'shop'},
    {label:t('sources.weights'),detail:t('sources.weightsDetail'),action:'gem-sources:'+id,disabled:true},
   ]);return true;
  }
@@ -70,7 +62,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   for(const [key,count]of Object.entries(pending.bank)){const [stat,tier]=key.split(':');rows.push({image:gemArtworkPath(Number(tier)),label:t('pending.crystal',{name:statName(stat as GemStat),tier:tierName(Number(tier)),count}),detail:'',action:'gem-pending:'+id,disabled:true});}
   show(t('pending.title'),t('pending.summary',{gold:pending.gold,drills:pending.drills,crystals:pending.totalUnits})+'\n'+t('pending.claimPreview',{gold:q.refundGold,drills:q.returned??q.drills,crystals:q.result})+'\n'+t('pending.description')+(q.allowed?'':'\n'+(pending.available?reason(q):t('pending.empty'))),rows.length?rows:[{label:t('pending.empty'),detail:'',action:'gem-pending:'+id,disabled:true}],[back,{label:t('action.sources'),action:'gem-sources:'+id},{label:t('pending.claim'),action:`gem-claim:${id}:${q.token}`,primary:true,disabled:!q.allowed}]);return true;
  }
- if(menu.startsWith('gem-exchange:')){show(t('sources.title'),t('sources.description'),[{label:t('action.exchange'),detail:t('exchange.description'),action:'services:gem'}]);return true;}
+ if(menu.startsWith('gem-exchange:')){show(t('sources.title'),t('sources.description'),[{label:t('action.exchange'),detail:t('exchange.description'),action:'shop'}]);return true;}
  if(menu.startsWith('gem-synthesis-preview:')){
   const stat=parts[2] as GemStat,tier=Number(parts[3]),back={back:true,label:t('action.back'),action:'gem-synthesis:'+id};
   if(!GEM_STATS.includes(stat)||!Number.isInteger(tier)||tier<1||tier>4)return renderGemPanel(hud,game,back.action);
@@ -145,13 +137,13 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const rows:MenuRow[]=[];
   if(current){const q=game.gems.remove(id,hole);rows.push({label:t('action.remove'),detail:quoteDetail(q,t('cost.free')),action:`gem-remove:${id}:${hole}:${q.token}`,disabled:!q.allowed});}
   for(let tier=1;tier<=v.tierCap;tier++)for(const stat of GEM_STATS){const q=game.gems.inset(id,hole,stat,tier);rows.push({image:gemArtworkPath(tier),label:gemName(tier)+' · '+statName(stat),detail:quoteDetail(q,gemValueText(stat,tier,v.units)+' · '+t('cost.inset',{units:q.units,tier:tierName(tier),gold:q.gold})+'\n'+t('balance.tier',{tier:tierName(tier),count:q.stock})),action:`gem-preview:${id}:${hole}:${stat}:${tier}`,disabled:!q.allowed});}
-  show(t('slot.select',{number:hole+1}),item.name+'\n'+(current?t('slot.current',{name:statName(current.stat),tier:tierName(current.tier)}):t('slot.none'))+' · '+t('slot.units',{units:v.units}),rows,[back,{label:t('action.exchange'),action:'services:gem'},{label:t('action.synthesis'),action:'gem-synthesis:'+id}]);return true;
+  show(t('slot.select',{number:hole+1}),item.name+'\n'+(current?t('slot.current',{name:statName(current.stat),tier:tierName(current.tier)}):t('slot.none'))+' · '+t('slot.units',{units:v.units}),rows,[back,{label:t('action.exchange'),action:'shop'},{label:t('action.synthesis'),action:'gem-synthesis:'+id}]);return true;
  }
  renderSockets(hud,game,id);return true;
 }
 
 function renderSockets(hud:Hud,game:GameSession,id:string){
- const s=game.state,item=EQUIPMENT[id],v=itemGemView(s,id),ui=new RpgPanel(hud,game,'forge','GemWorkshop',true),u=ui.scale,a=ui.contentTop+ui.hit/u+ui.gap/u,b=ui.contentBottom,h=b-a;
+ const s=game.state,item=EQUIPMENT[id],v=itemGemView(s,id),ui=new RpgPanel(hud,game,'gems','GemWorkshop',true,MERCHANTS[game.activeMerchant??'']?.name),u=ui.scale,a=ui.contentTop+ui.hit/u+ui.gap/u,b=ui.contentBottom,h=b-a;
  const left=ui.surface(ui.panel,ui.x(116),ui.y((a+b)/2),216*u,h*u,C.background),right=ui.surface(ui.panel,ui.x(536),ui.y((a+b)/2),596*u,h*u,C.background);left.name='GemEquipmentList';right.name='GemSocketWorkspace';
  const worn=new Set(Object.values(s.equipment)),ids=Object.keys(s.inventory).filter(key=>s.inventory[key]>0&&EQUIPMENT[key]&&EQUIPMENT[key].kind!=='spell').sort((x,y)=>Number(!worn.has(x))-Number(!worn.has(y))||x.localeCompare(y));
  const row=ui.hit+ui.gap,list=ui.scroll(left,0,0,204*u,h*u,ids.length*row);
@@ -181,9 +173,9 @@ function renderSockets(hud:Hud,game:GameSession,id:string){
  if(v.duplicate&&summaryY+39<b){const note=ui.text(ui.panel,t('item.shared'),ui.x(536),ui.y(summaryY+24),558*u,26*u,C.gold,11.5*u);note.horizontalAlign=Label.HorizontalAlign.CENTER;}
  const pending=pendingGemView(s);
  ui.footer(t('balance',{shards:s.gems.shards,drills:s.gems.drills}),[
-  {back:true,label:t(returnMenus.get(game)==='shop'?'action.backShop':(returnMenus.get(game)??'inventory').startsWith('forge')?'action.backForge':'action.backEquipment'),action:returnMenus.get(game)??'inventory'},
+  {back:true,label:t('action.backShop'),action:'shop'},
   {label:t(pending.available?'action.pending':'action.sources'),action:(pending.available?'gem-pending:':'gem-sources:')+id},
   {label:t('inventory.title'),action:'gem-stock:'+id},
-  v.capacity>0?{label:t('action.transfer'),action:'gem-targets:'+id}:{label:t('action.exchange'),action:'services:gem'},
+  v.capacity>0?{label:t('action.transfer'),action:'gem-targets:'+id}:{label:t('action.exchange'),action:'shop'},
  ]);workshopHeader(ui,id,'gems');
 }

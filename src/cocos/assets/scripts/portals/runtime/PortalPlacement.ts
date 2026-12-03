@@ -1,4 +1,5 @@
 import type {AreaDef,ExitDef,Obstacle,Point} from '../../core/Contracts';
+import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
 import {Navigation} from '../../navigation/runtime/Navigation';
 
 /** One fixed world pose shared by the rune renderer and its projected label. */
@@ -122,6 +123,6 @@ export function planPortalMounts(input:PortalPlacementInput):PortalPlacementPlan
 /** Visual-only rune at the authoritative interaction point. This planner
  * neither searches for room nor mutates any obstacle, route or ExitDef. */
 export function planExitSigils(area:AreaDef,height:(point:Point)=>number):PortalPlacementPlan {
- const mounts:PortalMount[]=area.exits.map(exit=>({id:exit.id,exit,kind:'exit-sigil',position:{x:exit.x,y:height(exit),z:exit.z},yaw:SIGIL_FRAME.yaw,width:SIGIL_FRAME.size,height:SIGIL_FRAME.size,depth:.01,offset:0,collider:undefined}));
+ const mounts:PortalMount[]=area.exits.filter(exit=>!exit.doorway&&!UNDERGROUND_ACCESS[exit.id]).map(exit=>({id:exit.id,exit,kind:'exit-sigil',position:{x:exit.x,y:height(exit),z:exit.z},yaw:SIGIL_FRAME.yaw,width:SIGIL_FRAME.size,height:SIGIL_FRAME.size,depth:.01,offset:0,collider:undefined}));
  return {mounts,obstacles:[],report:{mode:'non-solid-exit-sigils',exits:mounts.length,standing:mounts.length,floor:0,attempts:0,navigationChecks:0,protectedPoints:0,protectedChecks:0,routeTargets:0,baselineUnreachable:[],rejected:{}}};
 }

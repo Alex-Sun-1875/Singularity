@@ -1427,18 +1427,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.94,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 12,
+        "rangeMetres": 7.8,
         "cooldownSeconds": 3,
         "breakPower": 15,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体重箭，仅一个目标；合计2.94S，1段，距离12米",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 7.8,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 12,
+          "lengthMetres": 7.8,
           "widthMetres": 0.35,
           "totalTargetLimit": 1
         },
@@ -1463,18 +1463,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.36,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 13.5,
+        "rangeMetres": 8.15,
         "cooldownSeconds": 3,
         "breakPower": 15.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体重箭，仅一个目标；合计3.36S，1段，距离13.5米",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 8.15,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 13.5,
+          "lengthMetres": 8.15,
           "widthMetres": 0.4,
           "totalTargetLimit": 1
         },
@@ -1499,18 +1499,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.86,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 8.5,
         "cooldownSeconds": 2.9,
         "breakPower": 16.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体重箭，仅一个目标；合计3.86S，1段，距离15米",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 8.5,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 15,
+          "lengthMetres": 8.5,
           "widthMetres": 0.45,
           "totalTargetLimit": 1
         },
@@ -1535,18 +1535,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.46,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 16.5,
+        "rangeMetres": 8.85,
         "cooldownSeconds": 2.7,
         "breakPower": 17.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体重箭，仅一个目标；合计4.46S，1段，距离16.5米",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 8.85,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 16.5,
+          "lengthMetres": 8.85,
           "widthMetres": 0.5,
           "totalTargetLimit": 1
         },
@@ -1571,18 +1571,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 5.15,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 9.2,
         "cooldownSeconds": 2.5,
         "breakPower": 18.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体重箭，仅一个目标；合计5.15S，1段，距离18米",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 9.2,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 18,
+          "lengthMetres": 9.2,
           "widthMetres": 0.55,
           "totalTargetLimit": 1
         },
@@ -1640,14 +1640,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 1.5,
         "authoredDamageHits": 1,
         "radiusMetres": 3,
-        "rangeMetres": 12,
+        "rangeMetres": 7.2,
         "cooldownSeconds": 6,
         "breakPower": 6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "同一支箭连续转向2敌，首击固定半径3米",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 7.2,
         "geometry": {
           "kind": "impactChainProjectile",
           "origin": "primaryImpact",
@@ -1678,14 +1678,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 1.75,
         "authoredDamageHits": 1,
         "radiusMetres": 4,
-        "rangeMetres": 13.5,
+        "rangeMetres": 7.55,
         "cooldownSeconds": 6,
         "breakPower": 6.3,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "3敌、半径4米",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 7.55,
         "geometry": {
           "kind": "impactChainProjectile",
           "origin": "primaryImpact",
@@ -1716,14 +1716,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.05,
         "authoredDamageHits": 1,
         "radiusMetres": 5,
-        "rangeMetres": 15,
+        "rangeMetres": 7.9,
         "cooldownSeconds": 5.75,
         "breakPower": 6.6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "4敌、半径5米，后续伤害80%",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 7.9,
         "geometry": {
           "kind": "impactChainProjectile",
           "origin": "primaryImpact",
@@ -1754,14 +1754,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.4,
         "authoredDamageHits": 1,
         "radiusMetres": 6,
-        "rangeMetres": 16.5,
+        "rangeMetres": 8.25,
         "cooldownSeconds": 5.5,
         "breakPower": 6.9,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "5敌、半径6米，后续伤害85%",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 8.25,
         "geometry": {
           "kind": "impactChainProjectile",
           "origin": "primaryImpact",
@@ -1792,14 +1792,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.8,
         "authoredDamageHits": 1,
         "radiusMetres": 7,
-        "rangeMetres": 18,
+        "rangeMetres": 8.6,
         "cooldownSeconds": 5.25,
         "breakPower": 7.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "6敌、半径7米，后续伤害90%",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 8.6,
         "geometry": {
           "kind": "impactChainProjectile",
           "origin": "primaryImpact",
@@ -1883,18 +1883,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.6,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 12,
+        "rangeMetres": 7.2,
         "cooldownSeconds": 6,
         "breakPower": 8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "穿云箭命中后5秒内，下次普攻对同一目标连射3箭，整组额外伤害合计0.6S；触发间隔6秒",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 7.2,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 12,
+          "lengthMetres": 7.2,
           "widthMetres": 0.3
         },
         "targetLimit": 1,
@@ -1920,18 +1920,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.7,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 13.5,
+        "rangeMetres": 7.55,
         "cooldownSeconds": 6,
         "breakPower": 8.4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "穿云箭命中后5秒内，下次普攻对同一目标连射3箭，整组额外伤害合计0.7S；触发间隔6秒",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 7.55,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 13.5,
+          "lengthMetres": 7.55,
           "widthMetres": 0.32
         },
         "targetLimit": 1,
@@ -1957,18 +1957,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.8,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 7.9,
         "cooldownSeconds": 6,
         "breakPower": 8.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "穿云箭命中后5秒内，下次普攻对同一目标连射4箭，整组额外伤害合计0.8S；触发间隔6秒",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 7.9,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 15,
+          "lengthMetres": 7.9,
           "widthMetres": 0.35
         },
         "targetLimit": 1,
@@ -1994,18 +1994,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.95,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 16.5,
+        "rangeMetres": 8.25,
         "cooldownSeconds": 6,
         "breakPower": 9.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "穿云箭命中后5秒内，下次普攻对同一目标连射4箭，整组额外伤害合计0.95S；触发间隔6秒",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 8.25,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 16.5,
+          "lengthMetres": 8.25,
           "widthMetres": 0.38
         },
         "targetLimit": 1,
@@ -2032,18 +2032,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 1.1,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 8.6,
         "cooldownSeconds": 6,
         "breakPower": 9.6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "穿云箭命中后5秒内，下次普攻对同一目标连射5箭，整组额外伤害合计1.1S；触发间隔6秒",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 8.6,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 18,
+          "lengthMetres": 8.6,
           "widthMetres": 0.4
         },
         "targetLimit": 1,
@@ -2104,7 +2104,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 14,
+        "rangeMetres": 7.8,
         "cooldownSeconds": 6,
         "breakPower": 0,
         "shieldMaxHpPercent": 0,
@@ -2112,7 +2112,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "evolution": "站稳首次弓术命中自动标记8秒，自己的直接技能伤害提高8%；触发间隔6秒",
         "visualTier": 1,
         "markedDirectSkillBonusPercent": 8,
-        "castRangeMetres": 14,
+        "castRangeMetres": 7.8,
         "geometry": {
           "kind": "singleTarget",
           "origin": "selectedTarget"
@@ -2138,7 +2138,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 8.15,
         "cooldownSeconds": 6,
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
@@ -2146,7 +2146,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "evolution": "站稳首次弓术命中自动标记8秒，自己的直接技能伤害提高9%；触发间隔6秒",
         "visualTier": 2,
         "markedDirectSkillBonusPercent": 9,
-        "castRangeMetres": 15,
+        "castRangeMetres": 8.15,
         "geometry": {
           "kind": "singleTarget",
           "origin": "selectedTarget"
@@ -2172,7 +2172,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 16,
+        "rangeMetres": 8.5,
         "cooldownSeconds": 6,
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
@@ -2180,7 +2180,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "evolution": "站稳首次弓术命中自动标记8秒，自己的直接技能伤害提高10%；触发间隔6秒",
         "visualTier": 3,
         "markedDirectSkillBonusPercent": 10,
-        "castRangeMetres": 16,
+        "castRangeMetres": 8.5,
         "geometry": {
           "kind": "singleTarget",
           "origin": "selectedTarget"
@@ -2206,7 +2206,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 17,
+        "rangeMetres": 8.85,
         "cooldownSeconds": 6,
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
@@ -2214,7 +2214,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "evolution": "站稳首次弓术命中自动标记10秒，自己的直接技能伤害提高11%；触发间隔6秒",
         "visualTier": 4,
         "markedDirectSkillBonusPercent": 11,
-        "castRangeMetres": 17,
+        "castRangeMetres": 8.85,
         "geometry": {
           "kind": "singleTarget",
           "origin": "selectedTarget"
@@ -2242,7 +2242,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 9.2,
         "cooldownSeconds": 6,
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
@@ -2250,7 +2250,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "evolution": "站稳首次弓术命中自动标记10秒，自己的直接技能伤害提高12%；触发间隔6秒，首次弓术命中该标记额外提高削韧20%",
         "visualTier": 5,
         "markedDirectSkillBonusPercent": 12,
-        "castRangeMetres": 18,
+        "castRangeMetres": 9.2,
         "geometry": {
           "kind": "singleTarget",
           "origin": "selectedTarget"
@@ -2528,18 +2528,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.55,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 12,
+        "rangeMetres": 6.7,
         "cooldownSeconds": 5,
         "breakPower": 4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "后撤2.5米，同时射出一支不穿透的单体撤离箭；伤害0.55S",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 6.7,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 12,
+          "lengthMetres": 6.7,
           "widthMetres": 0.3
         },
         "targetLimit": 1,
@@ -2565,18 +2565,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.6000000000000001,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 13.5,
+        "rangeMetres": 7,
         "cooldownSeconds": 5,
         "breakPower": 4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "后撤2.5米，同时射出一支不穿透的单体撤离箭；伤害0.6S",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 7,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 13.5,
+          "lengthMetres": 7,
           "widthMetres": 0.32
         },
         "targetLimit": 1,
@@ -2602,18 +2602,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.65,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 7.3,
         "cooldownSeconds": 5,
         "breakPower": 4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "后撤2.5米，同时射出一支不穿透的单体撤离箭；伤害0.65S",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 7.3,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 15,
+          "lengthMetres": 7.3,
           "widthMetres": 0.35
         },
         "targetLimit": 1,
@@ -2639,18 +2639,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.7000000000000001,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 16.5,
+        "rangeMetres": 7.6,
         "cooldownSeconds": 5,
         "breakPower": 4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "后撤2.5米，同时射出一支不穿透的单体撤离箭；伤害0.7S",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 7.6,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 16.5,
+          "lengthMetres": 7.6,
           "widthMetres": 0.38
         },
         "targetLimit": 1,
@@ -2676,18 +2676,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 0.75,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 7.9,
         "cooldownSeconds": 5,
         "breakPower": 4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "后撤2.5米，同时射出一支不穿透的单体撤离箭；伤害0.75S",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 7.9,
         "geometry": {
           "kind": "projectileCorridor",
           "origin": "caster",
-          "lengthMetres": 18,
+          "lengthMetres": 7.9,
           "widthMetres": 0.4
         },
         "targetLimit": 1,
@@ -2746,14 +2746,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.55,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 14,
+        "rangeMetres": 6.4,
         "cooldownSeconds": 12,
         "breakPower": 35,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "5×4米选区，三拍箭列",
         "visualTier": 1,
-        "castRangeMetres": 14,
+        "castRangeMetres": 6.4,
         "geometry": {
           "kind": "targetVolley",
           "origin": "aimPoint",
@@ -2781,14 +2781,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.9,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 6.65,
         "cooldownSeconds": 12,
         "breakPower": 36.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "选区6×4.5米",
         "visualTier": 2,
-        "castRangeMetres": 15,
+        "castRangeMetres": 6.65,
         "geometry": {
           "kind": "targetVolley",
           "origin": "aimPoint",
@@ -2816,14 +2816,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.3,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 16,
+        "rangeMetres": 6.9,
         "cooldownSeconds": 12,
         "breakPower": 38.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "选区7×5米",
         "visualTier": 3,
-        "castRangeMetres": 16,
+        "castRangeMetres": 6.9,
         "geometry": {
           "kind": "targetVolley",
           "origin": "aimPoint",
@@ -2851,14 +2851,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.85,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 17,
+        "rangeMetres": 7.15,
         "cooldownSeconds": 12,
         "breakPower": 40.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "选区8.5×5.5米",
         "visualTier": 4,
-        "castRangeMetres": 17,
+        "castRangeMetres": 7.15,
         "geometry": {
           "kind": "targetVolley",
           "origin": "aimPoint",
@@ -2886,14 +2886,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.45,
         "authoredDamageHits": 3,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 7.4,
         "cooldownSeconds": 12,
         "breakPower": 42.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "选区10×6米，覆盖完整敌阵",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 7.4,
         "geometry": {
           "kind": "targetVolley",
           "origin": "aimPoint",
@@ -3296,14 +3296,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.2,
         "authoredDamageHits": 1,
         "radiusMetres": 0.45,
-        "rangeMetres": 12,
+        "rangeMetres": 6.2,
         "cooldownSeconds": 3,
         "breakPower": 8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体火核，仅一个目标；合计3.2S，1段，距离12米",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 6.2,
         "geometry": {
           "kind": "projectileWithImpactDisk",
           "origin": "projectileImpact",
@@ -3331,14 +3331,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.65,
         "authoredDamageHits": 1,
         "radiusMetres": 0.6,
-        "rangeMetres": 13.5,
+        "rangeMetres": 6.5,
         "cooldownSeconds": 3,
         "breakPower": 8.4,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体火核，仅一个目标；合计3.65S，1段，距离13.5米",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 6.5,
         "geometry": {
           "kind": "projectileWithImpactDisk",
           "origin": "projectileImpact",
@@ -3366,14 +3366,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.2,
         "authoredDamageHits": 1,
         "radiusMetres": 0.75,
-        "rangeMetres": 15,
+        "rangeMetres": 6.8,
         "cooldownSeconds": 2.9,
         "breakPower": 8.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体火核，仅一个目标；合计4.2S，1段，距离15米；对燃烧目标的直接伤害提高5%",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 6.8,
         "geometry": {
           "kind": "projectileWithImpactDisk",
           "origin": "projectileImpact",
@@ -3403,14 +3403,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.85,
         "authoredDamageHits": 1,
         "radiusMetres": 0.9,
-        "rangeMetres": 16.5,
+        "rangeMetres": 7.1,
         "cooldownSeconds": 2.7,
         "breakPower": 9.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体火核，仅一个目标；合计4.85S，1段，距离16.5米；对燃烧目标的直接伤害提高5%",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 7.1,
         "geometry": {
           "kind": "projectileWithImpactDisk",
           "origin": "projectileImpact",
@@ -3440,14 +3440,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 5.6,
         "authoredDamageHits": 1,
         "radiusMetres": 1.1,
-        "rangeMetres": 18,
+        "rangeMetres": 7.4,
         "cooldownSeconds": 2.5,
         "breakPower": 9.6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体火核，仅一个目标；合计5.6S，1段，距离18米；对燃烧目标的直接伤害提高10%",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 7.4,
         "geometry": {
           "kind": "projectileWithImpactDisk",
           "origin": "projectileImpact",
@@ -3501,19 +3501,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 2.55,
         "authoredDamageHits": 1,
-        "radiusMetres": 3.8,
-        "rangeMetres": 12,
+        "radiusMetres": 3.3,
+        "rangeMetres": 5.8,
         "cooldownSeconds": 12,
         "breakPower": 20,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "终极陨石，主爆燃约1.2秒，残焰逐渐消散；每目标合计2.55S",
         "visualTier": 1,
-        "castRangeMetres": 14,
+        "castRangeMetres": 5.8,
         "geometry": {
           "kind": "filledImpactDisk",
           "origin": "aimPoint",
-          "radiusMetres": 3.8
+          "radiusMetres": 3.3
         },
         "targetLimit": null,
         "vfxAnchor": "aimPoint",
@@ -3535,19 +3535,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 2.9,
         "authoredDamageHits": 1,
-        "radiusMetres": 4.2,
-        "rangeMetres": 13.5,
+        "radiusMetres": 3.5,
+        "rangeMetres": 6,
         "cooldownSeconds": 12,
         "breakPower": 21.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "终极陨石，主爆燃约1.2秒，残焰逐渐消散；每目标合计2.9S",
         "visualTier": 2,
-        "castRangeMetres": 15,
+        "castRangeMetres": 6,
         "geometry": {
           "kind": "filledImpactDisk",
           "origin": "aimPoint",
-          "radiusMetres": 4.2
+          "radiusMetres": 3.5
         },
         "targetLimit": null,
         "vfxAnchor": "aimPoint",
@@ -3569,19 +3569,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 3.3,
         "authoredDamageHits": 2,
-        "radiusMetres": 4.6,
-        "rangeMetres": 15,
+        "radiusMetres": 3.7,
+        "rangeMetres": 6.25,
         "cooldownSeconds": 12,
         "breakPower": 22.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "终极陨石，主爆燃约1.2秒，残焰逐渐消散；每目标合计3.3S",
         "visualTier": 3,
-        "castRangeMetres": 16,
+        "castRangeMetres": 6.25,
         "geometry": {
           "kind": "filledImpactDisk",
           "origin": "aimPoint",
-          "radiusMetres": 4.6
+          "radiusMetres": 3.7
         },
         "targetLimit": null,
         "vfxAnchor": "aimPoint",
@@ -3603,19 +3603,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 3.85,
         "authoredDamageHits": 2,
-        "radiusMetres": 5,
-        "rangeMetres": 16.5,
+        "radiusMetres": 3.9,
+        "rangeMetres": 6.5,
         "cooldownSeconds": 12,
         "breakPower": 23.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "终极陨石，主爆燃约1.2秒，残焰逐渐消散；每目标合计3.85S",
         "visualTier": 4,
-        "castRangeMetres": 17,
+        "castRangeMetres": 6.5,
         "geometry": {
           "kind": "filledImpactDisk",
           "origin": "aimPoint",
-          "radiusMetres": 5
+          "radiusMetres": 3.9
         },
         "targetLimit": null,
         "vfxAnchor": "aimPoint",
@@ -3637,19 +3637,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 4.45,
         "authoredDamageHits": 2,
-        "radiusMetres": 5.5,
-        "rangeMetres": 18,
+        "radiusMetres": 4.15,
+        "rangeMetres": 6.75,
         "cooldownSeconds": 12,
         "breakPower": 24.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "终极陨石，主爆燃约1.2秒，残焰逐渐消散；每目标合计4.45S",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 6.75,
         "geometry": {
           "kind": "filledImpactDisk",
           "origin": "aimPoint",
-          "radiusMetres": 5.5
+          "radiusMetres": 4.15
         },
         "targetLimit": null,
         "vfxAnchor": "aimPoint",
@@ -3895,18 +3895,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.3,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 7,
+        "rangeMetres": 6,
         "cooldownSeconds": 6,
         "breakPower": 6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "五点地面喷焰，持续4秒；每目标直接伤害合计2.0S",
         "visualTier": 1,
-        "castRangeMetres": 7,
+        "castRangeMetres": 6,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 7,
+          "lengthMetres": 6,
           "widthMetres": 1.2
         },
         "targetLimit": null,
@@ -3933,18 +3933,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.59,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 7.25,
+        "rangeMetres": 6.2,
         "cooldownSeconds": 6,
         "breakPower": 6.3,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "五点地面喷焰，持续4秒；每目标直接伤害合计2.59S",
         "visualTier": 2,
-        "castRangeMetres": 7.25,
+        "castRangeMetres": 6.2,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 7.25,
+          "lengthMetres": 6.2,
           "widthMetres": 1.3
         },
         "targetLimit": null,
@@ -3971,18 +3971,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.99,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 7.5,
+        "rangeMetres": 6.4,
         "cooldownSeconds": 6,
         "breakPower": 6.6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "五点地面喷焰，持续4秒；每目标直接伤害合计2.99S",
         "visualTier": 3,
-        "castRangeMetres": 7.5,
+        "castRangeMetres": 6.4,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 7.5,
+          "lengthMetres": 6.4,
           "widthMetres": 1.4
         },
         "targetLimit": null,
@@ -4011,18 +4011,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.45,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 7.75,
+        "rangeMetres": 6.6,
         "cooldownSeconds": 6,
         "breakPower": 6.9,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "五点地面喷焰，持续4秒；每目标直接伤害合计3.0S",
         "visualTier": 4,
-        "castRangeMetres": 7.75,
+        "castRangeMetres": 6.6,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 7.75,
+          "lengthMetres": 6.6,
           "widthMetres": 1.5
         },
         "targetLimit": null,
@@ -4051,18 +4051,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.02,
         "authoredDamageHits": 4,
         "radiusMetres": 0,
-        "rangeMetres": 8,
+        "rangeMetres": 6.8,
         "cooldownSeconds": 6,
         "breakPower": 7.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "五点地面喷焰，持续4秒；每目标直接伤害合计4.02S",
         "visualTier": 5,
-        "castRangeMetres": 8,
+        "castRangeMetres": 6.8,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 8,
+          "lengthMetres": 6.8,
           "widthMetres": 1.6
         },
         "targetLimit": null,
@@ -4116,14 +4116,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.18,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 14,
+        "rangeMetres": 5.8,
         "cooldownSeconds": 7,
         "breakPower": 35,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.18S",
         "visualTier": 1,
-        "castRangeMetres": 14,
+        "castRangeMetres": 5.8,
         "geometry": {
           "kind": "filledWaveRectangle",
           "origin": "aimPoint",
@@ -4154,14 +4154,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.47,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 15,
+        "rangeMetres": 6.05,
         "cooldownSeconds": 7,
         "breakPower": 36.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.47S",
         "visualTier": 2,
-        "castRangeMetres": 15,
+        "castRangeMetres": 6.05,
         "geometry": {
           "kind": "filledWaveRectangle",
           "origin": "aimPoint",
@@ -4192,14 +4192,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.82,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 16,
+        "rangeMetres": 6.3,
         "cooldownSeconds": 7,
         "breakPower": 38.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.82S",
         "visualTier": 3,
-        "castRangeMetres": 16,
+        "castRangeMetres": 6.3,
         "geometry": {
           "kind": "filledWaveRectangle",
           "origin": "aimPoint",
@@ -4230,14 +4230,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.28,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 17,
+        "rangeMetres": 6.55,
         "cooldownSeconds": 7,
         "breakPower": 40.2,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "焚焰火域，燃烧并减速4秒；每目标合计3.28S",
         "visualTier": 4,
-        "castRangeMetres": 17,
+        "castRangeMetres": 6.55,
         "geometry": {
           "kind": "filledWaveRectangle",
           "origin": "aimPoint",
@@ -4268,14 +4268,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.79,
         "authoredDamageHits": 5,
         "radiusMetres": 0,
-        "rangeMetres": 18,
+        "rangeMetres": 6.8,
         "cooldownSeconds": 7,
         "breakPower": 42.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "焚焰火域，燃烧并减速4秒；每目标合计3.79S",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 6.8,
         "geometry": {
           "kind": "filledWaveRectangle",
           "origin": "aimPoint",
@@ -4655,18 +4655,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 3.68,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 14,
+        "rangeMetres": 6.5,
         "cooldownSeconds": 3,
         "breakPower": 18,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体雷矛，仅一个目标；合计3.68S，1段，距离14米",
         "visualTier": 1,
-        "castRangeMetres": 14,
+        "castRangeMetres": 6.5,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 14,
+          "lengthMetres": 6.5,
           "widthMetres": 0.65,
           "totalTargetLimit": 1
         },
@@ -4691,18 +4691,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.2,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 15.5,
+        "rangeMetres": 6.85,
         "cooldownSeconds": 3,
         "breakPower": 18.9,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体雷矛，仅一个目标；合计4.2S，1段，距离15.5米",
         "visualTier": 2,
-        "castRangeMetres": 15.5,
+        "castRangeMetres": 6.85,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 15.5,
+          "lengthMetres": 6.85,
           "widthMetres": 0.8,
           "totalTargetLimit": 1
         },
@@ -4727,18 +4727,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 4.83,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 17,
+        "rangeMetres": 7.2,
         "cooldownSeconds": 2.9,
         "breakPower": 19.8,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体雷矛，仅一个目标；合计4.83S，1段，距离17米",
         "visualTier": 3,
-        "castRangeMetres": 17,
+        "castRangeMetres": 7.2,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 17,
+          "lengthMetres": 7.2,
           "widthMetres": 0.95,
           "totalTargetLimit": 1
         },
@@ -4763,18 +4763,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 5.58,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 18.5,
+        "rangeMetres": 7.5,
         "cooldownSeconds": 2.7,
         "breakPower": 20.7,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体雷矛，仅一个目标；合计5.58S，1段，距离18.5米",
         "visualTier": 4,
-        "castRangeMetres": 18.5,
+        "castRangeMetres": 7.5,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 18.5,
+          "lengthMetres": 7.5,
           "widthMetres": 1.1,
           "totalTargetLimit": 1
         },
@@ -4799,18 +4799,18 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 6.44,
         "authoredDamageHits": 1,
         "radiusMetres": 0,
-        "rangeMetres": 20,
+        "rangeMetres": 7.8,
         "cooldownSeconds": 2.5,
         "breakPower": 21.6,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "单体雷矛，仅一个目标；合计6.44S，1段，距离20米",
         "visualTier": 5,
-        "castRangeMetres": 20,
+        "castRangeMetres": 7.8,
         "geometry": {
           "kind": "instantCorridor",
           "origin": "caster",
-          "lengthMetres": 20,
+          "lengthMetres": 7.8,
           "widthMetres": 1.3,
           "totalTargetLimit": 1
         },
@@ -4860,14 +4860,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 1.56,
         "authoredDamageHits": 1,
         "radiusMetres": 3,
-        "rangeMetres": 12,
+        "rangeMetres": 6.4,
         "cooldownSeconds": 5,
         "breakPower": 10,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "固定首击包络，2敌、半径3米；普通首目标短促打断",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 6.4,
         "geometry": {
           "kind": "boundedArcGraph",
           "origin": "primaryImpact",
@@ -4900,14 +4900,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 1.8,
         "authoredDamageHits": 1,
         "radiusMetres": 4,
-        "rangeMetres": 13.5,
+        "rangeMetres": 6.7,
         "cooldownSeconds": 5,
         "breakPower": 10.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "3敌、半径4米；普通首目标短促打断",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 6.7,
         "geometry": {
           "kind": "boundedArcGraph",
           "origin": "primaryImpact",
@@ -4940,14 +4940,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.1,
         "authoredDamageHits": 1,
         "radiusMetres": 5,
-        "rangeMetres": 15,
+        "rangeMetres": 7,
         "cooldownSeconds": 5,
         "breakPower": 11.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "4敌、半径5米；普通首目标短促打断",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 7,
         "geometry": {
           "kind": "boundedArcGraph",
           "origin": "primaryImpact",
@@ -4980,14 +4980,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.46,
         "authoredDamageHits": 1,
         "radiusMetres": 6.5,
-        "rangeMetres": 16.5,
+        "rangeMetres": 7.3,
         "cooldownSeconds": 5,
         "breakPower": 11.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "6敌、半径6.5米；普通首目标短促打断",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 7.3,
         "geometry": {
           "kind": "boundedArcGraph",
           "origin": "primaryImpact",
@@ -5020,14 +5020,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "maxDamagePerTargetS": 2.88,
         "authoredDamageHits": 1,
         "radiusMetres": 8,
-        "rangeMetres": 18,
+        "rangeMetres": 7.6,
         "cooldownSeconds": 5,
         "breakPower": 12.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "8敌、半径8米，完整近邻雷网；普通首目标短促打断",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 7.6,
         "geometry": {
           "kind": "boundedArcGraph",
           "origin": "primaryImpact",
@@ -5319,19 +5319,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 10,
         "maxDamagePerTargetS": 1.75,
         "authoredDamageHits": 2,
-        "radiusMetres": 4,
-        "rangeMetres": 12,
+        "radiusMetres": 3.5,
+        "rangeMetres": 5.8,
         "cooldownSeconds": 7,
         "breakPower": 10,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
         "evolution": "远端固定扇面，两拍、最多3敌",
         "visualTier": 1,
-        "castRangeMetres": 12,
+        "castRangeMetres": 5.8,
         "geometry": {
           "kind": "boundedArcFan",
           "origin": "aimPoint",
-          "radiusMetres": 4,
+          "radiusMetres": 3.5,
           "angleDegrees": 70,
           "totalTargetLimit": 3
         },
@@ -5357,19 +5357,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 10,
         "maxDamagePerTargetS": 2.06,
         "authoredDamageHits": 2,
-        "radiusMetres": 4.5,
-        "rangeMetres": 13.5,
+        "radiusMetres": 3.7,
+        "rangeMetres": 6,
         "cooldownSeconds": 7,
         "breakPower": 10.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "4敌、半径4.5米",
+        "evolution": "4敌、半径3.7米",
         "visualTier": 2,
-        "castRangeMetres": 13.5,
+        "castRangeMetres": 6,
         "geometry": {
           "kind": "boundedArcFan",
           "origin": "aimPoint",
-          "radiusMetres": 4.5,
+          "radiusMetres": 3.7,
           "angleDegrees": 80,
           "totalTargetLimit": 4
         },
@@ -5388,26 +5388,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "4敌、半径4.5米"
+        "upgradeEffect": "4敌、半径3.7米"
       },
       {
         "rank": 3,
         "requiredCharacterLevel": 10,
         "maxDamagePerTargetS": 2.44,
         "authoredDamageHits": 2,
-        "radiusMetres": 5,
-        "rangeMetres": 15,
+        "radiusMetres": 3.9,
+        "rangeMetres": 6.2,
         "cooldownSeconds": 6.5,
         "breakPower": 11.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "5敌、半径5米",
+        "evolution": "5敌、半径3.9米",
         "visualTier": 3,
-        "castRangeMetres": 15,
+        "castRangeMetres": 6.2,
         "geometry": {
           "kind": "boundedArcFan",
           "origin": "aimPoint",
-          "radiusMetres": 5,
+          "radiusMetres": 3.9,
           "angleDegrees": 90,
           "totalTargetLimit": 5
         },
@@ -5426,26 +5426,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "5敌、半径5米"
+        "upgradeEffect": "5敌、半径3.9米"
       },
       {
         "rank": 4,
         "requiredCharacterLevel": 10,
         "maxDamagePerTargetS": 2.88,
         "authoredDamageHits": 2,
-        "radiusMetres": 6,
-        "rangeMetres": 16.5,
+        "radiusMetres": 4.1,
+        "rangeMetres": 6.4,
         "cooldownSeconds": 6,
         "breakPower": 11.5,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "6敌、半径6米",
+        "evolution": "6敌、半径4.1米",
         "visualTier": 4,
-        "castRangeMetres": 16.5,
+        "castRangeMetres": 6.4,
         "geometry": {
           "kind": "boundedArcFan",
           "origin": "aimPoint",
-          "radiusMetres": 6,
+          "radiusMetres": 4.1,
           "angleDegrees": 100,
           "totalTargetLimit": 6
         },
@@ -5464,26 +5464,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "6敌、半径6米"
+        "upgradeEffect": "6敌、半径4.1米"
       },
       {
         "rank": 5,
         "requiredCharacterLevel": 10,
         "maxDamagePerTargetS": 3.38,
         "authoredDamageHits": 2,
-        "radiusMetres": 7,
-        "rangeMetres": 18,
+        "radiusMetres": 4.35,
+        "rangeMetres": 6.6,
         "cooldownSeconds": 6,
         "breakPower": 12.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "8敌、半径7米；完整横向扫阵",
+        "evolution": "8敌、半径4.35米；完整横向扫阵",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 6.6,
         "geometry": {
           "kind": "boundedArcFan",
           "origin": "aimPoint",
-          "radiusMetres": 7,
+          "radiusMetres": 4.35,
           "angleDegrees": 110,
           "totalTargetLimit": 8
         },
@@ -5502,7 +5502,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "8敌、半径7米；完整横向扫阵"
+        "upgradeEffect": "8敌、半径4.35米；完整横向扫阵"
       }
     ],
     "targetingMode": "point",
@@ -5771,19 +5771,19 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 2.81,
         "authoredDamageHits": 3,
-        "radiusMetres": 4,
-        "rangeMetres": 14,
+        "radiusMetres": 3.8,
+        "rangeMetres": 5.2,
         "cooldownSeconds": 12,
         "breakPower": 40,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "固定中心三拍，4敌、半径4米",
+        "evolution": "固定中心三拍，4敌、半径3.8米",
         "visualTier": 1,
-        "castRangeMetres": 14,
+        "castRangeMetres": 5.2,
         "geometry": {
           "kind": "boundedPulseGraph",
           "origin": "aimPoint",
-          "radiusMetres": 4,
+          "radiusMetres": 3.8,
           "totalTargetLimit": 4
         },
         "targetLimit": 4,
@@ -5801,26 +5801,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "固定中心三拍，4敌、半径4米"
+        "upgradeEffect": "固定中心三拍，4敌、半径3.8米"
       },
       {
         "rank": 2,
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 3.19,
         "authoredDamageHits": 3,
-        "radiusMetres": 5,
-        "rangeMetres": 15,
+        "radiusMetres": 4.1,
+        "rangeMetres": 5.45,
         "cooldownSeconds": 12,
         "breakPower": 42.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "6敌、半径5米",
+        "evolution": "6敌、半径4.1米",
         "visualTier": 2,
-        "castRangeMetres": 15,
+        "castRangeMetres": 5.45,
         "geometry": {
           "kind": "boundedPulseGraph",
           "origin": "aimPoint",
-          "radiusMetres": 5,
+          "radiusMetres": 4.1,
           "totalTargetLimit": 6
         },
         "targetLimit": 6,
@@ -5838,26 +5838,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "6敌、半径5米"
+        "upgradeEffect": "6敌、半径4.1米"
       },
       {
         "rank": 3,
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 3.63,
         "authoredDamageHits": 3,
-        "radiusMetres": 6,
-        "rangeMetres": 16,
+        "radiusMetres": 4.45,
+        "rangeMetres": 5.7,
         "cooldownSeconds": 12,
         "breakPower": 44.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "8敌、半径6米",
+        "evolution": "8敌、半径4.45米",
         "visualTier": 3,
-        "castRangeMetres": 16,
+        "castRangeMetres": 5.7,
         "geometry": {
           "kind": "boundedPulseGraph",
           "origin": "aimPoint",
-          "radiusMetres": 6,
+          "radiusMetres": 4.45,
           "totalTargetLimit": 8
         },
         "targetLimit": 8,
@@ -5875,26 +5875,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "8敌、半径6米"
+        "upgradeEffect": "8敌、半径4.45米"
       },
       {
         "rank": 4,
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 4.24,
         "authoredDamageHits": 3,
-        "radiusMetres": 7.5,
-        "rangeMetres": 17,
+        "radiusMetres": 4.8,
+        "rangeMetres": 5.95,
         "cooldownSeconds": 12,
         "breakPower": 46.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "10敌、半径7.5米",
+        "evolution": "10敌、半径4.8米",
         "visualTier": 4,
-        "castRangeMetres": 17,
+        "castRangeMetres": 5.95,
         "geometry": {
           "kind": "boundedPulseGraph",
           "origin": "aimPoint",
-          "radiusMetres": 7.5,
+          "radiusMetres": 4.8,
           "totalTargetLimit": 10
         },
         "targetLimit": 10,
@@ -5912,26 +5912,26 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "10敌、半径7.5米"
+        "upgradeEffect": "10敌、半径4.8米"
       },
       {
         "rank": 5,
         "requiredCharacterLevel": 11,
         "maxDamagePerTargetS": 4.9,
         "authoredDamageHits": 3,
-        "radiusMetres": 9,
-        "rangeMetres": 18,
+        "radiusMetres": 5.15,
+        "rangeMetres": 6.2,
         "cooldownSeconds": 12,
         "breakPower": 48.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "12敌、半径9米；覆盖完整敌阵",
+        "evolution": "12敌、半径5.15米；覆盖完整敌阵",
         "visualTier": 5,
-        "castRangeMetres": 18,
+        "castRangeMetres": 6.2,
         "geometry": {
           "kind": "boundedPulseGraph",
           "origin": "aimPoint",
-          "radiusMetres": 9,
+          "radiusMetres": 5.15,
           "totalTargetLimit": 12
         },
         "targetLimit": 12,
@@ -5949,7 +5949,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "12敌、半径9米；覆盖完整敌阵"
+        "upgradeEffect": "12敌、半径5.15米；覆盖完整敌阵"
       }
     ],
     "targetingMode": "point",
@@ -7108,6 +7108,599 @@ export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = [
     "upgradeEffect": "扇面160°；起手时有自身护盾，终结段伤害提高10%"
   }
 ];
+export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = {
+  "BOW_01": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 12,
+        "widthMetres": 0.35,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 13.5,
+        "widthMetres": 0.4,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 15,
+        "widthMetres": 0.45,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 16.5,
+        "widthMetres": 0.5,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 18,
+        "widthMetres": 0.55,
+        "totalTargetLimit": 1
+      }
+    }
+  ],
+  "BOW_02": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "BOW_03": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 12,
+        "widthMetres": 0.3
+      }
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 13.5,
+        "widthMetres": 0.32
+      }
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 15,
+        "widthMetres": 0.35
+      }
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 16.5,
+        "widthMetres": 0.38
+      }
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 18,
+        "widthMetres": 0.4
+      }
+    }
+  ],
+  "BOW_04": [
+    {
+      "rangeMetres": 14,
+      "castRangeMetres": 14
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16,
+      "castRangeMetres": 16
+    },
+    {
+      "rangeMetres": 17,
+      "castRangeMetres": 17
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "BOW_07": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 12,
+        "widthMetres": 0.3
+      }
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 13.5,
+        "widthMetres": 0.32
+      }
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 15,
+        "widthMetres": 0.35
+      }
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 16.5,
+        "widthMetres": 0.38
+      }
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "projectileCorridor",
+        "origin": "caster",
+        "lengthMetres": 18,
+        "widthMetres": 0.4
+      }
+    }
+  ],
+  "BOW_05": [
+    {
+      "rangeMetres": 14,
+      "castRangeMetres": 14
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16,
+      "castRangeMetres": 16
+    },
+    {
+      "rangeMetres": 17,
+      "castRangeMetres": 17
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "FIR_01": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "FIR_02": [
+    {
+      "radiusMetres": 3.8,
+      "rangeMetres": 12,
+      "castRangeMetres": 14,
+      "geometry": {
+        "kind": "filledImpactDisk",
+        "origin": "aimPoint",
+        "radiusMetres": 3.8
+      }
+    },
+    {
+      "radiusMetres": 4.2,
+      "rangeMetres": 13.5,
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "filledImpactDisk",
+        "origin": "aimPoint",
+        "radiusMetres": 4.2
+      }
+    },
+    {
+      "radiusMetres": 4.6,
+      "rangeMetres": 15,
+      "castRangeMetres": 16,
+      "geometry": {
+        "kind": "filledImpactDisk",
+        "origin": "aimPoint",
+        "radiusMetres": 4.6
+      }
+    },
+    {
+      "radiusMetres": 5,
+      "rangeMetres": 16.5,
+      "castRangeMetres": 17,
+      "geometry": {
+        "kind": "filledImpactDisk",
+        "origin": "aimPoint",
+        "radiusMetres": 5
+      }
+    },
+    {
+      "radiusMetres": 5.5,
+      "rangeMetres": 18,
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "filledImpactDisk",
+        "origin": "aimPoint",
+        "radiusMetres": 5.5
+      }
+    }
+  ],
+  "FIR_04": [
+    {
+      "rangeMetres": 7,
+      "castRangeMetres": 7,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 7,
+        "widthMetres": 1.2
+      }
+    },
+    {
+      "rangeMetres": 7.25,
+      "castRangeMetres": 7.25,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 7.25,
+        "widthMetres": 1.3
+      }
+    },
+    {
+      "rangeMetres": 7.5,
+      "castRangeMetres": 7.5,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 7.5,
+        "widthMetres": 1.4
+      }
+    },
+    {
+      "rangeMetres": 7.75,
+      "castRangeMetres": 7.75,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 7.75,
+        "widthMetres": 1.5
+      }
+    },
+    {
+      "rangeMetres": 8,
+      "castRangeMetres": 8,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 8,
+        "widthMetres": 1.6
+      }
+    }
+  ],
+  "FIR_05": [
+    {
+      "rangeMetres": 14,
+      "castRangeMetres": 14
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16,
+      "castRangeMetres": 16
+    },
+    {
+      "rangeMetres": 17,
+      "castRangeMetres": 17
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "THU_01": [
+    {
+      "rangeMetres": 14,
+      "castRangeMetres": 14,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 14,
+        "widthMetres": 0.65,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 15.5,
+      "castRangeMetres": 15.5,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 15.5,
+        "widthMetres": 0.8,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 17,
+      "castRangeMetres": 17,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 17,
+        "widthMetres": 0.95,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 18.5,
+      "castRangeMetres": 18.5,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 18.5,
+        "widthMetres": 1.1,
+        "totalTargetLimit": 1
+      }
+    },
+    {
+      "rangeMetres": 20,
+      "castRangeMetres": 20,
+      "geometry": {
+        "kind": "instantCorridor",
+        "origin": "caster",
+        "lengthMetres": 20,
+        "widthMetres": 1.3,
+        "totalTargetLimit": 1
+      }
+    }
+  ],
+  "THU_02": [
+    {
+      "rangeMetres": 12,
+      "castRangeMetres": 12
+    },
+    {
+      "rangeMetres": 13.5,
+      "castRangeMetres": 13.5
+    },
+    {
+      "rangeMetres": 15,
+      "castRangeMetres": 15
+    },
+    {
+      "rangeMetres": 16.5,
+      "castRangeMetres": 16.5
+    },
+    {
+      "rangeMetres": 18,
+      "castRangeMetres": 18
+    }
+  ],
+  "THU_04": [
+    {
+      "radiusMetres": 4,
+      "rangeMetres": 12,
+      "castRangeMetres": 12,
+      "geometry": {
+        "kind": "boundedArcFan",
+        "origin": "aimPoint",
+        "radiusMetres": 4,
+        "angleDegrees": 70,
+        "totalTargetLimit": 3
+      }
+    },
+    {
+      "radiusMetres": 4.5,
+      "rangeMetres": 13.5,
+      "evolution": "4敌、半径4.5米",
+      "castRangeMetres": 13.5,
+      "geometry": {
+        "kind": "boundedArcFan",
+        "origin": "aimPoint",
+        "radiusMetres": 4.5,
+        "angleDegrees": 80,
+        "totalTargetLimit": 4
+      },
+      "upgradeEffect": "4敌、半径4.5米"
+    },
+    {
+      "radiusMetres": 5,
+      "rangeMetres": 15,
+      "evolution": "5敌、半径5米",
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "boundedArcFan",
+        "origin": "aimPoint",
+        "radiusMetres": 5,
+        "angleDegrees": 90,
+        "totalTargetLimit": 5
+      },
+      "upgradeEffect": "5敌、半径5米"
+    },
+    {
+      "radiusMetres": 6,
+      "rangeMetres": 16.5,
+      "evolution": "6敌、半径6米",
+      "castRangeMetres": 16.5,
+      "geometry": {
+        "kind": "boundedArcFan",
+        "origin": "aimPoint",
+        "radiusMetres": 6,
+        "angleDegrees": 100,
+        "totalTargetLimit": 6
+      },
+      "upgradeEffect": "6敌、半径6米"
+    },
+    {
+      "radiusMetres": 7,
+      "rangeMetres": 18,
+      "evolution": "8敌、半径7米；完整横向扫阵",
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "boundedArcFan",
+        "origin": "aimPoint",
+        "radiusMetres": 7,
+        "angleDegrees": 110,
+        "totalTargetLimit": 8
+      },
+      "upgradeEffect": "8敌、半径7米；完整横向扫阵"
+    }
+  ],
+  "THU_05": [
+    {
+      "radiusMetres": 4,
+      "rangeMetres": 14,
+      "evolution": "固定中心三拍，4敌、半径4米",
+      "castRangeMetres": 14,
+      "geometry": {
+        "kind": "boundedPulseGraph",
+        "origin": "aimPoint",
+        "radiusMetres": 4,
+        "totalTargetLimit": 4
+      },
+      "upgradeEffect": "固定中心三拍，4敌、半径4米"
+    },
+    {
+      "radiusMetres": 5,
+      "rangeMetres": 15,
+      "evolution": "6敌、半径5米",
+      "castRangeMetres": 15,
+      "geometry": {
+        "kind": "boundedPulseGraph",
+        "origin": "aimPoint",
+        "radiusMetres": 5,
+        "totalTargetLimit": 6
+      },
+      "upgradeEffect": "6敌、半径5米"
+    },
+    {
+      "radiusMetres": 6,
+      "rangeMetres": 16,
+      "evolution": "8敌、半径6米",
+      "castRangeMetres": 16,
+      "geometry": {
+        "kind": "boundedPulseGraph",
+        "origin": "aimPoint",
+        "radiusMetres": 6,
+        "totalTargetLimit": 8
+      },
+      "upgradeEffect": "8敌、半径6米"
+    },
+    {
+      "radiusMetres": 7.5,
+      "rangeMetres": 17,
+      "evolution": "10敌、半径7.5米",
+      "castRangeMetres": 17,
+      "geometry": {
+        "kind": "boundedPulseGraph",
+        "origin": "aimPoint",
+        "radiusMetres": 7.5,
+        "totalTargetLimit": 10
+      },
+      "upgradeEffect": "10敌、半径7.5米"
+    },
+    {
+      "radiusMetres": 9,
+      "rangeMetres": 18,
+      "evolution": "12敌、半径9米；覆盖完整敌阵",
+      "castRangeMetres": 18,
+      "geometry": {
+        "kind": "boundedPulseGraph",
+        "origin": "aimPoint",
+        "radiusMetres": 9,
+        "totalTargetLimit": 12
+      },
+      "upgradeEffect": "12敌、半径9米；覆盖完整敌阵"
+    }
+  ]
+};
 export const PURE_SKILLS = COMBAT_SKILLS;
 // Frozen V2 definitions are read only by save validation, never by the playable skill catalog.
 const LEGACY_SKILL_OVERRIDES:Record<string,CombatSkillDef> = {
@@ -23200,7 +23793,7 @@ export const EQUIPMENT_EFFECTS:Record<string,string> = {
   "W16": "火焰、雷霆两系法术直接伤害+5%，非终极冷却缩短4%，受统一上限约束。",
   "A01": "最大生命+4。",
   "A02": "对超过5m目标的直接技能伤害+6%。",
-  "A03": "火焰抗性额外 +5。",
+  "A03": "火抗+10%。",
   "A04": "自己受到寒缓持续时间-20%，不是免疫。",
   "A05": "最大生命+15。",
   "A06": "疾影步后首次承受物理伤害-10%，2s内一次，CD8s。",
@@ -23219,7 +23812,7 @@ export const EQUIPMENT_EFFECTS:Record<string,string> = {
   "J03": "直接主动命中自己的hunterMark目标，回复2点当前职业资源，CD3s，同cast一次；不消费印记。",
   "J04": "非终极技能冷却缩短5%，受20%装备冷却缩减上限约束。",
   "J05": "直接雷技能命中自己的燃烧目标，清燃烧并追加0.35S雷伤，CD8s；次级事件不再触发。",
-  "J06": "额外奥术抗性 +8，雷电抗性 −3。",
+  "J06": "冰抗+10%，雷抗-5%。",
   "J07": "6s内两个不同主动技能直接命中同敌，得6护盾3s，CD10s。",
   "J08": "最大生命+6；脱战显示最近已发现检查点方向。",
   "L01": "直接近战22%留下雷痕7s；下次断空剑气引爆最多2痕，每痕0.3S雷伤，不递归连锁。",
@@ -23232,7 +23825,7 @@ export const EQUIPMENT_EFFECTS:Record<string,string> = {
   "DR2-02": "最大生命+8。",
   "DR2-03": "赤焰枪首个实际接触对普通盾卫额外削韧4，Boss+2，CD6s，每cast一次；接触爆核不重复触发。",
   "DR2-04": "疾影步后下次穿云箭直接伤害+8%，3s内一次，CD8s。",
-  "DR3-01": "火焰抗性额外 +3。",
+  "DR3-01": "火抗+6%。",
   "DR3-02": "最大生命+8。",
   "DR3-03": "战技直接命中自己的燃烧目标，回复2点当前职业资源，CD3s。",
   "DR3-04": "直接雷伤后下次主攻击伤害+6%，4s内一次，CD8s。",
@@ -23240,7 +23833,7 @@ export const EQUIPMENT_EFFECTS:Record<string,string> = {
   "DR4-02": "受到物理伤害-5%，计入减伤上限。",
   "DR4-03": "断空剑气打开普通盾后，下一破军交斩削韧+4，3s内一次，CD6s；Boss+2。",
   "DR4-04": "生命首次低于35%获得8护盾4s，CD20s。",
-  "DU1-01": "火焰抗性额外 +3。",
+  "DU1-01": "火抗+6%。",
   "DU1-02": "最大生命+8。",
   "DU1-03": "战技直接命中机械敌额外削韧2，Boss+1，CD3s。",
   "DU1-04": "每第三次法术施放实际直接命中，追加4雷伤，CD3s；不是每枚弹或电边计一次，次级事件不再触发。",

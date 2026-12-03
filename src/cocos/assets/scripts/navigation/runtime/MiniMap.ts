@@ -1,6 +1,7 @@
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
-import {Camera,Color,Graphics,Label,Node,Quat,Sorting2D,director} from 'cc';
+import {Camera,Color,Graphics,Label,Node,Quat,Sorting2D,Sprite,UITransform,director} from 'cc';
+import type {LocalMapCapture} from './LocalMapCapture';
 import type {Hud} from '../../app/Hud';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import {bossKind,bossName,nearestBoss,BOSS_NOTICE_RANGE} from '../../combat/common/BossAwareness';
@@ -23,6 +24,9 @@ const position=(node:Node,x:number,y:number)=>{const p=node.position;if(p.x!==x|
 /** Native ellipse Mask clips the metre-based local chart, not a symbolic graph. */
 export class MiniMap {
  private host:Node;private terrain:Node;private fog:Node;private pins:Graphics;private bossMarks:Graphics;private heading:Graphics;
+ private surveySource:LocalMapCapture|null=null;
+ private roadInk:Graphics;
+ private surveySprite:Sprite|null=null;
  private journey:GameSession|null=null;
  private navigationRole:FeedbackRole='state.idle';
  setNavigationFeedback(role:FeedbackRole){this.navigationRole=role;}
@@ -43,6 +47,7 @@ export class MiniMap {
   const base=hud.node('ChartBackdrop',viewport,0,0,this.chartRadius*2,this.chartRadius*2).addComponent(CompactGraphics);base.fillColor=C.dark;base.circle(0,0,this.chartRadius);base.fill();
   this.chartProjection=hud.node('CameraGroundProjection',viewport);this.chartBasis=hud.node('CameraAlignedChart',this.chartProjection);this.chartBasis.setScale(1,-1,1);
   this.terrain=hud.node('MinimapTerrain',this.chartBasis);this.terrain.addComponent(CompactGraphics);this.fog=hud.node('ExplorationFog',this.chartBasis);this.fog.addComponent(CompactGraphics);this.pins=hud.node('MinimapPins',viewport).addComponent(CompactGraphics);
+  this.roadInk=hud.node('SurveyRoadInk',this.terrain).addComponent(CompactGraphics);
   this.heading=hud.node('PlayerHeading',viewport).addComponent(CompactGraphics);
   this.bossMarks=hud.node('BossRadarCrowns',viewport).addComponent(CompactGraphics);
   this.heading.node.setSiblingIndex(viewport.children.length-1); // Keep the player indicator above map contacts.
@@ -54,7 +59,7 @@ export class MiniMap {
   const engraving=this.hud.node('CompassEngraving',this.host,0,0,this.size,this.size);
   for(const [i,title]of ['N','E','S','W'].entries()){
    const angle=i*Math.PI/2,cx=Math.sin(angle)*(r-10),cy=Math.cos(angle)*(r-10);
-   const label=this.hud.text(engraving,title,cx,cy,16,10,UI_FRAME_GOLD.light,14);label.node.name='CompassDirection:'+title;label.fontFamily='Georgia';label.isBold=true;label.horizontalAlign=1;label.enableOutline=true;label.outlineWidth=1;label.outlineColor=C.dark;
+   const label=this.hud.text(engraving,title,cx,cy,18,14,i===0?new Color(255,220,141):UI_FRAME_GOLD.light,14);label.node.name='CompassDirection:'+title;label.fontFamily='Georgia';label.isBold=true;label.horizontalAlign=1;label.enableOutline=true;label.outlineWidth=1.6;label.outlineColor=C.dark;
    // Fixed glyphs can share the native dynamic atlas; SHRINK and styling stay intact.
    label.cacheMode=Label.CacheMode.BITMAP;label.node.addComponent(Sorting2D).sortingOrder=MINIMAP_RENDER_ORDER.frame;
    this.directions.push({node:label.node,x:Math.sin(angle),z:Math.cos(angle)});
@@ -74,25 +79,36 @@ export class MiniMap {
  // All chart projection, exploration checks and contact scans share a 200 ms budget.
  private updateDue(){this.updateClock+=director.getDeltaTime();if(this.updateClock+1e-6<.2)return false;this.updateClock=0;return true;}
  update(game:GameSession,camera:Camera,guide:JourneyGuidance|null=null):void{
-  if(!this.updateDue())return;
+  if(!this.updateDue()&&this.area===game.state.area&&this.journey===game)return;
   this.guidance=guide;
-  const area=AREAS[game.state.area];if(!area)return;const p=game.state.player,changed=Chart.track(game),areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt;this.journey=game;
+  const area=AREAS[game.state.area];if(!area)return;
+  const p=game.state.player,changed=Chart.track(game),areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt;this.journey=game;
   this.orient(camera);
   const projectionChanged=oldBearing!==this.bearing||oldTilt!==this.tilt,tilt=Math.max(.1,this.tilt);
-  // Fit the shorter complete-map dimension to the aperture, compensating for
-  // the ground projection. The longer dimension is cropped by the circle.
+  // Rooms fit the aperture. Across larger districts the dial frames the
+  // next junction. The map page still supplies the complete local survey.
   const spanX=Math.hypot(this.right.x,this.up.x/(tilt*tilt)),spanZ=Math.hypot(this.right.z,this.up.z/(tilt*tilt));
-  if(areaChanged||projectionChanged){
+  const survey=(area.id==='S01'?this.hud.streetSurvey:null)??(this.hud.areaSurvey?.areaId===area.id?this.hud.areaSurvey:null);
+  if(areaChanged||projectionChanged||survey!==this.surveySource){
    this.area=area.id;const mapWidth=area.width/spanX,mapHeight=area.depth/spanZ;
-   this.worldRadius=Math.max(.1,Math.min(mapWidth,mapHeight)/2);
-   this.scale=this.chartRadius/this.worldRadius;const g=this.terrain.getComponent(Graphics)!;g.clear();Chart.drawTerrain(g,area,this.scale,0,0);
+   this.worldRadius=Math.max(.1,Math.min(mapWidth/2,mapHeight/2,area.kind==='interior'?Infinity:26));
+   this.scale=this.chartRadius/this.worldRadius;const g=this.terrain.getComponent(Graphics)!;g.clear();
+   if(!survey?.frame)Chart.drawTerrain(g,area,this.scale,0,0);
+   const width=area.width*this.scale,height=area.depth*this.scale;
+   if(survey!==this.surveySource){
+    this.surveySprite?.node.destroy();this.surveySource=survey;
+    this.surveySprite=survey?.attach(this.terrain,width,height)??null;
+   }else this.surveySprite?.node.getComponent(UITransform)!.setContentSize(width,height);
+   this.roadInk.node.setSiblingIndex(this.terrain.children.length-1);
+   Chart.drawMiniRoads(this.roadInk,area,this.scale);
+
   }
   // Clamp the view at real region boundaries, rather than showing empty space
   // beyond the floor. Pins and the player arrow share this exact chart centre.
   const halfX=this.worldRadius*spanX,halfZ=this.worldRadius*spanZ;
   this.center.x=Math.max(-area.width/2+halfX,Math.min(area.width/2-halfX,p.x));this.center.z=Math.max(-area.depth/2+halfZ,Math.min(area.depth/2-halfZ,p.z));
   position(this.terrain,-this.center.x*this.scale,-this.center.z*this.scale);position(this.fog,-this.center.x*this.scale,-this.center.z*this.scale);
-  const playerPoint=this.project(p.x-this.center.x,p.z-this.center.z),playerLength=Math.hypot(playerPoint.x,playerPoint.y)*this.scale,playerLimit=this.chartRadius-9;
+  const playerPoint=this.project(p.x-this.center.x,p.z-this.center.z),playerLength=Math.hypot(playerPoint.x,playerPoint.y)*this.scale,playerLimit=this.chartRadius-12;
   // At the extreme corner of a rectangular room, retain a visible player
   // indicator on the rim even when the covered circular view crops that corner.
   this.playerClamped=playerLength>playerLimit;const playerScale=this.playerClamped?playerLimit/playerLength:1;
@@ -101,11 +117,16 @@ export class MiniMap {
   // geometry instead of tessellating the entire region on a repeating timer.
   // Show the whole regional basemap beneath a light unexplored shade. The full
   // map retains opaque fog and pins still use the original discovery records.
-  if(changed||areaChanged||projectionChanged){const fog=this.fog.getComponent(Graphics)!;fog.clear();Chart.drawFog(fog,area,this.scale,0,0,game,.25);}
+  if(changed||areaChanged||projectionChanged){const fog=this.fog.getComponent(Graphics)!;fog.clear();Chart.drawFog(fog,area,this.scale,0,0,game,Chart.regionalFog,Chart.surveyedRoofs(area,game));}
   this.drawPins(game);
   if(!areaChanged&&p.angle===this.lastHeading&&oldBearing===this.bearing&&oldTilt===this.tilt)return;this.lastHeading=p.angle;
-  this.heading.clear();this.heading.fillColor=C.route;this.heading.strokeColor=C.ink;this.heading.lineWidth=1;
-  const forward=this.project(Math.sin(p.angle),Math.cos(p.angle)),angle=Math.atan2(forward.x,forward.y),points=[[0,7],[-4,-5],[0,-3],[4,-5]].map(([x,y])=>({x:x*Math.cos(angle)+y*Math.sin(angle),y:-x*Math.sin(angle)+y*Math.cos(angle)}));this.heading.moveTo(points[0].x,points[0].y);for(const q of points.slice(1))this.heading.lineTo(q.x,q.y);this.heading.close();this.heading.fill();this.heading.stroke();
+  const g=this.heading;g.clear();
+  g.strokeColor=new Color(34,38,39,214);g.lineWidth=2.5;g.circle(0,0,10);g.stroke();
+  g.strokeColor=new Color(236,223,191,200);g.lineWidth=1;g.circle(0,0,10);g.stroke();
+  const forward=this.project(Math.sin(p.angle),Math.cos(p.angle)),angle=Math.atan2(forward.x,forward.y);
+  const points=[[0,10],[-5.4,-6.4],[0,-3.7],[5.4,-6.4]].map(([x,y])=>({x:x*Math.cos(angle)+y*Math.sin(angle),y:-x*Math.sin(angle)+y*Math.cos(angle)}));
+  g.fillColor=F.color('map.player');g.strokeColor=C.dark;g.lineWidth=2.5;
+  g.moveTo(points[0].x,points[0].y);for(const q of points.slice(1))g.lineTo(q.x,q.y);g.close();g.fill();g.stroke();
  }
  /** Cinematics freeze the chart projection, but a defeated contact must clear.
   * Avoid rebuilding terrain/fog while the cinematic camera is moving. */
@@ -118,7 +139,7 @@ export class MiniMap {
   const a=AREAS[game.state.area],p=game.state.player,g=this.pins;g.clear();this.bossMarks.clear();this.exitPins=[];this.enemyPins=[];this.bossPins=[];this.bossContact=null;this.objective=objectiveTarget(game,this.guidance);
   const pin=(x:number,z:number,color:Color,quest=false)=>{const q=this.project(x-this.center.x,z-this.center.z),px=q.x*this.scale,py=q.y*this.scale;if(Math.hypot(px,py)>this.chartRadius-4)return;g.fillColor=color;g.strokeColor=C.dark;g.lineWidth=1;if(quest){g.moveTo(px,py+4);g.lineTo(px+4,py);g.lineTo(px,py-4);g.lineTo(px-4,py);g.close();}else g.circle(px,py,2.7);g.fill();g.stroke();};
   const guided=(exit:{id:string;x:number;z:number})=>this.objective?.type==='exit'&&exit.id===this.objective.id;
-  const exits=playableExits(a).filter(exit=>guided(exit)||Chart.revealed(a.id,exit,game)).map(exit=>({exit,distance:Math.hypot(exit.x-p.x,exit.z-p.z)})).sort((u,v)=>Number(guided(v.exit))-Number(guided(u.exit))||u.distance-v.distance),placed:{x:number;y:number}[]=[];
+  const exits=playableExits(a).filter(exit=>!exit.doorway&&(guided(exit)||Chart.exitRevealed(a.id,exit,game))).map(exit=>({exit,distance:Math.hypot(exit.x-p.x,exit.z-p.z)})).sort((u,v)=>Number(guided(v.exit))-Number(guided(u.exit))||u.distance-v.distance),placed:{x:number;y:number}[]=[];
   for(const [index,{exit,distance}]of exits.entries()){
    const q=this.project(exit.x-this.center.x,exit.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-13,offscreen=length>limit,angle=Math.atan2(dy,dx);
    let px=dx,py=dy;

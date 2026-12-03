@@ -41,6 +41,7 @@ export class EnvironmentPresentation {
 
  update(game:GameSession):void {
   // Character heading belongs to MiniMap; combat ranges belong to Effects.
+  this.world.syncLiftBridge(game.state.flags,game.state.time);
   this.nearbyLights(game);
   this.early.update(game);
  }

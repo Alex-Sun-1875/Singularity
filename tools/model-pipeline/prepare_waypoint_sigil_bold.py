@@ -37,7 +37,7 @@ def main():
     target = OUTPUT / 'ancient-sigil-bold-v2.png'
     result.save(target)
     helper.texture_meta(target, alpha=True)
-    previous = Image.open(OUTPUT / 'ancient-sigil.png').convert('RGBA')
+    previous = Image.open(helper.resolve_source(OUTPUT / 'ancient-sigil.png')).convert('RGBA')
     metrics = lambda image: {
         'alphaAbove128Fraction': round(float((np.asarray(image)[:, :, 3] > 128).mean()), 6),
         'meanAlpha': round(float(np.asarray(image)[:, :, 3].mean()), 4),

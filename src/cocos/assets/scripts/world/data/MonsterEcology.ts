@@ -1,3 +1,4 @@
+import {UNDERGROUND_ACCESS} from './UndergroundAccess';
 import type {AreaDef,EnemySpawn} from '../../core/Contracts';
 import type {CampaignEnemyDef} from '../../campaign/data/Campaign';
 import type {EnemyAttackDef,EnemyAttackStep,EnemyCombatProfile,EnemyGeometry} from '../../combat/data/EnemyCombat';
@@ -186,7 +187,7 @@ function installHuntingGrounds(areas:Record<string,AreaDef>){
  // Story actions still operate their original mechanisms, while walking routes use levels.
  for(const area of Object.values(areas))for(const exit of area.exits){
   exit.requiredLevel=locationEntryLevel(exit.to);
-  exit.label=`前往${areas[exit.to].name}${exit.requiredLevel>1?` · Lv${exit.requiredLevel}`:''}`;
+  exit.label=`${UNDERGROUND_ACCESS[exit.id]?.name??'前往'+areas[exit.to].name}${exit.requiredLevel>1?` · Lv${exit.requiredLevel}`:''}`;
  }
 }
 export function installMonsterEcology(areas:Record<string,AreaDef>){

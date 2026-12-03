@@ -10,6 +10,10 @@ import sys
 import numpy as np
 from scipy import signal
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from archived_assets import resolve_source, source_label
+
+
 ROOT=Path(__file__).resolve().parents[4]
 PROJECT=ROOT/'src/cocos'
 OUT=ROOT/'source-art/audio/impact-fusion-v9'
@@ -33,7 +37,8 @@ def main():
  spec=importlib.util.spec_from_file_location('_fusion_v8_tools',path)
  tool=importlib.util.module_from_spec(spec);sys.modules[spec.name]=tool;spec.loader.exec_module(tool)
  metadata=tool.load('_fusion_pcm',PROJECT/'tools/prepare-combat-audio.py')
- protected={p.relative_to(ROOT).as_posix():digest(p) for base in (V7,V8) for p in base.glob('*/*.wav')}
+ v7,v8=resolve_source(V7),resolve_source(V8)
+ protected={source_label(p):digest(p) for base in (v7,v8) for p in base.glob('*/*.wav')}
  old_load=tool.load
 
  def load(name,path):
@@ -48,7 +53,8 @@ def main():
   return module
 
  def contact(name,variation,steel,recording):
-  previous=V7/name[:3]/f'{name}_v{variation}.wav'
+  previous=v7/name[:3]/f'{name}_v{variation}.wav'
+  steel=v8/name[:3]/f'{name}_v{variation}.wav'
   weight=metadata.read_wav(previous)
   if len(weight)!=len(steel):raise ValueError('Contact duration differs between banks')
   war=name.startswith('war_');t=np.arange(len(steel))/RATE
@@ -70,8 +76,8 @@ def main():
   safety_gain=min(1.,.64/max(1e-12,float(np.max(np.abs(audio)))))
   audio*=safety_gain
   if not np.isfinite(audio).all():raise ValueError('Non-finite fusion')
-  return audio,dict(steelSource=(V8/name[:3]/f'{name}_v{variation}.wav').relative_to(ROOT).as_posix(),
-   steelSha256=digest(V8/name[:3]/f'{name}_v{variation}.wav'),bodySource=previous.relative_to(ROOT).as_posix(),
+  return audio,dict(steelSource=source_label(steel),
+   steelSha256=digest(steel),bodySource=source_label(previous),
    bodySha256=digest(previous),bodyBandHz=[140,1150 if war else 1050],bodyEndSeconds=end,
    bodyToSteelActiveWindowRms=RATIOS[name],bodyPolarity=polarity,activeWindowSeconds=[.004,.070],
    levelMatchGain=level_gain,safetyGain=safety_gain,
@@ -105,7 +111,7 @@ def main():
  record['preservation']['protectedV7AndV8']=protected
  record['listeningAcceptance']='Pending user listening of the fusion ratio; technical playback and measurements are separate.'
  record['runtimeAcceptance']='Prepared for root runtime routing and Web validation.'
- if any(digest(ROOT/p)!=sha for p,sha in protected.items()):raise ValueError('A prior source bank changed')
+ if any(digest(resolve_source(ROOT/p))!=sha for p,sha in protected.items()):raise ValueError('A prior source bank changed')
  dump(file,record)
 
 

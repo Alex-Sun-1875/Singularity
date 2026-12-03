@@ -112,6 +112,44 @@
             }
           }
         }
+      },
+      "29f78a5a-ef5b-5a70-b2e7-cc8c3c604d7f": {
+        "name": "ASTC4 on mini games with Web PNG fallback",
+        "options": {
+          "web": {
+            "astc_4x4": {
+              "quality": "exhaustive"
+            },
+            "png": {
+              "quality": 100
+            }
+          },
+          "miniGame": {
+            "astc_4x4": {
+              "quality": "exhaustive"
+            }
+          }
+        }
+      },
+      "bee197ed-9a50-5a7e-93d3-92db7f2a624d": {
+        "name": "Region illustrations - high quality JPEG",
+        "options": {
+          "miniGame": {
+            "jpg": {
+              "quality": 97
+            }
+          }
+        }
+      },
+      "e71aef9d-4456-57b4-b1cf-949acfd2d60f": {
+        "name": "Color atlases ASTC4 on mini games",
+        "options": {
+          "miniGame": {
+            "astc_4x4": {
+              "quality": "thorough"
+            }
+          }
+        }
       }
     },
     "genMipmaps": true

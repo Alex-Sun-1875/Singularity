@@ -22,10 +22,13 @@
 | [rpg-shared-v6/README](../../../../source-art/ui/rpg-shared-v6/README.md)、[运行总览](../../../../source-art/ui/rpg-shared-v6/runtime-overview.jpg)、[实现记录](../../../../source-art/ui/rpg-shared-v6/implementation-result.json) | 将上一版外观归入公共配置和组合组件，保持原有配色与布局 | 这是复用入口，不是另一套新美术。 |
 | [header-navigation-v1/design](../../../../source-art/ui/header-navigation-v1/design.json)、[确认记录](../../../../source-art/ui/header-navigation-v1/review.json) | 同一 Header 的细线直向左箭头／细线关闭、标题、分隔线与状态反馈 | 已有用户确认；平台胶囊与真机安全区验收仍单独登记。 |
 | [设置原图](../../../../source-art/ui/double-gold-frame-v6/reference-design.png)、[settings-alignment-v11/provenance](../../../../source-art/ui/settings-alignment-v11/provenance.json)、[分隔线来源](../../../../source-art/ui/settings-alignment-v11/rules-provenance.json) | 设置页原稿比例、淡出金线、鹿首透明轮廓及贴形暗衬 | v11保存提取件与溯源，不是另一张新增确认的整页稿；不将鹿首、比例或全部装饰套到其他页面，保留来源文件中的待验收状态。 |
-| [工坊原稿](../../../../source-art/ui/forge-alignment-v7/references/approved-forge.png)、[提取资源](../../../../source-art/ui/forge-alignment-v7/runtime-assets.json)、[既有运行对照](../../../../source-art/ui/forge-alignment-v7/review/forge-runtime.jpg) | 装备培养页签、三栏构图、房间与武器石台、等级与词条预览、独立金币／废铁费用图块和金色确认板 | 2026-11-17 用户再次明确沿用此前设计，并随后要求去掉制作装备以减少复杂度。仅保留强化／镶嵌／传承，原稿“锻造”制作页签不恢复。新等级、材料与费用填入既有信息层级；不得以数值调整为由改成另一套卡片。固定强化威力文案已退役，使用真实随机属性。公共Header、灰蓝选中态与手机触区采用其后确认的规则，重接运行与目标设备验收单独记录。 |
+| [工坊原稿](../../../../source-art/ui/forge-alignment-v7/references/approved-forge.png)、[提取资源](../../../../source-art/ui/forge-alignment-v7/runtime-assets.json)、[既有运行对照](../../../../source-art/ui/forge-alignment-v7/review/forge-runtime.jpg) | 三栏构图、房间与武器石台、等级与词条预览、独立费用图块和金色确认板 | 2026-11-17 确认沿用原稿美术，随后取消原稿的通用装备制作。2026-12-01 起，工坊在指定商人的工位内打开。洛恩处理强化、强化石合成与强化传承，珠宝商处理开孔、镶嵌、宝石合成与孔位传承。页头显示现场工坊名称，费用、预览与随机词条读取本次操作的数据。公共 Header、灰蓝选中态与手机触区继续沿用已确认规范。 |
+
+独立背包使用「装备」「补给」「材料」三个页签。装备页左侧按物品类别、职业筛选，右侧查看选中装备的穿戴比较、强化等级与宝石孔，可携该件装备寻路至商人。人物页保留属性、战斗概览与已穿戴槽位，选择槽位可进入背包查看该部位的候选装备。[844 × 390 浏览器触屏预览](../../../../source-art/ui/standalone-backpack/backpack-equipment.jpg)
 
 ## 应保留的视觉语言
 
+- **地点图与小地图。** 区域总览概括地标、方向与地方色彩，普通开图显示所属区域全貌。实景按角色尺度设计道路和材质。行走实景、地点图与小地图共用同一套地形轮廓、道路和建筑足迹。地图页的边框、文字和任务标记沿用公共 UI 样式；底图的材质色与地标位置按实景核对。[地图美术与跨视图设计规范](../../../../docs/maps/map-art-style-v1.md)
 - **材质与边框**：暖深棕、近黑内衬及克制的金属高光。管理页沿用原稿空白纹理，普通菜单沿用现有深色实底；圆角双细暗金边保持角与直边色泽连续，不另加厚黑框。已有雕纹按原皮肤与适用部位保留，不从外部参考新加大卷草、花冠或满屏装饰。
 - **文字与层级**：沿用`RpgFont.applyRpgFont`的公共衬线字库、暖白正文和暖金强调。标题、导航、列表标题、正文、辅助文字从相应组件的字级字段读取，不临时套一组网页字体或把整页文字缩小来补布局。
 - **页头与页签**：页名、标签文字和细分隔线优先复用现有 Header／管理页导航。选中态使用原有细金线、暖金或组件指定的语义强调；不将普通页签改成蓝绿大牌匾、厚金属招牌或带大块发光底色的主视觉。

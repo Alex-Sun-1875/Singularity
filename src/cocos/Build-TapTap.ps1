@@ -18,9 +18,9 @@ if($TestPackage -and $Profile -ne 'test'){throw '-TestPackage is a legacy alias 
 if($AuditOnly -and $WebPreview){throw 'Choose only one build mode.'}
 if(($AuditOnly -and $Profile -ne 'test') -or ($WebPreview -and $Profile -eq 'release')){throw 'Audit uses test gameplay; a Web preview cannot be a release package.'}
 if($GuestTest -and ($Profile -ne 'test' -or $AuditOnly -or $WebPreview)){throw '-GuestTest is allowed only in a test package.'}
-if($ArtifactDirectory){throw 'Delivery is fixed at src/out/<version>/. Use npm run pack:taptap.'}
+if($ArtifactDirectory){throw 'Delivery is fixed at src/out/taptap/<version>/. Use npm run pack:taptap.'}
 $mode=if($WebPreview){'preview'}elseif($AuditOnly){'audit'}else{$Profile}
-$buildArgs=@((Join-Path $PSScriptRoot 'tools/build-taptap.cjs'),'--mode',$mode,'--profile',$Profile)
+$buildArgs=@((Join-Path $PSScriptRoot 'tools/taptap/build.cjs'),'--mode',$mode,'--profile',$Profile)
 if($TapAppId){$buildArgs+=@('--app-id',$TapAppId)}
 if($PreviousVersion){$buildArgs+=@('--previous-version',$PreviousVersion)}
 if($OutputName){$buildArgs+=@('--output-name',$OutputName)}

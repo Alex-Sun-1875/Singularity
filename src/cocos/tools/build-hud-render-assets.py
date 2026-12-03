@@ -14,6 +14,8 @@ import uuid
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 
+from archived_assets import resolve_source
+
 PROJECT = Path(__file__).resolve().parents[1]
 UI = PROJECT / 'assets/resources/ui'
 SOURCE = UI / 'combat-relief'
@@ -258,7 +260,7 @@ def main():
               ('unified-gold-skill-v18', 1)]
     for name, ratio in layers:
         size = round(1024 * ratio / 1.6)
-        layer = Image.open(SKIN / (name + '.png')).convert('RGBA')
+        layer = Image.open(resolve_source(SKIN / (name + '.png'))).convert('RGBA')
         layer = layer.resize((size, size), Image.Resampling.LANCZOS)
         offset = (1024 - size) // 2
         face.alpha_composite(layer, (offset, offset))
@@ -267,7 +269,7 @@ def main():
     meta(output)
     entries.append(dict(output=output.relative_to(UI).as_posix(), size=face.size,
                         layers=[dict(source=name + '.png', diameterRatio=ratio,
-                                     sourceSha256=digest(SKIN / (name + '.png')))
+                                     sourceSha256=digest(resolve_source(SKIN / (name + '.png'))))
                                 for name, ratio in layers], outputSha256=digest(output)))
     manifest = OUTPUT / 'provenance.json'
     manifest.write_text(json.dumps(dict(

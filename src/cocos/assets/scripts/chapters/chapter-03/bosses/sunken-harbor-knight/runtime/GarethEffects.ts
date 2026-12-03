@@ -1,67 +1,70 @@
 import {Vec3} from 'cc';
 import type {Point,GameEvent} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
-import {enemyActiveGeometry,enemyGuardContactAge,enemyHurtRadius,enemyProfile,enemyStepGuard,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
+import {enemyGuardContactAge,enemyHurtRadius,enemyProfile,enemyStepGuard,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
 import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
 import {sampleBossAction} from '../../../../../actors/runtime/BossActionPresentation';
-import {ease} from '../../../../../combat/runtime/BossGroundEffects';
+import {ease,unit} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {GARETH_CHARGE,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SABRE_ART,GARETH_SPEAR} from '../data/Gareth';
+import {GARETH_CHARGE,GARETH_CHARGE_THROW_INDEX,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_RETURN_CUT,GARETH_SABRE,GARETH_SABRE_ART,GARETH_SPEAR} from '../data/Gareth';
 
 type ChargeTrail={origin:Point;last:Point;angle:number;castId:string;hoof:number};
 type HoofPrint={at:Point;angle:number;start:number;flip:boolean;brake:boolean};
-const HOOF_SPACING=[.28,1.18,2.16,3.18,4.18,5.22,6.26,7.22];
+const FIRST_HOOF=.28,HOOF_STRIDE=1.02;
 const DUST_LIFE=.42;
 
 export class GarethEffects implements BossVisuals {
  private readonly trails=new Map<string,ChargeTrail>();
  private readonly spearGrips=new Map<string,Vec3>();
+ private readonly sabreTips=new Map<string,Vec3>();
  private dust:HoofPrint[]=[];
 
  constructor(private readonly context:BossVisualContext){}
 
- active(enemy:EnemyState,step:EnemyAttackStep,progress:number){
-  if(step.id===GARETH_SABRE){this.sabreWave(enemy,step,progress);return true;}
-  return step.id===GARETH_JAVELIN||step.id===GARETH_CHARGE||step.id===GARETH_GUARD;
+ active(_enemy:EnemyState,step:EnemyAttackStep){
+  return !!step.waveTravel||step.id===GARETH_JAVELIN||step.id===GARETH_CHARGE||step.id===GARETH_GUARD;
  }
  release(enemy:EnemyState,step:EnemyAttackStep,event:GameEvent,_geometry:EnemyResolvedGeometry|undefined,from:Point,angle:number){
   if(step.id===GARETH_CHARGE&&typeof event.castId==='string'){
    this.trails.set(enemy.id,{origin:from,last:from,angle,castId:event.castId,hoof:0});
    return true;
   }
-  return step.id===GARETH_JAVELIN||step.id===GARETH_SABRE||step.id===GARETH_GUARD;
+  return !!step.waveTravel||step.id===GARETH_JAVELIN||step.id===GARETH_GUARD;
  }
 
- private sabreWave(enemy:EnemyState,step:EnemyAttackStep,progress:number){
-  const {camera,ground,height,visible}=this.context,combat=enemy.combat,g=combat?.geometry[0];
-  if(!camera||!combat||!g)return;
-  const front=enemyActiveGeometry(g,step,combat.stepElapsed);
-  const at=local(g,front.angle,0,front.radius);
-  if(!visible(g,at))return;
-  const launch=local(g,g.angle,0,g.innerRadius),{right,up,forward}=camera.node;
-  const flip=Math.sign(Math.sin(enemy.angle)*right.x+Math.cos(enemy.angle)*right.z)||1;
-  const {contactTip,origin,unitsPerPixel}=GARETH_SABRE_ART;
-  const tip=this.context.paintedPoint?.(enemy.id,'sabreTip');
-  const blade=tip?.subtract(new Vec3(enemy.x,height(enemy),enemy.z));
-  const bladeX=blade?Vec3.dot(blade,right):(contactTip[0]-origin[0])*unitsPerPixel*flip;
-  const bladeY=blade?Vec3.dot(blade,up):(origin[1]-contactTip[1])*unitsPerPixel;
-  const dx=launch.x-enemy.x,dz=launch.z-enemy.z;
-  const startY=height(enemy)+(bladeY-dx*up.x-dz*up.z)/Math.max(.15,up.y);
-  const settle=ease(progress),y=startY+(height(at)+.80-startY)*settle;
-  // The small launch offset registers the flat blade's painted tip. The
-  // ground point beneath the crest follows the simulation's locked sector.
-  const align=(bladeX-dx*right.x-dz*right.z)*(1-ease(progress/.32));
-  const span=Math.max(.70,2*front.radius*Math.sin(front.angleDegrees*Math.PI/360));
-  const depth=.20+.33*progress;
-  const opacity=(.88+.12*ease(progress/.11))*(1-.98*ease((progress-.70)/.30));
-  ground.grid('garethSabreWave',2,2,opacity,false,(u,v,p)=>{
-   // UV crest and axes measured on the approved 376 px texture cell.
+ private sabreWave(wave:GameSession['enemyWaves'][number],enemy:EnemyState,key:string){
+  const {camera,ground,height,visible}=this.context,front=wave.front;
+  const thickness=front.radius-front.innerRadius;
+  if(!camera||thickness<.018)return;
+  const reverse=wave.stepId===GARETH_RETURN_CUT;
+  const {right,up}=camera.node;
+  let blade=this.sabreTips.get(key);
+  if(!blade){
+   const {contactTip,origin,unitsPerPixel}=GARETH_SABRE_ART;
+   const flip=Math.sign(Math.sin(enemy.angle)*right.x+Math.cos(enemy.angle)*right.z)||1;
+   blade=this.context.paintedPoint?.(enemy.id,reverse?'sabreReturnTip':'sabreTip')??new Vec3(enemy.x,height(enemy),enemy.z)
+    .add(right.clone().multiplyScalar((contactTip[0]-origin[0])*unitsPerPixel*flip*(reverse?-1:1)))
+    .add(up.clone().multiplyScalar((origin[1]-contactTip[1])*unitsPerPixel));
+   this.sabreTips.set(key,blade);
+  }
+  const center=local(front,front.angle,0,front.radius),elapsed=wave.elapsed;
+  const alignment=1-ease(elapsed/.14);
+  const offset=blade.clone().subtract(new Vec3(center.x,height(center)+.68,center.z)).multiplyScalar(alignment);
+  const arc=front.angleDegrees*Math.PI/180,progress=elapsed/wave.duration;
+  const opacity=Math.min(1,.55+thickness/.30)*(1-.90*ease((progress-.72)/.28));
+  ground.grid('garethSabreWave',16,6,opacity,reverse,(u,v,p)=>{
+   // Register the narrow feathered steel edge to the advancing fan rather
+   // than painting a billboard across the line of sight at the front's midpoint.
    const du=u-.22694,dv=v-.56445;
-   const across=(du*.58281+dv*.76534)*span,along=(-du*2.73160+dv*2.08015)*depth;
-   const x=align+(-.92050*across+.39073*along)*flip;
-   const h=-.39073*across-.92050*along;
-   p.set(at.x+right.x*x+up.x*h-forward.x*.25,y+right.y*x+up.y*h-forward.y*.25,at.z+right.z*x+up.z*h-forward.z*.25);
-  });
+   const spread=du*.58281+dv*.76534,stroke=(-du*2.73160+dv*2.08015)*.46;
+   const yaw=front.angle+(reverse?-1:1)*arc*Math.max(-.5,Math.min(.5,spread));
+   const radius=front.radius-thickness*unit(.25+stroke);
+   const at=local(front,yaw,0,radius);
+   p.set(at.x+offset.x,height(at)+.68+.24*stroke+offset.y,at.z+offset.z);
+  },'#ffffff',p=>visible(front,p),{coverage:(_p,u,v)=>{
+   const spread=(u-.22694)*.58281+(v-.56445)*.76534;
+   return ease((.5-Math.abs(spread))/.12);
+  }});
  }
 
  private guardBlade(enemy:EnemyState,braced=false){
@@ -108,6 +111,16 @@ export class GarethEffects implements BossVisuals {
  update(game:GameSession){
   const now=this.context.now();
   for(const id of this.spearGrips.keys())if(!game.state.projectiles.some(p=>p.id===id))this.spearGrips.delete(id);
+  const activeSabres=new Set<string>();
+  for(const wave of game.enemyWaves){
+   if(wave.stepId!==GARETH_SABRE&&wave.stepId!==GARETH_RETURN_CUT)continue;
+   const enemy=game.state.enemies.find(owner=>owner.id===wave.ownerId&&owner.bossId===GARETH_ID&&owner.hp>0&&!owner.bossReturning);
+   if(!enemy||dist(wave.front,game.state.player)>18)continue;
+   const key=`${wave.castId}:${wave.stepIndex}`;
+   activeSabres.add(key);
+   this.sabreWave(wave,enemy,key);
+  }
+  for(const key of this.sabreTips.keys())if(!activeSabres.has(key))this.sabreTips.delete(key);
   for(const enemy of game.state.enemies){
    if(enemy.bossId!==GARETH_ID||enemy.hp<=0||enemy.bossReturning)continue;
    this.aimSpear(enemy);
@@ -118,9 +131,9 @@ export class GarethEffects implements BossVisuals {
    const enemy=game.state.enemies.find(e=>e.id===id);
    if(!enemy||enemy.hp<=0||enemy.bossReturning||enemy.combat?.castId!==trail.castId){this.trails.delete(id);continue;}
    const distance=dist(trail.origin,enemy),stopping=enemy.phase!=='active';
-   while(trail.hoof<HOOF_SPACING.length&&distance>=HOOF_SPACING[trail.hoof]){
+   while(distance>=FIRST_HOOF+trail.hoof*HOOF_STRIDE){
     const step=trail.hoof++,flip=step%2===1;
-    const hoof=local(trail.origin,trail.angle,flip?.26:-.26,HOOF_SPACING[step]-.66);
+    const hoof=local(trail.origin,trail.angle,flip?.26:-.26,FIRST_HOOF+step*HOOF_STRIDE-.66);
     if(this.context.visible(trail.last,hoof))this.dust.push({at:hoof,angle:trail.angle,start:now,flip,brake:false});
    }
    if(stopping){
@@ -136,7 +149,7 @@ export class GarethEffects implements BossVisuals {
   }
  }
 
- clear(){this.trails.clear();this.spearGrips.clear();this.dust=[];}
+ clear(){this.trails.clear();this.spearGrips.clear();this.sabreTips.clear();this.dust=[];}
 
  private spearHand(at:Point,px:number,py:number){
   const {camera,height}=this.context;
@@ -166,15 +179,18 @@ export class GarethEffects implements BossVisuals {
 
  private aimSpear(enemy:EnemyState){
   const combat=enemy.combat;
-  if(enemy.phase!=='windup'||combat?.moveId!==GARETH_JAVELIN)return;
+  if(enemy.phase!=='windup'||!combat)return;
   const profile=enemyProfile(enemy),motion=profile&&sampleBossAction(enemy,profile);
-  if(motion?.beat!=='prepare')return;
+  if(motion?.beat!=='prepare'||motion.step.id!==GARETH_JAVELIN)return;
   const {aimHands,releaseSample}=GARETH_SPEAR;
+  const isReload=motion.step.id===GARETH_JAVELIN&&motion.stepIndex>0;
+  const ready=this.paintedGrip(enemy.id,'spearGrip');
   const sample=releaseSample*motion.progress;
+  if(isReload&&!ready&&sample<12)return;
   const pose=aimHands.find(([start])=>start<=sample);
   // The shared idle cell already contains the horizontally carried spear.
-  if(!pose)return;
-  const hand=this.paintedGrip(enemy.id,'spearGrip')??this.spearHand(enemy,pose[1],pose[2]);
+  if(!ready&&!pose)return;
+  const hand=ready??this.spearHand(enemy,pose![1],pose![2]);
   this.drawSpear(hand,this.spearTarget(combat.target).subtract(hand).normalize());
  }
 
@@ -185,7 +201,8 @@ export class GarethEffects implements BossVisuals {
  }
 
  projectile(projectile:ProjectileState){
-  if(projectile.enemyMoveId!==GARETH_JAVELIN)return false;
+  if(projectile.enemyMoveId!==GARETH_JAVELIN&&
+   !(projectile.enemyMoveId===GARETH_CHARGE&&projectile.enemyStepIndex===GARETH_CHARGE_THROW_INDEX))return false;
   const {origin,target,angle}=projectile;
   const {ground}=this.context;
   const {gripHeight,gripFraction,length,width,tipOffset,releaseHand}=GARETH_SPEAR;

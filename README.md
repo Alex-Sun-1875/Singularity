@@ -1,5 +1,7 @@
 # 剑与火：破晓之战
 
+从仓库根运行 `npm run pack:wechat` 或 `npm run pack:taptap` 可分别制作微信、TapTap 正常测试包。各平台的配置、交付目录及上架步骤见[小游戏发布入口](src/cocos/release/README.md)。
+
 2026-11-13 按用户要求改用 TapTap 小游戏原生平台登录：`tap.login` 获取平台凭证，回到前台通过 `tap.checkSession` 检查并在失效后重登；移除自建登录 HTTP 请求和 `serviceUrl` 打包门禁。本机存档沿用原键，尚未账号隔离或云同步；真实平台登录、账号切换及认证能力待真机验收。[当前接入说明](src/cocos/release/README.md)。
 
 2026-11-13 [性能防劣化用例](docs/performance/performance-regression.md)：日常默认Android模拟器连续5分钟边走边打，自动挂机仅补充；逐分钟校验移动、命中和击杀。V17走打最低滑动1秒51FPS、进程族PSS峰值532MB，CPU25.64%×4核≈102.57%（约1.026核），与V16基本持平，尚不能宣称走打降耗。仅批准该H12弓角色走打用例基线，历史完整回归失败保留。140项检查通过，0.3.32游客包完成本地转换与校验，未上传；真机温升未验收。
@@ -42,9 +44,9 @@ BOW_02“分裂箭”主箭有效命中后，从首击点分出1/2/3/4/5支子�
 
 位图、角色源文件及动作二进制使用 Git LFS 管理；新检出环境需已安装并启用 Git LFS，通过 `git lfs pull` 获取完整素材。构建缓存、临时安装备份和本地模型权重不纳入版本；图像处理环境保留在 `F:\Models`，使用方式见[图像处理规范](docs/assets/image-processing.md)。
 
-TapTap 一键生成上传测试包：在仓库根目录运行 `npm run pack:taptap`，自动读取 AppID 和当前版本，构建、官方转换并校验分包/体积。交付文件按 `SwordAndFire_版本_TapTap_test_UTC时间.zip` 命名，位于 `src/cocos/artifacts/taptap-test/` 对应的同名子目录，附构建说明、检查报告和 SHA-256 校验文件；最新上传清单在 `src/cocos/artifacts/taptap-test/upload-settings.json`。普通测试包直接使用小游戏 `tap.login` 和前台 `tap.checkSession`，无需自建登录服务或配置 `serviceUrl`；平台失败仍保留重试门禁。正式发布前检查使用 `npm run build:tap`，真实平台账号、认证能力与真机检查仍须完成。详见 [TapTap 发布说明](src/cocos/release/README.md)。
+TapTap 正常测试包使用 `npm run pack:taptap`。构建读取本渠道的 AppID、分配版本并执行官方转换。ZIP、`upload-settings.json`、报告和 SHA-256 校验文件在同一目录 `src/out/taptap/<版本>/`。微信使用 `npm run pack:wechat`，交付到 `src/out/wechat/<版本>/`，其中 `wechatgame/` 可导入微信开发者工具，`cdn/` 用作资源服务根目录。[TapTap 发布说明](src/cocos/release/taptap/README.md) · [微信上架与真机预览](src/cocos/release/wechat/README.md)
 
-无服务器时的游客试玩：运行 `npm run pack:taptap:guest`，交付包在 `src/cocos/artifacts/taptap-guest-test/`，文件名包含 `guest-test`。此包跳过业务登录，仅用现有本机存档，标题与暂停页明确标记游客模式；不提供云存档或跨设备同步。普通测试与正式构建继续保留登录要求。
+TapTap 游客试玩使用 `npm run pack:taptap:guest`，同样交付到 `src/out/taptap/<版本>/`，档位与游客标记见交付清单。游客使用本机存档，标题与暂停页显示游客模式。TapTap 普通测试与正式构建通过平台登录进入游戏。
 
 在仓库根目录运行：
 

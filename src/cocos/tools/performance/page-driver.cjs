@@ -12,9 +12,9 @@ module.exports = async function installDriver() {
   const app = cc.director.getScene().getChildByName('ChapterGame').getComponent('ChapterGame');
   const pilot = globalThis.__perf = {app, cc, current: null, measuring: false, frames: [], renderCounters:{drawCalls:[],triangles:[]}, events: {}, actionFrames: 0, movingFrames: 0, liveEnemyFrames: 0, animationModeChanges:0};
   const process = app.process.bind(app);
-  app.process = events => {
+  app.process = (events, ...options) => {
     if (pilot.measuring) for (const e of events) pilot.events[e.type] = (pilot.events[e.type] || 0) + 1;
-    return process(events);
+    return process(events, ...options);
   };
   let vector = {x: 0, z: 0};
   app.touches.vector = () => vector;

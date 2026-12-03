@@ -7,6 +7,7 @@ if([string]::IsNullOrWhiteSpace($OutputName)){$OutputName=$Platform}
 $editor='C:\ProgramData\cocos\editors\Creator\3.8.8\CocosCreator.exe'
 if(!(Test-Path -LiteralPath $editor)){throw 'Cocos Creator 3.8.8 is not installed at the configured path.'}
 if($Platform -eq 'wechatgame'){
+ Write-Host 'Legacy TapTap export via Cocos wechatgame. For a native WeChat project, run npm run pack:wechat.'
  & (Join-Path $project 'Build-TapTap.ps1') -Profile $Profile -TapAppId $TapAppId -OutputName $OutputName -EditorUserData $EditorUserData
  if($LASTEXITCODE -ne 0){throw 'TapTap release build failed.'}
  return
@@ -18,15 +19,15 @@ if(Test-Path -LiteralPath $localBuildLockPath){
  $lockOwnerText=[System.IO.File]::ReadAllText($localBuildLockPath)
  $lockOwnerId=0
  if(![int]::TryParse($lockOwnerText,[ref]$lockOwnerId) -or $lockOwnerId -le 0){throw ('Inspect the existing build lock: '+$localBuildLockPath)}
- if(Get-Process -Id $lockOwnerId -ErrorAction SilentlyContinue){throw 'Another local or TapTap build is using this project; wait for it to finish.'}
+ if(Get-Process -Id $lockOwnerId -ErrorAction SilentlyContinue){throw 'Another Creator build is using this project; wait for it to finish.'}
  Remove-Item -LiteralPath $localBuildLockPath
 }
-try{$localBuildLock=[System.IO.File]::Open($localBuildLockPath,[System.IO.FileMode]::CreateNew,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::Read)}catch{throw 'Another local or TapTap build is using this project; wait for it to finish.'}
+try{$localBuildLock=[System.IO.File]::Open($localBuildLockPath,[System.IO.FileMode]::CreateNew,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::Read)}catch{throw 'Another Creator build is using this project; wait for it to finish.'}
 $lockOwnerBytes=[System.Text.Encoding]::ASCII.GetBytes([string]$PID)
 $localBuildLock.Write($lockOwnerBytes,0,$lockOwnerBytes.Length)
 $localBuildLock.Flush()
 try{
-$releaseJson=& node (Join-Path $project 'tools/taptap-config.cjs') --prepare --json --mode preview --profile $Profile
+$releaseJson=& node (Join-Path $project 'tools/taptap/config.cjs') --prepare --json --mode preview --profile $Profile
 if($LASTEXITCODE -ne 0){throw 'Game release configuration validation failed.'}
 $release=$releaseJson|ConvertFrom-Json
 $temp=Join-Path $project 'temp'
@@ -36,7 +37,7 @@ if($LASTEXITCODE -ne 0){throw 'Navigation WASM source verification failed.'}
 $config=@{platform=$Platform;name=$release.projectName;outputName=$OutputName;buildPath='project://build';debug=$false;useSplashScreen=$false;startScene='e0158e35-9bac-42ca-a8e1-16cdd7e71953';scenes=@(@{url='db://assets/FirstChapter.scene';uuid='e0158e35-9bac-42ca-a8e1-16cdd7e71953'});md5Cache=$true;mainBundleCompressionType='merge_dep';packages=@{}}
 $configPath=Join-Path $temp ('build-'+$OutputName+'.json')
 if($ResourceBundles){
- & python (Join-Path $project 'tools/prepare-taptap.py') --platform web-mobile --output-name $OutputName --mode preview --profile $Profile
+ & python (Join-Path $project 'tools/taptap/prepare.py') --platform web-mobile --output-name $OutputName --mode preview --profile $Profile
  if($LASTEXITCODE -ne 0){throw 'Web resource bundle configuration failed.'}
  $config=Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -AsHashtable
 }
@@ -102,7 +103,7 @@ Write-Output ('Built '+$Platform+' at '+(Join-Path $project ('build/'+$OutputNam
 }finally{
  try{
   if($Profile -eq 'dev'){
-   & node (Join-Path $project 'tools/taptap-config.cjs') --prepare --json --mode preview --profile test | Out-Null
+   & node (Join-Path $project 'tools/taptap/config.cjs') --prepare --json --mode preview --profile test | Out-Null
    if($LASTEXITCODE -ne 0){throw 'Could not restore normal test gameplay configuration.'}
   }
  }finally{$localBuildLock.Dispose();Remove-Item -LiteralPath $localBuildLockPath}

@@ -108,7 +108,7 @@ export const en:Record<GemMessageKey,string> = {
   "reason.shopLocked": "Reach the required level and enter its released chapter",
   "event.purchase": "Gem wares purchased",
   "reason.unowned": "You do not own this item",
-  "reason.busy": "Use a safe checkpoint or Lorn’s workshop",
+  "reason.busy": "Speak to a jeweler at their counter",
   "reason.noDrills": "Not enough socket material. Earn more through ordinary hunting.",
   "reason.noShards": "Not enough gem shards. Earn more through ordinary hunting.",
   "reason.noCrystals": "Not enough crystal of this attribute and tier",

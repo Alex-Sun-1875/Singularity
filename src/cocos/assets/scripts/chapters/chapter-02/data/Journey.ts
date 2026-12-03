@@ -4,7 +4,7 @@ import {chapterStoryText} from '../../../journey/locales/ChapterStoryText';
 import {CAMPAIGN_PHASES} from '../../../progression/data/CampaignProgression';
 import {MAIN_STORY_BOSSES} from '../../data/MainStoryBosses';
 
-export const CHAPTER_2={id:2,name:chapterStoryText('chapter2.name'),available:true,boss:MAIN_STORY_BOSSES.nailos.id,arena:MAIN_STORY_BOSSES.nailos.area,bossName:'奈洛斯',level:CAMPAIGN_PHASES[1].level,endLevel:CAMPAIGN_PHASES[1].endLevel,story:chapterStoryText('chapter2.story')} as const;
+export const CHAPTER_2={id:2,name:chapterStoryText('chapter2.name'),available:true,boss:MAIN_STORY_BOSSES.hrag.id,arena:MAIN_STORY_BOSSES.hrag.area,bossName:'赫拉格',level:CAMPAIGN_PHASES[1].level,endLevel:CAMPAIGN_PHASES[1].endLevel,story:chapterStoryText('chapter2.story')} as const;
 
 export const CHAPTER_2_TASKS:JourneyTask[]=[
  {id:'highland-front',chapter:2,area:'H01',name:'战火中的山驿',story:'在山驿了解交战方向。阿德里安的军队正在集中工匠与矿械，深城的炉光越来越亮。',goal:'observe',experience:600,gold:40,iron:5},
