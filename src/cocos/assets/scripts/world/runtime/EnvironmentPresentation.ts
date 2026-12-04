@@ -1,4 +1,4 @@
-import {Color,Node,PointLight,Vec3,ParticleSystem} from 'cc';
+import {Camera,Color,Node,PointLight,Vec3,ParticleSystem} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {SceneBuilder} from './SceneBuilder';
 import {VfxAssets,constant} from '../../shared/assets/VfxAssets';
@@ -39,11 +39,12 @@ export class EnvironmentPresentation {
   this.pools.forEach((pool,index)=>{const source=chosen[index];if(source){this.placeLight(pool,source);if(!pool.system.isPlaying)pool.system.play();}else{pool.node.active=false;pool.flame.active=false;}});
  }
 
- update(game:GameSession):void {
+ prepare():Promise<void>{return this.early.prepare();}
+ update(game:GameSession,camera:Camera):void {
   // Character heading belongs to MiniMap; combat ranges belong to Effects.
   this.world.syncLiftBridge(game.state.flags,game.state.time);
   this.nearbyLights(game);
-  this.early.update(game);
+  this.early.update(game,camera);
  }
  destroy():void {this.early.destroy();this.root.destroy();}
 }

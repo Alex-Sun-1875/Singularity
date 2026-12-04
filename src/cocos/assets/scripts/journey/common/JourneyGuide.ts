@@ -19,6 +19,7 @@ import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
 import {sideBossById} from '../../chapters/chapter-02/data/SideBosses';
 import {campaignBattle,countsForCampaignClear} from '../../campaign/data/CampaignBattles';
 import {interactionApproachPath} from '../../navigation/common/InteractionApproach';
+import {bossText} from '../../combat/locales/bosses';
 
 export interface JourneyGuidance {
  destination:NavigationTarget;point:Point;bearing:Point;distance:number;hops:number;nextArea?:string;
@@ -114,15 +115,17 @@ function objectiveReminder(game:GameSession,areas:Record<string,AreaDef>,target:
 export function navigationGuidance(game:GameSession,areas:Record<string,AreaDef>,world:WorldQuery,target:NavigationTarget):JourneyGuidance|null {
  const local=areas[game.state.area];if(!local||!areas[target.area])return null;
  if(target.entranceHint!==undefined&&local.id===target.area)return null;
- const route=availableRoutes(game,areas,target.area).get(target.area),point=route?.[0]??target.point;
+ const route=availableRoutes(game,areas,target.area).get(target.area);
+ const enemy=local.id===target.area&&target.bossLife!==undefined?game.state.enemies.find(e=>e.id===target.enemyId&&e.hp>0):undefined;
+ const point=route?.[0]??enemy??target.point;
  const object=!route?.length&&target.objectId?local.objects.find(object=>object.id===target.objectId):undefined;
  const path=route===undefined?[]:guidancePath(game,local,world,object??point),exit=!route?.length&&target.exitId?local.exits.find(exit=>exit.id===target.exitId):undefined;
  const gate=exit?exitBlockage(game,areas,local.id,exit):undefined,blocked=!path.length||!!gate;
  const blockage=route===undefined?routeBlockage(game,areas,target.area):gate??(!path.length?pathBlockage(target.label,!!target.enemyId):undefined);
  return {destination:target,point,bearing:path.find(q=>distance(q,game.state.player)>1.5)??point,
   distance:path.slice(1).reduce((n,q,i)=>n+distance(q,path[i]),0),hops:route?.length??0,nextArea:route?.[0]?.to,
-  instruction:target.label,detail:route?.length?`下一站 ${areas[route[0].to].name} · ${route.length}次过图`:target.objectId?'抵达后自动打开交互':'抵达后手动接近或从入口发起再战',
-  safe:!game.state.enemies.some(e=>e.hp>0),blocked,blockage,kind:target.bossKey?'boss':'task',...objectiveReminder(game,areas,target,target.bossKey?'boss':'task'),targetType:route?.length||target.exitId?'exit':target.objectId?'object':'position',targetId:route?.[0]?.id??target.exitId??target.objectId};
+  instruction:target.label,detail:route?.length?`下一站 ${areas[route[0].to].name} · ${route.length}次过图`:target.bossKey?bossText(target.objectId?'entrance':enemy?'approach':'waitDetail',{place:local.name}):target.objectId?'抵达后自动打开交互':'抵达目标位置',
+  safe:!game.state.enemies.some(e=>e.hp>0),blocked,blockage,kind:target.bossKey?'boss':'task',...objectiveReminder(game,areas,target,target.bossKey?'boss':'task'),targetType:route?.length||target.exitId?'exit':target.objectId?'object':enemy?'enemy':'position',targetId:route?.[0]?.id??target.exitId??target.objectId??enemy?.id};
 }
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // A scene's walk geometry is immutable. Unchanged endpoints can reuse the full

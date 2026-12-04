@@ -226,6 +226,10 @@ def export(skills_only: bool = False) -> None:
             assert rank["maxDamagePerTargetS"] > burst
             assert all(burst > s["ranks"][index]["maxDamagePerTargetS"] for s in family_skills
                        if s["type"] == "active" and s.get("damageRole") in ["area", "control"])
+    # With echoes, warrior skill roles are compared on actual full casts (including
+    # follow-ups). Keep the preceding check on the historical direct-only catalog.
+    prior_wave_damage = [r["maxDamagePerTargetS"] for r in by_id["WAR_05"]["ranks"]]
+    apply_runtime_revision(skills, "warrior-ultimate-echo-balance-v1.json")
     original = json.loads((SOURCE / "skill-catalog.json").read_text(encoding="utf-8"))
     skills["retiredSpellToSkill"] = original["retiredSpellToSkill"]
     for key, value in original["equipmentEffects"].items():
@@ -285,6 +289,7 @@ export type PureSkillRank = CombatSkillRank;
           + "export const COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(COMBAT_SKILL_LIST.map(skill=>[skill.id,skill]));\n"
           + "export const PRE_BALANCE_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_balance_ranks) + ";\n"
           + "export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = " + literal(pre_moving_warrior_ranks) + ";\n"
+          + "export const PRE_ECHO_BALANCE_WAVE_DAMAGE:readonly number[] = " + json.dumps(prior_wave_damage) + ";\n"
           + "export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_ranged_ranks) + ";\n"
           + "export const PURE_SKILLS = COMBAT_SKILLS;\n"
           + "// Frozen V2 definitions are read only by save validation, never by the playable skill catalog.\n"

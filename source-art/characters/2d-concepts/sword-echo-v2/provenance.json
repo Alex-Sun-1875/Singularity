@@ -1,0 +1,71 @@
+{
+  "purpose": "普攻、断空斩和旋风斩的单色半透明银白 2D 分身",
+  "generation": "两张原始姿势图由 Codex 内置 OpenAI image_gen 绘制。本次单色版由 Pillow 从原图透明通道确定性合成，保留原图。",
+  "input_reference": "仓库内拉斐尔持剑图用于角色辨识，上一版剑影的分方向姿势用于动作参考",
+  "images": [
+    {
+      "file": "contact-poses.png",
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "sha256": "87030147135dcd09c5e34e7a78885b0e3e8b1ebf210d1b4a2168f665c12b4424",
+      "prompt": "Create one flat hand-drawn 2D sprite sheet on a genuinely transparent background for the game Sword and Fire. Reference image 1 identifies the project's original swordsman Raphael: silver swept hair, a long fabric split tunic, normal human anatomy and straight single sword. Reference image 2 is the exact 4-column by 3-row POSE AND ARRANGEMENT GUIDE; redraw each of its 12 stances in the corresponding cell as an original completely flat 2D painted fighting shadow. Do not copy the 3D rendered lighting from either reference. All twelve silhouettes must be clearly the same human-size swordsman, and each retains its guide's large lean, arm angle, foot position, blade direction and camera-facing side. 4 equal columns, 3 equal rows, positions centered in their cells, whole body and blade visible, at least 10 percent transparent gutters; each cell is isolated and the grid fills the sheet. Top row lateral sword sweep, middle row crouched backhand, bottom row descending sword cut. Appearance: shape-driven Chinese ink-animation silhouette and clean 2D cel shapes made to read at 50 pixels tall. Use two or three opaque flat washes inside the silhouette: muted pale jade white #a5c8be body, darker jade #547d70 at overlaps, a restrained fine near-white #dcefea brush edge on the hair, tunic and sword. Broad flat hand-painted shapes, crisp expressive silhouette with subtle restrained brush grain at the outer edge. No photorealism, no 3D or volume shading, no bevel, no gradient, no tubular limbs, no neon glow, no facial details, no attack arcs, no motion trails, no duplicate figures, no particles, no ground or cast shadows, no background, no text, no cell lines. This is an asset sheet for a real top-down action RPG, so consistent body scale and separation of every figure are essential."
+    },
+    {
+      "file": "anticipation-and-follow-through.png",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "grid": [
+        4,
+        6
+      ],
+      "sha256": "bc15281cf0e2636cc2847af88959ff98978b0a8a479b10e87ac0224192c8ee3e",
+      "prompt": "Draw a production-ready, transparent flat 2D action sprite atlas with EXACTLY 24 repeated views of the same silver-haired swordsman fighting shadow. Portrait image, 4 equal columns by 6 equal rows. Reference 1 is the exact 4-by-6 body pose grid to redraw; keep each sword, planted foot, torso lean and camera-facing side in its particular cell. Reference 2 is our already approved flattened 2D jade ghost STYLE reference only: follow the pale dusty jade two-tone painted fills, silver hair, long split tunic with understated hem and white thin sword, keeping every figure stylistically identical. The top three rows show anticipation poses for lateral sweep, low backhand and overhead cut, the bottom three show their respective follow-through poses. The drawing style is 2D Chinese brush animation, human proportions, broad clean cel ink shapes, airy flat jade shadows, almost no face details. Keep anatomy clear and action strong at a 50-pixel sprite height. Whole figure including entire sword inside its equal grid cell, at least 9 percent see-through gutter all around. Align each figure centrally for individual cropping. Exactly four figures in every row and exactly six rows. Genuinely transparent pixels in all negative spaces. No 3D lighting, bevel, glow, smeared trail, effects, labels, guides, grid marks, landscape or cast shadows."
+    }
+  ],
+  "output": {
+    "path": "src/cocos/assets/resources/vfx/production/sword-echo-v1.png",
+    "dimensions": [
+      384,
+      1440
+    ],
+    "sha256": "f30e245381b0c20521f6aced0e3403963112ebbf4fd39844e9c24503e07be17f",
+    "script": "tools/model-pipeline/render-sword-echoes.py",
+    "processing": "沿用原始脚底锚点和动作排列，只从透明通道提取连通大形。以单色 #FCFDFF 填充，遮罩透明度统一乘 228/255，边缘仍抗锯齿。没有内纹、体积阴影或描边。"
+  },
+  "review": "12 格姿势图与 60 格运行图集已逐像素比对。所有像素为 #FCFDFF，姿势、脚底与剑尖沿用原有遮罩，仅提高填色亮度及主体不透明度。TapTap 真机与用户美术验收待确认。 另已在 844×390 网页靶场以同一构建、种子和时间逐招对照，两版的普攻、断空斩、旋风斩、空挥、减少动态与弓手位移均保持相同的战斗事件和伤害。",
+  "previousJadeContactSheet": {
+    "path": "contact-poses-solid.png",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "grid": [
+      4,
+      3
+    ],
+    "rgb": "#A5C8BE",
+    "sha256": "661eac818d5d03d1fc5d55398b6d9e4dc59d691609198dd979959ffc3e578928"
+  },
+  "solidContactSheet": {
+    "path": "contact-poses-silver.png",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "grid": [
+      4,
+      3
+    ],
+    "rgb": "#FCFDFF",
+    "maxAlpha": 228,
+    "sha256": "f4048d6c43078abd5baff5ee9e9e32ec80edad918d972d7884f9489ad3f5ada2"
+  }
+}

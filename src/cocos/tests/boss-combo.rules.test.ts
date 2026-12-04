@@ -398,8 +398,8 @@ test('Hrag fireballs track a moving player and stop on a shield or intervening w
   validateEnemyProjectile(projectile,state.enemies);
   if(defense==='shield')events.push(...game.castSkill('WAR_03'));
   if(defense==='wall')wallZ=projectile.z-2;
-  const hp=player.hp,angle=projectile.angle;
-  for(let n=0;n<55&&state.projectiles.includes(projectile);n++)tick(1);
+  const hp=player.hp,angle=projectile.angle;let shieldBeforeContact=player.shield;
+  for(let n=0;n<55&&state.projectiles.includes(projectile);n++){shieldBeforeContact=player.shield;tick(1);}
   assert.ok(Math.abs(projectile.angle-angle)>.06,defense);
   assert.ok(!state.projectiles.includes(projectile));
   const hits=events.filter(e=>e.type==='hurt'&&e.action===projectile.id);
@@ -412,7 +412,7 @@ test('Hrag fireballs track a moving player and stop on a shield or intervening w
     assert.ok(events.some(e=>e.type==='skill_status'&&e.skillId==='WAR_03'&&e.status==='shield'));
     assert.ok(Number(hits[0].absorbed)>0);
     assert.equal(hits[0].hpLost,hp-player.hp);
-    assert.equal(player.shield,0);
+    assert.ok(Math.abs(player.shield+Number(hits[0].absorbed)-shieldBeforeContact)<1e-6);
    }else assert.ok(player.hp<hp);
   }
  }
@@ -1034,23 +1034,30 @@ test('a ranged single beat leaves the full combo cooldown running',()=>{
 });
 
 test('moving out of biting range carries the same next opening time into the ranged rotation',()=>{
- const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.bite,1.5);
- const {state,boss,events,combat}=fight;
- fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.moveId===HRAG_MOVES.bite));
- const due=combat.bossNextStartAt!;
- const readyAt=Math.max(due,state.time+boss.phaseTime);
- assert.ok(readyAt>state.time);
- const next=()=>events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0&&e.moveId!==HRAG_MOVES.bite);
- state.player.z=boss.z-9.2;
- fight.advance();
- assert.equal(combat.bossNextStartAt,due);
- assert.ok(!next());
- fight.until(()=>!!next());
- assert.ok(next()?.moveId===HRAG_MOVES.fireball||next()?.moveId===HRAG_MOVES.hunt);
- assert.ok(Math.abs(Number(next()?.observedAt)-readyAt)<.021);
+ const [close,ranged]=[1.5,9.2].map(range=>{
+  const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.bite,1.5);
+  const {state,boss,events,combat}=fight;
+  const biteEnd=()=>events.find(e=>e.type==='enemy_attack_end'&&e.moveId===HRAG_MOVES.bite);
+  fight.until(()=>!!biteEnd());
+  const biteCast=biteEnd()!.castId;
+  const due=combat.bossNextStartAt;
+  const recoveryEnd=state.time+boss.phaseTime;
+  const next=()=>events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0&&e.castId!==biteCast);
+  assert.notEqual(due,undefined);
+  state.player.z=boss.z-range;
+  fight.advance();
+  assert.equal(combat.bossNextStartAt,due);
+  assert.ok(!next());
+  fight.until(()=>!!next());
+  const opening=next()!;
+  assert.ok(Number(opening.observedAt)>=recoveryEnd-.011);
+  return opening;
+ });
+ assert.ok(ranged.moveId===HRAG_MOVES.fireball||ranged.moveId===HRAG_MOVES.hunt);
+ assert.equal(ranged.observedAt,close.observedAt);
 });
 
-test('story bosses start twenty skills per rotation at two and seven metres and the forge keeps its own cadence',()=>{
+test('story bosses start fifteen skills per rotation at two and seven metres and the forge keeps its own cadence',()=>{
  const arenas:[string,string][]=Object.values(MAIN_STORY_BOSSES).map(story=>[story.area,story.id]);
  arenas.push(['H05','SIDE_C2_FORGE']);
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
@@ -1077,7 +1084,7 @@ test('story bosses start twenty skills per rotation at two and seven metres and 
     }
    }
    if(story){
-    assert.deepEqual(starts,[20,20,20],`${id} phase ${phase+1}, ${range} m`);
+    assert.deepEqual(starts,[15,15,15],`${id} phase ${phase+1}, ${range} m`);
     return starts[0];
    }
    const interval=profile.bossTactics!.startIntervals![phase];

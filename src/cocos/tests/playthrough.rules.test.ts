@@ -212,7 +212,7 @@ function chapter(variant:'accept'|'copy'|'independent',build:Build='staff'){
  const p=new Pilot(73013,build);
  // Dialogue/build regression uses explicit preparation; natural pacing is exercised separately below.
  awardXp(p.game.state.progression,'fixture:command-route-preparation',cumulativeXp(10));
- const fixture=p.game.state.progression,attribute=build==='sword'?'strength':build==='bow'?'dexterity':'intellect';fixture.attributes[attribute]+=18;fixture.attributes.vitality+=9;fixture.unspentPoints=0;
+ const fixture=p.game.state.progression,attribute=build==='sword'?'strength':build==='bow'?'dexterity':'intellect';fixture.attributes[attribute]+=18;fixture.attributes.vitality+=9;fixture.unspentPoints-=27;
  p.game.state.player.maxHp=baseMaxHp(fixture);p.game.state.player.hp=p.game.state.player.maxHp;
  p.go('S01-T1');p.prepare();p.interact('offer');
  if(variant==='copy'){p.game.choose('ask_letter');assert.ok(p.game.state.flags.saw_copy);p.game.choose('accept');}else p.game.choose(variant==='accept'?'accept':'reject');

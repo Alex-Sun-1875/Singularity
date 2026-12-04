@@ -1,3 +1,4 @@
+import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {renderShopPanel,shopGreeting} from '../trading/runtime/ShopPanel';
 import {tradingText} from '../trading/locales/TradingText';
 import {CAMPAIGN_MAX_LEVEL} from '../progression/data/CampaignProgression';
@@ -30,7 +31,7 @@ import {renderGemPanel} from '../gems/runtime/GemPanel';
 import {redemptionText} from '../redemption/locales';
 import {renderPetPanel} from '../pets/runtime/PetPanel';
 import {petUiText} from '../pets/locales/PetUiText';
-import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview,showWornEquipment} from '../equipment/runtime/EquipmentPanels';
+import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../equipment/runtime/EquipmentPanels';
 import {renderBackpackStock} from '../equipment/runtime/BackpackStock';
 import {renderEquipmentDismantling} from '../equipment/runtime/EquipmentDismantlingPanel';
 import {CAMPAIGN_SCENES,campaignScene} from '../cinematics/data/CampaignScenes';
@@ -89,7 +90,6 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
    {label:'等级＋5',detail:'保留剧情、任务和已持有装备',action:'dev:level5',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
    {label:`升至${CAMPAIGN_MAX_LEVEL}级`,detail:'按正常成长获得技能与属性点',action:'dev:levelMax',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
    {label:'清除 Boss 再战等待',detail:'从旅程页重新挑战，仍需真实击杀',action:'dev:boss-ready',disabled:!v.bossWaits},
-   {label:'技能训练场',detail:'技能1—5级、靶阵、群怪与伤害统计',action:'training:enter'},
   ],[{label:'返回暂停',action:'pause'},{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:560});return;
 
  }
@@ -150,7 +150,6 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,`${ACTION_NAMES[d.skill]} · 目标 ${d.dc}\n${r.context.mode==='advantage'?'线索充分：两骰择高':r.context.mode==='disadvantage'?'局势不利：两骰取低':'行动掷骰'}\n\n${r.rolls.map(v=>`第${v.attempt}次：${v.faces.join(' / ')} → ${v.kept} +${v.bonus}${v.assist?' +'+v.assist:''} = ${v.total} · ${v.success?'成功':'失败'}`).join('\n')}\n\n${roll.success?d.successText:d.failureText}`,[{back:true,label:'返回记录',action:'check-history'},{back:true,label:'返回旅途',action:'close'}]);return;}}
  if(menu==='inventory'||menu==='equipment'){renderEquipmentPanel(hud,game);return;}
  if(menu==='inventory-materials'||menu==='inventory-supplies'){renderBackpackStock(hud,game,menu==='inventory-materials');return;}
- if(menu==='worn-equipment'){showWornEquipment(hud,game);return;}
  if(renderEquipmentDismantling(hud,game,menu))return;
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
@@ -175,7 +174,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
    {label:ct('ui.language'),detail:'',action:'toggle-story-locale',value:currentLocale()==='en'?'EN':'中文'},
    {label:'暂停与旅途',detail:`${saved} · v${BUILD_INFO.version}`,action:'pause'},
    ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
-   {label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'},
+   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   ];
   hud.showList('设置','',rows,[{label:startText('menu'),action:'title'},{label:'检查点补给',action:'rest'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{
@@ -194,7 +193,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
   {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
   ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
   {label:'操作与帮助',detail:'',action:'help'},
-  {label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'},
+  ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   {label:startText('restart'),detail:startText('restart.detail'),action:'new'},
  ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:500});

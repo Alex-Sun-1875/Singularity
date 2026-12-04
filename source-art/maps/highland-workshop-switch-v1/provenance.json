@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03",
+  "source": "Codex 内置 OpenAI image_gen",
+  "prompt": "Create a production-ready transparent sprite source sheet for Sword and Fire, a hand-painted medieval action RPG. Two isolated items laid out side by side with a very generous transparent vertical gutter between and transparent margins: (LEFT covering about 70% width) a single grounded waist-high mechanical control housing for a medieval mountain quarry workshop, a squat trapezoidal pedestal on one integral rough broken-edged warm gray limestone plinth, carved weathered limestone joined with a dark forged-iron sloping cap, a thin inset iron slot across the cap, and occasional iron rivets, copper patina and subtle chisel wear. The center of the cap must have an unoccupied visible round bronze pivot boss near the middle of the silhouette, ready for attaching a separate pull lever in a game. No lever or handles attached to the housing. One piece, deliberate sturdy silhouette, front and right sides visible, fairly low and broad. The backdrop is completely transparent. (RIGHT covering about 20% width) a single detachable forged iron pull lever as a separate sprite, perfectly vertically aligned in screen space, straight relatively slender shaft with a short dark worn wooden horizontal T-grip on its very top and one simple small bronze rounded hinge foot on its very bottom. Show entire lever including hinge. Keep cast shadows inside each object's silhouette, no ground plane. No labels, letters, digits, symbols, meter, lights, cables, smoke, electricity or other decorative props. Mild top-down orthographic three-quarter RPG perspective (~50 degrees from horizontal), softly lit from top-left in daylight. Materials and palette: warm gray-beige chipped flagstone, gunmetal brown, worn bronze, ash wood. Realistically textured hand-painted asset with clear material faces and tidy silhouette readable at about 90 pixels tall. Historic industrial craft feeling, nothing futuristic or cartoonishly geometric. Use true alpha all around the two clearly separated objects. Square sprite source sheet.",
+  "generatedImageSha256": "656c08339a3f24b183943f780855632a08a8b2206e67befe4f37d485b60eefab",
+  "generatedImageSize": [
+    1254,
+    1254
+  ],
+  "runtimeAsset": "src/cocos/assets/resources/flat2d/terrain-v1/highland-workshop-switch-v1.png",
+  "runtimeSha256": "30a00dbb68630ae168d71dda4c0dc2d0fb93085c588bd8c96cce5e215811cccf",
+  "atlasSize": [
+    512,
+    256
+  ],
+  "frames": [
+    "待操作",
+    "已操作"
+  ],
+  "processing": "用 Pillow 裁开石座与拉杆，保留透明通道，将同一拉杆绕黄铜轴座旋转到两档；保持两帧底座、大小及接地锚点一致。",
+  "review": "生成图与两帧合成已核对。concept-2d test 在 844×390 横屏检查了石座接地、角色比例与待操作画面。以已清固定守军的隔离测试进度进行西侧交互，确认拉杆切换方向、坐标及碰撞数量正确。TapTap 真机待验。",
+  "userApproval": "2026-12-03 用户确认采用这套外观。",
+  "footAnchorFromTopPixels": 248
+}

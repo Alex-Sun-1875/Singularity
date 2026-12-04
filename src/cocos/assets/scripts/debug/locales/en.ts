@@ -1,5 +1,8 @@
 import type {zhCN} from './zh-CN';
 export const en:Record<keyof typeof zhCN,string>={
+ noCooldown:'No skill cooldowns',noCooldownDetail:'Active skills, dodge and ultimates. Actions and costs still apply.',on:'On',off:'Off',
+ echoDisplay:'Echo damage numbers',echoDisplayDetail:'For each attack and target',echoIndividual:'Per echo',echoCombined:'Combined',
+ echoStats:'Of this, echoes dealt {damage} damage across {hits} hits',
  preparingSkills:'Preparing skills and weapon…',skillLoadFailed:'Skill resources could not load. Please retry.',retrySkills:'Retry loading',
  journeyUnsaved:'Your journey is not saved and remains in this page. Leave the range to return; do not close or reload the page.',
  moveToSlot:'Slot {slot}',slotMoved:'Moved {skill} to slot {slot}; the previous skill swaps places.',
@@ -10,8 +13,8 @@ export const en:Record<keyof typeof zhCN,string>={
  title:'Skill range',description:'Temporary Lv80 character · 2m grid · Targets do not attack\nReturn to your journey on exit. Practice is never saved.',
  skills:'Skills and ranks',skillsDetail:'All styles · Active, ultimate, passive · Ranks 1–5',
  'formation.single':'Single target','formation.cluster':'Five clustered targets','formation.line':'Five targets in a line',selected:'Selected',
- distance:'Starting distance',distanceValue:'{metres}m · Cycle 1.5 / 4 / 8 / 12m',resource:'Class resource',unlimited:'Unlimited · Refilled every frame; cooldowns apply',normal:'Normal costs and regeneration',
+ distance:'Starting distance',distanceValue:'{metres}m · Cycle 1.5 / 4 / 8 / 12m',resource:'Class resource',unlimited:'Unlimited · Stamina or mana refills automatically',normal:'Normal costs and regeneration',
  report:'Session results',stats:'Damage {damage} · Hits {hits} · Misses {misses} · Criticals {criticals}\nDPS {dps} · {seconds}s since first hit',
- reset:'Reset',exit:'Leave range',resume:'Resume',reportDescription:'Measures actual HP lost, including repeated, periodic and secondary damage. Hits count damage events. DPS includes idle time since the first hit and uses at least one second. Resetting or changing skill configuration clears the results.',
+ reset:'Reset',exit:'Leave range',resume:'Resume',reportDescription:'Each hit counts actual HP lost. Echoes copy a share of the original hit, including its critical bonus. Their damage counts toward the total without adding another critical hit. DPS includes idle time since the first hit and uses at least one second. Resetting or changing skill configuration clears the results.',
  toolbar:'Range settings',hudArea:'Skill range · {count} targets · {distance}m',hudDamage:'Damage {damage} · Hits {hits}',hudDps:'DPS {dps} · Tap for results',resetNotice:'Targets, health, resource, cooldowns and results reset',saved:'Temporary practice · Not saved',
 };

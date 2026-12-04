@@ -5,12 +5,12 @@ import {BRIDGE_WARDEN_ID,mainStoryBoss} from '../../chapters/data/MainStoryBosse
 
 /** Fixed authored-content budgets. Never depend on player level or equipment. */
 export const ENEMY_DURABILITY={base:80,perLevel:30,quadratic:1.25,light:.85,heavy:1.25,elite:3,firstBoss:CAMPAIGN_PHASES[0].bossDurabilityMultiplier,mainBoss:CAMPAIGN_PHASES[1].bossDurabilityMultiplier,beastBoss:12,waveVeteran:1.2} as const;
-type EnemyBudget=Pick<EnemySpawn,'kind'|'bossId'|'templateId'|'level'>;
+type EnemyBudget=Pick<EnemySpawn,'kind'|'bossId'|'templateId'|'level'>&{respawnCount?:number};
 const BOSS_DEFENSE:Readonly<Record<string,DefenseRatings>>={
  BEAST_HRAG:{armor:50,fire:32,lightning:3,arcane:32},
- BOSS_R1:{armor:80,fire:27,lightning:0,arcane:28},
- BOSS_GARETH:{armor:44,fire:105,lightning:85,arcane:28},
- BOSS_NAILOS:{armor:32,fire:32,lightning:5,arcane:14},
+ BOSS_R1:{armor:48,fire:19,lightning:13,arcane:28},
+ BOSS_GARETH:{armor:44,fire:60,lightning:40,arcane:28},
+ BOSS_NAILOS:{armor:32,fire:19,lightning:5,arcane:14},
  BOSS_R2:{armor:68,fire:37,lightning:41,arcane:35},
  SIDE_C2_FORGE:{armor:63,fire:40,lightning:24,arcane:29},
  SIDE_C2_ORDERS:{armor:59,fire:31,lightning:29,arcane:44},
@@ -34,13 +34,14 @@ export function enemyHealthMultiplier(e:EnemyBudget):number {
  const id=e.bossId??e.templateId??'';
  if(id===BRIDGE_WARDEN_ID)return 5;
  const story=mainStoryBoss(id);
- if(story)return story.durability;
+ if(story)return story.durability*((e.respawnCount??0)>0?1:story.firstChallenge.health);
  if(id.startsWith('SIDE_C2_'))return Math.max(ENEMY_DURABILITY.beastBoss,(11000+300*Math.max(0,combatBudgetLevel(contentLevel(e.level))-12))/ordinaryEnemyHealth(e.level));
  if(/^BOSS_R[1-8]$/.test(id))return CAMPAIGN_PHASES[Number(id.slice(6))-1].bossDurabilityMultiplier;
  if(id.startsWith('ELITE_')||id.includes('ALPHA'))return ENEMY_DURABILITY.elite;
  if(e.bossId)return id==='BEAST_RIDGEBREAKER'?ENEMY_DURABILITY.beastBoss:ENEMY_DURABILITY.mainBoss;
  if(e.kind==='archer'||/SPITTER|SPIDER|SCARAB/.test(id))return ENEMY_DURABILITY.light;
- if(e.kind==='shield'||/IRON_HIDE|QUARRY_MAW|CINDER_CRAWLER/.test(id))return ENEMY_DURABILITY.heavy;
+ if(id==='BEAST_QUARRY_MAW')return 1.19;
+ if(e.kind==='shield'||/IRON_HIDE|CINDER_CRAWLER/.test(id))return ENEMY_DURABILITY.heavy;
  return 1;
 }
 export const enemyContentHealth=(e:EnemyBudget)=>Math.round(ordinaryEnemyHealth(e.level)*enemyHealthMultiplier(e));

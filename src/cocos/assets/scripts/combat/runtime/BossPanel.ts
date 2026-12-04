@@ -3,7 +3,7 @@ import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
-import {BossDirectory,type BossEntry,bossClock,BOSS_LEVEL_WINDOW} from '../common/BossDirectory';
+import {BossDirectory,type BossEntry,BOSS_LEVEL_WINDOW} from '../common/BossDirectory';
 import {availableRoutes} from '../../automation/common/AutomationRoute';
 import {AREAS} from '../../world/data/WorldData';
 import {GoldPanelShell} from '../../shared/ui/GoldPanelShell';
@@ -38,7 +38,7 @@ export class BossPanel {
   const row=entries.find(e=>e.key===this.selected),reachable=row&&availableRoutes(this.game,AREAS,row.area).has(row.area);
   this.follow.setLabel(tr(row?.followed?'followed':'follow'));this.follow.setInteractable(!!row);
   this.go.setLabel(tr(row?.state==='cooldown'?'early':'go'));this.go.setInteractable(!!reachable);
-  this.detail.string=!row?'':(!reachable?tr('blocked'):tr(row.spawn.respawnSeconds&&['waiting','cooldown'].includes(row.state)?'waitDetail':row.state==='cooldown'?'cooldown':row.state==='ready'?'entrance':'approach',{place:row.place,time:bossClock(row.remaining)}))+(bossRewardSummary(row.spawn)?'\n'+bossRewardSummary(row.spawn):'');
+  this.detail.string=!row?'':(!reachable?tr('blocked'):tr(row.spawn.respawnSeconds&&['waiting','cooldown'].includes(row.state)?'waitDetail':row.state==='cooldown'?'cooldown':row.state==='ready'?'entrance':'approach',{place:row.place}))+(bossRewardSummary(row.spawn)?'\n'+bossRewardSummary(row.spawn):'');
  }
  private text(parent:Node,name:string,value:string,x:number,y:number,w:number,size:number,role:'text.normal'|'text.secondary'|'text.preparation'|'text.preparationAccent',h=18):Label {
   const u=this.hud.uiUnit,l=this.hud.text(parent,value,x*u,y*u,w*u,size*u,F.color(role),h*u);l.node.name=name;applyRpgFont(l);l.enableWrapText=false;l.lineHeight=size*u*1.3;l.overflow=Label.Overflow.CLAMP;return l;

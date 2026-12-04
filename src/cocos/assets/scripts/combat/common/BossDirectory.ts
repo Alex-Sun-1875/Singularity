@@ -1,11 +1,12 @@
 import type {AreaDef,EnemySpawn,Point,WorldQuery} from '../../core/Contracts';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
-import {availableRoute} from '../../automation/common/AutomationRoute';
+import {availableRoute,enemyApproachPath} from '../../automation/common/AutomationRoute';
 import {playableArea} from '../../journey/data/ChapterJourney';
 import {bossKind,BOSS_NOTICE_RANGE} from './BossAwareness';
 import {CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
 import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
 
 export const BOSS_LEVEL_WINDOW=5,BOSS_NOTICE_SECONDS=10;
 export type BossAvailability='unseen'|'alive'|'cooldown'|'ready'|'waiting';
@@ -52,18 +53,28 @@ export class BossDirectory {
  follow(game:GameSession,key:string){const row=this.find(game,key);if(row)game.setBossPreference(key,!row.followed);}
  navigation(game:GameSession,key:string,world?:WorldQuery):NavigationTarget|null {
   const row=this.find(game,key);if(!row||availableRoute(game,this.areas,row.area)===null)return null;
-  const area=this.areas[row.area],rematch=!row.spawn.respawnSeconds&&['ready','cooldown'].includes(row.state)?area.objects.find(o=>o.action==='growing_rematch'&&o.eventId===row.spawn.id):undefined;
-  // Stop at the entrance without auto-interacting with a rematch object.
-  if(rematch)return {area:row.area,point:{x:rematch.x,z:rematch.z},label:row.name,bossKey:key};
-  const origin=row.enemy&&row.state==='alive'?row.enemy:row.spawn,local=game.state.area===row.area;
-  const radius=['waiting','cooldown'].includes(row.state)?22:18,p=local?game.state.player:area.spawn;
-  if(local&&!['waiting','cooldown'].includes(row.state)&&metres(p,origin)<=radius)return {area:row.area,point:{x:p.x,z:p.z},label:row.name,bossKey:key};
-  const angle=Math.atan2(p.z-origin.z,p.x-origin.x);
-  for(const offset of [0,1,-1,2,-2,3,-3,4]){
+  const area=this.areas[row.area],target={area:row.area,label:row.name,bossKey:key,enemyId:row.spawn.id};
+  // Resolve the actual approach against destination geometry after loading.
+  if(game.state.area!==row.area)return {...target,point:area.spawn};
+  if(row.state==='alive'&&row.enemy){
+   const enemy=row.enemy;
+   if(world?.path&&!enemyApproachPath(game,world,enemy,true).length)return null;
+   return {...target,point:{x:enemy.x,z:enemy.z},bossLife:enemy.respawnCount??0};
+  }
+  if(!row.spawn.respawnSeconds){
+   const entry=area.objects.find(o=>o.action==='growing_rematch'&&o.eventId===row.spawn.id);
+   return entry&&game.interactionVisible(entry)?{...target,point:entry,objectId:entry.id}:null;
+  }
+  const p=game.state.player,origin=row.spawn;
+  const pack=(HUNT_ENCOUNTERS[row.area]??[]).filter(slot=>slot.packId===origin.packId);
+  const clear=(q:Point)=>(pack.length?pack:[origin]).every(slot=>metres(q,slot)>=HUNT_RESPAWN_DISTANCE+1);
+  if(clear(p))return {...target,point:{x:p.x,z:p.z}};
+  const angle=Math.atan2(p.z-origin.z,p.x-origin.x),radii=[2,5,10].map(extra=>HUNT_RESPAWN_DISTANCE+extra);
+  for(const radius of radii)for(const offset of [0,1,-1,2,-2,3,-3,4]){
    const a=angle+offset*Math.PI/4,point={x:origin.x+Math.cos(a)*radius,z:origin.z+Math.sin(a)*radius};
    if(Math.abs(point.x)>area.width/2-1||Math.abs(point.z)>area.depth/2-1)continue;
-   if(local&&world?.path&&!world.path(p,point).length)continue;
-   return {area:row.area,point,label:row.name,bossKey:key};
+   if(!clear(point)||world?.path&&!world.path(p,point).length)continue;
+   return {...target,point};
   }
   return null;
  }

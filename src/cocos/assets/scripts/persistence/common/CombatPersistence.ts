@@ -12,12 +12,12 @@ import {CAMPAIGN_MAX_LEVEL,usesCampaignFights} from '../../progression/data/Camp
 import {validatePacingFightProgress} from '../../campaign/data/EarlyChapterContent';
 import {validateChapterPatrols} from '../../chapters/chapter-02/data/ChapterPatrols';
 import {playerCombatAttributes,validateContactSnapshots} from '../../combat/common/CombatAccuracy';
-import {RESOURCE_RULES,resourceMaximum,resourceProfile} from '../../combat/common/ClassResource';
+import {resourceMaximum,resourceProfile} from '../../combat/common/ClassResource';
 import type {GameState} from '../../core/GameSession';
 import {EQUIPMENT,MERCHANTS,merchantTradeProof,equipmentStackLimit,isRegularEquipmentLoot,ITEM_STACK_LIMIT} from '../../equipment/data/Equipment';
 import {SUPPLIES,isSupplyId,SUPPLY_LOOT_POLICY,supplyDrop} from '../../equipment/data/Supplies';
 import {PURE_SKILLS,LEGACY_COMBAT_SKILLS,combatSkillCatalog} from '../../combat/data/PureSkills';
-import {validateProgression,allocatedSkillRank,levelAttributeBonus} from '../../progression/common/Progression';
+import {validateProgression,allocatedSkillRank,previousLevelBonus} from '../../progression/common/Progression';
 import {validateCombat} from '../../combat/common/PureCombat';
 import {validateDiceSnapshot} from './CheckPersistence';
 import {validEquipmentUpgrade,validateEquipmentOwnership,itemGearBonus,equippedGearBonus,equippedMaxHealth} from '../../equipment/common/EquipmentDice';
@@ -125,8 +125,8 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  const equipped:string[]=[];for(const slot of slots){const id=eq[slot];if(id===null&&slot!=='weapon')continue;const d=typeof id==='string'?EQUIPMENT[id]:null;if(!d||!s.inventory[id!]||equipped.includes(id!)||!(d.slot===slot||d.kind==='ring'&&(slot==='ringLeft'||slot==='ringRight')))return fail();equipped.push(id!);}if(EQUIPMENT[eq.weapon].twoHanded&&eq.offhand)return fail();
  validateGrowingProgress(s);
  validateEquipmentOwnership(s);
- const resourceMax=resourceMaximum(s),previousResourceMax=resourceMax-RESOURCE_RULES.perAttribute*levelAttributeBonus(s.progression.level,resourceProfile(s).attribute);
- if(p.resourceVersion===1&&(legacy||p.maxFocus!==resourceMax&&p.maxFocus!==previousResourceMax||s.combat.charge!==0))return fail();
+ const resourceMax=resourceMaximum(s),previousResourceMax=resourceMax-2*previousLevelBonus(s.progression.level,resourceProfile(s).attribute);
+ if(p.resourceVersion===1&&(legacy||p.maxFocus!==resourceMax&&(s.progression.attributeRules===2||p.maxFocus!==previousResourceMax)||s.combat.charge!==0))return fail();
  validateJourneyProgress(s);validateCampaignStages(s);validateChapterTaskEquipment(s);
  validatePacingFightProgress(s.receipts);
  validateChapterPatrols(s.receipts);
@@ -137,8 +137,8 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  const previousVitalityHp=baseHp+4*gear.vitality;
  const previousGemDelta=equippedGemBonus(s,true).maxHp-equippedGemBonus(s).maxHp;
  // Older snapshots have the same discretionary points and smaller capacities.
- const intrinsicHp=4*levelAttributeBonus(s.progression.level,'vitality');
- const validBaseHealth=[baseHp,previousVitalityHp,baseHp+previousGemDelta].flatMap(hp=>[hp,hp-intrinsicHp]);
+ const intrinsicHp=4*previousLevelBonus(s.progression.level,'vitality');
+ const validBaseHealth=s.progression.attributeRules===2?[baseHp]:[baseHp,previousVitalityHp,baseHp+previousGemDelta].flatMap(hp=>[hp,hp-intrinsicHp]);
  if(!validBaseHealth.some(hp=>p.maxHp===hp||p.maxHp===petMaxHealth(s,hp)||p.maxHp===petSnapshotMaxHealth(s,hp)))return fail();
  if(!strings(s.discoveredMerchants)||s.discoveredMerchants.some(id=>!MERCHANTS[id])||!point(s.checkpoint)||!area(s.checkpoint.area))return fail();
  if(Object.keys(s.merchantStock).some(id=>!MERCHANTS[id]))return fail();for(const [id,merchant]of Object.entries(MERCHANTS)){const stock=s.merchantStock[id];if(stock===undefined&&['supplies','jeweler'].includes(id)&&!s.discoveredMerchants.includes(id))continue;if(!record(stock)||Object.keys(stock).some(key=>merchant.stock[key]===undefined||!integer(stock[key],0,merchant.stock[key])))return fail();}

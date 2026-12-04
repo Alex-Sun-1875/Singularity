@@ -12,7 +12,7 @@ export function earlyNpcVisible(id:string,s:State):boolean {
  if(id==='early-npc-ledger')return s.progression.secondChapter&&!!f['field:arms-complete'];
  return true;
 }
-export type EarlyWorldKind='lamp'|'wheel'|'bench'|'switch'|'record';
+export type EarlyWorldKind='lamp'|'wheel'|'waterwheel'|'bench'|'switch'|'record';
 export interface EarlyWorldState {id:string;eventId:string;kind:EarlyWorldKind;visible:boolean;complete:boolean}
 const stateProps=new Set(['side-lantern-lamp','side-water-turn','c1-town-return','c2-stop-west','c2-stop-east','field-lamp-fallback','side-repairs-lamp','side-forge-bench-test','side-ledger-settle','side-repairs-settle','c2-pressure-return','c2-contact-failsafe','c2-post-settle','c2-field-hoist','c2-field-rope','c2-field-winch','h08-lower-bridge']);
 const expeditionProps=CHAPTER_EXPEDITIONS.flatMap(({id,clues,controls})=>controls.map((_,index)=>({
@@ -33,7 +33,7 @@ function baseWorldStates(area:string,f:Record<string,boolean>):EarlyWorldState[]
  const state=(id:string,eventId:string,kind:EarlyWorldKind,visible:boolean,complete:boolean):EarlyWorldState=>({id,eventId,kind,visible,complete});
  switch(area){
   case 'S06':return [state('camp-lamp','side-lantern-lamp','lamp',has('dg:letter-complete'),has('early:side-lantern-lamp'))];
-  case 'S07':return [state('mill-wheel','side-water-turn','wheel',has('early:side-water-request'),has('early:side-water-turn'))];
+  case 'S07':return [state('mill-wheel','side-water-turn','waterwheel',has('early:side-water-request'),has('early:side-water-turn'))];
   case 'S01-T6':return [state('return-bench','c1-town-return','bench',has('workers_returned'),has('early:c1-town-return'))];
   case 'H03':return [
    state('workshop-west','c2-stop-west','switch',has('journey:task:highland-workers'),has('early:c2-stop-west')),

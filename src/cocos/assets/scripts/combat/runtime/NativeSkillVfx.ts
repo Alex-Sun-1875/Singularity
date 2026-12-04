@@ -541,10 +541,11 @@ export class NativeSkillVfx {
     }continue;
    }
    if(c.kind==='dash'){
+    const silver=e.skillId==='COM_01'||e.skillId==='BOW_07'?'#fcfdff':undefined;
     const key='dash:'+e.castId;let path=this.trails.get(key);if(!path){path={points:[{...e.from}],time:this.now};this.trails.set(key,path);}
     path.time=this.now;path.points.push({x:player.x,z:player.z});if(path.points.length>24)path.points.splice(0,path.points.length-24);
-    this.host.line(path.points.map(q=>this.host.at(q,.09)),'#d0e9e2',.035,Math.round(alpha*.55));
-    if(path.points.length>2)for(let i=0;i<Math.min(rank,4);i++){const q=path.points[Math.floor(i*(path.points.length-1)/Math.max(1,Math.min(rank,4)))];this.stroke(offset(q,player.angle,-.06,0),offset(q,player.angle,.06,-.14),'#c2dad7',.018,Math.round(alpha*.45),.1);}continue;
+    this.host.line(path.points.map(q=>this.host.at(q,.09)),silver??'#d0e9e2',.035,Math.round(alpha*.55));
+    if(path.points.length>2)for(let i=0;i<Math.min(rank,4);i++){const q=path.points[Math.floor(i*(path.points.length-1)/Math.max(1,Math.min(rank,4)))];this.stroke(offset(q,player.angle,-.06,0),offset(q,player.angle,.06,-.14),silver??'#c2dad7',.018,Math.round(alpha*.45),.1);}continue;
    }
    if(c.kind==='jetCharge'){
     if(game.state.action?.id!==e.castId||game.state.action.emitted)continue;

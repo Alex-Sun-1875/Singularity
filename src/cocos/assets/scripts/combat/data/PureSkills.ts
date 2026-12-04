@@ -888,8 +888,8 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "type": "ultimate",
     "compatibleWeapons": "melee",
     "targetShape": "前两斩扇形＋末段移动月牙刀气",
-    "windupSeconds": 0.49,
-    "releaseCommitSeconds": 0.49,
+    "windupSeconds": 0.32,
+    "releaseCommitSeconds": 0.32,
     "recoverySeconds": 0.36,
     "resourceCost": 45,
     "consumableCost": 0,
@@ -937,7 +937,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       {
         "rank": 2,
         "requiredCharacterLevel": 11,
-        "maxDamagePerTargetS": 2.9,
+        "maxDamagePerTargetS": 3.1,
         "authoredDamageHits": 3,
         "radiusMetres": 0.0,
         "rangeMetres": 10.732286628667287,
@@ -972,7 +972,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       {
         "rank": 3,
         "requiredCharacterLevel": 11,
-        "maxDamagePerTargetS": 3.3,
+        "maxDamagePerTargetS": 4.2,
         "authoredDamageHits": 3,
         "radiusMetres": 0.0,
         "rangeMetres": 10.732286628667287,
@@ -1009,7 +1009,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       {
         "rank": 4,
         "requiredCharacterLevel": 11,
-        "maxDamagePerTargetS": 3.85,
+        "maxDamagePerTargetS": 5.15,
         "authoredDamageHits": 3,
         "radiusMetres": 0.0,
         "rangeMetres": 10.732286628667287,
@@ -1046,7 +1046,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       {
         "rank": 5,
         "requiredCharacterLevel": 11,
-        "maxDamagePerTargetS": 4.45,
+        "maxDamagePerTargetS": 7.3,
         "authoredDamageHits": 3,
         "radiusMetres": 0.0,
         "rangeMetres": 10.732286628667287,
@@ -7108,6 +7108,7 @@ export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = [
     "upgradeEffect": "扇面160°；起手时有自身护盾，终结段伤害提高10%"
   }
 ];
+export const PRE_ECHO_BALANCE_WAVE_DAMAGE:readonly number[] = [2.55, 2.9, 3.3, 3.85, 4.45];
 export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = {
   "BOW_01": [
     {

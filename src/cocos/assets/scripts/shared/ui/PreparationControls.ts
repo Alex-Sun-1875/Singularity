@@ -20,10 +20,13 @@ export class PreparationControls {
   const label=text(ui,value,x,y,options.textWidth??width-D.identity.textInset,options.labelHeight??D.identity.labelHeight,options.fontSize??D.typography.identity,C.ink,Label.HorizontalAlign.CENTER);
   return {image,label};
  }
- static tab(ui:RpgPanel,options:Position&PreparationAction&{label:string;width:number;selected:boolean;fontSize?:number}){
+ static tab(ui:RpgPanel,options:Position&PreparationAction&{label:string;width:number;selected:boolean;fontSize?:number;faceRise?:number}){
   const u=ui.scale,s=D.tab,n=ui.button(ui.panel,'',ui.x(options.x),ui.y(options.y),options.width*u,options.action,options.enabled!==false,false,ui.referenceLayout?s.referenceHitHeight*u:ui.hit,options.run,'catalog');
   P.art(ui,n,options.selected?'side-tab-selected':'side-tab',0,0,options.width,options.selected?s.selectedHeight:s.height,true);
-  const label=ui.text(n,options.label,0,0,(options.width-s.textInset)*u,s.labelHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,(options.fontSize??D.typography.sideTab)*u);label.horizontalAlign=Label.HorizontalAlign.CENTER;return n;
+  const label=ui.text(n,options.label,0,0,(options.width-s.textInset)*u,s.labelHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,(options.fontSize??D.typography.sideTab)*u);label.horizontalAlign=Label.HorizontalAlign.CENTER;
+  // Raise the skin, feedback and caption together inside the full touch target.
+  if(options.faceRise)for(const child of n.children)child.setPosition(child.position.x,child.position.y+options.faceRise*u,child.position.z);
+  return n;
  }
  static cardBackground(ui:RpgPanel,parent:Node,width:number,height:number,selected=false){
   P.art(ui,parent,'card',0,0,width,height,true);if(selected)P.art(ui,parent,'card-selected',0,0,width+D.card.selectedExtraWidth,height+D.card.selectedExtraHeight,true);
@@ -59,7 +62,7 @@ export class PreparationControls {
  }
  static skillRow(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{height:number;title:string;level:string;selected:boolean;changed:boolean;iconPath?:string;iconName?:string}){
   const u=ui.scale,s=D.skillRow,n=ui.button(parent,'',options.x*u,options.y*u,s.width*u,options.action,options.enabled!==false,false,options.height*u,options.run,'catalog');
-  this.rowBackground(ui,n,s.width,s.height,options.selected);
+  this.rowBackground(ui,n,s.width,options.height,options.selected);
   this.icon(ui,n,options.iconPath,s.iconX*u,0,s.iconSize,options.iconName);
   const title=ui.text(n,options.title,s.nameX*u,0,s.nameWidth*u,s.labelHeight*u,C.ink,D.typography.rowTitle*u);title.enableWrapText=false;
   const level=ui.text(n,options.level,s.levelX*u,0,s.levelWidth*u,s.labelHeight*u,options.changed?F.color(D.colorRoles.selected):C.ink,s.levelFont*u);level.horizontalAlign=Label.HorizontalAlign.RIGHT;level.enableWrapText=false;level.overflow=Label.Overflow.SHRINK;return n;

@@ -31,8 +31,8 @@ const profiles:Record<VfxKind,Profile>={
  impactScorch:{texture:'scorch_01',rate:0,capacity:2,life:[.65,.9],size:[2.2,2.2],speed:[0,0],color:'#4c2419',end:'#53392b',alpha:.26,radius:0,shape:3,render:2,blend:true},
  heal:{texture:'star_01',rate:0,capacity:10,life:[.35,.65],size:[.045,.11],speed:[.08,.25],color:'#f7e7b7',end:'#a3d2bc',alpha:.65,radius:.15,shape:2,fast:true},
 };
-const textures=['circle_03','dirt_01','flame_02','light_01','magic_01','magic_03','slash_02','smoke_04','spark_01','trace_01','star_01','scorch_01','fire-tongues-v1','ribbon-white-v1','ribbon-soft-v1'];
-const texturePaths:Record<string,string>={'fire-tongues-v1':'vfx/production/fire-tongues-v1','ribbon-white-v1':'vfx/production/ribbon-white-v1','ribbon-soft-v1':'vfx/production/ribbon-soft-v1'};
+const textures=['circle_03','dirt_01','flame_02','light_01','magic_01','magic_03','slash_02','smoke_04','spark_01','trace_01','star_01','scorch_01','fire-tongues-v1','ribbon-white-v1','ribbon-soft-v1','movement-echo-v1','sword-echo-v1','assault-echo-v1'];
+const texturePaths:Record<string,string>={'fire-tongues-v1':'vfx/production/fire-tongues-v1','ribbon-white-v1':'vfx/production/ribbon-white-v1','ribbon-soft-v1':'vfx/production/ribbon-soft-v1','movement-echo-v1':'vfx/production/movement-echo-v1','sword-echo-v1':'vfx/production/sword-echo-v1','assault-echo-v1':'vfx/production/assault-echo-v1'};
 export const vfxColor=(hex:string,alpha=255)=>{const c=new Color().fromHEX(hex);c.a=alpha;return c;};
 export function constant(curve:CurveRange,value:number){curve.mode=CurveRange.Mode.Constant;curve.constant=value;}
 function range(curve:CurveRange,min:number,max:number){curve.mode=CurveRange.Mode.TwoConstants;curve.constantMin=min;curve.constantMax=max;}
@@ -113,6 +113,11 @@ export class VfxAssets {
   return texture;
  }
  static lightTexture(name:'light_01'|'star_01'):Texture2D {const texture=this.textures.get(name);if(!texture)throw new Error('VfxAssets.preload must complete before '+name);return texture;}
+ static playerEchoTexture(sword:boolean|'assault'):Texture2D{
+  const name=sword==='assault'?'assault-echo-v1':sword?'sword-echo-v1':'movement-echo-v1',texture=this.textures.get(name);
+  if(!texture)throw new Error('VfxAssets.preload must complete before '+name);
+  return texture;
+ }
  static solid(color:string,instanced=false):Material{
   const key='solid'+color+(instanced?':instanced':'');const cached=this.materials.get(key);if(cached)return cached;
   const material=new Material();material.initialize({effectName:'builtin-standard',defines:{USE_INSTANCING:instanced}});material.setProperty('mainColor',vfxColor(color));material.setProperty('roughness',.52);material.setProperty('metallic',color==='#b8bcb8'?.65:0);this.materials.set(key,material);return material;

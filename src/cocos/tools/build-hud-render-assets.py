@@ -9,6 +9,7 @@ from pathlib import Path
 import hashlib
 import json
 import math
+import os
 import re
 import uuid
 
@@ -19,6 +20,7 @@ from archived_assets import resolve_source
 PROJECT = Path(__file__).resolve().parents[1]
 UI = PROJECT / 'assets/resources/ui'
 SOURCE = UI / 'combat-relief'
+PAINTED_SKILLS = PROJECT.parents[1] / 'source-art/ui/rounded-skill-icons/originals'
 OUTPUT = SOURCE / 'hud-circular'
 SKIN = UI / 'quiet-bronze'
 NAMESPACE = uuid.UUID('da083e9d-c263-48c6-9047-5113c929e94f')
@@ -224,7 +226,8 @@ def main():
     names = sorted(set(re.findall(r":'(rpg-[^']+)'", icons)) | {'attack', 'bow', 'staff', 'dash'})
     entries = []
     for name in names:
-        source, output = SOURCE / (name + '.png'), OUTPUT / (name + '.png')
+        source = (PAINTED_SKILLS if name.startswith('rpg-') else SOURCE) / (name + '.png')
+        output = OUTPUT / (name + '.png')
         image = Image.open(source).convert('RGBA')
         inset = min(image.size) * .047 if name.startswith('rpg-') else 0
         result = circle_alpha(image, inset)
@@ -240,7 +243,7 @@ def main():
         assert result.convert('RGB').tobytes() == image.convert('RGB').tobytes()
         result.save(output, optimize=True)
         meta(output)
-        entries.append(dict(source=source.relative_to(UI).as_posix(),
+        entries.append(dict(source=Path(os.path.relpath(source, UI)).as_posix(),
                             output=output.relative_to(UI).as_posix(), size=image.size,
                             inset=inset, rgbUnchanged=True,
                             sourceSha256=digest(source), outputSha256=digest(output),

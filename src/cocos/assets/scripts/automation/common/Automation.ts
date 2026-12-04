@@ -2,6 +2,8 @@ import {resourceProfile} from '../../combat/common/ClassResource';
 import {allocatedSkillRank,skillPower} from '../../progression/common/Progression';
 import type {AreaDef,ExitDef,GameEvent,InputFrame,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
 import {interactionApproachPath,interactionInRange} from '../../navigation/common/InteractionApproach';
+import type {BossDirectory} from '../../combat/common/BossDirectory';
+import {bossText} from '../../combat/locales/bosses';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import {EQUIPMENT,type EquipmentSlot} from '../../equipment/data/Equipment';
 import {recommendedEquipmentChange} from '../../equipment/common/EquipmentRecommendation';
@@ -23,7 +25,7 @@ export {availableRoute} from './AutomationRoute';
 
 export type AutomationMode='manual'|'quest'|'idle';
 export type AutomationPause='manual'|'menu'|'story'|'dialogue'|'dice'|'choice'|'background'|'auth'|'portrait'|'failure'|'blocked'|'ad-time';
-export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;taskId?:string;stageId?:string;bossKey?:string;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
+export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
 export interface AutomationStep {input:InputFrame;travel?:ExitDef;pickup?:string;equip?:{item:string;slot:EquipmentSlot};prepare?:boolean;interact?:string;notice?:string;save?:boolean}
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const still=():InputFrame=>({x:0,z:0});
@@ -38,6 +40,7 @@ type CombatScope='travel'|'clear'|'hunt';
 /** Durable gameplay stays in GameSession. This transient controller only requests
  * ordinary movement, attacks, interaction, pickups and travel. */
 export class Automation {
+ constructor(private readonly bossDirectory?:BossDirectory){}
  mode:AutomationMode='manual';
  destination:NavigationTarget|null=null;
  pausedDestination:NavigationTarget|null=null;
@@ -59,6 +62,7 @@ export class Automation {
  private skillIndex=0;
  private basicActions=0;
  private lastBasicAction='';
+ private firingLane?:{enemy:EnemyState;hp:number;checkAt:number;goal?:Point};
  private restPoint:Point|null=null;
  private restScanAt=0;
  private questTaskId:string|undefined;
@@ -85,6 +89,7 @@ export class Automation {
 
  get paused(){return !!this.pauseReason;}
  get active(){return !this.paused&&(this.mode!=='manual'||!!this.destination);}
+ get bossChallenge(){return !!(this.destination??this.pausedDestination)?.bossKey;}
  /** Follow the authored option order. Retry, postponement and shopping are
   * not progress defaults; manual input and external pauses keep ownership. */
  dialogueChoice(game:GameSession):string|undefined {
@@ -103,10 +108,10 @@ export class Automation {
   return d.options.find(option=>option.id!=='later'&&option.id!=='shop'&&!option.id.startsWith('cancel:')&&!event?.choices?.some(choice=>choice.id===option.id&&choice.retry))?.id;
  }
  private get modeLabel(){return tr(this.mode==='idle'?'mode.hunt':'mode.task');}
- stop(){this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
+ stop(){this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
  /** Scene rebuilding invalidates geometry, including same-map fast travel,
   * but retains the selected task, deferred queue, mode and pause ownership. */
- refreshArea(){this.area='';this.resetRoute();this.enemyId='';this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.evadeGoal=null;this.evadeUntil=0;this.equipmentTarget=null;this.equipmentScanAt=0;}
+ refreshArea(){this.firingLane=undefined;this.area='';this.resetRoute();this.enemyId='';this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.evadeGoal=null;this.evadeUntil=0;this.equipmentTarget=null;this.equipmentScanAt=0;}
  /** "Later" postpones this objective for this run, without losing the queue or
   * writing a completion receipt. Enabling a new run makes it eligible again. */
  deferInteraction(objectId?:string){
@@ -161,7 +166,7 @@ export class Automation {
   this.resetRoute();this.enemyId='';this.evadeGoal=null;this.evadeUntil=0;
  }
  pauseNavigation(message=tr('navigation.paused')){this.pause('manual',message);}
- resume(){if(!this.paused)return;this.destination=this.pausedDestination;this.pausedDestination=null;this.pauseReason=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.recoveryAt=0;this.preparationRetryAt=0;this.taskState='running';this.resetRoute();}
+ resume(){if(!this.paused)return;this.destination=this.pausedDestination;this.pausedDestination=null;this.pauseReason=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.recoveryAt=0;this.preparationRetryAt=0;this.taskState='running';if(this.destination?.bossKey&&this.destination.enemyId)this.blocked.delete(this.destination.enemyId);this.resetRoute();}
  resumeAfter(reason:AutomationPause){if(this.pauseReason===reason)this.resume();}
  setMode(mode:AutomationMode,taskId?:string){this.stop();this.mode=mode;this.questTaskId=taskId;this.questChapter=JOURNEY_TASKS.find(t=>t.id===taskId)?.chapter;this.status=tr(mode==='idle'?'hunt.search':'task.select');}
  navigate(target:NavigationTarget,preserveQuest=false){
@@ -207,6 +212,44 @@ export class Automation {
    return null;
   }
   const frame=this.walk(game,world,goal,dt,undefined,object);return frame?{input:frame}:this.fail(navigationBlockageText(pathBlockage(target.label,false,this.stuck>4)));
+ }
+ private challengeBoss(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep {
+  const s=game.state,p=s.player,enemy=s.enemies.find(e=>e.id===target.enemyId);
+  if(!enemy)return this.fail(bossText('blocked'));
+  if(target.bossLife!==undefined&&(enemy.hp<=0||(enemy.respawnCount??0)!==target.bossLife)){
+   this.stop();return {input:still(),notice:bossText('defeated',{target:target.label}),save:true};
+  }
+  if(enemy.hp>0&&target.bossLife===undefined){
+   const fresh=this.bossDirectory?.navigation(game,target.bossKey!,world);
+   if(!fresh)return this.fail(bossText('blocked'));
+   this.destination=fresh;this.blocked.delete(enemy.id);this.resetRoute();return {input:still(),notice:bossText('engaging',{target:target.label})};
+  }
+  const defense=this.evade(game,world,enemy.hp>0?enemy:undefined,dt)??this.recover(game,world,areas,dt);
+  if(defense)return defense;
+  if((enemy.hp<=0||distance(p,enemy)>10)&&s.enemies.some(e=>e.hp>0&&distance(p,e)<8&&this.visible(world,p,e))){
+   const combat=this.fight(game,world,dt,'travel');if(combat)return combat;
+  }
+  if(enemy.hp>0){
+   const combat=this.fight(game,world,dt,'clear',enemy);
+   if(this.stuck>4||(this.blocked.get(enemy.id)??0)>s.time)return this.fail(navigationBlockageText(pathBlockage(target.label,true,this.stuck>4)));
+   return combat??{input:still()};
+  }
+  const previousStatus=this.status;
+  this.status=tr('navigation.travel',{target:target.label});
+  const step=this.travel(game,world,areas,target,dt);if(step)return step;
+  if(s.action)return {input:still()};
+  if(!target.objectId){
+   this.status=bossText('waitingSpawn',{target:target.label});
+   return {input:still(),notice:previousStatus===this.status?undefined:this.status};
+  }
+  const object=areas[s.area].objects.find(o=>o.id===target.objectId);
+  if(!object||!game.interactionVisible(object))return this.fail(bossText('blocked'));
+  const access=game.interactionAvailability(object);
+  if(!access.available||!game.canApproachInteraction()){
+   this.status=access.available?bossText('safeWait'):access.reason;return {input:still()};
+  }
+  if(s.time<this.interactAt)return {input:still()};
+  this.interactAt=s.time+.5;return {input:still(),interact:object.id};
  }
  private refreshObjective(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>){
   const now=game.state.time,old=JOURNEY_TASKS.find(t=>t.id===this.questTaskId);
@@ -361,6 +404,7 @@ export class Automation {
   const destinationTask=JOURNEY_TASKS.find(task=>task.id===this.destination?.taskId);
   if(this.mode==='quest'&&destinationTask&&game.journey.taskDone(destinationTask)){this.destination=null;this.resetRoute();this.objectiveAt=0;}
   if(this.destination){
+   if(this.destination.bossKey&&this.destination.area===s.area)return this.challengeBoss(game,world,areas,this.destination,dt);
    // Journey navigation follows the current objective, including after combat
    // or a scene change. Explicit map/object/boss destinations stay fixed.
    if(this.destination.journey&&s.time>=this.objectiveAt){
@@ -496,10 +540,29 @@ export class Automation {
     if(inward)return {input:inward};
    }
    if(bossDisengaged(enemy,p))return {input:still()};
+   // A center sight ray can graze cover while successive projectile segments hit it.
+   // Only check for another firing position after several seconds with no damage.
+   if(profile.angleDegrees===0&&visible&&d<=reach&&d>1){
+    let lane=this.firingLane;
+    if(!lane||lane.enemy!==enemy||enemy.hp!==lane.hp||now+6<lane.checkAt)lane=this.firingLane={enemy,hp:enemy.hp,checkAt:now+6};
+    if(!s.action&&!lane.goal&&now>=lane.checkAt){
+     lane.checkAt=now+2;
+     const clear=(from:Point)=>{
+      const gap=distance(from,enemy),dx=.18*(enemy.z-from.z)/gap,dz=.18*(from.x-enemy.x)/gap;
+      return [0,1,-1].every(sign=>this.visible(world,{x:from.x+sign*dx,z:from.z+sign*dz},{x:enemy.x+sign*dx,z:enemy.z+sign*dz}));
+     };
+     if(!clear(p))for(const side of [1,-1]){
+      const q=world.move(p,{x:side*(enemy.z-p.z)/d*1.25,z:side*(p.x-enemy.x)/d*1.25},.42);
+      if(distance(p,q)>.4&&arenaLanding(arena,q)&&this.visible(world,p,q)&&clear(q)){lane.goal=q;break;}
+     }
+    }
+    if(lane.goal){const gap=distance(p,lane.goal);if(gap>.15&&now<lane.checkAt)return {input:{x:(lane.goal.x-p.x)/gap,z:(lane.goal.z-p.z)/gap,aim}};lane.goal=undefined;}
+   }
   }
-  // Ordinary automatic fire uses taps. Charging every shot leaves long empty
-  // attack gaps; manual input still controls the normal charged shot.
-  if(s.action?.kind==='bowAim'){frame.attack=false;return {input:frame};}
+  // Charge to regain focus only when there is room or a real recovery window.
+  if(s.action?.kind==='bowAim'){
+   frame.attack=s.action.elapsed<.8&&p.focus<p.maxFocus*.65&&d>=4.5&&(enemy.phase==='recovery'||enemy.phase==='stagger'||d>6.3&&enemy.phase!=='windup'&&enemy.phase!=='active');return {input:frame};
+  }
   const basic=s.action;
   if(basic?.emitted&&(basic.kind==='bow'||basic.kind==='staff')&&basic.id!==this.lastBasicAction){this.lastBasicAction=basic.id;this.basicActions=Math.min(2,this.basicActions+1);}
   if(visible&&!s.action){

@@ -97,6 +97,16 @@ function roof(g:HouseGeometry,width:number,depth:number,eaves:number,rise:number
  }
  g.box(0,top-.045,0,.18,.14,2*ridge+.1,f,0xbbad99);
 }
+function streetCanopy(wall:HouseGeometry,upper:HouseGeometry,head:number,style:Style){
+ const half=2.17,front=1.38,backY=head+.82,frontY=head+.34;
+ upper.quad([-half,frontY,front],[half,frontY,front],[half,backY,.02],[-half,backY,.02],style.roof,0xe4ded4);
+ upper.box(0,frontY-.12,front,half*2+.08,.16,.12,F.Oak,style.wood);
+ for(const side of [-1,1]){
+  const x=side*(half-.24);
+  // Brackets sit outside the jambs, leaving the threshold clear.
+  wall.frame(x,0,0,-1,0).beam([.12,head-.21,0],[1.34,frontY-.07,0],.13,.15,F.Oak,style.wood);
+ }
+}
 function chimney(g:HouseGeometry,x:number,z:number,y:number,w:number,h:number){
  g.box(x,y,z,w,h,w*.78,F.Stone,0xc1b09b);
  g.box(x,y+h-.22,z,w+.20,.23,w*.78+.19,F.Stone,0xc8b6a0);
@@ -153,7 +163,12 @@ export function houseExterior(room:AreaDef){
   const wall=g.frame(nx*w/2,0,nz*d/2,nx,nz);
   const opening=side&&doorOpening(room.id,side.id);
   elevation(wall,nx?d:w,opening?.head,s,room.id);
-  if(opening)portal(wall,room,opening.main,opening.head,true);
+  if(opening){
+   portal(wall,room,opening.main,opening.head,true);
+   if(opening.main&&['S01-T1','S01-T2','S01-T3'].includes(room.id)){
+    streetCanopy(wall,upper.frame(nx*w/2,0,nz*d/2,nx,nz),opening.head,s);
+   }
+  }
  }
  // Put the ridge across the long footprint. Secondary masses belong to the
  // building's work: a smoke stack, a loading loft or a landmark cupola.

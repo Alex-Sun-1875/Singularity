@@ -1,7 +1,7 @@
+import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {viewportMetrics} from '../platform/ViewportMetrics';
 import {platformStorage} from '../platform/PlatformStorage';
 import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
-import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {CompactMask as Mask} from '../shared/ui/CompactMask';
 import type {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
@@ -75,6 +75,7 @@ export class Hud {
  areaSurvey:LocalMapCapture|null=null;
  streetSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
+ private safeRevision=-1;private safeGeometry='';
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
  private actionIcons=new Map<string,Sprite>();private cooldownShades=new Map<string,Node>();private iconPaths=new Map<string,string>();
@@ -132,7 +133,7 @@ export class Hud {
   const model=def?game.combatSkillView([def.id])[0]:undefined,rank=def?.ranks[Math.max(0,(model?.rank??1)-1)],resource=resourceProfile(game.state);
   const kind=def?skillRoleLabel(def):'固定技能位';
   const title=def?`${def.name} · ${model?.unlocked?`${model.rank}级`: '未解锁'}`:'空技能位';
-  const facts=rank?`冷却 ${BUILD_PROFILE.noSkillCooldown?0:rank.cooldownSeconds}秒 · ${rank.castRangeMetres?`距离 ${rank.castRangeMetres}米 · `:''}${model?.resourceCost?`消耗 ${model.resourceCost}${resource.name}`:'无消耗'}`:'';
+  const facts=rank?`冷却 ${model?.cooldownWaived?0:rank.cooldownSeconds}秒 · ${rank.castRangeMetres?`距离 ${rank.castRangeMetres}米 · `:''}${model?.resourceCost?`消耗 ${model.resourceCost}${resource.name}`:'无消耗'}`:'';
   const mechanic=def?skillResourceText(def.mechanic??def.effect??rank?.effect??''):'';
   const effect=rank?.effect&&rank.effect!==mechanic?skillResourceText(rank.effect):'';
   const upgrade=rank?.upgradeEffect?`本阶效果：${skillResourceText(rank.upgradeEffect)}`:'';
@@ -398,8 +399,10 @@ export class Hud {
   const lane=Math.min(-(left+statsW)-gap,miniX-orbitRadius-toolHit/2-gap);
   this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,Math.max(0,2*lane));
   this.bossNotice.mount(this.touchMode?pixelScale:1.25);
-  const trainingHit=this.touchMode?touchMin:48,trainingWidth=this.touchMode?120*pixelScale:160;
-  this.trainingButton=this.button(this.root,trainingText('toolbar'),0,top-trainingHit/2,trainingWidth,trainingHit,'training:settings');this.trainingButton.active=false;
+  if(BUILD_PROFILE.trainingRange){
+   const trainingHit=this.touchMode?touchMin:48,trainingWidth=this.touchMode?120*pixelScale:160;
+   this.trainingButton=this.button(this.root,trainingText('toolbar'),0,top-trainingHit/2,trainingWidth,trainingHit,'training:settings');this.trainingButton.active=false;
+  }
   // Use the safe bottom lane above supplies; an aiming gesture must never
   // place its cancel target over the player at the centre of the screen.
   const cancelH=this.touchMode?touchMin:44,cancelW=this.touchMode?Math.max(220,120*pixelScale):150;
@@ -517,18 +520,18 @@ export class Hud {
   this.specialQuestSession=game;this.specialQuestRevision=game.state.revision;
   const notices=specialQuestNotices(game);this.questTracker?.setSpecialNotice(notices[0],notices.length);
  }
- setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false){
+ setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false,bossChallenge=false){
   this.automationState.mode=mode;this.automationState.navigating=navigating;this.automationState.status=status;this.automationState.paused=paused;this.automationState.taskId=taskId;this.automationState.experience=experience;
-  this.automationState.waitingMain=waitingMain;this.automationHud?.update(this.automationState,visible);if(this.navigationButton)this.navigationButton.active=visible;
+  this.automationState.waitingMain=waitingMain;this.automationState.bossChallenge=bossChallenge;this.automationHud?.update(this.automationState,visible);if(this.navigationButton)this.navigationButton.active=visible;
   const arrived=!!this.guidance&&!this.guidance.blocked&&!this.guidance.hops&&this.guidance.distance<=1.35;
   const navigationPaused=paused&&mode==='manual';
   const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
   const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
   // Resolve the final caption once: alternating navigation/training text dirties and uploads the label every frame.
   const practice=!!this.trainingRange&&!this.guidance;
-  if(this.automationLabel)this.automationLabel.string=practice?trainingText('toolbar'):waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
-  this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning,paused:taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
-  this.questTracker?.setNavigationInteractable(practice||taskMode||!!this.guidance);
+  if(this.automationLabel)this.automationLabel.string=practice?trainingText('toolbar'):bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
+  this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
+  this.questTracker?.setNavigationInteractable(practice||taskMode||bossChallenge||!!this.guidance);
   this.layoutTopMessages();
  }
  setAimCancelVisible(visible:boolean):void {
@@ -588,8 +591,15 @@ export class Hud {
    view.setDesignResolutionSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height,ResolutionPolicy.FIXED_HEIGHT);
   }
   const size=view.getVisibleSize();
+  let safeChanged=false;
+  if(changed||this.safeRevision!==viewportMetrics.revision){
+   this.safeRevision=viewportMetrics.revision;
+   const r=sys.getSafeAreaRect(false),key=[r.x,r.y,r.width,r.height,viewportMetrics.devicePixelRatio].join(',');
+   safeChanged=this.safeGeometry!==key;this.safeGeometry=key;
+  }
   if(!touchScaleChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
-   this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();return false;
+   this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();
+   return (changed||safeChanged)&&!!this.modal.getChildByName('RpgDialog');
   }
   const obsolete=this.root.children.filter(child=>child!==this.modal&&child.name!=='CampaignScene');
   for(const child of obsolete)this.deactivateControls(child);

@@ -34,7 +34,7 @@ export interface WorldQuery {
 export interface GameEvent { type: string; text?: string; id?: string; at?: Point; value?: number; [key: string]: unknown }
 export interface CombatSkillEvent extends GameEvent {
  type:'skill_cast'|'skill_release'|'skill_segment'|'skill_hit'|'skill_status'|'skill_zone'|'skill_end';
- skillId:string; family:string; rank:number; castId:string; shape:string;
+ skillId:string; family:string; rank:number; echoCount?:import('../combat/common/CombatEchoes').EchoCount; castId:string; shape:string;
  from:Point; to?:Point; sourceId?:string; targetId?:string; segment:number; duration?:number;
  radius?:number; width?:number; length?:number; depth?:number; angle?:number; angleDegrees?:number;anglesDegrees?:number[];
  geometry?:import('../combat/data/PureSkills').SkillGeometry; projectileId?:string; child?:boolean;

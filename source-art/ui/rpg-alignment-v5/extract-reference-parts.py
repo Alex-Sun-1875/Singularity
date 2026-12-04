@@ -23,7 +23,7 @@ def export(name,screen,box,margin=0,outline=False):
 export('identity','01-equipment-current',(128,81,479,133),30)
 export('socket','01-equipment-current',(55,209,154,309),8,True)
 export('socket-selected','01-equipment-current',(95,571,215,688),12,True)
-export('side-tab','04-attribute-points',(28,194,379,274),22)
+export('side-tab','04-attribute-points',(26,199,381,284),22)
 export('side-tab-selected','04-attribute-points',(26,100,382,192),22)
 export('scope-active','01-equipment-current',(596,96,908,160),28)
 export('skill-selected','05-skill-points',(553,271,1223,375),12,True)

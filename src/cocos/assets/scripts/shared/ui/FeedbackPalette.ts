@@ -9,7 +9,7 @@ export const FEEDBACK_PALETTE={
  'aim.range':'#E4D3B0','aim.edge':P.ivory,'aim.gold':'#C2AA79','aim.shadow':'#241C11','aim.highlight':'#FFF5DC',
  'resource.stamina':P.amber,'resource.focus':P.green,'resource.mana':P.cyan,
  'health.player':'#C35D75','health.text':P.green,'health.enemy':P.enemy,'health.loss':P.loss,'health.low':P.amber,'health.critical':P.red,'health.shield':P.cyan,
- 'damage.physical':P.ivory,'damage.fire':P.fire,'damage.lightning':P.lightning,'damage.arcane':P.purple,'damage.taken':P.red,'damage.heal':P.green,'damage.absorbed':P.cyan,'damage.miss':P.muted,'damage.critical':P.gold,
+ 'damage.echo':'#F4F7FF','damage.physical':P.ivory,'damage.fire':P.fire,'damage.lightning':P.lightning,'damage.arcane':P.purple,'damage.taken':P.red,'damage.heal':P.green,'damage.absorbed':P.cyan,'damage.miss':P.muted,'damage.critical':P.gold,
  'identity.enemy':P.red,'identity.ally':P.green,'identity.neutral':P.ivory,'identity.elite':P.amber,'identity.boss':P.gold,
  'telegraph.windup':P.amber,'telegraph.active':P.red,'telegraph.friendly':P.cyan,
  'status.burn':P.fire,'status.slow':P.cyan,'status.control':P.purple,'status.buff':P.green,

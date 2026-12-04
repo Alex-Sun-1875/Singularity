@@ -249,6 +249,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "waystones"
   },
   {
+    "prefix": "ui/skill-paintings/",
+    "bundle": "skill-paintings"
+  },
+  {
     "prefix": "flat2d/terrain-v1/",
     "bundle": "painted-terrain"
   },
@@ -847,6 +851,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-vfx",
     "uuid": "1f23fbf4-f05e-4f06-8fad-3f186703ce93@6c48a"
   },
+  "vfx/production/assault-echo-v1": {
+    "bundle": "boot-vfx",
+    "uuid": "5b4cf700-6d79-469e-b067-5b168328dac2"
+  },
+  "vfx/production/assault-echo-v1/texture": {
+    "bundle": "boot-vfx",
+    "uuid": "5b4cf700-6d79-469e-b067-5b168328dac2@6c48a"
+  },
   "vfx/production/fire-tongues-v1": {
     "bundle": "boot-vfx",
     "uuid": "5d291640-d3dc-43b4-88f5-9008486e5299"
@@ -862,6 +874,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "vfx/production/melee-material-v3/steel-ribbon/texture": {
     "bundle": "boot-vfx",
     "uuid": "d7016133-14ed-4cae-ac83-a402bcb89081@6c48a"
+  },
+  "vfx/production/movement-echo-v1": {
+    "bundle": "boot-vfx",
+    "uuid": "14b7476f-6ca2-5943-a97f-30e2606c203d"
+  },
+  "vfx/production/movement-echo-v1/texture": {
+    "bundle": "boot-vfx",
+    "uuid": "14b7476f-6ca2-5943-a97f-30e2606c203d@6c48a"
   },
   "vfx/production/ribbon-soft-v1": {
     "bundle": "boot-vfx",
@@ -882,6 +902,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "vfx/production/shield-unified-v1": {
     "bundle": "boot-vfx",
     "uuid": "9037ca3c-0e38-4540-af5b-2e864b11767c"
+  },
+  "vfx/production/sword-echo-v1": {
+    "bundle": "boot-vfx",
+    "uuid": "b2270c18-64ce-5c76-8c86-25a453fe4178"
+  },
+  "vfx/production/sword-echo-v1/texture": {
+    "bundle": "boot-vfx",
+    "uuid": "b2270c18-64ce-5c76-8c86-25a453fe4178@6c48a"
   },
   "vfx/production/warrior-flow-v1": {
     "bundle": "warrior-vfx",

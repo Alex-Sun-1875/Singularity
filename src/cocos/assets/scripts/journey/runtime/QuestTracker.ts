@@ -110,8 +110,8 @@ export class QuestTracker {
   if(!notice)return;
   const {textWidth,textX}=this.columns,scale=this.layout.scale;
   const status=T(notice.artifact?'artifactShort':'secretShort')+(count>1?` +${count-1}`:'');
-  const statusWidth=Math.min(textWidth/2,this.statusWidth(status,11));
-  const titleWidth=textWidth-statusWidth-4*scale;
+  const gap=4*scale,statusWidth=Math.min(textWidth-gap,this.statusWidth(status,11));
+  const titleWidth=textWidth-statusWidth-gap;
   this.noticeLabel.node.setPosition(textX-(textWidth-titleWidth)/2,0);
   this.noticeLabel.node.getComponent(UITransform)!.setContentSize(titleWidth,18*scale);
   this.noticeLabel.string=fitRpgLine(notice.title,titleWidth,this.noticeLabel.fontSize);

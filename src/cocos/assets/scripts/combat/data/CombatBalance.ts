@@ -3,20 +3,27 @@ import type {EnemyDamageElement} from './EnemyCombat';
 /** Normal-play economy. Content difficulty is authored independently of player gear. */
 export const COMBAT_BALANCE={
  skillPowerBase:18,skillPowerPerLevel:1.05,basicPowerPerLevel:.01,
- primaryDamagePerPoint:.008,
+ primaryDamagePerPoint:.0045,
  basicAttackInterval:.5,
  bowTapDamage:18,bowChargedDamage:48,
  combatResourceRegen:4,restResourceRegen:16,
  potionHealthFraction:.3,potionMinimumHealth:30,potionCooldown:8,
  defenseReference:42,playerDefenseReference:30,elementalArmorFraction:.25,
+ warriorArmorPerStrength:.14,warriorHpPerVitality:3,hpPerVitality:2.5,
+ critPerDexterity:.0006,bowHitFocus:2,bowChargedFocus:6,chargedArrowPoise:8,chargedPoisePerStrength:.003,
+ fireRegenPerIntellect:.01,fireRegenBonusCap:1,wardPerIntellect:.0005,wardBonusCap:.04,wardFocus:8,
  penetrationReference:36,maximumPenetration:.65,
- armorPerVitality:.35,resistancePerIntellect:.25,
+ armorPerVitality:.20,resistancePerIntellect:.12,
  statusReductionCap:.5,
 } as const;
 
 export type DefenseRatings=Record<Exclude<EnemyDamageElement,'physical'>,number>&{armor:number};
 export const ELEMENTS=['fire','lightning','arcane'] as const;
-export const offensiveAttributeMultiplier=(value:number)=>1+COMBAT_BALANCE.primaryDamagePerPoint*(value-10);
+/** Combat return of a displayed attribute above the starting ten. Raw points remain visible and refundable. */
+export function attributeBenefit(value:number):number {
+ const n=Math.max(0,value-10);return Math.min(n,80)+.5*Math.min(120,Math.max(0,n-80))+.25*Math.max(0,n-200);
+}
+export const offensiveAttributeMultiplier=(value:number)=>1+COMBAT_BALANCE.primaryDamagePerPoint*attributeBenefit(value);
 export const typeForCombatFamily=(family:string):EnemyDamageElement=>family==='FIR'?'fire':family==='THU'?'lightning':'physical';
 
 export function defenseRating(defense:DefenseRatings,element:EnemyDamageElement):number{
@@ -36,12 +43,12 @@ export function damageTakenMultiplier(rating:number,penetration=0,status=0,ward=
 }
 
 export const playerDamageTakenMultiplier=(rating:number,status=0,ward=0)=>damageTakenMultiplier(rating,0,status,ward,COMBAT_BALANCE.playerDefenseReference);
-const roundDamage=(damage:number,multiplier:number)=>damage>0?Math.max(1,Math.round(damage*multiplier)):0;
+const roundDamage=(damage:number,multiplier:number,unitsPerPoint:1|10=1)=>damage>0?Math.max(1,Math.round(damage*multiplier*unitsPerPoint)/unitsPerPoint):0;
 
 export function resolveDamage(damage:number,rating:number,penetration=0,status=0,ward=0):number{
  return roundDamage(damage,damageTakenMultiplier(rating,penetration,status,ward));
 }
 
-export function resolvePlayerDamage(damage:number,rating:number,status=0,ward=0):number{
- return roundDamage(damage,playerDamageTakenMultiplier(rating,status,ward));
+export function resolvePlayerDamage(damage:number,rating:number,status=0,ward=0,unitsPerPoint:1|10=1):number{
+ return roundDamage(damage,playerDamageTakenMultiplier(rating,status,ward),unitsPerPoint);
 }

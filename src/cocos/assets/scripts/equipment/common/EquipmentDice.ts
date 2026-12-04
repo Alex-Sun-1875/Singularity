@@ -1,7 +1,7 @@
 import {equipmentRandomWord as word} from './EquipmentRandom';
 import {treasureEquipmentSourceLabel} from '../../treasure/common/TreasureRules';
 import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength} from '../data/Equipment';
-import {COMBAT_BALANCE,defensePenetration,offensiveAttributeMultiplier,type DefenseRatings} from '../../combat/data/CombatBalance';
+import {COMBAT_BALANCE,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,type DefenseRatings} from '../../combat/data/CombatBalance';
 import {GROWING_EQUIPMENT,growingStats} from '../data/GrowingEquipment';
 import {lifecycleGroup} from '../data/EquipmentLifecycle';
 import {itemForgingBonus} from '../../crafting/common/EquipmentForging';
@@ -67,8 +67,8 @@ export function itemResistance(id:string):Omit<DefenseRatings,'armor'>{
  return {fire:base+(affinity?.fire??0),lightning:base+(affinity?.lightning??0),arcane:base+(affinity?.arcane??0)};
 }
 export function equippedDefense(s:GameState,gear=equippedGearBonus(s)):DefenseRatings{
- const armor=COMBAT_BALANCE.armorPerVitality*(effectiveAttribute(s,'vitality',gear)-10);
- const resistance=COMBAT_BALANCE.resistancePerIntellect*(effectiveAttribute(s,'intellect',gear)-10);
+ const armor=COMBAT_BALANCE.armorPerVitality*attributeBenefit(effectiveAttribute(s,'vitality',gear))+(s.combat.family==='WAR'?COMBAT_BALANCE.warriorArmorPerStrength*attributeBenefit(effectiveAttribute(s,'strength',gear)):0);
+ const resistance=COMBAT_BALANCE.resistancePerIntellect*attributeBenefit(effectiveAttribute(s,'intellect',gear));
  const defense={armor:gear.armor+armor,fire:resistance,lightning:resistance,arcane:resistance};
  for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string'))){
   const resistance=itemResistance(id);
@@ -80,8 +80,8 @@ export function equippedDefense(s:GameState,gear=equippedGearBonus(s)):DefenseRa
 /** Permanent health before pet modifiers. Accessory growth and socket health
  * come from the same ledger as combat and loadout previews. */
 export function equippedMaxHealth(s:GameState,gear=equippedGearBonus(s)):number{
- // The forging ledger already converts every point of forged vitality to 4 HP.
- let hp=baseMaxHp(s.progression)+gear.maxHp,oath=0;
+ // Authenticate old saves using their former forging conversion, without double-counting vitality in current gear previews.
+ let hp=gear.maxHp+(s.progression.attributeRules===2?baseMaxHp(s.progression,s.combat.family,effectiveAttribute(s,'vitality',gear)):baseMaxHp(s.progression)+4*gear.vitality),oath=0;
  for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string'))){
   hp+=GROWING_EQUIPMENT[id]?growingStats(id,s.progression.level).maxHp:EQUIPMENT[id]?.maxHp??0;
   if(EQUIPMENT[id]?.set==='oath')oath++;
@@ -93,7 +93,7 @@ export const equippedPowerMultiplier=(s:GameState,gear=equippedGearBonus(s))=>eq
 export function equipmentAttributeBonus(s:GameState,attribute:Attribute,gear=equippedGearBonus(s)){let value=gear[attribute];for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string')))if(EQUIPMENT[id]?.growthAttribute===attribute)value+=equipmentGrowthStats(id,s.progression.level).attribute;return value;}
 export const effectiveAttribute=(s:GameState,attribute:Attribute,gear=equippedGearBonus(s))=>characterAttribute(s.progression,attribute)+equipmentAttributeBonus(s,attribute,gear);
 export const equippedAttributeMultiplier=(s:GameState,attribute:Attribute,gear=equippedGearBonus(s))=>offensiveAttributeMultiplier(effectiveAttribute(s,attribute,gear));
-export const combatCriticalChance=(s:GameState,gear=equippedGearBonus(s))=>Math.min(.3,.05+.0012*(effectiveAttribute(s,'dexterity',gear)-10)+gear.criticalChance/100);
+export const combatCriticalChance=(s:GameState,gear=equippedGearBonus(s))=>Math.min(.3,.05+COMBAT_BALANCE.critPerDexterity*attributeBenefit(effectiveAttribute(s,'dexterity',gear))+gear.criticalChance/100);
 export const combatCriticalMultiplier=(s:GameState,gear=equippedGearBonus(s))=>Math.min(2.5,1.5+gear.criticalDamage/100);
 interface Host {state():GameState;grant(item:string,count:number,source:string):void;recalculate():void;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void}
 /** First-acquisition ledger. Old dice records remain valid save evidence. */

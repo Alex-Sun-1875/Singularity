@@ -11,7 +11,7 @@ const {ccclass}=_decorator;
 type Bounds={left:number;right:number;bottom:number;top:number};
 interface HeaderViewport {root:Node;camera:Camera;width:number;height:number}
 export interface GoldPanelHeaderOptions {
- width:number;unit:number;hit?:number;centerX?:number;centerY:number;inset?:number;
+ width:number;unit:number;hit?:number;centerX?:number;centerY:number;inset?:number;glyphOffsetY?:number;
  viewport:HeaderViewport;action:string;disabled?:boolean;
  dismissSide?:'auto'|'left';
 }
@@ -45,6 +45,7 @@ export class GoldPanelHeader extends Component {
   this.button.addComponent(UITransform).setContentSize(hit,hit);
   this.native=this.button.addComponent(Button);this.native.transition=Button.Transition.NONE;this.native.interactable=!options.disabled;
   const face=new Node('HeaderDismissGlyph');face.layer=this.node.layer;this.button.addChild(face);
+  face.setPosition(0,options.glyphOffsetY??0);
   face.addComponent(UITransform).setContentSize(H.feedback*options.unit,H.feedback*options.unit);this.ink=face.addComponent(CompactGraphics);
   bindButtonFeedback(this.button,this.native,state=>{this.state=state;this.paint();});
   this.button.on(Button.EventType.CLICK,()=>{if(this.native.interactable)this.activate();});

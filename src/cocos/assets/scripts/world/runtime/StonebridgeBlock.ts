@@ -39,7 +39,7 @@ export class StonebridgeBlock{
    const cast=this.painted?new FlatActors(this.scene,world,this.camera,this.modelPlayer):new Actors(this.scene,world,false,this.camera);
    const treasure=new TreasurePresentation(world,this.camera);
    this.record({world,flat,portals,cast,treasure},scope);
-   await Promise.all([flat?.build()??portals?.build(),world.prepareHouseArt(),cast.build(game),treasure.build()]);
+   await Promise.all([flat?.build()??portals?.build(),world.prepareHouseArt(),world.presentation.prepare(),cast.build(game),treasure.build()]);
    if(this.disposed)return;
   }
   if(this.disposed)return;

@@ -9,6 +9,8 @@
 import {writeFileSync} from 'node:fs';
 import {GameSession,type EnemyState} from '../assets/scripts/core/GameSession';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {EARLY_CONTENT_PACKS} from '../assets/scripts/campaign/data/EarlyChapterContent';
+import {MAIN_STORY_BOSSES} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {Automation,type AutomationStep} from '../assets/scripts/automation/common/Automation';
 import {COMBAT_LOADOUTS,activateCombatLoadout,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
 import {awardXp,cumulativeXp,type Attribute} from '../assets/scripts/progression/common/Progression';
@@ -53,9 +55,14 @@ const preparationEvidence=new WeakMap<GameSession,{goldBudget:number;goldSpent:n
 function roster(level:number,role:Role){
  if(dummyTarget)return {area:'DESIGN_DUMMY',spawns:[{id:'design-dummy',kind:'raider' as const,level,hp:100000000,trainingDummy:true,x:0,z:2.5}]};
  if(plannedBossTarget)return {area:'DESIGN_BOSS_R2_REFERENCE',spawns:[{id:'design-boss-reference',kind:'captain' as const,templateId:'BOSS_R2',bossId:'BOSS_R2',level:lifecyclePhase(level).bossContentLevel,x:0,z:2.5}]};
+ if(role==='boss'&&args.includes('--story-bosses')){
+  const story=Object.values(MAIN_STORY_BOSSES).find(boss=>boss.level===level),pick=story&&candidates.find(c=>c.area===story.area&&c.enemy.id===story.spawn);
+  if(!pick)return null;return {area:pick.area,spawns:[{...pick.enemy,x:0,z:2.5}]};
+ }
+ const targetLevel=Number(option('enemy-level',String(level)));
  const pool=candidates.filter(({area,enemy:e})=>{
   if(level<=20&&!/^(S\d|H\d|U1-)/.test(area))return false;
-  const l=e.level??1;if(l>level)return false;
+  const l=e.level??1;if(l>targetLevel)return false;
   if(role==='boss')return /^BOSS_R/.test(e.bossId??'');
   if(role==='elite')return !!e.templateId?.includes('ALPHA')||/^ELITE_/.test(e.bossId??'');
   return !e.bossId&&!e.templateId?.includes('ALPHA')&&!!e.packId;
@@ -68,10 +75,8 @@ function prepare(family:CombatFamily,level:number,gear:Gear,seed:number){
  const game=new GameSession(seed,world),s=game.state,p=s.progression;game.enter({...empty,id:'BALANCE_PREP'});
  if(level>1)awardXp(p,'balance-fixture-level',cumulativeXp(level));
  const attributes={strength:10,dexterity:10,intellect:10,vitality:10};
- const attr:Attribute=family==='WAR'?'strength':family==='BOW'?'dexterity':'intellect',points=attributePointBudget(level),offence=Math.min(70,Math.floor(points*2/3));
- attributes[attr]+=offence;let unallocated=points-offence;
- for(const key of ['vitality','dexterity','strength','intellect'] as const){const take=Math.min(80-attributes[key],unallocated);attributes[key]+=take;unallocated-=take;}
- if(unallocated||Object.values(attributes).some(value=>value>80))throw new Error('Attribute fixture exceeds the shared legal budget');
+ const attr:Attribute=family==='WAR'?'strength':family==='BOW'?'dexterity':'intellect',points=attributePointBudget(level),offence=Math.floor(points*2/3);
+ attributes[attr]+=offence;attributes.vitality+=points-offence;
  p.ultimateGiftClaimed=level>=11;
  if(!game.applyAttributePlan(attributes,game.attributePlanToken()))throw new Error('Legal attribute plan rejected');
  activateCombatLoadout(s.combat,p);game.applyCombatLoadout(family,COMBAT_LOADOUTS[family].weapon);
@@ -131,6 +136,10 @@ type CombatPilot={evade(game:GameSession,world:WorldQuery):AutomationStep|null;f
 function run(family:CombatFamily,level:number,gear:Gear,role:Role,seed:number,behavior:Behavior){
  const selected=roster(level,role);if(!selected)return null;
  const game=prepare(family,level,gear,seed),s=game.state,pilot=new Automation() as unknown as CombatPilot;
+ if(role==='boss'&&args.includes('--story-bosses')){
+  const pack=EARLY_CONTENT_PACKS.find(p=>p.area===selected.area&&p.enemies.some(e=>e.id===selected.spawns[0].id));
+  for(const flag of pack?.requires??[])s.flags[flag]=true;
+ }
  game.enter({...empty,enemies:selected.spawns});
  if(!s.enemies.length)throw new Error('Fixture did not spawn enemies');
  if(plannedBossTarget){

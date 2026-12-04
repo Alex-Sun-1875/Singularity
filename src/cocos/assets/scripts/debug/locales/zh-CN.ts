@@ -1,4 +1,7 @@
 export const zhCN={
+ noCooldown:'技能无冷却',noCooldownDetail:'主动技能、闪避与大招 · 保留动作和消耗',on:'开',off:'关',
+ echoDisplay:'分身伤害飘字',echoDisplayDetail:'每次出手，对每个目标单独统计',echoIndividual:'逐影显示',echoCombined:'合并显示',
+ echoStats:'其中分身追击 {damage} 点 · {hits} 次',
  preparingSkills:'正在准备技能与武器…',skillLoadFailed:'技能资源加载失败，请重试。',retrySkills:'重试加载',
  journeyUnsaved:'原旅程尚未保存，仅在当前页面保留；退出靶场可返回，请勿关闭或刷新页面。',
  moveToSlot:'移至{slot}槽',slotMoved:'{skill}已移至{slot}槽，原槽技能自动交换。',
@@ -10,10 +13,10 @@ export const zhCN={
  skills:'选择技能与等级',skillsDetail:'全部流派 · 主动、终极、被动 · 1—5级',
  'formation.single':'单靶','formation.cluster':'五靶密集阵','formation.line':'五靶直线阵',selected:'已选中',
  distance:'切换起始靶距',distanceValue:'{metres}米 · 点击轮换 1.5 / 4 / 8 / 12米',
- resource:'职业资源',unlimited:'无限 · 每帧补满，保留技能冷却',normal:'正常消耗与恢复',
+ resource:'职业资源',unlimited:'无限 · 自动补满体力或法力',normal:'正常消耗与恢复',
  report:'本轮统计',stats:'伤害 {damage} · 命中 {hits} · MISS {misses} · 暴击 {criticals}\nDPS {dps} · 首次命中后 {seconds}秒',
  reset:'重置本轮',exit:'退出靶场',resume:'继续试放',
- reportDescription:'统计实际扣血事件，包含多段、持续与附加伤害。命中次数为伤害事件数；DPS从首次命中计时，包含停手时间，至少按1秒计算。重置或变更技能配置后清零。',
+ reportDescription:'命中次数按实际扣血逐段统计。分身按本体暴击后的伤害追击，追击计入总伤害，不另计暴击次数。DPS 从首次命中计时，包含停手时间，至少按 1 秒计算。重置或变更技能配置后清零。',
  toolbar:'靶场设置',hudArea:'技能靶场 · {count}靶 · {distance}m',hudDamage:'伤害 {damage} · 命中 {hits}',hudDps:'DPS {dps} · 设置查看统计',
  resetNotice:'靶位、生命、资源、冷却与本轮统计已重置',saved:'靶场临时状态 · 不保存',
 };

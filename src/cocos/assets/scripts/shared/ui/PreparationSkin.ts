@@ -1,4 +1,5 @@
-import {Label,Node} from 'cc';
+import {Graphics,Label,Node} from 'cc';
+import {CompactMask as Mask} from './CompactMask';
 import type {RpgPanel} from './RpgPanel';
 import {UiSkin} from './UiSkin';
 import {PREPARATION_DESIGN as D,preparationSkinAsset} from './PreparationTheme';
@@ -7,6 +8,17 @@ import {FeedbackView as F} from './FeedbackView';
 
 /** Original approved design components, with changing text always drawn by Cocos. */
 export class PreparationSkin {
+ /** The room fills the viewport; Raphael stands on the dais at the same proportions on every sheet. */
+ static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number){
+  const u=ui.scale,s=D.dressingRoom,stage=ui.hud.node('RaphaelDressingRoom',parent,x,y,w*u,h*u);
+  const mask=stage.addComponent(Mask);mask.type=Mask.Type.GRAPHICS_STENCIL;
+  const g=mask.subComp as Graphics;g.clear();g.roundRect(-w*u/2,-h*u/2,w*u,h*u,4*u);g.fill();
+  const roomH=Math.max(h,w/s.roomAspect);
+  this.art(ui,stage,'dressing-room',0,(roomH-h)*u/2,roomH*s.roomAspect,roomH);
+  const feet=roomH*s.platformFromBottom,figureH=Math.min(h*(1-s.headroom)-feet,w*.92/s.figureAspect);
+  this.art(ui,stage,'dressing-hero',0,(-h/2+feet+figureH/2)*u,figureH*s.figureAspect,figureH).node.name='RaphaelCharacterArtwork';
+  return {stage,figureWidth:figureH*s.figureAspect*u};
+ }
  static art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number,sliced=false){
   const s=UiSkin.asset(parent,preparationSkinAsset(id),w*ui.scale,h*ui.scale,sliced,ui.scale*D.canvas.width/D.canvas.sourceWidth);s.node.setPosition(x,y);
   if(x===0&&y===0&&['side-tab','side-tab-selected','card','selection-row','skill-row','point-counter','step','scope-active','chip','button-dark','button-gold'].includes(id))ui.feedback(parent,w*ui.scale,h*ui.scale,0,s.node);

@@ -35,11 +35,12 @@ export const stonebridgeTrees=groves.flatMap(([cx,cz,cols,rows,dx,dz],g)=>
    cz+(row-(rows-1)/2)*dz+col*.44+Math.cos(n*2.6)*1.1,.85,.85,4.5+1.1*(1+Math.sin(n*5.3)));
  }));
 
-export type TownGround='garden'|'barley'|'court'|'shore'|'lane'|'leaf';
+export type TownGround='garden'|'barley'|'court'|'market'|'shore'|'lane'|'leaf';
 export const townGround:Record<TownGround,{resource:string;metres:number}>={
  garden:{resource:'flat2d/terrain-v1/stonebridge-garden',metres:5.4},
  barley:{resource:'flat2d/terrain-v1/stonebridge-barley',metres:8},
  court:{resource:'flat2d/terrain-v1/stonebridge-court',metres:4.8},
+ market:{resource:'flat2d/terrain-v1/stonebridge-limestone',metres:3.6},
  shore:{resource:'flat2d/terrain-v1/stonebridge-shore',metres:5.6},
  lane:{resource:'flat2d/terrain-v1/stonebridge-lane-edge',metres:6.3},
  leaf:{resource:'flat2d/terrain-v1/stonebridge-orchard-floor',metres:6.8},
@@ -52,4 +53,10 @@ export const townPlots:readonly [TownGround,number,number,number,number,number][
  ['barley',-27,-56,18,8,12],['garden',-34,-49,9,7,12],['garden',-56,-38,8,6,12],
  ['garden',37,47,15,7,-6],['barley',61,46,23,11,-6],
  ['barley',52,-50,22,9,9],['barley',46,-62,27,10,9],['garden',23,-45,7,9,9],
+];
+
+// Limestone joins the inn frontage, market and both abutments of the main bridge.
+// The surrounding plots and towpaths retain their earth and grass shoulders.
+export const marketPaving:readonly [number,number,number,number,number][]=[
+ [-23,-17,29,7,-17],[-4,-8,25,16,0],[4.75,-2.1,11.2,6.6,0],[25,1.2,13,9.5,0],
 ];

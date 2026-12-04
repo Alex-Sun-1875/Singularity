@@ -63,6 +63,6 @@ export function forgingNextRoll(seed:number,item:ItemDef,rank:number,rolls:reado
  return {rank,stat:candidate.stat,amount,added:q.added,score};
 }
 export function forgingRolls(seed:number,item:ItemDef,rank:number):ForgingRoll[]{if(!Number.isInteger(rank)||rank<0||rank>Math.min(item.maxEnhance??1,FORGING_RANK_LEVELS.length))throw new Error('无效的强化等级');const rolls:ForgingRoll[]=[];for(let i=1;i<=rank;i++)rolls.push(forgingNextRoll(seed,item,i,rolls));return rolls;}
-export function randomForgingBonus(rolls:readonly ForgingRoll[],rank:number):RandomForgingBonus{const result=freshForgingBonus();for(const a of forgingAffixes(rolls,rank))result[a.stat]=a.value;result.maxHp+=4*result.vitality;return result;}
+export function randomForgingBonus(rolls:readonly ForgingRoll[],rank:number):RandomForgingBonus{const result=freshForgingBonus();for(const a of forgingAffixes(rolls,rank))result[a.stat]=a.value;return result;}
 export function forgingValue(stat:ForgingStat,value:number){return `+${Number(value.toFixed(1))}${['power','criticalChance','criticalDamage'].includes(stat)?'%':''}`;}
 export function forgingAffixText(a:ForgingAffix){return `${FORGING_STAT_NAMES[a.stat]} ${forgingValue(a.stat,a.value)}`;}

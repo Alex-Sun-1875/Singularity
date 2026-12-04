@@ -1,0 +1,207 @@
+{
+  "gear": "journey",
+  "encounter": "first",
+  "seeds": [
+    7200114,
+    7208033,
+    7215952,
+    7223871,
+    7231790,
+    7239709,
+    7247628,
+    7255547
+  ],
+  "source": "tools/boss-loadout-balance.ts",
+  "current": {
+    "BOSS_NAILOS": {
+      "WAR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 85.84,
+        "medianHealthUsed": 2.0
+      },
+      "BOW": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 134.52,
+        "medianHealthUsed": 3.0
+      },
+      "FIR": {
+        "samples": 8,
+        "wins": 7,
+        "medianSeconds": 124.72,
+        "medianHealthUsed": 3
+      },
+      "THU": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 106.56,
+        "medianHealthUsed": 3.0
+      }
+    },
+    "BOSS_R1": {
+      "WAR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 90.44,
+        "medianHealthUsed": 2.0
+      },
+      "BOW": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 127.8,
+        "medianHealthUsed": 3.0
+      },
+      "FIR": {
+        "samples": 8,
+        "wins": 4,
+        "medianSeconds": 110.62,
+        "medianHealthUsed": 3.0
+      },
+      "THU": {
+        "samples": 8,
+        "wins": 5,
+        "medianSeconds": 96.68,
+        "medianHealthUsed": 3
+      }
+    },
+    "BOSS_GARETH": {
+      "WAR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 52.7,
+        "medianHealthUsed": 1.0
+      },
+      "BOW": {
+        "samples": 8,
+        "wins": 7,
+        "medianSeconds": 113.76,
+        "medianHealthUsed": 3
+      },
+      "FIR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 132.34,
+        "medianHealthUsed": 3.0
+      },
+      "THU": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 116.18,
+        "medianHealthUsed": 3.0
+      }
+    },
+    "BEAST_HRAG": {
+      "WAR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 66.38,
+        "medianHealthUsed": 2.0
+      },
+      "BOW": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 120.36,
+        "medianHealthUsed": 3.0
+      },
+      "FIR": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 123.42,
+        "medianHealthUsed": 3.0
+      },
+      "THU": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 98.06,
+        "medianHealthUsed": 3.0
+      }
+    }
+  },
+  "warriorTriggerComparison": {
+    "BOSS_NAILOS": {
+      "beforeEchoSeconds": 120.14,
+      "full": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 85.84,
+        "medianHealthUsed": 2.0
+      },
+      "combo": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 90.62,
+        "medianHealthUsed": 2.0
+      },
+      "comboSpin": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 90.62,
+        "medianHealthUsed": 2.0
+      }
+    },
+    "BOSS_R1": {
+      "beforeEchoSeconds": 129.02,
+      "full": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 90.44,
+        "medianHealthUsed": 2.0
+      },
+      "combo": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 93.76,
+        "medianHealthUsed": 2.0
+      },
+      "comboSpin": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 91.74,
+        "medianHealthUsed": 2.0
+      }
+    },
+    "BOSS_GARETH": {
+      "beforeEchoSeconds": 104.26,
+      "full": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 52.7,
+        "medianHealthUsed": 1.0
+      },
+      "combo": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 54.16,
+        "medianHealthUsed": 1.0
+      },
+      "comboSpin": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 54.56,
+        "medianHealthUsed": 1.0
+      }
+    },
+    "BEAST_HRAG": {
+      "beforeEchoSeconds": 120.08,
+      "full": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 66.38,
+        "medianHealthUsed": 2.0
+      },
+      "combo": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 66.52,
+        "medianHealthUsed": 1.0
+      },
+      "comboSpin": {
+        "samples": 8,
+        "wins": 8,
+        "medianSeconds": 67.38,
+        "medianHealthUsed": 1.0
+      }
+    }
+  }
+}

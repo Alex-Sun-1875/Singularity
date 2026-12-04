@@ -1,0 +1,1789 @@
+{
+  "profile": "test",
+  "platform": "Web, Edge, 844 x 390, fixed 60 simulation steps per second",
+  "method": "Paired casts with the same seed. Gaps in metres use ground anchors projected onto the cast direction. The lead is sampled while the final wave is visible. Adjacent gaps use simultaneous movement before either reaches the endpoint. Screen clearance uses padded alpha hulls of each displayed sprite cell against the whole rendered mesh on 60 screen axes, skipping actors below 6/255 opacity. End frames are counted from input.",
+  "cases": [
+    {
+      "rank": 5,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.716,
+        "movingAdjacentMeters": 4.013,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115,
+          128,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 30.27,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.801,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 11.22,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 22.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.671,
+        "movingAdjacentMeters": 4.044,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115,
+          128,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 31.15,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.677,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 9.96,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 45.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.321,
+        "movingAdjacentMeters": 4.013,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          127,
+          140
+        ],
+        "minShadowToWaveScreenGapPx": 23.35,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.674,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 9.97,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 67.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.761,
+        "movingAdjacentMeters": 4.044,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115,
+          128,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 37.13,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.664,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 11.1,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 90.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.626,
+        "movingAdjacentMeters": 3.891,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          128,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 38.11,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.782,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 14.41,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 112.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.429,
+        "movingAdjacentMeters": 3.861,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          127,
+          140
+        ],
+        "minShadowToWaveScreenGapPx": 37.37,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.077,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 26.3,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 135.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.421,
+        "movingAdjacentMeters": 3.861,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          127,
+          140
+        ],
+        "minShadowToWaveScreenGapPx": 36.22,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.193,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          109,
+          112,
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 28.98,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 157.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.938,
+        "movingAdjacentMeters": 4.044,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115,
+          128,
+          142
+        ],
+        "minShadowToWaveScreenGapPx": 41.13,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.391,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          109,
+          112,
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 27.79,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 180.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 2.657,
+        "movingAdjacentMeters": 4.5,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          117,
+          130,
+          144
+        ],
+        "minShadowToWaveScreenGapPx": 45.52,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.827,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          110,
+          113,
+          116
+        ],
+        "minShadowToWaveScreenGapPx": 21.02,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 202.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 3.327,
+        "movingAdjacentMeters": 4.881,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          119,
+          132,
+          145
+        ],
+        "minShadowToWaveScreenGapPx": 31.72,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.467,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          111,
+          114,
+          117
+        ],
+        "minShadowToWaveScreenGapPx": 14.23,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 225.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 3.25,
+        "movingAdjacentMeters": 4.881,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          119,
+          132,
+          145
+        ],
+        "minShadowToWaveScreenGapPx": 26.24,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.476,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          111,
+          114,
+          117
+        ],
+        "minShadowToWaveScreenGapPx": 12.15,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 247.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 3.079,
+        "movingAdjacentMeters": 4.774,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          118,
+          132,
+          145
+        ],
+        "minShadowToWaveScreenGapPx": 45.22,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.103,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          110,
+          113,
+          116
+        ],
+        "minShadowToWaveScreenGapPx": 24.15,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 270.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 2.299,
+        "movingAdjacentMeters": 4.318,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          116,
+          129,
+          143
+        ],
+        "minShadowToWaveScreenGapPx": 26.5,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.54,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          109,
+          112,
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 3.81,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 292.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.679,
+        "movingAdjacentMeters": 4.013,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115,
+          128,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 19.57,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.304,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          109,
+          112,
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 10.68,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 315.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.349,
+        "movingAdjacentMeters": 3.739,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          127,
+          140
+        ],
+        "minShadowToWaveScreenGapPx": 17.59,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 1.168,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          112,
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 12.12,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 337.5,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1,
+        2
+      ],
+      "before": {
+        "leadGapMeters": 1.514,
+        "movingAdjacentMeters": 3.861,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          114,
+          127,
+          141
+        ],
+        "minShadowToWaveScreenGapPx": 23.86,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.946,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 10.33,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    },
+    {
+      "rank": 1,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          91
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          82
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          144
+        ],
+        [
+          44,
+          "echo",
+          0,
+          29
+        ]
+      ]
+    },
+    {
+      "rank": 1,
+      "headingDegrees": 225.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 4.186,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          95
+        ],
+        "minShadowToWaveScreenGapPx": 49.54,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.452,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          84
+        ],
+        "minShadowToWaveScreenGapPx": 15.69,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          144
+        ],
+        [
+          44,
+          "echo",
+          0,
+          29
+        ]
+      ]
+    },
+    {
+      "rank": 2,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          105
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          95
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          88
+        ],
+        [
+          59,
+          "pure",
+          null,
+          88
+        ],
+        [
+          59,
+          "echo",
+          0,
+          18
+        ]
+      ]
+    },
+    {
+      "rank": 2,
+      "headingDegrees": 225.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 4.186,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          108
+        ],
+        "minShadowToWaveScreenGapPx": 49.54,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.452,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          98
+        ],
+        "minShadowToWaveScreenGapPx": 15.69,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          88
+        ],
+        [
+          59,
+          "pure",
+          null,
+          88
+        ],
+        [
+          59,
+          "echo",
+          0,
+          18
+        ]
+      ]
+    },
+    {
+      "rank": 3,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": 4.683,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          105,
+          118
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          95,
+          98
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          119
+        ],
+        [
+          44,
+          "echo",
+          0,
+          36
+        ],
+        [
+          59,
+          "pure",
+          null,
+          119
+        ],
+        [
+          59,
+          "echo",
+          1,
+          35
+        ]
+      ]
+    },
+    {
+      "rank": 3,
+      "headingDegrees": 225.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1
+      ],
+      "before": {
+        "leadGapMeters": 4.186,
+        "movingAdjacentMeters": 4.881,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          108,
+          121
+        ],
+        "minShadowToWaveScreenGapPx": 49.54,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.476,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          98,
+          101
+        ],
+        "minShadowToWaveScreenGapPx": 16.15,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          119
+        ],
+        [
+          44,
+          "echo",
+          0,
+          36
+        ],
+        [
+          59,
+          "pure",
+          null,
+          119
+        ],
+        [
+          59,
+          "echo",
+          1,
+          35
+        ]
+      ]
+    },
+    {
+      "rank": 4,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": 8.589,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          118,
+          144
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          97
+        ],
+        [
+          44,
+          "echo",
+          0,
+          29
+        ],
+        [
+          59,
+          "pure",
+          null,
+          97
+        ],
+        [
+          73,
+          "pure",
+          null,
+          97
+        ],
+        [
+          73,
+          "echo",
+          1,
+          29
+        ]
+      ]
+    },
+    {
+      "rank": 4,
+      "headingDegrees": 225.0,
+      "held": null,
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1
+      ],
+      "before": {
+        "leadGapMeters": 4.186,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          121,
+          148
+        ],
+        "minShadowToWaveScreenGapPx": 49.54,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 2.476,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          111,
+          114
+        ],
+        "minShadowToWaveScreenGapPx": 16.15,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          97
+        ],
+        [
+          44,
+          "echo",
+          0,
+          29
+        ],
+        [
+          59,
+          "pure",
+          null,
+          97
+        ],
+        [
+          73,
+          "pure",
+          null,
+          97
+        ],
+        [
+          73,
+          "echo",
+          1,
+          29
+        ]
+      ]
+    },
+    {
+      "rank": 1,
+      "headingDegrees": 0.0,
+      "held": "WAR_01",
+      "reducedMotion": false,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          118
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          0,
+          27
+        ]
+      ]
+    },
+    {
+      "rank": 3,
+      "headingDegrees": 0.0,
+      "held": "WAR_01",
+      "reducedMotion": false,
+      "slots": [
+        0,
+        1
+      ],
+      "before": {
+        "leadGapMeters": 2.862,
+        "movingAdjacentMeters": 8.589,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          118,
+          144
+        ],
+        "minShadowToWaveScreenGapPx": 50.18,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.932,
+        "movingAdjacentMeters": 1.65,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108,
+          111
+        ],
+        "minShadowToWaveScreenGapPx": 9.07,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          41
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          1,
+          41
+        ]
+      ]
+    },
+    {
+      "rank": 5,
+      "headingDegrees": 0.0,
+      "held": null,
+      "reducedMotion": true,
+      "slots": [
+        0
+      ],
+      "before": {
+        "leadGapMeters": 1.716,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 22.18,
+        "endFrames": [
+          115
+        ],
+        "minShadowToWaveScreenGapPx": 30.27,
+        "maxTravelMeters": 10.7323
+      },
+      "after": {
+        "leadGapMeters": 0.801,
+        "movingAdjacentMeters": null,
+        "postWavePeakMetersPerSecond": 31.97,
+        "endFrames": [
+          108
+        ],
+        "minShadowToWaveScreenGapPx": 11.22,
+        "maxTravelMeters": 10.7323
+      },
+      "hitsInBoth": [
+        [
+          44,
+          "pure",
+          null,
+          137
+        ],
+        [
+          44,
+          "echo",
+          0,
+          55
+        ],
+        [
+          59,
+          "pure",
+          null,
+          137
+        ],
+        [
+          59,
+          "echo",
+          1,
+          55
+        ],
+        [
+          73,
+          "pure",
+          null,
+          137
+        ],
+        [
+          73,
+          "echo",
+          2,
+          54
+        ]
+      ]
+    }
+  ]
+}

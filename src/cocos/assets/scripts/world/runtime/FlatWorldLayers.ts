@@ -137,7 +137,7 @@ export class FlatWorldLayers {
    // centres against foot-anchored actors can paint a road over their bodies.
    // Native transparent priority draws map layers first; opaque tall props
    // keep depth-tested occlusion and actor priorities remain unchanged.
-   r.priority=r.node.name==='TownSquare'?-99:-100;this.retained.add(r);
+   r.priority=r.node.name==='TownSquare'?-98:-100;this.retained.add(r);
   }
   for(const patch of this.world.flatMapPatches)this.patch(patch);
   this.roomJoinery(roomEffect);

@@ -5,19 +5,21 @@ export const MILL_LIGHTS='border:mill-lights';
 export const HARBOR_ORDERS='highland:harbor-orders';
 export const HRAG_HUNT_OPEN='highland:hrag-hunt-open';
 
-export const MAIN_STORY_CASTS_PER_ROTATION=20;
+export const MAIN_STORY_CASTS_PER_ROTATION=15;
 const storyStartInterval=30/MAIN_STORY_CASTS_PER_ROTATION;
 export const MAIN_STORY_BOSS_START_INTERVALS=[storyStartInterval,storyStartInterval,storyStartInterval] as const;
 
+// Fixed content budgets for sustained fights. Apply impact at contact so in-flight projectiles remain valid across saves.
+// First-challenge health is relative to rematch health. Each life has a separate hit budget before phaseDamage.
 export const MAIN_STORY_BOSSES={
  nailos:{id:'BOSS_NAILOS',area:'U1-11',spawn:'u111-nailos',level:6,chapter:1,final:false,firstClearExperience:260,
-  durability:11.65,damage:1.03,phaseDamage:{opening:1.05,second:1.20,final:1.43}},
+  firstChallenge:{health:.77,impact:.26},rematchImpact:.367,durability:39.8,damage:1.03,phaseDamage:{opening:1.05,second:1.20,final:1.43}},
  mordran:{id:'BOSS_R1',area:'S10',spawn:'s10-captain',level:10,chapter:1,final:true,
-  durability:13.2,damage:1.23,phaseDamage:{opening:1.14,second:1.33,final:1.53}},
+  firstChallenge:{health:.73,impact:.28},rematchImpact:.467,durability:28.5,damage:1.23,phaseDamage:{opening:1.14,second:1.33,final:1.53}},
  gareth:{id:'BOSS_GARETH',area:'H18',spawn:'campaign-H18-BOSS_GARETH-1',level:17,chapter:2,final:false,
-  durability:14.5,damage:1.16,phaseDamage:{opening:1.16,second:1.38,final:1.62}},
+  firstChallenge:{health:.82,impact:.33},rematchImpact:.84,durability:23.7,damage:1.16,phaseDamage:{opening:1.16,second:1.38,final:1.62}},
  hrag:{id:'BEAST_HRAG',area:'H19',spawn:'h19-hrag',level:20,chapter:2,final:true,firstClearExperience:2850,
-  durability:13.4,damage:1.06,phaseDamage:{opening:1.04,second:1.29,final:1.60}},
+  firstChallenge:{health:.83,impact:.24},rematchImpact:.68,durability:26.5,damage:1.06,phaseDamage:{opening:1.04,second:1.29,final:1.50}},
 } as const;
 
 export const MAIN_STORY_BOSS_PACKS=[

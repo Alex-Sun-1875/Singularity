@@ -268,6 +268,10 @@ export const WARRIOR_ULTIMATE_INNER = [
   [3.6, 5.7866667],
 ] as const satisfies readonly WarriorUltimatePoint[];
 
+// Speed up the flight over the same world distance. Cast timing stays in real seconds.
+const flightRate=2.2, pulseInterval=.22, launchDelay=.018;
+const dissolveStart=.40/flightRate, dissolveDuration=.62/flightRate, waveLife=dissolveStart+dissolveDuration;
+
 /** Shared visual/contact clock; damage budgets and actor clips are authored separately. */
 export const WARRIOR_ULTIMATE = {
   outerSamples: WARRIOR_ULTIMATE_OUTER,
@@ -276,13 +280,14 @@ export const WARRIOR_ULTIMATE = {
   fixedGeometry: true,
   fixedWorldHeight: true,
   planeLift: 0.12,
-  pulseInterval: 0.22,
-  waveLife: 1.02,
-  visualDuration: 1.52,
-  launchDelay: 0.018,
-  appearSeconds: 0.025,
-  dissolveStart: 0.40,
-  dissolveDuration: 0.62,
+  pulseInterval,
+  flightRate,
+  waveLife,
+  visualDuration: launchDelay + 2 * pulseInterval + waveLife,
+  launchDelay,
+  appearSeconds: .025 / flightRate,
+  dissolveStart,
+  dissolveDuration,
   alphaReference: 245,
   silver: [0.79, 0.83, 0.86],
   rankWaveCounts: [1, 2, 2, 3, 3],
@@ -312,6 +317,8 @@ export function warriorUltimateWaveCount(rank: number): 1 | 2 | 3 {
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 const smooth = (value: number): number => { const q = clamp(value); return q * q * (3 - 2 * q); };
 
+export const warriorUltimateWaveDelay=(index:number)=>WARRIOR_ULTIMATE.launchDelay+index*WARRIOR_ULTIMATE.pulseInterval;
+
 /** Constant forward speed through the entire fade. Preserve the authored
  * advance at the end of the damaging crest without a slow drifting phase. */
 export function warriorUltimateDistance(age: number): number {
@@ -332,7 +339,7 @@ const inverseSmooth = (value: number): number => {
 
 /** The damaging bright crest, excluding the trailing air mesh and its late dissolve.
  * Ages are local to one pulse. The renderer skips alpha below .02, and the shader's
- * frontLife reaches zero at smooth((age - .40) / .62) = .88.
+ * frontLife reaches zero when the fade's smoothstep reaches .88.
  */
 export const WARRIOR_ULTIMATE_CONTACT = {
   startAge: WARRIOR_ULTIMATE.appearSeconds * inverseSmooth(0.02),

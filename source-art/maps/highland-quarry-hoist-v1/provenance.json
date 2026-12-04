@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-04",
+  "source": "Codex 内置 OpenAI image_gen",
+  "prompt": "Create a transparent orthographic game sprite parts sheet for Sword and Fire, a grounded hand-painted medieval action RPG. One compact, freestanding old quarry hoist winch on the left (~72% width) and its single detachable brake lever on the right (~15% width), with wide empty transparent separation and transparent margins. MAIN WINCH: a waist-high heavy horizontal winch drum held between two weathered oak A-frame bearings, with ONE large eight-spoked manual wheel on its visible near left end. The wheel is substantial dark aged oak with a hammered dark iron tire and rivets, carved spokes with open transparent gaps, and a bronze axle hub. The horizontal axis goes back and RIGHT from the near left wheel toward the right-hand upright, so the rope-wrapped drum and the right-hand support are clearly visible side by side, roughly a square silhouette. The right upright rests on a low chipped warm gray limestone foot, the wheel-side bearing rests on a matching foot, and a discreet dark tarnished cast-bronze counterweight hangs inside the right support. The exposed right-facing side of that upright has ONE small clearly defined raised round bronze pivot boss just below mid-height, exposed for attaching the separate brake lever; no lever assembled on the main winch. Keep the mechanism compact, with thick honest construction and physically intelligible connections. SEPARATE LEVER: a compact thick dark forged-iron lever pointing straight up in screen space, a small worn warm-wood grip at its top and a round iron hinge cap at its bottom. Fully isolated and as a single part, no brackets or surrounding details. Art direction: elevated three-quarter ortho game view, about 42 degrees down, visible front faces and tops, neutral afternoon light from upper left. Painterly realism with chipped warm limestone, weathered brown oak grain, blackened iron and restrained bronze accents that stand out against a bright beige-gray quarry floor. Strong silhouette and simplified larger planes readable in a small (~75px tall) landscape game view. Balanced contrast, keep all surface detail crisp. Isolated true RGBA transparent background including between the spokes, no floor, scenery, smoke, cast shadow beyond the feet, text, labels, numerals, perspective grid, neon, or glows. Single square source sheet.",
+  "generatedImageSize": [
+    1254,
+    1254
+  ],
+  "generatedImageSha256": "78b540357698bfe5b17ff968cdf38c2de732059afde4dae824c8d07d6b023618",
+  "runtimeAsset": "src/cocos/assets/resources/flat2d/terrain-v1/highland-quarry-hoist-v1.png",
+  "runtimeSha256": "e7d3a70407cebc5e741d8092c5bae83031b18b7ee771363cac454e4476018c9d",
+  "atlasSize": [
+    512,
+    256
+  ],
+  "frames": [
+    "制动杆抬起",
+    "制动杆压下"
+  ],
+  "footAnchorFromTopPixels": 248,
+  "processing": "用 Pillow 裁分主体和制动杆，保留透明通道，绕同一黄铜轴座合成两档制动杆。两帧共用机身及石脚锚点。",
+  "review": "核对绳卷、铁箍、配重、制动杆和石脚轮廓。844 × 390 HTML test 档检查 H05 和 H08 的贴图与两档状态，在 H05 通过现场交互检查重试和制动杆切换。TapTap 真机待验。",
+  "scenePreview": "../story-state-props-v1/scene-preview.jpg"
+}

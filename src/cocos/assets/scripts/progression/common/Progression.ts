@@ -1,11 +1,11 @@
 import {PURE_SKILLS,combatSkillCatalog,type CombatSkillRank} from '../../combat/data/PureSkills';
-import {COMBAT_BALANCE} from '../../combat/data/CombatBalance';
-import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../data/CampaignProgression';
+import {COMBAT_BALANCE,attributeBenefit} from '../../combat/data/CombatBalance';
+import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,previousAttributeBudget,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../data/CampaignProgression';
 export {CAMPAIGN_MAX_LEVEL,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../data/CampaignProgression';
 
 export type Attribute='strength'|'dexterity'|'intellect'|'vitality';
 export interface ProgressionState {
- version:3;xpCurve:3;level:number;totalXp:number;attributes:Record<Attribute,number>;unspentPoints:number;
+ version:3;xpCurve:3;attributeRules?:2;level:number;totalXp:number;attributes:Record<Attribute,number>;unspentPoints:number;
  learned:Record<string,number>;xpReceipts:Record<string,number>;ultimateGiftClaimed:boolean;
  skillPoints:number;secondChapter:boolean;
  /** One-shot receipts retain their authored amounts. Discarded XP never enters the player balance. */
@@ -16,21 +16,29 @@ export interface ProgressionView {
  attributes:Record<Attribute,number>;unspentPoints:number;maxLevel:number;skillPoints:number;totalSkillPoints:number;
 }
 export const ATTRIBUTES:Attribute[]=['strength','dexterity','intellect','vitality'];
-/** One intrinsic point per level, cycling in the attribute order. Saved
- * attributes still represent the starting 10 plus discretionary investment. */
-export function levelAttributeBonus(level:number,attribute:Attribute):number {
+/** Each level grants one intrinsic point in each stat. Saved attributes only track discretionary investment. */
+export function levelAttributeBonus(level:number,_attribute:Attribute):number {return Math.max(0,Math.min(CAMPAIGN_MAX_LEVEL,level)-1);}
+/** Pre-eight-point saves are validated against their original budgets before conversion. */
+export function previousLevelBonus(level:number,attribute:Attribute):number {
  const levelsGained=Math.max(0,Math.min(CAMPAIGN_MAX_LEVEL,level)-1);
  const cycle=ATTRIBUTES.length,index=ATTRIBUTES.indexOf(attribute);
  return Math.floor((levelsGained+cycle-1-index)/cycle);
 }
-export const characterAttribute=(p:ProgressionState,attribute:Attribute)=>p.attributes[attribute]+levelAttributeBonus(p.level,attribute);
+export const characterAttribute=(p:ProgressionState,attribute:Attribute)=>p.attributes[attribute]+(p.attributeRules===2?levelAttributeBonus:previousLevelBonus)(p.level,attribute);
 export const SKILL_RANK_COSTS=[0,0,1,2,3,4] as const;
 export const skillRankSpent=(rank:number)=>rank*(rank-1)/2;
 export function levelForXp(total:number){let level=1;while(level<CAMPAIGN_MAX_LEVEL&&total>=cumulativeXp(level+1))level++;return level;}
 const MAX_TOTAL_XP=10000000;
 export const skillPower=(p:ProgressionState)=>COMBAT_BALANCE.skillPowerBase+COMBAT_BALANCE.skillPowerPerLevel*(combatBudgetLevel(p.level)-1);
 export const basicPowerMultiplier=(p:ProgressionState)=>1+COMBAT_BALANCE.basicPowerPerLevel*(combatBudgetLevel(p.level)-1);
-export const baseMaxHp=(p:ProgressionState)=>Math.round(120+5*(combatBudgetLevel(p.level)-1)+4*(characterAttribute(p,'vitality')-10));
+export function baseMaxHp(p:ProgressionState,family='WAR',vitality=characterAttribute(p,'vitality')):number {
+ const health=p.attributeRules===2?attributeBenefit(vitality)*(family==='WAR'?COMBAT_BALANCE.warriorHpPerVitality:COMBAT_BALANCE.hpPerVitality):4*(vitality-10);
+ return Math.round(120+5*(combatBudgetLevel(p.level)-1)+health);
+}
+export function upgradeAttributeRules(p:ProgressionState):boolean {
+ if(p.attributeRules===2)return false;
+ p.unspentPoints+=attributePointBudget(p.level)-previousAttributeBudget(p.level);p.attributeRules=2;return true;
+}
 export const totalSkillPoints=(p:ProgressionState)=>skillPointBudget(p.level,p.secondChapter);
 type UnlockProgress=number|Pick<ProgressionState,'level'|'secondChapter'>;
 export function skillUnlocked(id:string,progress:UnlockProgress):boolean {
@@ -49,7 +57,7 @@ export function unlockSkills(p:ProgressionState,secondChapter=p.level>=11):boole
  return first;
 }
 export function freshProgression():ProgressionState {
- const p:ProgressionState={version:3,xpCurve:3,level:1,totalXp:0,attributes:{strength:10,dexterity:10,intellect:10,vitality:10},unspentPoints:0,learned:{},xpReceipts:{},ultimateGiftClaimed:false,skillPoints:0,secondChapter:false};
+ const p:ProgressionState={version:3,xpCurve:3,attributeRules:2,level:1,totalXp:0,attributes:{strength:10,dexterity:10,intellect:10,vitality:10},unspentPoints:0,learned:{},xpReceipts:{},ultimateGiftClaimed:false,skillPoints:0,secondChapter:false};
  for(const id of Object.keys(PURE_SKILLS))p.learned[id]=0;unlockSkills(p);return p;
 }
 export function progressionView(p:ProgressionState):ProgressionView{
@@ -78,9 +86,10 @@ export function skillPlanRemaining(p:ProgressionState,learned:Record<string,numb
 }
 export function validateProgression(value:unknown,legacy:boolean|number=false):asserts value is ProgressionState {
  const p=value as ProgressionState,fail=()=>{throw new Error('无效的角色成长存档');};
- if(!p||p.version!==3||p.xpCurve!==3||!Number.isInteger(p.totalXp)||p.totalXp<0||p.totalXp>MAX_TOTAL_XP||p.level!==levelForXp(p.totalXp)||!p.attributes||Array.isArray(p.attributes)||!p.xpReceipts||Array.isArray(p.xpReceipts)||!p.learned||Array.isArray(p.learned)||typeof p.ultimateGiftClaimed!=='boolean')return fail();
- let spent=0;for(const key of ATTRIBUTES){const v=p.attributes[key];if(!Number.isInteger(v)||v<10||v>80)return fail();spent+=v-10;}
- if(Object.keys(p.attributes).length!==4||!Number.isInteger(p.unspentPoints)||p.unspentPoints<0||spent+p.unspentPoints!==attributePointBudget(p.level))return fail();
+ if(!p||(p.attributeRules!==undefined&&p.attributeRules!==2)||p.version!==3||p.xpCurve!==3||!Number.isInteger(p.totalXp)||p.totalXp<0||p.totalXp>MAX_TOTAL_XP||p.level!==levelForXp(p.totalXp)||!p.attributes||Array.isArray(p.attributes)||!p.xpReceipts||Array.isArray(p.xpReceipts)||!p.learned||Array.isArray(p.learned)||typeof p.ultimateGiftClaimed!=='boolean')return fail();
+ const budget=p.attributeRules===2?attributePointBudget(p.level):previousAttributeBudget(p.level);
+ let spent=0;for(const key of ATTRIBUTES){const v=p.attributes[key];if(!Number.isInteger(v)||v<10||v>(p.attributeRules===2?10+budget:80))return fail();spent+=v-10;}
+ if(Object.keys(p.attributes).length!==4||!Number.isInteger(p.unspentPoints)||p.unspentPoints<0||spent+p.unspentPoints!==budget)return fail();
  const entries=Object.entries(p.xpReceipts),receiptTotal=entries.reduce((sum,[,v])=>sum+v,0);
  if(entries.length>20000||entries.some(([k,v])=>!k||k.length>180||!Number.isInteger(v)||v<1||v>MAX_TOTAL_XP)||receiptTotal>MAX_TOTAL_XP)return fail();
  const discarded=p.discardedXp;if(discarded!==undefined&&(!discarded||typeof discarded!=='object'||Array.isArray(discarded)))return fail();

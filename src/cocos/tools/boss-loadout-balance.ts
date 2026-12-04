@@ -3,6 +3,8 @@
  * actual map navigation and GameSession combat. It does not simulate farming the equipment.
  * Runs the four main encounters by default. Select other released bosses by their stable ID.
  * From src/cocos: tsx tools/boss-loadout-balance.ts --boss=BOSS_R1 --families=WAR,BOW
+ * --gear=journey uses the first challenge, chapter weapons, modest forging and checkpoint supplies. Default is a full-kit rematch.
+ * --encounter=first|rematch overrides the fight independently of gear. First challenges carry the checkpoint supply.
  * --offset=0 --trials=12 --output=report.json. Use --offset=100 for independent holdout seeds.
  * Navigation uses authored collision footprints and terrain elevation. The test runs without a Cocos scene.
  */
@@ -30,7 +32,7 @@ import { BUILD_PROFILE } from '../assets/scripts/shared/BuildProfile';
 
 const dt = .04;
 const responseSeconds = .32;
-const fightLimitSeconds = 180;
+const fightLimitSeconds = 600;
 function option(name: string) {
   const prefix = '--' + name + '=';
   return process.argv.slice(2).find(value => value.startsWith(prefix))?.slice(prefix.length);
@@ -45,7 +47,12 @@ const seeds = option('seeds')?.split(',').map(Number) ?? Array.from({ length: tr
 if (seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1) || new Set(seeds).size !== seeds.length) throw Error('Invalid seeds');
 if (BUILD_PROFILE.name === 'dev') throw Error('Use normal test or release combat rules');
 
+const journeyGear=option('gear')==='journey';
+const encounterType=option('encounter')??(journeyGear?'first':'rematch');
+if(encounterType!=='first'&&encounterType!=='rematch')throw Error('Use --encounter=first or rematch');
+const firstChallenge=encounterType==='first';
 function gearFor(level: number, family: CombatFamily) {
+  if(journeyGear)return {weapon:(level>=16?'CJ2_HUNT_':'CJ1_HUNT_')+family,head:'A01',chest:'A06',hands:level>=14?'LC2_T_E':'A09',feet:'A13',ringLeft:'J03',...(level>10?{ringRight:'LC1_T_L'}:{}),necklace:'J08'};
   const slots = {
     head: 'A02',
     chest: level >= 8 ? 'LC1_B_E' : 'A06',
@@ -70,16 +77,9 @@ function prepare(game: GameSession, level: number, family: CombatFamily, secondC
   game.applyCombatLoadout(family, gear.weapon);
   const attributes = { strength: 10, dexterity: 10, intellect: 10, vitality: 10 };
   const mainAttribute = family === 'WAR' ? 'strength' : family === 'BOW' ? 'dexterity' : 'intellect';
-  let remaining = attributePointBudget(level);
-  const offense = Math.min(70, Math.floor(remaining * .62));
-  attributes[mainAttribute] += offense;
-  remaining -= offense;
-  for (const key of ['vitality', 'dexterity', 'strength', 'intellect'] as const) {
-    const points = Math.min(80 - attributes[key], remaining);
-    attributes[key] += points;
-    remaining -= points;
-  }
-  if (remaining || !game.applyAttributePlan(attributes, game.attributePlanToken())) throw Error('Invalid attribute budget');
+  const points=attributePointBudget(level);
+  attributes[mainAttribute]+=3*points/4;attributes.vitality+=points/4;
+  if (!game.applyAttributePlan(attributes, game.attributePlanToken())) throw Error('Invalid attribute budget');
   game.allocateAutomaticProgression();
   // The fixed loadout sometimes leaves one point. Spend that on an unlocked class skill.
   for (const id of Object.keys(p.learned).filter(id => id.startsWith(family + '_') || id.startsWith('COM_'))) {
@@ -92,11 +92,11 @@ function prepare(game: GameSession, level: number, family: CombatFamily, secondC
   }
   const investment = Object.entries(gear).map(([slot, id]) => {
     const item = EQUIPMENT[id];
-    const rank = Math.min(forgingLevelCap(level), item.maxEnhance ?? 0);
+    const rank = Math.min(Math.max(0,forgingLevelCap(level)-(journeyGear?1:0)), item.maxEnhance ?? 0);
     // Grant the finished item. Use normal level gates, seeded affixes and gem stat calculations.
     if (rank) s.forging.experience[id] = forgingThreshold(item, rank);
-    const opened = Math.min(gemCapacity(item), gemSocketCapForLevel(level));
-    const tier = gemTierCap(s) as GemTier;
+    const opened = Math.min(journeyGear?1:5,gemCapacity(item), gemSocketCapForLevel(level));
+    const tier = (journeyGear?1:gemTierCap(s)) as GemTier;
     const stats: GemStat[] = slot === 'weapon' || slot.startsWith('ring')
       ? ['power', 'criticalChance', 'criticalDamage']
       : ['maxHp', 'armor', 'power'];
@@ -155,7 +155,8 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
     .map(a => ({ x: spawn.x + Math.sin(a) * metres, z: spawn.z + Math.cos(a) * metres }))
     .find(q => !arena.nav.blocked(q, .42) && arena.nav.visible(q, spawn));
   if (!start) throw Error('No clear starting lane for ' + id);
-  game.enter({ ...area, enemies: [spawn] }, start);
+  const encounter=firstChallenge?spawn:{...spawn,respawnCount:1};
+  game.enter({ ...area, enemies: [encounter] }, start);
   const boss = s.enemies.find(enemy => enemy.id === spawn.id);
   if (!boss) throw Error('Boss failed to spawn: ' + id);
   s.enemies = [boss];
@@ -163,7 +164,7 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
   s.player.hp = s.player.maxHp;
   s.player.focus = s.player.maxFocus;
   // Hold supplies constant across the four builds. Chapter two carries one additional checkpoint stock.
-  const chapterSupply = chapter * CHECKPOINT_SUPPLIES.healthPotions;
+  const chapterSupply = (firstChallenge?1:chapter) * CHECKPOINT_SUPPLIES.healthPotions;
   const healthStock = Math.min(SUPPLIES.SUPPLY_HEALTH.capacity, chapterSupply);
   s.player.healthPotions = healthStock;
   const initial = { ...kit, startDistance: metres, healthStock, maxHp: s.player.maxHp, bossHp: boss.maxHp };
@@ -214,9 +215,11 @@ for (const { area, spawn } of roster) {
   for (const family of families) {
     const runs = seeds.map(seed => run(area, spawn, arena, family, seed));
     rows.push(...runs);
-    console.log(spawn.bossId, family, runs.filter(r => r.outcome === 'win').length + '/' + runs.length,
-      'timeouts', runs.filter(r => r.outcome === 'timeout').length);
+    const times=runs.filter(r=>r.outcome==='win').map(r=>r.seconds).sort((a,b)=>a-b);
+    const mid=Math.floor(times.length/2);
+    console.log(spawn.bossId, family, times.length+'/'+runs.length,'timeouts',runs.filter(r=>r.outcome==='timeout').length,
+      'win seconds min/median/max',times.length?[times[0],(times[mid]+times[Math.floor((times.length-1)/2)])/2,times[times.length-1]].map(v=>v.toFixed(2)).join('/'):'—');
   }
 }
 const output = option('output');
-if (output) writeFileSync(output, JSON.stringify({ dt, responseSeconds, fightLimitSeconds, seeds, unavailable, rows }, null, 2) + '\n');
+if (output) writeFileSync(output, JSON.stringify({ dt, responseSeconds, fightLimitSeconds, encounter:encounterType, gear:journeyGear?'journey':'full', seeds, unavailable, rows }, null, 2) + '\n');

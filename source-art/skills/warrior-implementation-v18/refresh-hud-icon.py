@@ -8,7 +8,7 @@ ROOT=BASE.parents[2]
 PROJECT=ROOT/'src/cocos'
 UI=PROJECT/'assets/resources/ui'
 CIRCULAR=UI/'combat-relief/hud-circular'
-SOURCE=UI/'combat-relief/rpg-war-04.png'
+SOURCE=ROOT/'source-art/ui/rounded-skill-icons/originals/rpg-war-04.png'
 TILE=CIRCULAR/'rpg-war-04.png'
 ATLAS=CIRCULAR/'atlases/war.png'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()

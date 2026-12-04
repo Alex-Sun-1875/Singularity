@@ -26,8 +26,8 @@ function measure(family:CombatFamily,build:Build,formation:Formation,seed:number
  p.level=CAMPAIGN_MAX_LEVEL;p.totalXp=cumulativeXp(p.level);p.xpReceipts={training:p.totalXp};p.ultimateGiftClaimed=true;
  const attributes=attributePointBudget(p.level),share=Math.floor(attributes/4),extra=attributes%4;
  p.attributes={strength:10+share,dexterity:10+share,intellect:10+share,vitality:10+share+extra};p.unspentPoints=0;
- if(Object.values(p.attributes).some(value=>value>80))throw new Error('Shared equal-attribute fixture exceeds a base attribute cap');
- unlockSkills(p,true);s.player.maxHp=baseMaxHp(p);
+ if(Object.values(p.attributes).reduce((sum,value)=>sum+value-10,0)!==attributes)throw new Error('Invalid shared attribute budget');
+ unlockSkills(p,true);s.player.maxHp=baseMaxHp(p,family);
  // Only the starter weapon's identity/perks differ; no armour, forging or pets.
  s.equipment={weapon:kit.weapon,offhand:null,head:null,chest:null,hands:null,feet:null,ringLeft:null,ringRight:null,necklace:null,spells:[null,null]};
  for(const id of Object.keys(p.learned))p.learned[id]=1;

@@ -10,9 +10,10 @@ import type {FeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {bindButtonFeedback} from '../../shared/ui/ButtonFeedback';
 import {automationText as tr} from '../locales';
+import {bossText} from '../../combat/locales/bosses';
 
 export interface AutomationExperience {earned:number;cap:number;rate:number;capped?:boolean;maxLevel?:boolean}
-export interface AutomationHudState {mode:AutomationMode;navigating:boolean;paused:boolean;status:string;experience?:AutomationExperience;waitingMain?:boolean}
+export interface AutomationHudState {mode:AutomationMode;navigating:boolean;paused:boolean;status:string;experience?:AutomationExperience;waitingMain?:boolean;bossChallenge?:boolean}
 
 /** A fixed-width HUD flyout. Opening it never pauses or changes automation. */
 export class AutomationHud {
@@ -45,7 +46,7 @@ export class AutomationHud {
  toggle(){this.setExpanded(!this.opened);}
  update(state:AutomationHudState,visible:boolean){
   const previous=this.state,a=previous.experience,b=state.experience;
-  if(this.stamp&&this.root.active===visible&&(visible||!this.opened)&&previous.mode===state.mode&&previous.navigating===state.navigating&&previous.paused===state.paused&&previous.status===state.status&&previous.waitingMain===state.waitingMain&&!!a===!!b&&a?.earned===b?.earned&&a?.cap===b?.cap&&a?.rate===b?.rate&&a?.maxLevel===b?.maxLevel)return;
+  if(this.stamp&&this.root.active===visible&&(visible||!this.opened)&&previous.mode===state.mode&&previous.navigating===state.navigating&&previous.paused===state.paused&&previous.status===state.status&&previous.waitingMain===state.waitingMain&&previous.bossChallenge===state.bossChallenge&&!!a===!!b&&a?.earned===b?.earned&&a?.cap===b?.cap&&a?.rate===b?.rate&&a?.maxLevel===b?.maxLevel)return;
   // Snapshot the small value object; callers may reuse and mutate their state.
   this.state={...state,experience:b?{...b}:undefined};this.root.active=visible;
   if(!visible)this.opened=false;
@@ -73,15 +74,16 @@ export class AutomationHud {
   const text=this.label(n,choice.label,0,-12*this.scale,width,20*this.scale,13);F.tint(text,choice.selected?role:'text.normal');
  }
  private render(){
-  const s=this.state,key=[this.root.active,this.opened,s.mode,s.paused,s.waitingMain,!!s.experience].join('|');if(key===this.stamp){this.updateStatus();return;}this.stamp=key;
+  const s=this.state,key=[this.root.active,this.opened,s.mode,s.paused,s.waitingMain,s.bossChallenge,!!s.experience].join('|');if(key===this.stamp){this.updateStatus();return;}this.stamp=key;
   if(!this.root.active)return;
   for(const n of [...this.root.children]){n.removeFromParent();n.destroy();}this.targets=[];this.statusLabel=null;this.experienceValue=null;
-  const running=s.mode!=='manual',role:FeedbackRole=s.paused&&running?'state.paused':running?'state.running':'state.idle';
+  const running=s.mode!=='manual'||s.bossChallenge,role:FeedbackRole=s.paused&&running?'state.paused':running?'state.running':'state.idle';
   const bar=this.hud.node('AutomationBar',this.root,0,0,this.width,this.visualHeight);UiSkin.panel(bar,this.width,this.visualHeight,C.inset,'capsule',false,this.scale/4);
   const main=this.button(this.root,'automation',0,0,this.width,this.hit,()=>this.hud.actions.click('automation'),this.visualHeight,bar);
-  const idle=s.mode==='idle',showXp=!!s.experience;
+  const idle=s.mode==='idle',showXp=!!s.experience&&!s.bossChallenge;
   // Auto is centred on the entire fixed-width bar, independently of the caret.
-  this.statusLabel=this.label(main,tr(idle?'mode.hunt':'mode.task'),showXp?-this.width/2+21*this.scale:0,0,showXp?30*this.scale:this.width-40*this.scale,this.visualHeight,13);
+  const caption=s.bossChallenge?bossText(s.paused?'challengePaused':'challenge'):tr(idle?'mode.hunt':'mode.task');
+  this.statusLabel=this.label(main,caption,showXp?-this.width/2+21*this.scale:0,0,showXp?30*this.scale:this.width-40*this.scale,this.visualHeight,13);
   this.statusLabel.node.name='AutomationStatus';F.tint(this.statusLabel,running?role:'text.normal');
   if(showXp){
    const dot=this.label(main,'·',-this.width/2+38.5*this.scale,0,6*this.scale,this.visualHeight,12);F.tint(dot,'text.secondary');
@@ -93,9 +95,12 @@ export class AutomationHud {
   if(this.opened){
    const tray=this.hud.node('AutomationModes',this.root,0,this.trayY,this.width,this.trayHeight);UiSkin.panel(tray,this.width,this.trayHeight,C.inset,'panel',false,this.scale/4);
    tray.addComponent(BlockInputEvents);this.targets.push(tray);
-   const choices=[{label:tr(s.waitingMain?'task.cancelWait':'mode.task'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},{label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'}];
-   const width=(this.width-16*this.scale-this.gap)/2,step=width+this.gap;
-   choices.forEach((choice,i)=>this.modeButton(tray,choice,(i-.5)*step,width));
+   const choices=s.bossChallenge?[
+    ...(s.paused?[{label:tr('action.resume'),action:'auto:resume',icon:'automation-battle-v5',selected:true}]:[]),
+    {label:tr('action.stop'),action:'auto:stop',icon:'automation-battle-v5',selected:false},
+   ]:[{label:tr(s.waitingMain?'task.cancelWait':'mode.task'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},{label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'}];
+   const width=(this.width-16*this.scale-(choices.length-1)*this.gap)/choices.length,step=width+this.gap;
+   choices.forEach((choice,i)=>this.modeButton(tray,choice,(i-(choices.length-1)/2)*step,width));
   }
   this.updateStatus();
  }

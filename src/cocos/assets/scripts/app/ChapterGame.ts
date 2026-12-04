@@ -56,8 +56,8 @@ import {TouchOwnership} from '../shared/input/TouchOwnership';
 import {getArea,AREAS} from '../world/data/WorldData';
 import {EQUIPMENT,equipmentStackLimit,type EquipmentSlot} from '../equipment/data/Equipment';
 import {highlightedEquipment} from '../equipment/common/LootFeedback';
-import {recordEquipmentChange,recordEquipmentPreparing,beginEquipmentVisit,isBackpackPage,selectEquipmentCategory,selectEquipmentSocket} from '../equipment/runtime/EquipmentPanels';
-import {browseCombatFamily} from '../progression/runtime/SkillBook';
+import {dismissEquipmentPropertyCard} from '../equipment/runtime/EquipmentPropertyCard';
+import {inspectEquipmentInBag,recordEquipmentChange,recordEquipmentPreparing,beginEquipmentVisit,isBackpackPage,selectEquipmentCategory,selectEquipmentSocket} from '../equipment/runtime/EquipmentPanels';
 import {hasPreparationPreview,discardPreparationPreview,beginAllocation,browseAllocationFamily,resetAllocationPreview,chooseProfession,professionPreview,professionBusy} from '../progression/runtime/PreparationPanels';
 import {preparationText as pt} from '../progression/locales';
 import {prepareCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
@@ -106,7 +106,7 @@ import {prepareNavigationWasm,setComputationWasmEnabled,navigationWasmState} fro
 import {Navigation} from '../navigation/runtime/Navigation';
 import {COMBAT_RULES,COMBAT_SKILLS} from '../combat/data/PureSkills';
 import {resourceProfile} from '../combat/common/ClassResource';
-import {ATTRIBUTES,baseMaxHp,cumulativeXp,allocatedSkillRank,unlockSkills,skillRankSpent,totalSkillPoints,attributePointBudget,CAMPAIGN_MAX_LEVEL,type Attribute} from '../progression/common/Progression';
+import {ATTRIBUTES,cumulativeXp,allocatedSkillRank,unlockSkills,skillRankSpent,totalSkillPoints,attributePointBudget,CAMPAIGN_MAX_LEVEL,type Attribute} from '../progression/common/Progression';
 import {roomCameraFrame} from '../navigation/runtime/RoomCamera';
 import {skillFramingPoints,rangedCameraFrame} from '../navigation/runtime/RangedCamera';
 import {nearestBoss,bossKind,bossName} from '../combat/common/BossAwareness';
@@ -151,15 +151,14 @@ export class ChapterGame extends Component {
  private readonly enemyHead=(id:string)=>(this.actors as {enemyHeadPoint?:(id:string)=>Vec3|undefined})?.enemyHeadPoint?.(id);
  private readonly sceneInteract=(id:string)=>this.click('interact:'+id);
  private keys=new Set<number>();private touches=new TouchOwnership();private heldAttack=false;private mouseAim:number|undefined;private pulse:Partial<InputFrame>={};
- private automation=new Automation();
+ private readonly bosses=new BossDirectory(AREAS);
+ private automation=new Automation(this.bosses);
  // Only TapTap release creates the shared clock; HTML/dev/test keep free automation.
  private readonly automationAdsEnabled=automationAdsEnabled;
  private automationTime:AutomationTimeBank|undefined;
  private automationUnlock:AutomationUnlockView|undefined;
- private readonly bosses=new BossDirectory(AREAS);
  private bossPanel:BossPanel|undefined;
  private bossPanelClock=0;
- private bossTravel:NavigationTarget|null=null;
  private bossTravelArea='';
  private automationDismissedTouch=false;
  private petCompanion:PetCompanion|undefined;
@@ -346,7 +345,7 @@ export class ChapterGame extends Component {
   let presentationReady:Promise<void>;
   if(this.flatMode&&!this.trainingRange){this.flatWorld=new FlatWorldPresentation(this.world,this.camera);presentationReady=this.flatWorld.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Map presentation load failed',error);});}
   else{this.nativePortals=new PortalPresentation(this.world,this.camera);presentationReady=this.nativePortals.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Waystone presentation load failed',error);});}
-  presentationReady=Promise.all([presentationReady,this.world.prepareHouseArt()]).then(()=>undefined).catch(error=>{presentationFailure=String(error);console.error('[Chapter] Building presentation failed',error);});
+  presentationReady=Promise.all([presentationReady,this.world.prepareHouseArt(),this.world.presentation.prepare()]).then(()=>undefined).catch(error=>{presentationFailure=String(error);console.error('[Chapter] Building presentation failed',error);});
   this.actors=this.modelPlayer?new Player3DActors(director.getScene()!,this.world,this.camera,retainedPlayer):this.flatMode?new FlatActors(director.getScene()!,this.world,this.camera):new Actors(director.getScene()!,this.world,false,this.camera);
   this.bindWorldControls();this.configureLighting(area.kind);
   let portraitReady:Promise<void>|undefined;
@@ -476,11 +475,9 @@ export class ChapterGame extends Component {
   if(task&&this.session.journey.taskDone(task)){this.trackedTaskId=this.session.journey.currentTask(task.chapter)?.id;if(this.automation.mode==='manual'&&(this.automation.destination?.taskId===task.id||this.automation.pausedDestination?.taskId===task.id))this.automation.stop();}
   const target=this.automation.destination??this.automation.pausedDestination;
   if(target&&!target.journey)return navigationGuidance(this.session,AREAS,this.query,target);
-  if(this.bossTravel&&this.automation.mode==='manual'&&!this.automation.active&&this.bossTravel.area===this.session.state.area&&distance(this.bossTravel.point,this.session.state.player)<=1.35)return navigationGuidance(this.session,AREAS,this.query,this.bossTravel);
   return journeyGuidance(this.session,AREAS,this.query,this.trackedTaskId,undefined,undefined,{automatic:this.automation.mode==='quest'});
  }
  private startJourneyNavigation(id?:string){
-  this.bossTravel=null;
   if(id){const task=JOURNEY_TASKS.find(t=>t.id===id);if(!task||this.session.journey.currentTask(task.chapter)?.id!==id){this.say('请先完成当前阶段，已完成的任务无需再次寻路。');return;}this.trackedTaskId=id;this.session.journey.select('task');}
   const guide=journeyGuidance(this.session,AREAS,this.query,this.trackedTaskId);if(!guide)return;
   if(guide.blocked){this.showNavigationBlockage(guide);return;}
@@ -505,8 +502,8 @@ export class ChapterGame extends Component {
    target=fresh;
   }
   this.workshopSelection=selection;this.session.endMerchantVisit();
-  this.bossTravel=target.bossKey?target:null;this.bossTravelArea=this.session.state.area;
-  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.hud.setGuidance(this.currentGuidance());this.say('正在前往'+target.label+'；移动可接管。');
+  this.bossTravelArea=this.session.state.area;
+  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.hud.setGuidance(this.currentGuidance());this.say(target.bossLife!==undefined?bossText('engaging',{target:target.label}):'正在前往'+target.label+'；移动可接管。');
   if(this.background)this.automation.pause('background');else if(!this.platform.auth.ready)this.automation.pause('auth');
  }
  private say(text:string,time=4,role:FeedbackRole='text.normal'){this.toast=text;this.toastTime=time;this.toastRole=role;}
@@ -541,9 +538,10 @@ export class ChapterGame extends Component {
   this.music?.update(dt,allowed,quiet);
  }
  private async enterTrainingRange(){
+  if(!BUILD_PROFILE.trainingRange)return;
   if(this.trainingRange){this.open('training-range');return;}
   if(this.failure||this.hud.portrait||this.hud.mapTravel.busy||this.session.state.status==='dead'||this.session.state.dialogue||this.session.state.dice.active||this.campaignView?.active)return;
-  this.clearInput();this.automation.stop();this.bossTravel=null;discardCombatSkillPreview(this.session);
+  this.clearInput();this.automation.stop();discardCombatSkillPreview(this.session);
   // The independent range retains this exact journey in memory. A blocked
   // or unavailable save must not turn its entry into a silent dead button;
   // keep storage protection and disclose that the journey is not persisted.
@@ -562,7 +560,7 @@ export class ChapterGame extends Component {
   if(previous.warning)this.say(previous.warning,12);
  }
  private resetTrainingRange(){
-  if(!this.trainingRange)return;this.clearInput();this.trainingRange.reset();this.combatAudio?.clear();this.combatFocus=null;this.effects?.clear();this.impact?.clear();this.actors?.update(this.session,0,false,true);this.positionCamera(1);this.say(trainingText('resetNotice'));this.save();
+  if(!this.trainingRange)return;this.clearInput();this.enemyFeedback?.clear();this.trainingRange.reset();this.combatAudio?.clear();this.combatFocus=null;this.effects?.clear();this.impact?.clear();this.actors?.update(this.session,0,false,true);this.positionCamera(1);this.say(trainingText('resetNotice'));this.save();
  }
  private applyPlaytestLevel(session:GameSession){
   if(BUILD_PROFILE.name==='dev')session.raiseToMaxLevel();
@@ -578,9 +576,7 @@ export class ChapterGame extends Component {
   for(const id of Object.keys(EQUIPMENT)){s.inventory[id]=1;s.provenance[id]??='local-max-test';}
   s.equipment.weapon='W10';s.equipment.offhand=null;
   prepareCombatLoadout(s.combat,s.equipment.weapon,s.progression,'BOW');
-  let bonus=0;for(const [key,id]of Object.entries(s.equipment))if(key!=='spells'&&typeof id==='string')bonus+=EQUIPMENT[id]?.maxHp??0;
-  if((this.session.setCounts().oath??0)>=2)bonus+=8;
-  s.player.maxHp=baseMaxHp(p)+bonus;s.player.hp=s.player.maxHp;s.player.focus=s.player.maxFocus;
+  s.player.maxHp=this.session.progressionView().maxHp;s.player.hp=s.player.maxHp;s.player.focus=s.player.maxFocus;
   s.combat.charge=0;s.player.focus=s.player.maxFocus;s.combat.ultimateLock=0;s.combat.cooldowns={};s.cooldowns={};
   s.combat.ultimate??=Object.values(COMBAT_SKILLS).find(d=>d.type==='ultimate'&&d.style==='THU')?.id??null;
   this.saved='临时满级测试 · 返回普通链接恢复原进度';this.say('临时测试：设置 → 技能效果调试可切换1—5级；F8快速打开。',12);
@@ -772,6 +768,7 @@ export class ChapterGame extends Component {
   if(this.background)return;
   if(this.automationUnlock?.busy)return;
   if(this.preparingPage&&action!=='close')return;
+  if(action==='close'&&this.hud&&dismissEquipmentPropertyCard(this.hud))return;
   if(action==='close')this.loadingScreen?.uncoverPage();
   this.music?.gesture();
   this.syncRedemptionSession();
@@ -815,7 +812,7 @@ export class ChapterGame extends Component {
    if(this.menu!=='journal'||this.failure||this.trainingRange||this.hud.portrait||this.hud.mapTravel.busy||this.campaignView?.active||this.session.state.status==='dead'||this.session.state.dialogue||this.session.state.dice.active)return;
    const entry=journalEntry(this.session,action.slice('treasure-explore:'.length)),search=entry?.artifactSearch;
    if(!search||!entry.actions.some(candidate=>candidate.action===action&&!candidate.disabled))return;
-   if(search.area===this.session.state.area){this.automation.stop();this.bossTravel=null;this.guideTime=1;this.open('');return;}
+   if(search.area===this.session.state.area){this.automation.stop();this.guideTime=1;this.open('');return;}
    const area=AREAS[search.area],target:NavigationTarget={area:area.id,point:area.spawn,label:area.name,entranceHint:search.hint};
    const guide=navigationGuidance(this.session,AREAS,this.query,target);
    if(guide?.blocked)this.showNavigationBlockage(guide);else if(guide)void this.startNavigation(target);
@@ -833,6 +830,7 @@ export class ChapterGame extends Component {
    if(result.ok)this.save();this.modalKey='';this.renderModal();return;
   }
   if(action==='training:enter'){void this.enterTrainingRange();return;}
+  if(action.startsWith('training:')&&!this.trainingRange)return;
   if(this.trainingRange){
    if(action==='training:exit'){void this.leaveTrainingRange();return;}
    if(['pause','title','settings','map','journey','journey-toggle-navigation','training:settings'].includes(action)){this.open('training-range');return;}
@@ -840,8 +838,10 @@ export class ChapterGame extends Component {
    if(action==='new'||action==='confirm-new'||action.startsWith('auto:')||action==='automation')return;
    if(action.startsWith('training:')){
     const range=this.trainingRange;
+    if(action==='training:echo-display'){range.individualEchoDamage=!range.individualEchoDamage;this.modalKey='';this.renderModal();return;}
+    if(action==='training:cooldown'){this.session.setTrainingNoCooldown(!this.session.trainingNoCooldown);this.modalKey='';this.renderModal();return;}
     if(action==='training:injure'){this.clearInput();this.session.state.player.hp=Math.ceil(this.session.state.player.maxHp/2);this.session.state.revision++;this.menu='';this.hud.clearModal();return;}
-    if(action==='training:report'){this.hud.show(trainingText('report'),(range.groupMode?trainingText('groupStats',{remaining:range.remainingMonsters,total:range.targetCount,defeated:range.defeatedMonsters})+'\n':'')+trainingText('stats',{damage:range.damage,hits:range.hits,misses:range.misses,criticals:range.criticalHits,dps:Math.round(range.dps),seconds:range.elapsed.toFixed(1)})+'\n\n'+trainingText('reportDescription'),[{label:trainingText('toolbar'),action:'training:settings'},{label:trainingText('resume'),action:'close'}]);return;}
+    if(action==='training:report'){this.hud.show(trainingText('report'),(range.groupMode?trainingText('groupStats',{remaining:range.remainingMonsters,total:range.targetCount,defeated:range.defeatedMonsters})+'\n':'')+trainingText('stats',{damage:range.damage,hits:range.hits,misses:range.misses,criticals:range.criticalHits,dps:Math.round(range.dps),seconds:range.elapsed.toFixed(1)})+'\n'+trainingText('echoStats',{damage:range.echoDamage,hits:range.echoHits})+'\n\n'+trainingText('reportDescription'),[{label:trainingText('toolbar'),action:'training:settings'},{label:trainingText('resume'),action:'close'}]);return;}
     if(action.startsWith('training:formation:')){const id=action.slice('training:formation:'.length) as TargetFormation;if(!['single','cluster','line','horde'].includes(id))return;const rebuild=(id==='horde')!==range.groupMode;range.formation=id;if(rebuild){this.menu='training-range';void this.rebuild();return;}}
     else if(action==='training:monster-count'&&range.groupMode){const counts=TRAINING_MONSTER_COUNTS;range.monsterCount=counts[(counts.findIndex(n=>n===range.monsterCount)+1)%counts.length];this.menu='training-range';void this.rebuild();return;}
     else if(action==='training:distance'){const distances=[1.5,4,8,12];range.distance=distances[(distances.indexOf(range.distance)+1)%distances.length];}
@@ -873,9 +873,9 @@ export class ChapterGame extends Component {
   const leavesAllocation=action==='close'||action.startsWith('allocation:')&&action!==this.menu||['attributes','inventory','equipment','profession','checks','appearance','achievements','map','pause','title','journey'].includes(action)||action.startsWith('forge')||action.startsWith('gems:')||action.startsWith('gem-')||isPetMenu(action);
   if(this.menu.startsWith('allocation:')&&hasPreparationPreview(this.session)&&leavesAllocation){this.pendingPreparationAction=action;this.hud.show(pt('allocation.dirtyTitle'),pt('allocation.dirtyHint'),[{label:pt('allocation.keep'),action:'preparation:keep'},{label:pt('allocation.discard'),action:'preparation:discard'}]);return;}
   if(action==='allocation-saved'){this.save();this.say(pt('allocation.saved'));this.modalKey='';this.renderModal();return;}
-  if(action.startsWith('inventory-slot:')){if(!isBackpackPage(this.menu))beginEquipmentVisit(this.session);selectEquipmentSocket(this.session,action.slice(15));this.open('inventory');return;}
+  if(action.startsWith('inventory-slot:')){this.open('inventory',{slot:action.slice(15)});return;}
+  if(action.startsWith('inventory-inspect:')){const [,id,slot]=action.split(':');this.open('inventory',{id,slot});return;}
   if(action.startsWith('inventory-category:')){selectEquipmentCategory(this.session,action.slice(19));this.menu='inventory';this.modalKey='';this.renderModal();return;}
-  if(action.startsWith('combat-family:')){const family=action.slice(14);this.menu='checks';this.preparePage(()=>this.preparationResources.family(this.session,family),()=>browseCombatFamily(this.session,family));return;}
   if(action.startsWith('allocation-browse:')){const family=action.slice(18) as 'WAR'|'BOW'|'FIR'|'THU'|'COM';this.preparePage(()=>this.preparationResources.family(this.session,family),()=>browseAllocationFamily(this.session,family));return;}
   if(action.startsWith('allocation-reset:')){if(this.session.allocationAvailability().available)resetAllocationPreview(this.session,action.slice(17));this.modalKey='';this.renderModal();return;}
   if(action.startsWith('allocation-skill:')){const id=action.slice(17);this.open('allocation:skills');this.preparePage(()=>this.preparationResources.family(this.session,COMBAT_SKILLS[id]?.style??this.session.state.combat.family),()=>beginAllocation(this.session,id));return;}
@@ -901,7 +901,7 @@ export class ChapterGame extends Component {
    if(this.failure||this.hud.portrait||this.session.state.status==='dead'||this.session.state.dialogue||this.session.state.dice.active||this.menu&&this.menu!=='navigation'&&this.menu!=='automation')return;
    const command=action.slice(5);
    const dismiss=()=>{this.hud.collapseAutomation();if(this.menu==='automation'){this.menu='';this.modalKey='';this.hud.clearModal();}};
-   if(command==='stop'){this.automation.stop();this.clearInput(false);dismiss();if(this.session.journey.clearMainStoryWait())this.save();this.say('自动操作已停止。');return;}
+   if(command==='stop'){const challenge=this.automation.bossChallenge;this.automation.stop();this.clearInput(false);dismiss();if(!challenge&&this.session.journey.clearMainStoryWait())this.save();this.say('自动操作已停止。');return;}
    if(command==='navigate'){dismiss();if(this.automation.destination){this.automation.stop();this.clearInput(false);this.say('自动寻路已停止。');}else this.open('navigation');return;}
    if(command==='resume'){this.clearInput(false);this.automation.resume();dismiss();return;}
    if(command==='quest'||command==='battle'||command==='idle'){
@@ -932,7 +932,7 @@ export class ChapterGame extends Component {
   if(action.startsWith('combat-active:')||action.startsWith('combat-passive:')||action.startsWith('combat-ultimate:')){this.say('职业技能位置固定，无需替换。');return;}
   if(action.startsWith('combat-loadout:')||action.startsWith('attribute:')||action==='attribute-respec'){
    if(this.loading||this.session.state.dice.active||this.session.state.dialogue)return;
-   if(this.temporaryMax&&(action.startsWith('attribute:')||action==='attribute-respec')){this.say('临时测试中四项属性已固定为80');return;}
+   if(this.temporaryMax&&(action.startsWith('attribute:')||action==='attribute-respec')){this.say('临时测试中属性按当前等级预算固定分配');return;}
    const parts=action.split(':');let ok=false;
    if(parts[0]==='combat-loadout'){chooseProfession(this.session,parts[1] as CombatFamily);this.open('profession');return;}
    if(parts[0]==='attribute')ok=this.session.allocateAttribute(parts[1] as Attribute);
@@ -996,10 +996,11 @@ export class ChapterGame extends Component {
    if(action==='journey-current'){this.open(`journey-chapter:${JOURNEY_TASKS.find(t=>t.id===this.trackedTaskId)?.chapter??chapterForArea(this.session.state.area)}`);return;}
    if(action==='journey-stop'){this.automation.stop();this.clearInput(false);if(this.session.journey.clearMainStoryWait())this.save();this.say('自动寻路已关闭。');this.modalKey='';this.renderModal();return;}
    if(action==='journey-toggle-navigation'){
+    if(this.automation.bossChallenge){this.click(this.automation.paused?'auto:resume':'auto:stop');return;}
     if(this.session.journey.isWaitingForMainStory()){this.click('auto:stop');return;}
     const guide=this.currentGuidance();
     if(guide?.blocked&&(this.automation.mode!=='quest'||this.automation.paused)){this.showNavigationBlockage(guide);return;}
-    // The tracker shares the task automation toggle. Explicit map/object/boss
+    // The tracker shares the task automation toggle. Explicit map/object
     // navigation retains its separate destination and encounter-pause behavior.
     this.click('auto:quest');return;
    }
@@ -1069,7 +1070,7 @@ export class ChapterGame extends Component {
    if(!this.temporaryMax)fresh.state.achievements=achievementProgress(this.session.state);
    const r=this.temporaryMax?{ok:true,error:undefined,warning:undefined}:this.store.startFresh(fresh);
    if(!r.ok){this.restartError=r.error||'新旅程未创建，请重试。';this.modalKey='';this.renderModal();return;}
-   this.hasJourney=true;this.restartError='';this.returnToMainMenu=false;this.automation.stop();this.bossTravel=null;this.bossTravelArea='';this.trackedTaskId=undefined;
+   this.hasJourney=true;this.restartError='';this.returnToMainMenu=false;this.automation.stop();this.bossTravelArea='';this.trackedTaskId=undefined;
    this.hud.clearEquipmentPickups();this.hud.setGuidance(null);this.toast='';this.toastTime=0;this.page=0;this.merchant='';this.combatAudio?.clear();
    this.session=fresh;this.saved=this.temporaryMax?this.saved:'已保存 ✓';this.autosave.committed(true);if(!this.temporaryMax)this.syncAchievements();this.applyTemporaryMax();this.menu='';this.music?.start();
    if(r.warning)this.say(r.warning,8);void this.reloadJourney();return;
@@ -1199,7 +1200,9 @@ export class ChapterGame extends Component {
   this.redemptionView=createRedemptionViewState();this.redemptionSession=this.session;
  }
  private get mainMenuActive(){return this.menu==='title'||this.menu==='confirm-new'||this.returnToMainMenu;}
- private open(menu:string){
+ private open(menu:string,equipment?:{slot?:string;id?:string}){
+  if(menu==='training-range'&&!this.trainingRange)return;
+  if(menu==='worn-equipment')menu='inventory';
   if(this.redemptionView.savePending){this.menu='redemption:pending';this.modalKey='';this.renderModal();return;}
   if(menu!=='redemption'&&!menu.startsWith('redemption:')&&this.hud)suspendRedemptionInput(this.hud);
   const journalRequest=adventureJournalRoute(menu,chapterForArea(this.session?.state.area??'S01'));if(journalRequest){this.hud.requestJournal(journalRequest);menu='journal';}
@@ -1220,7 +1223,9 @@ export class ChapterGame extends Component {
   }
   this.pagePreparationRevision++;this.preparingPage=false;this.loadingScreen?.uncoverPage();
   if(menu==='title')this.returnToMainMenu=false;else if(this.menu==='title')this.returnToMainMenu=true;
-  if(isBackpackPage(menu)&&!isBackpackPage(this.menu)&&this.menu!=='worn-equipment'&&!this.menu.startsWith('dismantle'))beginEquipmentVisit(this.session);
+  if(isBackpackPage(menu)&&!isBackpackPage(this.menu)&&!this.menu.startsWith('dismantle'))beginEquipmentVisit(this.session);
+  if(equipment?.slot)selectEquipmentSocket(this.session,equipment.slot);
+  if(equipment?.id)inspectEquipmentInBag(this.session,equipment.id);
   if(menu.startsWith('allocation:')&&!this.menu.startsWith('allocation:'))beginAllocation(this.session);
   if(menu&&this.automation.destination?.bossKey)this.automation.pauseNavigation();
   this.hud.collapseAutomation();this.clearInput(true,'menu');if(!menu)this.automation.resumeAfter('menu');
@@ -1695,7 +1700,7 @@ export class ChapterGame extends Component {
  }
  update(dt:number){if(this.background)return;if(this.resetFrameTime){dt=0;this.resetFrameTime=false;}this.impact?.beforeCamera();this.updateAudio(dt);if(this.hud?.resize()){this.clearInput(false);this.modalKey='';this.renderModal();}this.hud?.updateEquipmentPickups(Math.min(dt,.1),!!this.session&&!!this.world&&!!this.platform?.auth.ready&&!this.updatePromptVisible&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&!this.campaignView?.active&&this.session.state.status!=='dead',this.session);if(this.updatePromptVisible){this.clearInput();this.renderModal();return;}if(this.platform&&!this.platform.auth.ready){this.sceneInteraction?.update(null,true);this.campaignView?.suspend();this.clearInput(true,'auth');this.renderModal();return;}this.loadingScreen?.update(dt);
   if(this.startupFailure||!this.session||!this.world||!this.hud)return;
-  if(!this.menu&&!this.trainingRange){this.hasJourney=true;this.returnToMainMenu=false;}if(this.updateCampaign(dt)){this.petCompanion?.update(this.session,false);this.impact?.clear();return;}this.positionCamera(Math.min(dt,.1));if(this.townBlock)this.townBlock.update(this.session.state.player,dt);else this.world.updateHouseWalker(this.session.state.player.x,this.session.state.player.z,this.camera,dt);this.flatWorld?.update(this.camera,this.session);this.nativePortals?.update(this.camera,this.session);this.world.presentation?.update(this.session);this.treasureView?.update(this.session);this.toastTime-=dt;if(this.toastTime<=0)this.toast='';this.autosave.advance(dt);
+  if(!this.menu&&!this.trainingRange){this.hasJourney=true;this.returnToMainMenu=false;}if(this.updateCampaign(dt)){this.petCompanion?.update(this.session,false);this.impact?.clear();return;}this.positionCamera(Math.min(dt,.1));if(this.townBlock)this.townBlock.update(this.session.state.player,dt);else this.world.updateHouseWalker(this.session.state.player.x,this.session.state.player.z,this.camera,dt);this.flatWorld?.update(this.camera,this.session);this.nativePortals?.update(this.camera,this.session);this.world.presentation?.update(this.session,this.camera);this.treasureView?.update(this.session);this.toastTime-=dt;if(this.toastTime<=0)this.toast='';this.autosave.advance(dt);
   this.platform.achievements.update();
   const v=this.touches.vector(),sx=(this.keys.has(KeyCode.KEY_D)?1:0)-(this.keys.has(KeyCode.KEY_A)?1:0)+v.x,sz=(this.keys.has(KeyCode.KEY_W)?1:0)-(this.keys.has(KeyCode.KEY_S)?1:0)+v.z,right=this.camera.node.right,up=this.camera.node.up;let x=right.x*sx+up.x*sz,z=right.z*sx+up.z*sz;const length=Math.hypot(x,z),walk=this.keys.has(KeyCode.SHIFT_LEFT)||this.keys.has(KeyCode.SHIFT_RIGHT);let moveAmount=Math.min(1,Math.hypot(sx,sz))*(walk?(!this.flatMode||this.modelPlayer?MODEL_WALK_SPEED/MODEL_RUN_SPEED:.48):1);if(length>0){x=x/length*moveAmount;z=z/length*moveAmount;}
   if(length<=.05)this.advanceAutomaticDialogue();
@@ -1721,14 +1726,17 @@ export class ChapterGame extends Component {
     const destination=this.automation.destination;
     if(destination?.bossKey&&this.bossTravelArea!==this.session.state.area){
      this.bossTravelArea=this.session.state.area;const fresh=this.bosses.navigation(this.session,destination.bossKey,this.query);
-     if(fresh){this.automation.destination=fresh;this.bossTravel=fresh;this.guideTime=1;}else this.automation.pauseNavigation(bossText('blocked'));
+     if(fresh){this.automation.destination=fresh;this.guideTime=1;}else this.automation.pauseNavigation(bossText('blocked'));
     }
     const step=this.automation.update(this.session,this.query,AREAS,Math.min(dt,.1));frame=step.input;if(step.notice)this.say(step.notice,6);
     if(step.save)this.save();
     if(step.pickup)this.process(this.session.pickupLoot(step.pickup));
     if(step.prepare)this.process(this.session.allocateAutomaticProgression());
     if(step.equip)void this.equipPrepared(step.equip.item,step.equip.slot,true);
-    if(step.interact)this.arrivalInteraction(step.interact);
+    if(step.interact){
+     const route=this.automation.destination,rematch=!!route?.bossKey&&route.objectId===step.interact;
+     this.arrivalInteraction(step.interact,rematch);
+    }
     if(step.travel?.doorway){this.walkingDoor=step.travel;}
     else if(step.travel){const events=this.session.travel(step.travel),travelled=events.some(e=>e.type==='travel');if(!travelled){this.automation.pause('blocked',autoText('pause.blocked'));this.session.cancelInput();}this.process(events);this.pulse={};if(travelled)return;}
    }
@@ -1768,7 +1776,7 @@ export class ChapterGame extends Component {
   this.impact?.update(dt,this.session,!!paused);
   const daily=this.session.huntingExperience();
   this.hud.setSpecialQuestNotice(this.session,!paused&&!this.trainingRange&&this.session.state.status!=='dead');
-  this.hud.setAutomation(this.automation.mode,!!this.automation.destination,this.automation.status,!paused&&this.session.state.status!=='dead',this.automation.paused,(this.automation.destination??this.automation.pausedDestination)?.taskId,daily,this.session.journey.isWaitingForMainStory());
+  this.hud.setAutomation(this.automation.mode,!!this.automation.destination,this.automation.status,!paused&&this.session.state.status!=='dead',this.automation.paused,(this.automation.destination??this.automation.pausedDestination)?.taskId,daily,this.session.journey.isWaitingForMainStory(),this.automation.bossChallenge);
   this.enemyFeedback?.update(this.session,!!paused);
   const target=this.aiming?this.previewTarget():null,info=this.skillForControl(this.aiming);
   const s=this.session.state,p=s.player,a=s.action,basic=!this.aiming&&(a?!a.skillId&&['sword','bowAim','bow','staff'].includes(a.kind):this.heldAttack||this.keys.has(KeyCode.KEY_J));

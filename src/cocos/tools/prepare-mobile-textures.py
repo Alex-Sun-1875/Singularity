@@ -83,6 +83,7 @@ def prepare(write=False):
         'castSprites': (ROOT / 'flat2d/characters').iterdir(),
         'worldAtlases': (TERRAIN_ROOT, ROOT / 'flat2d/world'),
         'hairTextures': (ROOT / 'actors/hairstyles-v3/textures',),
+        'skillPaintings': (ROOT / 'ui/skill-paintings',),
     }
     color_atlases = {
         group: astc_only_images(*folders, preset=COLOR_ATLAS_PRESET)

@@ -18,6 +18,8 @@
 
 ## 组件接入
 
+人物、背包和职业页共用 844 × 390 设计稿。可见尺寸乘以 `RpgPanel.scale`（面板宽度除以 844），文字仍遵守公共最小字号。`sheetDetail` 定义详情标题、正文、行内图标和技能图标的尺寸。人物页「当前构筑」与职业页预览中的同一技能均以 44 × 44 个设计单位绘制。手机装备槽的点击范围按逻辑像素另算，空间不足时在栏内滚动。
+
 ```ts
 import {PreparationControls as Controls} from '../../../shared/ui/PreparationControls';
 import {PREPARATION_DESIGN as Design} from '../../../shared/ui/PreparationTheme';

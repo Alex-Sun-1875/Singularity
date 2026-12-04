@@ -1,3 +1,4 @@
+import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {trainingText} from '../../debug/locales';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {_decorator,BlockInputEvents,Color,Component,Graphics,Label,Node,sys} from 'cc';
@@ -33,14 +34,15 @@ export class JourneyStartScreen extends Component {
   UiSkin.asset(hud.node('StartWordmark',this.node,x,titleY,R.titleWidth*art,R.titleHeight*art),R.title,R.titleWidth*art,R.titleHeight*art,false,art);
   UiSkin.asset(hud.node('StartSubtitleArt',this.node,x,subtitleY,R.subtitleWidth*art,R.subtitleHeight*art),R.subtitle,R.subtitleWidth*art,R.subtitleHeight*art,false,art);
   if(!state.recoveryRequired)UiSkin.asset(hud.node('StartTitleRule',this.node,x,hud.height/2-R.ruleY*vertical,R.ruleWidth*art,R.ruleHeight*art),R.rule,R.ruleWidth*art,R.ruleHeight*art,false,art);
-  const footerY=Math.max(bottom+12*u,hud.height/2-R.footerY*vertical),lastMinimum=footerY+R.footerClearance*u+hit/2,first=Math.min(R.buttonFirstY*vertical,hud.height/2-lastMinimum-3*step);
+  const footerY=Math.max(bottom+12*u,hud.height/2-R.footerY*vertical),lastMinimum=footerY+R.footerClearance*u+hit/2;
   if(state.recoveryRequired)this.text('StartSaveStatus',text(state.canContinue?'recovery':'restartRequired'),x,hud.height/2-R.ruleY*vertical,Math.max(width,560*art),20*u,11*u,C.muted);
   const entries=[
    {action:'begin',label:loading?text('loading'):failure?text('reload'):state.canContinue?text('continue'):state.recoveryRequired?text('unavailable'):text('start'),disabled:!state.canContinue&&state.recoveryRequired},
    {action:'new',label:text('restart'),disabled:!state.canContinue&&!state.recoveryRequired},
-   {action:'settings',label:text('settings')},{action:'training:enter',label:trainingText('title')},
+   {action:'settings',label:text('settings')},...(BUILD_PROFILE.trainingRange?[{action:'training:enter',label:trainingText('title')}]:[]),
   ];
-  const actions=hud.node('MenuActions',this.node,x,hud.height/2-first-1.5*step,width,4*hit+3*(step-hit)).addComponent(GoldMenuActions);
+  const span=(entries.length-1)*step,first=Math.min(R.buttonFirstY*vertical,hud.height/2-lastMinimum-span);
+  const actions=hud.node('MenuActions',this.node,x,hud.height/2-first-span/2,width,hit+span).addComponent(GoldMenuActions);
   actions.configure(entries.map((entry,i)=>({...entry,primary:i===0,disabled:loading||entry.disabled})),{width,height:hit,gap:step-hit,unit:u,visualHeight:visualH,pixelScale:art,fontSize:Math.max(14*u,R.labelSize*art)},action=>hud.actions.click(action));
   this.text('StartVersion',`v${BUILD_INFO.version}${guestTest?' · 游客测试 · 仅本机存档':''}`,x,footerY,Math.max(width,hud.width-48*u),24*u,guestTest?11*u:12*u,C.muted);
   void Promise.all([actions.ready,...[R.title,R.subtitle,R.rule].map(id=>UiSkin.frame('ui/quiet-bronze/'+id,0,this.node))]).then(()=>{if(this.isValid&&!this.released){title.node.active=false;subtitle.node.active=false;this.loaded=actions.loaded;}}).catch(()=>{console.warn('Title menu chrome unavailable; wordmark text retained.');});

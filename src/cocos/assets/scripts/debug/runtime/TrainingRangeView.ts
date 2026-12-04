@@ -21,6 +21,8 @@ export function renderTrainingRange(hud:Hud,range:TrainingRange){
  const formations:TargetFormation[]=['horde','single','cluster','line'];
  hud.showList(tr('title'),range.returnNotice??'',[
   {label:tr('skills'),detail:tr('skillsSummary'),action:'skill-effect-debug'},
+  {label:tr('noCooldown'),detail:tr('noCooldownDetail'),toggle:true,value:tr(range.session.trainingNoCooldown?'on':'off'),selected:range.session.trainingNoCooldown,action:'training:cooldown'},
+  {label:tr('echoDisplay'),detail:tr('echoDisplayDetail'),value:tr(range.individualEchoDamage?'echoIndividual':'echoCombined'),action:'training:echo-display'},
   {label:tr(range.groupMode?'newWave':'reset'),detail:tr(range.groupMode?'newWaveDetail':'resetDetail'),action:'training:reset'},
   ...formations.map(id=>({label:tr('formation.'+id),detail:id==='horde'?tr('groupDetail'):'',value:range.formation===id?tr('selected'):undefined,action:'training:formation:'+id,selected:range.formation===id})),
   ...(range.groupMode?[{label:tr('monsterCount'),detail:tr('monsterCountValue',{count:range.monsterCount}),action:'training:monster-count'}]:[]),

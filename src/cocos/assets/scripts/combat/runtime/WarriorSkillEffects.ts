@@ -1,10 +1,18 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Vec3,Vec4,Quat,Texture2D,gfx,utils} from 'cc';
 import {WHIRLWIND,whirlwindPose,whirlwindFinisher} from '../common/WhirlwindSkill';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateDistance} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance} from '../common/WarriorUltimate';
 type Layer={key:string;node:Node;renderer:MeshRenderer;touched:boolean;phase:string;family?:string;flowMaterial?:Material;ultimateMaterial?:Material};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
+const STEEL_WAVE=[.80,.82,.84];
+const CYAN_ECHO=[.43,.82,1];
+const AMBER_ECHO=[1,.70,.41];
+const ECHO_CUTS=[
+ {yaw:.70,roll:.13,height:.86,radius:.90,span:2.32,tint:CYAN_ECHO},
+ {yaw:-.75,roll:-.72,height:.76,radius:.83,span:2.32,tint:CYAN_ECHO},
+ {yaw:.19,roll:1.16,height:1.04,radius:1.06,span:2.05,tint:AMBER_ECHO},
+];
 /** Silver pressure waves driven only by real gameplay clocks and contacts. */
 export class WarriorSkillEffects {
  private static texture:Texture2D|null=null;
@@ -80,9 +88,10 @@ export class WarriorSkillEffects {
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i*(nz+1)+j,b=a+nz+1;indices.push(a,b,a+1,b,b+1,a+1);}
   const mesh=utils.createMesh({positions,normals,uvs,colors,indices,minPos:new Vec3(-1,-.08,-1),maxPos:new Vec3(1,.22,1),boundingRadius:1.5});this.meshes.set(stamp,mesh);return mesh;
  }
- private flowMaterial(layer:Layer,alpha:number,dissolve:number){
+ private flowMaterial(layer:Layer,alpha:number,dissolve:number,tint?:readonly number[]){
   let mat=layer.flowMaterial;if(!mat){mat=new Material();mat.name='ProjectProcedural:WarriorPressure';mat.initialize({effectAsset:WarriorSkillEffects.flowEffect!});mat.setProperty('mainTexture',WarriorSkillEffects.texture!);mat.setProperty('flowTexture',WarriorSkillEffects.flowTexture!);layer.flowMaterial=mat;}
-  mat.setProperty('mainColor',new Vec4(.80,.82,.84,alpha));mat.setProperty('flowState',new Vec4(this.time,dissolve,this.reducedMotion?.28:1,0));return mat;
+  const color=tint??STEEL_WAVE;
+  mat.setProperty('mainColor',new Vec4(color[0],color[1],color[2],alpha));mat.setProperty('flowState',new Vec4(this.time,dissolve,this.reducedMotion?.28:1,tint?1:0));return mat;
  }
  private ultimateMaterial(layer:Layer,alpha:number,dissolve:number){
   let mat=layer.ultimateMaterial;
@@ -96,9 +105,12 @@ export class WarriorSkillEffects {
   const min=new Vec3(Infinity,Infinity,Infinity),max=new Vec3(-Infinity,-Infinity,-Infinity);
   for(let i=0;i<=nx;i++)for(let j=0;j<=nv;j++){
    const u=i/nx,v=j/nv,outer=WARRIOR_ULTIMATE_OUTER[i],inner=WARRIOR_ULTIMATE_INNER[i],w=Math.pow(Math.sin(Math.PI*u),c.wakeEnvelopeExponent);
-   const q=v<=c.bodyDepth?v/c.bodyDepth:1,r=v>c.bodyDepth?smooth((v-c.bodyDepth)/c.wakeDepth):0;
-   const y=WARRIOR_ULTIMATE.planeLift+outer[0]+(inner[0]-outer[0])*q+r*w*c.wakeHeightAmplitude*Math.sin(u*c.wakeHeightFrequency);
-   const z=outer[1]+(inner[1]-outer[1])*q-r*w*c.wakeLength,x=c.wakeSideAmplitude*w*Math.sin(Math.PI*v)*r;
+   const q=Math.min(1,v/c.bodyDepth),r=v>c.bodyDepth?smooth((v-c.bodyDepth)/c.wakeDepth):0;
+   // Keep the authored outer contour and contact strip. Slim the inner lip near both tips.
+   const lip=q-Math.max(0,q-.36)*.34*(1-w);
+   const y=WARRIOR_ULTIMATE.planeLift+outer[0]+(inner[0]-outer[0])*lip+r*w*c.wakeHeightAmplitude*Math.sin(u*c.wakeHeightFrequency);
+   const z=outer[1]+(inner[1]-outer[1])*lip-r*w*c.wakeLength*.76;
+   const x=w*(.085*Math.sin(Math.PI*q)+c.wakeSideAmplitude*Math.sin(Math.PI*v)*r);
    positions.push(x,y,z);normals.push(1,0,0);uvs.push(u,v);
    min.x=Math.min(min.x,x);min.y=Math.min(min.y,y);min.z=Math.min(min.z,z);max.x=Math.max(max.x,x);max.y=Math.max(max.y,y);max.z=Math.max(max.z,z);
   }
@@ -112,7 +124,7 @@ export class WarriorSkillEffects {
   if(!cast){if(this.ultimateOrigins.size>=8)this.ultimateOrigins.delete(this.ultimateOrigins.keys().next().value!);cast={position:origin.clone(),angle,count:warriorUltimateWaveCount(rank),expires:this.time+Math.max(0,WARRIOR_ULTIMATE.visualDuration-elapsed)};this.ultimateOrigins.set(key,cast);}
   const forward=new Vec3(Math.sin(cast.angle),0,Math.cos(cast.angle)),side=new Vec3(Math.cos(cast.angle),0,-Math.sin(cast.angle)),mesh=this.ultimateMesh(),power=clamp(alpha/WARRIOR_ULTIMATE.alphaReference);
   for(let i=0;i<cast.count;i++){
-   const age=elapsed-WARRIOR_ULTIMATE.launchDelay-i*WARRIOR_ULTIMATE.pulseInterval,opacity=power*smooth(age/WARRIOR_ULTIMATE.appearSeconds);
+   const age=elapsed-warriorUltimateWaveDelay(i),opacity=power*smooth(age/WARRIOR_ULTIMATE.appearSeconds);
    if(age<0||age>=WARRIOR_ULTIMATE.waveLife||opacity<.02)continue;
    const layer=this.acquire(key+':ultimate-downcut:wave:'+i,'ultimate-pressure');if(!layer)continue;
    if(layer.renderer.mesh!==mesh)layer.renderer.mesh=mesh;
@@ -127,11 +139,36 @@ export class WarriorSkillEffects {
   const mat=this.flowMaterial(layer,alpha,dissolve);if(layer.renderer.sharedMaterial!==mat)layer.renderer.setSharedMaterial(mat,0);
   layer.node.setWorldPosition(position);layer.node.setWorldRotation(Quat.fromEuler(new Quat(),tilt,angle*180/Math.PI,0));layer.node.setWorldScale(radius,radius,radius);layer.node.active=true;layer.touched=true;
  }
- private crescent(key:string,position:Vec3,across:Vec3,normal:Vec3,forward:Vec3,radius:number,alpha:number,span=2.78,width=.25,dissolve=0,acrossScale=1){
+ private crescent(key:string,position:Vec3,across:Vec3,normal:Vec3,forward:Vec3,radius:number,alpha:number,span=2.78,width=.25,dissolve=0,acrossScale=1,tint?:readonly number[]){
   if(alpha<.02)return;const layer=this.acquire(key,'pressure-flow');if(!layer)return;
   const mesh=this.spinMesh(span,width);if(layer.renderer.mesh!==mesh)layer.renderer.mesh=mesh;layer.phase='crescent-wave';
-  const mat=this.flowMaterial(layer,alpha,dissolve);if(layer.renderer.sharedMaterial!==mat)layer.renderer.setSharedMaterial(mat,0);
+  const mat=this.flowMaterial(layer,alpha,dissolve,tint);if(layer.renderer.sharedMaterial!==mat)layer.renderer.setSharedMaterial(mat,0);
   Quat.fromAxes(this.rotation,across,normal,forward);layer.node.setWorldPosition(position);layer.node.setWorldRotation(this.rotation);layer.node.setWorldScale(radius*acrossScale,radius,radius);layer.touched=true;
+ }
+ /** Three sword planes follow the sweep, return and overhead pose strips. */
+ echoCut(key:string,point:Vec3,angle:number,move:number,age:number,opacity:number){
+  if(!WarriorSkillEffects.texture||age>=.26)return;
+  const profile=ECHO_CUTS[move],travel=smooth(age/.105),yaw=angle+profile.yaw*(1-travel),{roll,tint,span}=profile;
+  const forward=new Vec3(Math.sin(yaw),0,Math.cos(yaw)),side=new Vec3(Math.cos(yaw),0,-Math.sin(yaw));
+  const across=side.clone().multiplyScalar(Math.cos(roll)).add(new Vec3(0,Math.sin(roll),0));
+  const normal=Vec3.cross(new Vec3(),forward,across).normalize();
+  const center=point.clone().add(new Vec3(0,profile.height,0));
+  if(age<0){
+   if(this.reducedMotion)return;
+   const glint=center.clone().add(forward.clone().multiplyScalar(.38)).add(across.clone().multiplyScalar(.35));
+   this.bar(key+':glint',glint,glint.clone().add(across.clone().multiplyScalar(.25)),.036,tint,smooth((age+.075)/.06)*opacity);
+   return;
+  }
+  const radius=profile.radius*(.85+.15*travel),size=this.reducedMotion?.82:1;
+  const power=opacity*smooth((age+.015)/.050)*(this.reducedMotion?.56:1);
+  const fade=smooth((age-.085)/.175);
+  center.add(forward.clone().multiplyScalar(.10*travel));
+  center.y=Math.max(center.y,point.y+.05+radius*size*Math.abs(across.y));
+  this.crescent(key+':edge',center,across,normal,forward,radius*size,power,span,.27,fade,1,tint);
+  if(!this.reducedMotion&&age>.022){
+   const wake=center.clone().subtract(forward.clone().multiplyScalar(.12)).add(new Vec3(0,.045,0));
+   this.crescent(key+':wake',wake,across,normal,forward,radius*.87,power*.40,span,.32,fade,1,tint);
+  }
  }
  private basicWave(key:string,center:Vec3,angle:number,reach:number,alpha:number,t:number,stage:number){
   const travel=clamp(t*(stage===3?.42:.34)/.17),yaw=angle+(stage===2?-.18:.18)*(1-smooth(travel));
@@ -226,8 +263,15 @@ export class WarriorSkillEffects {
   }
  }
  contact(key:string,center:Vec3,angle:number,strength:number,t:number){
-  if(!this.camera)return;const fade=Math.pow(1-clamp(t),1.6),right=this.camera.node.right,up=this.camera.node.up;
-  for(let i=0;i<(this.reducedMotion?2:3);i++){const a=angle+i*1.04,axis=right.clone().multiplyScalar(Math.cos(a)).add(up.clone().multiplyScalar(Math.sin(a))),length=.18+Math.min(2,strength)*.045;this.bar('contact:'+key+':'+i,center.clone().subtract(axis.clone().multiplyScalar(length)),center.clone().add(axis.multiplyScalar(length)),.028,[.96,.98,1],fade);}
+  if(!this.camera)return;
+  const age=clamp(t),fade=Math.pow(1-age,1.8),right=this.camera.node.right,up=this.camera.node.up;
+  const spread=this.reducedMotion?0:smooth(age)*.14,reach=.16+Math.min(2,strength)*.05;
+  for(let i=0;i<(this.reducedMotion?2:3);i++){
+   const a=angle+i*2.09,axis=right.clone().multiplyScalar(Math.cos(a)).add(up.clone().multiplyScalar(Math.sin(a)));
+   const start=center.clone().add(axis.clone().multiplyScalar(spread));
+   const end=start.clone().add(axis.multiplyScalar(reach*(1-.16*i)*(1-.45*age)));
+   this.bar('contact:'+key+':'+i,start,end,.032*(1-.40*age),i===2?[1,.77,.43]:[1,.97,.85],fade);
+  }
  }
  clear(preserveUltimate=false){for(const layer of this.layers){layer.node.active=false;layer.touched=false;}if(!preserveUltimate)this.ultimateOrigins.clear();this.droppedLayers=0;}
  inspect(){return {capacity:64,allocated:this.layers.length,droppedLayers:this.droppedLayers,meshes:this.meshes.size,materials:this.materials.size+this.layers.filter(x=>x.flowMaterial).length+this.layers.filter(x=>x.ultimateMaterial).length,active:this.layers.filter(x=>x.node.active).map(x=>({key:x.key,mode:x.phase,flow:(x.ultimateMaterial??x.flowMaterial)?.getProperty('flowState')}))};}

@@ -1,7 +1,7 @@
 import {Color,Material,Mesh,MeshRenderer,Node,Texture2D,Vec4,gfx,primitives,utils} from 'cc';
 import {MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../data/MapArt';
 import {gorgeEdge,waterInset,waterX} from './Terrain';
-import {townGround,townPlots,type TownGround} from '../data/StonebridgeTown';
+import {marketPaving,townGround,townPlots,type TownGround} from '../data/StonebridgeTown';
 import type {SceneBuilder,FlatEnvironmentPatch} from './SceneBuilder';
 import type {BridgeDef} from './Terrain';
 
@@ -98,11 +98,11 @@ export class PaintedTerrainDetails {
   const rivers=this.world.terrain.waters,batches=new Map<TownGround,Geometry>();
   const grid=(key:TownGround,cols:number,rows:number,sample:(u:number,v:number)=>[number,number,number,number,number])=>{
    let g=batches.get(key);if(!g){g={positions:[],indices:[],uvs:[],colors:[],normals:[]};batches.set(key,g);}
-   const start=g.positions.length/3;
+   const start=g.positions.length/3,market=key==='market';
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
     const [x,z,tu,tv,alpha]=sample(i/cols,j/rows),n=start+j*(cols+1)+i;
     const dry=key==='shore'?1:smooth(-Math.max(...rivers.map(w=>waterInset(w,x,z))));
-    g.positions.push(x,this.world.height({x,z})+.023,z);g.uvs.push(tu,tv);g.normals.push(0,1,0);g.colors.push(1,1,1,alpha*dry);
+    g.positions.push(x,this.world.height({x,z},market)+(market?.048:.023),z);g.uvs.push(tu,tv);g.normals.push(0,1,0);g.colors.push(1,1,1,alpha*dry);
     if(i<cols&&j<rows)g.indices.push(n,n+cols+1,n+1,n+1,n+cols+1,n+cols+2);
    }
   };
@@ -124,7 +124,9 @@ export class PaintedTerrainDetails {
    grid(key,Math.ceil(w),Math.ceil(d),(u,v)=>{
     const dx=(u-.5)*w,dz=(v-.5)*d,x=cx+dx*c+dz*s,z=cz-dx*s+dz*c;
     const edge=Math.min(u*w,(1-u)*w,v*d,(1-v)*d),wear=.45+.34*Math.sin(x*1.3+z*.56)+.16*Math.cos(z*2.4);
-    return [x,z,dx/tile,dz/tile,smooth((edge-wear)/(key==='court'?1.7:.85))];
+    // Adjacent limestone aprons share the same joints where their faded edges meet.
+    const market=key==='market';
+    return [x,z,(market?x:dx)/tile,(market?z:dz)/tile,smooth((edge-wear)/(key==='court'?1.7:.85))];
    });
   };
   for(const [key,x,z,w,d,yaw] of townPlots)plot(key,x,z,w,d,yaw);
@@ -132,8 +134,7 @@ export class PaintedTerrainDetails {
    const front=b.rotation===180?1:-1;
    plot('court',b.x,b.z+front*(b.enter?1.8:.8),b.width+(b.enter?4:2.4),b.depth+(b.enter?6:3.5),0);
   }
-  plot('court',-4,-10,19,16,-15);
-  plot('court',24,1,11,10,12);
+  for(const [x,z,w,d,yaw] of marketPaving)plot('market',x,z,w,d,yaw);
   const quay=this.world.terrain.bridges.find(b=>b.id==='s01-south-quay');
   if(quay)plot('court',quay.x+quay.width/2+1,quay.z,8,6,8);
   const tile=townGround.shore.metres;
@@ -145,8 +146,8 @@ export class PaintedTerrainDetails {
   for(const [key,g] of batches){
    const mesh=utils.createMesh(g,undefined,{calculateBounds:true});this.meshes.add(mesh);
    const n=new Node('TownGround:'+key);this.root.addChild(n);n.layer=this.world.root.layer;
-   const spec=townGround[key],surface:MapArtSurface={key:'earth',resource:spec.resource,tileMetres:spec.metres,tint:'#ffffff'};
-   const r=this.renderer(n,mesh,this.material(surface,surface.tint,true));r.priority=key==='leaf'||key==='lane'?-104:-102;
+   const spec=townGround[key],surface:MapArtSurface={key:'earth',resource:spec.resource,tileMetres:spec.metres,tint:key==='market'?'#E9E2CF':'#ffffff'};
+   const r=this.renderer(n,mesh,this.material(surface,surface.tint,true));r.priority=key==='market'?-99:key==='leaf'||key==='lane'?-104:-102;
   }
  }
 

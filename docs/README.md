@@ -1,5 +1,12 @@
 # 当前设计与开发资料
 
+## 2026-12-03 生效的战斗与场景设计
+
+- [职业成长与两章战斗平衡](design/class-attributes-and-encounters-v2.md)规定每级四项各加 1、另给 4 点自由分配，列出四职业的攻击、防御、生命、资源和普通怪数值。四位主线 Boss 以同级流程装备首战中位约两分钟为目标，附[逐职业实测数据](design/baselines/2026-12-03/boss-two-minutes.json)。
+- [战斗与场景表现](design/warrior-echo-and-map-art-v1.md)规定战士三段普攻、断空斩与旋风斩的二维分身，两招位移的残影，石桥镇街面与建筑的参考范围，并登记网页对照和待真机验收项。
+
+下方资料按日期保留。上述两篇是本次涉及的属性、资源、遭遇时长和视觉表现的现行依据。
+
 长期规范入口：[开发 skill](../.agents/skills/singularity-development/SKILL.md)、[UI 设计 skill](../.agents/skills/singularity-ui-design/SKILL.md)、[dev / test / release 打包与 release 日志](development/build-profiles.md)。未指定打包类型时默认 test；UI 布局规范已迁入 UI 设计 skill，原文档保留跳转。
 
 2026-11-11 [装备与经验生命周期v3已接入](design/equipment-lifecycle-v3-integration.md)：前两章十天成长预算、按等级共享战斗经验日限额、四份任务装备与四类战斗随机目标、所有Boss共享神器1%／传奇3.6%及10分钟复战。八章目录已配表，后六章保持关闭；旧档保留，TapTap真机待验。
@@ -12,7 +19,7 @@
 
 2026-11-08 当前为**四系WAR/BOW/FIR/THU＋通用，共30技能、150阶**。奥术秘法暂撤、冰系职业移除，ARC/FRO各7技仅作历史保留；奥术不是当前待必须补完的项目。飞刃走廊与BOW_02分裂箭沿用最初原图结构，本轮另存四系强化候选；BOW_01/03/05仍走直线，雷电保留用户认可的既有`combat-thu.png`方向。四系加强材质层次、真实接触、短尾迹和逐级轻重节奏，不暗增伤害、段数或目标。
 
-当前入口：[技能v2](design/combat-skills-v2.md)、[空间规则v2](design/skill-spatial-v2.md)、[特效v2](design/skill-vfx-v2.md)、[97地点战斗v4](design/world-combat-v4.md)、[74装备联动v4](design/equipment-skills-v4.md)。人物1—40级、属性成长及保留技能的等级门槛沿用[成长基础](design/character-progression-v1.md)，原97节点、12首领和74装备保留。
+当前入口：[技能v2](design/combat-skills-v2.md)、[空间规则v2](design/skill-spatial-v2.md)、[特效v2](design/skill-vfx-v2.md)、[97地点战斗v4](design/world-combat-v4.md)、[74装备联动v4](design/equipment-skills-v4.md)。原 97 节点、12 首领和 74 装备保留。早期等级与技能门槛可查[成长基础](design/character-progression-v1.md)，现行职业属性按[职业成长与两章战斗平衡](design/class-attributes-and-encounters-v2.md)执行。
 
 BOW_02“分裂箭”主箭有效命中后，从首击点分出1/2/3/4/5支子箭，总共最多命中2/3/4/5/6个不同目标；首目标射程12/13.5/15/16.5/18m，固定首击包络半径3/4/5/6/7m。子箭在首击时冻结各自平滑弹道弧线（fixedBallisticPath/noMidflightRetarget），不在飞行中追踪、不补位、不递归分裂、不穿墙，细淡青箭路清楚区分主箭与子箭。THU_02固定原首击中心，五级连接半径3/4/5/6.5/8m、总目标2/3/4/6/8（含首目标），不从接点向圈外递推。
 

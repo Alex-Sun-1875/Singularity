@@ -24,7 +24,7 @@
 | [设置原图](../../../../source-art/ui/double-gold-frame-v6/reference-design.png)、[settings-alignment-v11/provenance](../../../../source-art/ui/settings-alignment-v11/provenance.json)、[分隔线来源](../../../../source-art/ui/settings-alignment-v11/rules-provenance.json) | 设置页原稿比例、淡出金线、鹿首透明轮廓及贴形暗衬 | v11保存提取件与溯源，不是另一张新增确认的整页稿；不将鹿首、比例或全部装饰套到其他页面，保留来源文件中的待验收状态。 |
 | [工坊原稿](../../../../source-art/ui/forge-alignment-v7/references/approved-forge.png)、[提取资源](../../../../source-art/ui/forge-alignment-v7/runtime-assets.json)、[既有运行对照](../../../../source-art/ui/forge-alignment-v7/review/forge-runtime.jpg) | 三栏构图、房间与武器石台、等级与词条预览、独立费用图块和金色确认板 | 2026-11-17 确认沿用原稿美术，随后取消原稿的通用装备制作。2026-12-01 起，工坊在指定商人的工位内打开。洛恩处理强化、强化石合成与强化传承，珠宝商处理开孔、镶嵌、宝石合成与孔位传承。页头显示现场工坊名称，费用、预览与随机词条读取本次操作的数据。公共 Header、灰蓝选中态与手机触区继续沿用已确认规范。 |
 
-独立背包使用「装备」「补给」「材料」三个页签。装备页左侧按物品类别、职业筛选，右侧查看选中装备的穿戴比较、强化等级与宝石孔，可携该件装备寻路至商人。人物页保留属性、战斗概览与已穿戴槽位，选择槽位可进入背包查看该部位的候选装备。[844 × 390 浏览器触屏预览](../../../../source-art/ui/standalone-backpack/backpack-equipment.jpg)
+独立背包使用「装备」「补给」「材料」三个页签。2026-12-04 按用户反馈统一人物页和背包的三栏骨架，共用中栏的拉斐尔全身立绘、比例与取景。两页左侧显示角色信息和属性，右侧分别显示战斗概览和装备格。石厅背景延伸到中栏的穿戴槽下方，[拉斐尔透明全身立绘](../../../../source-art/ui/character-panels-bg3-v2/sources/hero-cutout-generated.png)独立等比显示，职业与技能加点沿用同一人物。防具居左、饰品居右，空间不足时两侧可各自滚动，主手与副手固定在脚边并排显示。点装备原地弹出属性卡，点空槽或卡内「同部位装备」进入相应筛选，「装备详情」保留比较与商人操作。人物各页签与背包共用相同的顶栏比例，手机基准高度为 48 逻辑像素。两窗的页签组按整个弹窗水平居中，页名和关闭图标与页签共用顶栏视觉中线；标题起点、页签间距和选中线沿用同一布局。[人物与背包顶栏实景对照](../../../../source-art/ui/standalone-backpack/compact-sheet-headers-48.jpg) [844 × 390 人物页与背包装备属性卡实景](../../../../source-art/ui/standalone-backpack/worn-equipment-property-card.jpg)
 
 ## 应保留的视觉语言
 

@@ -22,8 +22,9 @@ export class TrainingRange {
  get groupMode(){return this.formation==='horde';}
  get area():AreaDef{return this.groupMode?GROUP_AREAS[this.monsterCount]??GROUP_AREAS[10]:TRAINING_AREA;}
  readonly session:GameSession;
+ individualEchoDamage=true;
  formation:TargetFormation='single';distance=4;unlimitedResource=true;retaliate=false;
- damage=0;hits=0;misses=0;criticalHits=0;lastDamage=0;lastSkill='';
+ damage=0;echoDamage=0;echoHits=0;hits=0;misses=0;criticalHits=0;lastDamage=0;lastSkill='';
  private startedAt:number|null=null;
  private targets=new Set<string>();
  readonly framingPoints:Point[]=[];
@@ -40,6 +41,7 @@ export class TrainingRange {
   s.provenance.W01=s.provenance.W07=s.provenance.W11='training';
   s.equipment.weapon=COMBAT_LOADOUTS.FIR.weapon;prepareCombatLoadout(s.combat,s.equipment.weapon,p,'FIR');
   s.player.maxHp=baseMaxHp(p);game.enter(this.area);this.reset();
+  game.setTrainingNoCooldown(true);
  }
  reset(){
   const game=this.session,s=game.state;
@@ -61,7 +63,7 @@ export class TrainingRange {
   // only when the wave is reset; spell release never pumps the camera zoom.
   this.framingPoints.length=0;
   if(this.groupMode){const xs=s.enemies.map(e=>e.x),zs=s.enemies.map(e=>e.z);for(const x of [Math.min(...xs),Math.max(...xs)])for(const z of [Math.min(...zs),Math.max(...zs)])this.framingPoints.push({x,z});}
-  this.damage=0;this.hits=0;this.misses=0;this.criticalHits=0;this.lastDamage=0;this.lastSkill='';this.startedAt=null;s.revision++;
+  this.damage=0;this.echoDamage=0;this.echoHits=0;this.hits=0;this.misses=0;this.criticalHits=0;this.lastDamage=0;this.lastSkill='';this.startedAt=null;s.revision++;
  }
  prepareFrame(){
   const s=this.session.state;if(this.unlimitedResource)s.player.focus=s.player.maxFocus;
@@ -74,7 +76,7 @@ export class TrainingRange {
    if(!this.targets.has(String(event.id)))continue;
    if(event.type==='hit'){
     const value=Number(event.hpLost);if(!Number.isFinite(value)||value<=0)continue;
-    this.startedAt??=this.session.state.time;this.damage+=value;this.lastDamage=value;this.hits++;if(event.critical===true)this.criticalHits++;
+    this.startedAt??=this.session.state.time;this.damage+=value;if(event.source==='echo'){this.echoDamage+=value;this.echoHits++;}this.lastDamage=value;this.hits++;if(event.critical===true)this.criticalHits++;
    }else if(event.type==='miss')this.misses++;
   }
  }

@@ -54,7 +54,7 @@ const zh={
  'boss.sluiceCrossflow':'交错泄槽',
  'boss.mirrorCrossbeam':'覆文交照',
  'boss.quarryCollapse':'断楔塌方','boss.riftwindAmbush':'风钉截射','boss.chainwellEnclosure':'锁环收绞','boss.oathShear':'折刃追刺',
- 'feedback.evasion':'闪避','feedback.critical':'暴击','feedback.absorbed':'吸收',
+ 'feedback.echo':'影','feedback.echoTotal':'分身合计','feedback.evasion':'闪避','feedback.critical':'暴击','feedback.absorbed':'吸收',
 };
 const en:Record<keyof typeof zh,string>={
  'boss.hragName':'Torchsnuff Wolf King · Hrag','boss.hragPounce':'Alternating claw rakes','boss.hragTurn':'Ashen sweep',
@@ -111,7 +111,7 @@ const en:Record<keyof typeof zh,string>={
  'boss.sluiceCrossflow':'Sluice crossflow',
  'boss.mirrorCrossbeam':'Mirror crossbeam',
  'boss.quarryCollapse':'Quarry collapse','boss.riftwindAmbush':'Windpin ambush','boss.chainwellEnclosure':'Closing irons','boss.oathShear':'Returning blade',
- 'feedback.evasion':'Evade','feedback.critical':'Critical','feedback.absorbed':'Absorbed',
+ 'feedback.echo':'Echo ','feedback.echoTotal':'Echo total','feedback.evasion':'Evade','feedback.critical':'Critical','feedback.absorbed':'Absorbed',
 };
 const translate=registerMessages('combat',zh,en);
 export const combatText=(key:keyof typeof zh)=>translate(key,{},'zh-CN');

@@ -7,6 +7,7 @@ import {UiSkin} from '../shared/ui/UiSkin';
 import {COMBAT_SKILL_LIST} from '../combat/data/PureSkills';
 import {preloadCombatSkillIcons} from '../progression/runtime/SkillBook';
 import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
+import {EQUIPMENT_SLOT_ICONS} from '../equipment/runtime/EquipmentPresentation';
 import {EQUIPMENT} from '../equipment/data/Equipment';
 import {shopProducts} from '../trading/data/Shops';
 import {SUPPLIES} from '../equipment/data/Supplies';
@@ -20,15 +21,17 @@ const chrome=[...skins(/^(header|surface|logo|rule|active|shell-rule|button-dark
  ...[D.artwork.coin,D.artwork.campfire,D.artwork.footerRule],
  UI_FRAME_LAYOUT.panelSkin,UI_FRAME_LAYOUT.panelMaterial,UI_FRAME_LAYOUT.capsuleSkin,
  'menu-pill-inset-v5'];
-const characterChrome=[...skins(/^(hero|plaque|attribute-row|attribute-.+)$/),
+const dressingRoom=skins(/^dressing-(hero|room)$/);
+const characterSheetChrome=[...dressingRoom,...skins(/^(plaque|card|attribute-row|attribute-.+|socket|empty-offhand|selection-inlay)$/),...Object.values(EQUIPMENT_SLOT_ICONS).map(id=>'ui/icons/'+id)];
+const characterChrome=[...characterSheetChrome,
  ...['power','armor','criticalChance','speed'].map(id=>'rpg-stat-'+id+'-v3'),'ui/icons/attack','ui/icons/dash'];
-const equipmentChrome=[...skins(/^(hero|identity|socket|socket-selected|scope|scope-active|categories|chip|card|card-selected|item-.+|inspect-.+|stat-.+|info|empty-offhand)$/),D.artwork.offhand,
+const equipmentChrome=[...characterSheetChrome,...skins(/^(identity|socket|socket-selected|scope|scope-active|categories|chip|card-selected|item-.+|inspect-.+|stat-.+|info|empty-offhand)$/),D.artwork.offhand,
  ...Object.values(D.artwork.mainWeaponIcons),D.artwork.familyPaintings.BOW,
  ...['sword','bow','staff','head','chest','hands','feet','necklace','ring','offhand'].map(k=>'rpg-equipment-'+k)];
 const skillChrome=[...skins(/^(skill-row|selection-row|skill-selected|card|card-selected|stat-.+|info)$/),
- 'rpg-skill-icon-frame-v6','rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
-const allocationChrome=skins(/^(hero-narrow|identity|side-tab|side-tab-selected|point-counter|skill-cost|step|smoke|crest-sword|info|stat-.+)$/);
-const professionChrome=[...skins(/^(hero|identity|card|card-selected|info)$/),...Object.values(D.artwork.familyPaintings),...Object.values(D.artwork.mainWeaponIcons)];
+ 'rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
+const allocationChrome=skins(/^(identity|side-tab|side-tab-selected|point-counter|skill-cost|step|smoke|crest-sword|info|stat-.+)$/);
+const professionChrome=[...dressingRoom,...skins(/^(identity|card|card-selected|info)$/),...Object.values(D.artwork.familyPaintings),...Object.values(D.artwork.mainWeaponIcons)];
 // Workshop-only art is prepared at page entry, rather than increasing the
 // whole journey's startup set. Its dark selected labels need the gold plate.
 const workshopChrome=['rpg-anvil-v2','rpg-approved-sword-v3','rpg-stat-power-v3',
@@ -71,13 +74,13 @@ export class PreparationResources {
  async family(game:GameSession,family:string){if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;await Promise.all([this.preloadSkills(game,family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'])]);}
  needs(menu:string){return ['attributes','inventory','equipment','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
  async page(game:GameSession,menu:string,merchant=''){
-  const art=menu==='attributes'?characterChrome:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?skillChrome:characterChrome)]:equipmentChrome;
+  const art=menu==='attributes'?characterChrome:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
   await Promise.all([this.preloadCommon(),this.preloadTextures(art),...(workshopPage(menu)?[this.preloadWorkshop()]:[]),
    ...(menu.startsWith('shop')?[this.preloadShop(merchant)]:[]),
    ...(menu==='gems'||menu.startsWith('gems:')?[this.preloadGemArtwork()]:[]),
-   ...(menu==='checks'?[this.family(game,game.state.combat.family)]:[]),
+   ...(menu==='checks'?[this.preloadTextures([D.skillPainting.paths[game.state.combat.family]])]:[]),
    ...(menu==='checks'||menu==='allocation:skills'||menu.startsWith('allocation-skill:')?[this.preloadSkills(game)]:[]),
-   ...(menu==='inventory'||menu==='equipment'||menu==='profession'||workshopPage(menu)?[this.preloadOwned(game)]:[])]);
+   ...(menu==='attributes'||menu==='inventory'||menu==='equipment'||menu==='profession'||workshopPage(menu)?[this.preloadOwned(game,menu==='attributes')]:[])]);
  }
  private preloadGemArtwork(){return this.gemArt??=Promise.all(GEM_TIERS.map(tier=>UiSkin.frame(gemArtworkPath(tier),0,this.root))).then(()=>{}).catch(error=>{this.gemArt=undefined;throw error;});}
  private async preloadShop(merchant:string){
@@ -87,8 +90,10 @@ export class PreparationResources {
   }
   await this.shopPending;
  }
- private async preloadOwned(game:GameSession){
-   const ids=Array.from(new Set([...Object.keys(game.state.inventory).filter(id=>game.state.inventory[id]>0),...Object.values(game.state.equipment).flat().filter((id):id is string=>typeof id==='string')])).filter(id=>EQUIPMENT[id]).sort(),key=ids.join('|');
+ private async preloadOwned(game:GameSession,wornOnly=false){
+   const owned=wornOnly?[]:Object.keys(game.state.inventory).filter(id=>game.state.inventory[id]>0);
+   const ids=Array.from(new Set([...owned,...Object.values(game.state.equipment).flat().filter((id):id is string=>typeof id==='string')])).filter(id=>EQUIPMENT[id]).sort(),key=ids.join('|'),loaded=new Set(this.itemKey.split('|'));
+   if(wornOnly&&this.itemOwner&&ids.every(id=>loaded.has(id)))return this.itemPending;
    if(this.itemKey!==key){const previous=this.itemOwner,owner=this.owner('PreparedOwnedEquipment');this.itemOwner=owner;this.itemKey=key;this.itemPending=EquipmentArt.preloadItems(ids.map(id=>EQUIPMENT[id]),owner).then(()=>{previous?.destroy();},error=>{previous?.destroy();if(this.itemOwner===owner)this.itemKey='';owner.destroy();throw error;});}
    await this.itemPending;
  }

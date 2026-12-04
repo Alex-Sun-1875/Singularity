@@ -63,9 +63,11 @@ CCProgram pressure-wave-fs %{
     vec3 m = texture(flowTexture, vec2(u * 4.1 - clock * 0.055, v * 2.7 - clock * 0.91)).rgb;
     float flow = n.r * 0.55 + m.g * 0.45;
     float cap = smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.88, 1.0, u));
-    float depth = v + (flow - 0.5) * 0.075;
-    float crest = exp(-pow((depth - 0.142) / (0.068 + n.b * 0.024), 2.0));
-    float body = exp(-pow((depth - 0.23) / 0.22, 2.0));
+    float depth = v + (flow - 0.5) * 0.058;
+    float edgeDistance = (depth - 0.117) / (0.048 + n.b * 0.016);
+    float bodyDistance = (depth - 0.23) / 0.16;
+    float crest = exp(-edgeDistance * edgeDistance);
+    float body = exp(-bodyDistance * bodyDistance);
     float strands = smoothstep(0.25, 0.73, flow);
     float wake = exp(-v * 2.8) * strands;
     // Reuse the approved wave art for broken, feathered detail. It modulates
@@ -73,16 +75,18 @@ CCProgram pressure-wave-fs %{
     vec2 artUV = vec2((u * 0.96 + 2.02) / 4.0, (0.12 + v * 0.78) / 3.0);
     float art = texture(mainTexture, artUV).a;
     float end = clamp(flowState.y, 0.0, 1.0);
-    float frontLife = 1.0 - smoothstep(0.18, 0.78, end);
-    float tailLife = 1.0 - smoothstep(0.54, 1.0, end);
-    float density = crest * 0.78 * frontLife + body * (0.16 + 0.12 * strands) * frontLife
-      + wake * (0.12 + 0.10 * art) * tailLife;
+    float frontLife = 1.0 - smoothstep(0.13, 0.72, end);
+    float tailLife = 1.0 - smoothstep(0.40, 0.94, end);
     float erosion = smoothstep(end * 1.05 - 0.13, end * 1.05 + 0.10, flow + v * 0.13);
-    density *= erosion * cap * smoothstep(0.0, 0.035, v) * (1.0 - smoothstep(0.77, 1.0, v));
-    float alpha = clamp(density * mainColor.a, 0.0, 0.82);
+    float echo = flowState.w;
+    float density = crest * 0.94 * frontLife + body * (0.13 + 0.10 * strands + echo * 0.16) * frontLife
+      + wake * (0.075 + 0.075 * art + echo * 0.14) * tailLife * erosion;
+    float alpha = min(0.86, density * cap * smoothstep(0.0, 0.035, v)
+      * (1.0 - smoothstep(0.66, 0.93, v)) * mainColor.a);
     if (alpha < 0.002) discard;
     // Flat luminous silver follows air density; no transverse metal shading.
-    vec3 silver = mainColor.rgb * (0.88 + 0.12 * art);
+    vec3 crestColor = mix(vec3(0.99, 0.965, 0.87), mix(mainColor.rgb, vec3(1.0), 0.55), echo);
+    vec3 silver = mix(mainColor.rgb * (0.88 + 0.12 * art), crestColor, crest * 0.84);
     return CCFragOutput(vec4(SRGBToLinear(silver), alpha));
   }
 }%

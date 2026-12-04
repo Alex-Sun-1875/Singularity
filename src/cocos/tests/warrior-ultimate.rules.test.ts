@@ -21,12 +21,12 @@ function tick(game:GameSession,seconds:number,step=1/60):GameEvent[]{
  return events;
 }
 
-function battle(rank:number,targets:Target[]){
- const game=new GameSession(73014,world);game.enter(area());
- awardXp(game.state.progression,'wave-rules-fixture',cumulativeXp(40));
+function battle(rank:number,targets:Target[],seed=73014,minimum=rank){
+ const game=new GameSession(seed,world);game.enter(area());
+ awardXp(game.state.progression,'wave-rules-fixture',cumulativeXp(80));
  game.state.player.maxHp=baseMaxHp(game.state.progression);game.state.player.hp=game.state.player.maxHp;
  activateCombatLoadout(game.state.combat,game.state.progression);
- assert.ok(game.applySkillPlan({...game.state.progression.learned,WAR_05:rank}));
+ assert.ok(game.applySkillPlan({...game.state.progression.learned,WAR_01:minimum,WAR_02:rank,WAR_04:rank,WAR_05:rank}));
  game.enter(area(targets.map(t=>({...t,kind:'raider' as const,hp:100000,trainingDummy:true,trainingAttacks:false}))));
  game.state.combat.passiveSlots=[null,null];
  const events=game.castSkill('WAR_05',{x:0,z:12},0);
@@ -52,8 +52,9 @@ function damageBudget(cast:CombatCast){return cast.power*cast.rank.maxDamagePerT
 function alongTargets():Target[]{const front=warriorUltimateContactSpan()[1];return [{id:'along-mid',x:0,z:front+1.7},{id:'along-far',x:0,z:front+3.6}];}
 
 test('all five ultimate ranks move one, two or three real waves through each distant target exactly once',()=>{
- for(const [rank,count]of [[1,1],[2,2],[3,2],[4,3],[5,3]]){
-  const route=alongTargets(),{game,cast,events}=battle(rank,[...route,{id:'side',x:3,z:route[1].z},{id:'behind',x:0,z:-2}]);
+ for(const [rank,count,minimum,boundWaves] of [[1,1,1,[0]],[2,2,2,[1]],[3,2,3,[0,1]],[4,3,4,[0,2]],[5,3,5,[0,1,2]],[5,3,1,[2]],[5,3,3,[0,2]]] as const)for(const seed of [73014,4]){
+  const route=alongTargets(),{game,cast,events}=battle(rank,[...route,{id:'side',x:3,z:route[1].z},{id:'behind',x:0,z:-2}],seed,minimum);
+  assert.equal(cast.critical,seed===4,'exercise both real critical and normal casts');
   const initial=game.state.enemies.map(e=>({id:e.id,hp:e.hp}));
   events.push(...untilFinal(game,cast));
   assert.equal(target(game,'along-far').hp,target(game,'along-far').maxHp,'a distant target cannot take the old stationary final hit');
@@ -65,6 +66,17 @@ test('all five ultimate ranks move one, two or three real waves through each dis
    const contacts=hits.filter(e=>e.targetId===t.id);
    assert.deepEqual(contacts.map(e=>e.waveIndex).sort((a,b)=>a-b),Array.from({length:count},(_,i)=>i),`rank ${rank}, ${t.id}: each emitted wave must hit once`);
    assert.ok(contacts.every(e=>e.segment===2),'wave contacts retain the semantic final segment');
+   const echoes=events.filter(e=>e.type==='hit'&&e.source==='echo'&&e.id===t.id);
+   assert.ok(echoes.every(e=>e.critical===false&&e.parentCritical===cast.critical),'echo damage inherits the parent result without a new critical hit');
+   const slots=boundWaves.length;
+   assert.deepEqual(echoes.map(e=>e.echoSlot),Array.from({length:slots},(_,i)=>i));
+   const percent=[20,30,40][slots-1];
+   let hundredths=0;
+   for(const [slot,index] of boundWaves.entries()){
+    const parent=contacts.find(e=>e.waveIndex===index)!;
+    const prior=Math.round(hundredths/100);hundredths+=parent.value*percent;
+    assert.equal(echoes[slot].value,Math.round(hundredths/100)-prior,`rank ${rank}: echo only copies wave ${index}`);
+   }
    const dealt=contacts.reduce((sum,e)=>sum+e.value,0);
    assert.ok(Math.abs(dealt-damageBudget(cast)*.6)<=count,`rank ${rank}: the waves share the final sixty-percent budget`);
   }
@@ -112,9 +124,10 @@ test('a paused session preserves wave age and resumes the same released cast',()
 });
 
 test('cancelling before the final release creates no future waves, while a released final cast survives action exit',()=>{
- for(const beforeFinal of [.10,.62]){
-  const {game,cast,events}=battle(5,alongTargets());events.push(...tick(game,beforeFinal));
-  if(beforeFinal<.49)game.cancelInput();else game.state.action=null;
+ for(const phase of ['windup','afterFirstCut']){
+  const {game,cast,events}=battle(5,alongTargets()),firstCut=game.state.action!.releaseAt!;
+  assert.equal(firstCut,.32);events.push(...tick(game,phase==='windup'?firstCut-.04:firstCut+.10));
+  if(phase==='windup')game.cancelInput();else game.state.action=null;
   events.push(...tick(game,3));
   assert.equal(cast.ultimateWaves,undefined,'an interrupted earlier cut cannot schedule a future final release');
   assert.equal(waveHits(events).length,0);
@@ -129,6 +142,7 @@ test('cancelling before the final release creates no future waves, while a relea
   const hits=waveHits(events).filter(e=>e.targetId===id);
   assert.deepEqual(hits.map(e=>e.waveIndex).sort((a,b)=>a-b),[0,1,2],'count and direction are captured at release');
   assert.ok(hits.every(e=>e.rank===5));
+  assert.deepEqual(events.filter(e=>e.type==='hit'&&e.source==='echo'&&e.id===id).map(e=>e.echoSlot),[0,1,2],'changing an allocated rank cannot alter the released formation');
   for(const hit of hits)if(hit.waveOrigin)assert.deepEqual(hit.waveOrigin,origin);
  }
  assert.equal(game.state.combat.casts.some(c=>c.id===cast.id),false,'the completed payload must be cleaned up');

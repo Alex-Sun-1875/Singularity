@@ -45,6 +45,19 @@ test('combat blocks allocation at a checkpoint and both point plans can be chang
  assert.ok(g.applySkillPlan(baseline));assert.ok(g.applyAttributePlan(attributes,g.attributePlanToken()));assert.ok(g.respecAttributes());
  assert.equal(p.skillPoints,12);assert.equal(p.unspentPoints,attributePointBudget(p.level));assert.equal(g.state.player.hp,50);assert.equal(g.state.player.gold,123);assert.ok(Object.values(p.learned).every(r=>r===1));
 });
+test('intrinsic and unspent points, active-class vitality and diminishing returns share the combat preview',()=>{
+ const g=fresh(20),p=g.state.progression;
+ assert.equal(p.unspentPoints,76);assert.deepEqual(progressionView(p).attributes,{strength:29,dexterity:29,intellect:29,vitality:29});
+ assert.ok(g.applyAttributePlan({strength:67,dexterity:10,intellect:10,vitality:29},g.attributePlanToken()));
+ assert.equal(g.progressionView().maxHp,329);assert.equal(g.state.player.maxHp,329);assert.equal(g.state.player.maxFocus,176);
+ const wounded=g.state.player.hp=103;
+ assert.ok(g.applyCombatLoadout('BOW','W07'));assert.equal(g.state.player.maxHp,310);assert.equal(g.state.player.hp,wounded);
+ assert.ok(g.applyCombatLoadout('WAR','W01'));assert.equal(g.state.player.hp,wounded);assert.equal(g.state.player.maxHp,329);
+ const high=fresh(80);assert.ok(high.allocateAttribute('strength',316));assert.equal(high.state.progression.unspentPoints,0);
+ assert.equal(high.progressionView().attributes.strength,405);assert.ok(Math.abs(high.progressionView().primaryDamageMultiplier-(1+.0045*188.75))<1e-8);
+ assert.throws(()=>validateProgression({...high.state.progression,unspentPoints:1}));
+});
+
 test('allocated ranks and exact point balance survive verified save and load; forged budget is rejected',()=>{
  const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,THU_02:5,THU_P2:2}));assert.ok(g.allocateAttribute('vitality',5));
  const m=new Memory(),store=new SaveStore(m);assert.ok(store.write(g).ok);const restored=new SaveStore(m).load(world).session!;assert.deepEqual(restored.state.progression,p);assert.equal(restored.state.progression.skillPoints,1);
@@ -54,8 +67,9 @@ test('allocated ranks and exact point balance survive verified save and load; fo
  assert.ok(restored.allocateAutomaticProgression().some(event=>event.type==='auto_allocate'));
  assert.equal(restored.state.progression.skillPoints,0);
  assert.deepEqual(restored.state.progression.attributes,{strength:10,dexterity:10,intellect:10,vitality:15});
- assert.equal(restored.state.progression.unspentPoints,25);
- const legacy=g.snapshot();legacy.player.maxHp-=8;legacy.player.hp=100;legacy.player.maxFocus-=6;legacy.player.focus=50;
+ assert.equal(restored.state.progression.unspentPoints,35);
+ const legacy=g.snapshot();delete legacy.progression.attributeRules;legacy.progression.unspentPoints=25;
+ legacy.player.maxHp=190;legacy.player.hp=100;legacy.player.maxFocus=100;legacy.player.focus=50;
  const migrated=GameSession.restore(legacy,world);
  assert.deepEqual(migrated.state.progression,p);
  assert.equal(migrated.state.player.maxHp,g.state.player.maxHp);
@@ -150,10 +164,14 @@ test('fixed single-target skills retain one victim through dense groups, deaths 
 });
 test('real full casts keep single damage above ultimate above ordinary area, and ultimate cooldown longest',()=>{
  const ordinary={WAR:'WAR_04',BOW:'BOW_02',FIR:'FIR_04',THU:'THU_04'} as const;
- for(const family of ['WAR','BOW','FIR','THU'] as const)for(const rank of [1,5]){
-  const ids=[family+'_01',COMBAT_LOADOUTS[family].ultimate,ordinary[family]],results=ids.map(id=>completedSkill(skillBattle(family,{[id]:rank}),id));
+ for(const family of ['WAR','BOW','FIR','THU'] as const)for(const rank of (family==='WAR'?[1,2,3,4,5]:[1,5])){
+  const ids=[family+'_01',COMBAT_LOADOUTS[family].ultimate,ordinary[family]];
+  const plan=(id:string):Record<string,number>=>family==='WAR'?{WAR_01:rank,WAR_02:rank,WAR_04:rank,WAR_05:rank}:{[id]:rank};
+  const level=family==='WAR'?80:40; // Four rank-five warrior attacks cost 40 skill points.
+  const results=ids.map(id=>completedSkill(skillBattle(family,plan(id),1,level),id));
   assert.ok(results[0].damage>results[1].damage&&results[1].damage>results[2].damage,`${family} rank ${rank}: ${results.map(r=>r.damage).join(' > ')}`);
-  const group=completedSkill(skillBattle(family,{[ids[1]]:rank},3),ids[1]);assert.ok(group.damage>results[1].damage*1.8,`${family} rank ${rank} ultimate group damage ${group.damage} must exceed single-victim damage ${results[1].damage} through actual extra targets`);
+  if(family==='WAR')assert.ok(results[1].damage>=1.20*results[2].damage,'a full Dawn Verdict should clearly outperform a full Whirlwind');
+  const group=completedSkill(skillBattle(family,plan(ids[1]),3,level),ids[1]);assert.ok(group.damage>results[1].damage*1.8,`${family} rank ${rank} ultimate group damage ${group.damage} must exceed single-victim damage ${results[1].damage} through actual extra targets`);
   const reduced=ids.slice(1).map(id=>{const g=fresh(40);assert.ok(g.applyCombatLoadout(family));assert.ok(g.applySkillPlan({...g.state.progression.learned,[id]:rank}));g.state.inventory.J04=1;g.state.provenance.J04='fixture';assert.ok(g.equip('J04'));g.enter(area([{id:'target',kind:'raider',x:0,z:1.2,hp:100000,trainingDummy:true}]));return completedSkill(g,id);});
   assert.ok(reduced[0].cooldown>reduced[1].cooldown&&reduced[0].cooldown>results[0].cooldown);assert.ok(Math.abs(reduced[0].cooldown-11.4)<1e-6);
   const dodge=completedSkill(skillBattle(family),'COM_01',.5);assert.equal(dodge.cooldown,2);
@@ -216,15 +234,15 @@ test('eighty levels preserve authored early XP and use bounded combat and point 
  for(let i=1;i<=20;i++)assert.equal(xpToNext(i),100+55*(i-1)+25*(i-1)**2);
  assert.equal(xpToNext(21)-xpToNext(20),150);assert.equal(xpToNext(79)-xpToNext(78),150);assert.equal(xpToNext(80),0);
  assert.deepEqual([20,30,40,50,60,70,80].map(combatBudgetLevel),[20,24,28,32,35,38,40]);
- assert.equal(combatBudgetLevel(25),22);assert.equal(attributePointBudget(80),177);assert.equal(skillPointBudget(80,true),51);
- const p=freshProgression();awardXp(p,'fixture:early',cumulativeXp(20));assert.equal(p.unspentPoints,57);assert.equal(p.skillPoints,21);
- awardXp(p,'fixture:twenty-one',xpToNext(20));assert.equal(p.level,21);assert.equal(p.unspentPoints,59);assert.equal(p.skillPoints,21);
+ assert.equal(combatBudgetLevel(25),22);assert.equal(attributePointBudget(80),316);assert.equal(skillPointBudget(80,true),51);
+ const p=freshProgression();awardXp(p,'fixture:early',cumulativeXp(20));assert.equal(p.unspentPoints,76);assert.equal(p.skillPoints,21);
+ awardXp(p,'fixture:twenty-one',xpToNext(20));assert.equal(p.level,21);assert.equal(p.unspentPoints,80);assert.equal(p.skillPoints,21);
  awardXp(p,'fixture:twenty-two',xpToNext(21));assert.equal(p.level,22);assert.equal(p.skillPoints,22);
- awardXp(p,'fixture:endgame',cumulativeXp(80)-p.totalXp);assert.equal(p.level,80);assert.equal(p.unspentPoints,177);assert.equal(p.skillPoints,51);validateProgression(p);
+ awardXp(p,'fixture:endgame',cumulativeXp(80)-p.totalXp);assert.equal(p.level,80);assert.equal(p.unspentPoints,316);assert.equal(p.skillPoints,51);validateProgression(p);
  assert.deepEqual(p.attributes,{strength:10,dexterity:10,intellect:10,vitality:10});
- assert.deepEqual(progressionView(p).attributes,{strength:30,dexterity:30,intellect:30,vitality:29});
- assert.equal(baseMaxHp(p),391);assert.equal(skillPower(p),58.95);
- awardXp(p,'fixture:after-cap',1000);assert.equal(p.level,80);assert.equal(p.unspentPoints,177);assert.equal(p.skillPoints,51);validateProgression(p);
+ assert.deepEqual(progressionView(p).attributes,{strength:89,dexterity:89,intellect:89,vitality:89});
+ assert.equal(baseMaxHp(p),552);assert.equal(skillPower(p),58.95);
+ awardXp(p,'fixture:after-cap',1000);assert.equal(p.level,80);assert.equal(p.unspentPoints,316);assert.equal(p.skillPoints,51);validateProgression(p);
  assert.equal(p.totalXp,CAMPAIGN_TOTAL_EXPERIENCE);assert.equal(creditedXp(p,'fixture:after-cap'),0);
 });
 

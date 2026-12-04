@@ -23,7 +23,7 @@ export function equipmentIconFrame(parent:Node,w:number,h:number,options:FrameOp
   const star=node(content,'EmptySlotMotif',w,h).addComponent(CompactGraphics);star.fillColor=new Color(C.line.r,C.line.g,C.line.b,38);
   for(let i=0;i<16;i++){const angle=Math.PI*i/8,radius=Math.min(w,h)*(i%2?.042:.17),x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(i)star.lineTo(x,y);else star.moveTo(x,y);}star.close();star.fill();
  }
- if(options.appearance==='preparation')UiSkin.asset(host,preparationSkinAsset('socket'),w,h,true,unit*D.canvas.width/D.canvas.sourceWidth);
+ const socket=options.appearance==='preparation'?UiSkin.asset(host,preparationSkinAsset('socket'),w,h,true,unit*D.canvas.width/D.canvas.sourceWidth).node:content;
  const frame=node(host,'RoundedEquipmentBorder',w,h).addComponent(CompactGraphics),role=options.quality?qualityFeedbackRole(options.quality):'text.disabled';
  frame.strokeColor=C.dark;frame.lineWidth=2.3*unit;frame.roundRect(-w/2+.7*unit,-h/2+.7*unit,w-1.4*unit,h-1.4*unit,r);frame.stroke();
  frame.strokeColor=F.color(role,options.quality?255:145);frame.lineWidth=1.2*unit;frame.roundRect(-w/2+.85*unit,-h/2+.85*unit,w-1.7*unit,h-1.7*unit,r);frame.stroke();
@@ -37,6 +37,7 @@ export function equipmentIconFrame(parent:Node,w:number,h:number,options:FrameOp
   ornament.setScale(scale,scale,1);UiChrome.cornerOrnaments(ornament,innerW/scale,innerH/scale,ornamentScale);
  }
  if(options.appearance==='preparation'&&!options.quality&&!options.selected)frame.node.active=false;
- ButtonSurface.attach(parent,{parent:host,after:content,width:Math.max(1,w-6*unit),height:Math.max(1,h-6*unit),radius:Math.max(.1,r-2*unit),overlay:true});
+ // The whole rounded tile responds, with its quality rim and selection drawn over the wash.
+ ButtonSurface.attach(parent,{parent:host,after:socket,width:w,height:h,radius:r,overlay:true});
  return {host,content};
 }
