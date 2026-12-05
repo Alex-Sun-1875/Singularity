@@ -559,7 +559,7 @@ export class GameSession {
   const access=this.equipmentAvailability();if(!access.available)return access;
   if(slot!=='weapon')return {available:true,reason:''};
   // Skills and weapon animations require a main hand, even in a saved game.
-  const replacement=COMBAT_LOADOUTS[s.combat.family].weapon;
+  const replacement=COMBAT_LOADOUTS[s.combat.family??'WAR'].weapon;
   if(!this.equipmentChange(replacement,'weapon').available||EQUIPMENT[replacement].twoHanded&&s.equipment.offhand)return {available:false,reason:gearText('remove.keepWeapon')};
   return {available:true,replacement,reason:gearText('remove.fallback',{name:EQUIPMENT[replacement].name})};
  }

@@ -1,0 +1,336 @@
+{
+  "date": "2026-12-05",
+  "scope": "Dedicated desktop Chrome process family running the actual Cocos Web build. Not a physical TapTap measurement or a regression gate. Warm U1-06 with normal gameplay, same seeded playthroughs, no profiler during timing.",
+  "host": "12th Gen Intel(R) Core(TM) i9-12900KF",
+  "cores": 24,
+  "chrome": "158.0.8127.91",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002216) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "canvas": [
+    1688,
+    780
+  ],
+  "targetFPS": 60,
+  "secondsPerSample": 9,
+  "buildOrder": [
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "caseOrder": "Forward on first two passes, reversed on last two. Median of two valid runs per build and case.",
+  "processCPU": "CDP process CPU time summed across the whole Chrome instance. All logical cores = 100% normalized. If a PID changes mid-window, discard and repeat the case.",
+  "mainThread": "CDP Performance.getMetrics TaskDuration (threadTicks) / drawn frames.",
+  "incompleteWindows": [],
+  "buildHashes": {
+    "before": "8ca59b6aa4106d82c27d77d7c61c67ae07f9a7b54e5a48e1b50e968693fb54c6",
+    "after": "243b8b718d97532ace8eae86e88a69a85baf829623d3674360d8cae40ba47e97"
+  },
+  "results": {
+    "oath-idle": {
+      "before": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.6322,
+            "coreEquivalents": 0.3917,
+            "mainThreadMsPerFrame": 2.0344,
+            "fps": 59.7646,
+            "intervalP95Ms": 17.4,
+            "frames": 539,
+            "drawCallsP50": 119,
+            "trianglesP50": 158489,
+            "movedMetres": 0,
+            "hits": 0,
+            "skillsReleased": 0
+          },
+          {
+            "cpuAllPercent": 1.6255,
+            "coreEquivalents": 0.3901,
+            "mainThreadMsPerFrame": 2.2676,
+            "fps": 59.9654,
+            "intervalP95Ms": 17.4,
+            "frames": 541,
+            "drawCallsP50": 119,
+            "trianglesP50": 158883,
+            "movedMetres": 0,
+            "hits": 0,
+            "skillsReleased": 0
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.6288,
+          "coreEquivalents": 0.3909,
+          "mainThreadMsPerFrame": 2.151,
+          "fps": 59.865,
+          "intervalP95Ms": 17.4
+        }
+      },
+      "after": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.844,
+            "coreEquivalents": 0.4426,
+            "mainThreadMsPerFrame": 2.4978,
+            "fps": 59.8409,
+            "intervalP95Ms": 17.6,
+            "frames": 540,
+            "drawCallsP50": 120,
+            "trianglesP50": 160123,
+            "movedMetres": 0,
+            "hits": 0,
+            "skillsReleased": 0
+          },
+          {
+            "cpuAllPercent": 1.7368,
+            "coreEquivalents": 0.4168,
+            "mainThreadMsPerFrame": 2.3534,
+            "fps": 59.9668,
+            "intervalP95Ms": 17.6,
+            "frames": 541,
+            "drawCallsP50": 119,
+            "trianglesP50": 158881,
+            "movedMetres": 0,
+            "hits": 0,
+            "skillsReleased": 0
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.7904,
+          "coreEquivalents": 0.4297,
+          "mainThreadMsPerFrame": 2.4256,
+          "fps": 59.9039,
+          "intervalP95Ms": 17.6
+        }
+      },
+      "mainThreadDeltaPercent": 12.77
+    },
+    "oath-moving-BOW": {
+      "before": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.9294,
+            "coreEquivalents": 0.4631,
+            "mainThreadMsPerFrame": 2.933,
+            "fps": 59.9549,
+            "intervalP95Ms": 18,
+            "frames": 541,
+            "drawCallsP50": 112,
+            "trianglesP50": 139878,
+            "movedMetres": 31.0126,
+            "hits": 16,
+            "skillsReleased": 4
+          },
+          {
+            "cpuAllPercent": 1.9143,
+            "coreEquivalents": 0.4594,
+            "mainThreadMsPerFrame": 3.0009,
+            "fps": 59.9713,
+            "intervalP95Ms": 17.9,
+            "frames": 541,
+            "drawCallsP50": 112,
+            "trianglesP50": 139942,
+            "movedMetres": 31.0705,
+            "hits": 16,
+            "skillsReleased": 4
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.9219,
+          "coreEquivalents": 0.4612,
+          "mainThreadMsPerFrame": 2.967,
+          "fps": 59.9631,
+          "intervalP95Ms": 17.95
+        }
+      },
+      "after": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.9815,
+            "coreEquivalents": 0.4755,
+            "mainThreadMsPerFrame": 3.0327,
+            "fps": 59.9533,
+            "intervalP95Ms": 18.1,
+            "frames": 541,
+            "drawCallsP50": 112,
+            "trianglesP50": 139886,
+            "movedMetres": 31.079,
+            "hits": 16,
+            "skillsReleased": 4
+          },
+          {
+            "cpuAllPercent": 1.9289,
+            "coreEquivalents": 0.4629,
+            "mainThreadMsPerFrame": 2.9804,
+            "fps": 59.9566,
+            "intervalP95Ms": 18,
+            "frames": 541,
+            "drawCallsP50": 112,
+            "trianglesP50": 140010,
+            "movedMetres": 31.0713,
+            "hits": 16,
+            "skillsReleased": 4
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.9552,
+          "coreEquivalents": 0.4692,
+          "mainThreadMsPerFrame": 3.0066,
+          "fps": 59.955,
+          "intervalP95Ms": 18.05
+        }
+      },
+      "mainThreadDeltaPercent": 1.33
+    },
+    "oath-moving-FIR": {
+      "before": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.9138,
+            "coreEquivalents": 0.4593,
+            "mainThreadMsPerFrame": 3.0578,
+            "fps": 59.8251,
+            "intervalP95Ms": 17.9,
+            "frames": 539,
+            "drawCallsP50": 103,
+            "trianglesP50": 125283,
+            "movedMetres": 31.3203,
+            "hits": 24,
+            "skillsReleased": 4
+          },
+          {
+            "cpuAllPercent": 1.9437,
+            "coreEquivalents": 0.4665,
+            "mainThreadMsPerFrame": 3.28,
+            "fps": 59.9958,
+            "intervalP95Ms": 18.2,
+            "frames": 541,
+            "drawCallsP50": 102,
+            "trianglesP50": 125012,
+            "movedMetres": 31.7826,
+            "hits": 25,
+            "skillsReleased": 4
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.9287,
+          "coreEquivalents": 0.4629,
+          "mainThreadMsPerFrame": 3.1689,
+          "fps": 59.9104,
+          "intervalP95Ms": 18.05
+        }
+      },
+      "after": {
+        "runs": [
+          {
+            "cpuAllPercent": 1.8199,
+            "coreEquivalents": 0.4368,
+            "mainThreadMsPerFrame": 3.1353,
+            "fps": 59.94,
+            "intervalP95Ms": 17.9,
+            "frames": 541,
+            "drawCallsP50": 103,
+            "trianglesP50": 125360,
+            "movedMetres": 31.3169,
+            "hits": 24,
+            "skillsReleased": 4
+          },
+          {
+            "cpuAllPercent": 1.9354,
+            "coreEquivalents": 0.4645,
+            "mainThreadMsPerFrame": 3.2382,
+            "fps": 59.98,
+            "intervalP95Ms": 18.1,
+            "frames": 541,
+            "drawCallsP50": 103,
+            "trianglesP50": 125012,
+            "movedMetres": 32.2782,
+            "hits": 25,
+            "skillsReleased": 4
+          }
+        ],
+        "median": {
+          "cpuAllPercent": 1.8777,
+          "coreEquivalents": 0.4506,
+          "mainThreadMsPerFrame": 3.1867,
+          "fps": 59.96,
+          "intervalP95Ms": 18.0
+        }
+      },
+      "mainThreadDeltaPercent": 0.56
+    }
+  },
+  "illustrativeOperationCounts": {
+    "illustrativeGrid": "releaseLane: 5 vertex rows x 10 vertex columns with row bounds + coverage when all vertices are visible",
+    "illustrativeActorPass": "36 actors without a peaceful boss resolution",
+    "before": {
+      "squareRoots": 110,
+      "receiptReads": 252
+    },
+    "after": {
+      "squareRoots": 10,
+      "receiptReads": 7
+    }
+  },
+  "equivalence": {
+    "groundAlphaSamples": 31920,
+    "peacefulBossVisibilityChecks": 4608,
+    "mismatches": 0
+  },
+  "limits": "Two short windows per build per scene on a desktop GPU. Close values may reflect run-to-run variation. Idle means stationary in a running scene, not a suspended app. No conclusion about battery, sustained thermal behavior or a physical handset.",
+  "idleConfirmation": {
+    "note": "Independent idle check after the package build finished. Each fresh context warms the idle scenario only. Do not pool with the three-scene workload.",
+    "secondsPerSample": 18,
+    "buildOrder": [
+      "after",
+      "before",
+      "before",
+      "after"
+    ],
+    "incompleteWindows": [],
+    "before": {
+      "runs": [
+        {
+          "cpuAllPercent": 1.4213,
+          "mainThreadMsPerFrame": 1.96,
+          "fps": 59.419,
+          "drawCallsP50": 119,
+          "trianglesP50": 156799
+        },
+        {
+          "cpuAllPercent": 1.5789,
+          "mainThreadMsPerFrame": 2.1067,
+          "fps": 59.978,
+          "drawCallsP50": 119,
+          "trianglesP50": 156799
+        }
+      ],
+      "median": {
+        "cpuAllPercent": 1.5001,
+        "mainThreadMsPerFrame": 2.0333,
+        "fps": 59.6985
+      }
+    },
+    "after": {
+      "runs": [
+        {
+          "cpuAllPercent": 1.5631,
+          "mainThreadMsPerFrame": 1.837,
+          "fps": 59.91,
+          "drawCallsP50": 119,
+          "trianglesP50": 156799
+        },
+        {
+          "cpuAllPercent": 1.4773,
+          "mainThreadMsPerFrame": 1.9219,
+          "fps": 59.966,
+          "drawCallsP50": 119,
+          "trianglesP50": 156799
+        }
+      ],
+      "median": {
+        "cpuAllPercent": 1.5202,
+        "mainThreadMsPerFrame": 1.8794,
+        "fps": 59.938
+      }
+    }
+  }
+}

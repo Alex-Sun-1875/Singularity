@@ -1,4 +1,4 @@
-import {Asset,Camera,Color,JsonAsset,Material,Mesh,MeshRenderer,Node,Rect,Size,SpriteFrame,Texture2D,Vec3,gfx,primitives,utils} from 'cc';
+import {Asset,Camera,Color,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,Rect,Size,SpriteFrame,Texture2D,Vec3,gfx,primitives,utils} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {InteractionDef} from '../../core/Contracts';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
@@ -40,9 +40,9 @@ export class TreasurePresentation {
    root.active=game.interactionVisible(object)&&(!(isTrace||isChest)||
     Math.hypot(player.x-object.x,player.z-object.z)<=range&&this.world.visible(player,object));
    if(!root.active)continue;
-   card.setWorldRotation(this.camera.node.worldRotation);
-   const height=card.scale.y/2;card.setPosition(up.x*height,up.y*height,up.z*height);
-   if(isChest){const opened=game.state.treasure?.chests[object.eventId??'']?.opened;root.setScale(opened?.82:1,opened?.62:1,opened?.82:1);}
+   const rotation=this.camera.node.worldRotation;if(!Quat.equals(card.worldRotation,rotation))card.setWorldRotation(rotation);
+   const height=card.scale.y/2,x=up.x*height,y=up.y*height,z=up.z*height,position=card.position;if(position.x!==x||position.y!==y||position.z!==z)card.setPosition(x,y,z);
+   if(isChest){const opened=game.state.treasure?.chests[object.eventId??'']?.opened,width=opened?.82:1;if(root.scale.x!==width)root.setScale(width,opened?.62:1,width);}
   }
  }
  inspect(){return this.props.map(p=>({id:p.object.id,visible:p.root.active,x:p.root.position.x,z:p.root.position.z}));}

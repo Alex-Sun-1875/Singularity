@@ -22,7 +22,7 @@
 - **TapTap 与 HTML 平台能力分开实现和验收。** 统一按 Cocos 构建／运行标志选择平台，不用 `tap` 等全局对象、资源预览标记或 dev/test/release 猜平台；共用玩法，差异集中到平台适配。所有存档与偏好复用带档位隔离的公共存储，缺失平台能力不得静默换后端。差异表与实施约束见 [平台隔离规范](docs/development/platform-adapters.md)。
 - **TapTap 打包统一执行 `npm run pack:taptap`。** 唯一实现为 `src/cocos/tools/taptap/build.cjs`，交付目录固定为 `src/out/taptap/<版本号>/`、ZIP 固定为 `SwordAndFire_<版本号>.zip`（英文游戏名取自发布配置的 `projectName`）；`src/out/` 加入 `.gitignore`。不要再创建带任务名或日期前后缀的交付目录，流程和预检见 `src/cocos/release/README.md`。
 - 资源、分包、加载与缓存按 Cocos 官方 TapTap 适配流程及 TapTap 小游戏规范实现；复用 `release/shared/resources.json`、`Build-TapTap.ps1` 和现有资源加载层。分别记录完整上传包、首包及可玩前所需资源量，内部预算与平台实际限制分开标注。
-- **小游戏的运行时颜色贴图默认使用 ASTC 4×4。** TapTap 与微信按 Cocos 小游戏预设导出单份 ASTC。网页格式与资源例外见[小游戏贴图压缩](src/cocos/AGENTS.md#小游戏贴图压缩)。
+- **TapTap 与微信小游戏的运行时贴图统一使用 ASTC 4×4。** 包括颜色、法线、ORM、界面和模型内嵌贴图，最终资源中只保留一份 ASTC。宿主启动图和 HTML 输出见[小游戏贴图压缩](src/cocos/AGENTS.md#小游戏贴图压缩)。
 - 验证需覆盖小游戏入口、登录、触控、前后台恢复、持久化、资源分包与目标设备表现；复用现有检查和手动验证。浏览器通过、本地转换成功或无身份审计包均不能替代真实 TapTap AppID 下的平台与真机验收；待验证项应明确登记。
 - **旧 TapTap Maker / UrhoX / Lua 工程及其自动维护规则仅适用于历史工程。** 当前主工程使用 TapTap **小游戏**文档与 Cocos 工作流；不得将下方 Maker 专用的文档来源限制、提交/构建流程或资源元数据规则套用到 `src/cocos/`。细则见 [`src/cocos/AGENTS.md`](src/cocos/AGENTS.md)。
 - 官方依据：[小游戏文档总览](https://developer.taptap.cn/minigameapidoc/quick-start/document-guide/)、[Cocos 官方适配](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)、[分包加载规范](https://developer.taptap.cn/minigameapidoc/dev/tutorial/basic/subpackage/)。

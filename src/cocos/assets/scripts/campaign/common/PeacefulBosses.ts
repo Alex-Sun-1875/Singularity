@@ -9,7 +9,27 @@ const TARGETS:Record<string,{area:string;boss:string}>={
 };
 export const peacefulBossReceipt=(eventId:string,enemyId:string)=>`campaign:peaceful:${eventId}:${enemyId}`;
 export function peacefulBossTarget(eventId:string,area:string,enemy:Pick<EnemyState,'bossId'>){const target=TARGETS[eventId];return !!target&&target.area===area&&target.boss===enemy.bossId;}
-export function peacefulBossRetired(s:Pick<GameState,'area'|'enemies'|'encounters'|'receipts'>,enemyId:string):boolean {
- return Object.entries(TARGETS).some(([event,target])=>{if(s.receipts[peacefulBossReceipt(event,enemyId)]!==true||s.receipts['campaign:'+event]!==true)return false;return (s.area===target.area?s.enemies:s.encounters[target.area]??[]).some(e=>e.id===enemyId&&e.bossId===target.boss&&e.hp===0&&e.phase==='dead'&&e.diedAt===undefined&&s.receipts[`kill:${target.area}:${enemyId}`]!==true&&s.receipts[`boss:v3:${target.area}:${enemyId}:life`]===undefined);});
+type PeaceState=Pick<GameState,'area'|'enemies'|'encounters'|'receipts'>;
+const EVENTS=Object.entries(TARGETS).map(([id,target])=>({...target,quest:'campaign:'+id,receipt:peacefulBossReceipt(id,'')}));
+type PeaceEvent=(typeof EVENTS)[number];
+function retired(s:PeaceState,event:PeaceEvent,e:EnemyState){
+ return e.bossId===event.boss&&e.hp===0&&e.phase==='dead'&&e.diedAt===undefined&&s.receipts[event.receipt+e.id]===true
+  &&s.receipts[`kill:${event.area}:${e.id}`]!==true&&s.receipts[`boss:v3:${event.area}:${e.id}:life`]===undefined;
+}
+export function peacefulBossRetired(s:PeaceState,enemyId:string):boolean {
+ for(const event of EVENTS)if(s.receipts[event.quest]===true&&s.receipts[event.receipt+enemyId]===true){
+  const enemies=s.area===event.area?s.enemies:s.encounters[event.area];
+  if(enemies?.some(e=>e.id===enemyId&&retired(s,event,e)))return true;
+ }
+ return false;
+}
+// Snapshot only for the current actor update. A rematch or quest change is visible next update.
+export function peacefulBossRetirements(s:PeaceState):ReadonlySet<string>|undefined {
+ let ids:Set<string>|undefined;
+ for(const event of EVENTS)if(s.receipts[event.quest]===true){
+  const enemies=s.area===event.area?s.enemies:s.encounters[event.area];
+  if(enemies)for(const e of enemies)if(retired(s,event,e))(ids??=new Set()).add(e.id);
+ }
+ return ids;
 }
 export function validatePeacefulBosses(s:GameState){for(const [key,value]of Object.entries(s.receipts))if(key.startsWith('campaign:peaceful:')){const rest=key.slice(18),event=Object.keys(TARGETS).find(id=>rest.startsWith(id+':')),id=event?rest.slice(event.length+1):'';if(!event||value!==true||!peacefulBossRetired(s,id))throw new Error('无效的首领和平处置记录');}}

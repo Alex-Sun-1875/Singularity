@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {performance}=require('node:perf_hooks');
 const {execFileSync}=require('node:child_process');
 const {summarize,validateSample,validateReference,aggregate,compare,fingerprint,median,processCpuDelta,measurementHash}=require('./metrics.cjs');
-const {memoryBudget,validateMemoryCoverage,windowMemory,monitorMemory,windowsChromeMemory}=require('./resources.cjs');
+const {memoryBudget,validateMemoryCoverage,windowMemory,monitorMemory,createWindowsChromeMemoryReader}=require('./resources.cjs');
 const budget=require('./budget.json');
 const config=require('./cases.json');
 const args=process.argv.slice(2),arg=(key,fallback)=>{const i=args.indexOf(`--${key}`);return i<0?fallback:args[i+1];};
@@ -26,7 +26,7 @@ report.trace=args.includes('--trace');
 report.diagnostic=args.includes('--diagnostic');report.diagnosticReason=arg('diagnostic-reason','');
 const persist=()=>fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
 const timeout=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-let browser,androidSession,resourceMonitor;
+let browser,androidSession,resourceMonitor,desktopMemory;
 async function main(){
   report.git=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   report.driverHash=fingerprint(fs.readFileSync(path.join(__dirname,'page-driver.cjs'),'utf8'));
@@ -37,7 +37,8 @@ async function main(){
   if(androidSession){const extra=context.pages().filter(p=>p!==page);for(const stale of extra)await stale.close();report.closedStartupTabs=extra.length;}
   page.on('console',m=>{if(m.type()==='error')report.errors.push(`console: ${m.text()}`);});
   const browserCdp=browser?await browser.newBrowserCDPSession():null;
-  const readMemory=androidSession?async()=>{const data=await androidSession.memory();return {...data,processMemoryBytes:data.chromeProcessPssBytes,source:'Android Chrome process-family PSS (/proc/smaps_rollup)'};}:async()=>{if(process.platform!=='win32')throw Error('Desktop process memory backend requires Windows; use Android backend on this host');return windowsChromeMemory(browserCdp);};
+  if(!androidSession)desktopMemory=createWindowsChromeMemoryReader(browserCdp);
+  const readMemory=androidSession?async()=>{const data=await androidSession.memory();return {...data,processMemoryBytes:data.chromeProcessPssBytes,source:'Android Chrome process-family PSS (/proc/smaps_rollup)'};}:()=>desktopMemory.read();
   report.phase='loading';resourceMonitor=monitorMemory(async()=>({...await readMemory(),phase:report.phase}));report.memoryObservations=resourceMonitor.samples;await resourceMonitor.start();
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:60000});
   if(androidSession){const fullscreen=await context.newCDPSession(page);const result=await fullscreen.send('Runtime.evaluate',{expression:'document.documentElement.requestFullscreen()',userGesture:true,awaitPromise:true});if(result.exceptionDetails)throw Error('Android browser fullscreen failed');await fullscreen.detach();}
@@ -112,5 +113,6 @@ async function main(){
 main().catch(e=>{report.status='failed';report.errors.push(e.stack||String(e));console.error(e);}).finally(async()=>{
  if(resourceMonitor)try{const monitored=await resourceMonitor.stop();report.memoryMonitoring={startedMs:monitored.startedMs,finishedMs:monitored.finishedMs,intervalMs:budget.memorySampleIntervalMs,errors:monitored.errors};report.resources=memoryBudget(monitored.samples);report.errors.push(...monitored.errors,...validateMemoryCoverage(monitored.samples,monitored.startedMs,monitored.finishedMs).map(e=>`Resource telemetry: ${e}`),...report.resources.errors.map(e=>`Resource budget: ${e}`));report.warnings.push(...report.resources.warnings);}catch(e){report.errors.push(`Process memory monitor unavailable: ${e.message}`);}
  if(androidSession)try{const native=await androidSession.graphicsLog();fs.writeFileSync(path.join(output,'android-chromium.log'),native.log);report.nativeGraphicsChecked=true;report.nativeGraphicsErrors=native.errors;report.errors.push(...native.errors.map(line=>`Android native graphics: ${line}`));}catch(e){report.errors.push(`Android native graphics log unavailable: ${e.message}`);}
+ if(desktopMemory)await desktopMemory.close();
  if(report.errors.length)report.status='failed';report.finished=new Date().toISOString();persist();await browser?.close();await androidSession?.close();console.log(`${report.status}: ${path.join(output,'report.json')}`);if(report.status!=='passed')process.exitCode=1;
 });

@@ -58,7 +58,15 @@ export class NativeEnemyVfx {
  private stroke(points:Point[],color:string,width=.035,alpha=180,height=.065,style?:VfxLineStyle){
   if(points.length>1)this.host.line(points.map(p=>this.host.at(p,height)),color,width,alpha,false,style);
  }
- private visible(a:Point,b:Point){return this.world.visible(a,b)&&Math.abs(this.world.height(a)-this.world.height(b))<1.2;}
+ private visible(a:Point,b:Point,fromGround=this.world.height(a)){
+  const toGround=this.world.height(b);
+  return this.world.visible(a,b,fromGround,toGround)&&Math.abs(fromGround-toGround)<1.2;
+ }
+ // One synchronous mesh draw has one origin; never reuse a terrain sample across draws.
+ private visibilityFrom(origin:Point){
+  const fromGround=this.world.height(origin);
+  return (p:Point)=>this.visible(origin,p,fromGround);
+ }
  private bossRelease(ownerId:string,step:EnemyAttackStep,from:Point,angle:number,geometry:EnemyResolvedGeometry[],accent:string){
   const cue=step.bossCue,count=this.reducedMotion?2:6;
   if(step.bossBrush==='furnace'||step.bossBrush==='counter'||step.bossBrush==='shield')return;
@@ -107,7 +115,7 @@ export class NativeEnemyVfx {
   if(front===g||front.kind!=='ring')return false;
   const progress=Math.min(1,elapsed/step.active);
   const brush=step.bossBrush;
-  const visible=(p:Point)=>this.visible(g,p);
+  const visible=this.visibilityFrom(g);
   if((brush==='thunder'&&material==='surge')||
      (brush==='furnace'&&material==='slag'&&furnaceKey)||
      (brush==='chain'&&material==='spectralChain')){
@@ -118,7 +126,7 @@ export class NativeEnemyVfx {
     this.ground.furnaceWake(front,scorchRadius,.95*(1-progress**4*.80),visible);
    }
    this.ground.signatureFront(brush,front,g.radius,progress,visible);
-   if(chainHand)this.ground.chainTether(chainHand,front,progress,p=>this.visible(chainHand,p));
+   if(chainHand)this.ground.chainTether(chainHand,front,progress,this.visibilityFrom(chainHand));
    return true;
   }
   if(furnaceKey){
@@ -198,7 +206,7 @@ export class NativeEnemyVfx {
   for(const [index,g] of c.geometry.entries()){
    if((cue==='fault'||material&&(step.baseDamage>0||step.zone))&&(g.kind==='rectangle'||g.kind==='line')){
     const front=enemyActiveGeometry(g,step,c.stepElapsed);
-    const visible=(p:Point)=>this.visible(g,p);
+    const visible=this.visibilityFrom(g);
     if(step.bossBrush==='limestone')this.ground.limestoneImpact(g,front.length,progress,index%2===1,visible);
     else if(material)this.ground.releaseLane(material,g,front.length,progress,visible);
     else this.ground.laneImpact(g,front.length,progress,step.element,TELL_INK[step.element],visible);
@@ -207,12 +215,12 @@ export class NativeEnemyVfx {
     const chainHand=step.id==='chain-enclosure'?local(e,g.angle,.40,.47):undefined;
     const expanding=this.wave(g,c.stepElapsed,step,material,step.bossFireWall?`${key}:${index}`:undefined,chainHand);
     if(material&&!expanding&&step.baseDamage>0){
-     if(g.kind==='circle')this.ground.releaseImpact(material,g,.86*(1-progress),p=>this.visible(g,p));
-     else this.ground.radialWave(g,progress,step.element,TELL_INK[step.element],p=>this.visible(g,p),.83,material);
+     if(g.kind==='circle')this.ground.releaseImpact(material,g,.86*(1-progress),this.visibilityFrom(g));
+     else this.ground.radialWave(g,progress,step.element,TELL_INK[step.element],this.visibilityFrom(g),.83,material);
     }
    }
    if((cue==='sweep'||material&&step.baseDamage>0)&&g.kind==='fan'){
-    this.ground.radialWave({...g,innerRadius:Math.max(0,g.radius-1.13)},progress,step.element,TELL_INK[step.element],p=>this.visible(g,p),1,material);
+    this.ground.radialWave({...g,innerRadius:Math.max(0,g.radius-1.13)},progress,step.element,TELL_INK[step.element],this.visibilityFrom(g),1,material);
     const span=g.angleDegrees*Math.PI/180;
     const bladeOpacity=material?(this.reducedMotion?74:110):(this.reducedMotion?124:186);
     this.host.blade?.(`${key}:${index}`,g,.53,g.angle,g.radius,span,.25,Math.round(bladeOpacity*Math.min(1,(1-progress)*6)),progress);
@@ -268,16 +276,16 @@ export class NativeEnemyVfx {
   if(h.element==='physical'&&h.status?.kind==='slow'&&h.geometry.every(g=>g.kind==='circle')){
    const opacity=Math.min(1,h.remaining/.34)*(h.ticks<h.maxTicks?.68:.32);
    for(const g of h.geometry){
-    if(material)this.ground.releaseImpact(material,g,opacity,p=>this.visible(g,p));
-    else this.ground.radialWave({...g,innerRadius:g.radius*.56},0,'physical',TELL_INK.physical,p=>this.visible(g,p),opacity);
+    if(material)this.ground.releaseImpact(material,g,opacity,this.visibilityFrom(g));
+    else this.ground.radialWave({...g,innerRadius:g.radius*.56},0,'physical',TELL_INK.physical,this.visibilityFrom(g),opacity);
    }
    return;
   }
   if(h.element==='fire'&&(profile?.bossEncounter||profile?.bossAppearance?.fireField)){
    const key=`enemy:hazard:${h.id}`,count=decorate?(this.reducedMotion?2:6):1,fade=Math.min(1,h.remaining/.38);
    for(const g of h.geometry)if(g.kind==='circle'){
-    if(material==='slag')this.ground.releaseImpact(material,g,fade*.91,p=>this.visible(g,p));
-    else this.ground.burn(g,g.radius,fade*.78,p=>this.visible(g,p));
+    if(material==='slag')this.ground.releaseImpact(material,g,fade*.91,this.visibilityFrom(g));
+    else this.ground.burn(g,g.radius,fade*.78,this.visibilityFrom(g));
    }
    valid.slice(0,count).forEach((p,i)=>{
     const phase=this.now+i*.69,size=(i===0?1.12:.86)*(.9+.1*Math.sin(phase*6));
@@ -292,7 +300,7 @@ export class NativeEnemyVfx {
   if(material&&decorate){
    const opacity=Math.min(1,h.remaining/.36)*.70;
    for(const g of h.geometry){
-    const visible=(p:Point)=>this.visible(g,p);
+    const visible=this.visibilityFrom(g);
     if(g.kind==='circle')this.ground.releaseImpact(material,g,opacity,visible);
     else if(g.kind==='line'||g.kind==='rectangle')this.ground.releaseLane(material,g,g.length,1-opacity,visible);
     else if(g.kind!=='none')this.ground.radialWave(g,0,h.element,TELL_INK[h.element],visible,opacity,material);

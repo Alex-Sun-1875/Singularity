@@ -31,6 +31,8 @@ require('../minigame/build.cjs')({
   if(options.mode==='test')conversion.push('--test-package');if(options.guest)conversion.push('--guest-test');
   await run('Run official TapTap conversion',node,conversion);
   await run('Check ZIP, identity, subpackages and sizes',python,[path.join(__dirname,'report.py'),converted,'--output',outRoot]);
+  const sealed=JSON.parse(fs.readFileSync(path.join(delivery,'upload-settings.json'),'utf8'));
+  await run('Verify textures in converted ZIP',python,[path.join(__dirname,'../minigame/texture-audit.py'),sealed.packageFilename,'--report',path.join(delivery,'checks/final-textures.json')]);
  },
  finish({version,delivery}){
   fs.symlinkSync(process.platform==='win32'?delivery:path.relative(path.dirname(legacyPath(version)),delivery),legacyPath(version),process.platform==='win32'?'junction':'dir');

@@ -323,6 +323,274 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
 ];
 /** Exact UUID routes for source-preserving selective bundles. */
 export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:string}>> = {
+  "flat2d/world/house-natural-v3": {
+    "bundle": "regional-buildings",
+    "uuid": "bb480f84-b5d4-4eb2-b29f-43b1bd9aa818"
+  },
+  "flat2d/world/house-natural-v3/texture": {
+    "bundle": "regional-buildings",
+    "uuid": "bb480f84-b5d4-4eb2-b29f-43b1bd9aa818@6c48a"
+  },
+  "flat2d/world/structures-natural-v3": {
+    "bundle": "regional-buildings",
+    "uuid": "6c396677-d6f5-4816-8668-cb5e349225a2"
+  },
+  "flat2d/world/structures-natural-v3/texture": {
+    "bundle": "regional-buildings",
+    "uuid": "6c396677-d6f5-4816-8668-cb5e349225a2@6c48a"
+  },
+  "flat2d/world/tower-natural-v3": {
+    "bundle": "regional-buildings",
+    "uuid": "e8dce1a2-eae0-4cab-af87-e7b545bc75af"
+  },
+  "flat2d/world/tower-natural-v3/texture": {
+    "bundle": "regional-buildings",
+    "uuid": "e8dce1a2-eae0-4cab-af87-e7b545bc75af@6c48a"
+  },
+  "flat2d/terrain-v1/bedrock-v4": {
+    "bundle": "regional-terrain",
+    "uuid": "f979f99a-9739-5344-9a6e-1bfc271d5f1b"
+  },
+  "flat2d/terrain-v1/bedrock-v4/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "f979f99a-9739-5344-9a6e-1bfc271d5f1b@6c48a"
+  },
+  "flat2d/terrain-v1/birch-litter": {
+    "bundle": "regional-terrain",
+    "uuid": "61926d64-0b5b-5bf8-822d-19016d807f29"
+  },
+  "flat2d/terrain-v1/birch-litter/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "61926d64-0b5b-5bf8-822d-19016d807f29@6c48a"
+  },
+  "flat2d/terrain-v1/earth-v3": {
+    "bundle": "regional-terrain",
+    "uuid": "7518aaca-622a-5fe4-accc-1618b185f789"
+  },
+  "flat2d/terrain-v1/earth-v3/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "7518aaca-622a-5fe4-accc-1618b185f789@6c48a"
+  },
+  "flat2d/terrain-v1/forest-v3": {
+    "bundle": "regional-terrain",
+    "uuid": "dd270611-7c72-5dc1-b814-e84e6ab1ff63"
+  },
+  "flat2d/terrain-v1/forest-v3/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "dd270611-7c72-5dc1-b814-e84e6ab1ff63@6c48a"
+  },
+  "flat2d/terrain-v1/highland-quarry-hoist-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "886d40df-d447-425d-8073-84ed875292d2"
+  },
+  "flat2d/terrain-v1/highland-quarry-hoist-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "886d40df-d447-425d-8073-84ed875292d2@6c48a"
+  },
+  "flat2d/terrain-v1/highland-workshop-switch-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "0c4f9d6e-8aa2-42ef-a6b7-c32ddf93bb03"
+  },
+  "flat2d/terrain-v1/highland-workshop-switch-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "0c4f9d6e-8aa2-42ef-a6b7-c32ddf93bb03@6c48a"
+  },
+  "flat2d/terrain-v1/meadow-v4": {
+    "bundle": "regional-terrain",
+    "uuid": "d910f95a-c6dd-5afd-a958-2cedbd4b3921"
+  },
+  "flat2d/terrain-v1/meadow-v4/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "d910f95a-c6dd-5afd-a958-2cedbd4b3921@6c48a"
+  },
+  "flat2d/terrain-v1/mountain-grit-v3": {
+    "bundle": "regional-terrain",
+    "uuid": "9a1aab15-ae94-5670-9b71-ef48313186a6"
+  },
+  "flat2d/terrain-v1/mountain-grit-v3/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "9a1aab15-ae94-5670-9b71-ef48313186a6@6c48a"
+  },
+  "flat2d/terrain-v1/schist-scree": {
+    "bundle": "regional-terrain",
+    "uuid": "97988f90-fd56-54a8-8fa9-40150fc3318a"
+  },
+  "flat2d/terrain-v1/schist-scree/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "97988f90-fd56-54a8-8fa9-40150fc3318a@6c48a"
+  },
+  "flat2d/terrain-v1/shipwreck": {
+    "bundle": "regional-terrain",
+    "uuid": "628c448b-d74e-5d67-893c-0b01f1d3e4dd"
+  },
+  "flat2d/terrain-v1/shipwreck/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "628c448b-d74e-5d67-893c-0b01f1d3e4dd@6c48a"
+  },
+  "flat2d/terrain-v1/stonebridge-buildings": {
+    "bundle": "regional-terrain",
+    "uuid": "062b382a-fbe2-5394-9922-b3588b365b9e"
+  },
+  "flat2d/terrain-v1/stonebridge-buildings/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "062b382a-fbe2-5394-9922-b3588b365b9e@6c48a"
+  },
+  "flat2d/terrain-v1/story-prop-mill-wheel-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "c246186d-35c3-40b4-a43f-d7bf21913c2f"
+  },
+  "flat2d/terrain-v1/story-prop-mill-wheel-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "c246186d-35c3-40b4-a43f-d7bf21913c2f@6c48a"
+  },
+  "flat2d/terrain-v1/story-prop-record-board-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "a0479987-4259-4dd3-a5a0-507b3c15e632"
+  },
+  "flat2d/terrain-v1/story-prop-record-board-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "a0479987-4259-4dd3-a5a0-507b3c15e632@6c48a"
+  },
+  "flat2d/terrain-v1/story-prop-watch-lamp-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "5c5b550b-bbff-40ed-94b3-de53335f7281"
+  },
+  "flat2d/terrain-v1/story-prop-watch-lamp-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "5c5b550b-bbff-40ed-94b3-de53335f7281@6c48a"
+  },
+  "flat2d/terrain-v1/street-setts": {
+    "bundle": "regional-terrain",
+    "uuid": "974cedd0-2563-59f1-a12e-aedf19e2f212"
+  },
+  "flat2d/terrain-v1/street-setts/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "974cedd0-2563-59f1-a12e-aedf19e2f212@6c48a"
+  },
+  "flat2d/terrain-v1/tidal-silt": {
+    "bundle": "regional-terrain",
+    "uuid": "7c87ba44-d1b3-5cef-b5f4-8357b714836b"
+  },
+  "flat2d/terrain-v1/tidal-silt/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "7c87ba44-d1b3-5cef-b5f4-8357b714836b@6c48a"
+  },
+  "flat2d/terrain-v1/wet-earth-v3": {
+    "bundle": "regional-terrain",
+    "uuid": "bd2411b5-5483-5ead-a5be-df3054149c0d"
+  },
+  "flat2d/terrain-v1/wet-earth-v3/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "bd2411b5-5483-5ead-a5be-df3054149c0d@6c48a"
+  },
+  "flat2d/terrain-v1/crypt-fractured-bed": {
+    "bundle": "dungeon-terrain",
+    "uuid": "ad594338-4293-4f60-bf84-a00add8fa316"
+  },
+  "flat2d/terrain-v1/crypt-fractured-bed/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "ad594338-4293-4f60-bf84-a00add8fa316@6c48a"
+  },
+  "flat2d/terrain-v1/crypt-midnight-bed": {
+    "bundle": "dungeon-terrain",
+    "uuid": "b4c6726b-9928-419a-a517-ae8bc593dd10"
+  },
+  "flat2d/terrain-v1/crypt-midnight-bed/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "b4c6726b-9928-419a-a517-ae8bc593dd10@6c48a"
+  },
+  "flat2d/terrain-v1/crypt-ruin": {
+    "bundle": "dungeon-terrain",
+    "uuid": "7432b63f-e818-5dad-a94b-4728a0488662"
+  },
+  "flat2d/terrain-v1/crypt-ruin/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "7432b63f-e818-5dad-a94b-4728a0488662@6c48a"
+  },
+  "flat2d/terrain-v1/crypt-salvaged-flags": {
+    "bundle": "dungeon-terrain",
+    "uuid": "675f0ae9-fc47-4615-90e4-ea970a7aaae6"
+  },
+  "flat2d/terrain-v1/crypt-salvaged-flags/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "675f0ae9-fc47-4615-90e4-ea970a7aaae6@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-floor": {
+    "bundle": "dungeon-terrain",
+    "uuid": "369658fd-775b-4a69-b397-4809c779fbf8"
+  },
+  "flat2d/terrain-v1/dungeon-floors": {
+    "bundle": "dungeon-terrain",
+    "uuid": "5d4f1a51-2ca7-4957-801b-24589e2c23ec"
+  },
+  "flat2d/terrain-v1/dungeon-floors/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "5d4f1a51-2ca7-4957-801b-24589e2c23ec@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-armory": {
+    "bundle": "dungeon-terrain",
+    "uuid": "cb356f9d-755c-47e9-89f1-06ead60fc97a"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-armory/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "cb356f9d-755c-47e9-89f1-06ead60fc97a@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-command": {
+    "bundle": "dungeon-terrain",
+    "uuid": "e5cc8781-2579-497f-ae8c-63aadc32bad1"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-command/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "e5cc8781-2579-497f-ae8c-63aadc32bad1@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-mirror": {
+    "bundle": "dungeon-terrain",
+    "uuid": "1adc4a34-bcae-48cd-9340-dbefa799d88f"
+  },
+  "flat2d/terrain-v1/dungeon-furnishings-mirror/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "1adc4a34-bcae-48cd-9340-dbefa799d88f@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-masonry": {
+    "bundle": "dungeon-terrain",
+    "uuid": "04fdff14-ecd1-42d2-924a-89ae79ec2544"
+  },
+  "flat2d/terrain-v1/dungeon-masonry/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "04fdff14-ecd1-42d2-924a-89ae79ec2544@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-relic-armory": {
+    "bundle": "dungeon-terrain",
+    "uuid": "bb4bf65d-10c8-4b52-962d-3b15490436eb"
+  },
+  "flat2d/terrain-v1/dungeon-relic-armory/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "bb4bf65d-10c8-4b52-962d-3b15490436eb@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-relic-command": {
+    "bundle": "dungeon-terrain",
+    "uuid": "c0cfd12b-5bd6-4957-9671-d5f1a959dfa5"
+  },
+  "flat2d/terrain-v1/dungeon-relic-command/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "c0cfd12b-5bd6-4957-9671-d5f1a959dfa5@6c48a"
+  },
+  "flat2d/terrain-v1/dungeon-relic-mirror": {
+    "bundle": "dungeon-terrain",
+    "uuid": "24a653fa-8cdd-426d-a14d-d5ff7f864ae6"
+  },
+  "flat2d/terrain-v1/dungeon-relic-mirror/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "24a653fa-8cdd-426d-a14d-d5ff7f864ae6@6c48a"
+  },
+  "flat2d/terrain-v1/palace-finishes": {
+    "bundle": "dungeon-terrain",
+    "uuid": "b8be470c-2bd9-48ba-9f9c-a0e85d921068"
+  },
+  "flat2d/terrain-v1/palace-finishes/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "b8be470c-2bd9-48ba-9f9c-a0e85d921068@6c48a"
+  },
   "chapters/chapter-01/bosses/grey-captain/portrait": {
     "bundle": "boss-portraits",
     "uuid": "2787f004-f7c3-443a-ad30-3b04f263b7b5"

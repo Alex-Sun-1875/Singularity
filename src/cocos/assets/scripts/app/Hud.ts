@@ -540,7 +540,7 @@ export class Hud {
  setAimCancelVisible(visible:boolean):void {
   this.cancel.active=visible;
   const hint=this.labels.get('hint');if(hint)hint.node.active=!visible;
-  const range=this.attackRangeRoot;if(range){const top=this.cancel.position.y+this.cancel.getComponent(UITransform)!.height/2;range.setPosition(0,visible?Math.max(this.attackRangeY,top+this.aimCancelGap+range.getComponent(UITransform)!.height/2):this.attackRangeY);}
+  const range=this.attackRangeRoot;if(range){const y=visible?Math.max(this.attackRangeY,this.cancel.position.y+this.cancel.getComponent(UITransform)!.height/2+this.aimCancelGap+range.getComponent(UITransform)!.height/2):this.attackRangeY;if(range.position.y!==y)range.setPosition(0,y);}
  }
  setAttackRangeHint(text:string,valid=true){if(this.attackRangeText)this.labels.set('attack-range',this.attackRangeText.set(text,valid?C.ink:C.red));}
  private layoutTopMessages(){

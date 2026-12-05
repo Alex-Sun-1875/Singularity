@@ -38,18 +38,25 @@ export function lanePaint(g:EnemyResolvedGeometry,reach:number,start:number,span
  const near=(lateral:number)=>cap(lateral,phase+2.8)*.86;
  const far=(lateral:number)=>reach-cap(lateral,phase);
  const feather=depth*.58;
+ // Every vertex in a row shares the same projected end caps, even when clipped.
+ let rowV=NaN,lateral=0,nearEdge=0,farEdge=0,sidePhase=0;
+ const prepareRow=(v:number)=>{
+  if(v===rowV)return;
+  rowV=v;lateral=lateralAt(v);nearEdge=near(lateral);farEdge=far(lateral);
+  sidePhase=phase+Math.sign(lateral)*1.85;
+ };
  return {
   visibleU:span/tileLength,
   // Cut the projected strip and its UVs together, leaving the texture fixed in world space.
   rowBounds:(v)=>{
-   const lateral=lateralAt(v);
-   return [unit((near(lateral)-start)/span),unit((far(lateral)-start)/span)];
+   prepareRow(v);
+   return [unit((nearEdge-start)/span),unit((farEdge-start)/span)];
   },
   coverage:(_p,u,v)=>{
-   const forward=start+u*span,lateral=lateralAt(v);
-   const ends=ease((forward-near(lateral))/feather)*ease((far(lateral)-forward)/feather);
+   prepareRow(v);
+   const forward=start+u*span;
+   const ends=ease((forward-nearEdge)/feather)*ease((farEdge-forward)/feather);
    if(options.paintedSides)return ends;
-   const sidePhase=phase+Math.sign(lateral)*1.85;
    const fray=Math.max(0,.08+.065*Math.sin(forward*3.15+sidePhase)+.045*Math.sin(forward*7.3-sidePhase*.54));
    return ends*ease((1-Math.abs(lateral)-fray)/.30);
   },

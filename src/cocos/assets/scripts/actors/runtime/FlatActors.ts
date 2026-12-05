@@ -24,7 +24,7 @@ import {FlatCorpsePresentation,type CorpseFrameBounds,type FallenPose} from './F
 import {playerHandOffset} from './PlayerHandAnchors';
 import {fieldNpcVisible} from '../../campaign/data/FieldQuests';
 import {chapterTwoEnemyRetired} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
-import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
+import {peacefulBossRetirements} from '../../campaign/common/PeacefulBosses';
 import {chapterTwoSideQuestNpcVisible} from '../../chapters/chapter-02/data/ChapterTwoSideQuests';
 import {earlyNpcVisible} from '../../campaign/common/EarlyChapterState';
 
@@ -586,7 +586,7 @@ export class FlatActors {
   const enemies=game.state.enemies;
   if(this.frameEnemies.size!==enemies.length||enemies.some(enemy=>!this.frameEnemies.has(enemy.id)))this.frameEnemies.clear();
   for(const enemy of enemies)this.frameEnemies.set(enemy.id,enemy);
-  for(const actor of this.active.values()){if(this.cinematicOriginals.has(actor))continue;if(chapterTwoEnemyRetired(game.state,actor.id)||peacefulBossRetired(game.state,actor.id))actor.root.active=false;else if(actor.id.includes('-npc-'))actor.root.active=npcVisible(actor.id,game.state);}
+  const retiredBosses=peacefulBossRetirements(game.state);for(const actor of this.active.values()){if(this.cinematicOriginals.has(actor))continue;if(chapterTwoEnemyRetired(game.state,actor.id)||retiredBosses?.has(actor.id))actor.root.active=false;else if(actor.id.includes('-npc-'))actor.root.active=npcVisible(actor.id,game.state);}
   if(paused){this.updateNpcs(game,dt,true,conversation);this.impacts.clear();for(const actor of this.active.values())if(actor.id!=='player'&&!(this.frameEnemies.get(actor.id)?.hp<=0)){
    const enemy=this.frameEnemies.get(actor.id),boss=enemy&&enemyProfile(enemy)?.bossEncounter,size=boss?.scale??1;
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;

@@ -52,7 +52,8 @@ export class PreparationResources {
  private skills=new Map<string,PreparedSkills>();
  private itemOwner:Node|undefined;private itemKey='';private itemPending:Promise<void>|undefined;
  private shopOwner:Node|undefined;private shopKey='';private shopPending:Promise<void>|undefined;
- constructor(private root:Node){}
+ private readonly root=new Node('PreparedPages');
+ constructor(parent:Node){parent.addChild(this.root);}
  private owner(name:string){const owner=new Node(name);this.root.addChild(owner);return owner;}
  private preloadTextures(ids:readonly string[],priority?:number){
   return Promise.all(Array.from(new Set(ids.map(id=>UiSkin.texturePath(id.includes('/')?id:ROOT+id)))).map(path=>{
@@ -71,7 +72,6 @@ export class PreparationResources {
   entry.pending=preloadCombatSkillIcons(ids,owner).then(()=>{entry.ready=true;},error=>{if(this.skills.get(family)===entry)this.skills.delete(family);owner.destroy();throw error;});
   this.skills.set(family,entry);return entry.pending;
  }
- async prepare(game:GameSession){await Promise.all([this.preloadCommon(),this.preloadTextures(characterChrome),this.preloadTextures(equipmentChrome,-1),this.preloadSkills(game),this.preloadOwned(game)]);}
  /** A newly selected family is prepared before replacing the complete current page. */
  async family(game:GameSession,family:string){if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;await Promise.all([this.preloadSkills(game,family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'])]);}
  needs(menu:string){return ['attributes','appearance','inventory','equipment','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
@@ -100,5 +100,5 @@ export class PreparationResources {
    await this.itemPending;
  }
  inspect(){return {commonTextures:this.textures.size,commonTextureBytes:Array.from(this.textures).reduce((n,t)=>n+(t.getGFXTexture()?.size??0),0),workshopReady:this.workshopReady,skillIcons:Array.from(this.skills.values()).reduce((n,s)=>n+s.count,0),skillReady:Array.from(this.skills.values()).some(s=>s.ready),ownedEquipmentIcons:this.itemKey?this.itemKey.split('|').length:0};}
- destroy(){this.destroyed=true;this.workshopReady=false;for(const entry of this.skills.values())entry.owner.destroy();this.skills.clear();this.itemOwner?.destroy();this.shopOwner?.destroy();for(const texture of this.textures)texture.decRef();this.textures.clear();this.textureLoads.clear();}
+ destroy(){this.destroyed=true;this.workshopReady=false;this.root.destroy();this.skills.clear();for(const texture of this.textures)texture.decRef();this.textures.clear();this.textureLoads.clear();}
 }

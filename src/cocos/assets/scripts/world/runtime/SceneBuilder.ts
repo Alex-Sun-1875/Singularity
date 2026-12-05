@@ -1246,7 +1246,7 @@ export class SceneBuilder implements WorldQuery {
   const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true);
   for(let i=0;i<steps;i++){const x=p.x+delta.x/steps,z=p.z+delta.z/steps;if(x!==p.x&&!navigation.blockedAt(x,p.z,radius))p.x=x;if(z!==p.z&&!navigation.blockedAt(p.x,z,radius))p.z=z;}return p;
  }
- visible(from:Point,to:Point):boolean {
+ visible(from:Point,to:Point,fromGround?:number,toGround?:number):boolean {
   this.syncPhysics();
   const frame=director.getTotalFrames();if(frame!==this.visibilityFrame){this.visibilityFrame=frame;this.visibilityFlags.fill(0);}
   const npc=typeof(to as Point&{actor?:unknown}).actor==='string',keys=this.visibilityKeys,flags=this.visibilityFlags;
@@ -1255,7 +1255,7 @@ export class SceneBuilder implements WorldQuery {
    const flag=flags[slot],offset=slot*4;if(!flag){insert=slot;break;}
    if(!!(flag&2)===npc&&keys[offset]===from.x&&keys[offset+1]===from.z&&keys[offset+2]===to.x&&keys[offset+3]===to.z)return !!(flag&4);
   }
-  const startY=this.height(from)+.9,endY=this.height(to)+(npc?1.65:.9),d=this.visibilityDirection.set(to.x-from.x,endY-startY,to.z-from.z),length=d.length();
+  const startY=(fromGround??this.height(from))+.9,endY=(toGround??this.height(to))+(npc?1.65:.9),d=this.visibilityDirection.set(to.x-from.x,endY-startY,to.z-from.z),length=d.length();
   // Conversation anchors belong to a standing NPC. Aim at their shoulders over
   // furniture; combat/projectile points keep their ordinary waist-height ray.
   let visible=true;

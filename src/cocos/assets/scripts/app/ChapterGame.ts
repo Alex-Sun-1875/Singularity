@@ -185,7 +185,8 @@ export class ChapterGame extends Component {
  private blockedNavigation:{guide:JourneyGuidance;returnMenu:string}|undefined;
  private groundLootView:GroundLootPresentation|undefined;
  private readonly mapResources=new MapResources();
- private preparationResources:PreparationResources;private preparingPage=false;private pagePreparationRevision=0;private pagePrewarmStarted=false;
+ private preparationResources:PreparationResources;private preparingPage=false;private pagePreparationRevision=0;
+ private dailyHud?:ReturnType<GameSession['huntingExperience']>;private dailyHudSession?:GameSession;private dailyHudAge=0;
  private taskPresence:TaskPresence|undefined;
  private authPromptVisible=false;
  private bootPrepared=false;private startupFailure=false;private destroyed=false;private bootPromise:Promise<void>|undefined;private accessPromise:Promise<void>|undefined;
@@ -235,6 +236,7 @@ export class ChapterGame extends Component {
    const device=director.root?.device,record={version:BUILD_INFO.version,area:this.session?.state.area??null,time:Date.now(),level:warning?.level??null,gfxBytes:device?{...device.memoryStatus}:null};
    console.warn('[MemoryPressure]',JSON.stringify(record));
    this.mapResources.trimNeighbors();
+   if(!this.menu&&!this.preparingPage){this.preparationResources.destroy();this.preparationResources=new PreparationResources(this.node);}
    Navigation.resetSearchBackend();
    try{this.platform.setItem('sword-fire-last-memory-warning',JSON.stringify(record));}catch{/* Diagnostics cannot interrupt the journey. */}
    this.save();
@@ -305,17 +307,18 @@ export class ChapterGame extends Component {
   }
   this.loading=true;this.loadingScreen.show(.04,'正在准备旅途');
   await loadBundleWithDependencies('resources');if(this.destroyed)return;this.traceStartup('base-bundle-ready');this.loadingScreen.show(.16,'正在展开石桥边地');
+  // Hero imports can overlap construction of the painted map. Retain a failed
+  // import until the character build consumes it, even if the map finishes later.
+  const heroReady=this.modelPlayer?Actors.preload('raphael',this.session.state.equipment.weapon):undefined;
+  if(heroReady)void heroReady.catch(()=>{});
   const startup=[
    new Promise<Material>((resolve,reject)=>resources.load('materials/Field',Material,(err,asset)=>err?reject(err):resolve(asset))),
-   this.flatMode?Promise.resolve():SurfaceMaterials.load(),SceneBuilder.preload(this.flatMode),Effects.preload(),this.modelPlayer?Actors.preload('raphael',this.session.state.equipment.weapon):Promise.resolve(),
+   this.flatMode?Promise.resolve():SurfaceMaterials.load(),SceneBuilder.preload(this.flatMode),Effects.preload(),
   ];
-  // HTML can warm individual textures. Native subpackage requests download the
-  // whole pack, so optional management bundles wait for explicit page entry.
-  if(!usesAssetBundles&&!this.pagePrewarmStarted){this.pagePrewarmStarted=true;void this.preparationResources.prepare(this.session).catch(error=>{this.pagePrewarmStarted=false;console.warn('[Chapter] Page prewarm failed',error);});}
   let ready=0;await Promise.all(startup.map(task=>task.then(()=>{if(!this.startupFailure&&!this.destroyed)this.loadingScreen.show(.16+(++ready)*.44/startup.length,'正在布置场景与特效');})));
   this.traceStartup('scene-assets-ready');
   if(this.destroyed)return;
-  await this.rebuild();
+  await this.rebuild(false,heroReady);
   if(!this.mainMenuActive){
    if(this.failure)throw new Error(this.failure);
    this.music?.start();
@@ -328,7 +331,7 @@ export class ChapterGame extends Component {
  private walkingDoor?:ExitDef;
  private townBlock?:StonebridgeBlock;
  private npcInteraction?:InteractionDef;
- private async rebuild(fastTravel=false){
+ private async rebuild(fastTravel=false,heroReady?:Promise<void>){
   this.walkingDoor=undefined;this.hud.streetSurvey=null;this.townBlock?.destroy(this.world);this.townBlock=undefined;
   this.npcInteraction=undefined;
   this.pagePreparationRevision++;this.preparingPage=false;this.loadingScreen?.uncoverPage();
@@ -349,7 +352,7 @@ export class ChapterGame extends Component {
   this.actors=this.modelPlayer?new Player3DActors(director.getScene()!,this.world,this.camera,retainedPlayer):this.flatMode?new FlatActors(director.getScene()!,this.world,this.camera):new Actors(director.getScene()!,this.world,false,this.camera);
   this.bindWorldControls();this.configureLighting(area.kind);
   let portraitReady:Promise<void>|undefined;
-  try{await this.actors.build(this.session,(done,total)=>this.loadingScreen?.show(.68+.30*done/total,'正在准备人物 '+done+' / '+total));if(this.actors instanceof FlatActors)await this.prepareFlatPortrait();else portraitReady=this.prepareHairstylePortrait();this.failure=presentationFailure;}catch(error){this.failure=String(error);console.error('[Chapter] Character presentation load failed',error);}
+  try{if(heroReady)await heroReady;if(this.destroyed)return;await this.actors.build(this.session,(done,total)=>this.loadingScreen?.show(.68+.30*done/total,'正在准备人物 '+done+' / '+total));if(this.actors instanceof FlatActors)await this.prepareFlatPortrait();else portraitReady=this.prepareHairstylePortrait();this.failure=presentationFailure;}catch(error){this.failure=String(error);console.error('[Chapter] Character presentation load failed',error);}
   await presentationReady;this.treasureView=new TreasurePresentation(this.world,this.camera);try{await this.treasureView.build();this.treasureView.update(this.session);}catch(error){presentationFailure=String(error);console.error('[Treasure] Presentation load failed',error);}this.traceStartup('actors-and-map-ready');const audioFamily=weaponCombatFamily(this.session.state.equipment.weapon,this.session.state.combat);this.audioFamily=audioFamily;if(this.destroyed)return;this.failure=this.failure||presentationFailure;
   // Enable only once real casters exist, before the loading cover is removed.
   // Cocos 3.8.8 otherwise allocates a clear-only map then replaces its color
@@ -659,7 +662,7 @@ export class ChapterGame extends Component {
   if(loot)return lootTarget(loot);
   const visible=(q:Point)=>this.world.visible(p,q)&&Math.abs(this.world.height(p)-this.world.height(q))<1.2;
   const priority=(o:InteractionDef)=>o.action==='journey_task'&&o.eventId===task?0:o.actor?1:['journey_board','hunting_guide'].includes(o.action)?3:2;
-  const objects=a.objects.filter(o=>this.session.interactionVisible(o)&&distance(p,o)<=Math.min(1.35,o.radius??1.35)&&visible(o)&&(o.action!=='journey_task'||JOURNEY_TASKS.find(t=>t.id===o.eventId)?.goal==='observe')).sort((u,v)=>{
+  const objects=a.objects.filter(o=>distance(p,o)<=Math.min(1.35,o.radius??1.35)&&this.session.interactionVisible(o)&&visible(o)&&(o.action!=='journey_task'||JOURNEY_TASKS.find(t=>t.id===o.eventId)?.goal==='observe')).sort((u,v)=>{
    if(priority(u)===0||priority(v)===0)return priority(u)-priority(v);
    const delta=distance(u,p)-distance(v,p);if(Math.abs(delta)>.2)return delta;
    const current=this.sceneInteraction?.visibleTargetId;return Number(v.id===current)-Number(u.id===current)||priority(u)-priority(v)||delta;
@@ -1779,7 +1782,9 @@ export class ChapterGame extends Component {
   this.petCompanion?.update(this.session,!this.campaignView?.active);
   this.groundLootView?.update(this.session,!paused&&this.session.state.status!=='dead');
   this.impact?.update(dt,this.session,!!paused);
-  const daily=this.session.huntingExperience();
+  this.dailyHudAge+=dt;
+  if(!this.dailyHud||this.dailyHudSession!==this.session||this.dailyHudAge>=.5){this.dailyHud=this.session.huntingExperience();this.dailyHudSession=this.session;this.dailyHudAge=0;}
+  const daily=this.dailyHud;
   this.hud.setSpecialQuestNotice(this.session,!paused&&!this.trainingRange&&this.session.state.status!=='dead');
   this.hud.setAutomation(this.automation.mode,!!this.automation.destination,this.automation.status,!paused&&this.session.state.status!=='dead',this.automation.paused,(this.automation.destination??this.automation.pausedDestination)?.taskId,daily,this.session.journey.isWaitingForMainStory(),this.automation.bossChallenge);
   this.enemyFeedback?.update(this.session,!!paused);
@@ -1798,7 +1803,8 @@ export class ChapterGame extends Component {
   this.updateAimCancel(!!paused);
   if(paused)this.effects?.clear(true);
   else this.effects?.update(this.session,target&&info?{target,skillId:info.id,rank:info.rank.rank,angle:Math.atan2(target.x-this.session.state.player.x,target.z-this.session.state.player.z),geometry:info.rank.geometry,valid:distance(this.session.state.player,target)<=info.rank.castRangeMetres+.001&&this.world.visible(this.session.state.player,target)&&Math.abs(this.world.height(this.session.state.player)-this.world.height(target))<1.2}:undefined,range);
-  const context=this.interaction().prompt??null;this.sceneInteraction?.update(context,!!paused||s.status==='dead'||!!this.automation.destination||this.heldAttack||!!this.aiming||!!s.action||s.enemies.some(e=>e.hp>0&&distance(e,p)<3&&this.world.visible(p,e)));
+  const hideInteraction=!!paused||s.status==='dead'||!!this.automation.destination||this.heldAttack||!!this.aiming||!!s.action||s.enemies.some(e=>e.hp>0&&distance(e,p)<3&&this.world.visible(p,e));
+  this.sceneInteraction?.update(hideInteraction?null:this.interaction().prompt??null,hideInteraction);
   const bossVisible=!paused&&!this.trainingRange&&!this.hud.automationExpanded&&!this.campaignView?.active&&s.status!=='dead';
   const bossNotice=this.trainingRange?null:this.bosses.update(this.session,Math.max(0,dt),!!bossVisible);
   this.hud.setBossAwareness(bossNotice,this.trainingRange?0:this.bosses.count);

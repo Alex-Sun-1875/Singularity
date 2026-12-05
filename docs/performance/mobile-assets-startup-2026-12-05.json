@@ -1,0 +1,832 @@
+{
+  "date": "2026-12-05",
+  "channel": "TapTap test",
+  "baselinePackage": {
+    "version": "0.3.95",
+    "sha256": "5869b096e8376b70da2da8b26da6f0d7c97783cc2790fadbd76204b5956b7b7a",
+    "zipBytes": 186592424,
+    "rawBytes": 279137013,
+    "mainZipBytes": 2060758,
+    "openingPackageEstimateBytes": 62338335,
+    "estimatedOpeningSubpackages": [
+      "__ccWasmAssetSubpkg__",
+      "__ccWasmChunkSubpkg__",
+      "actor-raphael",
+      "background-music",
+      "boot-loading",
+      "boot-skill-icons",
+      "boot-sounds",
+      "boot-ui",
+      "boot-vfx",
+      "cast-lorn",
+      "cast-mira",
+      "environment",
+      "hair-map-dante",
+      "hero-appearance",
+      "hero-melee-combo",
+      "native-materials",
+      "npc-art",
+      "painted-props",
+      "painted-terrain",
+      "panel-art",
+      "portrait-hair-dante",
+      "resources",
+      "room-surfaces",
+      "starter-weapons",
+      "warrior-audio",
+      "warrior-vfx",
+      "waystones"
+    ],
+    "startupRelevantSubpackages": {
+      "equipment-art": 17482878,
+      "painted-terrain": 27125470,
+      "native-weapons": 20839006
+    },
+    "bitmapsOutsideCocosNative": [
+      "logo.png",
+      "slogan.png"
+    ]
+  },
+  "optimizedPackage": {
+    "version": "0.3.99",
+    "sha256": "a12ec23a061807252757fff06b37aa069948c8e68ce0bf422402d050b67c3b95",
+    "zipBytes": 151477656,
+    "rawBytes": 295604372,
+    "mainZipBytes": 2061544,
+    "openingPackageEstimateBytes": 47443522,
+    "estimatedOpeningSubpackages": [
+      "__ccWasmAssetSubpkg__",
+      "__ccWasmChunkSubpkg__",
+      "actor-raphael",
+      "background-music",
+      "boot-loading",
+      "boot-skill-icons",
+      "boot-sounds",
+      "boot-ui",
+      "boot-vfx",
+      "cast-lorn",
+      "cast-mira",
+      "environment",
+      "hair-map-dante",
+      "hero-appearance",
+      "hero-melee-combo",
+      "native-materials",
+      "npc-art",
+      "painted-props",
+      "painted-terrain",
+      "panel-art",
+      "portrait-hair-dante",
+      "resources",
+      "room-surfaces",
+      "starter-weapons",
+      "warrior-audio",
+      "warrior-vfx",
+      "waystones"
+    ],
+    "startupRelevantSubpackages": {
+      "equipment-art": 7070184,
+      "painted-terrain": 17028856,
+      "native-weapons": 18404133,
+      "dungeon-terrain": 9397220
+    },
+    "bitmapsOutsideCocosNative": [
+      "logo.png",
+      "slogan.png"
+    ]
+  },
+  "nativeTextures": {
+    "zipHeaderAndByteLengthAudit": {
+      "format": "ASTC 4x4",
+      "textures": 1028,
+      "levels": 1655,
+      "unexpected": []
+    },
+    "format": "ASTC 4x4 including embedded model, normal, ORM, and UI textures",
+    "hostBranding": "logo.png and slogan.png are decoded by the host before Cocos",
+    "sourceAndWeb": "Authoring images retain source resolution. Web keeps its own compatibility settings.",
+    "decodedFinalZipSamples": [
+      {
+        "asset": "equipment/campaign-v1/icons/de06.png",
+        "size": [
+          512,
+          512
+        ],
+        "alphaCoverageChangePp": -0.002,
+        "psnrVisibleDbs": 27.95
+      },
+      {
+        "asset": "equipment/v3/runtime-icons/art_staff_4.png",
+        "size": [
+          227,
+          792
+        ],
+        "alphaCoverageChangePp": 0.007,
+        "psnrVisibleDbs": 37.61
+      },
+      {
+        "asset": "atlas/city.png",
+        "size": [
+          1536,
+          1024
+        ],
+        "alphaCoverageChangePp": -0.0,
+        "psnrVisibleDbs": 41.13
+      },
+      {
+        "asset": "ui/quiet-bronze/hud-panel-atlas-v1.png",
+        "size": [
+          512,
+          512
+        ],
+        "alphaCoverageChangePp": 0.072,
+        "psnrVisibleDbs": 51.11
+      },
+      {
+        "asset": "vfx/kenney/flame_02.png",
+        "size": [
+          512,
+          512
+        ],
+        "alphaCoverageChangePp": -0.0,
+        "psnrVisibleDbs": 59.3
+      },
+      {
+        "asset": "actors/props-native/textures/design-w01-normal.png",
+        "size": [
+          128,
+          512
+        ],
+        "alphaCoverageChangePp": -0.0,
+        "psnrVisibleDbs": 50.79
+      },
+      {
+        "asset": "actors/props-native/textures/design-w01-orm.png",
+        "size": [
+          128,
+          512
+        ],
+        "alphaCoverageChangePp": -0.0,
+        "psnrVisibleDbs": 59.07
+      }
+    ],
+    "sourceMetaCoverage": {
+      "image": 1265,
+      "gltf-embeded-image": 251,
+      "afterBuildChangesNeeded": 0
+    }
+  },
+  "openingRoute": {
+    "observedIn": "Web bundle preview with native asset routing, on the desktop GPU",
+    "town": "S01-T1",
+    "townAfterActualTouchMovement": [
+      "internal",
+      "resources",
+      "main",
+      "boot-ui",
+      "panel-art",
+      "boot-skill-icons",
+      "boot-loading",
+      "warrior-audio",
+      "boot-sounds",
+      "actor-raphael",
+      "boot-vfx",
+      "environment",
+      "hero-melee-combo",
+      "hero-appearance",
+      "native-materials",
+      "starter-weapons",
+      "painted-terrain",
+      "painted-props",
+      "room-surfaces",
+      "npc-art",
+      "cast-mira",
+      "hair-map-dante",
+      "portrait-hair-dante",
+      "warrior-vfx",
+      "waystones",
+      "cast-lorn",
+      "background-music"
+    ],
+    "dungeon": "U1-06-D",
+    "dungeonBundlesAtReady": [
+      "internal",
+      "resources",
+      "main",
+      "boot-ui",
+      "panel-art",
+      "boot-skill-icons",
+      "boot-loading",
+      "warrior-audio",
+      "boot-sounds",
+      "actor-raphael",
+      "boot-vfx",
+      "environment",
+      "hero-melee-combo",
+      "hero-appearance",
+      "native-materials",
+      "starter-weapons",
+      "painted-terrain",
+      "painted-props",
+      "room-surfaces",
+      "npc-art",
+      "cast-mira",
+      "hair-map-dante",
+      "portrait-hair-dante",
+      "warrior-vfx",
+      "waystones",
+      "cast-lorn",
+      "background-music",
+      "equipment-art",
+      "dungeon-terrain",
+      "skill-icons"
+    ],
+    "packageEstimateMethod": "Same observed town bundle names in both builds plus declared transitive dependencies and both engine Wasm packs. Sum of reported deflated package content and main offline ZIP; not a device or CDN measurement."
+  },
+  "coldStart": {
+    "method": "Chrome on Windows RTX 3080, 844x390 DPR 1, three fresh contexts per build, disabled cache and emulated 15 ms / 4 MiB/s down / 2 MiB/s up.",
+    "before": {
+      "rounds": {
+        "appToTitleMs": [
+          13426,
+          13092,
+          13322
+        ],
+        "navigationToTitleMs": [
+          16830,
+          16467,
+          16764
+        ],
+        "requests": [
+          617,
+          617,
+          617
+        ],
+        "transferBytes": [
+          54611796,
+          54611796,
+          54611796
+        ],
+        "gfxTextureBytes": [
+          264731496,
+          265484824,
+          265484824
+        ]
+      },
+      "medians": {
+        "appToTitleMs": 13322,
+        "navigationToTitleMs": 16764,
+        "requests": 617,
+        "transferBytes": 54611796,
+        "gfxTextureBytes": 265484824
+      }
+    },
+    "after": {
+      "rounds": {
+        "appToTitleMs": [
+          11900,
+          11714,
+          11682
+        ],
+        "navigationToTitleMs": [
+          15174,
+          15073,
+          15044
+        ],
+        "requests": [
+          414,
+          414,
+          414
+        ],
+        "transferBytes": [
+          49532971,
+          49532971,
+          49532971
+        ],
+        "gfxTextureBytes": [
+          242086332,
+          242839660,
+          242839660
+        ]
+      },
+      "medians": {
+        "appToTitleMs": 11714,
+        "navigationToTitleMs": 15073,
+        "requests": 414,
+        "transferBytes": 49532971,
+        "gfxTextureBytes": 242839660
+      }
+    }
+  },
+  "touch": {
+    "method": "Same host, Android Chrome emulated DPR 3; one fresh session per build. Start, skip intro, dispatch actual touch events to the joystick then open/close/reopen inventory. Inventory intervals include automation and on second open also closing the previous view.",
+    "before": {
+      "navigationToMovementSampleMs": 17502,
+      "metres": 1.809,
+      "gfxTextureBytesAtMovement": 229539476,
+      "inventoryOpenIntervalMs": [
+        100,
+        41
+      ]
+    },
+    "after": {
+      "navigationToMovementSampleMs": 16104,
+      "metres": 1.815,
+      "gfxTextureBytesAtMovement": 207418600,
+      "inventoryOpenIntervalMs": [
+        1620,
+        66
+      ]
+    }
+  },
+  "runtime": {
+    "method": "Desktop Web U1-06, seven-second idle and moving combat samples using the existing performance fixture. mem.textureSize is engine-reported GPU texture allocation; not phone RSS. P50 and P95 are frame intervals in ms.",
+    "before": {
+      "idle": {
+        "queries": {
+          "hunting": 397,
+          "interaction": 397
+        },
+        "frames": 394,
+        "p50": 17.5,
+        "p95": 18.80000001192093,
+        "mem": {
+          "bufferSize": 10995918,
+          "textureSize": 256972112
+        },
+        "drawCalls": 119,
+        "triangles": 156797,
+        "metres": 0
+      },
+      "move-combat": {
+        "queries": {
+          "hunting": 396,
+          "interaction": 396
+        },
+        "frames": 393,
+        "p50": 17.69999998807907,
+        "p95": 19.19999998807907,
+        "mem": {
+          "bufferSize": 11952484,
+          "textureSize": 257100352
+        },
+        "drawCalls": 102,
+        "triangles": 111973,
+        "metres": 23.386976042942834
+      }
+    },
+    "after": {
+      "idle": {
+        "queries": {
+          "hunting": 14,
+          "interaction": 396
+        },
+        "frames": 393,
+        "p50": 17.5,
+        "p95": 18.80000001192093,
+        "mem": {
+          "bufferSize": 10995918,
+          "textureSize": 234966012
+        },
+        "drawCalls": 119,
+        "triangles": 156801,
+        "metres": 0
+      },
+      "move-combat": {
+        "queries": {
+          "hunting": 14,
+          "interaction": 0
+        },
+        "frames": 392,
+        "p50": 17.69999998807907,
+        "p95": 20.099999994039536,
+        "mem": {
+          "bufferSize": 11999944,
+          "textureSize": 235094252
+        },
+        "drawCalls": 114,
+        "triangles": 113198,
+        "metres": 23.675821428491812
+      }
+    },
+    "memoryWarningProbe": {
+      "method": "Invoked the registered app callback in an instrumented Web run. Checks open page, closed page and reopening without page errors. Does not measure native host callback delivery or process memory.",
+      "warning": {
+        "prior": {
+          "commonTextures": 89,
+          "commonTextureBytes": 16378664,
+          "workshopReady": false,
+          "skillIcons": 0,
+          "skillReady": false,
+          "ownedEquipmentIcons": 3
+        },
+        "after": {
+          "commonTextures": 89,
+          "commonTextureBytes": 16378664,
+          "workshopReady": false,
+          "skillIcons": 0,
+          "skillReady": false,
+          "ownedEquipmentIcons": 3
+        },
+        "sameOwner": true,
+        "menu": "inventory"
+      },
+      "trimmed": {
+        "old": {
+          "commonTextures": 0,
+          "commonTextureBytes": 0,
+          "workshopReady": false,
+          "skillIcons": 0,
+          "skillReady": false,
+          "ownedEquipmentIcons": 3
+        },
+        "fresh": {
+          "commonTextures": 0,
+          "commonTextureBytes": 0,
+          "workshopReady": false,
+          "skillIcons": 0,
+          "skillReady": false,
+          "ownedEquipmentIcons": 0
+        },
+        "newOwner": true
+      },
+      "reopened": {
+        "commonTextures": 89,
+        "commonTextureBytes": 16378664,
+        "workshopReady": false,
+        "skillIcons": 0,
+        "skillReady": false,
+        "ownedEquipmentIcons": 3
+      }
+    }
+  },
+  "device": {
+    "measured": false,
+    "reason": "No USB-authorized Android device connected for the optimized package. No temperature, power, process memory, or sustained frame-rate result.",
+    "required": "Use the same physical phone and real TapTap container with the matching baseline and candidate hashes above. Follow the 15-minute physical-device matrix in docs/performance/performance-regression.md. Save raw measurements for chronological ABBA or BAAB runs under matched conditions. No phone runs have been collected.",
+    "protocol": "src/cocos/tools/performance/device-gate.cjs",
+    "sampleConditions": "60 FPS target, unplugged, matching starting battery level, brightness, quality, route and ambient temperature. Starting temperatures must be within 1 C.",
+    "measurements": "Capture device battery change or measured energy, temperature rise, frame-time distribution, minimum one-second FPS, normalized CPU and peak process memory with one-second sampling. Engine texture allocations and Web process readings do not substitute for physical device measurements."
+  },
+  "validation": {
+    "typescript": "passed for game and core",
+    "existingTests": {
+      "passed": 250,
+      "failed": 0
+    },
+    "tapOfficialConversion": "passed",
+    "publish": "not uploaded"
+  },
+  "regionalSplitFollowUp": {
+    "candidate": {
+      "version": "0.3.100",
+      "zipBytes": 151475718,
+      "rawBytes": 295611946,
+      "mainZipBytes": 2062466,
+      "sha256": "3511dc6ad4bbe5e3d766680fdcab8c2b94f2c016305e9aaa9295ab1876e12b85",
+      "openingPackageEstimateBytes": 40042922,
+      "openingPacks": [
+        "__ccWasmAssetSubpkg__",
+        "__ccWasmChunkSubpkg__",
+        "actor-raphael",
+        "background-music",
+        "boot-loading",
+        "boot-skill-icons",
+        "boot-sounds",
+        "boot-ui",
+        "boot-vfx",
+        "cast-lorn",
+        "cast-mira",
+        "environment",
+        "hair-map-dante",
+        "hero-appearance",
+        "hero-melee-combo",
+        "native-materials",
+        "npc-art",
+        "painted-props",
+        "painted-terrain",
+        "panel-art",
+        "portrait-hair-dante",
+        "resources",
+        "room-surfaces",
+        "starter-weapons",
+        "warrior-audio",
+        "warrior-vfx",
+        "waystones"
+      ],
+      "bitmapsOutsideASTC": [
+        "logo.png",
+        "slogan.png"
+      ]
+    },
+    "previous": {
+      "version": "0.3.99",
+      "zipBytes": 151477656,
+      "rawBytes": 295604372,
+      "mainZipBytes": 2061544,
+      "sha256": "a12ec23a061807252757fff06b37aa069948c8e68ce0bf422402d050b67c3b95",
+      "openingPackageEstimateBytes": 47443522,
+      "openingPacks": [
+        "__ccWasmAssetSubpkg__",
+        "__ccWasmChunkSubpkg__",
+        "actor-raphael",
+        "background-music",
+        "boot-loading",
+        "boot-skill-icons",
+        "boot-sounds",
+        "boot-ui",
+        "boot-vfx",
+        "cast-lorn",
+        "cast-mira",
+        "environment",
+        "hair-map-dante",
+        "hero-appearance",
+        "hero-melee-combo",
+        "native-materials",
+        "npc-art",
+        "painted-props",
+        "painted-terrain",
+        "panel-art",
+        "portrait-hair-dante",
+        "resources",
+        "room-surfaces",
+        "starter-weapons",
+        "warrior-audio",
+        "warrior-vfx",
+        "waystones"
+      ],
+      "bitmapsOutsideASTC": [
+        "logo.png",
+        "slogan.png"
+      ]
+    },
+    "verifiedIn": "Resource-routed Web build, then exact TapTap ZIP hashes and dependency graph. Package weights estimate deflated content with the same observed town bundle names on both sides; real host transfer can differ.",
+    "opening": "S01-T1",
+    "townMoveMetres": 1.761,
+    "dungeonReady": "U1-06-D",
+    "regionalRoute": {
+      "area": "S13",
+      "ready": true,
+      "assets": [
+        {
+          "path": "flat2d/world/structures-natural-v3/texture",
+          "width": 1254,
+          "height": 1254
+        },
+        {
+          "path": "flat2d/world/house-natural-v3/texture",
+          "width": 1254,
+          "height": 1254
+        },
+        {
+          "path": "flat2d/world/tower-natural-v3/texture",
+          "width": 1254,
+          "height": 1254
+        },
+        {
+          "path": "flat2d/terrain-v1/bedrock-v4/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/birch-litter/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/earth-v3/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/forest-v3/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/highland-quarry-hoist-v1/texture",
+          "width": 512,
+          "height": 256
+        },
+        {
+          "path": "flat2d/terrain-v1/highland-workshop-switch-v1/texture",
+          "width": 512,
+          "height": 256
+        },
+        {
+          "path": "flat2d/terrain-v1/meadow-v4/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/mountain-grit-v3/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/schist-scree/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/shipwreck/texture",
+          "width": 1024,
+          "height": 358
+        },
+        {
+          "path": "flat2d/terrain-v1/stonebridge-buildings/texture",
+          "width": 1536,
+          "height": 1024
+        },
+        {
+          "path": "flat2d/terrain-v1/story-prop-mill-wheel-v1/texture",
+          "width": 512,
+          "height": 256
+        },
+        {
+          "path": "flat2d/terrain-v1/story-prop-record-board-v1/texture",
+          "width": 512,
+          "height": 256
+        },
+        {
+          "path": "flat2d/terrain-v1/story-prop-watch-lamp-v1/texture",
+          "width": 512,
+          "height": 256
+        },
+        {
+          "path": "flat2d/terrain-v1/street-setts/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/tidal-silt/texture",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "flat2d/terrain-v1/wet-earth-v3/texture",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "bundlesAtSceneReady": [
+        "internal",
+        "resources",
+        "main",
+        "boot-ui",
+        "panel-art",
+        "boot-skill-icons",
+        "boot-loading",
+        "warrior-audio",
+        "boot-sounds",
+        "actor-raphael",
+        "boot-vfx",
+        "environment",
+        "hero-melee-combo",
+        "hero-appearance",
+        "native-materials",
+        "starter-weapons",
+        "painted-terrain",
+        "painted-props",
+        "room-surfaces",
+        "npc-art",
+        "cast-mira",
+        "hair-map-dante",
+        "portrait-hair-dante",
+        "warrior-vfx",
+        "waystones",
+        "cast-lorn",
+        "background-music",
+        "equipment-art",
+        "dungeon-terrain",
+        "skill-icons",
+        "regional-terrain",
+        "boss-pick-foreman",
+        "cast-u1-2",
+        "cast-thorn-hound",
+        "cast-cave-spider",
+        "cast-bramble-boar",
+        "cast-marsh-spitter",
+        "regional-buildings"
+      ],
+      "bundlesAfterAssetRequests": [
+        "internal",
+        "resources",
+        "main",
+        "boot-ui",
+        "panel-art",
+        "boot-skill-icons",
+        "boot-loading",
+        "warrior-audio",
+        "boot-sounds",
+        "actor-raphael",
+        "boot-vfx",
+        "environment",
+        "hero-melee-combo",
+        "hero-appearance",
+        "native-materials",
+        "starter-weapons",
+        "painted-terrain",
+        "painted-props",
+        "room-surfaces",
+        "npc-art",
+        "cast-mira",
+        "hair-map-dante",
+        "portrait-hair-dante",
+        "warrior-vfx",
+        "waystones",
+        "cast-lorn",
+        "background-music",
+        "equipment-art",
+        "dungeon-terrain",
+        "skill-icons",
+        "regional-terrain",
+        "boss-pick-foreman",
+        "cast-u1-2",
+        "cast-thorn-hound",
+        "cast-cave-spider",
+        "cast-bramble-boar",
+        "cast-marsh-spitter",
+        "regional-buildings"
+      ]
+    },
+    "zipAudit": {
+      "format": "ASTC 4x4",
+      "textures": 1028,
+      "levels": 1655,
+      "unexpected": []
+    },
+    "identicalNativeTexturesToPrevious": 1028
+  },
+  "desktopCombatSmoke": [
+    {
+      "run": "astc99-combat-smoke-20261205",
+      "status": "failed",
+      "frameTarget": 60,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002216) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "metric": "Windows Chrome process-family RSS, shared pages may be counted more than once.",
+      "samples": [
+        {
+          "case": "oath-moving-BOW",
+          "fps": 56.98685247223681,
+          "minOneSecondFps": 56,
+          "p99Ms": 20.700000017881393,
+          "cpuMainThreadMsPerFrame": 2.6537177242888403,
+          "textureBytes": 235392940,
+          "peakProcessRssSumBytes": 1308913664,
+          "reasons": [
+            "observed process memory exceeds 1000MB hard limit"
+          ]
+        },
+        {
+          "case": "oath-moving-FIR",
+          "fps": 57.02556594629858,
+          "minOneSecondFps": 55,
+          "p99Ms": 19.899999976158142,
+          "cpuMainThreadMsPerFrame": 2.76355579868709,
+          "textureBytes": 268496188,
+          "peakProcessRssSumBytes": 1369935872,
+          "reasons": [
+            "observed process memory exceeds 1000MB hard limit"
+          ]
+        }
+      ],
+      "telemetryErrorCount": 1
+    },
+    {
+      "run": "astc99-combat-smoke-reader-20261205",
+      "status": "failed",
+      "frameTarget": 60,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002216) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "metric": "Windows Chrome process-family RSS, shared pages may be counted more than once.",
+      "samples": [
+        {
+          "case": "oath-moving-BOW",
+          "fps": 57.051000573431224,
+          "minOneSecondFps": 56,
+          "p99Ms": 20.200000017881393,
+          "cpuMainThreadMsPerFrame": 2.6218271334792123,
+          "textureBytes": 235392940,
+          "peakProcessRssSumBytes": 1321689088,
+          "reasons": [
+            "observed process memory exceeds 1000MB hard limit"
+          ]
+        },
+        {
+          "case": "oath-moving-FIR",
+          "fps": 56.889792383073114,
+          "minOneSecondFps": 55,
+          "p99Ms": 19.5,
+          "cpuMainThreadMsPerFrame": 2.9756644736842106,
+          "textureBytes": 268496188,
+          "peakProcessRssSumBytes": 1400299520,
+          "reasons": [
+            "observed process memory exceeds 1000MB hard limit"
+          ]
+        }
+      ],
+      "telemetryErrorCount": 0
+    }
+  ],
+  "latestTestPackage": "0.3.100",
+  "readingGuide": "The original desktop timing, memory-warning and texture-quality comparisons used the first optimized build. regionalSplitFollowUp contains the final package and its own scene-route validation. desktopCombatSmoke reports the failed desktop process-memory budget separately from the passing functional tests."
+}

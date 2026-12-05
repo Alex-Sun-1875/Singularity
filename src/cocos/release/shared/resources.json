@@ -225,6 +225,7 @@
     {
       "path": "flat2d/world",
       "name": "painted-props",
+      "excludeSelectiveSources": ["regional-buildings"],
       "excludeFiles": [
         "coverage.json",
         "manifest-natural-v3.json",
@@ -232,15 +233,13 @@
         "sources.json"
       ],
       "includeImages": [
-        "small-props-natural-v3.png",
-        "structures-natural-v3.png",
-        "house-natural-v3.png",
-        "tower-natural-v3.png"
+        "small-props-natural-v3.png"
       ]
     },
     {
       "path": "flat2d/terrain-v1",
       "name": "painted-terrain",
+      "excludeSelectiveSources": ["dungeon-terrain", "regional-terrain"],
       "excludeFiles": [
         "bedrock.png",
         "cobble.png",
@@ -399,6 +398,31 @@
   ],
   "note": "Only the current painted world and native 3D hero ship in this profile. Historical art and models remain in the source project. No account credentials belong in this file.",
   "selectivePacks": [
+    {
+      "name": "regional-buildings",
+      "sources": [
+        "flat2d/world/structures-natural-v3.png", "flat2d/world/house-natural-v3.png",
+        "flat2d/world/tower-natural-v3.png"
+      ]
+    },
+    {
+      "name": "regional-terrain",
+      "sources": [
+        "flat2d/terrain-v1/bedrock-v4.jpg", "flat2d/terrain-v1/birch-litter.jpg",
+        "flat2d/terrain-v1/earth-v3.jpg", "flat2d/terrain-v1/forest-v3.jpg",
+        "flat2d/terrain-v1/highland-quarry-hoist-v1.png", "flat2d/terrain-v1/highland-workshop-switch-v1.png",
+        "flat2d/terrain-v1/meadow-v4.jpg", "flat2d/terrain-v1/mountain-grit-v3.jpg",
+        "flat2d/terrain-v1/schist-scree.jpg", "flat2d/terrain-v1/shipwreck.png",
+        "flat2d/terrain-v1/stonebridge-buildings.png", "flat2d/terrain-v1/story-prop-mill-wheel-v1.png",
+        "flat2d/terrain-v1/story-prop-record-board-v1.png", "flat2d/terrain-v1/story-prop-watch-lamp-v1.png",
+        "flat2d/terrain-v1/street-setts.jpg", "flat2d/terrain-v1/tidal-silt.jpg",
+        "flat2d/terrain-v1/wet-earth-v3.jpg"
+      ]
+    },
+    {
+      "name": "dungeon-terrain",
+      "sources": ["flat2d/terrain-v1/crypt-*", "flat2d/terrain-v1/dungeon-*", "flat2d/terrain-v1/palace-finishes.jpg"]
+    },
     {
       "name": "boss-portraits",
       "sources": ["chapters/chapter-*/bosses/*/portrait.png"]

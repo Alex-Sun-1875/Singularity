@@ -170,6 +170,7 @@ async function main(){
    const index=path.join(build,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace('<head>','<head><script>globalThis.__SINGULARITY_BUNDLE_PREVIEW__=true;</script>'));
    await run('Copy preview branding',node,[tool('copy-branding.cjs'),build]);
   }else{
+   await run('Verify native ASTC textures',python,[tool('minigame/texture-audit.py'),build,'--report',path.join(logs,'native-textures.json')]);
    await target.package({run,node,python,build,name,delivery,outRoot,version:next,options,releaseInfo});
   }
   await run('Check final release configuration',node,[configScript,'--check','--mode',options.mode,'--profile',options.profile]);

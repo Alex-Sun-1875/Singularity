@@ -233,7 +233,20 @@ def selective_packs(profile):
 
 
 def prepare_resource_routes(profile):
-    packs = list(profile['packs'])
+    packs = [dict(pack) for pack in profile['packs']]
+    # A redirect in the parent bundle is a real Cocos dependency. Exclude
+    # on-demand files from its root scan as well as routing them by UUID.
+    groups_by_name = {group['name']: group for group in profile.get('selectivePacks', [])}
+    for pack in packs:
+        if not pack.get('excludeSelectiveSources'):
+            continue
+        folder = RESOURCE_ROOT / pack['path']
+        exclusions = set(pack.get('excludeFiles', []))
+        for name in pack['excludeSelectiveSources']:
+            for pattern in groups_by_name[name]['sources']:
+                exclusions.update(file.relative_to(folder).as_posix() for file in RESOURCE_ROOT.glob(pattern)
+                                  if file.is_file() and file.suffix != '.meta')
+        pack['excludeFiles'] = sorted(exclusions)
     for collection in profile['collections']:
         for folder in sorted((RESOURCE_ROOT / collection['path']).iterdir()):
             if folder.is_dir() and folder.name not in collection.get('exclude', []):
@@ -272,6 +285,8 @@ def prepare(platform, output_name, mode, gameplay_profile, target_directory, con
     reuse = module_from_spec(spec)
     spec.loader.exec_module(reuse)
     reuse.prepare()
+    if platform == 'wechatgame':
+        subprocess.check_call([sys.executable, str(PROJECT / 'tools/prepare-mobile-textures.py'), '--write'])
     release = json.loads(subprocess.check_output(['node', str(target_directory / 'config.cjs'),
                          '--prepare', '--json', '--mode', mode, '--profile', gameplay_profile], encoding='utf-8'))
     profile = json.loads((PROJECT / 'release/shared/resources.json').read_text(encoding='utf-8'))

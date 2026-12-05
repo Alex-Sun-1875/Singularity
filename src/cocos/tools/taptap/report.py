@@ -243,6 +243,18 @@ def measure(root, output, browser_report=None):
         raise SystemExit('Cocos subpackage registration is missing from game.json')
     for pack in report_packs:
         pack['dependencies'] = manifests.get(pack['name'], [])
+    for definition in plan['profile']['packs']:
+        forbidden = set(definition.get('excludeSelectiveSources', []))
+        if not forbidden:
+            continue
+        pending, seen = [definition['name']], set()
+        while pending:
+            name = pending.pop()
+            if name not in seen:
+                seen.add(name)
+                pending.extend(manifests.get(name, []))
+        if seen & forbidden:
+            raise SystemExit(f"{definition['name']} still loads on-demand bundles: {sorted(seen & forbidden)}")
     wasm = inspect_wasm(game, report_packs, plan['profile']['engineWasmSubpackage'], all_files)
     budget = release['initialPackageBudgetMiB'] * 1048576
     report = {'measuredAt': datetime.now(timezone.utc).isoformat(),
