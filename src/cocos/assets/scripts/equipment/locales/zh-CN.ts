@@ -1,4 +1,5 @@
 export const zh={
+ 'remove.action':'卸下','remove.done':'已卸下{name}','remove.stale':'该部位穿戴的装备已变化','remove.keepWeapon':'主手须保留武器，可从背包换装','remove.fallback':'卸下后换回{name}',
  'growth.level':'成长等级','growth.attribute':'成长{attribute}','growth.nextLevel':'下一级','growth.nextStats':'强度 {power} · {attribute} +{value}',
  'dismantle.action':'分解','dismantle.title':'装备分解','dismantle.confirmTitle':'确认分解装备',
  'dismantle.protected':'不可分解','dismantle.protectedHint':'史诗及以上装备不可分解。',
@@ -22,7 +23,7 @@ export const zh={
  'combat.settling':'威胁已解除，安全等待 {seconds} 秒后可换装',
  'loot.pickup':'拾取','loot.supplyFull':'携带已满 · {count}/{capacity}',
  'loot.acquiredTitle':'获得{quality}装备','loot.acquired':'已收入行囊',
- 'loot.noticeAttributes':'基础属性','loot.noticePower':'威力','loot.noticeHealth':'生命','loot.noticeLevel':'等级',
+ 'loot.noticeAttributes':'基础属性','loot.noticePower':'武器攻击','loot.noticeHealth':'生命','loot.noticeLevel':'等级',
  'loot.noticeFull':'携带已满·留在原地',
  'loot.dropTitle':'{quality}装备掉落','loot.autoPickup':'靠近自动拾取','loot.dropFull':'携带已满 · 装备保留在原地','loot.groundName':'{quality} · {name}',
  'loot.bossResources':'Boss战利品 · 金币 +{gold} · 废铁 +2',

@@ -20,7 +20,7 @@ import type { AreaDef, EnemySpawn, ExitDef, GameEvent, InputFrame, InteractionDe
 import { EQUIPMENT, MERCHANTS, canonicalItem, canonicalMerchant,equipmentDirectDamageMultiplier,equipmentGrowthStats,equipmentPowerMultiplier,equipmentStackLimit,isRegularEquipmentLoot, type EquipmentSlot,type ItemDef } from '../equipment/data/Equipment';
 import {SKILLS,freshDiceState,skillModifiers,rollMode,drawCheckRoll,checkChance,type DiceState,type DiceView,type CheckContext} from '../progression/common/SkillChecks';
 import {SKILL_CHECKS} from '../progression/data/SkillChecks';
-import {EquipmentDice,itemGearBonus,equippedGearBonus,bonusText,effectiveAttribute,combatCriticalChance,combatCriticalMultiplier,equippedDefense,equippedMaxHealth,equippedPenetration,equippedPowerMultiplier,equippedAttributeMultiplier} from '../equipment/common/EquipmentDice';
+import {EquipmentDice,itemGearBonus,equippedGearBonus,bonusText,effectiveAttribute,combatCriticalChance,combatCriticalMultiplier,equippedDefense,equippedMaxHealth,equippedPenetration,equippedAttack,attackForAction,damageBonus} from '../equipment/common/EquipmentDice';
 import {equipmentAfterChange,equipmentChange} from '../equipment/common/EquipmentChange';
 import {EquipmentForging,freshForging,itemForgingView,syncRandomForging,type ForgingState} from '../crafting/common/EquipmentForging';
 import {forgingAffixText} from '../crafting/data/EquipmentForging';
@@ -34,9 +34,9 @@ import {PureCombat,freshCombat,type CombatState} from '../combat/common/PureComb
 import {MeleeCombo,meleeCombo,MELEE_INPUT_BUFFER} from '../combat/common/MeleeCombo';
 import {COMBAT_TACTICS} from '../combat/common/CombatTactics';
 import {loadoutEchoCount,type EchoCount,type EchoContact} from '../combat/common/CombatEchoes';
-import {COMBAT_BALANCE,defenseRating,resolveDamage,resolvePlayerDamage,typeForCombatFamily} from '../combat/data/CombatBalance';
+import {COMBAT_BALANCE,defenseRating,type AttackRange,damageTakenMultiplier,professionRematchDamageMultiplier,resolveDamage,resolvePlayerDamage,typeForCombatFamily} from '../combat/data/CombatBalance';
 import {tacticsText} from '../combat/locales/TacticsText';
-import {freshProgression,upgradeAttributeRules,allocatedSkillRank,skillPlanRemaining,unlockSkills,awardXp,basicPowerMultiplier,progressionView,validateProgression,remainingPlayerXp,creditedXp,type ProgressionState,type Attribute,ATTRIBUTES} from '../progression/common/Progression';
+import {freshProgression,upgradeAttributeRules,allocatedSkillRank,skillPlanRemaining,unlockSkills,awardXp,progressionView,validateProgression,remainingPlayerXp,creditedXp,type ProgressionState,type Attribute,ATTRIBUTES} from '../progression/common/Progression';
 import {automaticAllocation} from '../progression/common/AutomaticAllocation';
 import {preparationText} from '../progression/locales';
 import {PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,attributePointBudget,campaignPacingKey,usesCampaignFights,usesCampaignPatrols,usesChapterFieldRoute} from '../progression/data/CampaignProgression';
@@ -58,7 +58,7 @@ import {peacefulBossTarget,peacefulBossReceipt,peacefulBossRetired} from '../cam
 import {EnemyCombat,bossDisengaged,consumeEnemyStepGuard,enemyProfile,enemyHurtRadius,enemyDamageMultiplier,enemyGuardMultiplier,type EnemyMoveState,type EnemyHazardState,type EnemyProjectileMetadata} from '../combat/common/EnemyCombat';
 import {BOSS_DEFENSE_OPENING,BOSS_INCOMING,bossDefense,enemyDefense,enemyContentHealth,synchronizeEnemyHealth} from '../combat/data/EnemyBalance';
 import {HUNT_ENCOUNTERS,HUNTING_GROUNDS,HUNT_LAYOUT_VERSION,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS,locationEntryLevel} from '../world/data/MonsterEcology';
-import {playerCombatAttributes,enemyCombatAttributes,rollContactHit} from '../combat/common/CombatAccuracy';
+import {ACCURACY_RULES,playerCombatAttributes,enemyCombatAttributes,rollContactHit} from '../combat/common/CombatAccuracy';
 import {RESOURCE_RULES,fireManaRegen,resourceMaximum,resourceProfile,synchronizeResource,migrateClassResource,type ResourceKind} from '../combat/common/ClassResource';
 import {SUPPLIES,CHECKPOINT_SUPPLIES,SUPPLY_LOOT_POLICY,isSupplyId,type SupplyId} from '../equipment/data/Supplies';
 import {GROWING_EQUIPMENT,growingDescription,growingQuestVisible,growingJournal} from '../equipment/data/GrowingEquipment';
@@ -75,7 +75,7 @@ import {CAMPAIGN_STAGES,campaignStageKey,campaignStageDone,campaignStageSatisfie
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
 import {equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
 import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
-import {mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
+import {isMainStoryBossRematch,mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
 import {borderMainStoryInteractionVisible} from '../chapters/chapter-01/data/MainBossStory';
 import {GARETH_BANNER,highlandMainStoryResponse,HRAG_HUNT_OPEN,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED} from '../chapters/chapter-02/data/MainBossStory';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
@@ -107,7 +107,7 @@ export const CORPSE_SECONDS=30;
 /** The retired oil kind is accepted only while validating legacy saves. */
 export interface ProjectileState extends Point, SkillProjectileMetadata, EnemyProjectileMetadata { id:string; kind:'arrow'|'staff'|'spell'|'crossbow'|'oil'|'blade'|'flame'; accuracy?:number; angle:number; speed:number; remaining:number; damage:number; owner:'player'|'enemy'; weapon:string; hits:string[]; leg:'out'|'back'; returning:boolean; charged:boolean; pierce:number; age:number; target?:Point; origin?:Point; releasedAt?:number }
 export interface DialogueState { id:string; speaker:string; speakerActor?:string; text:string; options:{id:string;label:string}[] }
-export interface ActionState extends AttackFeedbackMetadata { accuracy?:number; id:string; kind:string; elapsed:number; duration:number; angle:number; hits:string[]; emitted:boolean; damage:number; target?:Point; charged?:boolean; skillId?:string; rank?:number; echoCount?:EchoCount; releaseAt?:number;comboStage?:number }
+export interface ActionState extends AttackFeedbackMetadata { accuracy?:number;attackDamage?:number; id:string; kind:string; elapsed:number; duration:number; angle:number; hits:string[]; emitted:boolean; damage:number; target?:Point; charged?:boolean; skillId?:string; rank?:number; echoCount?:EchoCount; releaseAt?:number;comboStage?:number }
 export interface FireZone extends Point { id:string; remaining:number; tick:number; radius:number }
 export interface BarrelState extends Point { id:string; fuse:number; exploded:boolean }
 export interface EquipmentState { weapon:string; offhand:string|null; head:string|null; chest:string|null; hands:string|null; feet:string|null; ringLeft:string|null; ringRight:string|null; necklace:string|null; spells:[string|null,string|null] }
@@ -143,6 +143,8 @@ function enemyMaxHealth(e:EnemySpawn):number {
   // Explicit practice/custom targets keep their authored budget. They are not
   // campaign content, and must not be level-multiplied again on retry.
   if(e.trainingDummy)return 'maxHp' in e&&typeof e.maxHp==='number'?e.maxHp:e.hp??1000000;
+  const story=mainStoryBoss(e.bossId??e.templateId);
+  if(story)return story.maxHp;
   if(!def&&e.hp!==undefined)return 'maxHp' in e&&typeof e.maxHp==='number'?e.maxHp:e.hp;
   return campaignFighter(e)?.maxHp??enemyContentHealth({...e,level});
  }
@@ -400,7 +402,8 @@ export class GameSession {
  private synchronizeEncounterHealth():boolean {
   let changed=false;const seen=new Set<EnemyState>();
   for(const enemies of [this.state.enemies,...Object.values(this.state.encounters)])for(const enemy of enemies){
-   if(seen.has(enemy)||enemy.trainingDummy||!CAMPAIGN_ENEMY_TEMPLATES[enemy.templateId??enemy.bossId??''])continue;
+   if(seen.has(enemy)||enemy.trainingDummy)continue;
+   if(!CAMPAIGN_ENEMY_TEMPLATES[enemy.templateId??enemy.bossId??'']&&!mainStoryBoss(enemy.bossId??enemy.templateId))continue;
    seen.add(enemy);changed=synchronizeEnemyHealth(enemy,enemyMaxHealth(enemy))||changed;
   }
   return changed;
@@ -550,6 +553,21 @@ export class GameSession {
   this.changed();return true;
  }
  equipmentChange(item:string,slot?:string){return equipmentChange(this.state,item,slot,this.equipmentAvailability());}
+ equipmentRemoval(id:string,slot:EquipmentSlot):{available:boolean;reason:string;replacement?:string}{
+  const s=this.state,def=EQUIPMENT[id];
+  if(!def||!(def.kind==='ring'?(slot==='ringLeft'||slot==='ringRight'):def.slot===slot)||s.equipment[slot]!==id)return {available:false,reason:gearText('remove.stale')};
+  const access=this.equipmentAvailability();if(!access.available)return access;
+  if(slot!=='weapon')return {available:true,reason:''};
+  // Skills and weapon animations require a main hand, even in a saved game.
+  const replacement=COMBAT_LOADOUTS[s.combat.family].weapon;
+  if(!this.equipmentChange(replacement,'weapon').available||EQUIPMENT[replacement].twoHanded&&s.equipment.offhand)return {available:false,reason:gearText('remove.keepWeapon')};
+  return {available:true,replacement,reason:gearText('remove.fallback',{name:EQUIPMENT[replacement].name})};
+ }
+ unequip(id:string,slot:EquipmentSlot):boolean{
+  const change=this.equipmentRemoval(id,slot);if(!change.available)return false;
+  if(slot==='weapon')return !!change.replacement&&this.equip(change.replacement,slot);
+  this.state.equipment[slot]=null;this.recalculate();this.changed();this.emit('notice',gearText('remove.done',{name:EQUIPMENT[id].name}),{id});return true;
+ }
  allocationAvailability():ReturnType<GameSession['equipmentAvailability']>{
   if(this.state.status==='dead')return {available:false,reason:preparationText('allocation.dead')};
   if(this.state.dialogue)return {available:false,reason:preparationText('allocation.dialogue')};
@@ -717,24 +735,28 @@ export class GameSession {
  get trainingNoCooldown(){return this.combatRules.trainingNoCooldown;}
  setTrainingNoCooldown(on:boolean){this.combatRules.setTrainingNoCooldown(on);}
  combatSkillView(ids?:readonly string[]){return this.combatRules.view(ids);}
+ skillDamageRange(id:string,ratio:number,target?:EnemyState):AttackRange{
+  const s=this.state,style=PURE_SKILLS[id]?.style,attribute=style==='WAR'?'strength':style==='BOW'?'dexterity':'intellect';
+  const gear=equippedGearBonus(s),{range}=equippedAttack(s,attribute,gear),element=typeForCombatFamily(style??'');
+  const mitigation=target?damageTakenMultiplier(this.enemyHitRating(target,element,style==='WAR'),equippedPenetration(s)):1;
+  const profession=target&&isMainStoryBossRematch(target)?professionRematchDamageMultiplier(style):1;
+  const factor=ratio*damageBonus(s,element,gear).multiplier*profession*mitigation;
+  return [range[0]*factor,range[1]*factor];
+ }
  skillAutoAimTarget(id:string){return this.combatRules.autoAimTarget(id);}
  progressionView(allocation?:Record<Attribute,number>){
   const s=allocation?{...this.state,progression:{...this.state.progression,attributes:allocation}}:this.state;
   const p=progressionView(s.progression),gear=equippedGearBonus(s),attributes={...p.attributes};
   for(const key of ATTRIBUTES)attributes[key]=effectiveAttribute(s,key,gear);
-  const equipmentPower=equippedPowerMultiplier(s,gear),petPower=1+petBonuses(s).damagePercent/100;
-  const primaryDamageMultiplier=equippedAttributeMultiplier(s,resourceProfile(s).attribute,gear);
-  // First sword swing, uncharged arrow or staff bolt before target defense and critical hits.
-  const basic=this.basicAttackProfile(),melee=basic===BASIC_ATTACK.sword;
-  const baseDamage=this.weaponDamage(basic.baseDamage*(melee?meleeCombo(1).damageMultiplier:1),s,equipmentPower);
-  const attackPower=(melee?baseDamage:Math.round(baseDamage))*primaryDamageMultiplier*petPower;
-  p.baseSkillPower*=equipmentPower*petPower;
+  const family=weaponCombatFamily(s.equipment.weapon,s.combat),attack=equippedAttack(s,resourceProfile(s,family).attribute,gear);
+  const damageType=typeForCombatFamily(family),bonuses=damageBonus(s,damageType,gear);
+  const baseDamage:AttackRange=[attack.range[0]*bonuses.multiplier,attack.range[1]*bonuses.multiplier];
   return {
    ...p,movementSpeed:this.movementSpeed,attributes,baseAttributes:p.attributes,
    equipmentAttributes:Object.fromEntries(ATTRIBUTES.map(key=>[key,attributes[key]-p.attributes[key]])) as Record<Attribute,number>,
    ...playerCombatAttributes(s),
    criticalChance:combatCriticalChance(s,gear)*100,criticalDamage:combatCriticalMultiplier(s,gear)*100,
-   attackPower,primaryDamageMultiplier,
+   attack,attackPower:attack.range,baseDamage,damageType,damageBonus:bonuses,
    maxHp:petMaxHealth(s,equippedMaxHealth(s,gear)),maxResource:resourceMaximum(s),
    defense:equippedDefense(s,gear),penetration:equippedPenetration(s),
   };
@@ -932,19 +954,27 @@ export class GameSession {
   if(a.elapsed>=a.duration&&a.kind!=='bowAim'){if(a.kind==='sword'){const queued=this.meleeChain.queued(s.time);this.meleeChain.complete(a.comboStage??1,s.time);if(queued)this.meleeChain.buffer(s.time);}s.action=null;if(a.kind==='sword'&&(heldAttack||this.meleeChain.queued(s.time))){if(Number.isFinite(nextAim))s.player.angle=nextAim!;this.start('sword',.44,BASIC_ATTACK.sword.baseDamage);}}
  }
  private arc(a:ActionState,base:number,range:number,degrees:number,push:boolean,skill=false){
-  const p=this.state.player;
+  const p=this.state.player,damage=push?8:this.weaponDamage(base,a);
   for(const e of this.state.enemies){if(e.hp<=0||bossDisengaged(e,p)||a.hits.includes(e.id)||dist(p,e)>range+Math.max(.25,enemyHurtRadius(e)-.05)||Math.abs(deltaAngle(aim(p,e),a.angle))>degrees*Math.PI/360||!this.visible(p,e))continue;a.hits.push(e.id);
-   this.damageEnemy(e,push?8:this.weaponDamage(base),a.id,push?'push':skill?'skill':'main',a.angle,{element:push?'push':skill?'skill':'basic',accuracy:a.accuracy});
+   this.damageEnemy(e,damage,a.id,push?'push':skill?'skill':'main',a.angle,{element:push?'push':skill?'skill':'basic',accuracy:a.accuracy});
    if(push){const boss=e.kind==='captain';let length=enemyProfile(e)?.movement.stationary?0:boss?(e.phase==='windup'?.12:e.phase==='stagger'?.65:.25):e.kind==='shield'?.5:1.35;this.move(e,direction(a.angle,length),.35);
     if(!boss&&this.state.time>=e.pushImmuneUntil){e.phase='stagger';e.phaseTime=e.kind==='shield'?.25:.45;e.pushImmuneUntil=this.state.time+1.2;}
     this.emit('push',boss?'稳住':undefined,{id:e.id,value:length});
    }
   }
-  if(!push)for(const anchor of this.enemyRules.anchors())if(!a.hits.includes(anchor.id)&&dist(p,anchor)<=range+anchor.radius&&Math.abs(deltaAngle(aim(p,anchor),a.angle))<=degrees*Math.PI/360&&this.visible(p,anchor)){a.hits.push(anchor.id);this.enemyRules.damageAnchor(anchor.id,petOutgoingDamage(this.state,this.weaponDamage(base)),a.id);}
+  if(!push)for(const anchor of this.enemyRules.anchors())if(!a.hits.includes(anchor.id)&&dist(p,anchor)<=range+anchor.radius&&Math.abs(deltaAngle(aim(p,anchor),a.angle))<=degrees*Math.PI/360&&this.visible(p,anchor)){a.hits.push(anchor.id);this.enemyRules.damageAnchor(anchor.id,petOutgoingDamage(this.state,damage),a.id);}
  }
- private weaponDamage(base:number,s=this.state,equipmentPower=equippedPowerMultiplier(s)){return base*basicPowerMultiplier(s.progression)*equipmentPower;}
+ private weaponDamage(base:number,action:ActionState){
+  if(action.attackDamage===undefined){
+   const s=this.state,family=weaponCombatFamily(s.equipment.weapon,s.combat),gear=equippedGearBonus(s);
+   action.attackDamage=attackForAction(s,resourceProfile(s,family).attribute,action.id,gear)*damageBonus(s,typeForCombatFamily(family),gear).multiplier;
+  }
+  const s=this.state,isStaff=EQUIPMENT[s.equipment.weapon]?.kind==='staff';
+  const multiplier=isStaff ? .95*base/BASIC_ATTACK.staff.baseDamage : base/(BASIC_ATTACK.sword.baseDamage*meleeCombo(1).damageMultiplier);
+  return multiplier*action.attackDamage;
+ }
  private projectile(a:ActionState,kind:ProjectileState['kind'],base:number,range:number,speed:number,pierce=1,weapon=this.state.equipment.weapon){
-  const p=this.state.player,q:ProjectileState={id:this.id('projectile'),kind,x:p.x,z:p.z,accuracy:a.accuracy??playerCombatAttributes(this.state).accuracy,angle:a.angle,speed,remaining:range,damage:kind==='spell'?base:Math.round(this.weaponDamage(base)),owner:'player',weapon,hits:[],leg:'out',returning:false,charged:!!a.charged,pierce,age:0,feedbackActionId:a.id};
+  const p=this.state.player,q:ProjectileState={id:this.id('projectile'),kind,x:p.x,z:p.z,accuracy:a.accuracy??playerCombatAttributes(this.state).accuracy,angle:a.angle,speed,remaining:range,damage:kind==='spell'?base:this.weaponDamage(base,a),owner:'player',weapon,hits:[],leg:'out',returning:false,charged:!!a.charged,pierce,age:0,feedbackActionId:a.id};
   if(a.feedbackTargetId&&a.feedbackTarget){q.feedbackTargetId=a.feedbackTargetId;q.feedbackTarget={...a.feedbackTarget};q.feedbackReported=false;}else this.captureRayFeedback(q,p,a.angle,range,.45);
   this.state.projectiles.push(q);this.emit('projectile',undefined,{id:q.id,kind,owner:q.owner,weapon:q.weapon,family:weaponCombatFamily(q.weapon,this.state.combat),action:a.id,charged:q.charged});
  }
@@ -956,8 +986,8 @@ export class GameSession {
   const family=style&&style!=='COM'?style:element==='FIR'||element==='fire'?'FIR':element==='THU'||element==='lightning'?'THU':weaponCombatFamily(weapon,s.combat);
   return {owner:'player',weapon,family};
  }
- private enemyHitRating(e:EnemyState,element:EnemyDamageElement):number {
-  const rating=defenseRating(enemyDefense(e),element);
+ private enemyHitRating(e:EnemyState,element:EnemyDamageElement,sword=false):number {
+  const rating=defenseRating(enemyDefense(e,sword&&element==='physical'),element);
   if(!bossDefense(e))return rating;
   return rating*(e.phase==='stagger'?BOSS_DEFENSE_OPENING.stagger:e.phase==='recovery'?BOSS_DEFENSE_OPENING.recovery:1);
  }
@@ -967,9 +997,10 @@ export class GameSession {
   const s=this.state;
   const damageType=feedback?.damageType??(source==='environment'||source==='burn'?'fire':typeForCombatFamily(feedback?.element??''));
   const direct=['pure','spell','skill','basic'].includes(source),exposed=e.phase==='recovery'||e.phase==='stagger';
-  const skillId=s.combat.casts.find(c=>c.id===action)?.skillId;
+  const cast=s.combat.casts.find(c=>c.id===action),skillId=cast?.skillId;
   const directContact=direct&&skillId!=='FIR_04'&&skillId!=='BOW_06';
-  let value=direct?damage*equipmentDirectDamageMultiplier(s.equipment.weapon,exposed):damage;
+  let value=source!=='environment'&&isMainStoryBossRematch(e)?damage*professionRematchDamageMultiplier(s.combat.family):damage;
+  if(direct)value*=equipmentDirectDamageMultiplier(s.equipment.weapon,exposed);
   if(['pure','spell','relic','relicPhysical','burn'].includes(source))s.combat.buffs[`aggro:${e.id}`]=s.time+20;
   if(source==='main'){let bonus=0;if(this.equipped('A02')&&dist(s.player,e)>5)bonus+=.06;if((this.setCounts().wind??0)>=4&&e.markedUntil>s.time)bonus+=.10;value*=1+Math.min(.4,bonus);}
   const audio=this.combatAudioMetadata(action,source,feedback?.element);
@@ -988,7 +1019,9 @@ export class GameSession {
   if(exposed)value*=opening;
   let counter=false;
   if(direct){if((s.combat.buffs.tacticalCounterUntil??0)>s.time){delete s.combat.buffs.tacticalCounterUntil;this.tacticalCounterAction={id:action,until:s.time+4};}if(this.tacticalCounterAction?.id===action&&this.tacticalCounterAction.until>s.time){counter=true;value*=COMBAT_TACTICS.counterMultiplier;}}
-  const rating=this.enemyHitRating(e,damageType),pen=source==='environment'?0:equippedPenetration(s),mitigated=resolveDamage(value,rating,pen);
+  const contactWeapon=cast?.weapon??s.projectiles.find(q=>q.id===action)?.weapon??s.equipment.weapon;
+  const sword=source!=='environment'&&EQUIPMENT[contactWeapon]?.kind==='sword';
+  const rating=this.enemyHitRating(e,damageType,sword),pen=source==='environment'?0:equippedPenetration(s),mitigated=resolveDamage(value,rating,pen);
   const applied=source==='environment'?mitigated:petOutgoingDamage(s,mitigated,e);
   const oldHp=e.hp;e.hp=Math.max(e.trainingDummy?1:0,e.hp-applied);if(oldHp>0&&e.hp<=0){this.combatRules.growingKill(action,source,e);if(['main','pure','spell','skill','basic'].includes(source)&&Object.values(s.equipment).some(id=>typeof id==='string'&&EQUIPMENT[id]?.passive==='hunt-renewal')&&!(s.cooldowns.lifecycleHeal>0)&&s.player.hp>0){const healed=restorePlayerHealth(s,(s.player.maxHp-s.player.hp)*.03);s.cooldowns.lifecycleHeal=5;if(healed>0)this.emit('heal',gearText('loot.huntHeal',{amount:Math.round(healed)}),{value:healed});}}this.emit('hit',undefined,{id:e.id,value:applied,hpLost:oldHp-e.hp,...audio,material:guardedSource&&guardFactor<1||profile?.body==='machine'?'metal':'soft',element:feedback?.element??source,damageType,critical:feedback?.critical??false,lethal:e.hp<=0,petEligible:this.petEligibleTarget(e)&&direct&&skillId!=='FIR_04'&&skillId!=='BOW_06',skillId,stepGuarded,charged:s.projectiles.find(q=>q.id===action||q.feedbackActionId===action)?.charged??false,angle,source,action,comboStage:s.action?.id===action?s.action.comboStage:undefined,at:{x:e.x,z:e.z},opening:opening>1&&(e.phase==='recovery'||e.phase==='stagger')});
   if(feedback?.echo&&e.hp>0&&mitigated>0){
@@ -1033,24 +1066,31 @@ export class GameSession {
   const followsPreviousHit=previousStepHitId!==undefined&&previousStepHitId===this.lastPlayerHitId;
   if(p.hp<=0||p.hurtTime>0&&!followsPreviousHit||!(damage>0))return false;
   const attacker=s.enemies.find(e=>e.id===source);
+  const fieldOwner=ground?s.enemyHazards.find(field=>field.id===source)?.ownerId:undefined;
+  const pressureSource=attacker??(fieldOwner?s.enemies.find(enemy=>enemy.id===fieldOwner):undefined);
+  const story=mainStoryBoss(pressureSource?.bossId);
+  const storyRematch=!!story&&(pressureSource?.respawnCount??0)>0;
   this.recordCombat(attacker);
   const a=s.action;
   if(source!=='fire'&&!ground&&a?.kind==='dash'&&a.elapsed>=.06&&a.elapsed<=.20){if(this.rewardedEvadeAction!==a.id){this.rewardedEvadeAction=a.id;const at={x:p.x,z:p.z};this.emit('evade',tacticsText('evade'),{id:'player',at,source,action:hitId??a.id,timing:true,duration:.35,petEligible:s.enemies.some(e=>e.id===source&&this.petEligibleTarget(e))});p.focus=Math.min(p.maxFocus,p.focus+COMBAT_TACTICS.counterResource);s.combat.buffs.tacticalCounterUntil=s.time+COMBAT_TACTICS.counterSeconds;this.emit('counter_ready',undefined,{id:'player',at,duration:COMBAT_TACTICS.counterSeconds,tactical:true});this.combatRules.growingEvade();if((this.setCounts().oath??0)>=4&&!(s.cooldowns.oathProc>0))s.cooldowns.oathReady=4;if(this.equipped('A09')&&!(s.cooldowns.counter>0)){s.flags.counter_ready=true;s.combat.buffs.counterReadyUntil=s.time+4;s.cooldowns.counter=6;this.emit('counter_ready','老兵的回敬：下一次近战削韧 +4');}this.changed();}return false;}
-  if(!ground&&(attacker||accuracy!==undefined)){const key=hitId??`enemy:${s.area}:${source}:${attacker?.respawnCount??0}:${attacker?.attackCount??0}`,result=rollContactHit(s.seed,key,'player',accuracy??enemyCombatAttributes(attacker!).accuracy,playerCombatAttributes(s).evasion);if(!result.landed){this.emit('miss','闪避',{id:'player',action:key,source,reason:'evasion',chance:result.chance,roll:result.roll,at:{x:p.x,z:p.z}});this.changed();return false;}}
+  if(!ground&&(attacker||accuracy!==undefined)){
+   const key=hitId??`enemy:${s.area}:${source}:${attacker?.respawnCount??0}:${attacker?.attackCount??0}`;
+   const projectileEvasion=s.combat.family==='BOW'&&hitId&&s.projectiles.some(q=>q.id===hitId&&q.owner==='enemy')?ACCURACY_RULES.bowProjectileEvasion:0;
+   const evasion=playerCombatAttributes(s,s.progression.attributes,storyRematch).evasion+projectileEvasion;
+   const result=rollContactHit(s.seed,key,'player',accuracy??enemyCombatAttributes(attacker!).accuracy,evasion);
+   if(!result.landed){this.emit('miss','闪避',{id:'player',action:key,source,reason:'evasion',chance:result.chance,roll:result.roll,at:{x:p.x,z:p.z}});this.changed();return false;}
+  }
   let protection=element==='physical'?this.combatRules.physicalProtection():0;
   if(!ground&&Object.values(s.equipment).some(id=>typeof id==='string'&&EQUIPMENT[id]?.passive==='oath-guard'))protection+=.02;
   if(element==='physical'&&this.equipped('A06')&&(s.cooldowns.dodgeDefense??0)>0&&!(s.cooldowns.leatherDefense>0)){protection+=.1;s.cooldowns.leatherDefense=8;}
-  const fieldOwner=ground?s.enemyHazards.find(field=>field.id===source)?.ownerId:undefined;
-  const pressureSource=attacker??(fieldOwner?s.enemies.find(enemy=>enemy.id===fieldOwner):undefined);
-  const story=pressureSource?.bossId?mainStoryBoss(pressureSource.bossId):undefined;
   if(pressureSource&&bossDefense(pressureSource)){
    const c=pressureSource.combat;
    const pressure=story?.phaseDamage??BOSS_INCOMING;
-   if(story)damage*=(pressureSource.respawnCount??0)===0?story.firstChallenge.impact:story.rematchImpact;
+   if(story)damage*=storyRematch?story.rematchImpact:story.firstChallengeImpact;
    damage*=c?.finalTriggered?pressure.final:c?.halfTriggered?pressure.second:pressure.opening;
   }
   // Preserve small armor differences across repeated hits in sustained fights.
-  const mitigated=resolvePlayerDamage(damage,defenseRating(equippedDefense(s),element),protection,this.combatRules.consumeDirectWard(ground,attacker?.id),story?10:1);
+  const mitigated=resolvePlayerDamage(damage,defenseRating(equippedDefense(s,undefined,storyRematch),element),protection,this.combatRules.consumeDirectWard(ground,attacker?.id),story?10:1);
   let amount=this.petCombat.beforeHurt(petIncomingDamage(s,mitigated),!!attacker&&this.petEligibleTarget(attacker));const absorbed=Math.min(p.shield,amount);p.shield-=absorbed;this.combatRules.absorbed(absorbed);amount-=absorbed;const oldHp=p.hp;if(source==='fire'||!this.combatRules.preventGrowingDeath(amount))p.hp=Math.max(0,p.hp-amount);else amount=Math.max(0,oldHp-1);p.hurtTime=.45;this.meleeChain.reset();
   this.lastPlayerHitId=hitId;
   if(heavy&&a&&a.elapsed<(a.skillId?(a.releaseAt??0):a.kind.startsWith('spell:')?.25:a.kind==='sword'?(a.releaseAt??.12):.12)){if(a.kind.startsWith('spell:'))s.cooldowns.spellRetry=.4;s.action=null;this.emit('player_control',undefined,{source,duration:.45,petEligible:!!attacker&&this.petEligibleTarget(attacker)});}

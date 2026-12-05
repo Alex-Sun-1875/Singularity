@@ -386,7 +386,7 @@ export class ChapterGame extends Component {
  }
  private bindCampaign(){
   const storyCast=this.actors instanceof Player3DActors?this.actors.cast:this.actors instanceof FlatActors?this.actors:undefined;
-  this.campaignView=new CampaignPresentation(this.hud,this.camera,this.world,this.session,this.campaignFinished,this.campaignSound,this.campaignArmy,storyCast);this.hud.previewSource=this.actors.playerModel();
+  this.campaignView=new CampaignPresentation(this.hud,this.camera,this.world,this.session,this.campaignFinished,this.campaignSound,this.campaignArmy,storyCast);
  }
  private enterTownSection(target:TownSection){
   this.walkingDoor=undefined;
@@ -447,7 +447,7 @@ export class ChapterGame extends Component {
   try{
    const frame=await UiSkin.frame(path,0,owner);if(this.destroyed||revision!==this.hairstyleHeadRevision){owner.destroy();return;}
    const previous=this.hairstyleHeadOwner;this.hairstyleHeadOwner=owner;this.hairstyleHeads.clear();this.hairstyleHeads.set(id,frame);this.refreshHairstylePortrait();
-   if(['inventory','attributes','checks','equipment-catalog'].includes(this.menu)){this.modalKey='';this.renderModal();}previous?.destroy();
+   if(['inventory','attributes','checks'].includes(this.menu)){this.modalKey='';this.renderModal();}previous?.destroy();
   }catch(error){owner.destroy();console.warn('[HUD] Hairstyle portrait unavailable; keeping the current portrait.',error);}
  }
  private refreshHairstylePortrait(){
@@ -457,7 +457,6 @@ export class ChapterGame extends Component {
  }
  private async prepareFlatPortrait(){
   const portrait=(this.actors as FlatActors).playerPortrait();if(!portrait)return;
-  this.hud.flatPortraitViewsForWeapon=weapon=>this.actors instanceof FlatActors?this.actors.playerPortraitViews(weapon):[];
   const bounds=portrait.bounds,r=portrait.rect;
   const rect=bounds?new Rect(r.x+bounds[0],r.y+bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]):r;
   this.flatPortrait=new SpriteFrame();this.flatPortrait.reset({texture:portrait.texture,rect,originalSize:new Size(rect.width,rect.height)});this.flatPortrait.packable=false;
@@ -823,6 +822,7 @@ export class ChapterGame extends Component {
   if(action.startsWith('journal:')){if(this.trainingRange||this.session.state.dialogue||this.session.state.dice.active||this.session.state.status==='dead'||this.campaignView?.active)return;if(this.menu!=='journal')this.open('journal');this.hud.journalAction(action);return;}
   if((isPetMenu(action)||action.startsWith('pet-'))&&!this.session.pets.view().enabled)return;
   if(action==='dev-tools'){if(this.session.developmentTools.enabled&&!this.trainingRange)this.open('dev-tools');return;}
+  if(action==='equipment-catalog'){if(this.menu==='dev-tools'&&this.session.developmentTools.enabled)this.open(action);return;}
   if(action==='achievements'&&this.trainingRange)return;
   if(action.startsWith('dev:')){
    if(this.menu!=='dev-tools'||this.trainingRange||!this.session.developmentTools.enabled)return;
@@ -870,7 +870,7 @@ export class ChapterGame extends Component {
   }
   if(action==='preparation:keep'){this.pendingPreparationAction=undefined;this.modalKey='';this.renderModal();return;}
   if(action==='preparation:discard'){const next=this.pendingPreparationAction;this.pendingPreparationAction=undefined;discardPreparationPreview(this.session);if(next)this.click(next);return;}
-  const leavesAllocation=action==='close'||action.startsWith('allocation:')&&action!==this.menu||['attributes','inventory','equipment','profession','checks','appearance','achievements','map','pause','title','journey'].includes(action)||action.startsWith('forge')||action.startsWith('gems:')||action.startsWith('gem-')||isPetMenu(action);
+  const leavesAllocation=action==='close'||action.startsWith('allocation:')&&action!==this.menu||isBackpackPage(action)||['attributes','profession','checks','appearance','achievements','map','pause','title','journey'].includes(action)||action.startsWith('forge')||action.startsWith('gems:')||action.startsWith('gem-')||isPetMenu(action);
   if(this.menu.startsWith('allocation:')&&hasPreparationPreview(this.session)&&leavesAllocation){this.pendingPreparationAction=action;this.hud.show(pt('allocation.dirtyTitle'),pt('allocation.dirtyHint'),[{label:pt('allocation.keep'),action:'preparation:keep'},{label:pt('allocation.discard'),action:'preparation:discard'}]);return;}
   if(action==='allocation-saved'){this.save();this.say(pt('allocation.saved'));this.modalKey='';this.renderModal();return;}
   if(action.startsWith('inventory-slot:')){this.open('inventory',{slot:action.slice(15)});return;}
@@ -1079,6 +1079,7 @@ export class ChapterGame extends Component {
   if(action==='rest'){const ok=this.session.rest();this.say(ok?'已在检查点休整，生命、职业资源、各类药水已补满。':'在安全检查点旁才能休整。');this.save();this.modalKey='';this.renderModal();return;}
   if(action==='next'||action==='previous'){const pages=Math.max(1,Math.ceil(Object.keys(this.session.state.inventory).filter(id=>this.session.state.inventory[id]>0).length/6));this.page=Math.min(pages-1,Math.max(0,this.page+(action==='next'?1:-1)));this.modalKey='';this.renderModal();return;}
   if(action.startsWith('equip:')){const [,id,slot]=action.split(':');void this.equipPrepared(id,slot);return;}
+  if(action.startsWith('unequip:')){const [,id,slot]=action.split(':');void this.equipPrepared(id,slot,false,true);return;}
   if(action.startsWith('service-go:')){const [,id,item]=action.split(':'),service=SHOP_SERVICES[id];if(!service)return;const known=service.public||this.session.state.discoveredMerchants.includes(id)||this.session.state.flags['visited:'+service.area],area=AREAS[service.area],object=area?.objects.find(o=>o.id===service.objectId);if(known&&object&&playableArea(service.area))void this.startNavigation({area:service.area,point:object,label:object.label,objectId:object.id},item&&EQUIPMENT[item]&&this.session.state.inventory[item]>0?{merchant:id,item}:undefined);return;}
   if(action==='wallet-claim'){this.session.claimPendingGold();this.save();this.modalKey='';this.renderModal();return;}
   if(action.startsWith('shop-buy:')){if(!this.menu.startsWith('shop'))return;const [,product,count,...token]=action.split(':'),q=this.session.trading.quote(this.merchant,product,Number(count)),ok=this.session.trading.buy(this.merchant,product,Number(count),token.join(':'));this.say(ok?'交易完成。':q.reason||tradingText('failed'));this.save();this.menu='shop';this.modalKey='';this.renderModal();return;}
@@ -1161,17 +1162,21 @@ export class ChapterGame extends Component {
    if(!this.destroyed&&this.session===session&&this.effects===effects){this.loading=false;this.loadingScreen?.hide();this.modalKey='';this.renderModal();}
   }
  }
- private async equipPrepared(id:string,slot?:string,automatic=false){
+ private async equipPrepared(id:string,slot?:string,automatic=false,remove=false){
   const d=EQUIPMENT[id];if(!d||d.kind==='spell'||this.equipmentPreparing)return;
   const actors=this.actors,session=this.session;this.equipmentPreparing=true;recordEquipmentPreparing(session,id);this.modalKey='';this.renderModal();
   try{
-   if(session.equipmentChange(id,slot).available&&['sword','bow','staff'].includes(d.kind)&&(actors instanceof Actors||actors instanceof Player3DActors))await actors.preparePlayerWeapon(id);
+   const removal=remove?session.equipmentRemoval(id,slot as EquipmentSlot):undefined;
+   const nextWeapon=remove?removal?.replacement:session.equipmentChange(id,slot).available&&d.slot==='weapon'?id:undefined;
+   if(nextWeapon&&(actors instanceof Actors||actors instanceof Player3DActors))await actors.preparePlayerWeapon(nextWeapon);
    if(this.destroyed||this.actors!==actors||this.session!==session)return;
    if(automatic){const automaticChange=this.automation.autoEquipmentChange(session,id,slot as EquipmentSlot);if(!automaticChange?.available||automaticChange.slot!==slot)return;}
-   const change=session.equipmentChange(id,slot),ok=session.equip(id,slot);if(ok){actors?.update(session,0,false,true);await this.effects?.prepareEquipment(session);}
+   const change=session.equipmentChange(id,slot),current=remove?session.equipmentRemoval(id,slot as EquipmentSlot):undefined;
+   const ok=remove?!!current?.available&&current.replacement===nextWeapon&&session.unequip(id,slot as EquipmentSlot):session.equip(id,slot);
+   if(ok){this.save();actors?.update(session,0,false,true);await this.effects?.prepareEquipment(session);}
    if(this.destroyed||this.actors!==actors||this.session!==session)return;
-   const message=ok?equipmentText('notice.equipped',{name:d.name}):equipmentChangeReason(change);
-   recordEquipmentChange(session,id,message);this.say(message,4,ok?qualityFeedbackRole(d.quality):'text.normal');this.save();this.modalKey='';this.renderModal();
+   const message=ok?equipmentText(remove?'remove.done':'notice.equipped',{name:d.name}):current?.reason||equipmentChangeReason(change);
+   recordEquipmentChange(session,id,message);this.say(message,4,ok?qualityFeedbackRole(d.quality):'text.normal');this.modalKey='';this.renderModal();
   }catch(error){if(!this.destroyed&&this.session===session){const message=equipmentText('notice.loadFailed');recordEquipmentChange(session,id,message);this.say(message,6);}}
   finally{this.equipmentPreparing=false;recordEquipmentPreparing(session);if(!this.destroyed&&this.session===session){this.modalKey='';this.renderModal();}}
  }

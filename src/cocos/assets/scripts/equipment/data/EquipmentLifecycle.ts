@@ -1,6 +1,6 @@
 import type {ItemDef,EquipmentSlot} from './Equipment';
 import {equipmentText} from '../locales';
-import {WEAPON_DAMAGE_BONUS,weaponPowerBonusPercent,type WeaponDamagePassive} from './WeaponPower';
+import {WEAPON_DAMAGE_BONUS,type WeaponDamagePassive} from './WeaponPower';
 import {CAMPAIGN_PHASES,campaignPhase,combatBudgetLevel} from '../../progression/data/CampaignProgression';
 import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
@@ -41,8 +41,7 @@ function group(chapter:number,route:'task'|'battle',quality:LifecycleQuality,tag
   for(const style of STYLES){
    const key=`${id}_${style.id}`,set=style.id==='WAR'?'oath':style.id==='BOW'?'wind':style.id==='FIR'?'ember':'bell';
    items.push(key);
-   const strength=grows?'':`\n武器强度 ${power} · 攻击/技能威力 +${Number(weaponPowerBonusPercent(power).toFixed(1))}%`;
-   LIFECYCLE_ITEMS.push({id:key,name:name+style.suffix,kind:style.kind,slot,level:tier,quality,set,weaponFamily:style.family,twoHanded:style.kind!=='sword',artSource:style.art,requiredLevel,power,chapter,growthMode:'fixed',lifecycleGroup:id,passive,description:`${description}${strength}${effect}\n${SET_TEXT[set]}（同主题跨章节计数）`,source});
+   LIFECYCLE_ITEMS.push({id:key,name:name+style.suffix,kind:style.kind,slot,level:tier,quality,set,weaponFamily:style.family,twoHanded:style.kind!=='sword',artSource:style.art,requiredLevel,power,chapter,growthMode:'fixed',lifecycleGroup:id,passive,description:`${description}${effect}\n${SET_TEXT[set]}（同主题跨章节计数）`,source});
   }
  }else{
   const kind=slot==='ringLeft'?'ring' as const:slot==='necklace'?'necklace' as const:'armor' as const;

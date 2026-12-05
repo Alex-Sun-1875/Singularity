@@ -13,8 +13,14 @@ const PROFILES={
  FIR:{kind:'mana',name:'法力',attribute:'intellect',potion:'法力药水',stock:'manaPotions',icon:'potion-mana',feedback:'resource.mana'},
  THU:{kind:'mana',name:'法力',attribute:'intellect',potion:'法力药水',stock:'manaPotions',icon:'potion-mana',feedback:'resource.mana'},
 } as const;
-export const resourceProfile=(s:GameState)=>PROFILES[s.combat.family??'WAR'];
+export const resourceProfile=(s:GameState,family=s.combat.family??'WAR')=>PROFILES[family];
 export const resourceForFamily=(family:CombatFamily)=>PROFILES[family];
+export function recommendedAttributeSpend(family:CombatFamily,points:number){
+ const primary=resourceForFamily(family).attribute;
+ const secondary=family==='THU'?'dexterity':'vitality';
+ const primaryPoints=Math.ceil(3*points/4);
+ return {primary,secondary,primaryPoints,secondaryPoints:points-primaryPoints} as const;
+}
 export const resourceCostText=(skill:CombatSkillDef)=>skill.resourceCost?`消耗${skill.resourceCost}${(PROFILES[skill.style as CombatFamily]?.name??'职业资源')} · 自动恢复`:skill.type==='passive'?'被动效果，不消耗资源':'不消耗职业资源';
 export function resourceMaximum(s:GameState,family:CombatFamily=s.combat.family??'WAR'){
  const attribute:Attribute=PROFILES[family].attribute;
@@ -34,4 +40,4 @@ export function migrateClassResource(s:GameState){
  // Charge has no conversion value; preserve the existing renewable resource.
  s.combat.charge=0;return true;
 }
-export const skillResourceText=(value:string)=>value.replace(/消耗100蓄能/g,'消耗45职业资源').replace(/不产生蓄能/g,'不触发资源回复').replace(/刷蓄能/g,'重复回复资源');
+export const skillResourceText=(value:string)=>value.replace(/消耗100蓄能/g,'消耗45职业资源').replace(/不产生蓄能/g,'不触发资源回复').replace(/刷蓄能/g,'重复回复资源').replace(/(\d+(?:\.\d+)?)\s*S\b/g,(_match,n:string)=>`${Number((Number(n)*100).toFixed(1))}% 攻击力`);

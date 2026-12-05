@@ -4,7 +4,7 @@ import type {Point} from '../../core/Contracts';
 import {actionReleaseAt} from '../../actors/runtime/PlayerActionPresentation';
 import {combatSegmentInterval} from '../common/CombatActionTiming';
 import {type EchoCount,echoInterval} from '../common/CombatEchoes';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateContactRange,warriorUltimateWaveDelay} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateSections,warriorUltimateContactRange,warriorUltimateWaveDelay} from '../common/WarriorUltimate';
 import {WHIRLWIND,whirlwindPose} from '../common/WhirlwindSkill';
 import {VfxAssets} from '../../shared/assets/VfxAssets';
 
@@ -30,14 +30,6 @@ function poseFront(outline:number[][],size:number,foot:number,nx:number,ny:numbe
  for(const [x,y] of outline)front=Math.max(front,nx*((x+.5)/96-.5)+ny*(1-foot-(y+.5)/96));
  return size*rushScale*(front+(Math.abs(nx)+Math.abs(ny))*1.5/96);
 }
-// Conservative extents of the whole crescent, including its narrowing wake.
-const rushBladeSections=WARRIOR_ULTIMATE_OUTER.map((a,i)=>{
- const b=WARRIOR_ULTIMATE_INNER[i],m=WARRIOR_ULTIMATE.mesh;
- const w=Math.pow(Math.sin(Math.PI*i/(WARRIOR_ULTIMATE_OUTER.length-1)),m.wakeEnvelopeExponent);
- return {back:Math.min(a[1],b[1])-w*m.wakeLength*.76,
-  low:WARRIOR_ULTIMATE.planeLift+Math.min(a[0],b[0])-w*m.wakeHeightAmplitude,
-  high:WARRIOR_ULTIMATE.planeLift+Math.max(a[0],b[0])+w*m.wakeHeightAmplitude,side:w*(.085+m.wakeSideAmplitude)};
-});
 const rushAxes=[0,-25,25,-50,50,-65,65].map(deg=>[Math.cos(deg*Math.PI/180),Math.sin(deg*Math.PI/180)]);
 const capacity=3;
 const lead=.095;
@@ -202,7 +194,7 @@ export class PlayerEchoes {
    if(forward<.01)continue;
    const ky=nx*right.y+ny*up.y,side=Math.abs(nx*(right.x*c-right.z*s)+ny*(up.x*c-up.z*s));
    let tail=Infinity;
-   for(const v of rushBladeSections)tail=Math.min(tail,forward*v.back+ky*(ky>=0?v.low:v.high)-side*v.side);
+   for(const v of warriorUltimateSections)tail=Math.min(tail,forward*v.back+ky*(ky>=0?v.low:v.high)-side*v.side);
    const front=Math.max(formation>1?poseFront(swordOutline,swordSize,sole,nx,ny):-Infinity,
     formation<3?poseFront(thrustOutline,4.4,.33,nx,ny):-Infinity)+ky*.045;
    clearance=Math.min(clearance,(front-tail+.10)/forward);

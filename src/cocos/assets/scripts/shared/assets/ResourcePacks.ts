@@ -483,6 +483,22 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-ui",
     "uuid": "f1a2579f-1ce1-4a8f-bbe8-fc69baf9308b@6c48a"
   },
+  "ui/quiet-bronze/double-gold-quest-card-v1": {
+    "bundle": "boot-ui",
+    "uuid": "aeed8ea2-0136-4f92-b67f-1930ce29a6fb"
+  },
+  "ui/quiet-bronze/double-gold-quest-card-v1/texture": {
+    "bundle": "boot-ui",
+    "uuid": "aeed8ea2-0136-4f92-b67f-1930ce29a6fb@6c48a"
+  },
+  "ui/quiet-bronze/double-gold-quest-row-v2": {
+    "bundle": "boot-ui",
+    "uuid": "11018eef-1f12-4186-84d6-2f1d103d3c11"
+  },
+  "ui/quiet-bronze/double-gold-quest-row-v2/texture": {
+    "bundle": "boot-ui",
+    "uuid": "11018eef-1f12-4186-84d6-2f1d103d3c11@6c48a"
+  },
   "ui/quiet-bronze/double-gold-stag-shadow-v11": {
     "bundle": "boot-ui",
     "uuid": "6397ece2-34bb-449c-be7e-3c1cce7f33d8"

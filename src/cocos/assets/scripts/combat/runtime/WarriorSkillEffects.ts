@@ -1,7 +1,7 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Vec3,Vec4,Quat,Texture2D,gfx,utils} from 'cc';
 import {WHIRLWIND,whirlwindPose,whirlwindFinisher} from '../common/WhirlwindSkill';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateFanScale} from '../common/WarriorUltimate';
 type Layer={key:string;node:Node;renderer:MeshRenderer;touched:boolean;phase:string;family?:string;flowMaterial?:Material;ultimateMaterial?:Material};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
@@ -100,22 +100,19 @@ export class WarriorSkillEffects {
   mat.setProperty('mainColor',new Vec4(silver[0],silver[1],silver[2],alpha));mat.setProperty('flowState',new Vec4(this.time,dissolve,this.reducedMotion?.28:1,0));return mat;
  }
  private ultimateMesh(){
-  const key='ultimate-crescent-v38',old=this.meshes.get(key);if(old)return old;
+  const key='ultimate-horizontal-halfmoon',old=this.meshes.get(key);if(old)return old;
   const c=WARRIOR_ULTIMATE.mesh,nx=WARRIOR_ULTIMATE_OUTER.length-1,nv=c.depthSegments,positions:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[];
   const min=new Vec3(Infinity,Infinity,Infinity),max=new Vec3(-Infinity,-Infinity,-Infinity);
   for(let i=0;i<=nx;i++)for(let j=0;j<=nv;j++){
-   const u=i/nx,v=j/nv,outer=WARRIOR_ULTIMATE_OUTER[i],inner=WARRIOR_ULTIMATE_INNER[i],w=Math.pow(Math.sin(Math.PI*u),c.wakeEnvelopeExponent);
-   const q=Math.min(1,v/c.bodyDepth),r=v>c.bodyDepth?smooth((v-c.bodyDepth)/c.wakeDepth):0;
-   // Keep the authored outer contour and contact strip. Slim the inner lip near both tips.
-   const lip=q-Math.max(0,q-.36)*.34*(1-w);
-   const y=WARRIOR_ULTIMATE.planeLift+outer[0]+(inner[0]-outer[0])*lip+r*w*c.wakeHeightAmplitude*Math.sin(u*c.wakeHeightFrequency);
-   const z=outer[1]+(inner[1]-outer[1])*lip-r*w*c.wakeLength*.76;
-   const x=w*(.085*Math.sin(Math.PI*q)+c.wakeSideAmplitude*Math.sin(Math.PI*v)*r);
-   positions.push(x,y,z);normals.push(1,0,0);uvs.push(u,v);
+   const u=i/nx,v=j/nv,[x,front]=WARRIOR_ULTIMATE_OUTER[i],back=WARRIOR_ULTIMATE_INNER[i][1];
+   const w=1-(2*u-1)**2,q=Math.min(1,v/c.bodyDepth),r=smooth(Math.max(0,(v-c.bodyDepth)/c.wakeDepth));
+   const y=WARRIOR_ULTIMATE.planeLift+.045*w*Math.sin(Math.PI*q);
+   const z=front+(back-front)*q-r*w*c.wakeLength-WARRIOR_ULTIMATE.fan.pivot;
+   positions.push(x,y,z);normals.push(0,1,0);uvs.push(u,v);
    min.x=Math.min(min.x,x);min.y=Math.min(min.y,y);min.z=Math.min(min.z,z);max.x=Math.max(max.x,x);max.y=Math.max(max.y,y);max.z=Math.max(max.z,z);
   }
   for(let i=0;i<nx;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;indices.push(a,b,a+1,b,b+1,a+1);}
-  const mesh=utils.createMesh({positions,normals,uvs,indices,minPos:min,maxPos:max,boundingRadius:c.boundingRadius});mesh.name='WarriorUltimateCrescentV38';this.meshes.set(key,mesh);return mesh;
+  const mesh=utils.createMesh({positions,normals,uvs,indices,minPos:min,maxPos:max,boundingRadius:c.boundingRadius});mesh.name='WarriorUltimateHalfMoon';this.meshes.set(key,mesh);return mesh;
  }
  /** Frozen event rank and origin; all pulses share one immutable mesh and Y. */
  ultimate(key:string,origin:Vec3,angle:number,rank:number,elapsed:number,alpha=245){
@@ -126,11 +123,12 @@ export class WarriorSkillEffects {
   for(let i=0;i<cast.count;i++){
    const age=elapsed-warriorUltimateWaveDelay(i),opacity=power*smooth(age/WARRIOR_ULTIMATE.appearSeconds);
    if(age<0||age>=WARRIOR_ULTIMATE.waveLife||opacity<.02)continue;
-   const layer=this.acquire(key+':ultimate-downcut:wave:'+i,'ultimate-pressure');if(!layer)continue;
+   const layer=this.acquire(key+':ultimate-halfmoon:wave:'+i,'ultimate-pressure');if(!layer)continue;
    if(layer.renderer.mesh!==mesh)layer.renderer.mesh=mesh;
+   const distance=warriorUltimateDistance(age),scale=warriorUltimateFanScale(distance);
    const mat=this.ultimateMaterial(layer,opacity,smooth((age-WARRIOR_ULTIMATE.dissolveStart)/WARRIOR_ULTIMATE.dissolveDuration));if(layer.renderer.sharedMaterial!==mat)layer.renderer.setSharedMaterial(mat,0);
-   const position=cast.position.clone().add(forward.clone().multiplyScalar(warriorUltimateDistance(age)));
-   layer.node.setWorldPosition(position);Quat.fromAxes(this.rotation,side,Vec3.UNIT_Y,forward);layer.node.setWorldRotation(this.rotation);layer.node.setWorldScale(1,1,1);layer.touched=true;layer.phase='ultimate-crescent';
+   const position=cast.position.clone().add(forward.clone().multiplyScalar(distance+WARRIOR_ULTIMATE.fan.pivot));
+   layer.node.setWorldPosition(position);Quat.fromAxes(this.rotation,side,Vec3.UNIT_Y,forward);layer.node.setWorldRotation(this.rotation);layer.node.setWorldScale(scale,1,scale);layer.touched=true;layer.phase='ultimate-crescent';
   }
  }
  private spinArc(key:string,position:Vec3,angle:number,radius:number,span:number,width:number,alpha:number,tilt=0,dissolve=0){

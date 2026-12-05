@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>剑与火 · 武器试装</title><style>
+*{box-sizing:border-box}body{margin:0;background:#121517;color:#e5e5df;font:15px system-ui,"Microsoft YaHei",sans-serif;height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:12px 20px;padding:10px 18px;border-bottom:1px solid #504636;flex-wrap:wrap}h1{font:600 17px Georgia,"Microsoft YaHei",serif;margin:0;color:#efdab4}nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}button{font:inherit;font-size:13px;color:#ddd6c8;background:#25282a;border:1px solid #4b4a43;border-radius:4px;padding:5px 11px;cursor:pointer}button[aria-pressed=true]{color:#ffe6ae;border-color:#b49358;background:#3b3225}button:disabled{cursor:wait;opacity:.55}output{font-size:12px;color:#bbc3bb}iframe{flex:1;width:100%;border:0;min-height:0} @media(max-height:500px){header{padding:4px 8px;gap:4px 10px}h1{font-size:13px}button{font-size:12px;padding:3px 7px}}
+</style><header><h1>武器试装</h1><nav id="items" aria-label="武器"><button data-id="L01">风暴王的遗嘱</button><button data-id="DG_A03">王庭的逐星</button><button data-id="DG_A04">王庭的余烬</button><button data-id="DG_A05">王庭的惊雷</button></nav><nav id="modes" aria-label="查看方式"><button data-mode="hand">手持</button><button data-mode="back">背负</button><button data-mode="card">装备图标</button></nav><output aria-live="polite">正在加载本地测试角色…</output></header>
+<iframe title="剑与火实际游戏" id="game" allow="autoplay; fullscreen"></iframe><script>
+const frame=document.querySelector('iframe'),msg=document.querySelector('output'),buttons=[...document.querySelectorAll('button')],wait=ms=>new Promise(r=>setTimeout(r,ms));
+const options=new URLSearchParams(location.search);
+let app,cc,id=buttons.find(b=>b.dataset.id&&b.dataset.id===options.get('weapon'))?.dataset.id??'L01',
+ mode=buttons.find(b=>b.dataset.mode&&b.dataset.mode===options.get('mode'))?.dataset.mode??'back';
+const lock=v=>buttons.forEach(b=>b.disabled=v);
+const find=(n,k)=>n?.name===k?n:n?.children.map(c=>find(c,k)).find(Boolean);
+async function show(){
+ lock(true);try{
+ const actors=app.actors.player??app.actors,s=app.session.state;
+ app.menu='';app.hud.clearModal();app.modalKey='';
+ await actors.preparePlayerWeapon(id);if(!app.session.equip(id,'weapon'))throw Error('装备未能切换');
+ const ready=actors.carryReadiness;ready.area=s.area;ready.until=mode==='hand'?s.time+3600:-Infinity;ready.ready=mode==='hand';
+ actors.syncPlayerWeapon(actors.active.get('player'),id,mode!=='hand');
+ if(mode==='card'){app.click('attributes');await wait(400);const btn=find(app.hud.modal,'inventory-slot:weapon');if(!btn)throw Error('未找到角色装备栏');btn.emit(cc.Button.EventType.CLICK,btn.getComponent(cc.Button))}
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id||b.dataset.mode===mode)));
+ msg.textContent='独立试装存档';frame.focus();
+ }catch(e){msg.textContent=String(e.message??e)}finally{lock(false)}
+}
+for(const b of buttons)b.onclick=async()=>{if(b.dataset.id)id=b.dataset.id;if(b.dataset.mode)mode=b.dataset.mode;await show()};
+(async()=>{lock(true);if(location.hostname!=='127.0.0.1'||location.port!=='7475')throw Error('请从独立本地试装端口 7475 进入');
+ frame.src='/index.html?view=2d&player=3d&progression=natural';
+ for(let i=0;i<900;i++){const sys=frame.contentWindow.System;if(sys){cc=await sys.import('cc');app=cc.director.getScene()?.getChildByName('ChapterGame')?.getComponent('ChapterGame');if(app?.failure)throw Error(String(app.failure));if(app?.actors&&!app.loading)break}await wait(200)}
+ if(!app?.actors||app.loading)throw Error('测试场景加载超时');const sys=frame.contentWindow.System;
+ const [{GameSession},{getArea},{cumulativeXp},{CAMPAIGN_SCENES}]=await Promise.all(['GameSession','WorldData','Progression','CampaignScenes'].map(name=>sys.import('chunks:///_virtual/'+name+'.ts')));
+ const g=new GameSession(19,app.query);g.gainExperience('local-weapon-review',cumulativeXp(15));
+ for(const b of buttons.filter(b=>b.dataset.id)){g.state.inventory[b.dataset.id]=1;g.state.provenance[b.dataset.id]='local-weapon-review'}
+ for(const scene of CAMPAIGN_SCENES)g.state.receipts['campaign:seen:'+scene.id]=true;
+ const area=getArea('S01');g.enter(area,area.spawn);app.clearInput();app.automation.stop();app.session=g;app.trainingRange=undefined;app.trackedTaskId=undefined;app.guideArea='';await app.rebuild();app.positionCamera(1);await show();
+})().catch(e=>{msg.textContent=String(e.message??e)});
+</script></html>

@@ -13,6 +13,7 @@ import {gemPurchasePreview} from '../../gems/common/GemPreview';
 import {CHAPTER_ECONOMY} from '../../economy/data/Economy';
 import {SHOP_SERVICES,shopProducts,shopProduct,type ShopProduct} from '../data/Shops';
 import {tradingText as t} from '../locales/TradingText';
+import {UI_METRICS as M} from '../../shared/ui/UiMetrics';
 import {TradeWindow} from './TradeWindow';
 import {shopItemArt} from './ShopItemArt';
 import {PREPARATION_DESIGN as D,preparationSkinAsset} from '../../shared/ui/PreparationTheme';
@@ -89,9 +90,10 @@ export function renderShopInventory(hud:Hud,game:GameSession,menu:string,merchan
  if(service)ui.link(service.label+' ›',left+58,h-32,116,service.action);
  const pending=game.pendingGold();if(pending)ui.link(t('pendingShort',{gold:pending}),left+gridW-75,h-32,150,'wallet-claim');
  else ui.label(t('itemCount',{count:products.length}),service?left+124+(gridW-124)/2:left+gridW/2,h-32,service?gridW-124:gridW,24,11.5,C.muted);
- const buyW=144,priceW=detailW-buyW-12;
- ui.label(t('total'),detailLeft+priceW/2,h-49,priceW,14,11,C.muted);
- const totalCoin=UiSkin.asset(ui.panel,D.artwork.coin,16*u,16*u,false);totalCoin.node.setPosition(ui.x(detailLeft+8),ui.y(h-27));
- ui.label(format(q.total),detailLeft+24+(priceW-24)/2,h-27,priceW-24,32,24,C.gold);
+ const buyW=144,priceW=detailW-buyW-M.space.section,totalRight=detailLeft+priceW,totalText=format(q.total);
+ const totalW=Math.max(1,Math.min(priceW-M.space.panel-M.space.related,Math.max(24,totalText.length*14)));
+ ui.label(t('total'),detailLeft+priceW/2,h-49,priceW,14,11,F.color('text.secondary')).horizontalAlign=Label.HorizontalAlign.RIGHT;
+ const totalCoin=UiSkin.asset(ui.panel,D.artwork.coin,16*u,16*u,false);totalCoin.node.setPosition(ui.x(totalRight-totalW-M.space.related-8),ui.y(h-27));
+ const total=ui.label(totalText,totalRight-totalW/2,h-27,totalW,32,24,C.gold);total.node.name='PurchaseTotal';total.horizontalAlign=Label.HorizontalAlign.RIGHT;total.enableWrapText=false;total.overflow=Label.Overflow.SHRINK;
  ui.action(t('buy'),w-18-buyW/2,h-32,buyW,`shop-buy:${product.id}:${v.quantity}:${q.token}`,q.allowed,false,true);
 }

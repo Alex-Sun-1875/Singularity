@@ -6,7 +6,7 @@ import {PURE_SKILLS} from '../data/PureSkills';
 import {ARTIFACT_WEAPONS} from '../../equipment/data/GrowingEquipment';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
 
-export interface GrowingPulse {kind:'thunder'|'shadow';castId:string;targets:string[];from:Point;angle:number;power:number;until:number;area:string}
+export interface GrowingPulse {kind:'thunder'|'shadow';sourceWeapon?:string;castId:string;targets:string[];from:Point;angle:number;power:number;until:number;area:string}
 interface Host {state():GameState;visible(a:Point,b:Point):boolean;damage(e:EnemyState,value:number,cast:string,element:string,angle:number,damageType:EnemyDamageElement):void;shield(amount:number,seconds:number):void;status(e:EnemyState):CombatStatus;emit(type:string,text?:string,extra?:Record<string,unknown>):void;changed():void}
 const point=(p:Point):Point=>({x:p.x,z:p.z});
 const has=(c:CombatCast,id:string)=>c.equipment.includes(id);
@@ -49,7 +49,7 @@ export class GrowingEquipmentCombat {
   const royalWeapon=ARTIFACT_WEAPONS.find(id=>has(cast,id));
   if(royalWeapon&&(royalWeapon!=='DG_A01'||style==='WAR')&&PURE_SKILLS[cast.skillId].type==='active'){
    if(!cast.procs.includes('dg:shadow-count')){cast.procs.push('dg:shadow-count');const n=Math.min(4,(this.s.effectCounters.dgShadowCasts??0)+1);this.s.effectCounters.dgShadowCasts=n;
-    if(n>=4&&this.ready('DG_A01')){this.s.effectCounters.dgShadowCasts=0;this.c.cooldowns.DG_A01=5;cast.procs.push('dg:shadow-active');const from=royalWeapon!=='DG_A01'?enemy:cast.skillId==='WAR_04'?cast.to:this.s.player;this.pulse().push({kind:'shadow',castId:cast.id,targets:[enemy.id],from:point(from),angle:cast.angle,power:cast.power,until:now+.45,area:this.s.area});this.event('DG_A01','shadow-ready',from,{angle:cast.angle,duration:.45});}
+    if(n>=4&&this.ready('DG_A01')){this.s.effectCounters.dgShadowCasts=0;this.c.cooldowns.DG_A01=5;cast.procs.push('dg:shadow-active');const from=royalWeapon!=='DG_A01'?enemy:cast.skillId==='WAR_04'?cast.to:this.s.player;this.pulse().push({kind:'shadow',sourceWeapon:royalWeapon,castId:cast.id,targets:[enemy.id],from:point(from),angle:cast.angle,power:cast.power,until:now+.45,area:this.s.area});this.event('DG_A01','shadow-ready',from,{angle:cast.angle,duration:.45});}
    }
    const shadow=this.pulse().find(p=>p.kind==='shadow'&&p.castId===cast.id);if(shadow&&!shadow.targets.includes(enemy.id)&&shadow.targets.length<2)shadow.targets.push(enemy.id);
   }
@@ -74,7 +74,7 @@ export class GrowingEquipmentCombat {
     if(p.kind==='shadow'){const dx=e.x-p.from.x,dz=e.z-p.from.z,angle=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(angle-p.angle),Math.cos(angle-p.angle));if(Math.hypot(dx,dz)>1.8||Math.hypot(dx,dz)>.1&&Math.abs(delta)>55*Math.PI/180||!this.host.visible(p.from,e))continue;}
     this.host.damage(e,p.power*(p.kind==='shadow'?.65:.35),`relic:${p.kind}:${p.castId}`,p.kind==='shadow'?'relicPhysical':'relic',p.angle,p.kind==='shadow'?'physical':'lightning');
    }
-   this.event(p.kind==='shadow'?'DG_A01':'DG_L04',p.kind,p.from,{angle:p.angle});this.host.changed();
+   this.event(p.kind==='shadow'?'DG_A01':'DG_L04',p.kind,p.from,{angle:p.angle,...(p.sourceWeapon?{weaponId:p.sourceWeapon}:{})});this.host.changed();
   }
  }
 }

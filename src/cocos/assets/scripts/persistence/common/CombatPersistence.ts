@@ -17,10 +17,11 @@ import type {GameState} from '../../core/GameSession';
 import {EQUIPMENT,MERCHANTS,merchantTradeProof,equipmentStackLimit,isRegularEquipmentLoot,ITEM_STACK_LIMIT} from '../../equipment/data/Equipment';
 import {SUPPLIES,isSupplyId,SUPPLY_LOOT_POLICY,supplyDrop} from '../../equipment/data/Supplies';
 import {PURE_SKILLS,LEGACY_COMBAT_SKILLS,combatSkillCatalog} from '../../combat/data/PureSkills';
+import {COMBAT_BALANCE} from '../../combat/data/CombatBalance';
 import {validateProgression,allocatedSkillRank,previousLevelBonus} from '../../progression/common/Progression';
 import {validateCombat} from '../../combat/common/PureCombat';
 import {validateDiceSnapshot} from './CheckPersistence';
-import {validEquipmentUpgrade,validateEquipmentOwnership,itemGearBonus,equippedGearBonus,equippedMaxHealth} from '../../equipment/common/EquipmentDice';
+import {validEquipmentUpgrade,validateEquipmentOwnership,itemGearBonus,weaponAttackExtras,equippedGearBonus,equippedMaxHealth} from '../../equipment/common/EquipmentDice';
 import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
 import {validatePeacefulBosses} from '../../campaign/common/PeacefulBosses';
 import {GROWING_EQUIPMENT} from '../../equipment/data/GrowingEquipment';
@@ -62,8 +63,11 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  if(Object.keys(s).some(k=>!keys.includes(k)&&k!=='forging'&&k!=='groundLoot'&&k!=='gems'&&k!=='pets'&&k!=='redemption'&&k!=='treasure'&&k!=='achievements')||keys.some(k=>!(k in s))||s.version!==3||!integer(s.seed,1,2147483646)||!area(s.area)||!number(s.time)||!integer(s.sequence)||!integer(s.revision)||!['playing','dead','complete'].includes(s.status))return fail();
  validateAchievementProgress(s.achievements);
  const legacy=s.combat?.version===2,skills=combatSkillCatalog(s.combat?.version);validateProgression(s.progression,s.combat?.version);validateDiceSnapshot(s.dice,s.seed,s.flags,s.receipts,s.area);validateForging(s);validateTreasure(s);validateGems(s);validatePets(s);
- const gearStats=Object.fromEntries(Object.keys(s.inventory).map(id=>{const bonus=itemForgingBonus(s,id),gems=itemGemBonus(s,id);for(const key of Object.keys(bonus) as (keyof typeof bonus)[])bonus[key]+=gems[key];return [id,bonus] as const;}));
- validateCombat(s.combat,s.progression,Object.fromEntries(Object.keys(s.inventory).map(id=>[id,itemGearBonus(s,id).power+gearStats[id].power])),gearStats);
+ const gearStats=Object.fromEntries(Object.keys(s.inventory).map(id=>{const bonus=itemForgingBonus(s,id),gems=itemGemBonus(s,id);for(const key of Object.keys(bonus) as (keyof typeof bonus)[])if(key!=='power')bonus[key]+=gems[key];return [id,bonus] as const;}));
+ const weaponExtras=Object.fromEntries(Array.from(new Set(s.combat.casts?.map(cast=>cast.weapon)??[])).map(id=>{
+  const {enhancementAttack,gemsAttack}=weaponAttackExtras(s,id);return [id,enhancementAttack+gemsAttack];
+ }));
+ validateCombat(s.combat,s.progression,Object.fromEntries(Object.keys(s.inventory).map(id=>[id,itemGearBonus(s,id).power+gearStats[id].power])),gearStats,{seed:s.seed,weaponExtras});
  const engagement=s.combat.engagement;if(engagement&&(!area(engagement.area)||engagement.quietSince!==undefined&&engagement.quietSince>s.time))return fail();
  const p=s.player;if(!point(p)||!number(p.hp)||!integer(p.maxHp,120)||p.hp>p.maxHp||!number(p.focus,0,p.maxFocus)||!(p.resourceVersion===undefined?p.maxFocus===100:p.resourceVersion===1&&integer(p.maxFocus,100,2000)&&integer(p.staminaPotions,0,SUPPLIES.SUPPLY_STAMINA.capacity)&&integer(p.manaPotions,0,SUPPLIES.SUPPLY_MANA.capacity))||'oil' in p&&!integer(p.oil,0,ITEM_STACK_LIMIT)||!integer(p.healthPotions,0,SUPPLIES.SUPPLY_HEALTH.capacity)||!integer(p.focusPotions,0,SUPPLIES.SUPPLY_FOCUS.capacity)||!number(p.angle,-1e6,1e6)||!number(p.hurtTime,0,1)||!number(p.shield,0,p.maxHp*.35+.001)||!number(p.movingTime))return fail();
  if(p.resourceVersion===undefined&&('resourceVersion' in p||'staminaPotions' in p||'manaPotions' in p))return fail();
@@ -139,6 +143,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  // Older snapshots have the same discretionary points and smaller capacities.
  const intrinsicHp=4*previousLevelBonus(s.progression.level,'vitality');
  const validBaseHealth=s.progression.attributeRules===2?[baseHp]:[baseHp,previousVitalityHp,baseHp+previousGemDelta].flatMap(hp=>[hp,hp-intrinsicHp]);
+ if(s.progression.attributeRules===2&&s.combat.family==='FIR')validBaseHealth.push(baseHp-COMBAT_BALANCE.fireBaseHealth);
  if(!validBaseHealth.some(hp=>p.maxHp===hp||p.maxHp===petMaxHealth(s,hp)||p.maxHp===petSnapshotMaxHealth(s,hp)))return fail();
  if(!strings(s.discoveredMerchants)||s.discoveredMerchants.some(id=>!MERCHANTS[id])||!point(s.checkpoint)||!area(s.checkpoint.area))return fail();
  if(Object.keys(s.merchantStock).some(id=>!MERCHANTS[id]))return fail();for(const [id,merchant]of Object.entries(MERCHANTS)){const stock=s.merchantStock[id];if(stock===undefined&&['supplies','jeweler'].includes(id)&&!s.discoveredMerchants.includes(id))continue;if(!record(stock)||Object.keys(stock).some(key=>merchant.stock[key]===undefined||!integer(stock[key],0,merchant.stock[key])))return fail();}
@@ -158,7 +163,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  if(!Array.isArray(s.fireZones)||!Array.isArray(s.barrels)||s.fireZones.some(f=>!point(f)||!number(f.remaining,0,5)||!number(f.radius,.1,2)||!number(f.tick,0,.5))||s.barrels.some(b=>!point(b)||!number(b.fuse,-1,1)||typeof b.exploded!=='boolean'))return fail();
  for(const q of s.projectiles)validateEnemyProjectile(q,s.enemies);
  validateContactSnapshots(s);
- if(s.action!==null){const a=s.action;if(a.accuracy!==undefined&&!number(a.accuracy,100,playerCombatAttributes(s).accuracy+.0000001))return fail();if(!record(a)||typeof a.id!=='string'||!number(a.elapsed,0,10000)||!number(a.duration,0,10000)||!number(a.angle,-1e6,1e6)||!strings(a.hits)||typeof a.emitted!=='boolean'||!number(a.damage,0,10000)||a.skillId&&(!skills[a.skillId]||!(s.progression.learned[a.skillId]>0)))return fail();if(a.skillId){const cast=s.combat.casts.find(c=>c.id===a.id);if(!cast||cast.skillId!==a.skillId||a.rank!==cast.rank.rank||!number(a.releaseAt,0,5)||a.kind!==(a.skillId==='COM_01'?'dash':`pure:${a.skillId}`))return fail();}else if(!['sword','staff','bow','bowAim','oil'].includes(a.kind)||a.kind==='oil'&&!point(a.target))return fail();}
+ if(s.action!==null){const a=s.action;if(a.accuracy!==undefined&&!number(a.accuracy,100,playerCombatAttributes(s).accuracy+.0000001))return fail();if(!record(a)||typeof a.id!=='string'||!number(a.elapsed,0,10000)||!number(a.duration,0,10000)||!number(a.angle,-1e6,1e6)||!strings(a.hits)||typeof a.emitted!=='boolean'||!number(a.damage,0,10000)||a.attackDamage!==undefined&&!number(a.attackDamage,0,50000)||a.skillId&&(!skills[a.skillId]||!(s.progression.learned[a.skillId]>0)))return fail();if(a.skillId){const cast=s.combat.casts.find(c=>c.id===a.id);if(!cast||cast.skillId!==a.skillId||a.rank!==cast.rank.rank||!number(a.releaseAt,0,5)||a.kind!==(a.skillId==='COM_01'?'dash':`pure:${a.skillId}`))return fail();}else if(!['sword','staff','bow','bowAim','oil'].includes(a.kind)||a.kind==='oil'&&!point(a.target))return fail();}
  if(s.dialogue!==null&&(!record(s.dialogue)||typeof s.dialogue.id!=='string'||typeof s.dialogue.speaker!=='string'||typeof s.dialogue.text!=='string'||!Array.isArray(s.dialogue.options)||s.dialogue.options.length>30||s.dialogue.options.some(o=>!record(o)||typeof o.id!=='string'||typeof o.label!=='string')))return fail();
  if(!number(s.movedDistance))return fail();
 }

@@ -1,20 +1,22 @@
 import type {GameState} from '../../core/GameSession';
-import {equippedGearBonus,equippedDefense,combatCriticalChance,combatCriticalMultiplier} from '../../equipment/common/EquipmentDice';
+import {equippedGearBonus,equippedAttack,equippedDefense,combatCriticalChance,combatCriticalMultiplier} from '../../equipment/common/EquipmentDice';
 import {playerDamageTakenMultiplier} from '../../combat/data/CombatBalance';
+import {resourceProfile} from '../../combat/common/ClassResource';
 import {itemGemView} from './GemWorkshop';
 import {gemAmount,type GemStat} from '../data/Gems';
 import {gemText} from '../locales';
 
 function effective(s:GameState,gear=equippedGearBonus(s)){
  const armor=equippedDefense(s,gear).armor;
- return {power:1+gear.power/100,maxHp:gear.maxHp,armor:(1-playerDamageTakenMultiplier(armor))*100,criticalChance:combatCriticalChance(s,gear)*100,criticalDamage:combatCriticalMultiplier(s,gear)*100};
+ return {power:equippedAttack(s,resourceProfile(s).attribute,gear).gemsAttack,maxHp:gear.maxHp,armor:(1-playerDamageTakenMultiplier(armor))*100,criticalChance:combatCriticalChance(s,gear)*100,criticalDamage:combatCriticalMultiplier(s,gear)*100};
 }
-function difference(before:ReturnType<typeof effective>,after:ReturnType<typeof effective>,stat:GemStat){return stat==='power'?(after.power/before.power-1)*100:after[stat]-before[stat];}
+function difference(before:ReturnType<typeof effective>,after:ReturnType<typeof effective>,stat:GemStat){return after[stat]-before[stat];}
 const display=(value:number)=>`${value>=0?'+':''}${Number(value.toFixed(3))}`;
 /** An empty standard socket is an explicit reference, rather than a DPS promise. */
 export function gemPurchasePreview(s:GameState,stat:GemStat,tier:number):string {
- const before=effective(s),gear=equippedGearBonus(s);gear[stat]+=gemAmount(stat,tier);
- const delta=difference(before,effective(s,gear),stat);
+ const before=effective(s),gear=equippedGearBonus(s);
+ if(stat!=='power')gear[stat]+=gemAmount(stat,tier);
+ const delta=stat==='power'?gemAmount(stat,tier):difference(before,effective(s,gear),stat);
  return gemText('preview.reference',{effect:gemText(('preview.effective.'+stat) as Parameters<typeof gemText>[0],{value:display(delta)})});
 }
 export function gemSocketPreview(s:GameState,item:string,hole:number,stat:GemStat,tier:number):string {

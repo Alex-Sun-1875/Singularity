@@ -1,12 +1,13 @@
 import {equipmentRandomWord as word} from './EquipmentRandom';
 import {treasureEquipmentSourceLabel} from '../../treasure/common/TreasureRules';
-import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength} from '../data/Equipment';
-import {COMBAT_BALANCE,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,type DefenseRatings} from '../../combat/data/CombatBalance';
+import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength,equipmentAttackRange} from '../data/Equipment';
+import {COMBAT_BALANCE,PROFESSION_ARMOR,PROFESSION_REMATCH_ARMOR,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,primaryAttack,attackRoll,type AttackRange,type DefenseRatings} from '../../combat/data/CombatBalance';
 import {GROWING_EQUIPMENT,growingStats} from '../data/GrowingEquipment';
 import {lifecycleGroup} from '../data/EquipmentLifecycle';
-import {itemForgingBonus} from '../../crafting/common/EquipmentForging';
+import {itemForgingBonus,itemForgingView} from '../../crafting/common/EquipmentForging';
 import {freshForgingBonus,type RandomForgingBonus} from '../../crafting/data/EquipmentForging';
-import {equippedGemBonus} from '../../gems/common/GemWorkshop';
+import type {EnemyDamageElement} from '../../combat/data/EnemyCombat';
+import {itemGemBonus,equippedGemBonus} from '../../gems/common/GemWorkshop';
 import {baseMaxHp,characterAttribute,type Attribute} from '../../progression/common/Progression';
 import type {GameState} from '../../core/GameSession';
 import type {DiceView} from '../../progression/common/SkillChecks';
@@ -40,7 +41,7 @@ export function equipmentOutcome(seed:number,r:EquipmentRoll):GearOutcome|null {
  const upgrade=r.face===6?equipmentUpgrade(seed,r):null;
  return {name,bonus,upgrade,description:r.face===1?'保持原有品质与效果，基础装备完整保留。':upgrade?'原装备获得额外铸印，并额外发现一件更高品质的同部位装备。':'铸印永久附着在这件装备上，穿戴后生效。'};
 }
-export function bonusText(b:GearBonus&Partial<RandomForgingBonus>){return [b.maxHp?`最大生命 +${b.maxHp}`:'',b.armor?`护甲 +${b.armor}`:'',b.power?`攻击 / 技能伤害 +${b.power}%`:'',b.criticalChance?`暴击率 +${b.criticalChance}%`:'',b.criticalDamage?`暴击伤害 +${b.criticalDamage}%`:'',b.strength?`力量 +${b.strength}`:'',b.dexterity?`敏捷 +${b.dexterity}`:'',b.intellect?`智力 +${b.intellect}`:'',b.vitality?`体质 +${b.vitality}`:''].filter(Boolean).join('\n');}
+export function bonusText(b:GearBonus&Partial<RandomForgingBonus>){return [b.maxHp?`最大生命 +${b.maxHp}`:'',b.armor?`护甲 +${b.armor}`:'',b.power?`通用伤害 +${b.power}%`:'',b.criticalChance?`暴击率 +${b.criticalChance}%`:'',b.criticalDamage?`暴击伤害 +${b.criticalDamage}%`:'',b.strength?`力量 +${b.strength}`:'',b.dexterity?`敏捷 +${b.dexterity}`:'',b.intellect?`智力 +${b.intellect}`:'',b.vitality?`体质 +${b.vitality}`:''].filter(Boolean).join('\n');}
 export function itemGearBonus(s:GameState,id:string):GearBonus {const r=s.dice?.gear?.[id];return r?.claimed&&r.face!==null?equipmentOutcome(s.seed,r)!.bonus:EMPTY;}
 export function equipmentSetBonus(equipped:ReadonlySet<string>){
  const counts:Record<string,number>={};
@@ -51,7 +52,7 @@ export function equippedGearBonus(s:GameState):RandomForgingBonus {
  const result=freshForgingBonus(),keys=Object.keys(result) as (keyof RandomForgingBonus)[],equipped=new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string'));
  for(const id of equipped){const b=itemGearBonus(s,id),f=itemForgingBonus(s,id);result.maxHp+=b.maxHp;result.armor+=b.armor;result.power+=b.power;for(const key of keys)result[key]+=f[key];}
  // Gem crystal units and item weights are resolved once by the gem domain.
- const gems=equippedGemBonus(s);for(const key of keys)result[key]+=gems[key];
+ const gems=equippedGemBonus(s);for(const key of keys)if(key!=='power')result[key]+=gems[key];
  const sets=equipmentSetBonus(equipped);result.criticalChance+=sets.criticalChance;result.power+=sets.power;
  for(const key of keys)result[key]=Math.round(result[key]*1e6)/1e6;
  return result;
@@ -66,9 +67,13 @@ export function itemResistance(id:string):Omit<DefenseRatings,'armor'>{
  const base=item&&(item.kind==='ring'||item.kind==='necklace')?(JEWELRY_RESISTANCE[GEAR_GRADES.indexOf(item.quality)]??0):0;
  return {fire:base+(affinity?.fire??0),lightning:base+(affinity?.lightning??0),arcane:base+(affinity?.arcane??0)};
 }
-export function equippedDefense(s:GameState,gear=equippedGearBonus(s)):DefenseRatings{
- const armor=COMBAT_BALANCE.armorPerVitality*attributeBenefit(effectiveAttribute(s,'vitality',gear))+(s.combat.family==='WAR'?COMBAT_BALANCE.warriorArmorPerStrength*attributeBenefit(effectiveAttribute(s,'strength',gear)):0);
- const resistance=COMBAT_BALANCE.resistancePerIntellect*attributeBenefit(effectiveAttribute(s,'intellect',gear));
+export function equippedDefense(s:GameState,gear=equippedGearBonus(s),storyRematch=false):DefenseRatings{
+ const family=s.combat.family;
+ const training=storyRematch?PROFESSION_REMATCH_ARMOR[family??'WAR']:family?PROFESSION_ARMOR[family]:undefined;
+ const professionArmor=training?training.perPoint*attributeBenefit(effectiveAttribute(s,training.attribute,gear)):0;
+ const armor=COMBAT_BALANCE.armorPerVitality*attributeBenefit(effectiveAttribute(s,'vitality',gear))+professionArmor;
+ const resistancePerPoint=COMBAT_BALANCE.resistancePerIntellect+(!storyRematch&&family==='THU'?COMBAT_BALANCE.thunderResistancePerIntellect:0);
+ const resistance=resistancePerPoint*attributeBenefit(effectiveAttribute(s,'intellect',gear));
  const defense={armor:gear.armor+armor,fire:resistance,lightning:resistance,arcane:resistance};
  for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string'))){
   const resistance=itemResistance(id);
@@ -93,6 +98,25 @@ export const equippedPowerMultiplier=(s:GameState,gear=equippedGearBonus(s))=>eq
 export function equipmentAttributeBonus(s:GameState,attribute:Attribute,gear=equippedGearBonus(s)){let value=gear[attribute];for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string')))if(EQUIPMENT[id]?.growthAttribute===attribute)value+=equipmentGrowthStats(id,s.progression.level).attribute;return value;}
 export const effectiveAttribute=(s:GameState,attribute:Attribute,gear=equippedGearBonus(s))=>characterAttribute(s.progression,attribute)+equipmentAttributeBonus(s,attribute,gear);
 export const equippedAttributeMultiplier=(s:GameState,attribute:Attribute,gear=equippedGearBonus(s))=>offensiveAttributeMultiplier(effectiveAttribute(s,attribute,gear));
+export function weaponAttackExtras(s:GameState,weapon:string){
+ return {enhancementAttack:itemForgingView(s,weapon)?.rank??0,gemsAttack:itemGemBonus(s,weapon).power};
+}
+export function equippedAttack(s:GameState,attribute:Attribute,gear=equippedGearBonus(s)){
+ const weapon=s.equipment.weapon,level=s.progression.level,weaponRange=equipmentAttackRange(weapon,level);
+ const levelAttack=level+9,attributeAttack=primaryAttack(effectiveAttribute(s,attribute,gear));
+ const {enhancementAttack,gemsAttack}=weaponAttackExtras(s,weapon);
+ const fixed=levelAttack+attributeAttack+enhancementAttack+gemsAttack;
+ const range:AttackRange=[fixed+weaponRange[0],fixed+weaponRange[1]];
+ return {range,levelAttack,attributeAttack,enhancementAttack,gemsAttack,weaponRange};
+}
+export const attackForAction=(s:GameState,attribute:Attribute,action:string,gear=equippedGearBonus(s))=>
+ attackRoll(equippedAttack(s,attribute,gear).range,word(s.seed,action+':attack'));
+export function damageBonus(s:GameState,element:EnemyDamageElement,gear=equippedGearBonus(s)){
+ let typed=0;
+ for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string')))typed+=EQUIPMENT[id]?.damageBonuses?.[element]??0;
+ const general=gear.power+(EQUIPMENT[s.equipment.weapon]?.kind==='bow'?COMBAT_BALANCE.bowDamageAdjustment:0);
+ return {general,typed,multiplier:1+(general+typed)/100};
+}
 export const combatCriticalChance=(s:GameState,gear=equippedGearBonus(s))=>Math.min(.3,.05+COMBAT_BALANCE.critPerDexterity*attributeBenefit(effectiveAttribute(s,'dexterity',gear))+gear.criticalChance/100);
 export const combatCriticalMultiplier=(s:GameState,gear=equippedGearBonus(s))=>Math.min(2.5,1.5+gear.criticalDamage/100);
 interface Host {state():GameState;grant(item:string,count:number,source:string):void;recalculate():void;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void}

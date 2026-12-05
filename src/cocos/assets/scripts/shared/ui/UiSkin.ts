@@ -3,18 +3,21 @@ import {gameResources as resources} from '../assets/GameResources';
 import {ButtonComponent as Button,Color,Graphics,Node,Rect,Size,Sprite,SpriteFrame,Texture2D,UITransform,macro,dynamicAtlasManager} from 'cc';
 import {MINIGAME} from 'cc/env';
 import {UI_COLORS as C} from './UiTheme';
-import {UI_FRAME_GOLD,UI_FRAME_LAYOUT} from './UiChrome';
+import {UI_FRAME_GOLD,UI_FRAME_LAYOUT,UI_HUD_CARD_FRAME,UI_QUEST_ROW_FRAME} from './UiChrome';
 import {FeedbackView as F} from './FeedbackView';
 import {DoubleGoldFrame} from './DoubleGoldFrame';
-import {PREPARATION_SKIN_INSETS} from './PreparationTheme';
+import {PANEL_CORNERS,PREPARATION_SKIN_INSETS} from './PreparationTheme';
 import {FrameCache} from '../assets/FrameCache';
 import {HUD_SKILL_ATLAS_ICONS} from './HudSkillAtlas';
 import {HUD_PANEL_ATLAS_PATH,HUD_PANEL_ATLAS_REGIONS} from './HudPanelAtlas';
 import {GOLD_FRAME_ATLAS_PATHS,GOLD_FRAME_ATLAS_REGIONS} from './GoldFrameAtlas';
 
 const ROOT='ui/quiet-bronze/';
+const cardSlice=UI_HUD_CARD_FRAME.slice,questSlice=UI_QUEST_ROW_FRAME.slice;
 const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
+ [UI_HUD_CARD_FRAME.skin]:[cardSlice,cardSlice,cardSlice,cardSlice],
+ [UI_QUEST_ROW_FRAME.skin]:[questSlice,questSlice,questSlice,questSlice],
  'loot-drop-panel-v1':[38,38,24,24],
  'rpg-tab-selected-v3':[24,24,12,12],'rpg-button-gold-v3':[24,24,12,12],'rpg-button-dark-v3':[24,24,12,12],'rpg-selection-frame-v3':[24,24,18,18],
  'unified-gold-panel-v13':[24,24,24,24],
@@ -62,7 +65,9 @@ export class UiSkin {
  }
  static readyFrame(path:string,inset:number,owner:Node){return this.frames.getReady(path+':'+inset+(this.panelRegion(path)?':panel':''),owner);}
  private static makeFrame(path:string,inset:number,texture:Texture2D,region?:readonly [number,number,number,number]):SpriteFrame{
-   const mipmappedChrome=path.startsWith('ui/combat-relief/')||path===ROOT+'hud-skill-face-v19'||path===ROOT+'unified-gold-ring-v16'||path===ROOT+'skill-soft-shadow-v17'||path===ROOT+'skill-soft-halo-v17';
+   // Thin stationary nine-sliced metal is already coverage-filtered; sample its source with linear filtering.
+   const metalTrim=path.startsWith(ROOT)&&/^prep-((worn-)?socket|book-row)(-selected)?-v8$/.test(path.slice(ROOT.length));
+   const mipmappedChrome=path.startsWith('ui/combat-relief/')||path===ROOT+'prep-locked-skill-v8'||path===ROOT+'hud-skill-face-v19'||path===ROOT+'unified-gold-ring-v16'||path===ROOT+'skill-soft-shadow-v17'||path===ROOT+'skill-soft-halo-v17';
    if(path.startsWith(ROOT)||path.startsWith('ui/combat-relief/')){
     texture.setWrapMode(Texture2D.WrapMode.CLAMP_TO_EDGE,Texture2D.WrapMode.CLAMP_TO_EDGE);texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);
     // A mip sampler does not allocate mip levels. TapTap can discard decoded
@@ -74,24 +79,30 @@ export class UiSkin {
     texture.setMipFilter(mipmappedChrome&&texture.mipmapLevel>1?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);
    }
    // Keep fine lines and portraits on their source textures; native builds may discard CPU image data.
-   const frame=new SpriteFrame();frame.packable=!region&&!path.startsWith('portraits/')&&!path.startsWith('ui/cinematics/')&&!mipmappedChrome&&!path.includes('double-gold-')&&!path.includes('start-menu-');frame.texture=texture;
+   const frame=new SpriteFrame();frame.packable=!region&&!metalTrim&&!path.startsWith('portraits/')&&!path.startsWith('ui/cinematics/')&&!mipmappedChrome&&!path.includes('double-gold-')&&!path.includes('start-menu-');frame.texture=texture;
    // Native Sprite regions retain each original size, border inset and shader.
    // Static regions serve platforms where the engine's dynamic atlas is off.
    if(region){const[x,y,w,h]=region;frame.reset({texture,rect:new Rect(x,y,w,h),originalSize:new Size(w,h)});frame.packable=false;}
-   const id=path.slice(ROOT.length),edges=path.startsWith(ROOT)?INSETS[id]??(/^prep-(button|scope|categories|chip|badge|plaque|point-counter|skill-cost|step)/.test(id)?[20,20,12,12]:id.startsWith('button-')||id.startsWith('panel-')||id==='mask-disabled'?[24,24,24,24]:[0,0,0,0]):[inset,inset,inset,inset];
+   const id=path.slice(ROOT.length),edges=path.startsWith(ROOT)?INSETS[id]??(/^prep-(button|scope|categories|chip|badge|plaque|point-counter|skill-cost|step)/.test(id)?[20,20,12,12]:id.startsWith('button-')||id.startsWith('panel-')||id==='mask-disabled'?[24,24,24,24]:[0,0,0,0]):Array(4).fill(path.startsWith('ui/combat-relief/rpg-')?PANEL_CORNERS.skillSlice:inset);
    [frame.insetLeft,frame.insetRight,frame.insetTop,frame.insetBottom]=edges;return frame;
  }
- static sprite(parent:Node,path:string,w:number,h:number,tint=Color.WHITE,sliced=false):Sprite {
+ static sprite(parent:Node,path:string,w:number,h:number,tint=Color.WHITE,sliced=false,pixelScale?:number):Sprite {
   const node=new Node('Skin:'+path);node.layer=parent.layer;parent.addChild(node);
-  // Keep source-pixel nine-slice corners at one logical pixel. Labels/hits stay on the parent.
-  const scale=path.startsWith(ROOT)?2:1;node.addComponent(UITransform).setContentSize(w*scale,h*scale);node.setScale(1/scale,1/scale,1);
+  // Nine-slice caps are drawn at the requested logical scale, independently of the hit target.
+  const pixel=pixelScale??(path.startsWith(ROOT)?.5:1);node.addComponent(UITransform).setContentSize(w/pixel,h/pixel);node.setScale(pixel,pixel,1);
   const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.color=tint;
-  const pending=this.frame(path,sliced?12:0,node),ready=this.readyFrame(path,sliced?12:0,node);
+  const inset=sliced&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
+  const pending=this.frame(path,inset,node),ready=this.readyFrame(path,inset,node);
   if(ready)sprite.spriteFrame=ready;else void pending.then(frame=>{if(node.isValid)sprite.spriteFrame=frame;}).catch(()=>{});
   return sprite;
  }
  // panel-surface is a neutral 3.5% polish; the parent Graphics owns its semantic base fill.
- static asset(parent:Node,id:string,w:number,h:number,sliced=true,pixelScale?:number):Sprite{const sprite=this.sprite(parent,ROOT+id,w,h,Color.WHITE,sliced);if(pixelScale){sprite.node.getComponent(UITransform)!.setContentSize(w/pixelScale,h/pixelScale);sprite.node.setScale(pixelScale,pixelScale,1);}return sprite;}
+ static asset(parent:Node,id:string,w:number,h:number,sliced=true,pixelScale?:number):Sprite{return this.sprite(parent,ROOT+id,w,h,Color.WHITE,sliced,pixelScale);}
+ /** Shadow-free HUD cards use logical corners independent of their width and content. */
+ static hudCard(parent:Node,w:number,h:number,logicalPixel:number,kind:'status'|'quest'='status'):void {
+  const f=kind==='quest'?UI_QUEST_ROW_FRAME:UI_HUD_CARD_FRAME;
+  this.panel(parent,w,h,C.inset,'panel',false,f.radius*logicalPixel/f.sourceRadius,f.skin,true);
+ }
  /** One component owns menu metal, material, shadow and optional crest. */
  static panel(parent:Node,w:number,h:number,fill=C.inset,shape:'panel'|'capsule'|'legacy'='panel',crest=false,pixelScale=1,borderSkin?:string,bakedSurface=false):void {
   if(shape!=='legacy'){

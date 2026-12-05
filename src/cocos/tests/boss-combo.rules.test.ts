@@ -3,6 +3,7 @@ import test from 'node:test';
 import {freshEnemyState,GameSession} from '../assets/scripts/core/GameSession';
 import {bossCombatPhase,EnemyCombat,enemyActiveGeometry,enemyCompletedBossStep,enemyContains,enemyDamageMultiplier,enemyWeaponGrip,enemyProfile,validateEnemyCombat,validateEnemyProjectile,type EnemyResolvedGeometry} from '../assets/scripts/combat/common/EnemyCombat';
 import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/combat/data/BossEncounterRules';
+import {enemyDefense} from '../assets/scripts/combat/data/EnemyBalance';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
 import {EARLY_CONTENT_PACKS} from '../assets/scripts/campaign/data/EarlyChapterContent';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
@@ -1092,6 +1093,42 @@ test('story bosses start fifteen skills per rotation at two and seven metres and
    return casts.size;
   });
   assert.ok(Math.abs(counts[0]-counts[1])<=1,`${id} phase ${phase+1}: ${counts.join(' / ')}`);
+ }
+});
+
+test('story rematches share the first life health and start eighteen skills per rotation in every phase',()=>{
+ const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
+ for(const story of Object.values(MAIN_STORY_BOSSES)){
+  const area=AREAS[story.area],spawn=area.enemies.find(e=>e.bossId===story.id)!;
+  const rematchSpawn={...spawn,respawnCount:1},first=freshEnemyState(spawn),retry=freshEnemyState(rematchSpawn);
+  assert.equal(first.maxHp,story.maxHp,story.id);
+  assert.equal(retry.maxHp,story.maxHp,story.id);
+  const firstDefense=enemyDefense(first),rematchDefense=enemyDefense(retry);
+  assert.equal(rematchDefense.arcane,firstDefense.arcane,story.id);
+  assert.notDeepEqual(rematchDefense,firstDefense,story.id);
+  const swordArmor=story.id===NAILOS_ID?48:story.id===HRAG_ID?50:rematchDefense.armor;
+  assert.deepEqual(enemyDefense(first,true),firstDefense,story.id);
+  assert.deepEqual(enemyDefense(retry,true),{...rematchDefense,armor:swordArmor},story.id);
+  for(const phase of [0,1,2] as const)for(const range of [2,7])for(const hz of [30,60,120]){
+   const game=new GameSession(381,world),s=game.state;
+   unlockStoryBoss(game,story.area,story.id);
+   game.enter({...area,width:10000,depth:10000,enemies:[rematchSpawn]},{x:spawn.x,z:spawn.z-range});
+   const boss=s.enemies.find(e=>e.id===spawn.id)!;
+   assert.equal(boss.maxHp,retry.maxHp,story.id);
+   s.enemies=[boss];delete boss.bossHome;
+   boss.hp=Math.floor(boss.maxHp*[.82,.46,.22][phase]);
+   s.player.hp=s.player.maxHp=20000;
+   const ticksPerWindow=30*hz;
+   const starts=[0,0,0];
+   for(let tick=0;tick<starts.length*ticksPerWindow;tick++){
+    s.player.x=boss.x;s.player.z=boss.z-range;
+    for(const event of game.advance(1/hz,{x:0,z:0})){
+     if(event.type==='enemy_attack_begin'&&event.stepIndex===0&&event.enemyId===boss.id)starts[Math.floor(tick/ticksPerWindow)]++;
+    }
+   }
+   assert.equal(bossCombatPhase(boss),phase);
+   assert.deepEqual(starts,[18,18,18],`${story.id} phase ${phase+1}, ${range} m, ${hz} Hz`);
+  }
  }
 });
 

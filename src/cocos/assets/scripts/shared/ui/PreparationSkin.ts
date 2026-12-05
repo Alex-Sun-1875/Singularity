@@ -9,13 +9,17 @@ import {FeedbackView as F} from './FeedbackView';
 /** Original approved design components, with changing text always drawn by Cocos. */
 export class PreparationSkin {
  /** The room fills the viewport; Raphael stands on the dais at the same proportions on every sheet. */
- static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number){
+ static characterFigureWidth(w:number,h:number,roomH=Math.max(h,w/D.dressingRoom.roomAspect)){
+  const s=D.dressingRoom;
+  return Math.min(w*.92,(h*(1-s.headroom)-roomH*s.platformFromBottom)*s.figureAspect);
+ }
+ static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number,minFeet=0){
   const u=ui.scale,s=D.dressingRoom,stage=ui.hud.node('RaphaelDressingRoom',parent,x,y,w*u,h*u);
   const mask=stage.addComponent(Mask);mask.type=Mask.Type.GRAPHICS_STENCIL;
   const g=mask.subComp as Graphics;g.clear();g.roundRect(-w*u/2,-h*u/2,w*u,h*u,4*u);g.fill();
-  const roomH=Math.max(h,w/s.roomAspect);
+  const roomH=Math.max(h,w/s.roomAspect,minFeet/s.platformFromBottom);
   this.art(ui,stage,'dressing-room',0,(roomH-h)*u/2,roomH*s.roomAspect,roomH);
-  const feet=roomH*s.platformFromBottom,figureH=Math.min(h*(1-s.headroom)-feet,w*.92/s.figureAspect);
+  const feet=roomH*s.platformFromBottom,figureH=this.characterFigureWidth(w,h,roomH)/s.figureAspect;
   this.art(ui,stage,'dressing-hero',0,(-h/2+feet+figureH/2)*u,figureH*s.figureAspect,figureH).node.name='RaphaelCharacterArtwork';
   return {stage,figureWidth:figureH*s.figureAspect*u};
  }
@@ -36,10 +40,10 @@ export class PreparationSkin {
   this.art(ui,host,tone==='teal'?'badge-teal':'badge-gold',0,0,w,h,true);
   const text=ui.text(host,value,0,0,(w-D.badge.textInset)*ui.scale,h*ui.scale,color,(h<D.badge.compactHeight?D.badge.compactFont:D.badge.font)*ui.scale);text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;return host;
  }
- static step(ui:RpgPanel,value:string,x:number,y:number,action:string,enabled:boolean,run:()=>void,w:number=D.step.width){
-  const n=ui.button(ui.panel,'',ui.x(x),ui.y(y),Math.max(ui.hit,w*ui.scale),action,enabled,false,ui.hit,run,'catalog');
-  const skin=this.art(ui,n,'step',0,0,w,D.step.height,true);if(!enabled)skin.color=F.color(D.colorRoles.disabled,D.step.disabledAlpha);
-  const label=ui.text(n,value,0,0,(w-D.step.labelInset)*ui.scale,D.step.labelHeight*ui.scale,enabled?C.gold:F.color(D.colorRoles.disabled),D.step.font*ui.scale);label.horizontalAlign=Label.HorizontalAlign.CENTER;
+ static step(ui:RpgPanel,value:string,x:number,y:number,action:string,enabled:boolean,run:()=>void,w:number=D.step.width,local?:Node){
+  const u=ui.scale,n=ui.button(local??ui.panel,'',local?x*u:ui.x(x),local?y*u:ui.y(y),Math.max(ui.hit,w*u),action,enabled,false,ui.hit,run,'catalog');
+  const h=local?D.compactAttribute.stepHeight:D.step.height,skin=this.art(ui,n,'step',0,0,w,h,true);if(!enabled)skin.color=F.color(D.colorRoles.disabled,D.step.disabledAlpha);
+  const label=ui.text(n,value,0,0,(w-D.step.labelInset)*u,h*u,enabled?C.gold:F.color(D.colorRoles.disabled),(local?D.compactAttribute.stepFont:D.step.font)*u);label.horizontalAlign=Label.HorizontalAlign.CENTER;
   return n;
  }
 }

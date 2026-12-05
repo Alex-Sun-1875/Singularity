@@ -1,3 +1,4 @@
+import {UI_METRICS} from '../shared/ui/UiMetrics';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {viewportMetrics} from '../platform/ViewportMetrics';
 import {platformStorage} from '../platform/PlatformStorage';
@@ -44,6 +45,8 @@ export interface HudActions {click(action:string):void;touch(control:string,phas
 const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英',checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
+// Cocos design units. Keep the portrait, metal rim and experience arc concentric.
+const PORTRAIT_DIAMETER=68,PORTRAIT_RIM_RADIUS=PORTRAIT_DIAMETER/2+3,PORTRAIT_XP_RADIUS=PORTRAIT_RIM_RADIUS+2,PORTRAIT_XP_STROKE=2;
 const KEYS:Record<string,string>={attack:'J',dash:'空格',combat0:'Q',combat1:'E',combat2:'R',combat3:'T',ultimate:'G',interact:'F',map:'M',inventory:'B',checks:'C',pause:'Esc','potion-health':'5','potion-resource':'6','skill-heal':'7'};
 
 export class Hud {
@@ -62,13 +65,11 @@ export class Hud {
  setGuidance(guide:JourneyGuidance|null){this.guidance=guide;}
  get activeGuidance(){return this.guidance;}
  get portrait():boolean{return this.width<760;}
- previewSource:Node|null=null;
  hairstyles:readonly HairstyleOption[]=[];
  reducedMotion=false;
  skillAimMode:'auto'|'manual'='auto';
  flatMode=false;flatPortrait:SpriteFrame|null=null;
- flatPortraitViewsForWeapon:((weapon:string)=>SpriteFrame[])|null=null;
- private flatHead:SpriteFrame|null=null;private defaultHead:SpriteFrame|null=null;private portraitImage:Sprite|null=null;private portraitSize=64;
+ private flatHead:SpriteFrame|null=null;private defaultHead:SpriteFrame|null=null;private portraitImage:Sprite|null=null;
  readonly modalDisposers=new Set<()=>void>();
  private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastExperience=-1;private lastExperienceLevel=-1;
  readonly mapTravel={busy:false,error:''};
@@ -92,7 +93,7 @@ export class Hud {
  private questTracker:QuestTracker|null=null;
  private specialQuestSession?:GameSession;private specialQuestRevision=-1;
  private automationState:AutomationHudState&{taskId?:string}={mode:'manual',navigating:false,paused:false,status:''};
- private tooltips=new Map<string,string>();private touchMode=false;private barWidth=176;private disabledShades=new Map<string,Node>();
+ private tooltips=new Map<string,string>();private touchMode=false;private disabledShades=new Map<string,Node>();
  private skillDescription:Node|null=null;
  root:Node;camera:Camera;modal:Node;labels=new Map<string,Label>();width:number=UI_DESIGN_SIZE.width;height:number=UI_DESIGN_SIZE.height;
  health:Sprite;focus:Sprite;joystick:Node;joystickRadius=68;cancel:Node;buttonLabels=new Map<string,Label>();
@@ -112,7 +113,7 @@ export class Hud {
  isOverAutomation(point:Vec2){return !!this.automationHud?.contains(point);}
  toggleAutomation(){this.automationHud?.toggle();this.layoutTopMessages();}
  collapseAutomation(){this.automationHud?.setExpanded(false);this.layoutTopMessages();}
- get touchTargetSize():number{return this.touchMode?Math.max(80,48*this.height/Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio))):44;}
+ get touchTargetSize():number{return this.touchMode?Math.max(80,UI_METRICS.touch.minimum*viewportMetrics.logicalPixel(this.height)):44;}
  setSkillNamesVisible(show:boolean):void{
   this.showSkillNames=show;
   for(const [action,label]of this.buttonLabels){
@@ -180,7 +181,7 @@ export class Hud {
  setFlatPortrait(frame:SpriteFrame|null,headFrame?:SpriteFrame){this.flatMode=true;this.flatPortrait=frame;this.flatHead=headFrame??frame;this.refreshPortrait();}
  /** Borrow the painted portrait corresponding to the selected hairstyle. */
  setHeadPortrait(frame:SpriteFrame|null){this.flatHead=frame;this.refreshPortrait();}
- private refreshPortrait(){const image=this.portraitImage;if(!image?.isValid)return;const frame=[this.flatHead,this.flatPortrait,this.defaultHead].find(frame=>frame?.isValid);image.node.active=!!frame;image.spriteFrame=frame??null;if(frame){const rect=frame.rect,scale=this.portraitSize/Math.max(1,Math.min(rect.width,rect.height));image.node.getComponent(UITransform)!.setContentSize(rect.width*scale,rect.height*scale);}}
+ private refreshPortrait(){const image=this.portraitImage;if(!image?.isValid)return;const frame=[this.flatHead,this.flatPortrait,this.defaultHead].find(frame=>frame?.isValid);image.node.active=!!frame;image.spriteFrame=frame??null;if(frame){const rect=frame.rect,scale=PORTRAIT_DIAMETER/Math.max(1,Math.min(rect.width,rect.height));image.node.getComponent(UITransform)!.setContentSize(rect.width*scale,rect.height*scale);}}
  /** Use the UI camera for screen coordinates, including the native viewport and Canvas transform. */
  touchPosition(node:Node,event:EventTouch):Vec3 {const p=event.getLocation(),world=this.camera.screenToWorld(new Vec3(p.x,p.y,0));return node.getComponent(UITransform)!.convertToNodeSpaceAR(world);}
  isJoystickTouch(point:Vec2):boolean {const base=this.joystick?.parent;return !!base?.activeInHierarchy&&!!base.getComponent(UITransform)?.hitTest(point);}
@@ -281,22 +282,25 @@ export class Hud {
   const safe=sys.getSafeAreaRect(false),edge=this.touchMode?UI_HUD_INSETS.information*pixelScale:10,left=-this.width/2+Math.max(edge,safe.x),right=-this.width/2+Math.min(this.width-edge,safe.x+safe.width),top=-this.height/2+Math.min(this.height-edge,safe.y+safe.height),bottom=-this.height/2+Math.max(edge,safe.y);
   const combatEdge=this.touchMode?UI_HUD_INSETS.combat*pixelScale:16,combatRight=Math.min(right,this.width/2-combatEdge),combatBottom=Math.max(bottom,-this.height/2+combatEdge);
   // A compact portrait and two bars anchor the left column; the world stays visible below.
-  const statsW=this.touchMode?328:280,statsH=116,stats=this.panel(this.root,left+statsW/2,top-statsH/2,statsW,statsH,new Color(20,15,11,224));stats.name='HeroStatus';this.pointerTargets.add(stats);this.barWidth=statsW-116;
-  const portrait=this.node('HeroPortrait',stats,-statsW/2+44,4,76,76),crop=this.node('PortraitClip',portrait,0,0,this.portraitSize,this.portraitSize);crop.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
-  const art=this.node('ConceptPortrait',crop,0,0,this.portraitSize,this.portraitSize),image=this.portraitImage=art.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;image.trim=false;this.refreshPortrait();
+  const statsW=this.touchMode?328:280,statsH=116,stats=this.node('HeroStatus',this.root,left+statsW/2,top-statsH/2,statsW,statsH);
+  UiSkin.hudCard(stats,statsW,statsH,pixelScale);this.pointerTargets.add(stats);
+  UiChrome.cornerOrnaments(this.node('HeroCornerEngraving',stats,0,0,statsW,statsH),statsW,statsH,.68);
+  const outerRadius=PORTRAIT_XP_RADIUS+PORTRAIT_XP_STROKE/2,portraitHit=Math.max(2*outerRadius,this.touchMode?touchMin:0);
+  const portrait=this.node('HeroPortrait',stats,-statsW/2+6+outerRadius,0,portraitHit,portraitHit),crop=this.node('PortraitClip',portrait,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER);crop.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
+  const art=this.node('ConceptPortrait',crop,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER),image=this.portraitImage=art.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;image.trim=false;this.refreshPortrait();
   // One owner assigns the image. A late default load must not replace a selected hairstyle.
   void UiSkin.frame('portraits/native-raphael',0,image.node).then(frame=>{this.defaultHead=frame;if(this.portraitImage===image&&image.isValid)this.refreshPortrait();}).catch(error=>console.warn('[HUD] Default portrait unavailable:',error));
-  this.portraitRing=UiChrome.circle(portrait,35);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('checks'));
-  const bx=44;
-  this.labels.set('name',this.text(stats,'拉斐尔',bx-20,39,this.barWidth-40,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
-  this.labels.set('health',this.text(stats,'',bx,15,this.barWidth,this.touchMode?21:14,C.ink,28));this.health=UiSkin.bar(this.node('Health',stats,bx,-2,this.barWidth,16),this.barWidth,'health');
-  this.labels.set('focus',this.text(stats,'',bx,-22,this.barWidth,this.touchMode?20:13,C.muted,28));this.focus=UiSkin.bar(this.node('Focus',stats,bx,-39,this.barWidth,16),this.barWidth,'focus');
-  this.labels.set('stats',this.text(stats,'',-statsW/2+54,-44,92,this.touchMode?17:11,C.muted,22));
-  this.labels.set('save',this.text(stats,'',statsW/2-29,40,32,this.touchMode?18:12,C.muted,24));this.labels.get('save')!.horizontalAlign=Label.HorizontalAlign.RIGHT;
+  this.portraitRing=UiChrome.circle(portrait,PORTRAIT_RIM_RADIUS);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('checks'));
+  // Keep the original text baseline and left edge; reserve the right corners for the engraving.
+  const infoLeft=-statsW/2+102,infoRight=statsW/2-22,barWidth=infoRight-infoLeft,bx=(infoLeft+infoRight)/2;
+  this.labels.set('name',this.text(stats,'拉斐尔',bx-20,39,barWidth-40,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
+  this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));this.health=UiSkin.bar(this.node('Health',stats,bx,-2,barWidth,16),barWidth,'health');
+  this.labels.set('focus',this.text(stats,'',bx,-22,barWidth,this.touchMode?20:13,C.muted,28));this.focus=UiSkin.bar(this.node('Focus',stats,bx,-39,barWidth,16),barWidth,'focus');
+  this.labels.set('save',this.text(stats,'',infoRight-16,40,32,this.touchMode?18:12,C.muted,24));this.labels.get('save')!.horizontalAlign=Label.HorizontalAlign.RIGHT;
   this.labels.get('save')!.overflow=Label.Overflow.CLAMP;this.labels.get('save')!.cacheMode=Label.CacheMode.CHAR;
   // These captions stay clear of both bar skins. Keep the native panel/portrait
   // order, then submit their shared glyph texture together within HeroStatus.
-  for(const key of ['health','focus','stats','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
+  for(const key of ['health','focus','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
   const questExpanded=this.questTracker?.expanded??false;
   const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
   const portraitBottom=stats.position.y+portrait.position.y-portrait.getComponent(UITransform)!.height/2;
@@ -391,8 +395,8 @@ export class Hud {
   this.labels.set('weapon',this.text(this.root,'',ax,bottom-4,unit*2.7,this.touchMode?20:13,C.muted,28));this.labels.get('weapon')!.horizontalAlign=Label.HorizontalAlign.CENTER;
   this.labels.get('weapon')!.node.active=false; // Inventory and the attack tooltip already provide weapon details without a permanent bottom gutter.
   // Native shared glyphs retain stable counters instead of uploading a new
-  // whole-label canvas whenever HP, resource, currency or cooldown text changes.
-  for(const key of ['health','focus','stats','checks']){const label=this.labels.get(key);if(label)label.cacheMode=Label.CacheMode.CHAR;}
+  // whole-label canvas whenever HP, resource, points or cooldown text changes.
+  for(const key of ['health','focus','checks']){const label=this.labels.get(key);if(label)label.cacheMode=Label.CacheMode.CHAR;}
   for(const label of this.cooldownLabels.values())label.cacheMode=Label.CacheMode.CHAR;
   for(const label of this.counts.values())label.cacheMode=Label.CacheMode.CHAR;
   for(const key of ['toast','compass','weapon']){const label=this.labels.get(key)!;label.color=key==='compass'?C.route:C.ink;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=new Color(9,7,5,240);}
@@ -432,8 +436,7 @@ export class Hud {
    else if(practice){this.setQuestLine('objective',trainingText(practice.groupMode?'hudGroupProgress':'hudDamage',{damage:practice.damage,hits:practice.hits,kills:practice.defeatedMonsters,total:practice.targetCount}));this.setQuestLine('quest-route',trainingText('hudDps',{dps:Math.round(practice.dps)}));}
    else{this.setQuestLine('objective',game.objective());this.setQuestLine('quest-route',encounterText('ui.hudTaskOpen'));}
   }
-  this.labels.get('stats')!.string=`金币 ${p.gold}`;
-  this.labels.get('weapon')!.string=weapon?.name??'';this.labels.get('toast')!.string=toast;F.tint(this.labels.get('toast')!,toastRole);const healthRole=playerHealthFeedbackRole(p.hp,p.maxHp);F.tint(this.labels.get('health')!,healthRole==='health.player'?'health.text':healthRole);F.tint(this.labels.get('stats')!,'reward.gold');
+  this.labels.get('weapon')!.string=weapon?.name??'';this.labels.get('toast')!.string=toast;F.tint(this.labels.get('toast')!,toastRole);const healthRole=playerHealthFeedbackRole(p.hp,p.maxHp);F.tint(this.labels.get('health')!,healthRole==='health.player'?'health.text':healthRole);
   for(const[fill,value,max,role]of [[this.health,p.hp,p.maxHp,'health.player'],[this.focus,p.focus,p.maxFocus,resource.feedback]]as const){F.bar(fill,value,max,role);fill.node.active=value>0;}
   // XP is local to this level, using the same curve as the character panel.
   // Redraw only when progression changes; health updates never touch this ring.
@@ -442,8 +445,8 @@ export class Hud {
    const progress=progressionView(growth),full=progress.level>=progress.maxLevel,fraction=full?1:Math.max(0,Math.min(1,progress.xp/progress.xpToNext));
    const experience=full?'已满级':`${progress.xp}/${progress.xpToNext}`;
    this.labels.get('name')!.string=`拉斐尔·Lv${growth.level}·${experience}`;
-   const g=this.portraitRing;g.clear();UiChrome.drawCircle(g,35);g.lineWidth=2;F.ink(g,'reward.experience','stroke');
-   if(fraction>0){g.moveTo(0,-37);g.arc(0,0,37,-Math.PI/2,-Math.PI/2+Math.PI*2*fraction,true);g.stroke();}
+   const g=this.portraitRing;g.clear();UiChrome.drawCircle(g,PORTRAIT_RIM_RADIUS);g.lineWidth=PORTRAIT_XP_STROKE;F.ink(g,'reward.experience','stroke');
+   if(fraction>0){g.moveTo(0,-PORTRAIT_XP_RADIUS);g.arc(0,0,PORTRAIT_XP_RADIUS,-Math.PI/2,-Math.PI/2+Math.PI*2*fraction,true);g.stroke();}
   }
   if(this.skillPointMark)this.skillPointMark.active=game.state.progression.skillPoints>0;
   const actions:Record<string,string>={combat0:combat.activeSlots[0],combat1:combat.activeSlots[1],combat2:combat.activeSlots[2],combat3:combat.activeSlots[3],ultimate:combat.ultimate,dash:'COM_01','skill-heal':'COM_02'};

@@ -1,0 +1,98 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: court-veil-vs:vert
+      frag: court-veil-fs:frag
+      properties:
+        veilState: { value: [0, 1, -100, 0] }
+        accentMap: { value: black }
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one
+          blendSrcAlpha: zero
+          blendDstAlpha: one
+}%
+
+CCProgram court-veil-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  uniform VeilParams { vec4 veilState; };
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec4 veilCoord;
+  vec4 vert () {
+    float rail = step(.0005,a_position.z);
+    float held = step(1.5,a_texCoord.y);
+    float v = a_texCoord.y-2.0*held;
+    float t = cc_time.x * veilState.y;
+    float age = max(0.0,cc_time.x-veilState.z);
+    float pulse = exp(-age*3.5) * veilState.y;
+    if(a_position.z<-.002){
+      veilCoord=vec4(a_texCoord.x,v,-1.0,pulse+2.0*held);
+      return cc_matViewProj*cc_matWorld*vec4(a_position.xy,0.0,1.0);
+    }
+    float angle = v*(8.4+rail*2.2) + rail*2.5 - t*(.88+.22*rail)
+      + .55*sin(v*11.0-t*.63+rail);
+    float radius = (.032+.035*pow(sin(v*3.14159),2.0)+.008*sin(v*17.0-t))*mix(1.0,1.32,rail);
+    float wind = veilState.w;
+    float jitter = sin(v*76.0-t*1.3+rail)*.009 + sin(v*167.0+t*2.1)*.004;
+    radius = mix(radius + jitter*veilState.x, radius*.61, wind);
+    float axisX = a_position.x - (a_texCoord.x-.5)*.22;
+    vec3 center = vec3(axisX+cos(angle)*radius,a_position.y,sin(angle)*radius);
+    vec4 world = cc_matWorld * vec4(center,1.0);
+    vec3 axis = normalize(cc_matWorld[1].xyz);
+    vec3 tangent = cross(axis,cc_cameraPos.xyz-world.xyz);
+    vec3 across = tangent * inversesqrt(max(dot(tangent,tangent),.00001));
+    float width = mix(.032+.009*sin(v*18.0-t*.7+rail),.018,veilState.w)*(1.0+.25*pulse);
+    world.xyz += across*(a_texCoord.x*2.0-1.0)*width*length(cc_matWorld[0].xyz);
+    veilCoord = vec4(a_texCoord.x,v,rail,pulse+2.0*held);
+    return cc_matViewProj*world;
+  }
+}%
+
+CCProgram court-veil-fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <legacy/output-standard>
+  uniform VeilParams { vec4 veilState; };
+  in vec4 veilCoord;
+  uniform sampler2D accentMap;
+  vec4 frag () {
+    float v=veilCoord.y, rail=veilCoord.z;
+    float t=cc_time.x*veilState.y;
+    float held=step(1.5,veilCoord.w);
+    float echo=veilCoord.w-2.0*held;
+    float along=rail<-.5?1.05-1.10*v:v;
+    float clearFingers=mix(1.0,.08+.92*smoothstep(.038,.095,abs(along-.37)),held);
+    if(rail<-.5){
+      vec4 ink=texture(accentMap,veilCoord.xy);
+      if(ink.a<.007) discard;
+      float glow=.90+.08*sin(v*26.0-t*1.45)+.10*echo;
+      return CCFragOutput(vec4(SRGBToLinear(ink.rgb),ink.a*glow*clearFingers));
+    }
+    float x=veilCoord.x*2.0-1.0;
+    float tip=smoothstep(.01,.16,v)*(1.0-smoothstep(.93,.998,v));
+    float waft=.5+.5*sin(v*20.0-t*1.35+rail*2.9+.9*sin(v*9.0+t*.54));
+    float ridge=x-.23*sin(v*16.0-t*.8+rail);
+    float soft=exp(-5.0*x*x), thread=exp(-28.0*ridge*ridge);
+    float fade=tip*(.34+.66*waft)*mix(.79,.55,rail)*(.70+.30*abs(2.0*v-1.0));
+    vec3 low=mix(vec3(.98,.39,.16),vec3(.39,.60,.98),veilState.x);
+    vec3 high=mix(vec3(1.0,.83,.59),vec3(.82,.96,1.0),veilState.x);
+    // Short tapering tongues on the red flow, forked filaments on the blue,
+    // and fine translucent threads on the bow. No free glowing particles.
+    float local=fract(v*10.0+rail*.31-t*.12);
+    float forkOffset=ridge-(local-.18)*1.35;
+    float branch=exp(-55.0*forkOffset*forkOffset)*smoothstep(.12,.3,local)*(1.0-smoothstep(.56,.91,local));
+    float lightning=exp(-82.0*ridge*ridge);
+    thread=mix(thread+.57*branch,lightning+.76*branch,veilState.x);
+    low=mix(low,vec3(.36,.72,.70),veilState.w);high=mix(high,vec3(.84,.99,.95),veilState.w);
+    float alpha=fade*(soft*.24+thread*.82)*(1.0+.9*echo)*mix(1.0,.76,veilState.w);
+    alpha*=mix(.66,1.0,veilState.w)*clearFingers;
+    return CCFragOutput(vec4(SRGBToLinear(mix(low,high,clamp(.25+thread*.63+echo*.15,0.0,1.0))),alpha));
+  }
+}%

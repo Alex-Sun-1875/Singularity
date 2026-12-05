@@ -59,6 +59,17 @@ def weapon_variant_files(folder, props, variants):
         if len(models) != 1:
             raise SystemExit('Expected one weapon prefab source for ' + variant)
         files.update(models)
+        if effect := props[variant].get('carryEffect'):
+            path = folder / (effect + '.effect')
+            if not path.is_file() or path.parent != folder:
+                raise SystemExit('Missing or invalid weapon effect: ' + effect)
+            files.add(path)
+        if accent := props[variant].get('carryAccent'):
+            # Creator loads the Texture2D subasset of the source image.
+            path = (RESOURCE_ROOT / (accent.removesuffix('/texture') + '.png')).resolve()
+            if not accent.endswith('/texture') or not path.is_relative_to(folder.resolve()) or not path.is_file():
+                raise SystemExit('Missing or invalid weapon effect texture: ' + accent)
+            files.add(path)
         for material in props[variant]['materials']:
             for relative in material['maps'].values():
                 path = (folder / relative).resolve()

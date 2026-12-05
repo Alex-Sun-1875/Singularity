@@ -24,7 +24,6 @@ export class EquipmentPickupNotice {
  private announcedDrops=new Set<string>();
  private root:Node|null=null;
  private opacity:UIOpacity|null=null;
- private glow:Sprite|null=null;
  private width=0;
  private unit=1;
  private level=1;
@@ -101,7 +100,7 @@ export class EquipmentPickupNotice {
  private render(){
   const root=this.root;if(!root)return;
   this.animatedNotice=null;
-  for(const child of [...root.children])child.destroy();root.removeAllChildren();this.glow=null;
+  for(const child of [...root.children])child.destroy();root.removeAllChildren();
   const notice=this.current;if(!notice){root.active=false;return;}
   const {item}=notice,s=this.unit,w=this.width,role=qualityFeedbackRole(item.quality);
   // Both states share the accepted v2 cut-metal border and its brown material.
@@ -110,7 +109,6 @@ export class EquipmentPickupNotice {
   const frame=this.hud.node('EquipmentNoticeFrame',root,0,0,w,NOTICE_HEIGHT*s);
   UiSkin.panel(frame,w,NOTICE_HEIGHT*s,F.color('text.outline',230),'panel',false,s/2,'loot-drop-panel-v1',true);
   const iconX=-w/2+50*s,iconSize=56*s;
-  this.glow=UiSkin.sprite(root,'ui/quiet-bronze/skill-soft-halo-v17',78*s,66*s,F.color(role,150));this.glow.node.setPosition(iconX,0);this.glow.node.name='NoticeQualityGlow';
   if(item.quality==='传奇'||item.quality==='神器'){
    // Keep the existing four-corner engraving behind the item silhouette.
    const ornaments=this.hud.node('NoticeEquipmentOrnaments',root,iconX,0,72,68);
@@ -133,7 +131,7 @@ export class EquipmentPickupNotice {
    const base=equipmentBasePresentation(item,this.level),bonuses=base.stats.filter(stat=>stat.label!=='等级要求'),stats=(bonuses.length?bonuses:base.stats).slice(0,2),statWidth=70*s,statX=-w/2+statsLeft;
    const heading=this.hud.text(root,bonuses.length?equipmentText('loot.noticeAttributes'):equipmentTypeName(item),statX+statWidth/2,22*s,statWidth,9.5*s,F.color('text.secondary'),14*s);
    heading.node.name='NoticeStatsHeading';heading.horizontalAlign=Label.HorizontalAlign.LEFT;heading.enableWrapText=false;heading.overflow=Label.Overflow.CLAMP;applyRpgFont(heading);
-   const compact:Record<string,string>={'基础攻击／技能威力':equipmentText('loot.noticePower'),'最大生命':equipmentText('loot.noticeHealth'),'等级要求':equipmentText('loot.noticeLevel')};
+   const compact:Record<string,string>={'武器攻击':equipmentText('loot.noticePower'),'最大生命':equipmentText('loot.noticeHealth'),'等级要求':equipmentText('loot.noticeLevel')};
    stats.forEach((stat,index)=>{
     const y=(stats.length===1?0:4-index*22)*s,labelWidth=24*s,valueWidth=statWidth-labelWidth;
     const caption=this.hud.text(root,compact[stat.label]??stat.label,statX+labelWidth/2,y,labelWidth,11*s,F.color('text.secondary'),16*s);
@@ -155,6 +153,5 @@ export class EquipmentPickupNotice {
   this.opacity.opacity=Math.round(255*Math.max(0,Math.min(enter,exit)));
   const p=root.position;if(p.x!==this.anchor.x||p.y!==this.anchor.y)root.setPosition(this.anchor.x,this.anchor.y);
   const scale=root.scale;if(scale.x!==1||scale.y!==1||scale.z!==1)root.setScale(1,1,1);
-  if(this.glow)this.glow.color=F.color(qualityFeedbackRole(n.item.quality),n.priority?(reduced?210:Math.round(210+45*Math.max(0,1-n.elapsed))):120);
  }
 }

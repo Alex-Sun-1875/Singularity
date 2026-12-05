@@ -12,11 +12,12 @@ import {EQUIPMENT,MERCHANTS,canonicalMerchant,type EquipmentSlot} from '../equip
 import {getArea,AREAS} from '../world/data/WorldData';
 import {campaignPrerequisiteTargets} from '../campaign/common/CampaignNavigation';
 import {Hud} from './Hud';
-import {ACTION_NAMES} from '../progression/common/SkillChecks';
+import {ACTION_NAMES,SKILLS,type SkillId} from '../progression/common/SkillChecks';
 import {equipmentOutcome,bonusText} from '../equipment/common/EquipmentDice';
 import {SKILL_CHECKS} from '../progression/data/SkillChecks';
 import {COMBAT_RULES} from '../combat/data/PureSkills';
-import {renderCharacterPanel} from '../equipment/runtime/CharacterPanel';
+import {renderAppearancePanel} from '../equipment/runtime/CharacterPanel';
+import {renderEquipmentGallery} from '../equipment/runtime/EquipmentGallery';
 import {renderCombatPanel,discardCombatSkillPreview} from '../progression/runtime/CombatPanel';
 import {renderJourney} from '../journey/runtime/JourneyPanel';
 import {adventureJournalRoute} from '../journey/common/AdventureJournalRoutes';
@@ -90,6 +91,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
    {label:'等级＋5',detail:'保留剧情、任务和已持有装备',action:'dev:level5',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
    {label:`升至${CAMPAIGN_MAX_LEVEL}级`,detail:'按正常成长获得技能与属性点',action:'dev:levelMax',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
    {label:'清除 Boss 再战等待',detail:'从旅程页重新挑战，仍需真实击杀',action:'dev:boss-ready',disabled:!v.bossWaits},
+   {label:'装备美术对照',detail:'按装备类别查看各品质造型',action:'equipment-catalog'},
   ],[{label:'返回暂停',action:'pause'},{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:560});return;
 
  }
@@ -137,14 +139,27 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,
  if(menu==='attributes'){renderCharacterStats(hud,game);return;}
  if(menu==='profession'){renderProfessionPanel(hud,game);return;}
  if(menu==='allocation:attributes'||menu==='allocation:skills'){renderAllocationPanel(hud,game,menu==='allocation:skills'?'skills':'attributes');return;}
- if(menu==='appearance'){renderCharacterPanel(hud,game,'appearance');return;}
- if(menu==='exploration-skills'){renderCharacterPanel(hud,game,'skills');return;}
- if(menu==='equipment-catalog'){renderCharacterPanel(hud,game,'catalog');return;}
+ if(menu==='appearance'){renderAppearancePanel(hud,game);return;}
+ if(menu==='exploration-skills'){
+  const descriptions:Record<SkillId,string>={
+   insight:'读懂人物的言外之意，判断其动机与隐瞒。',
+   persuasion:'比对抄件、证词与记录，找出可以被现场验证的矛盾。',
+   investigation:'仔细寻找文字、机关与遗物留下的线索。',
+   sleight:'用灵巧的双手处理锁具、诱片和精密装置。',
+   athletics:'凭借力量与身体控制，应对攀爬、推移和障碍。',
+  };
+  const actions=(Object.keys(SKILLS) as SkillId[]).map(id=>{
+   const skill=SKILLS[id];
+   return `${ACTION_NAMES[id]}  +${skill.modifier+skill.proficiency}（行动 +${skill.modifier}，经验 +${skill.proficiency}）\n${descriptions[id]}`;
+  });
+  hud.show('探索手段',actions.join('\n\n'),[{label:'机遇记录',action:'check-history'},{back:true,label:'返回技能',action:'checks'}]);return;
+ }
+ if(menu==='equipment-catalog'&&game.developmentTools.enabled){renderEquipmentGallery(hud,game);return;}
  if(menu==='check-history'){
-  const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。核对信件或拆解铜簧匣时，可以通过掷骰检定推进探索。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{label:'探索手段',action:'exploration-skills'},{back:true,label:'返回旅途',action:'close'}]);return;}
+  const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。核对信件或拆解铜簧匣时，可以通过掷骰检定推进探索。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{back:true,label:'探索手段',action:'exploration-skills'}]);return;}
   const rows=entries.map(([id,r])=>{const d=SKILL_CHECKS[id],roll=r.rolls[r.rolls.length-1];return {label:`${roll.success?'达成':'转机'} · ${d.title}`,detail:`掷骰 ${roll.faces.join(' / ')} → ${roll.kept} +准备${roll.bonus}${roll.assist?' +线索'+roll.assist:''} = ${roll.total} / 目标${d.dc}${r.committed?' · 已记录':' · 待确认'}`,action:'check-log:'+id};});
   rows.push(...gears.map(([id,r])=>{const outcome=r.claimed?equipmentOutcome(s.seed,r):null;return {label:`${outcome?'历史锻印':'获得装备'} · ${EQUIPMENT[id].name}`,detail:outcome?`${outcome.name} · ${bonusText(outcome.bonus)||'保留原装'} · 已记录`:`${EQUIPMENT[id].quality} · 已入袋 · 已记录`,action:'check-log:gear:'+id};}));
-  hud.showList('机遇记录',`余烬 ${s.dice.inspiration}/4 · 探索行动与装备获得记录`,rows,[{label:'探索手段',action:'exploration-skills'},{back:true,label:'返回旅途',action:'close'}]);return;
+  hud.showList('机遇记录',`余烬 ${s.dice.inspiration}/4 · 探索行动与装备获得记录`,rows,[{back:true,label:'探索手段',action:'exploration-skills'}]);return;
  }
  if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const o=r.claimed?equipmentOutcome(s.seed,r):null,body=o?`历史锻印 · ${o.name}\n${bonusText(o.bonus)||o.description}${o.upgrade?'\n历史额外发现：'+EQUIPMENT[o.upgrade].name:''}\n\n历史结果已记录，当前获得装备不再追加随机属性。`:`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}]);return;}}
  if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,`${ACTION_NAMES[d.skill]} · 目标 ${d.dc}\n${r.context.mode==='advantage'?'线索充分：两骰择高':r.context.mode==='disadvantage'?'局势不利：两骰取低':'行动掷骰'}\n\n${r.rolls.map(v=>`第${v.attempt}次：${v.faces.join(' / ')} → ${v.kept} +${v.bonus}${v.assist?' +'+v.assist:''} = ${v.total} · ${v.success?'成功':'失败'}`).join('\n')}\n\n${roll.success?d.successText:d.failureText}`,[{back:true,label:'返回记录',action:'check-history'},{back:true,label:'返回旅途',action:'close'}]);return;}}

@@ -84,6 +84,8 @@ def prepare(write=False):
         'worldAtlases': (TERRAIN_ROOT, ROOT / 'flat2d/world'),
         'hairTextures': (ROOT / 'actors/hairstyles-v3/textures',),
         'skillPaintings': (ROOT / 'ui/skill-paintings',),
+        'equipmentTextures': (ROOT / 'actors/props-native/textures', ROOT / 'equipment/v3'),
+        'hairstyleChoices': (ROOT / 'ui/quiet-bronze',),
     }
     color_atlases = {
         group: astc_only_images(*folders, preset=COLOR_ATLAS_PRESET)

@@ -1,3 +1,4 @@
+import {UI_METRICS as M} from './UiMetrics';
 import {CompactGraphics} from './CompactGraphics';
 import {Color,Graphics,Node} from 'cc';
 
@@ -8,10 +9,20 @@ export const UI_FRAME_GOLD={
 };
 
 /** Shared skin geometry. Control measurements are logical screen units. */
-export const UI_FRAME_LAYOUT={skin:'unified-gold-panel-v13',panelSkin:'double-gold-frame-v6',panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:12,padding:12,hit:48,gap:8,closeInset:8,closeGlyph:14} as const;
+export const UI_FRAME_LAYOUT={skin:'unified-gold-panel-v13',panelSkin:'double-gold-frame-v6',panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:M.radius.panel,padding:M.space.section,hit:M.touch.minimum,gap:M.touch.gap,closeInset:M.space.control,closeGlyph:14} as const;
+
+/** Paint samples from double-gold-frame-v6, shared with the baked HUD and square frames. */
+export const UI_ANTIQUE_METAL={groove:new Color(64,51,33),inner:new Color(128,99,60),
+ metal:new Color(150,117,72),crest:new Color(182,142,86)} as const;
+
+/** Status card and portrait rim retain the smaller corner treatment. */
+export const UI_HUD_CARD_FRAME={skin:'double-gold-quest-card-v1',sourceRadius:32,slice:36,radius:M.radius.card,
+ outer:UI_ANTIQUE_METAL.metal,recess:UI_ANTIQUE_METAL.groove,inner:UI_ANTIQUE_METAL.inner} as const;
+/** The 4x skin keeps the two metal bands at their authored widths in both row heights. */
+export const UI_QUEST_ROW_FRAME={skin:'double-gold-quest-row-v2',sourceRadius:48,slice:52,radius:M.radius.panel} as const;
 
 /** Approved two-mode header. Measurements are logical screen pixels. */
-export const UI_PANEL_HEADER={height:64,hit:48,inset:12,gap:8,glyph:20,stroke:1.8,feedback:32,fallbackCapsuleWidth:118,fallbackCapsuleHeight:64} as const;
+export const UI_PANEL_HEADER={height:64,hit:M.touch.minimum,inset:M.space.section,gap:M.touch.gap,glyph:20,stroke:1.8,feedback:32,fallbackCapsuleWidth:118,fallbackCapsuleHeight:64} as const;
 
 /** Measured slots from the approved 425×506 settings panel; input minima win. */
 export const UI_GOLD_PANEL_RULES={
@@ -21,7 +32,7 @@ export const UI_GOLD_PANEL_RULES={
 } as const;
 
 /** Text sits inside the content padding; rules use their own panel-edge inset. */
-export const UI_GOLD_PANEL_CONTENT={textInset:16,ruleInset:12,iconGap:10,accessoryGap:8,introTop:8,bodyBottom:8,actionVisualGap:16} as const;
+export const UI_GOLD_PANEL_CONTENT={textInset:M.space.panel,ruleInset:M.space.section,iconGap:M.space.control,accessoryGap:M.space.control,introTop:M.space.control,bodyBottom:M.space.control,actionVisualGap:M.space.panel} as const;
 
 /** Settings owns reference positions; other panels share the same rule skins. */
 export const UI_SETTINGS_REFERENCE={width:425,height:506,titleX:-3,titleY:39.5,titleSize:34,closeOffset:49,closeSize:26,tabsY:104,tabsTextY:99,tabsFirstX:92,tabsStep:124.5,tabsSize:26,tabRuleOffset:25,tabActiveXOffset:2,rowFirstY:185,rowStep:75,rowHeight:60,rowRuleFirstY:223,rowSize:26,iconX:59,iconSize:36,labelX:90,toggleWidth:96,toggleHeight:42,toggleRight:36,toggleStateSize:26,toggleTextX:15,footerY:446.25,footerFirstX:122.5,footerStep:188.5,footerSize:24,bottom:35,mobileWidth:272,crestReserve:52,
@@ -84,8 +95,10 @@ export class UiChrome {
   const g=parent.addComponent(CompactGraphics);this.drawCircle(g,r);return g;
  }
  static drawCircle(g:Graphics,r:number):void {
-  g.lineWidth=2;g.strokeColor=UI_FRAME_GOLD.shadow;g.circle(0,0,r);g.stroke();g.lineWidth=1.3;g.strokeColor=UI_FRAME_GOLD.metal;g.circle(0,0,r-.6);g.stroke();g.lineWidth=.8;g.strokeColor=UI_FRAME_GOLD.light;g.circle(0,0,r-3);g.stroke();
-  for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.sin(a)*r,y=Math.cos(a)*r;g.moveTo(x-2,y);g.lineTo(x,y+2);g.lineTo(x+2,y);g.lineTo(x,y-2);g.close();g.stroke();}
+  // Both lips sit between the existing portrait crop and its separate XP arc.
+  g.lineWidth=3;g.strokeColor=UI_HUD_CARD_FRAME.recess;g.circle(0,0,r-1.5);g.stroke();
+  g.lineWidth=1.25;g.strokeColor=UI_HUD_CARD_FRAME.outer;g.circle(0,0,r-.625);g.stroke();
+  g.lineWidth=.8;g.strokeColor=UI_HUD_CARD_FRAME.inner;g.circle(0,0,r-2.6);g.stroke();
  }
  /** Raised paired leaves sit inside the wider skill bezel, clear of key/count corners. */
  static skillOrnament(parent:Node,r:number):Graphics {

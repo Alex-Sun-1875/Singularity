@@ -1,3 +1,4 @@
+import {UI_METRICS as M} from '../../shared/ui/UiMetrics';
 import {Button,Color,Label,ScrollView,UITransform,Vec2,type Node} from 'cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
@@ -37,17 +38,17 @@ const views=new WeakMap<GameSession,ViewState>();
 function drawCard(ui:RpgPanel,parent:Node,{id,target,grade}:Achievement,count:number,x:number,y:number,w:number,h:number,unit:number,english:boolean,selected:boolean,select:()=>void):void {
  const complete=count===target;
  const card=ui.hud.node('AchievementCard:'+id,parent,x,y,w,h);
- const ink=card.addComponent(CompactGraphics);
+ const radius=M.radius.card*ui.logicalPixel,ink=card.addComponent(CompactGraphics);
  ink.fillColor=selected?F.color('selection.surface'):complete?C.button:C.panel;
- ink.roundRect(-w/2,-h/2,w,h,5*unit);ink.fill();
+ ink.roundRect(-w/2,-h/2,w,h,radius);ink.fill();
  ink.strokeColor=selected?F.color('selection.edge'):new Color(C.line.r,C.line.g,C.line.b,complete?200:130);
- ink.lineWidth=.75*unit;ink.roundRect(-w/2,-h/2,w,h,5*unit);ink.stroke();
+ ink.lineWidth=.75*unit;ink.roundRect(-w/2,-h/2,w,h,radius);ink.stroke();
  const button=card.addComponent(Button);
  button.transition=Button.Transition.NONE;
- ButtonSurface.attach(card,{width:w,height:h,radius:5*unit,overlay:true});
+ ButtonSurface.attach(card,{width:w,height:h,radius,overlay:true});
  card.on(Button.EventType.CLICK,select);
 
- const inset=11*unit,left=-w/2+inset,right=w/2-inset;
+ const inset=M.space.section*unit,left=-w/2+inset,right=w/2-inset;
  const headY=h/2-(english?24:22)*unit;
  PreparationControls.icon(ui,card,icons[id],left+14*unit,headY,28*unit/ui.scale);
  const titleLeft=left+35*unit,gradeW=(english?55:26)*unit;
@@ -132,7 +133,7 @@ function drawFilters(ui:RpgPanel,filter:AchievementFilter,change:(filter:Achieve
    const ink=button.addComponent(CompactGraphics);
    ink.fillColor=F.color('selection.surface');
    ink.strokeColor=F.color('selection.edge',178);ink.lineWidth=.7*unit;
-   ink.roundRect(-width/2+3*unit,-13*unit,width-6*unit,26*unit,4*unit);ink.fill();ink.stroke();
+   ink.roundRect(-width/2+3*unit,-13*unit,width-6*unit,26*unit,M.radius.compact*ui.logicalPixel);ink.fill();ink.stroke();
   }
   const label=button.getComponentInChildren(Label)!;
   label.color=F.color(grade==='all'?(active?'text.preparation':'text.secondary'):`quality.${grade}`);
@@ -147,10 +148,10 @@ export function showAchievements(hud:Hud,game:GameSession,revealSelected=false):
  const state=view,filter=state.filter,best=achievementProgress(game.state);
  const visible=ACHIEVEMENTS.filter(entry=>filter==='all'||entry.grade===filter);
  const ui=new RpgPanel(hud,game,'achievements','AchievementsPanel',true),unit=ui.hit/48;
- const english=currentLocale()==='en',gap=10*unit,contentWidth=ui.width-32*unit,visibleHeight=ui.bodyHeight-12*unit;
+ const english=currentLocale()==='en',gap=M.space.control*unit,contentWidth=ui.width-2*M.space.panel*unit,visibleHeight=ui.bodyHeight-M.space.section*unit;
  const minimumWidth=(english?223:168)*unit;
  const selected=visible.find(entry=>entry.id===state.selected);
- const detailMin=(english?194:178)*unit,detailGap=22*unit;
+ const detailMin=(english?194:178)*unit,detailGap=M.space.panel*unit;
  const split=!!selected&&contentWidth>=minimumWidth+detailGap+detailMin;
  const detailWidth=split?Math.min(Math.max(detailMin,contentWidth*.36),286*unit,contentWidth-minimumWidth-detailGap):contentWidth;
  const gridWidth=split?contentWidth-detailWidth-detailGap:contentWidth,gridX=split?-(detailWidth+detailGap)/2:0;

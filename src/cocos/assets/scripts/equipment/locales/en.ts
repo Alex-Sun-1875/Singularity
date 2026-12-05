@@ -1,5 +1,6 @@
 import type {EquipmentMessageKey} from './zh-CN';
 export const en:Record<EquipmentMessageKey,string>={
+ 'remove.action':'Unequip','remove.done':'Unequipped {name}','remove.stale':'The item in this slot has changed','remove.keepWeapon':'A main-hand weapon is required. Equip another from your bag.','remove.fallback':'Returns to {name} when unequipped',
  'growth.level':'Growth level','growth.attribute':'Growth {attribute}','growth.nextLevel':'Next level','growth.nextStats':'Strength {power} · {attribute} +{value}',
  'dismantle.action':'Dismantle','dismantle.title':'Dismantle equipment','dismantle.confirmTitle':'Confirm dismantling',
  'dismantle.protected':'Protected','dismantle.protectedHint':'Epic and higher quality equipment cannot be dismantled.',
@@ -23,7 +24,7 @@ export const en:Record<EquipmentMessageKey,string>={
  'combat.settling':'Threats cleared · Gear changes available after {seconds}s of safety',
  'loot.pickup':'Pick up','loot.supplyFull':'At capacity · {count}/{capacity}',
  'loot.acquiredTitle':'{quality} equipment acquired','loot.acquired':'Added to inventory',
- 'loot.noticeAttributes':'Base stats','loot.noticePower':'Power','loot.noticeHealth':'Health','loot.noticeLevel':'Level',
+ 'loot.noticeAttributes':'Base stats','loot.noticePower':'Weapon attack','loot.noticeHealth':'Health','loot.noticeLevel':'Level',
  'loot.noticeFull':'At capacity · Stays here',
  'loot.dropTitle':'{quality} equipment dropped','loot.autoPickup':'Collect automatically when nearby','loot.dropFull':'At capacity · Equipment remains on the ground','loot.groundName':'{quality} · {name}',
  'loot.bossResources':'Boss loot · Gold +{gold} · Iron +2',

@@ -1,15 +1,15 @@
 import type {GameSession,GameState} from '../../core/GameSession';
 import {EQUIPMENT,equipmentDirectDamageMultiplier,type EquipmentSlot} from '../data/Equipment';
-import {equippedGearBonus,equippedDefense,equippedMaxHealth,equippedPowerMultiplier,equippedAttributeMultiplier,equippedPenetration,combatCriticalChance,combatCriticalMultiplier} from './EquipmentDice';
+import {equippedGearBonus,equippedDefense,equippedMaxHealth,equippedAttack,damageBonus,equippedPenetration,combatCriticalChance,combatCriticalMultiplier} from './EquipmentDice';
 import {equipmentAfterChange,type EquipmentChange} from './EquipmentChange';
 import {professionAcceptsItem,weaponCombatFamily} from '../../progression/common/CombatLoadouts';
-import {COMBAT_BALANCE,ELEMENTS,damageTakenMultiplier,playerDamageTakenMultiplier,defenseRating} from '../../combat/data/CombatBalance';
+import {COMBAT_BALANCE,ELEMENTS,meanAttack,typeForCombatFamily,damageTakenMultiplier,playerDamageTakenMultiplier,defenseRating} from '../../combat/data/CombatBalance';
 
 /** General-purpose auto gear evaluates a copied loadout's attack, critical,
  * reliable weapon bonuses and effective health. */
 function loadoutScore(s:GameState):number {
  const gear=equippedGearBonus(s),family=weaponCombatFamily(s.equipment.weapon,s.combat),attribute=family==='WAR'?'strength':family==='BOW'?'dexterity':'intellect';
- const attack=equippedPowerMultiplier(s,gear)*equippedAttributeMultiplier(s,attribute,gear)*equipmentDirectDamageMultiplier(s.equipment.weapon)
+ const attack=meanAttack(equippedAttack(s,attribute,gear).range)*damageBonus(s,typeForCombatFamily(family),gear).multiplier*equipmentDirectDamageMultiplier(s.equipment.weapon)
   *(1+combatCriticalChance(s,gear)*(combatCriticalMultiplier(s,gear)-1))*damageTakenMultiplier(COMBAT_BALANCE.defenseReference,equippedPenetration(s));
  const defense=equippedDefense(s,gear);
  const elemental=ELEMENTS.reduce((n,element)=>n+playerDamageTakenMultiplier(defenseRating(defense,element)),0)/ELEMENTS.length;

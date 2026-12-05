@@ -7,6 +7,27 @@ export function weaponPowerMultiplier(power:number):number {
 }
 export const weaponPowerBonusPercent=(power:number)=>(weaponPowerMultiplier(power)-1)*100;
 
+type WeaponTier=readonly [number,number];
+const WEAPON_ATTACK_ANCHORS:ReadonlyArray<readonly [number,readonly WeaponTier[]]>=[
+ [1,[[5,8],[6,9],[7,10],[8,12],[9,13],[10,14]]],
+ [6,[[8,12],[9,13],[10,14],[11,16],[12,18],[14,20]]],
+ [10,[[10,15],[11,16],[12,18],[14,20],[15,22],[17,25]]],
+ [16,[[14,20],[15,22],[17,24],[19,26],[21,30],[24,33]]],
+ [20,[[16,23],[18,24],[19,27],[21,30],[24,34],[28,38]]],
+ [80,[[52,71],[54,72],[55,75],[57,78],[60,82],[64,86]]],
+];
+const ATTACK_GRADES=['普通','精良','稀有','史诗','传奇','神器'];
+export function weaponAttackAt(level:number,quality:string):WeaponTier{
+ const grade=Math.max(0,ATTACK_GRADES.indexOf(quality)),l=Math.max(1,Math.min(80,level));
+ for(let i=1;i<WEAPON_ATTACK_ANCHORS.length;i++){
+  const [high,to]=WEAPON_ATTACK_ANCHORS[i];
+  if(l>high)continue;
+  const [low,from]=WEAPON_ATTACK_ANCHORS[i-1],t=(l-low)/(high-low);
+  return [Math.round(from[grade][0]+(to[grade][0]-from[grade][0])*t),Math.round(from[grade][1]+(to[grade][1]-from[grade][1])*t)];
+ }
+ return WEAPON_ATTACK_ANCHORS[WEAPON_ATTACK_ANCHORS.length-1][1][grade];
+}
+
 export type WeaponDamagePassive='steady-strike'|'recovery-strike';
 export type WeaponGrowthPoint=readonly [level:number,power:number,attribute:number];
 export type WeaponGrowth=readonly [WeaponGrowthPoint,...WeaponGrowthPoint[]];

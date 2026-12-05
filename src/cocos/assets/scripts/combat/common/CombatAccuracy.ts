@@ -6,15 +6,16 @@ import {RESOURCE_RULES,resourceMaximum} from './ClassResource';
 import {combatBudgetLevel} from '../../progression/data/CampaignProgression';
 
 /** Ratings are percentage points; contact geometry is always checked first. */
-export const ACCURACY_RULES={baseAccuracy:100,perFocusCapacity:.25,baseEvasion:5,perDexterity:.08,bowPerDexterity:.14,maxEvasion:25,minHitChance:.6,maxHitChance:1} as const;
+export const ACCURACY_RULES={baseAccuracy:100,perFocusCapacity:.25,baseEvasion:5,perDexterity:.08,bowPerDexterity:.16,bowRematchPerDexterity:.22,bowProjectileEvasion:13,maxEvasion:25,minHitChance:.6,maxHitChance:1} as const;
 const ENEMY_EVASION={raider:3,shield:1,archer:8,captain:5} as const;
-export function playerCombatAttributes(s:GameState,attributes:Record<Attribute,number>=s.progression.attributes){
+export function playerCombatAttributes(s:GameState,attributes:Record<Attribute,number>=s.progression.attributes,storyRematch=false){
  const extraDex=attributes.dexterity-s.progression.attributes.dexterity,dex=effectiveAttribute(s,'dexterity')+extraDex;
  // Use permanent capacity, never the current (spendable) resource value.
  const modern=s.progression.attributeRules===2,focusCapacity=extraDex?Math.round(RESOURCE_RULES.base+(modern?attributeBenefit(dex):2*Math.max(0,dex-10))):resourceMaximum(s,'BOW');
+ const perDexterity=s.combat.family==='BOW'?(storyRematch?ACCURACY_RULES.bowRematchPerDexterity:ACCURACY_RULES.bowPerDexterity):ACCURACY_RULES.perDexterity;
  return {
   accuracy:ACCURACY_RULES.baseAccuracy+(s.combat.family==='BOW'?Math.max(0,focusCapacity-RESOURCE_RULES.base)*ACCURACY_RULES.perFocusCapacity:0),
-  evasion:Math.min(ACCURACY_RULES.maxEvasion,ACCURACY_RULES.baseEvasion+(modern?attributeBenefit(dex)*(s.combat.family==='BOW'?ACCURACY_RULES.bowPerDexterity:ACCURACY_RULES.perDexterity):Math.max(0,dex-10)*.2)),
+  evasion:Math.min(ACCURACY_RULES.maxEvasion,ACCURACY_RULES.baseEvasion+(modern?attributeBenefit(dex)*perDexterity:Math.max(0,dex-10)*.2)),
  };
 }
 export function enemyCombatAttributes(e:Pick<EnemyState,'kind'|'level'|'bossId'>){

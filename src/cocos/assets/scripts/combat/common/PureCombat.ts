@@ -6,13 +6,13 @@ import {skillWeaponCompatible,skillWeaponRequirement} from './SkillWeapons';
 import type {CombatSkillEvent, Point} from '../../core/Contracts';
 import type {ActionState,EnemyState,GameState,ProjectileState} from '../../core/GameSession';
 import {COMBAT_RULES,PURE_SKILLS,LEGACY_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES,PRE_MOVING_WARRIOR_ULTIMATE_RANKS,PRE_ECHO_BALANCE_WAVE_DAMAGE,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES,combatSkillCatalog,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
-import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier} from '../../equipment/data/Equipment';
+import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentAttackRange} from '../../equipment/data/Equipment';
 import {skillPower,allocatedSkillRank,skillUnlocked,levelAttributeBonus,previousLevelBonus,attributePointBudget,type ProgressionState} from '../../progression/common/Progression';
-import {effectiveAttribute,equippedPowerMultiplier,equippedAttributeMultiplier,combatCriticalChance,combatCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
+import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,combatCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
 import type {RandomForgingBonus} from '../../crafting/data/EquipmentForging';
 import {GrowingEquipmentCombat,validateGrowingPulses,type GrowingPulse} from './GrowingEquipmentCombat';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
-import {COMBAT_BALANCE,attributeBenefit,offensiveAttributeMultiplier,typeForCombatFamily} from '../data/CombatBalance';
+import {COMBAT_BALANCE,attributeBenefit,offensiveAttributeMultiplier,primaryAttack,attackRoll,typeForCombatFamily} from '../data/CombatBalance';
 import {stormWardBonus} from './ClassResource';
 import type {EnemyDamageElement} from '../data/EnemyCombat';
 import {bossDisengaged,enemyProfile,enemyCanInterrupt,enemyHurtRadius,enemyRagePoiseScale} from './EnemyCombat';
@@ -31,6 +31,7 @@ export interface CombatSkillView {
  cooldown:number; cooldownWaived:boolean; resourceCost:number; resourceEnough:boolean; ready:boolean; compatible:boolean; assignedSlot:number|null; description:string; range:number; shape:string; unlocked:boolean;
 }
 export interface CombatCast {
+ attackRoll?:number;
  id:string; skillId:string; rank:CombatSkillRank; echoCount:EchoCount; from:Point; to:Point; angle:number; elapsed:number;
  released:boolean; nextSegment:number; targets:string[]; hits:string[]; breakHits:string[];
  critical:boolean; power:number; attributeMultiplier:number; damageBonus:number; chargeGranted:boolean; chargeBonus:number; procs:string[];
@@ -157,7 +158,8 @@ export class PureCombat {
  if(!self&&!meleeDirection&&distance(p,to)>r.castRangeMetres+.001)return reject(`目标超出${r.castRangeMetres}米射程`);
  if(!self&&!meleeDirection&&!this.host.visible(p,to))return reject('墙体或高差阻挡施法位置');
  const attr=d.style==='WAR'?'strength':d.style==='BOW'?'dexterity':'intellect';
- const cast:CombatCast={id:this.host.id('cast'),skillId:id,rank:copy(r),echoCount:loadoutEchoCount(s),from:at(p),to,angle:a,elapsed:0,released:false,nextSegment:0,targets:[],hits:[],breakHits:[],accuracy:playerCombatAttributes(s).accuracy,criticalMultiplier:combatCriticalMultiplier(s),criticalRoll:random(s.seed,`${s.sequence}:crit`),criticalChance:combatCriticalChance(s),critical:random(s.seed,`${s.sequence}:crit`)<combatCriticalChance(s),power:skillPower(s.progression)*equippedPowerMultiplier(s),growthLevel:s.progression.level,attributeMultiplier:equippedAttributeMultiplier(s,attr),damageBonus:0,chargeGranted:false,chargeBonus:0,procs:[],equipment:Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),passives:Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)])),weapon:s.equipment.weapon};
+ const castId=this.host.id('cast'),attack=attackForAction(s,attr,castId);
+ const cast:CombatCast={id:castId,attackRoll:attack,skillId:id,rank:copy(r),echoCount:loadoutEchoCount(s),from:at(p),to,angle:a,elapsed:0,released:false,nextSegment:0,targets:[],hits:[],breakHits:[],accuracy:playerCombatAttributes(s).accuracy,criticalMultiplier:combatCriticalMultiplier(s),criticalRoll:random(s.seed,`${s.sequence}:crit`),criticalChance:combatCriticalChance(s),critical:random(s.seed,`${s.sequence}:crit`)<combatCriticalChance(s),power:attack*damageBonus(s,typeForCombatFamily(d.style)).multiplier,growthLevel:s.progression.level,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:[],equipment:Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),passives:Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)])),weapon:s.equipment.weapon};
  if(d.style==='THU'&&d.offensive&&p.movingTime>=(this.upgrades.passive(undefined,'THU_P1').movingSeconds??1.5)&&this.passive('THU_P1')&&this.ready('THU_P1')){cast.damageBonus+=this.passive('THU_P1')/100;this.c.cooldowns.THU_P1=6;cast.procs.push('passive-ready:THU_P1');}
  if(d.style==='THU'&&d.offensive&&p.movingTime>=(this.upgrades.passive(undefined,'THU_P1').movingSeconds??1.5)&&allocatedSkillRank(s.progression,'THU_03')&&this.ready('THU_03'))cast.procs.push('enhancement-ready:THU_03');
  for(const [key,value]of [['nextDamage',.06],['breakNextDamage',.08],['interruptNextDamage',.10],['crossNextDamage',.08],['dashBowDamage',.08]] as [string,number][]){if((this.c.buffs[key]??0)>s.time&&(key!=='crossNextDamage'||id==='WAR_01')&&(key!=='dashBowDamage'||id==='BOW_01')){cast.damageBonus+=value;delete this.c.buffs[key];}}
@@ -194,7 +196,7 @@ export class PureCombat {
  // The accepted rank is a windup preview. Only this successful release commits
  // the payload; its existing critical result stays shared by every later segment.
  const attr=d.style==='WAR'?'strength':d.style==='BOW'?'dexterity':'intellect',oldThunderBonus=c.passives.THU_P1??0;
- c.accuracy=playerCombatAttributes(this.s).accuracy;c.rank=copy(r);c.growthLevel=this.s.progression.level;c.power=skillPower(this.s.progression)*equippedPowerMultiplier(this.s);c.attributeMultiplier=equippedAttributeMultiplier(this.s,attr);
+ c.accuracy=playerCombatAttributes(this.s).accuracy;c.rank=copy(r);c.growthLevel=this.s.progression.level;c.attackRoll=attackForAction(this.s,attr,c.id);c.power=c.attackRoll*damageBonus(this.s,typeForCombatFamily(d.style)).multiplier;c.attributeMultiplier=1;
  c.equipment=Object.values(this.s.equipment).filter((id):id is string=>typeof id==='string');c.weapon=this.s.equipment.weapon;
  c.passives=Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)]));
  if(c.procs.includes('passive-ready:THU_P1'))c.damageBonus+=((c.passives.THU_P1??0)-oldThunderBonus)/100;
@@ -208,7 +210,15 @@ export class PureCombat {
  if(c.rush){if(action?.id===c.id)action.releaseAt=(action.releaseAt??d.windupSeconds)+c.rush.duration;return;}
  if(r.shieldMaxHpPercent){this.shield(this.s.player.maxHp*r.shieldMaxHpPercent/100*(c.skillId==='WAR_03'&&this.equipped('W15',c)?1.12:1)*(1+(c.upgrades?.shieldPercent??0)/100),4);this.c.buffs.shieldSkill=c.skillId==='WAR_03'?1:2;this.c.buffs.shieldRank=r.rank;if(c.skillId==='WAR_03'){this.c.buffs.ironShield=this.s.time+4;this.c.buffs.ironAbsorbed=0;if(this.equipped('A13',c))this.c.buffs.ironDefense=this.s.time+3;}this.event('skill_status',c,{duration:4,status:'shield',value:this.s.player.shield});return;}
  if(c.skillId==='THU_03'){this.thunderWeapon(c,3);c.nextSegment=r.authoredDamageHits;this.event('skill_status',c,{duration:r.upgradeEffects?.buffSeconds??6,status:'thunderWeapon'});return;}
- if(c.skillId==='THU_06'){this.c.buffs.stormWardUntil=this.s.time+(r.zoneDurationSeconds??3);this.c.buffs.stormWardSpeed=r.speedPercent??.2;this.c.buffs.stormWardReduction=(r.reductionPercent??.35)+stormWardBonus(effectiveAttribute(this.s,'intellect'));this.event('skill_status',c,{duration:r.zoneDurationSeconds??3,status:'stormWard'});return;}
+ if(c.skillId==='THU_06'){
+  const b=this.c.buffs,duration=r.zoneDurationSeconds??3;
+  b.stormWardUntil=this.s.time+duration;
+  b.stormWardSpeed=r.speedPercent??.2;
+  b.stormWardReduction=(r.reductionPercent??.35)+stormWardBonus(effectiveAttribute(this.s,'intellect'));
+  b.stormWardFollowUpReduction=d.followUpReductionPercent??0;
+  this.event('skill_status',c,{duration,status:'stormWard'});
+  return;
+ }
  if(c.skillId==='FIR_04'||c.skillId==='FIR_05'||c.skillId==='BOW_06'){
   for(const old of this.c.casts)if(old!==c&&old.skillId===c.skillId&&old.zoneUntil){old.zoneUntil=0;old.nextSegment=old.rank.authoredDamageHits;this.event('skill_end',old);}
   c.zoneUntil=this.s.time+(r.zoneDurationSeconds??4);this.event('skill_zone',c,{duration:r.zoneDurationSeconds??4});
@@ -467,18 +477,19 @@ export class PureCombat {
   if(!r||e.hp<=0||distance(s.player,e)>r.castRangeMetres||!this.host.visible(s.player,e))return;
   b.bowVolleyReadyUntil=0;
   const equipment=Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),id=this.host.id('autoVolley'),chance=combatCriticalChance(s),roll=random(s.seed,`${id}:crit`);
-  const c:CombatCast={id,skillId:'BOW_03',rank:copy(r),echoCount:loadoutEchoCount(s),from:at(s.player),to:at(e),angle,elapsed:0,released:true,nextSegment:0,targets:[e.id],hits:[],breakHits:[],critical:roll<chance,criticalChance:chance,criticalRoll:roll,criticalMultiplier:combatCriticalMultiplier(s),accuracy:playerCombatAttributes(s).accuracy,power:skillPower(s.progression)*equippedPowerMultiplier(s),attributeMultiplier:equippedAttributeMultiplier(s,'dexterity'),damageBonus:0,chargeGranted:false,chargeBonus:0,procs:['automatic'],equipment,passives:Object.fromEntries(this.c.passiveSlots.filter((v):v is string=>!!v).map(v=>[v,this.passive(v)])),weapon:s.equipment.weapon,growthLevel:s.progression.level,releaseTime:s.time};
+  const attack=attackForAction(s,'dexterity',id);
+  const c:CombatCast={id,attackRoll:attack,skillId:'BOW_03',rank:copy(r),echoCount:loadoutEchoCount(s),from:at(s.player),to:at(e),angle,elapsed:0,released:true,nextSegment:0,targets:[e.id],hits:[],breakHits:[],critical:roll<chance,criticalChance:chance,criticalRoll:roll,criticalMultiplier:combatCriticalMultiplier(s),accuracy:playerCombatAttributes(s).accuracy,power:attack*damageBonus(s,'physical').multiplier,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:['automatic'],equipment,passives:Object.fromEntries(this.c.passiveSlots.filter((v):v is string=>!!v).map(v=>[v,this.passive(v)])),weapon:s.equipment.weapon,growthLevel:s.progression.level,releaseTime:s.time};
   this.upgrades.prepare(c);this.c.casts.push(c);this.event('skill_release',c,{phase:'automatic'});this.segment(c,0);c.nextSegment=1;
  }
  basicHit(e:EnemyState,base:number,action:string,angle:number,accuracy=playerCombatAttributes(this.s).accuracy):boolean{
   if(!this.contact(action,e,accuracy))return false;
-  const kind=EQUIPMENT[this.s.equipment.weapon]?.kind,attribute=kind==='sword'?'strength':kind==='bow'?'dexterity':'intellect';
+  const kind=EQUIPMENT[this.s.equipment.weapon]?.kind;
   let bonus=this.upgrades.basic(action);
   if((this.c.buffs.basicBonusUntil??0)>this.s.time){bonus+=.12;delete this.c.buffs.basicBonusUntil;}
   if((this.c.buffs.nextBasicUntil??0)>this.s.time){bonus+=.06;delete this.c.buffs.nextBasicUntil;}
   const critical=random(this.s.seed,action+':crit')<combatCriticalChance(this.s);
   if(kind==='sword'&&this.s.action?.id===action&&this.s.action.comboStage===3)this.poise(e,COMBAT_TACTICS.finisherPoise,'BASIC_FINISH');
-  const damage=base*equippedAttributeMultiplier(this.s,attribute)*(1+Math.min(.4,bonus))*(critical?combatCriticalMultiplier(this.s):1);
+  const damage=base*(1+Math.min(.4,bonus))*(critical?combatCriticalMultiplier(this.s):1);
   if(!this.host.damage(e,damage,action,kind==='staff'?weaponCombatFamily(this.s.equipment.weapon,this.c):'basic',angle,critical,undefined,
    kind==='sword'&&this.s.action?.kind==='sword'&&this.s.action.id===action?{skill:'basic',count:this.s.action.echoCount??1,origin:this.s.player,segment:(this.s.action.comboStage??1)-1}:undefined))return false;
   if(this.basicEffectsApplied.has(action))return true;
@@ -553,7 +564,19 @@ export class PureCombat {
  }
  speedMultiplier(){let bonus=this.upgrades.speed();if((this.c.buffs.stormWardUntil??0)>this.s.time)bonus+=this.c.buffs.stormWardSpeed??0;if((this.c.buffs.bowSpeedUntil??0)>this.s.time)bonus+=this.c.buffs.bowSpeed??0;if((this.c.buffs.bowEquipSpeedUntil??0)>this.s.time)bonus+=.08;return 1+Math.min(.3,bonus);}
  enemySpeed(e:EnemyState){if((this.c.buffs[`rootUntil:${e.id}`]??0)>this.s.time)return 0;const st=this.c.statuses[e.id];return st&&st.slowUntil>this.s.time?1-st.slowPercent:1;}
- consumeDirectWard(ground:boolean,sourceId?:string){const b=this.c.buffs;if(ground||(b.stormWardUntil??0)<=this.s.time||!(b.stormWardReduction>0))return 0;const value=b.stormWardReduction;b.stormWardReduction=0;this.s.player.focus=Math.min(this.s.player.maxFocus,this.s.player.focus+COMBAT_BALANCE.wardFocus);this.host.emit('skill_status',undefined,{skillId:'THU_06',family:'THU',rank:allocatedSkillRank(this.s.progression,'THU_06')?.rank??1,castId:'stormWardHit',shape:'selfBuff',from:at(this.s.player),sourceId,segment:0,duration:.2,status:'wardHit'});return value;}
+ consumeDirectWard(ground:boolean,sourceId?:string){
+  const b=this.c.buffs;
+  if(ground||(b.stormWardUntil??0)<=this.s.time)return 0;
+  const first=b.stormWardReduction>0;
+  const value=first?b.stormWardReduction:b.stormWardFollowUpReduction??0;
+  if(value<=0)return 0;
+  if(first){
+   b.stormWardReduction=0;
+   this.s.player.focus=Math.min(this.s.player.maxFocus,this.s.player.focus+COMBAT_BALANCE.wardFocus);
+  }else b.stormWardFollowUpReduction=0;
+  this.host.emit('skill_status',undefined,{skillId:'THU_06',family:'THU',rank:allocatedSkillRank(this.s.progression,'THU_06')?.rank??1,castId:'stormWardHit',shape:'selfBuff',from:at(this.s.player),sourceId,segment:first?0:1,duration:.2,status:'wardHit'});
+  return value;
+ }
  physicalProtection(){let n=this.upgrades.reduction();if((this.s.player.shield>0||(this.c.buffs.passiveBrokenUntil??0)>this.s.time)){n+=this.passive('WAR_P2')/100;if(this.passive('WAR_P2'))this.host.emit('skill_status',undefined,{skillId:'WAR_P2',family:'WAR',rank:allocatedSkillRank(this.s.progression,'WAR_P2')?.rank,castId:'defense',shape:'selfShield',from:at(this.s.player),to:at(this.s.player),segment:0,duration:.25,status:'shield'});}if((this.c.buffs.ironDefense??0)>this.s.time)n+=.06;if(this.equipped('DR1-02'))n+=.04;if(this.equipped('DR4-02'))n+=.05;return n;}
  absorbed(amount:number){this.upgrades.shieldAbsorbed(amount);if((this.c.buffs.ironShield??0)>this.s.time)this.c.buffs.ironAbsorbed=(this.c.buffs.ironAbsorbed??0)+amount;if(amount>0&&this.c.buffs.shieldSkill){const id=this.c.buffs.shieldSkill===1?'WAR_03':'FIR_03';this.host.emit('skill_status',undefined,{skillId:id,family:id.slice(0,3),rank:this.c.buffs.shieldRank,castId:'shieldHit',shape:'selfShield',from:at(this.s.player),to:at(this.s.player),segment:0,duration:.15,status:'shieldHit'});}}
  afterHurt(fire:boolean){if(fire&&this.equipped('A07')&&this.ready('A07')){this.c.cooldowns.A07=8;this.shield(5,3);}if(this.equipped('DR4-04')&&this.s.player.hp>0&&this.s.player.hp/this.s.player.maxHp<.35&&this.ready('DR4-04')){this.c.cooldowns['DR4-04']=20;this.shield(8,4);}}
@@ -573,10 +596,20 @@ function acceptedRankSnapshot(id:string,rank:CombatSkillRank,version=5){
  if(version===5&&id==='WAR_05')authored.push(PRE_MOVING_WARRIOR_ULTIMATE_RANKS[rank.rank-1],{...current,maxDamagePerTargetS:PRE_ECHO_BALANCE_WAVE_DAMAGE[rank.rank-1]});
  const matches=(candidate:CombatSkillRank)=>authored.some(snapshot=>JSON.stringify(candidate)===JSON.stringify(snapshot)||!!prior&&JSON.stringify(candidate)===JSON.stringify({...snapshot,...prior}));
  if(matches(rank))return true;
+ // Older saves can contain an in-flight rank with the former approved VFX wording.
+ // Only accept the exact prior authored strings and damage budgets; restore drops the cast.
+ if(version===5&&id==='WAR_05'){
+  const oldText=JSON.stringify(current).replace(/腰高的横向半月剑气/g,'同形同高的移动月牙')
+   .replace('银白半月平行地面，弧顶向前，两端向后收尖','已确认的银色流动月牙，固定轮廓、比例与高度')
+   .replace('后缘气纹先散，前沿亮刃最后消退','主波消散后仅保留无伤害尾流');
+  const oldRank=JSON.parse(oldText) as CombatSkillRank;
+  authored.push(oldRank,{...oldRank,maxDamagePerTargetS:PRE_ECHO_BALANCE_WAVE_DAMAGE[rank.rank-1]});
+  if(matches(rank))return true;
+ }
  const old=PRIOR_MELEE_REACH[id]?.[rank.rank-1];if(old===undefined||rank.rangeMetres!==old||rank.castRangeMetres!==old||rank.geometry?.kind!=='meleeFan'||rank.geometry.radiusMetres!==old)return false;
  return authored.some(snapshot=>matches({...rank,rangeMetres:snapshot.rangeMetres,castRangeMetres:snapshot.castRangeMetres,geometry:{...rank.geometry!,radiusMetres:snapshot.geometry?.radiusMetres}}));
 }
-export function validateCombat(value:unknown,progression:number|ProgressionState,gearPower:Record<string,number>={},gearStats:Record<string,Partial<RandomForgingBonus>>={}){const level=typeof progression==='number'?progression:progression.level;const c=value as CombatState,legacy=c?.version===2,catalog=combatSkillCatalog(c?.version),fail=()=>{throw new Error('无效的纯技能存档');};if(!c||![2,3,4,5].includes(c.version)||!Array.isArray(c.activeSlots)||c.activeSlots.length!==(c.version===3?3:4)||!Array.isArray(c.passiveSlots)||c.passiveSlots.length!==2||!Number.isFinite(c.charge)||c.charge<0||c.charge>100||!Number.isFinite(c.ultimateLock)||c.ultimateLock<0||c.ultimateLock>45)return fail();
+export function validateCombat(value:unknown,progression:number|ProgressionState,gearPower:Record<string,number>={},gearStats:Record<string,Partial<RandomForgingBonus>>={},attackContext?:{seed:number;weaponExtras:Record<string,number>}){const level=typeof progression==='number'?progression:progression.level;const c=value as CombatState,legacy=c?.version===2,catalog=combatSkillCatalog(c?.version),fail=()=>{throw new Error('无效的纯技能存档');};if(!c||![2,3,4,5].includes(c.version)||!Array.isArray(c.activeSlots)||c.activeSlots.length!==(c.version===3?3:4)||!Array.isArray(c.passiveSlots)||c.passiveSlots.length!==2||!Number.isFinite(c.charge)||c.charge<0||c.charge>100||!Number.isFinite(c.ultimateLock)||c.ultimateLock<0||c.ultimateLock>45)return fail();
  if(!validateCombatLoadouts(c,legacy,progression))return fail();
  if(c.engagement!==undefined){const e=c.engagement;if(!e||typeof e!=='object'||Array.isArray(e)||Object.keys(e).some(k=>!['area','enemyIds','quietSince'].includes(k))||typeof e.area!=='string'||e.area.length>100||!Array.isArray(e.enemyIds)||e.enemyIds.length>2000||e.enemyIds.some(id=>typeof id!=='string'||id.length>180)||new Set(e.enemyIds).size!==e.enemyIds.length||e.quietSince!==undefined&&(!Number.isFinite(e.quietSince)||e.quietSince<0||e.quietSince>1e10))return fail();}
  const check=(id:string|null,type:string)=>id===null||!!catalog[id]&&catalog[id].type===type&&(legacy||type==='passive'||catalog[id].style===c.family||type==='active'&&catalog[id].style==='COM')&&(typeof progression==='number'?level>=catalog[id].unlockLevel:!!progression.learned[id]&&(progression.secondChapter||level>=catalog[id].unlockLevel));if(c.activeSlots.some(id=>!check(id,'active'))||new Set(c.activeSlots.filter(Boolean)).size!==c.activeSlots.filter(Boolean).length||c.passiveSlots.some((id,i)=>!check(id,'passive')||id!==null&&(i===0?level<6:level<11)&&!(typeof progression!=='number'&&progression.secondChapter))||new Set(c.passiveSlots.filter(Boolean)).size!==c.passiveSlots.filter(Boolean).length||!check(c.ultimate,'ultimate'))return fail();
@@ -600,5 +633,17 @@ export function validateCombat(value:unknown,progression:number|ProgressionState
   const attributeLimit=current?offensiveAttributeMultiplier((typeof progression==='number'?statCap:Math.min(statCap,progression.attributes[attribute]))+attributeBonus):1+.008*(80+attributeBonus-10);
   const itemPower=Array.from(savedItems).reduce((n,id)=>n+(gearPower[id]??0),0);
   const powerBonus=1+(itemPower+equipmentSetBonus(savedItems).power)/100;
-  const accuracyLimit=100+(EQUIPMENT[cast.weapon]?.kind==='bow'?(current?Math.round(attributeBenefit(capturedDex))*.25:Math.max(0,capturedDex-10)*.5):0);if(cast.accuracy!==undefined&&(!Number.isFinite(cast.accuracy)||cast.accuracy<100||cast.accuracy>accuracyLimit+.0000001))return fail();if(cast.criticalMultiplier!==undefined&&(!Number.isFinite(cast.criticalMultiplier)||cast.criticalMultiplier<1.5||cast.criticalMultiplier>Math.min(2.5,1.5+(Array.isArray(cast.equipment)?cast.equipment.reduce((n,id)=>n+(gearStats[id]?.criticalDamage??0),0):0)/100)+.0000001))return fail();if(cast.upgrades&&Object.entries(cast.upgrades).some(([k,v])=>!['breakPercent','shieldPercent','shieldFinisher','burnSeconds','stationary','stationaryBreak','markedCritical'].includes(k)||!Number.isFinite(v)||v<0||v>100)||cast.criticalChance!==undefined&&(!Number.isFinite(cast.criticalChance)||cast.criticalChance<0||cast.criticalChance>.3)||cast.criticalRoll!==undefined&&(!Number.isFinite(cast.criticalRoll)||cast.criticalRoll<0||cast.criticalRoll>1))return fail();const d=catalog[cast.skillId];if(cast.rush&&(cast.skillId!=='WAR_02'||!Number.isFinite(cast.rush.distance)||cast.rush.distance<0||cast.rush.distance>4.02+.001||!Number.isFinite(cast.rush.elapsed)||cast.rush.elapsed<0||cast.rush.elapsed>.18||cast.rush.duration!==.18||typeof cast.rush.stopped!=='boolean'))return fail();if(cast.zoneUntil!==undefined&&(legacy||!(c.version>=5?['FIR_04','FIR_05','BOW_06']:['FIR_04','BOW_06']).includes(cast.skillId)||!Number.isFinite(cast.zoneUntil)||!Number.isFinite(cast.releaseTime)||Math.abs(cast.zoneUntil-(cast.releaseTime!+(cast.rank.zoneDurationSeconds??0)))>.001)||cast.retreatElapsed!==undefined&&(legacy||cast.skillId!=='BOW_07'||!Number.isFinite(cast.retreatElapsed)||cast.retreatElapsed<0||cast.retreatElapsed>.201))return fail();if(!d||typeof cast.id!=='string'||!cast.rank||!Number.isInteger(cast.rank.rank)||cast.rank.rank<1||cast.rank.rank>5||typeof progression!=='number'&&cast.rank.rank>(progression.learned[cast.skillId]??0)||!acceptedRankSnapshot(cast.skillId,cast.rank,c.version)||!point(cast.from)||!point(cast.to)||!Number.isFinite(cast.angle)||!Number.isFinite(cast.power)||cast.power<18||cast.power>(typeof progression==='number'?18+1.05*(combatBudgetLevel(level)-1):skillPower(progression))*equipmentPowerMultiplier(cast.weapon,cast.growthLevel??level)*powerBonus+.0000001||cast.growthLevel!==undefined&&(!Number.isInteger(cast.growthLevel)||cast.growthLevel<1||cast.growthLevel>level)||!Number.isFinite(cast.attributeMultiplier)||cast.attributeMultiplier<1||cast.attributeMultiplier>attributeLimit+.0000001||!Number.isFinite(cast.damageBonus)||cast.damageBonus<0||cast.damageBonus>2||typeof cast.critical!=='boolean'||typeof cast.released!=='boolean'||!Number.isInteger(cast.nextSegment)||cast.nextSegment<0||cast.nextSegment>5||!Array.isArray(cast.equipment)||cast.equipment.some(id=>!EQUIPMENT[id])||!cast.passives||Object.entries(cast.passives).some(([id,v])=>!catalog[id]||catalog[id].type!=='passive'||!Number.isFinite(v)||v<0||v>100))return fail();for(const list of [cast.targets,cast.hits,cast.breakHits,cast.procs])if(!Array.isArray(list)||list.length>1000||list.some(id=>typeof id!=='string'||id.length>200))return fail();}
+  const legacyPowerLimit=(typeof progression==='number'?18+1.05*(combatBudgetLevel(level)-1):skillPower(progression))*equipmentPowerMultiplier(cast.weapon,savedLevel)*powerBonus;
+  const weaponRange=equipmentAttackRange(cast.weapon,savedLevel);
+  const mainStat=(typeof progression==='number'?statCap:Math.min(statCap,progression.attributes[attribute]))+attributeBonus;
+  const fixed=savedLevel+9+primaryAttack(mainStat)+(attackContext?.weaponExtras[cast.weapon]??0);
+  const typed=Array.from(savedItems).reduce((n,id)=>n+(EQUIPMENT[id]?.damageBonuses?.[typeForCombatFamily(style??'')]??0),0);
+  const savedDamageMultiplier=powerBonus+typed/100;
+  const weaponAdjustment=EQUIPMENT[cast.weapon]?.kind==='bow'?COMBAT_BALANCE.bowDamageAdjustment/100:0;
+  const validAttackPower=cast.attackRoll===undefined
+   ? cast.power>=18&&cast.power<=legacyPowerLimit+.0000001&&cast.attributeMultiplier>=1&&cast.attributeMultiplier<=attributeLimit+.0000001
+   : Number.isInteger(cast.attackRoll)&&cast.attackRoll>=fixed+weaponRange[0]&&cast.attackRoll<=fixed+weaponRange[1]&&cast.attributeMultiplier===1
+    &&[savedDamageMultiplier,savedDamageMultiplier+weaponAdjustment].some(multiplier=>Math.abs(cast.power-cast.attackRoll!*multiplier)<=.0000001)
+    &&(!attackContext||cast.attackRoll===attackRoll([fixed+weaponRange[0],fixed+weaponRange[1]],equipmentRandomWord(attackContext.seed,cast.id+':attack')));
+  const accuracyLimit=100+(EQUIPMENT[cast.weapon]?.kind==='bow'?(current?Math.round(attributeBenefit(capturedDex))*.25:Math.max(0,capturedDex-10)*.5):0);if(cast.accuracy!==undefined&&(!Number.isFinite(cast.accuracy)||cast.accuracy<100||cast.accuracy>accuracyLimit+.0000001))return fail();if(cast.criticalMultiplier!==undefined&&(!Number.isFinite(cast.criticalMultiplier)||cast.criticalMultiplier<1.5||cast.criticalMultiplier>Math.min(2.5,1.5+(Array.isArray(cast.equipment)?cast.equipment.reduce((n,id)=>n+(gearStats[id]?.criticalDamage??0),0):0)/100)+.0000001))return fail();if(cast.upgrades&&Object.entries(cast.upgrades).some(([k,v])=>!['breakPercent','shieldPercent','shieldFinisher','burnSeconds','stationary','stationaryBreak','markedCritical'].includes(k)||!Number.isFinite(v)||v<0||v>100)||cast.criticalChance!==undefined&&(!Number.isFinite(cast.criticalChance)||cast.criticalChance<0||cast.criticalChance>.3)||cast.criticalRoll!==undefined&&(!Number.isFinite(cast.criticalRoll)||cast.criticalRoll<0||cast.criticalRoll>1))return fail();const d=catalog[cast.skillId];if(cast.rush&&(cast.skillId!=='WAR_02'||!Number.isFinite(cast.rush.distance)||cast.rush.distance<0||cast.rush.distance>4.02+.001||!Number.isFinite(cast.rush.elapsed)||cast.rush.elapsed<0||cast.rush.elapsed>.18||cast.rush.duration!==.18||typeof cast.rush.stopped!=='boolean'))return fail();if(cast.zoneUntil!==undefined&&(legacy||!(c.version>=5?['FIR_04','FIR_05','BOW_06']:['FIR_04','BOW_06']).includes(cast.skillId)||!Number.isFinite(cast.zoneUntil)||!Number.isFinite(cast.releaseTime)||Math.abs(cast.zoneUntil-(cast.releaseTime!+(cast.rank.zoneDurationSeconds??0)))>.001)||cast.retreatElapsed!==undefined&&(legacy||cast.skillId!=='BOW_07'||!Number.isFinite(cast.retreatElapsed)||cast.retreatElapsed<0||cast.retreatElapsed>.201))return fail();if(!d||typeof cast.id!=='string'||!cast.rank||!Number.isInteger(cast.rank.rank)||cast.rank.rank<1||cast.rank.rank>5||typeof progression!=='number'&&cast.rank.rank>(progression.learned[cast.skillId]??0)||!acceptedRankSnapshot(cast.skillId,cast.rank,c.version)||!point(cast.from)||!point(cast.to)||!Number.isFinite(cast.angle)||!Number.isFinite(cast.power)||!validAttackPower||cast.growthLevel!==undefined&&(!Number.isInteger(cast.growthLevel)||cast.growthLevel<1||cast.growthLevel>level)||!Number.isFinite(cast.damageBonus)||cast.damageBonus<0||cast.damageBonus>2||typeof cast.critical!=='boolean'||typeof cast.released!=='boolean'||!Number.isInteger(cast.nextSegment)||cast.nextSegment<0||cast.nextSegment>5||!Array.isArray(cast.equipment)||cast.equipment.some(id=>!EQUIPMENT[id])||!cast.passives||Object.entries(cast.passives).some(([id,v])=>!catalog[id]||catalog[id].type!=='passive'||!Number.isFinite(v)||v<0||v>100))return fail();for(const list of [cast.targets,cast.hits,cast.breakHits,cast.procs])if(!Array.isArray(list)||list.length>1000||list.some(id=>typeof id!=='string'||id.length>200))return fail();}
 }

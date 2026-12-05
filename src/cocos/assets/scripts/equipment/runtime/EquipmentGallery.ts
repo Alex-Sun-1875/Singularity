@@ -1,53 +1,48 @@
-import {viewportMetrics} from '../../platform/ViewportMetrics';
-import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
-import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,isValid,Label,Node,ScrollBar,ScrollView,sys,UITransform} from 'cc';
+import {BlockInputEvents,ButtonComponent as Button,Color,isValid,Label,Node} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import {EQUIPMENT} from '../data/Equipment';
 import {EquipmentArt,type EquipmentArtDef,type EquipmentArtManifest,type EquipmentFamily} from './EquipmentArt';
 import type {Hud} from '../../app/Hud';
-import {UiSkin} from '../../shared/ui/UiSkin';
 import {GoldPanelHeader} from '../../shared/ui/GoldPanelHeader';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
+import {RpgPanel} from '../../shared/ui/RpgPanel';
 
 type Selection={family:EquipmentFamily;selected:Partial<Record<EquipmentFamily,string>>};
 const selections=new WeakMap<GameSession,Selection>();
-const galleries=new WeakMap<Node,Gallery>();
 const FAMILIES:[EquipmentFamily,string][]=[['sword','剑'],['bow','弓'],['staff','杖'],['oath','誓卫'],['wind','游猎'],['seeker','观星'],['jewelry','首饰']];
 const GRADES=['普通','精良','稀有','史诗','传奇'];
 const COLORS=[C.unknown,C.green,C.route,C.purple,C.gold];
 
 /** Read-only design comparison. Selection belongs to this UI session, never the save. */
-export function renderEquipmentGallery(hud:Hud,game:GameSession,host:Node,width:number,height:number):void{
- galleries.get(host)?.destroy();
+export function renderEquipmentGallery(hud:Hud,game:GameSession):void{
+ const ui=new RpgPanel(hud,game,'catalog','EquipmentCatalogPanel',true,'装备美术对照',false);
  const selection=selections.get(game)??{family:'sword',selected:{}};selections.set(game,selection);
- const gallery=new Gallery(hud,game,host,width,height,selection);galleries.set(host,gallery);gallery.show();
+ new Gallery(ui,game,ui.width-4*ui.gap,ui.bodyHeight,selection).show();
 }
 
 class Gallery {
  private readonly root:Node;private readonly font:number;private readonly hit:number;private readonly gap:number;
  private data:EquipmentArtManifest|null=null;private revision=0;private disposed=false;private main:Node|null=null;private detail:Node|null=null;
  private readonly dispose=()=>this.destroy();
- constructor(private readonly hud:Hud,private readonly game:GameSession,host:Node,private readonly width:number,private readonly height:number,private readonly state:Selection){
-  const cssHeight=viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio);
-  this.font=sys.isMobile?Math.max(28,Math.ceil(14*hud.height/cssHeight)):17;
-  this.hit=sys.isMobile?Math.max(84,Math.ceil(48*hud.height/cssHeight)):48;
-  this.gap=sys.isMobile?14:10;
-  this.root=hud.node('EquipmentGallery',host,0,0,width,height);hud.modalDisposers.add(this.dispose);
+ constructor(private readonly ui:RpgPanel,private readonly game:GameSession,private readonly width:number,private readonly height:number,private readonly state:Selection){
+  this.font=ui.font;
+  this.hit=ui.hit;
+  this.gap=ui.gap;
+  this.root=this.hud.node('EquipmentGallery',ui.panel,0,ui.bodyY,width,height);this.hud.modalDisposers.add(this.dispose);
  }
+ private get hud(){return this.ui.hud;}
  private alive(node=this.root):boolean{return !this.disposed&&isValid(this.root,true)&&isValid(node,true);}
  private clear(parent:Node):void{for(const child of [...parent.children]){child.active=false;child.removeFromParent();child.destroy();}}
  private label(parent:Node,text:string,x:number,y:number,w:number,h:number,size=this.font,color=C.ink):Label{
-  const label=this.hud.text(parent,text,x,y,w,size,color,h);label.lineHeight=size*1.22;label.overflow=Label.Overflow.CLAMP;label.enableWrapText=true;return label;
+  return this.ui.text(parent,text,x,y,w,h,color,size);
  }
  private center(parent:Node,text:string,y:number,w:number,h:number,size=this.font,color=C.ink):Label{
   const label=this.label(parent,text,0,y,w,h,size,color);label.horizontalAlign=Label.HorizontalAlign.CENTER;return label;
  }
  private button(parent:Node,text:string,x:number,y:number,w:number,h:number,name:string,click:()=>void,selected=false):Node{
-  const node=this.hud.node(name,parent,x,y,w,h);UiSkin.button(node,w,h);this.center(node,text,0,w-18,h-8);
-  if(selected){const g=node.addComponent(CompactGraphics);g.strokeColor=C.goldLight;g.lineWidth=2;g.roundRect(-w/2+2,-h/2+2,w-4,h-4,4);g.stroke();UiSkin.selected(node,w,h);}
-  node.on(Button.EventType.CLICK,click);return node;
+  return this.ui.button(parent,text,x,y,w,name,true,selected,h,click,'footer');
  }
  private short(text:string,characters:number):string{return text.length>characters?text.slice(0,Math.max(1,characters-1))+'…':text;}
  private currentItems():[string,EquipmentArtDef][]{return Object.entries(this.data?.items??{}).filter(([,art])=>art.family===this.state.family).sort((a,b)=>a[1].grade-b[1].grade);}
@@ -79,9 +74,7 @@ class Gallery {
    this.button(main,'重试资料',0,-this.hit-18,220,this.hit,'gallery:retry-family',()=>this.show());return;
   }
   let selected=items.find(([id])=>id===this.state.selected[this.state.family]);if(!selected)selected=items[0];this.state.selected[this.state.family]=selected[0];
-  // CharacterPanel's return control starts just above the host's lower edge.
-  // Reserve a real touch gap instead of letting the two action targets overlap.
-  const footerGap=this.gap+2,summaryH=Math.max(this.hit+footerGap,this.font*2.75),cardsH=this.height-this.hit-summaryH-this.gap*2;
+  const summaryH=Math.max(this.hit,this.font*2.75),cardsH=this.height-this.hit-summaryH-this.gap*2;
   const cardW=(this.width-this.gap*4)/5,cardsY=this.height/2-this.hit-this.gap-cardsH/2;
   items.forEach(([id,art],i)=>this.card(main,id,art,-this.width/2+cardW/2+i*(cardW+this.gap),cardsY,cardW,cardsH,id===selected![0]));
   const summary=this.hud.node('GallerySelectionDetails',main,0,-this.height/2+summaryH/2,this.width,summaryH),zoomW=Math.max(176,this.hit*2.1),textW=this.width-zoomW-this.gap-12;
@@ -89,7 +82,7 @@ class Gallery {
   const title=ids.length===1&&EQUIPMENT[ids[0]].name===name?this.inventory(art):name+' · '+this.inventory(art);
   const lines=[title,'材质 · '+(art.materials?.join('、')||'资料待补充')+'   结构 · '+(art.features?.join('、')||art.description||'资料待补充')];
   lines.forEach((text,i)=>this.label(summary,this.short(text,characters),-this.width/2+textW/2+6,line*(.5-i),textW,line,this.font,i===0?C.goldLight:C.ink));
-  this.button(summary,'放大查看',this.width/2-zoomW/2,footerGap/2,zoomW,this.hit,'gallery:enlarge',()=>this.enlarge(art));
+  this.button(summary,'放大查看',this.width/2-zoomW/2,0,zoomW,this.hit,'gallery:enlarge',()=>this.enlarge(art));
  }
  private card(parent:Node,id:string,art:EquipmentArtDef,x:number,y:number,w:number,h:number,selected:boolean):void{
   const card=this.hud.node('gallery:design:'+id,parent,x,y,w,h),g=card.addComponent(CompactGraphics),color=COLORS[art.grade-1]??C.gold;
@@ -116,11 +109,8 @@ class Gallery {
  }
  private scroll(parent:Node,x:number,y:number,w:number,h:number,text:string):void{
   const font=this.font,line=font*1.35,characters=Math.max(8,Math.floor((w-24)/font)),lines=text.split('\n').reduce((count,value)=>count+Math.max(1,Math.ceil(value.length/characters)),0),contentH=Math.max(h,lines*line+20);
-  const host=this.hud.node('GalleryDetailScroll',parent,x,y,w,h),viewport=this.hud.node('Viewport',host,0,0,w,h);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
-  const content=this.hud.node('Content',viewport,0,h/2,w,contentH);content.getComponent(UITransform)!.setAnchorPoint(.5,1);
+  const content=this.ui.scroll(parent,x,y,w,h,contentH);
   const label=this.label(content,text,-4,-contentH/2+4,w-24,contentH-8,font,C.ink);label.lineHeight=line;label.verticalAlign=Label.VerticalAlign.TOP;
-  const scroll=host.addComponent(ScrollView);scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.cancelInnerEvents=true;
-  if(contentH>h){const track=this.hud.node('GalleryScrollbar',host,w/2-3,0,4,h),bar=track.addComponent(ScrollBar),handle=UiSkin.asset(track,'bar-focus-fill',4,28,false);handle.node.setScale(1,1,1);handle.node.getComponent(UITransform)!.setContentSize(4,28);handle.color=C.gold;bar.handle=handle;bar.direction=1;bar.enableAutoHide=false;scroll.verticalScrollBar=bar;}
  }
  private enlarge(art:EquipmentArtDef):void{
   if(!this.alive()||this.detail)return;this.revision++;if(this.main)this.main.active=false;

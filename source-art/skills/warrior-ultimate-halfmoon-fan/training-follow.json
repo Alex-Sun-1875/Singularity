@@ -1,0 +1,156 @@
+{
+  "setup": {
+    "area": "TRAINING",
+    "rank": 5,
+    "level": 80,
+    "slot": "WAR_05",
+    "dummyDistance": 7,
+    "angle": -3.108131639987661,
+    "dimensions": [
+      1688,
+      780
+    ],
+    "waveInterval": 0.22,
+    "waist": 0.94,
+    "span": 3.84,
+    "speed": 13.049924,
+    "camera": "normal follow"
+  },
+  "trioAtFrame94": [
+    {
+      "wave": 0,
+      "metres": 6.38
+    },
+    {
+      "wave": 1,
+      "metres": 4.886
+    },
+    {
+      "wave": 2,
+      "metres": 3.392
+    }
+  ],
+  "events": [
+    {
+      "t": 0,
+      "type": "skill_cast",
+      "segment": 0
+    },
+    {
+      "t": 0.33333,
+      "type": "skill_segment",
+      "segment": 0,
+      "phase": "strike"
+    },
+    {
+      "t": 0.51667,
+      "type": "skill_segment",
+      "segment": 1,
+      "phase": "strike"
+    },
+    {
+      "t": 0.7,
+      "type": "skill_segment",
+      "segment": 2,
+      "phase": "strike"
+    },
+    {
+      "t": 1.1,
+      "type": "hit",
+      "id": "training:target:0",
+      "damage": 194,
+      "source": "pure"
+    },
+    {
+      "t": 1.1,
+      "type": "skill_hit",
+      "target": "training:target:0",
+      "segment": 2,
+      "wave": 0,
+      "phase": "warriorWave",
+      "damage": 194
+    },
+    {
+      "t": 1.1,
+      "type": "hit",
+      "id": "training:target:0",
+      "segment": 2,
+      "damage": 78,
+      "slot": 0,
+      "source": "echo"
+    },
+    {
+      "t": 1.35,
+      "type": "hit",
+      "id": "training:target:0",
+      "damage": 194,
+      "source": "pure"
+    },
+    {
+      "t": 1.35,
+      "type": "skill_hit",
+      "target": "training:target:0",
+      "segment": 2,
+      "wave": 1,
+      "phase": "warriorWave",
+      "damage": 194
+    },
+    {
+      "t": 1.35,
+      "type": "hit",
+      "id": "training:target:0",
+      "segment": 2,
+      "damage": 77,
+      "slot": 1,
+      "source": "echo"
+    },
+    {
+      "t": 1.58333,
+      "type": "hit",
+      "id": "training:target:0",
+      "damage": 194,
+      "source": "pure"
+    },
+    {
+      "t": 1.58333,
+      "type": "skill_hit",
+      "target": "training:target:0",
+      "segment": 2,
+      "wave": 2,
+      "phase": "warriorWave",
+      "damage": 194
+    },
+    {
+      "t": 1.58333,
+      "type": "hit",
+      "id": "training:target:0",
+      "segment": 2,
+      "damage": 78,
+      "slot": 2,
+      "source": "echo"
+    }
+  ],
+  "damage": 815,
+  "echoHits": 3,
+  "castStart": 0.35000000000000087,
+  "first": [
+    64,
+    77,
+    90
+  ],
+  "firstTimeFromCast": [
+    0.7333,
+    0.95,
+    1.1667
+  ],
+  "allThree": 90,
+  "clipSequence": [
+    "0:attack_sword",
+    "1:attack_sword_2",
+    "2:attack_sword"
+  ],
+  "maxEchoes": 3,
+  "frames": 162,
+  "fps": 60,
+  "errors": []
+}

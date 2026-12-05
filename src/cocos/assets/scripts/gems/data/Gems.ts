@@ -3,7 +3,7 @@ import type {ItemDef} from '../../equipment/data/Equipment';
 export const GEM_STATS=['power','maxHp','armor','criticalChance','criticalDamage'] as const;
 export type GemStat=typeof GEM_STATS[number];
 export type GemTier=1|2|3|4|5;
-export const GEM_STAT_NAMES:Record<GemStat,string>={power:'伤害加成',maxHp:'生命上限',armor:'护甲',criticalChance:'暴击率',criticalDamage:'暴击伤害'};
+export const GEM_STAT_NAMES:Record<GemStat,string>={power:'攻击力',maxHp:'生命上限',armor:'护甲',criticalChance:'暴击率',criticalDamage:'暴击伤害'};
 /** Names and artwork identify the gem's level; its effect remains a separate field. */
 export const GEM_TIERS=[1,2,3,4,5] as const;
 export const GEM_LEVEL_NAMES=['','一','二','三','四','五'] as const;
@@ -28,7 +28,7 @@ export const gemTierForLevel=(level:number)=>GEM_TIER_LEVELS.slice(1).filter(req
 export const gemTierCap=(s:{progression:{level:number}})=>gemTierForLevel(s.progression.level);
 export const gemSocketCapForLevel=(level:number)=>GEM_SOCKET_LEVELS.filter(required=>level>=required).length;
 export function gemNextUnlock(level:number):{tier:number;level:number}|undefined {const index=GEM_TIER_LEVELS.slice(1).findIndex(required=>required>level);return index<0?undefined:{tier:index+1,level:GEM_TIER_LEVELS[index+1]};}
-export const gemAmount=(stat:GemStat,tier:number,units=5)=>Math.round(BASE[stat]*(SCALE[tier]??0)*units/5*1e6)/1e6;
-export const gemValueText=(stat:GemStat,tier:number,units=5)=>`${GEM_STAT_NAMES[stat]} +${gemAmount(stat,tier,units)}${stat==='maxHp'||stat==='armor'?'':'%'}`;
+export const gemAmount=(stat:GemStat,tier:number,units=5)=>stat==='power'?(SCALE[tier]?tier:0):Math.round(BASE[stat]*(SCALE[tier]??0)*units/5*1e6)/1e6;
+export const gemValueText=(stat:GemStat,tier:number,units=5)=>`${GEM_STAT_NAMES[stat]} +${gemAmount(stat,tier,units)}${stat==='power'||stat==='maxHp'||stat==='armor'?'':'%'}`;
 export const gemOpenCost=(hole:number,units:number)=>(GEM_OPEN_COST[hole]??0)*units/5;
 export const gemOpeningInvestment=(opened:number,units:number)=>GEM_OPEN_COST.slice(1,opened).reduce<number>((n,c)=>n+c*units/5,0);

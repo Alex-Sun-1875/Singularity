@@ -9,6 +9,10 @@ export const HAIRSTYLE_PORTRAITS:Readonly<Record<string,string>>={
  curly:'portraits/raphael-hair-curly-v1',dante:'portraits/raphael-hair-dante-v1',
  nero:'portraits/raphael-hair-nero-v1',vergil:'portraits/raphael-hair-vergil-v1',
 };
+export const HAIRSTYLE_ICONS:Readonly<Partial<Record<string,string>>>={
+ curly:'ui/quiet-bronze/appearance-hair-curly',dante:'ui/quiet-bronze/appearance-hair-dante',
+ nero:'ui/quiet-bronze/appearance-hair-nero',vergil:'ui/quiet-bronze/appearance-hair-vergil',
+};
 const KEY='sword-and-fire:player-hairstyle:v1';
 const HEADGEAR_KEY='sword-and-fire:hide-headgear:v1';
 let hiddenHeadgear:boolean|undefined;

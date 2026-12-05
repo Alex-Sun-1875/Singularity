@@ -279,6 +279,7 @@ export interface CombatSkillDef {
   targetShape?:string; mechanic?:string; effect?:string; visual?:string;
   ranks:CombatSkillRank[]; counterplay?:string; maxTargetsPerProjectile?:number;
   targetLimitScope?:string; procCounter?:string;
+  followUpReductionPercent?:number;
   graphPolicy?:Record<string,unknown>; projectilePolicy?:Record<string,unknown>; volleyPolicy?:Record<string,unknown>;
 }
 export type PureSkillDef = CombatSkillDef;

@@ -56,7 +56,7 @@ vec4 frag () {
   vec3 n = texture(flowTexture, vec2(u * 1.9 - clock * 0.17, v * 1.4 - clock * 0.36)).rgb;
   vec3 m = texture(flowTexture, vec2(u * 3.6 + clock * 0.08, v * 2.3 - clock * 0.63)).rgb;
   float flow = n.r * 0.64 + m.g * 0.36;
-  float head = smoothstep(0.32, 0.76, u);
+  float head = 1.0 - abs(2.0*u-1.0);
   // Let the air break up without putting the same noise on the cutting edge.
   float warp = (flow - 0.5) * mix(0.013, 0.082, smoothstep(0.16, 0.72, v));
   float depth = v + warp;
@@ -70,15 +70,15 @@ vec4 frag () {
   float echo = exp(-echoDistance * echoDistance);
   float air = exp(-airDistance * airDistance);
   float fibers = smoothstep(0.29, 0.70, n.b * 0.60 + m.r * 0.40);
-  float cap = smoothstep(0.0, 0.014, u) * (1.0 - smoothstep(0.973, 1.0, u));
+  float cap = smoothstep(0.0, 0.008, min(u, 1.0-u));
   float edge = smoothstep(0.0, 0.055, v) * (1.0 - smoothstep(0.77, 1.0, v));
   float end = clamp(flowState.y, 0.0, 1.0);
   float frontLife = 1.0 - smoothstep(0.23, 0.88, end);
-  float wakeLife = 1.0 - smoothstep(0.52, 1.0, end);
+  float wakeLife = 1.0 - smoothstep(0.02, 0.60, end);
   float erosion = smoothstep(end * 1.12 - 0.18, end * 1.12 + 0.20, flow + v * 0.19);
-  float density = crest * (1.04 + head * 0.08) * frontLife + (mantle * (0.22 + fibers * 0.15) * frontLife
+  float density = crest * (1.04 + head * 0.08) * frontLife + (mantle * (0.40 + fibers * 0.21) * frontLife
     + (echo * fibers * 0.065 + air * (0.022 + fibers * 0.064)) * wakeLife) * erosion;
-  float axial = 0.37 + 0.63 * smoothstep(0.30, 0.73, u);
+  float axial = 0.82 + 0.18 * head;
   float alpha = min(0.88, density * axial * cap * edge * mainColor.a);
   if (alpha < 0.002) discard;
   vec3 silver = mix(mainColor.rgb * 0.81, vec3(0.985, 0.991, 1.0), crest * 0.85);

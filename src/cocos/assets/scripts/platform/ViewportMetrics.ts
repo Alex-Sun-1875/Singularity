@@ -32,6 +32,7 @@ export const viewportMetrics={
  get windowSize(){return read().windowSize;},
  get devicePixelRatio(){return read().devicePixelRatio;},
  get menuRect(){return read().menuRect;},
+ logicalPixel(designHeight:number){const {windowSize,devicePixelRatio}=read();return designHeight/Math.max(1,windowSize.height/Math.max(1,devicePixelRatio));},
 };
 
 /** Retain before constructing UI; release when the owning scene is destroyed. */

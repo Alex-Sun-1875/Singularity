@@ -46,7 +46,42 @@
       "resourceCost": 24
     },
     "THU_06": {
-      "resourceCost": 18
+      "resourceCost": 18,
+      "targetShape": "自身两次直接命中减伤",
+      "mechanic": "展开3.5秒的雷光护幕并提高移速。前两次直接命中分别减伤，首次触发时回复8点法力。地面持续伤害照常结算。",
+      "followUpReductionPercent": 0.25,
+      "ranks": [
+        {
+          "rank": 1,
+          "zoneDurationSeconds": 3.5,
+          "evolution": "移速+20%，首击基础减伤35%",
+          "upgradeEffect": "移速+20%，首击基础减伤35%"
+        },
+        {
+          "rank": 2,
+          "zoneDurationSeconds": 3.5,
+          "evolution": "移速+22%，首击基础减伤36%",
+          "upgradeEffect": "移速+22%，首击基础减伤36%"
+        },
+        {
+          "rank": 3,
+          "zoneDurationSeconds": 3.5,
+          "evolution": "移速+25%，首击基础减伤38%",
+          "upgradeEffect": "移速+25%，首击基础减伤38%"
+        },
+        {
+          "rank": 4,
+          "zoneDurationSeconds": 3.5,
+          "evolution": "移速+28%，首击基础减伤39%",
+          "upgradeEffect": "移速+28%，首击基础减伤39%"
+        },
+        {
+          "rank": 5,
+          "zoneDurationSeconds": 3.5,
+          "evolution": "移速+30%，首击基础减伤40%",
+          "upgradeEffect": "移速+30%，首击基础减伤40%"
+        }
+      ]
     }
   },
   "rules": {

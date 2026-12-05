@@ -1,3 +1,4 @@
+import {UI_METRICS as M} from '../../shared/ui/UiMetrics';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {BlockInputEvents,ButtonComponent as Button,Label,Node,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
@@ -7,7 +8,8 @@ import type {FeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {applyRpgFont,fitRpgLine} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {UI_FRAME_GOLD} from '../../shared/ui/UiChrome';
+import {UI_ANTIQUE_METAL} from '../../shared/ui/UiChrome';
+import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {bindButtonFeedback,type ButtonFeedback} from '../../shared/ui/ButtonFeedback';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 import type {SpecialQuestNotice} from '../common/AdventureJournal';
@@ -33,8 +35,10 @@ export class QuestTracker {
  private readonly columns:{actionWidth:number;actionX:number;textWidth:number;textX:number};
  private role:FeedbackRole|null=null;
  private readonly buttonFeedback:ButtonFeedback[]=[];
+ private readonly logicalPixel:number;
 
  constructor(private readonly hud:Hud,private readonly layout:QuestTrackerLayout){
+  this.logicalPixel=viewportMetrics.logicalPixel(hud.height);
   this.opened=layout.expanded;
   const {left,top,width,scale,hit}=layout,height=this.height;
   const actionWidth=Math.max(52*scale,hit+4*scale),actionX=width/2-actionWidth/2;
@@ -63,7 +67,7 @@ export class QuestTracker {
   this.noticeButton.on(Button.EventType.CLICK,()=>{
    const notice=this.specialNotice;if(notice)hud.actions.click(notice.artifact?'special-quest:'+notice.id:'special-quests');
   });
-  ButtonSurface.attach(this.noticeButton,{parent:face,after:face.getChildByName('GoldFrameMaterial')!,x:actionX,width:actionWidth-12*scale,height:noticeHeight-12*scale,radius:4*scale});
+  ButtonSurface.attach(this.noticeButton,{parent:face,after:face.getChildByName('SharedGoldFrame')!,x:actionX,width:actionWidth-12*scale,height:noticeHeight-12*scale,radius:M.radius.compact*this.logicalPixel,overlay:true});
   this.noticeLabel=hud.text(this.noticeButton,'',0,0,1,11*scale,C.ink,18*scale);
   this.noticeStatus=hud.text(this.noticeButton,'',0,0,1,11*scale,C.ink,18*scale);
   for(const label of [this.noticeLabel,this.noticeStatus]){applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.lineHeight=label.fontSize*1.2;}
@@ -181,9 +185,9 @@ export class QuestTracker {
 
  private buildFrame(node:Node,height:number):void {
   const {width,scale}=this.layout,dividerHeight=24*scale;
-  UiSkin.panel(node,width,height,C.inset,'panel',false,.75);
+  UiSkin.hudCard(node,width,height,this.logicalPixel,'quest');
   const g=this.hud.node('QuestActionDivider',node,width/2-this.columns.actionWidth,0,1,dividerHeight).addComponent(CompactGraphics);
-  g.strokeColor=UI_FRAME_GOLD.metal;g.lineWidth=.6*scale;
+  g.strokeColor=UI_ANTIQUE_METAL.metal;g.lineWidth=.6*scale;
   g.moveTo(0,-dividerHeight/2);g.lineTo(0,dividerHeight/2);g.stroke();
  }
 
@@ -205,12 +209,11 @@ export class QuestTracker {
   const face=this.hud.node('QuestPressedFace',this.root,0,0,1,1).addComponent(CompactGraphics);
   const feedback=bindButtonFeedback(n,button,state=>{
    if(!face.isValid)return;face.clear();
-   // Use the visual column, not its 48px input bounds, and keep the wash below
-   // the shared frame even when expanding rebuilds that frame's child nodes.
-   const border=this.root.getChildByName('SharedGoldFrame');if(border&&face.node.getSiblingIndex()>border.getSiblingIndex())face.node.setSiblingIndex(border.getSiblingIndex());
+   // Keep the wash above the baked liner and below the captions after resizing.
+   const border=this.root.getChildByName('SharedGoldFrame');if(border)face.node.setSiblingIndex(border.getSiblingIndex()+1);
    const {width,height}=n.getComponent(UITransform)!,column=Math.max(52*scale,this.layout.hit+4*scale),w=name==='journey-toggle-navigation'?Math.min(width,column-12*scale):width,h=Math.min(height,this.height-12*scale);
    face.node.setPosition(n.position.x,n.position.y);face.node.getComponent(UITransform)!.setContentSize(w,h);
-   if(state==='idle')return;face.fillColor=C.button;face.roundRect(-w/2,-h/2,w,h,4*scale);face.fill();
+   if(state==='idle')return;face.fillColor=F.color(state==='pressed'?'control.pressed':'control.hover',state==='pressed'?100:40);face.roundRect(-w/2,-h/2,w,h,M.radius.compact*this.logicalPixel);face.fill();
   });this.buttonFeedback.push(feedback);return n;
  }
 }

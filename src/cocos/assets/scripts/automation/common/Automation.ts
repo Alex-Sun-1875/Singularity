@@ -1,5 +1,5 @@
 import {resourceProfile} from '../../combat/common/ClassResource';
-import {allocatedSkillRank,skillPower} from '../../progression/common/Progression';
+import {allocatedSkillRank} from '../../progression/common/Progression';
 import type {AreaDef,ExitDef,GameEvent,InputFrame,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
 import {interactionApproachPath,interactionInRange} from '../../navigation/common/InteractionApproach';
 import type {BossDirectory} from '../../combat/common/BossDirectory';
@@ -207,11 +207,34 @@ export class Automation {
   const requirement=exit&&exitBlockage(game,areas,s.area,exit);if(requirement)return this.fail(navigationBlockageText(requirement));
   const goal=exit??target.point;
   const object=!exit&&target.objectId?areas[s.area]?.objects.find(o=>o.id===target.objectId):undefined;
-  if(object?interactionInRange(world,p,object,.05):distance(p,goal)<(exit?1.1:.9)&&this.visible(world,p,goal)){
+  if(object?interactionInRange(world,p,object):distance(p,goal)<(exit?1.1:.9)&&this.visible(world,p,goal)){
    if(exit)return this.crossExit(game,exit,this.mode==='manual'&&s.area===target.area);
    return null;
   }
   const frame=this.walk(game,world,goal,dt,undefined,object);return frame?{input:frame}:this.fail(navigationBlockageText(pathBlockage(target.label,false,this.stuck>4)));
+ }
+ private questInteraction(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep {
+  const s=game.state,object=areas[s.area]?.objects.find(o=>o.id===target.objectId);
+  if(!object)return this.fail(tr('task.failed'));
+  const access=game.interactionAvailability(object);
+  if(!access.completed){
+   // Defend without dropping the objective. Some actions only become available
+   // at the site, so an unavailable action alone must never stop the approach.
+   if(!access.available){
+    const combat=this.fight(game,world,dt,'travel');if(combat)return combat;
+   }
+   this.status=tr('task.travel',{target:object.label});
+   const step=this.travel(game,world,areas,target,dt);if(step)return step;
+   if(!access.available){
+    if(this.guidance?.blockage?.code==='prerequisite'||this.destination===target&&game.canApproachInteraction())return this.fail(access.reason);
+    this.status=access.reason;return {input:still()};
+   }
+   if(s.action||s.time<this.interactAt)return {input:still()};
+  }
+  if(this.destination===target)this.destination=null;
+  this.objectiveAt=0;this.interactionStarted=-1;this.enemyId='';this.resetRoute();
+  if(access.completed)return {input:still()};
+  this.interactAt=s.time+.5;return {input:still(),interact:object.id,notice:tr('task.interact')};
  }
  private challengeBoss(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep {
   const s=game.state,p=s.player,enemy=s.enemies.find(e=>e.id===target.enemyId);
@@ -415,6 +438,7 @@ export class Automation {
     this.destination={...guide.destination,point:{...guide.destination.point}};
    }
    if(this.mode==='quest'){
+    if(this.destination.area===s.area&&this.destination.objectId&&!this.destination.exitId)return this.questInteraction(game,world,areas,this.destination,dt);
     const combat=this.fight(game,world,dt,this.destination.enemyId&&s.area===this.destination.area?'clear':'travel');if(combat)return combat;
    }else if(s.enemies.some(e=>e.hp>0&&distance(p,e)<8&&this.visible(world,p,e))){this.pauseNavigation(tr('navigation.threat'));return {input:still(),notice:this.status};}
    const target=this.destination;this.status=tr('navigation.travel',{target:target.label});
@@ -444,14 +468,7 @@ export class Automation {
   const scope:CombatScope=this.mode==='idle'?'hunt':!local?'travel':guide?.kind==='boss'||target?.enemyId||target?.explorationSource&&guide?.targetType==='enemy'||task?.goal==='clear'||task?.goal==='encounter'&&guide?.targetType==='enemy'?'clear':guide?.kind==='hunt'||task?.goal==='hunt'?'hunt':'travel';
   // Reach the actual authored action. The app confirms its default through
   // ordinary dialogue; travel itself never commits a puzzle or branch receipt.
-  if((task?.goal==='encounter'||target?.sideQuest)&&local&&target?.objectId){
-   const object=areas[s.area]?.objects.find(o=>o.id===target.objectId);
-   if(!object)return this.fail(tr('task.failed'));
-   this.status=tr('task.travel',{target:object.label});
-   const step=this.travel(game,world,areas,{...target,point:object},dt);if(step)return step;
-   if(s.action)return {input:still()};
-   this.objectiveAt=0;this.interactionStarted=-1;return {input:still(),interact:object.id,notice:tr('task.interact')};
-  }
+  if((task?.goal==='encounter'||target?.sideQuest)&&local&&target?.objectId)return this.questInteraction(game,world,areas,target,dt);
   const loot=this.collect(game,world,dt);if(loot)return loot;
   if(local&&target?.patrolEventId){
    const enemies=new Set(remainingPatrol(target.patrolEventId,s.receipts).filter(member=>member.area===s.area).map(member=>member.enemyId));
@@ -648,8 +665,8 @@ export class Automation {
     else {const slot=s.combat.activeSlots.indexOf(id);frame.combatSlot=slot as 0|1|2|3;this.skillIndex=(slot+1)%4;this.nextSkillAt=now+1.2;}
     return {input:frame};
    };
-   const primary=s.combat.family+'_01',primaryRank=allocatedSkillRank(s.progression,primary),primaryBudget=(primaryRank?.maxDamagePerTargetS??0)*skillPower(s.progression);
-   const finishable=!enemy.bossId&&enemy.kind!=='captain'&&enemy.hp<=primaryBudget;
+   const primary=s.combat.family+'_01',primaryRank=allocatedSkillRank(s.progression,primary);
+   const finishable=!enemy.bossId&&enemy.kind!=='captain'&&!!primaryRank&&enemy.hp<=game.skillDamageRange(primary,primaryRank.maxDamagePerTargetS,enemy)[0];
    const ordinary=s.combat.activeSlots.filter((id):id is string=>!!id&&id!==primary&&usable(id));
    const area=ordinary.filter(id=>coverage(id).count>=2).sort((a,b)=>{
     const value=(id:string)=>allocatedSkillRank(s.progression,id)!.maxDamagePerTargetS*coverage(id).count/(1+COMBAT_SKILLS[id].resourceCost*.02);

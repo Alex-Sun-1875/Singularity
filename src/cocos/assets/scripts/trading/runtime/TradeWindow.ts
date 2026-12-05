@@ -1,3 +1,4 @@
+import {UI_METRICS as M} from '../../shared/ui/UiMetrics';
 import {BlockInputEvents,ButtonComponent as Button,Color,Label,Node,ScrollView,UITransform,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
@@ -16,7 +17,7 @@ export class TradeWindow {
  readonly panel:Node;readonly scale:number;readonly width:number;readonly height:number;
  readonly hit=D.interaction.hitLogical;readonly gap=D.interaction.gapLogical;
  constructor(readonly hud:Hud){
-  hud.clearModal();this.scale=hud.height/Math.max(1,viewportMetrics.windowSize.height/viewportMetrics.devicePixelRatio);
+  hud.clearModal();this.scale=viewportMetrics.logicalPixel(hud.height);
   const u=this.scale,safe=sys.getSafeAreaRect(false);
   this.width=Math.min(sys.isMobile?740:880,safe.width/u-24);this.height=Math.min(sys.isMobile?354:470,safe.height/u-16);
   const shade=hud.node('TradeBackdrop',hud.modal,0,0,hud.width,hud.height);shade.addComponent(BlockInputEvents);
@@ -38,15 +39,15 @@ export class TradeWindow {
   const u=this.scale,n=this.hud.node(action,parent,x*u,y*u,w*u,this.hit*u),button=n.addComponent(Button);button.transition=Button.Transition.NONE;button.interactable=enabled;
   let face:Node;
   if(primary){const image=UiSkin.asset(n,preparationSkinAsset(enabled?'button-gold':'button-dark'),w*u,32*u,true);face=image.node;}
-  else {face=this.hud.node('QuantityFace',n,0,0,w*u,30*u);const g=face.addComponent(CompactGraphics);g.fillColor=selected?F.color('selection.surface'):C.inset;g.strokeColor=selected?F.color('selection.edge'):F.color('text.secondary',65);g.lineWidth=.8*u;g.roundRect(-w*u/2,-15*u,w*u,30*u,2*u);g.fill();g.stroke();}
-  ButtonSurface.attach(n,{width:(w-4)*u,height:28*u,radius:2*u,overlay:true,after:face});
-  const text=this.text(n,label,0,0,w-8,28,primary?15:14,enabled?primary?C.dark:selected?F.color('selection.highlight'):C.ink:F.color('text.disabled'));text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;
+  else {face=this.hud.node('QuantityFace',n,0,0,w*u,30*u);const g=face.addComponent(CompactGraphics);g.fillColor=selected?F.color('selection.surface'):C.inset;g.strokeColor=selected?F.color('selection.edge'):F.color('text.secondary',65);g.lineWidth=.8*u;g.roundRect(-w*u/2,-15*u,w*u,30*u,M.radius.compact*u);g.fill();g.stroke();}
+  ButtonSurface.attach(n,{width:(w-4)*u,height:28*u,radius:(M.radius.compact-1)*u,overlay:true,after:face});
+  const text=this.text(n,label,0,0,w-8,28,primary?15:14,enabled?primary?C.dark:selected?F.color('text.normal'):C.ink:F.color('text.disabled'));text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;
   n.on(Button.EventType.CLICK,()=>{if(enabled)this.hud.actions.click(action);});return n;
  }
  action(label:string,x:number,y:number,w:number,action:string,enabled=true,selected=false,primary=false){return this.button(this.panel,label,x-this.width/2,this.height/2-y,w,action,enabled,selected,primary);}
  tab(label:string,x:number,y:number,w:number,action:string,selected=false){
   const u=this.scale,n=this.hud.node(action,this.panel,this.x(x),this.y(y),w*u,this.hit*u),b=n.addComponent(Button);b.transition=Button.Transition.NONE;
-  ButtonSurface.attach(n,{width:(w-8)*u,height:28*u,radius:2*u,overlay:true});
+  ButtonSurface.attach(n,{width:(w-8)*u,height:28*u,radius:M.radius.compact*u,overlay:true});
   const text=this.text(n,label,0,1,w-8,26,14,selected?C.gold:C.muted);text.horizontalAlign=Label.HorizontalAlign.CENTER;text.enableWrapText=false;
   if(selected)UiSkin.asset(n,preparationSkinAsset('active'),Math.min(46,w-12)*u,5*u,false).node.setPosition(0,-16*u);
   n.on(Button.EventType.CLICK,()=>this.hud.actions.click(action));return n;

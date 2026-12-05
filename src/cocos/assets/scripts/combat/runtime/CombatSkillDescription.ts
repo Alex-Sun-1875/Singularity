@@ -1,3 +1,4 @@
+import {damageRangeText,type AttackRange} from '../data/CombatBalance';
 import type {CombatSkillDef,CombatSkillRank} from '../data/PureSkills';
 
 /** Shared facts for the skill page, growth preview and HUD long press. */
@@ -9,16 +10,18 @@ export function skillRoleLabel(skill:CombatSkillDef):string {
  return skill.type==='ultimate'?'终极 · '+role:role;
 }
 
-export function skillRankFacts(skill:CombatSkillDef,rank:CombatSkillRank):string[] {
+export function skillRankFacts(skill:CombatSkillDef,rank:CombatSkillRank,damage?:AttackRange):string[] {
  const facts:string[]=[];
  if(rank.maxDamagePerTargetS>0){
-  facts.push(`${skill.activation==='automatic'?'强化额外伤害合计':'单敌直接伤害合计'} ${Number((rank.maxDamagePerTargetS*100).toFixed(1))}% 技能威力`+(rank.authoredDamageHits>1?` · 全${rank.authoredDamageHits}段`:''));
-  if(rank.damagePerSecondaryTargetS!==undefined)facts.push(`连锁次目标 ${Number((rank.damagePerSecondaryTargetS*100).toFixed(1))}% 技能威力`);
+  facts.push(`${skill.activation==='automatic'?'强化额外伤害合计':'单敌直接伤害合计'} ${Number((rank.maxDamagePerTargetS*100).toFixed(1))}% 攻击力`+(rank.authoredDamageHits>1?` · 全${rank.authoredDamageHits}段`:''));
+  if(damage)facts.push('基础伤害估算 '+damageRangeText(damage));
+  if(rank.damagePerSecondaryTargetS!==undefined)facts.push(`连锁次目标 ${Number((rank.damagePerSecondaryTargetS*100).toFixed(1))}% 攻击力`);
   else if(skill.id==='BOW_02'&&rank.followUpDamageFraction!==undefined)facts.push(`后续目标为首目标伤害的 ${Math.round(rank.followUpDamageFraction*100)}%`);
  }
  if(skill.damageRole==='single')facts.push('每次施放仅命中同一个敌人');
  else if(skill.offensive&&rank.targetLimit)facts.push(`最多 ${rank.targetLimit} 个目标`);
  if(skill.id==='FIR_01')facts.push('燃烧伤害另计，不重复计算直接伤害段数');
+ if(skill.id==='THU_06')facts.push(`首击基础减伤 ${Math.round((rank.reductionPercent??0)*100)}% · 第二次减伤 ${Math.round((skill.followUpReductionPercent??0)*100)}%`);
  if(rank.shieldMaxHpPercent>0)facts.push(`护盾 ${rank.shieldMaxHpPercent}% 最大生命`);
  if(rank.healMaxHpPercent>0)facts.push(`治疗合计 ${rank.healMaxHpPercent}% 最大生命`);
  if(skill.id==='COM_02')facts.push('从补给栏第三格施放');

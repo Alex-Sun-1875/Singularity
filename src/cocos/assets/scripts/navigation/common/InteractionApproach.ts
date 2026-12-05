@@ -9,7 +9,7 @@ export function interactionInRange(world:WorldQuery,from:Point,object:Interactio
 /** An interaction anchor may belong to a solid table or mechanism. Walk to a
  * visible position within its real reach, never through that prop's collider. */
 export function interactionApproachPath(world:WorldQuery,from:Point,object:InteractionDef):Point[] {
- if(interactionInRange(world,from,object,.05))return [{x:from.x,z:from.z}];
+ if(interactionInRange(world,from,object))return [{x:from.x,z:from.z}];
  const direct=world.path?.(from,object)??[];if(direct.length)return direct;
  const radius=interactionRange(object)-.1;if(radius<=0)return [];
  const facing=Math.atan2(from.z-object.z,from.x-object.x);

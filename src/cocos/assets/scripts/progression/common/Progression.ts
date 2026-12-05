@@ -33,7 +33,8 @@ export const skillPower=(p:ProgressionState)=>COMBAT_BALANCE.skillPowerBase+COMB
 export const basicPowerMultiplier=(p:ProgressionState)=>1+COMBAT_BALANCE.basicPowerPerLevel*(combatBudgetLevel(p.level)-1);
 export function baseMaxHp(p:ProgressionState,family='WAR',vitality=characterAttribute(p,'vitality')):number {
  const health=p.attributeRules===2?attributeBenefit(vitality)*(family==='WAR'?COMBAT_BALANCE.warriorHpPerVitality:COMBAT_BALANCE.hpPerVitality):4*(vitality-10);
- return Math.round(120+5*(combatBudgetLevel(p.level)-1)+health);
+ const professionHealth=p.attributeRules===2&&family==='FIR'?COMBAT_BALANCE.fireBaseHealth:0;
+ return Math.round(120+5*(combatBudgetLevel(p.level)-1)+health+professionHealth);
 }
 export function upgradeAttributeRules(p:ProgressionState):boolean {
  if(p.attributeRules===2)return false;

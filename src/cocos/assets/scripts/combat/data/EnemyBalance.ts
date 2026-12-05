@@ -7,19 +7,35 @@ import {BRIDGE_WARDEN_ID,mainStoryBoss} from '../../chapters/data/MainStoryBosse
 export const ENEMY_DURABILITY={base:80,perLevel:30,quadratic:1.25,light:.85,heavy:1.25,elite:3,firstBoss:CAMPAIGN_PHASES[0].bossDurabilityMultiplier,mainBoss:CAMPAIGN_PHASES[1].bossDurabilityMultiplier,beastBoss:12,waveVeteran:1.2} as const;
 type EnemyBudget=Pick<EnemySpawn,'kind'|'bossId'|'templateId'|'level'>&{respawnCount?:number};
 const BOSS_DEFENSE:Readonly<Record<string,DefenseRatings>>={
- BEAST_HRAG:{armor:50,fire:32,lightning:3,arcane:32},
- BOSS_R1:{armor:48,fire:19,lightning:13,arcane:28},
- BOSS_GARETH:{armor:44,fire:60,lightning:40,arcane:28},
- BOSS_NAILOS:{armor:32,fire:19,lightning:5,arcane:14},
+ BEAST_HRAG:{armor:54,fire:51,lightning:22,arcane:32},
+ BOSS_R1:{armor:51,fire:14,lightning:6,arcane:28},
+ BOSS_GARETH:{armor:44,fire:72,lightning:47,arcane:28},
+ BOSS_NAILOS:{armor:32,fire:13,lightning:12,arcane:14},
  BOSS_R2:{armor:68,fire:37,lightning:41,arcane:35},
  SIDE_C2_FORGE:{armor:63,fire:40,lightning:24,arcane:29},
  SIDE_C2_ORDERS:{armor:59,fire:31,lightning:29,arcane:44},
  SIDE_C2_BRIDGE:{armor:70,fire:30,lightning:31,arcane:32},
  BEAST_RIDGEBREAKER:{armor:62,fire:36,lightning:32,arcane:26},
 };
+const REMATCH_BOSS_DEFENSE:Readonly<Partial<Record<string,DefenseRatings>>>={
+ BOSS_NAILOS:{...BOSS_DEFENSE.BOSS_NAILOS,armor:39,fire:13,lightning:9},
+ BOSS_R1:{...BOSS_DEFENSE.BOSS_R1,armor:61,fire:24,lightning:4},
+ BOSS_GARETH:{...BOSS_DEFENSE.BOSS_GARETH,armor:47,fire:90,lightning:45},
+ BEAST_HRAG:{...BOSS_DEFENSE.BEAST_HRAG,armor:64,fire:70,lightning:17},
+};
+const REMATCH_SWORD_ARMOR:Readonly<Partial<Record<string,number>>>={
+ BOSS_NAILOS:48,
+ BEAST_HRAG:50,
+};
 export const bossDefense=(e:Pick<EnemySpawn,'bossId'|'templateId'>):DefenseRatings|undefined=>BOSS_DEFENSE[e.bossId??e.templateId??''];
 const UNARMORED:DefenseRatings={armor:0,fire:0,lightning:0,arcane:0};
-export function enemyDefense(e:EnemyBudget):DefenseRatings{
+export function enemyDefense(e:EnemyBudget,swordPhysical=false):DefenseRatings{
+ const id=e.bossId??e.templateId??'';
+ const rematch=(e.respawnCount??0)>0?REMATCH_BOSS_DEFENSE[id]:undefined;
+ if(rematch){
+  const armor=swordPhysical?REMATCH_SWORD_ARMOR[id]:undefined;
+  return armor===undefined?rematch:{...rematch,armor};
+ }
  const boss=bossDefense(e);
  if(boss)return boss;
  if(!e.templateId)return UNARMORED;
@@ -30,11 +46,9 @@ export const BOSS_INCOMING={opening:1.22,second:1.34,final:1.48} as const;
 export const BOSS_DEFENSE_OPENING={recovery:.38,stagger:.22} as const;
 const contentLevel=(level=1)=>Math.max(1,Math.min(CAMPAIGN_MAX_LEVEL,level));
 export function ordinaryEnemyHealth(level=1):number {const n=combatBudgetLevel(contentLevel(level))-1;return ENEMY_DURABILITY.base+ENEMY_DURABILITY.perLevel*n+ENEMY_DURABILITY.quadratic*n*n;}
-export function enemyHealthMultiplier(e:EnemyBudget):number {
+function enemyHealthMultiplier(e:EnemyBudget):number {
  const id=e.bossId??e.templateId??'';
  if(id===BRIDGE_WARDEN_ID)return 5;
- const story=mainStoryBoss(id);
- if(story)return story.durability*((e.respawnCount??0)>0?1:story.firstChallenge.health);
  if(id.startsWith('SIDE_C2_'))return Math.max(ENEMY_DURABILITY.beastBoss,(11000+300*Math.max(0,combatBudgetLevel(contentLevel(e.level))-12))/ordinaryEnemyHealth(e.level));
  if(/^BOSS_R[1-8]$/.test(id))return CAMPAIGN_PHASES[Number(id.slice(6))-1].bossDurabilityMultiplier;
  if(id.startsWith('ELITE_')||id.includes('ALPHA'))return ENEMY_DURABILITY.elite;
@@ -44,7 +58,7 @@ export function enemyHealthMultiplier(e:EnemyBudget):number {
  if(e.kind==='shield'||/IRON_HIDE|CINDER_CRAWLER/.test(id))return ENEMY_DURABILITY.heavy;
  return 1;
 }
-export const enemyContentHealth=(e:EnemyBudget)=>Math.round(ordinaryEnemyHealth(e.level)*enemyHealthMultiplier(e));
+export const enemyContentHealth=(e:EnemyBudget)=>mainStoryBoss(e.bossId??e.templateId)?.maxHp??Math.round(ordinaryEnemyHealth(e.level)*enemyHealthMultiplier(e));
 /** A veteran is a stronger member, not a second source of level growth. Other
  * reinforcements keep their ordinary archetype budget and attack damage. */
 export function campaignWaveHealth(fullHp:number,_level:number,_kind:EnemySpawn['kind'],veteran:boolean,_filler:boolean):number {

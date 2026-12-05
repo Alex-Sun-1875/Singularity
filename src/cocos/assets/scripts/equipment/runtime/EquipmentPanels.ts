@@ -1,10 +1,10 @@
-import {ELEMENTS,playerDamageTakenMultiplier,defensePenetration,defenseRating} from '../../combat/data/CombatBalance';
+import {attackRangeText,damageRangeText,ELEMENTS,playerDamageTakenMultiplier,defensePenetration,defenseRating} from '../../combat/data/CombatBalance';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {Label,Node,ScrollView,UITransform,Vec2} from 'cc';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import type {GameSession} from '../../core/GameSession';
 import {ATTRIBUTES,type Attribute} from '../../progression/common/Progression';
-import {EQUIPMENT,equipmentGrowthStats,equipmentWeaponStrength,isEpicOrHigher,type EquipmentSlot,type ItemDef} from '../data/Equipment';
+import {EQUIPMENT,equipmentGrowthStats,equipmentWeaponStrength,equipmentAttackRange,isEpicOrHigher,type EquipmentSlot,type ItemDef} from '../data/Equipment';
 import {HIGHLAND_PATROL_RING} from '../data/FieldQuestEquipment';
 import {EquipmentArt} from './EquipmentArt';
 import {showEquipmentPropertyCard} from './EquipmentPropertyCard';
@@ -27,7 +27,7 @@ import {professionAcceptsItem} from '../../progression/common/CombatLoadouts';
 import {preparationText as pt} from '../../progression/locales';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {PreparationControls as Controls} from '../../shared/ui/PreparationControls';
-import {PREPARATION_DESIGN as D,preparationSkinAsset} from '../../shared/ui/PreparationTheme';
+import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {itemGemView} from '../../gems/common/GemWorkshop';
 import {gemName,gemValueText} from '../../gems/data/Gems';
 type Filter='all'|'weapon'|'armor'|'jewelry';
@@ -51,50 +51,83 @@ function text(ui:RpgPanel,value:string,x:number,y:number,w:number,h:number,size=
 const percentText=(value:number)=>`${(value*100).toFixed(1)}%`;
 const reductionText=(rating:number)=>percentText(1-playerDamageTakenMultiplier(rating));
 function characterLoadout(ui:RpgPanel,center:Node,filterSlot?:EquipmentSlot,beforeInspect?:()=>void){
- const {game,hud,scale:u}=ui,layout=D.characterSheet,width=(layout.portrait[1]-8)*u;
- const w=Math.max(ui.hit,layout.railWidth*u),h=ui.bodyHeight-8*u;
- const {figureWidth}=P.characterStage(ui,center,0,0,layout.portrait[1]-4,ui.bodyHeight/u-4);
- const captionH=Math.max(layout.slotCaption*u,ui.minFont)*D.typography.lineHeight;
- const gap=ui.mobile?ui.gap:3*u,maxFace=D.sheetDetail.skillIcon*u;
- // Size both rails to whole rows. Keep the last caption fully visible at rest.
- const minRow=Math.max(ui.hit,32*u+captionH+2*u);
- const visible=Math.max(1,Math.min(4,Math.floor((h+gap)/(minRow+gap))));
- const rowH=Math.min((h-(visible-1)*gap)/visible,Math.max(ui.hit,maxFace+captionH+2*u));
- const face=Math.min(maxFace,w-2*u,rowH-captionH-2*u),step=rowH+gap;
- const offset=Math.max((figureWidth+w)/2+3*u,(w+ui.gap)/2,width*D.dressingRoom.weaponOffset);
- // Narrow safe areas keep the full weapon targets and clear the boots by ending the rails above them.
- const railBottom=offset>width/2-1.5*w-ui.gap?rowH+ui.gap:0;
- const railRows=Math.max(1,Math.min(visible,Math.floor((h-railBottom+gap+.001*u)/step)));
- const socket=(host:Node,slot:EquipmentSlot,x:number,y:number)=>{
-   const item=EQUIPMENT[game.state.equipment[slot]??''];
-   const btn=ui.button(host,'',x,y,w,'inventory-slot:'+slot,true,false,rowH,()=>{
-    beforeInspect?.();
-    if(item)showEquipmentPropertyCard(ui,btn,frame.content,item,slot);
-    else hud.actions.click('inventory-slot:'+slot);
-   },'catalog');
-   const size=face;
-   const frame=equipmentIconFrame(btn,size,size,{scale:u,quality:item?.quality,selected:filterSlot===slot,appearance:'preparation'});
-   frame.host.setPosition(0,(captionH+2*u)/2);
-   if(item)EquipmentArt.rawIcon(frame.content,item,size-4*u,size-4*u);
-   else if(slot==='offhand')P.art(ui,frame.content,'empty-offhand',0,0,size*.68/u,size*.78/u);
-   else UiSkin.sprite(frame.content,'ui/icons/'+EQUIPMENT_SLOT_ICONS[slot],size*.56,size*.56,F.color('text.disabled',150));
-   const caption=sheetLabel(ui,btn,EQUIPMENT_SLOT_NAMES[slot],0,-(size+2*u)/2,w,layout.slotCaption,filterSlot===slot?F.color('state.selected'):item?C.ink:C.muted);
+ const {game,hud,scale:u}=ui,layout=D.characterSheet,compact=!ui.referenceLayout;
+ const rect=center.getComponent(UITransform)!,gap=compact?ui.gap:3*u,fullWidth=rect.width,fullHeight=rect.height;
+ const fourAcross=4*ui.hit+3*ui.gap,fourHigh=4*ui.hit+3*gap;
+ const width=fullWidth-(compact?Math.min(8*u,Math.max(2*u,fullWidth-fourAcross)):8*u);
+ const h=fullHeight-(compact?Math.min(8*u,Math.max(2*u,fullHeight-fourHigh)):8*u);
+ const stageW=fullWidth/u-4,stageH=fullHeight/u-4;
+ const captionH=compact?0:Math.max(layout.slotCaption*u,ui.minFont)*D.typography.lineHeight+2*u;
+ const naturalFigure=P.characterFigureWidth(stageW,stageH)*u;
+ const besideWidth=(width-naturalFigure-2*ui.gap-4*u)/4;
+ const rowBudget=(h-3*gap)/4;
+ const w=compact?Math.min(D.compactSheet.socketFaceLogical*ui.hit/D.interaction.hitLogical,rowBudget,Math.max(ui.hit,besideWidth)):Math.max(ui.hit,layout.railWidth*u);
+ const maxFace=compact?w-2*u:D.sheetDetail.skillIcon*u;
+ const rowH=compact?w:Math.min(rowBudget,Math.max(ui.hit,maxFace+captionH));
+ const face=Math.min(maxFace,w-2*u,rowH-captionH)*(compact?D.compactSheet.equipmentIconScale:1),step=rowH+gap;
+ // On a narrow phone the weapon sockets can share the lowest row beneath the
+ // boots. Keep the figure and the painted pedestal on the same centre line.
+ const sharedRow=compact&&width+.001*u>=4*w+3*ui.gap;
+ const floor=sharedRow&&besideWidth<w?(stageH-h/u)/2+rowH/u+2:0;
+ const {figureWidth}=P.characterStage(ui,center,0,0,stageW,stageH,floor);
+ // Move both hand slots together with their hit areas and keep the pair symmetric.
+ const handInset=compact?Math.min(ui.gap/2,Math.max(0,(w-face)/2)):0;
+ const socket=(host:Node,slot:EquipmentSlot,x:number,y:number,w:number,rowH:number,face:number,faceY=captionH/2)=>{
+  const item=EQUIPMENT[game.state.equipment[slot]??''];
+  const btn=ui.button(host,'',x,y,w,'inventory-slot:'+slot,true,false,rowH,()=>{
+   beforeInspect?.();
+   if(item)showEquipmentPropertyCard(ui,frame.content,item,slot);
+   else hud.actions.click('inventory-slot:'+slot);
+  },'catalog');
+  const frame=equipmentIconFrame(btn,face,face,{scale:u,quality:item?.quality,selected:filterSlot===slot,appearance:'preparation',wornRadius:compact?D.compactSheet.equipmentCornerRadiusLogical*ui.logicalPixel:undefined});
+  frame.host.setPosition(0,faceY);
+  if(item)EquipmentArt.slotIcon(frame.content,item,face-4*u,face-4*u);
+  else if(slot==='offhand')P.art(ui,frame.content,'empty-offhand',0,0,face*.78/u,face*.78/u);
+  else UiSkin.sprite(frame.content,'ui/icons/'+EQUIPMENT_SLOT_ICONS[slot],face*.64,face*.64,F.color('text.disabled',180));
+  if(!compact){
+   const caption=sheetLabel(ui,btn,EQUIPMENT_SLOT_NAMES[slot],0,-(face+2*u)/2,w,layout.slotCaption,filterSlot===slot?F.color('state.selected'):item?C.ink:C.muted);
    caption.enableOutline=true;caption.outlineColor=C.dark;caption.outlineWidth=u;
+  }
  };
+ const armour:EquipmentSlot[]=['head','chest','hands','feet'],jewellery:EquipmentSlot[]=['necklace','ringLeft','ringRight'];
+ const desired=Math.max((figureWidth+w)/2+3*u,(w+ui.gap)/2,width*D.dressingRoom.weaponOffset);
+ const offset=Math.min(sharedRow?(width-3*w)/2-ui.gap:(width-w)/2,desired);
+ const railBottom=!sharedRow&&offset>width/2-1.5*w-ui.gap?rowH+ui.gap:0;
+ const topMargin=(fullHeight-h)/2,armourLift=compact?Math.min(topMargin,D.compactSheet.bootLiftLogical*ui.hit/D.interaction.hitLogical)+ui.wornSocketRise:0;
+ const slack=(rowH-face)/2,firstArmour=Math.max(-slack,-armourLift),faceStep=(slack-firstArmour)/(armour.length-1);
  const rail=(slots:EquipmentSlot[],side:number)=>{
-  const listH=slots.length*step-gap,x=side*(width-w)/2,railH=Math.min(railRows,slots.length)*step-gap;
-  const content=ui.scroll(center,x,railBottom/2,w,railH,listH,2*u);
-  content.name=side<0?'ArmourSockets':'JewellerySockets';
-  slots.forEach((slot,i)=>socket(content,slot,0,-rowH/2-i*step));
+  const railH=slots.length*step-gap,x=side*(width-w)/2;
+  const railY=compact?(h-railH)/2:railBottom/2;
+  const lift=side<0?armourLift:Math.min(armourLift,topMargin);
+  const content=hud.node(side<0?'ArmourSockets':'JewellerySockets',center,x,railY+lift+railH/2,w,railH);
+  content.getComponent(UITransform)!.setAnchorPoint(.5,1);
+  // Both columns use the head-to-boots pitch. Align the jewellery to those rows
+  // as far as its full touch targets and the portrait's top edge allow.
+  const first=side<0?firstArmour:Math.min(firstArmour+armourLift-lift,slack-(slots.length-1)*faceStep);
+  slots.forEach((slot,i)=>{
+   const faceY=compact?first+i*faceStep:captionH/2;
+   socket(content,slot,0,-rowH/2-i*step,w,rowH,face,faceY);
+  });
  };
- rail(['head','chest','hands','feet'],-1);
- rail(['necklace','ringLeft','ringRight'],1);
- const dock=hud.node('WeaponSockets',center,0,(-h+rowH)/2,2*offset+w,rowH);
- socket(dock,'weapon',-offset,0);socket(dock,'offhand',offset,0);
+ rail(armour,-1);rail(jewellery,1);
+ const handX=Math.max((w+ui.gap)/2,offset-handInset);
+ const dock=hud.node('WeaponSockets',center,0,(-h+rowH)/2,2*handX+w,rowH);
+ socket(dock,'weapon',-handX,0,w,rowH,face);socket(dock,'offhand',handX,0,w,rowH,face);
 }
-function sheetColumn(ui:RpgPanel,position:readonly [number,number],name:string){
- const panel=ui.column(...position,name);
- Controls.cardBackground(ui,panel,position[1],ui.bodyHeight/ui.scale);return panel;
+function wornSheetLayout(ui:RpgPanel){
+ const {info,portrait,side}=D.characterSheet;
+ // The boots and both hand slots share the bottom row. Reserve four touch
+ // targets in both axes. On short displays only the portrait enters the footer.
+ const minimum=4*ui.hit+3*ui.gap+2*ui.scale;
+ const extra=ui.referenceLayout?0:Math.max(0,minimum/ui.scale-portrait[1]);
+ const bottom=ui.referenceLayout?ui.bodyBottom:Math.min(ui.bodyBottom,ui.bodyTop-minimum);
+ const middle=[portrait[0]-extra/2,portrait[1]+extra] as const;
+ const footerSpace=bottom<ui.bodyBottom?{center:{left:ui.x(middle[0])-ui.gap,right:ui.x(middle[0]+middle[1])+ui.gap}}:undefined;
+ return {info:[info[0],info[1]-extra/2] as const,portrait:middle,side:[side[0]+extra/2,side[1]-extra/2] as const,bottom,footerSpace};
+}
+function sheetColumn(ui:RpgPanel,position:readonly [number,number],name:string,bottom=ui.bodyBottom){
+ const panel=ui.column(...position,name,bottom);
+ Controls.cardBackground(ui,panel,position[1],(ui.bodyTop-bottom)/ui.scale);return panel;
 }
 function sheetLabel(ui:RpgPanel,parent:Node,value:string,x:number,y:number,w:number,size:number,color=C.ink){
  const u=ui.scale,label=ui.text(parent,value,x,y,w,(size+6)*u,color,size*u);
@@ -103,14 +136,15 @@ function sheetLabel(ui:RpgPanel,parent:Node,value:string,x:number,y:number,w:num
 /** Shared by the character and backpack sheets. Row geometry is in artwork units. */
 function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
  const {game,scale:u}=ui,s=game.state,p=game.progressionView(),layout=D.characterSheet;
- const plate=layout.nameplate,plateW=layout.info[1]-2*plate.inset,plateY=plate.top+plate.height/2;
+ const leftW=left.getComponent(UITransform)!.width/u,plate=layout.nameplate,plateW=leftW-2*plate.inset,plateY=plate.top+plate.height/2;
  const classY=plate.top+plate.height+12,barY=classY+19,ruleY=barY+13,headingY=ruleY+12;
- const w=layout.info[1]-20,h=ui.bodyHeight/u,rowsTop=headingY+12,gap=4;
- const rowH=Math.max(layout.attributeRowMin,Math.min(layout.attributeRowMax,(h-rowsTop-35-3*gap)/4));
+ const w=leftW-20,h=ui.bodyHeight/u,rowsTop=headingY+12,gap=4;
+ const bottomInset=bag||ui.referenceLayout?35:8;
+ const rowH=Math.max(layout.attributeRowMin,Math.min(layout.attributeRowMax,(h-rowsTop-bottomInset-3*gap)/4));
  const end=rowsTop+4*rowH+3*gap,stats=ui.scroll(left,0,0,plateW*u,ui.bodyHeight,(end+(bag?34:8))*u,2*u);
  const label=(value:string,x:number,y:number,width:number,size:number,color=C.ink)=>sheetLabel(ui,stats,value,x*u,-y*u,width*u,size,color);
  P.art(ui,stats,'identity',0,-plateY*u,plateW,plate.height,true);
- label(pt('hero',{level:p.level}),0,plateY,plateW-2*D.identity.textInset,plate.font);
+ label(pt('hero',{level:p.level}),0,plateY,plateW-2*D.identity.textInset,ui.referenceLayout||bag?plate.font:D.typography.sideTab);
  label(pt(`name.${s.combat.family}`),0,classY,w,D.sheetDetail.body,F.color(D.colorRoles.selected));
  const capped=p.level>=p.maxLevel;
  ui.progress(stats,0,-barY*u,(w-12)*u,14*u,bag?(capped?1:p.xp):s.player.hp,bag?(capped?1:p.xpToNext):s.player.maxHp,!bag);
@@ -130,50 +164,44 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
    const sub=label(tag,(-w+tagStart+tagEnd)/2,y,tagEnd-tagStart,D.typography.small,F.color(D.colorRoles.selected));
    sub.horizontalAlign=Label.HorizontalAlign.LEFT;sub.overflow=Label.Overflow.SHRINK;
   }
-  label(String(p.attributes[key]),w/2-22,y,36,D.typography.number).horizontalAlign=Label.HorizontalAlign.RIGHT;
+  label(String(p.attributes[key]),w/2-22,y,36,ui.referenceLayout||bag?D.typography.number:D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.RIGHT;
  });
  if(bag){
   P.rule(ui,stats,0,-(end+5)*u,w);
-  label(`攻击 ${Number(p.attackPower.toFixed(1))}`,-w/4,end+20,w/2,D.sheetDetail.body);
+  label(`攻击 ${attackRangeText(p.attackPower)}`,-w/4,end+20,w/2,D.sheetDetail.body);
   label(`护甲 ${Number(p.defense.armor.toFixed(1))}`,w/4,end+20,w/2,D.sheetDetail.body);
  }
 }
 export function renderCharacterStats(hud:Hud,game:GameSession){
  const p=game.progressionView(),s=game.state,ui=new RpgPanel(hud,game,'character','CharacterStatsPanel',true),u=ui.scale;
  const resource=resourceProfile(s);
- const {info,portrait,side}=D.characterSheet;
- const left=sheetColumn(ui,info,'CharacterCoreAttributes'),center=sheetColumn(ui,portrait,'CharacterPortrait'),right=sheetColumn(ui,side,'CharacterCombatOverview');
+ const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
+ const left=sheetColumn(ui,info,'CharacterCoreAttributes'),center=sheetColumn(ui,portrait,'CharacterPortrait',bottom),right=sheetColumn(ui,side,'CharacterCombatOverview');
  characterLoadout(ui,center);characterSummary(ui,left,false);
  const detail=D.sheetDetail,w=side[1]-16,h=ui.bodyHeight/u;
  const label=(value:string,x:number,y:number,width:number,size:number,color=C.ink)=>sheetLabel(ui,right,value,x*u,(h/2-y)*u,width*u,size,color);
  label('战斗概览',0,17,w,detail.title);
  P.rule(ui,right,0,(h/2-33)*u,w);
- const defense=p.defense,stats=[
-  [pt('panel.attackPower'),p.attackPower.toFixed(1),'power'],
-  ['技能威力',p.baseSkillPower.toFixed(1),'power'],
+ const defense=p.defense,elemental=ELEMENTS.map(e=>reductionText(defenseRating(defense,e)));
+ const elementKeys=['allocation.fireReduction','allocation.lightningReduction','allocation.arcaneReduction'] as const;
+ const stats=[
+  [pt('panel.attackPower'),attackRangeText(p.attackPower),'power'],
+  [pt('panel.baseDamage'),damageRangeText(p.baseDamage),'power'],
+  ['常驻伤害加成',percentText((p.damageBonus.general+p.damageBonus.typed)/100),'power'],
   ['护甲／物理减伤',`${Number(defense.armor.toFixed(1))} / ${reductionText(defense.armor)}`,'armor'],
-  ['火／雷／奥减伤',ELEMENTS.map(element=>reductionText(defenseRating(defense,element))).join(' / '),'armor'],
+  ...(elemental.every(v=>v===elemental[0])?[['火／雷／奥减伤',elemental[0],'armor']]:
+   elemental.map((v,i)=>[pt(elementKeys[i]),v,'armor'])),
   ['防御穿透',percentText(p.penetration),'accuracy'],
   ['暴击率／暴伤',`${p.criticalChance.toFixed(1)}% / ${p.criticalDamage.toFixed(0)}%`,'criticalChance'],
-  ['命中／闪避',`${p.accuracy.toFixed(1)} / ${p.evasion.toFixed(1)}`,'accuracy'],
+  ['命中／闪避',`${Number(p.accuracy.toFixed(2))} / ${Number(p.evasion.toFixed(2))}`,'accuracy'],
   ['移动速度',p.movementSpeed.toFixed(1),'speed'],
   [resource.name,`${Math.floor(s.player.focus)}/${s.player.maxFocus}`,'power'],
  ];
  const count=5,skillSize=Math.min(detail.skillIcon,w/count),skillGap=Math.min(detail.skillGap,(w-count*skillSize)/(count-1));
  const buildTop=h-skillSize-30,rowsTop=36,rowsH=buildTop-rowsTop-3;
- const visibleRows=Math.max(1,Math.min(stats.length,Math.floor(rowsH/18)));
- const pitch=Math.min(25,rowsH/visibleRows),listH=pitch*visibleRows;
- const overview=ui.scroll(right,0,(h/2-rowsTop-listH/2)*u,w*u,listH*u,pitch*stats.length*u);
- stats.forEach(([name,value,icon],i)=>{
-  const y=-(i+.5)*pitch*u,size=Math.min(detail.inlineIcon,pitch-1)*u;
-  const skin=icon==='accuracy'?UiSkin.sprite(overview,'ui/icons/attack',size,size):UiSkin.asset(overview,'rpg-stat-'+icon+'-v3',size,size,false);
-  skin.node.setPosition((-w/2+detail.inlineIcon/2)*u,y);
-  const start=detail.inlineIcon+2,nameW=96;
-  const key=sheetLabel(ui,overview,name,(-w/2+start+nameW/2)*u,y,nameW*u,detail.body);
-  key.horizontalAlign=Label.HorizontalAlign.LEFT;key.overflow=Label.Overflow.SHRINK;
-  const valueW=w-start-nameW-2;
-  const val=sheetLabel(ui,overview,value,(w-valueW)*u/2,y,valueW*u,detail.body);
-  val.horizontalAlign=Label.HorizontalAlign.RIGHT;val.overflow=Label.Overflow.SHRINK;
+ Controls.statList(ui,right,h/2-rowsTop,w,rowsH,stats.map(([name,value,icon])=>({name,value,icon})),(parent,id,x,y,size)=>{
+  const icon=id==='accuracy'?UiSkin.sprite(parent,'ui/icons/attack',size*u,size*u):UiSkin.asset(parent,'rpg-stat-'+id+'-v3',size*u,size*u,false);
+  icon.node.setPosition(x,y);
  });
  P.rule(ui,right,0,(h/2-buildTop)*u,w);
  label('当前构筑',-w/4,buildTop+13,w/2,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
@@ -182,20 +210,13 @@ export function renderCharacterStats(hud:Hud,game:GameSession){
  [...s.combat.activeSlots,s.combat.ultimate].slice(0,count).forEach((id,i)=>{
   if(id)Controls.icon(ui,right,'ui/combat-relief/'+COMBAT_SKILL_ICONS[id],(i-(count-1)/2)*(skillSize+skillGap)*u,(-h/2+5+skillSize/2)*u,skillSize,'PreparationSkillIcon:'+id);
  });
- ui.footer(game.equipmentAvailability().reason,[{label:'背包',action:'inventory'},{label:'外观发型',action:'appearance'},{label:'属性加点',action:'allocation:attributes',primary:true},{back:true,label:'返回旅途',action:'close'}]);
+ ui.footer(game.equipmentAvailability().reason,[{label:'背包',action:'inventory'},{label:'属性加点',action:'allocation:attributes',primary:true},{back:true,label:'返回旅途',action:'close'}],undefined,footerSpace);
 }
 /** Inventory illustrations stay in the approved painted style; world-model thumbnails remain separate. */
-function paintedEquipment(parent:Node,item:ItemDef|undefined,slot:EquipmentSlot,w:number,h:number,ghost=false){
- const kind=item?(['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot):slot==='weapon'?'sword':slot.startsWith('ring')?'ring':slot;
- const id=item?.id==='W01'?preparationSkinAsset('item-common-sword'):item?.id==='W03'?preparationSkinAsset('item-steel-sword'):item?.id==='W09'?preparationSkinAsset('item-blue-bow'):item?.id==='W12'?preparationSkinAsset('item-lightning-staff'):kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),art=UiSkin.asset(parent,id,w,h,false);
- if(ghost)art.color=F.color('text.disabled',90);
- return art;
-}
 function equipmentTile(ui:RpgPanel,node:Node,item:ItemDef|undefined,w:number,h:number,selected=false,emptyStar=false){
  const frame=equipmentIconFrame(node,w,h,{scale:ui.scale,quality:item?.quality,selected,emptyStar,appearance:'preparation'});
  const iconSize=Math.min(w,h)-4*ui.scale;
- if(item?.id===HIGHLAND_PATROL_RING)EquipmentArt.rawIcon(frame.content,item,iconSize,iconSize);
- else if(item)paintedEquipment(frame.content,item,item.slot as EquipmentSlot,iconSize,iconSize);
+ if(item)EquipmentArt.slotIcon(frame.content,item,iconSize,iconSize);
  return frame;
 }
 
@@ -231,8 +252,8 @@ function backpackItems(game:GameSession,v:View){
 
 function renderBackpackOverview(hud:Hud,game:GameSession,v:View,ids:string[]){
  const ui=new RpgPanel(hud,game,'equipment','BackpackPanel',true),s=game.state,u=ui.scale;
- const {info,portrait,side}=D.characterSheet;
- const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll'),right=sheetColumn(ui,side,'BackpackItemGrid');
+ const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
+ const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll',bottom),right=sheetColumn(ui,side,'BackpackItemGrid');
  const redraw=()=>renderEquipmentPanel(hud,game);
  const line=(parent:Node,value:string,x:number,y:number,w:number,size:number,color=C.ink)=>sheetLabel(ui,parent,value,x,y,w,size,color);
 
@@ -267,10 +288,10 @@ function renderBackpackOverview(hud:Hud,game:GameSession,v:View,ids:string[]){
  ids.forEach((id,i)=>{
   const item=EQUIPMENT[id],x=firstX+i%columns*pitch,y=-cell/2-Math.floor(i/columns)*pitch;
   const button=ui.button(grid,'',x,y,cell,'inventory:item:'+id,true,false,cell,()=>{
-   v.overviewScroll=scroll.getScrollOffset().y;showEquipmentPropertyCard(ui,button,frame.content,item,v.slot);
+   v.overviewScroll=scroll.getScrollOffset().y;showEquipmentPropertyCard(ui,frame.content,item,v.slot);
   },'catalog');
   const size=cell-4*u,frame=equipmentIconFrame(button,size,size,{scale:u,quality:item.quality,appearance:'preparation'});
-  EquipmentArt.rawIcon(frame.content,item,size-5*u,size-5*u);
+  EquipmentArt.slotIcon(frame.content,item,size-5*u,size-5*u);
   if(worn.has(id))P.badge(ui,button,'已穿',0,-cell/2+10*u,31,'teal',16);
   if(s.inventory[id]>1){const count=line(button,'×'+s.inventory[id],0,cell/2-10*u,cell-10*u,11);count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;}
  });
@@ -283,7 +304,7 @@ function renderBackpackOverview(hud:Hud,game:GameSession,v:View,ids:string[]){
  const count=` · ${v.slot?EQUIPMENT_SLOT_NAMES[v.slot]:'装备'} ${ids.length}件`;
  ui.footer(`金币 ${s.player.gold}${count}`,[{label:v.scope==='all'?'仅看本职业':'显示所有职业',action:'inventory:scope-toggle',run:()=>{
   v.scope=v.scope==='all'?'current':'all';v.overviewScroll=0;redraw();
- }},{label:'人物详情',action:'attributes'},{back:true,label:'返回旅途',action:'close'}]);
+ }},{label:'人物详情',action:'attributes'},{back:true,label:'返回旅途',action:'close'}],undefined,footerSpace);
 }
 
 export function renderEquipmentPanel(hud:Hud,game:GameSession){
@@ -308,8 +329,8 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
    v.scope=scope;v.scroll=0;v.selected='';v.equipmentNotice='';renderEquipmentPanel(hud,game);
   },true,'quiet');
  });
- const columns=Math.max(2,Math.min(5,Math.floor((width+gap)/(Math.max(hu,96)+gap))));
- const cellW=(width-(columns-1)*gap)/columns,iconSize=Math.min(57,cellW-10),targetH=Math.max(hu,iconSize+31),rowH=targetH+gap;
+ const columns=Math.max(2,Math.min(5,Math.floor((width+gap)/(Math.max(hu,105)+gap))));
+ const cellW=(width-(columns-1)*gap)/columns,iconSize=Math.min(73,cellW-10),targetH=Math.max(hu,iconSize+46),rowH=targetH+gap;
  const gridTop=a+hu+gap,gridH=b-gridTop-4,rows=Math.ceil(ids.length/columns);
  const grid=ui.scroll(bag,0,ui.y(gridTop+gridH/2)-ui.bodyY,width*u,gridH*u,Math.max(0,rows*rowH-gap)*u);
  grid.name='EquipmentGridContent';grid.parent!.name='EquipmentGridViewport';
@@ -318,10 +339,10 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
   const item=EQUIPMENT[id],n=ui.button(grid,'',(-width/2+cellW/2+i%columns*(cellW+gap))*u,(-targetH/2-Math.floor(i/columns)*rowH)*u,cellW*u,'inventory:item:'+id,true,false,targetH*u,()=>{
    v.scroll=scroll.getScrollOffset().y;v.selected=id;v.equipmentNotice='';renderEquipmentPanel(hud,game);
   },'catalog');
-  const tile=equipmentTile(ui,n,item,cellW*u,iconSize*u,v.selected===id);tile.host.setPosition(0,12*u);
-  const title=ui.text(n,item.name,0,-(targetH/2-13)*u,(cellW-6)*u,22*u,F.color(qualityFeedbackRole(item.quality)),14*u);
+  const tile=equipmentTile(ui,n,item,iconSize*u,iconSize*u,v.selected===id);tile.host.setPosition(0,(targetH/2-iconSize/2-2)*u);
+  const title=ui.text(n,item.name,0,(-targetH/2+31)*u,(cellW-4)*u,22*u,C.ink,15*u);
   title.horizontalAlign=Label.HorizontalAlign.CENTER;title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
-  if(worn.has(id))P.badge(ui,n,et('badge.equipped'),(-cellW/2+24)*u,(iconSize/2+4)*u,45,'teal',13);
+  const caption=ui.text(n,item.quality+(worn.has(id)?' · '+et('badge.equipped'):''),0,(-targetH/2+10)*u,(cellW-4)*u,19*u,F.color(qualityFeedbackRole(item.quality)),12*u);caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;
   if(s.inventory[id]>1){
    const count=ui.text(n,'×'+s.inventory[id],(cellW/2-17)*u,(iconSize/2+4)*u,31*u,18*u,C.ink,12*u);
    count.node.name='InventoryCount:'+id;count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;
@@ -332,41 +353,33 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  const homeward=item.id===HIGHLAND_PATROL_RING;
  const homewardDetailTop=homeward?homewardRingHeader(ui,detail,item,iv,view.rank,a,b):undefined;
  const role=qualityFeedbackRole(item.quality);
- const artScale=reference?1:(b-a)/310,art=(name:string,x:number,y:number,w:number,h:number)=>P.art(ui,ui.panel,name,ui.x(x),ui.y(Y(y)),w,h*artScale),rule=(y:number)=>P.rule(ui,ui.panel,ui.x(710),ui.y(Y(y)),238),L=(value:string,x:number,y:number,w:number,size=15,color=C.ink,h=25)=>text(ui,value,x,Y(y),w,h,size,color);
+ const artScale=reference?1:(b-a)/310,rule=(y:number)=>P.rule(ui,ui.panel,ui.x(710),ui.y(Y(y)),238),L=(value:string,x:number,y:number,w:number,size=15,color=C.ink,h=25)=>text(ui,value,x,Y(y),w,h,size,color);
  if(!homeward){
  if(exceptional){
   const artifact=item.quality==='神器',w=244,h=92*artScale,host=new Node('EquipmentInspection:'+item.quality);host.layer=ui.panel.layer;ui.panel.addChild(host);host.setPosition(ui.x(709),ui.y(Y(81)));host.addComponent(UITransform).setContentSize(w*u,h*u);
   const frame=equipmentIconFrame(host,w*u,h*u,{quality:item.quality,scale:u,ornamentScale:artifact?2:1});
-  const glow=new Node('EquipmentQualityGlow');glow.layer=host.layer;frame.content.addChild(glow);const g=glow.addComponent(CompactGraphics),radius=Math.min(w,h)*.47*u;
-  for(let i=8;i>0;i--){g.fillColor=F.color(role,(artifact?6:4)+(8-i)*2);g.circle(0,0,radius*i/8);g.fill();}
-  g.strokeColor=F.color(role,artifact?155:95);g.lineWidth=.65*u;g.circle(0,0,radius*.8);g.stroke();if(artifact){g.circle(0,0,radius*.95);g.stroke();}
-  const staffArt=item.kind==='staff',image=staffArt?(item.weaponFamily?.includes('雷')?'item-lightning-staff':'inspect-staff'):item.kind==='sword'?'inspect-sword':item.kind==='bow'?'rpg-profession-bow-v1':'item-'+(item.kind==='ring'?'ring':item.slot);
-  if(item.kind==='bow'){UiSkin.asset(frame.content,image,(w-30)*u,(h-10)*u,false);}else P.art(ui,frame.content,image,0,0,staffArt?(h-10)*1.2:item.kind==='sword'?w-22:72,staffArt?h-10:item.kind==='sword'?h-8:72*artScale);
-  const accent=new Node('EquipmentQualityHalo');accent.layer=host.layer;frame.content.addChild(accent);const halo=accent.addComponent(CompactGraphics);halo.strokeColor=F.color(role,artifact?155:105);halo.lineWidth=(artifact?1.1:.7)*u;halo.circle(0,0,radius*.8);halo.stroke();if(artifact){halo.circle(0,0,radius*.95);halo.stroke();}
-  halo.fillColor=F.color(role,220);for(let i=0;i<(artifact?3:1);i++){const cx=(w/2-16-i*10)*u,cy=(h/2-13)*u,r=3*u;halo.moveTo(cx,cy+r);halo.lineTo(cx+r*.6,cy);halo.lineTo(cx,cy-r);halo.lineTo(cx-r*.6,cy);halo.close();halo.fill();}
-  const badge=P.badge(ui,frame.content,item.quality,(-w/2+30)*u,(h/2-13)*u,48,'gold',18),mark=badge.children.map(n=>n.getComponent(Label)).find((label):label is Label=>!!label)!;mark.node.name='EquipmentInspectionQuality';mark.color=F.color(role);
- }else if(staff)art('inspect-staff',770,94,143,120);else if(item.kind==='sword')art(item.id==='W01'?'inspect-common-sword':'inspect-sword',709,81,266,92);else if(item.kind==='bow'){const s=UiSkin.asset(ui.panel,'rpg-profession-bow-v1',250*u,92*u*artScale,false);s.node.setPosition(ui.x(709),ui.y(Y(81)));}else art('item-'+(item.kind==='ring'?'ring':item.slot),707,80,87,82);
- const title=L(iv.name,staff?652:709,staff?68:146,staff?146:250,staff?23:23.5);title.node.name='EquipmentDetailTitle';title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
- const subtitle=L(`${item.quality} · ${equipmentTypeName(item)}`,staff?652:709,staff?109:171,staff?146:250,14);
- F.tint(title,role);
- F.tint(subtitle,role);
- const suitable=item.kind==='sword'?'破军':item.kind==='bow'?'逐风':item.kind==='staff'?(exceptional?'法师':'烈焰 / 雷霆'):pt('common');P.badge(ui,ui.panel,pt('inventory.suitable',{name:suitable}),ui.x(staff?649:785),ui.y(Y(staff?138:154)),staff?136:86,staff?'gold':'teal');rule(staff?171:185);
+  EquipmentArt.slotIcon(frame.content,item,(w-28)*u,(h-6)*u);
+ }else{
+  const w=(staff?123:235)*u,h=(staff?110:84)*u*artScale;
+  const host=hud.node('EquipmentDetailArt:'+item.id,ui.panel,ui.x(staff?770:709),ui.y(Y(staff?94:81)),w,h);
+  EquipmentArt.slotIcon(host,item,w,h);
  }
- const lines:{label:string;value:string;icon:string}[]=homeward?[]:[item.weaponGrowth
-  ?{label:et('growth.level'),value:`Lv${p.level} / ${p.maxLevel}`,icon:'stat-level'}
-  :{label:'等级要求',value:`Lv${item.requiredLevel??1}`,icon:'stat-level'}];
+ const title=L(iv.name,staff?652:709,staff?68:146,staff?146:250,staff?23:23.5);title.node.name='EquipmentDetailTitle';title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
+ const suitable=item.kind==='sword'?'破军':item.kind==='bow'?'逐风':item.kind==='staff'?(exceptional?'法师':'烈焰 / 雷霆'):pt('common');
+ title.color=C.ink;
+ const subtitle=L(`${item.quality} · ${equipmentTypeName(item)} · ${suitable}`,staff?652:709,staff?109:171,staff?146:250,14);
+ F.tint(subtitle,role);rule(staff?171:185);
+
+ }
+ const lines:{label:string;value:string;icon:string}[]=homeward?[]:[{label:'等级要求',value:`Lv${item.requiredLevel??1}`,icon:'stat-level'}];
  const compare=(before:string,after:string)=>before===after?after:`${before} → ${after}`;
  const comparable=!foreign&&(change.available||change.block==='busy');
  if(item.slot==='weapon'){
-  const power=equipmentWeaponStrength(item.id,p.level),current=equipmentWeaponStrength(s.equipment.weapon,p.level);
-  lines.push({label:'武器强度',value:comparable?compare(String(current),String(power)):String(power),icon:'stat-weapon'});
+  const power=equipmentWeaponStrength(item.id,p.level),range=attackRangeText(equipmentAttackRange(item.id,p.level)),current=attackRangeText(equipmentAttackRange(s.equipment.weapon,p.level));
+  lines.push({label:'武器攻击',value:comparable?compare(current,range):range,icon:'stat-weapon'});
   if(item.weaponGrowth&&item.growthAttribute){
    const attribute=names[item.growthAttribute],growth=equipmentGrowthStats(item.id,p.level);
    lines.push({label:et('growth.attribute',{attribute}),value:`+${growth.attribute}`,icon:'stat-plan'});
-   if(p.level<p.maxLevel){
-    const next=equipmentGrowthStats(item.id,p.level+1);
-    lines.push({label:et('growth.nextLevel'),value:et('growth.nextStats',{power:next.power,attribute,value:next.attribute}),icon:'stat-upgrade'});
-   }
   }
   const penetration=percentText(defensePenetration(power));
   lines.push({label:'防御穿透',value:comparable?compare(percentText(equippedPenetration(s)),penetration):penetration,icon:'stat-weapon'});

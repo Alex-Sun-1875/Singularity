@@ -29,10 +29,14 @@ import { syncRandomForging } from '../assets/scripts/crafting/common/EquipmentFo
 import { gemCapacity, gemSocketCapForLevel, gemTierCap, gemUnits, type GemStat, type GemTier } from '../assets/scripts/gems/data/Gems';
 import { Automation } from '../assets/scripts/automation/common/Automation';
 import { BUILD_PROFILE } from '../assets/scripts/shared/BuildProfile';
+import { recommendedAttributeSpend } from '../assets/scripts/combat/common/ClassResource';
 
 const dt = .04;
 const responseSeconds = .32;
 const fightLimitSeconds = 600;
+const firstChallengeWinRateTarget = { min: .4, max: .6 };
+const roleWinRateTarget = { min: .5, max: .6 };
+const rangedWinRateMinimum = .4;
 function option(name: string) {
   const prefix = '--' + name + '=';
   return process.argv.slice(2).find(value => value.startsWith(prefix))?.slice(prefix.length);
@@ -76,9 +80,9 @@ function prepare(game: GameSession, level: number, family: CombatFamily, secondC
   }
   game.applyCombatLoadout(family, gear.weapon);
   const attributes = { strength: 10, dexterity: 10, intellect: 10, vitality: 10 };
-  const mainAttribute = family === 'WAR' ? 'strength' : family === 'BOW' ? 'dexterity' : 'intellect';
-  const points=attributePointBudget(level);
-  attributes[mainAttribute]+=3*points/4;attributes.vitality+=points/4;
+  const {primary,secondary,primaryPoints,secondaryPoints}=recommendedAttributeSpend(family,attributePointBudget(level));
+  attributes[primary]+=primaryPoints;
+  attributes[secondary]+=secondaryPoints;
   if (!game.applyAttributePlan(attributes, game.attributePlanToken())) throw Error('Invalid attribute budget');
   game.allocateAutomaticProgression();
   // The fixed loadout sometimes leaves one point. Spend that on an unlocked class skill.
@@ -170,7 +174,8 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
   const initial = { ...kit, startDistance: metres, healthStock, maxHp: s.player.maxHp, bossHp: boss.maxHp };
   const pilot = new Automation() as unknown as Driver;
   let firstThreat: number | undefined;
-  let incoming = 0, outgoing = 0, seconds = 0;
+  let incoming = 0, outgoing = 0, seconds = 0, starts = 0;
+  const combat = { closeSeconds: 0, rangedSeconds: 0, lowResourceSeconds: 0, absorbed: 0, persistentFireDamage: 0, wardHits: 0, evades: 0, interruptions: 0 };
   const hurtBy: Record<string, number> = {};
   for (let frame = 0; frame < fightLimitSeconds / dt && s.status !== 'dead' && boss.hp > 0; frame++) {
     if (!s.action && s.player.hp / s.player.maxHp <= .54 && s.player.healthPotions > 0 && !(s.cooldowns.consumable > 0)) game.useConsumable('health');
@@ -182,9 +187,24 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
     const input = (react ? defense : pilot.fight(game, arena.world, dt, 'clear', boss))?.input ?? { x: 0, z: 0 };
     const events = game.advance(dt, input);
     seconds += dt;
+    const distance = Math.hypot(s.player.x-boss.x,s.player.z-boss.z);
+    if (distance <= 3.2) combat.closeSeconds += dt;
+    if (distance >= 4.5) combat.rangedSeconds += dt;
+    if (s.player.focus < .2*s.player.maxFocus) combat.lowResourceSeconds += dt;
     for (const event of events) {
-      if (event.type === 'hurt') incoming += Number(event.hpLost);
-      if (event.type === 'hit' && event.id === boss.id) outgoing += Number(event.hpLost);
+      if (event.type === 'enemy_attack_begin' && event.enemyId === boss.id && event.stepIndex===0) starts++;
+      if (event.type === 'hurt') {
+        incoming += Number(event.hpLost);
+        combat.absorbed += Number(event.absorbed ?? 0);
+      }
+      if (event.type === 'evade' && event.id === 'player') combat.evades++;
+      if (event.type === 'player_control') combat.interruptions++;
+      if (event.type === 'skill_status' && event.status === 'wardHit') combat.wardHits++;
+      if (event.type === 'hit' && event.id === boss.id) {
+        const damage = Number(event.hpLost);
+        outgoing += damage;
+        if (event.source === 'burn' || event.skillId === 'FIR_04' || event.skillId === 'FIR_05') combat.persistentFireDamage += damage;
+      }
       if (event.type === 'enemy_attack_hit' && event.enemyId === boss.id) {
         const move = String(event.moveId);
         hurtBy[move] = (hurtBy[move] ?? 0) + 1;
@@ -195,7 +215,38 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
   return {
     id, area: area.id, open: playableArea(area.id), family, seed, outcome, seconds: +seconds.toFixed(2),
     remainingBossHp: boss.hp, remainingPlayerHp: s.player.hp, healthUsed: healthStock - s.player.healthPotions,
-    incoming, outgoing, hurtBy, initial
+    incoming, outgoing, starts, hurtBy, initial, combat
+  };
+}
+
+function median(values: number[]) {
+  const sorted = values.sort((a,b)=>a-b);
+  const mid = Math.floor(sorted.length/2);
+  return sorted.length ? (sorted[mid]+sorted[Math.floor((sorted.length-1)/2)])/2 : null;
+}
+
+function summarize(runs: ReturnType<typeof run>[], target: typeof roleWinRateTarget|null) {
+  const {id,family} = runs[0];
+  const wins = runs.filter(r=>r.outcome==='win');
+  const deaths = runs.filter(r=>r.outcome==='dead');
+  const rate = wins.length/runs.length;
+  const verdict = !target ? null : rate < target.min ? 'below' : rate > target.max ? 'above' : 'in-range';
+  return {
+    id, family, trials:runs.length, wins:wins.length, deaths:deaths.length, timeouts:runs.length-wins.length-deaths.length,
+    winRate:rate, verdict, meetsRangedMinimum:target===roleWinRateTarget&&family!=='WAR'?rate>=rangedWinRateMinimum:null,
+    medianWinSeconds:median(wins.map(r=>r.seconds)),
+    medianBossHpFractionOnDeath:median(deaths.map(r=>r.remainingBossHp/r.initial.bossHp)),
+    medianDamagePerSecond:median(runs.map(r=>r.outgoing/r.seconds)),
+    medianHpLostPerSecond:median(runs.map(r=>r.incoming/r.seconds)),
+    medianPotionsUsed:median(runs.map(r=>r.healthUsed)),
+    medianCloseTimeFraction:median(runs.map(r=>r.combat.closeSeconds/r.seconds)),
+    medianRangedTimeFraction:median(runs.map(r=>r.combat.rangedSeconds/r.seconds)),
+    medianLowResourceTimeFraction:median(runs.map(r=>r.combat.lowResourceSeconds/r.seconds)),
+    medianShieldAbsorbed:median(runs.map(r=>r.combat.absorbed)),
+    medianPersistentFireDamagePerSecond:median(runs.map(r=>r.combat.persistentFireDamage/r.seconds)),
+    medianWardHits:median(runs.map(r=>r.combat.wardHits)),
+    medianEvades:median(runs.map(r=>r.combat.evades)),
+    medianInterruptions:median(runs.map(r=>r.combat.interruptions))
   };
 }
 
@@ -208,18 +259,24 @@ const unavailable = roster.filter(({ area, spawn }) => !playableArea(area.id) ||
   .map(({ area, spawn }) => ({ id: spawn.bossId!, area: area.id, level: freshEnemyState(spawn).level, characterCap: PLAYER_MAX_LEVEL }));
 if (selected.some(id => unavailable.some(entry => entry.id === id))) throw Error('Same-level fight unavailable: ' + JSON.stringify(unavailable.filter(entry => selected.includes(entry.id))));
 const rows = [];
+const summary = [];
 for (const { area, spawn } of roster) {
   if (unavailable.some(entry => entry.id === spawn.bossId)) continue;
   if (!selected.includes(spawn.bossId!)) continue;
   const arena = arenaQuery(area);
+  const balanceGear = firstChallenge ? journeyGear : !journeyGear;
+  const target = Object.values(storyAliases).includes(spawn.bossId!) && balanceGear
+    ? (firstChallenge ? firstChallengeWinRateTarget : roleWinRateTarget) : null;
   for (const family of families) {
     const runs = seeds.map(seed => run(area, spawn, arena, family, seed));
+    const result = summarize(runs,target);
+    summary.push(result);
     rows.push(...runs);
     const times=runs.filter(r=>r.outcome==='win').map(r=>r.seconds).sort((a,b)=>a-b);
-    const mid=Math.floor(times.length/2);
-    console.log(spawn.bossId, family, times.length+'/'+runs.length,'timeouts',runs.filter(r=>r.outcome==='timeout').length,
-      'win seconds min/median/max',times.length?[times[0],(times[mid]+times[Math.floor((times.length-1)/2)])/2,times[times.length-1]].map(v=>v.toFixed(2)).join('/'):'—');
+    console.log(result.id, result.family, `${result.wins}/${result.trials} (${(100*result.winRate).toFixed(1)}%)`,
+      result.meetsRangedMinimum===false?'below-ranged-minimum':result.verdict??'', 'timeouts',result.timeouts, 'win seconds min/median/max',
+      times.length?[times[0],result.medianWinSeconds!,times[times.length-1]].map(v=>v.toFixed(2)).join('/'):'—');
   }
 }
 const output = option('output');
-if (output) writeFileSync(output, JSON.stringify({ dt, responseSeconds, fightLimitSeconds, encounter:encounterType, gear:journeyGear?'journey':'full', seeds, unavailable, rows }, null, 2) + '\n');
+if (output) writeFileSync(output, JSON.stringify({ dt, responseSeconds, fightLimitSeconds, encounter:encounterType, gear:journeyGear?'journey':'full', seeds, unavailable, firstChallengeWinRateTarget, roleWinRateTarget, rangedWinRateMinimum, summary, rows }, null, 2) + '\n');

@@ -31,6 +31,7 @@ export interface CombatSkillDef {
   targetShape?:string; mechanic?:string; effect?:string; visual?:string;
   ranks:CombatSkillRank[]; counterplay?:string; maxTargetsPerProjectile?:number;
   targetLimitScope?:string; procCounter?:string;
+  followUpReductionPercent?:number;
   graphPolicy?:Record<string,unknown>; projectilePolicy?:Record<string,unknown>; volleyPolicy?:Record<string,unknown>;
 }
 export type PureSkillDef = CombatSkillDef;
@@ -887,7 +888,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "style": "WAR",
     "type": "ultimate",
     "compatibleWeapons": "melee",
-    "targetShape": "前两斩扇形＋末段移动月牙刀气",
+    "targetShape": "前两斩扇形＋向前扩宽的半月剑气",
     "windupSeconds": 0.32,
     "releaseCommitSeconds": 0.32,
     "recoverySeconds": 0.36,
@@ -897,7 +898,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "maxTargets": null,
     "ultimateCost": 0,
     "sharedUltimateLockSeconds": 1.5,
-    "mechanic": "前两斩各占20%伤害，末段60%由移动月牙刀气分配；1级1道、2–3级2道、4–5级3道，各道对同一目标独立结算一次，判定跟随实际亮芯向前扫掠。",
+    "mechanic": "前两斩各占20%伤害，末段60%由越飞越宽的横向半月剑气分配；1级1道、2–3级2道、4–5级3道，各道对同一目标独立结算一次，判定跟随实际亮芯向前扫掠。",
     "ranks": [
       {
         "rank": 1,
@@ -910,7 +911,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 40,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "前两斩近战，末段连续释放1道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害",
+        "evolution": "前两斩近战，末段连续释放1道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害",
         "visualTier": 1,
         "castRangeMetres": 10.732286628667287,
         "geometry": {
@@ -925,14 +926,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "peakDurationSeconds": 0.08,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
-          "material": "已确认的银色流动月牙，固定轮廓、比例与高度",
+          "material": "银白半月平行地面，弧顶向前，两端向后收尖",
           "direction": "按同一推进曲线依次向前移动，判定跟随亮芯",
           "contact": "每道对每个实际扫中目标结算一次；末段总伤害按道数均分",
-          "fade": "主波消散后仅保留无伤害尾流",
+          "fade": "后缘气纹先散，前沿亮刃最后消退",
           "growth": "1级1道、2–3级2道、4–5级3道；总伤害与冷却沿当前等级预算"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "前两斩近战，末段连续释放1道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害"
+        "upgradeEffect": "前两斩近战，末段连续释放1道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害"
       },
       {
         "rank": 2,
@@ -945,7 +946,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 42.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "前两斩近战，末段连续释放2道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害",
+        "evolution": "前两斩近战，末段连续释放2道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害",
         "visualTier": 2,
         "castRangeMetres": 10.732286628667287,
         "geometry": {
@@ -960,14 +961,14 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "peakDurationSeconds": 0.09,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
-          "material": "已确认的银色流动月牙，固定轮廓、比例与高度",
+          "material": "银白半月平行地面，弧顶向前，两端向后收尖",
           "direction": "按同一推进曲线依次向前移动，判定跟随亮芯",
           "contact": "每道对每个实际扫中目标结算一次；末段总伤害按道数均分",
-          "fade": "主波消散后仅保留无伤害尾流",
+          "fade": "后缘气纹先散，前沿亮刃最后消退",
           "growth": "1级1道、2–3级2道、4–5级3道；总伤害与冷却沿当前等级预算"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "前两斩近战，末段连续释放2道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害"
+        "upgradeEffect": "前两斩近战，末段连续释放2道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害"
       },
       {
         "rank": 3,
@@ -980,7 +981,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 44.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "前两斩近战，末段连续释放2道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%",
+        "evolution": "前两斩近战，末段连续释放2道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%",
         "visualTier": 3,
         "castRangeMetres": 10.732286628667287,
         "geometry": {
@@ -995,16 +996,16 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "peakDurationSeconds": 0.1,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
-          "material": "已确认的银色流动月牙，固定轮廓、比例与高度",
+          "material": "银白半月平行地面，弧顶向前，两端向后收尖",
           "direction": "按同一推进曲线依次向前移动，判定跟随亮芯",
           "contact": "每道对每个实际扫中目标结算一次；末段总伤害按道数均分",
-          "fade": "主波消散后仅保留无伤害尾流",
+          "fade": "后缘气纹先散，前沿亮刃最后消退",
           "growth": "1级1道、2–3级2道、4–5级3道；总伤害与冷却沿当前等级预算"
         },
         "upgradeEffects": {
           "finalBreakPercent": 20
         },
-        "upgradeEffect": "前两斩近战，末段连续释放2道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%"
+        "upgradeEffect": "前两斩近战，末段连续释放2道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%"
       },
       {
         "rank": 4,
@@ -1017,7 +1018,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 46.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "前两斩近战，末段连续释放3道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%",
+        "evolution": "前两斩近战，末段连续释放3道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%",
         "visualTier": 4,
         "castRangeMetres": 10.732286628667287,
         "geometry": {
@@ -1032,16 +1033,16 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "peakDurationSeconds": 0.12,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
-          "material": "已确认的银色流动月牙，固定轮廓、比例与高度",
+          "material": "银白半月平行地面，弧顶向前，两端向后收尖",
           "direction": "按同一推进曲线依次向前移动，判定跟随亮芯",
           "contact": "每道对每个实际扫中目标结算一次；末段总伤害按道数均分",
-          "fade": "主波消散后仅保留无伤害尾流",
+          "fade": "后缘气纹先散，前沿亮刃最后消退",
           "growth": "1级1道、2–3级2道、4–5级3道；总伤害与冷却沿当前等级预算"
         },
         "upgradeEffects": {
           "finalBreakPercent": 20
         },
-        "upgradeEffect": "前两斩近战，末段连续释放3道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%"
+        "upgradeEffect": "前两斩近战，末段连续释放3道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%"
       },
       {
         "rank": 5,
@@ -1054,7 +1055,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 48.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "前两斩近战，末段连续释放3道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%；有护盾时终结伤害提高10%",
+        "evolution": "前两斩近战，末段连续释放3道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%；有护盾时终结伤害提高10%",
         "visualTier": 5,
         "castRangeMetres": 10.732286628667287,
         "geometry": {
@@ -1069,17 +1070,17 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "peakDurationSeconds": 0.14,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
-          "material": "已确认的银色流动月牙，固定轮廓、比例与高度",
+          "material": "银白半月平行地面，弧顶向前，两端向后收尖",
           "direction": "按同一推进曲线依次向前移动，判定跟随亮芯",
           "contact": "每道对每个实际扫中目标结算一次；末段总伤害按道数均分",
-          "fade": "主波消散后仅保留无伤害尾流",
+          "fade": "后缘气纹先散，前沿亮刃最后消退",
           "growth": "1级1道、2–3级2道、4–5级3道；总伤害与冷却沿当前等级预算"
         },
         "upgradeEffects": {
           "finalBreakPercent": 20,
           "shieldFinisherPercent": 10
         },
-        "upgradeEffect": "前两斩近战，末段连续释放3道同形同高的移动月牙；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%；有护盾时终结伤害提高10%"
+        "upgradeEffect": "前两斩近战，末段连续释放3道腰高的横向半月剑气；每道对每个目标命中一次，共分配终结60%伤害；终结削韧提高20%；有护盾时终结伤害提高10%"
       }
     ],
     "targetingMode": "direction",
@@ -5550,7 +5551,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "style": "THU",
     "type": "active",
     "compatibleWeapons": "staff",
-    "targetShape": "自身三次基础攻击附雷",
+    "targetShape": "自身两次直接命中减伤",
     "windupSeconds": 0.15,
     "releaseCommitSeconds": 0.15,
     "recoverySeconds": 0.2,
@@ -5560,7 +5561,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "maxTargets": 1,
     "ultimateCost": 0,
     "sharedUltimateLockSeconds": 0,
-    "mechanic": "展开持续3秒的雷光护幕，提高移动速度，并减轻下一次直接命中的伤害。护幕不提供无敌，地面持续伤害仍会生效；可以与雷霆战印的普攻附雷同时使用。",
+    "mechanic": "展开3.5秒的雷光护幕并提高移速。前两次直接命中分别减伤，首次触发时回复8点法力。地面持续伤害照常结算。",
     "ranks": [
       {
         "rank": 1,
@@ -5573,7 +5574,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "移动速度+20%持续3秒；下一次直接命中减伤35%，计入40%减伤上限",
+        "evolution": "移速+20%，首击基础减伤35%",
         "visualTier": 1,
         "castRangeMetres": 0,
         "geometry": {
@@ -5593,10 +5594,10 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "移动速度+20%持续3秒；下一次直接命中减伤35%，计入40%减伤上限",
+        "upgradeEffect": "移速+20%，首击基础减伤35%",
         "speedPercent": 0.2,
         "reductionPercent": 0.35,
-        "zoneDurationSeconds": 3
+        "zoneDurationSeconds": 3.5
       },
       {
         "rank": 2,
@@ -5609,7 +5610,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "移动速度+22%持续3秒；下一次直接命中减伤36%，计入40%减伤上限",
+        "evolution": "移速+22%，首击基础减伤36%",
         "visualTier": 2,
         "castRangeMetres": 0,
         "geometry": {
@@ -5629,10 +5630,10 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "移动速度+22%持续3秒；下一次直接命中减伤36%，计入40%减伤上限",
+        "upgradeEffect": "移速+22%，首击基础减伤36%",
         "speedPercent": 0.225,
         "reductionPercent": 0.3625,
-        "zoneDurationSeconds": 3
+        "zoneDurationSeconds": 3.5
       },
       {
         "rank": 3,
@@ -5645,7 +5646,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "移动速度+25%持续3秒；下一次直接命中减伤38%，计入40%减伤上限",
+        "evolution": "移速+25%，首击基础减伤38%",
         "visualTier": 3,
         "castRangeMetres": 0,
         "geometry": {
@@ -5665,10 +5666,10 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "移动速度+25%持续3秒；下一次直接命中减伤38%，计入40%减伤上限",
+        "upgradeEffect": "移速+25%，首击基础减伤38%",
         "speedPercent": 0.25,
         "reductionPercent": 0.375,
-        "zoneDurationSeconds": 3
+        "zoneDurationSeconds": 3.5
       },
       {
         "rank": 4,
@@ -5681,7 +5682,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "移动速度+28%持续3秒；下一次直接命中减伤39%，计入40%减伤上限",
+        "evolution": "移速+28%，首击基础减伤39%",
         "visualTier": 4,
         "castRangeMetres": 0,
         "geometry": {
@@ -5701,10 +5702,10 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "移动速度+28%持续3秒；下一次直接命中减伤39%，计入40%减伤上限",
+        "upgradeEffect": "移速+28%，首击基础减伤39%",
         "speedPercent": 0.275,
         "reductionPercent": 0.38749999999999996,
-        "zoneDurationSeconds": 3
+        "zoneDurationSeconds": 3.5
       },
       {
         "rank": 5,
@@ -5717,7 +5718,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         "breakPower": 0.0,
         "shieldMaxHpPercent": 0,
         "healMaxHpPercent": 0,
-        "evolution": "移动速度+30%持续3秒；下一次直接命中减伤40%，计入40%减伤上限",
+        "evolution": "移速+30%，首击基础减伤40%",
         "visualTier": 5,
         "castRangeMetres": 0,
         "geometry": {
@@ -5737,16 +5738,17 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
           "fade": "峰值后快速退亮和透明，敌方预警始终清楚；装饰层不改变S/CD/目标上限/等级门槛。"
         },
         "upgradeEffects": {},
-        "upgradeEffect": "移动速度+30%持续3秒；下一次直接命中减伤40%，计入40%减伤上限",
+        "upgradeEffect": "移速+30%，首击基础减伤40%",
         "speedPercent": 0.30000000000000004,
         "reductionPercent": 0.39999999999999997,
-        "zoneDurationSeconds": 3
+        "zoneDurationSeconds": 3.5
       }
     ],
     "targetingMode": "self",
     "offensive": false,
     "unlockLevel": 4,
-    "damageRole": "support"
+    "damageRole": "support",
+    "followUpReductionPercent": 0.25
   },
   {
     "id": "THU_05",
@@ -6877,6 +6879,33 @@ export const PRE_BALANCE_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRan
     },
     {
       "maxDamagePerTargetS": 2.7
+    }
+  ],
+  "THU_06": [
+    {
+      "evolution": "移动速度+20%持续3秒；下一次直接命中减伤35%，计入40%减伤上限",
+      "upgradeEffect": "移动速度+20%持续3秒；下一次直接命中减伤35%，计入40%减伤上限",
+      "zoneDurationSeconds": 3
+    },
+    {
+      "evolution": "移动速度+22%持续3秒；下一次直接命中减伤36%，计入40%减伤上限",
+      "upgradeEffect": "移动速度+22%持续3秒；下一次直接命中减伤36%，计入40%减伤上限",
+      "zoneDurationSeconds": 3
+    },
+    {
+      "evolution": "移动速度+25%持续3秒；下一次直接命中减伤38%，计入40%减伤上限",
+      "upgradeEffect": "移动速度+25%持续3秒；下一次直接命中减伤38%，计入40%减伤上限",
+      "zoneDurationSeconds": 3
+    },
+    {
+      "evolution": "移动速度+28%持续3秒；下一次直接命中减伤39%，计入40%减伤上限",
+      "upgradeEffect": "移动速度+28%持续3秒；下一次直接命中减伤39%，计入40%减伤上限",
+      "zoneDurationSeconds": 3
+    },
+    {
+      "evolution": "移动速度+30%持续3秒；下一次直接命中减伤40%，计入40%减伤上限",
+      "upgradeEffect": "移动速度+30%持续3秒；下一次直接命中减伤40%，计入40%减伤上限",
+      "zoneDurationSeconds": 3
     }
   ],
   "THU_05": [

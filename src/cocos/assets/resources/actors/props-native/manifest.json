@@ -25,8 +25,12 @@
     "DE02": "design-de02",
     "DE05": "design-de05",
     "DE06": "design-de06",
-    "L01": "design-l01",
-    "L02": "design-l02"
+    "L01": "veil-l01",
+    "L02": "design-l02",
+    "DG_A03": "veil-dg-a03",
+    "DG_A04": "veil-dg-a04",
+    "DG_A05": "veil-dg-a05",
+    "DG_A01": "design-l01"
   },
   "props": {
     "sword": {
@@ -4314,6 +4318,270 @@
       "design2DSHA256": null,
       "review": "source-art/weapons/3d-design-v1/README.md",
       "morph": null
+    },
+    "veil-l01": {
+      "id": "veil-l01",
+      "resource": "actors/props-native/veil-l01/veil-l01/veil-l01",
+      "source": "source-art/equipment/original-grip-study/sword.png",
+      "sourceSHA256": "4796cfca748db25a4b0f80fcb3776ace6e516bf120981c364fbe86ae50b50479",
+      "exportSHA256": "b0075135cb59c5a4c7efab974e4303d03461417225c9c7bd442b34b792bf1785",
+      "license": "Project-authored geometry and generated original item art; bow Draw derived from existing CC0 template.",
+      "materials": [
+        {
+          "runtimeName": "Inlay_L01",
+          "maps": {
+            "albedo": "../props-native/textures/veil-l01-albedo.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 0.46,
+              "metallic": 0.2
+            }
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_steel",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-steel-albedo.png",
+            "normal": "../props-native/textures/design-edge-steel-normal.png",
+            "orm": "../props-native/textures/design-edge-steel-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        }
+      ],
+      "triangles": 5994,
+      "stowedResource": "veil-l01-case"
+    },
+    "veil-l01-case": {
+      "id": "veil-l01-case",
+      "resource": "actors/props-native/veil-l01-case/veil-l01-case/veil-l01-case",
+      "source": "source-art/equipment/original-grip-study/sword.png",
+      "sourceSHA256": "4796cfca748db25a4b0f80fcb3776ace6e516bf120981c364fbe86ae50b50479",
+      "exportSHA256": "e15941e302a25ab73788e61905bbac7ee75e3e1ccdb13ae959b691097fa851ca",
+      "license": "Project-authored geometry and generated original item art; bow Draw derived from existing CC0 template.",
+      "materials": [
+        {
+          "runtimeName": "Inlay_L01",
+          "maps": {
+            "albedo": "../props-native/textures/veil-l01-albedo.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 0.46,
+              "metallic": 0.2
+            }
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_steel",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-steel-albedo.png",
+            "normal": "../props-native/textures/design-edge-steel-normal.png",
+            "orm": "../props-native/textures/design-edge-steel-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_leather",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-leather-albedo.png",
+            "normal": "../props-native/textures/design-edge-leather-normal.png",
+            "orm": "../props-native/textures/design-edge-leather-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        }
+      ],
+      "triangles": 4396
+    },
+    "veil-dg-a03": {
+      "id": "veil-dg-a03",
+      "resource": "actors/props-native/veil-dg-a03/veil-dg-a03/veil-dg-a03",
+      "source": "source-art/equipment/starseeker-feather-shoulders/starseeker.png",
+      "sourceSHA256": "387f0d2fd34ebb512f66e8e0799e0bb117b3a09ee343dd48e9d9604bc02520ba",
+      "exportSHA256": "2712d01cb7fa84e5f8c39d3fb7a6095d16f97897fb000aabba4c520d569d03ea",
+      "license": "Project-authored geometry and generated original item art; bow Draw derived from existing CC0 template.",
+      "materials": [
+        {
+          "runtimeName": "Inlay_DG_A03",
+          "maps": {
+            "albedo": "../props-native/textures/veil-dg-a03-albedo.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 0.46,
+              "metallic": 0.2
+            }
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_bronze",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-bronze-albedo.png",
+            "normal": "../props-native/textures/design-edge-bronze-normal.png",
+            "orm": "../props-native/textures/design-edge-bronze-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_string",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-string-albedo.png",
+            "normal": "../props-native/textures/design-edge-string-normal.png",
+            "orm": "../props-native/textures/design-edge-string-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        }
+      ],
+      "triangles": 12026,
+      "carryEffect": "court-staff-mist"
+    },
+    "veil-dg-a04": {
+      "id": "veil-dg-a04",
+      "resource": "actors/props-native/veil-dg-a04/veil-dg-a04/veil-dg-a04",
+      "source": "source-art/equipment/court-staff-infill/ember.png",
+      "sourceSHA256": "cdf07fb0708ba6cf938431b78d5f1b766663939a7ace4234f8afffefb67aba84",
+      "exportSHA256": "ea847a5e76da4df8f5780270b1f090af40e65543f862eda58589fd983d4b89f2",
+      "license": "Project-authored geometry and generated original item art; bow Draw derived from existing CC0 template.",
+      "materials": [
+        {
+          "runtimeName": "Inlay_DG_A04",
+          "maps": {
+            "albedo": "../props-native/textures/veil-dg-a04-albedo.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 0.46,
+              "metallic": 0.2
+            }
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_bronze",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-bronze-albedo.png",
+            "normal": "../props-native/textures/design-edge-bronze-normal.png",
+            "orm": "../props-native/textures/design-edge-bronze-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        }
+      ],
+      "triangles": 9844,
+      "carryEffect": "court-staff-mist",
+      "carryAccent": "actors/props-native/textures/veil-dg-a04-wrap/texture",
+      "heldPosition": [
+        -0.03518,
+        -0.378,
+        0.018
+      ]
+    },
+    "veil-dg-a05": {
+      "id": "veil-dg-a05",
+      "resource": "actors/props-native/veil-dg-a05/veil-dg-a05/veil-dg-a05",
+      "source": "source-art/equipment/court-staff-infill/thunder.png",
+      "sourceSHA256": "9cd80909e8b2f7239c7b87b4e7fd67222ac1d9d000d5241dfa77d06611e925d3",
+      "exportSHA256": "8eddd8b3d8f4abca5f73b4f425f6cbd315c01144e9c8409dd312c11f860f97dd",
+      "license": "Project-authored geometry and generated original item art; bow Draw derived from existing CC0 template.",
+      "materials": [
+        {
+          "runtimeName": "Inlay_DG_A05",
+          "maps": {
+            "albedo": "../props-native/textures/veil-dg-a05-albedo.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 0.46,
+              "metallic": 0.2
+            }
+          }
+        },
+        {
+          "runtimeName": "DesignEdge_steel",
+          "maps": {
+            "albedo": "../props-native/textures/design-edge-steel-albedo.png",
+            "normal": "../props-native/textures/design-edge-steel-normal.png",
+            "orm": "../props-native/textures/design-edge-steel-orm.png"
+          },
+          "sourcePBR": {
+            "effectiveFactors": {
+              "roughness": 1,
+              "metallic": 0.5
+            }
+          },
+          "ormChannels": {
+            "occlusion": "R",
+            "roughness": "G",
+            "metallic": "B"
+          }
+        }
+      ],
+      "triangles": 9506,
+      "carryEffect": "court-staff-mist",
+      "carryAccent": "actors/props-native/textures/veil-dg-a05-wrap/texture",
+      "heldPosition": [
+        -0.03436,
+        -0.378,
+        0.018
+      ]
     }
   },
   "materialProvenance": [

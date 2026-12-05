@@ -6,7 +6,7 @@ import {BOSS_RESPAWN_SECONDS,mainBossChapter} from './EquipmentLifecycle';
 import {equipmentText} from '../locales';
 import {FIELD_QUEST_EVENTS} from '../../campaign/data/FieldQuests';
 import {fieldQuestText} from '../../campaign/locales/FieldQuestText';
-import {weaponPowerMultiplier,weaponPowerBonusPercent,type WeaponGrowth} from './WeaponPower';
+import {weaponPowerMultiplier,weaponAttackAt,type WeaponGrowth} from './WeaponPower';
 import {CAMPAIGN_MAX_LEVEL,combatBudgetLevel} from '../../progression/data/CampaignProgression';
 
 export const GROWING_IDS=['DG_L01','DG_L02','DG_L03','DG_L04','DG_L05','DG_L06','DG_A01','DG_A02','DG_A03','DG_A04','DG_A05'] as const;
@@ -66,7 +66,8 @@ export function growingDescription(item:ItemDef,level:number){
  if(item.growthMode!=='level')return item.description;
  const s=itemGrowthStats(item,level),a={strength:'力量',dexterity:'敏捷',intellect:'智力'};
  const unique=GROWING_EQUIPMENT[item.id]?' · 本旅程唯一':'';
- return `Lv${item.requiredLevel??1} 可装备 · 随角色成长至 Lv${CAMPAIGN_MAX_LEVEL}${unique}\n当前 Lv${level} · ${s.power?`强度 ${s.power}，基础攻击／技能威力 +${weaponPowerBonusPercent(s.power).toFixed(1)}%，${a[item.growthAttribute!]} +${s.attribute}`:`最大生命 +${s.maxHp}`}\n${item.description}\n来源：${item.source}`;
+ const stats=item.slot==='weapon'?`武器攻击 ${weaponAttackAt(Math.max(item.requiredLevel??1,level),item.quality).join('–')} · ${a[item.growthAttribute!]} +${s.attribute}`:`最大生命 +${s.maxHp}`;
+ return `Lv${item.requiredLevel??1} 可装备${unique}\n${stats}\n${item.description}\n来源：${item.source}`;
 }
 export interface GrowingScene {id:string;area:string;label:string;x:number;z:number;flag:string;chance:number}
 export const GROWING_SCENES:GrowingScene[]=[

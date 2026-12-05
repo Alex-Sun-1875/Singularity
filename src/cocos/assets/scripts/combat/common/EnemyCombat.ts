@@ -4,7 +4,7 @@ import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWea
 import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../data/BossEncounterRules';
 import {campaignFighter,combatGroup} from '../../campaign/data/CampaignBattles';
 import {SIDE_BOSS_FORGE} from '../../chapters/chapter-02/data/SideBosses';
-import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_CASTS_PER_ROTATION,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
+import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_CASTS_PER_ROTATION,MAIN_STORY_REMATCH_CASTS_PER_ROTATION,MAIN_STORY_REMATCH_START_INTERVAL,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export interface EnemyResolvedGeometry extends Point {kind:EnemyGeometry['kind'];angle:number;radius:number;innerRadius:number;angleDegrees:number;gapAngle:number;gapDirection:number;width:number;startWidth?:number;length:number;origin:EnemyGeometry['origin']}
 export interface EnemyMoveState {
@@ -62,7 +62,6 @@ export function enemyChargeDistance(move:EnemySelfMove,c:EnemyMoveState,heading:
  return clamp(forward-move.stopShortOfTarget,0,move.distance);
 }
 const clone=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
-export {enemyHealthMultiplier} from '../data/EnemyBalance';
 export {enemyDamageMultiplier} from '../data/EnemyBalance';
 import {enemyDamageMultiplier} from '../data/EnemyBalance';
 const scale=(e:EnemyState,base:number)=>base*enemyDamageMultiplier(e);
@@ -740,11 +739,13 @@ export class EnemyCombat {
  // A normal strike can use its first beat while its full combo is cooling.
  // Movement, phase commands and signature moves keep their individual gates.
  const storyCadence=startIntervals===MAIN_STORY_BOSS_START_INTERVALS;
- const interval=(startIntervals?.[bossPhase(c)]??0)*(!storyCadence&&(c.bossRage?.until??0)>this.s.time?.86:1);
+ const storyRematch=storyCadence&&(e.respawnCount??0)>0;
+ const interval=storyRematch?MAIN_STORY_REMATCH_START_INTERVAL:(startIntervals?.[bossPhase(c)]??0)*(!storyCadence&&(c.bossRage?.until??0)>this.s.time?.86:1);
+ const castsPerRotation=storyRematch?MAIN_STORY_REMATCH_CASTS_PER_ROTATION:MAIN_STORY_CASTS_PER_ROTATION;
  const due=c.bossNextStartAt??(interval&&c.bossLastStartAt!==undefined?c.bossLastStartAt+interval:0);
- // Keep each 30-second rotation anchored. Within it a recovered boss may start a little early,
+ // Anchor the cadence over a full rotation. Within it a recovered boss may start a little early,
  // leaving room for a longer combo without clipping its last hit or counter window.
- const lead=storyCadence&&e.attackCount%MAIN_STORY_CASTS_PER_ROTATION!==0&&c.bossNextStartAt!==undefined?interval:0;
+ const lead=storyCadence&&e.attackCount%castsPerRotation!==0&&c.bossNextStartAt!==undefined?interval:0;
  const earliest=due-lead;
  const late=finishingRecovery&&c.bossNextStartAt!==undefined?clamp(this.s.time-earliest,0,(storyCadence?5:2)*interval):0;
  // After a short strike, show the next new move in full before repeating its opening.

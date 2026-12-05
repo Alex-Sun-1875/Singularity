@@ -6,7 +6,7 @@ import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PA
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
 import {JOURNEY_TASKS} from '../assets/scripts/journey/data/ChapterJourney';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
-import {COMBAT_SKILLS,LEGACY_COMBAT_SKILLS,FOUR_SKILL_COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
+import {COMBAT_SKILLS,LEGACY_COMBAT_SKILLS,FOUR_SKILL_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES} from '../assets/scripts/combat/data/PureSkills';
 import {activateCombatLoadout,COMBAT_LOADOUTS,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
 import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
 import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
@@ -54,7 +54,7 @@ test('intrinsic and unspent points, active-class vitality and diminishing return
  assert.ok(g.applyCombatLoadout('BOW','W07'));assert.equal(g.state.player.maxHp,310);assert.equal(g.state.player.hp,wounded);
  assert.ok(g.applyCombatLoadout('WAR','W01'));assert.equal(g.state.player.hp,wounded);assert.equal(g.state.player.maxHp,329);
  const high=fresh(80);assert.ok(high.allocateAttribute('strength',316));assert.equal(high.state.progression.unspentPoints,0);
- assert.equal(high.progressionView().attributes.strength,405);assert.ok(Math.abs(high.progressionView().primaryDamageMultiplier-(1+.0045*188.75))<1e-8);
+ assert.equal(high.progressionView().attributes.strength,405);assert.equal(high.progressionView().attack.attributeAttack,79);
  assert.throws(()=>validateProgression({...high.state.progression,unspentPoints:1}));
 });
 
@@ -76,6 +76,17 @@ test('allocated ranks and exact point balance survive verified save and load; fo
  assert.equal(migrated.state.player.maxFocus,g.state.player.maxFocus);
  assert.equal(migrated.state.player.hp,100);
  const bad=g.snapshot();bad.progression.skillPoints++;assert.throws(()=>validateSnapshot(bad));const old=g.snapshot();(old.progression as any).version=2;assert.throws(()=>validateSnapshot(old));
+});
+test('fire mage saves restore their new health capacity with the same current health',()=>{
+ const g=fresh(6);assert.ok(g.applyCombatLoadout('FIR'));
+ const previousHp=baseMaxHp(g.state.progression,'THU');
+ assert.equal(g.state.player.maxHp,previousHp+26);
+ const snapshot=g.snapshot();snapshot.player.maxHp=previousHp;snapshot.player.hp=100;
+ const restored=GameSession.restore(snapshot,world);
+ assert.equal(restored.state.player.maxHp,g.state.player.maxHp);
+ assert.equal(restored.state.player.hp,100);
+ snapshot.player.maxHp--;
+ assert.throws(()=>validateSnapshot(snapshot));
 });
 test('authorized development reset removes save slots, backups and charts once, preserving subsequent saves',()=>{
  const m=new Memory();for(const k of ['sword-fire.ch01.a','sword-fire.ch01.backup-1-a','sword-fire-chart:2','sword-fire-chart-index',SKILL_POINT_SAVE_PREFIX+'.a'])m.setItem(k,'old');m.setItem('sword-fire-ui-skill-names','1');m.setItem('unrelated','keep');assert.equal(resetSkillPointPreviewStore(m),5);assert.equal(m.getItem('unrelated'),'keep');assert.equal(m.getItem('sword-fire-ui-skill-names'),'1');assert.equal(m.getItem(SKILL_POINT_RESET_MARKER),'1');
@@ -131,6 +142,37 @@ function completedSkill(g:GameSession,id:string,seconds=4.2){
  for(let i=0;i<Math.round(seconds/.02);i++){const next=tick(g,.02);events.push(...next);if(releasedCooldown===undefined&&next.some(e=>e.type==='skill_release'&&e.skillId===id))releasedCooldown=g.state.combat.cooldowns[id];}
  assert.ok(releasedCooldown!==undefined,id+' must actually release');return {events,cooldown:releasedCooldown,damage:g.state.enemies.reduce((sum,e)=>sum+e.maxHp-e.hp,0)};
 }
+test('storm ward reduces two direct hits, refunds mana once and accepts the previous saved cast',()=>{
+ const g=skillBattle('THU',{},1,20),s=g.state;
+ g.castSkill('THU_06');
+ const pending=g.snapshot(),ward=pending.combat.casts.find(c=>c.skillId==='THU_06')!;
+ ward.rank={...ward.rank,...PRE_BALANCE_SKILL_RANK_PATCHES.THU_06[ward.rank.rank-1]};
+ validateSnapshot(pending);
+
+ const events=tick(g,.2);
+ assert.ok(events.some(e=>e.status==='stormWard'&&e.duration===3.5));
+ const takeHit=(id:string,ground=false,previous?:string)=>{
+  const hp=s.player.hp;
+  assert.ok(g['hurt'](40,'ward-fixture',false,'physical',ground,id,undefined,previous));
+  return hp-s.player.hp;
+ };
+ const focus=s.player.focus,ground=takeHit('ground',true);
+ const first=takeHit('first',false,'ground');
+ assert.equal(s.player.focus,focus+8);
+ const second=takeHit('second',false,'first');
+ assert.equal(s.player.focus,focus+8);
+ const third=takeHit('third',false,'second');
+ assert.ok(first<second&&second<third);
+ assert.equal(third,ground);
+ assert.deepEqual(g.redemptionEvents().filter(e=>e.status==='wardHit').map(e=>e.segment),[0,1]);
+
+ tick(g,6);
+ g.castSkill('THU_06');
+ assert.ok(tick(g,.2).some(e=>e.status==='stormWard'));
+ tick(g,3.6);
+ assert.equal(takeHit('expired'),ground);
+});
+
 test('whirlwind sweeps both sides once per turn and reserves its last budget for the forward crescent',()=>{
  for(const rank of [1,5])for(const [z,count]of [[.4,3],[1.6,3],[2,3],[-1.6,2],[-2,2],[3.8,1],[-4,0]]){
   const g=skillBattle('WAR',{WAR_04:rank});g.state.combat.passiveSlots=[null,null];g.state.enemies[0].z=z;

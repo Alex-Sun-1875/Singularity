@@ -9,13 +9,35 @@ export const COMBAT_BALANCE={
  combatResourceRegen:4,restResourceRegen:16,
  potionHealthFraction:.3,potionMinimumHealth:30,potionCooldown:8,
  defenseReference:42,playerDefenseReference:30,elementalArmorFraction:.25,
- warriorArmorPerStrength:.14,warriorHpPerVitality:3,hpPerVitality:2.5,
- critPerDexterity:.0006,bowHitFocus:2,bowChargedFocus:6,chargedArrowPoise:8,chargedPoisePerStrength:.003,
+ warriorHpPerVitality:3,hpPerVitality:2.5,fireBaseHealth:26,
+ warriorRematchDamageScale:.90,
+ critPerDexterity:.0006,bowHitFocus:2,bowChargedFocus:6,bowDamageAdjustment:-9,chargedArrowPoise:8,chargedPoisePerStrength:.003,
  fireRegenPerIntellect:.01,fireRegenBonusCap:1,wardPerIntellect:.0005,wardBonusCap:.04,wardFocus:8,
  penetrationReference:36,maximumPenetration:.65,
- armorPerVitality:.20,resistancePerIntellect:.12,
+ armorPerVitality:.20,resistancePerIntellect:.12,thunderResistancePerIntellect:.065,
  statusReductionCap:.5,
 } as const;
+
+export const PROFESSION_ARMOR={
+ WAR:{attribute:'strength',perPoint:.12},
+ BOW:{attribute:'dexterity',perPoint:.04},
+ FIR:{attribute:'intellect',perPoint:0},
+ THU:{attribute:'intellect',perPoint:.265},
+} as const;
+export const PROFESSION_REMATCH_ARMOR={
+ WAR:{attribute:'strength',perPoint:.07},
+ BOW:{attribute:'dexterity',perPoint:.055},
+ FIR:{attribute:'intellect',perPoint:.06},
+ THU:{attribute:'dexterity',perPoint:.29},
+} as const;
+export const professionRematchDamageMultiplier=(family:string|undefined)=>family==='WAR'?COMBAT_BALANCE.warriorRematchDamageScale:1;
+
+export type AttackRange=readonly [min:number,max:number];
+export const attackRangeText=([min,max]:AttackRange)=>min===max?String(min):min+'–'+max;
+export const damageRangeText=([min,max]:AttackRange)=>attackRangeText([Math.round(min),Math.round(max)]);
+export const meanAttack=([min,max]:AttackRange)=>(min+max)/2;
+export function attackRoll([min,max]:AttackRange,word:number){return min+Math.floor(word/4294967296*(max-min+1));}
+export const primaryAttack=(value:number)=>Math.floor(Math.max(0,value-10)/5);
 
 export type DefenseRatings=Record<Exclude<EnemyDamageElement,'physical'>,number>&{armor:number};
 export const ELEMENTS=['fire','lightning','arcane'] as const;

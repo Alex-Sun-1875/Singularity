@@ -15,7 +15,7 @@ import {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {loadBundleWithDependencies} from '../../shared/assets/AssetBundles';
 import {SurfaceMaterials} from '../../world/runtime/SurfaceMaterials';
 import {NativeActorMaterials,type NativeActorMaterialManifest} from './NativeActorMaterials';
-import {WeaponMaterials,EQUIPMENT_WEAPON_RESOURCES,WEAPON_VARIANT_PREFIX,selectEquipmentWeaponVariants,playerWeaponVariants,weaponAttachmentKind} from './WeaponMaterials';
+import {WeaponMaterials,playerWeaponResource,WEAPON_VARIANT_PREFIX,selectEquipmentWeaponVariants,playerWeaponVariants,weaponAttachmentKind} from './WeaponMaterials';
 import {EnvironmentAssets} from '../../world/runtime/EnvironmentAssets';
 import {readHairstyle,rememberHairstyle,headgearVisible,type HairstyleDefinition,type HairstyleOption} from './Hairstyles';
 import {HairstyleGeometry} from './HairstyleGeometry';
@@ -50,13 +50,17 @@ function pureActionPose(action:ActionState):string|undefined {
  return skill.style==='BOW'?'attack_bow':skill.style==='WAR'?'attack_sword':'spell';
 }
 export class Actors {
- reducedMotion=false;
+ private motionReduced=false;
+ get reducedMotion(){return this.motionReduced;}
+ set reducedMotion(value:boolean){this.motionReduced=value;this.weaponMaterials.mist.setReduced(value);}
  private enemyImpacts=new Map<string,NativeContact>();
  private enemyTints=new Map<string,NativeTint[]>();
  private enemyBaseScale=new Map<string,Vec3>();
  private contactHoldUntil=0;private nextContactHold=0;private heldClip='';private heldPose:number|undefined;
  onCombatEvents(events:readonly GameEvent[],time:number){
   if(events.some(e=>['area','travel','retry'].includes(e.type))){this.contactHoldUntil=0;this.heldPose=undefined;this.resetEnemyContacts();return;}
+  const current=this.active.get('player')?.renderedWeaponId;
+  if(current&&events.some(e=>e.type==='growing_proc'&&e.kind==='shadow'&&e.weaponId===current))this.weaponMaterials.mist.pulse(current);
   const blocked=new Set(events.filter(e=>e.type==='block').map(impactKey));
   for(const e of events){if(!e.id||e.id==='player'||!this.active.has(e.id))continue;const style=impactStyle(e,blocked.has(impactKey(e)));if(!style||style.kind==='burn')continue;const previous=this.enemyImpacts.get(e.id);if(!previous||time-previous.start>.07||style.priority>previous.style.priority)this.enemyImpacts.set(e.id,{start:time,style,angle:Number(e.angle??0)});}
   if(this.reducedMotion||time<this.nextContactHold)return;
@@ -283,7 +287,7 @@ export class Actors {
     await Promise.all(variants.map(async variant=>{
      const resource=native?`actors/props-native/${variant}/${variant}/${variant}`:`actors/props/${variant}/${variant}`;
      const prefab=await new Promise<Prefab>((resolve,reject)=>resources.load(resource,Prefab,(err,p)=>err?reject(err):resolve(p))),model=instantiate(prefab);model.name=WEAPON_VARIANT_PREFIX+variant;propParent.addChild(model);
-     if(native)await this.weaponMaterials.apply(model,variant);
+     if(native)await this.weaponMaterials.apply(model,variant,'held');
      model.active=actor.id!=='player'||variant===meshKind;
     }));
    }
@@ -346,7 +350,7 @@ export class Actors {
    grips[kind]={node,handParent,handPosition,handRotation,backParent,backPosition:base.position,backRotation:base.rotation,items,heldModels,backModels,sheath,bands,stowed:false};backModels.active=false;
   }
   actor.swordCarry={socket,grips};
-  this.loadedWeapons.add(EQUIPMENT_WEAPON_RESOURCES[EQUIPMENT[this.initialWeapon]?.artSource??this.initialWeapon]??EQUIPMENT_WEAPON_RESOURCES.W01);
+  this.loadedWeapons.add(playerWeaponResource(this.initialWeapon));
   if(definition.quiver){
    const resource=definition.quiver.resource,prefab=await new Promise<Prefab>((resolve,reject)=>resources.load(`actors/props-native/${resource}/${resource}/${resource}`,Prefab,(error,p)=>error?reject(error):resolve(p))),node=instantiate(prefab),items:Record<string,SwordBackTransform>={};
    node.name='CarriedQuiver';bowSocket.addChild(node);await this.weaponMaterials.apply(node,resource);
@@ -355,13 +359,13 @@ export class Actors {
   }
  }
  private startingVariants(kind:string):string[]{
-  const selected=EQUIPMENT_WEAPON_RESOURCES[EQUIPMENT[this.initialWeapon]?.artSource??this.initialWeapon]??EQUIPMENT_WEAPON_RESOURCES.W01;
+  const selected=playerWeaponResource(this.initialWeapon);
   return playerWeaponVariants(kind).filter(variant=>variant===selected);
  }
  /** Await before committing equipment; unused weapon variants stay unloaded. */
  preparePlayerWeapon(id:string):Promise<void>{
   const actor=this.active.get('player');if(!actor||actor.metadata.runtimeProfile!=='native-kit-v1')return Promise.resolve();
-  const variant=EQUIPMENT_WEAPON_RESOURCES[EQUIPMENT[id]?.artSource??id]??EQUIPMENT_WEAPON_RESOURCES.W01;
+  const variant=playerWeaponResource(id);
   if(this.loadedWeapons.has(variant))return Promise.resolve();
   const cached=this.weaponLoads.get(variant);if(cached)return cached;
   const task=(async()=>{
@@ -374,7 +378,7 @@ export class Actors {
    try{
     const mount=(node:Node,host:Node)=>{node.name=WEAPON_VARIANT_PREFIX+variant;node.active=false;host.addChild(node);const layer=(n:Node)=>{n.layer=1<<18;for(const child of n.children)layer(child);};layer(node);};
     mount(held,parent);if(back){mount(back,grip!.backModels);const scale=actor.metadata.cocosBinding?.swordBackCarry?.hiltScale??.55;back.setScale(scale,scale,scale);}
-    await Promise.all([this.weaponMaterials.apply(held,variant),back?this.weaponMaterials.apply(back,stowed):Promise.resolve()]);
+    await Promise.all([this.weaponMaterials.apply(held,variant,'held'),back?this.weaponMaterials.apply(back,stowed):Promise.resolve()]);
     if(this.disposed)throw new Error('Player left during equipment preparation');
     this.loadedWeapons.add(variant);actor.bowRenderers=undefined;actor.bowPose=undefined;
     // A paused loadout preview can cache this weapon before its models arrive.
@@ -386,7 +390,7 @@ export class Actors {
  }
  private setSwordCarry(actor:Actor,kind:string,stowed:boolean,id:string){
   const carry=actor.swordCarry,b=carry?.grips[kind];if(!carry||!b||b.stowed===stowed&&b.item===id)return;
-  const back=b.items[EQUIPMENT[id]?.artSource??id]??{position:b.backPosition,rotation:b.backRotation,length:.8};
+  const back=b.items[id]??b.items[EQUIPMENT[id]?.artSource??id]??{position:b.backPosition,rotation:b.backRotation,length:.8};
   b.node.setParent(stowed?b.backParent:b.handParent);b.node.setPosition(stowed?back.position:b.handPosition);b.node.setRotation(stowed?back.rotation:b.handRotation);
   b.heldModels.active=!stowed;b.backModels.active=stowed;
   if(b.sheath){b.sheath.setPosition(0,.04+back.length/2,0);b.sheath.setScale(.046,back.length,.023);}
@@ -505,7 +509,7 @@ export class Actors {
     // Anticipate the next performed cut during the preceding follow-through;
     // native crossFade reaches its contact pose on the authoritative beat.
     if(a.kind!=='sword'&&beat<motion.beats-1&&a.elapsed>=motion.releaseAt+(beat+1)*combatSegmentInterval(a.skillId??'')-MELEE_TRANSITION_SECONDS)beat++;
-    player.meleeBeat=beat;state=meleeCombo(a.skillId==='WAR_04'?2:beat%3+1).clip;}
+    player.meleeBeat=beat;state=meleeCombo(a.skillId==='WAR_04'?2:a.skillId==='WAR_05'&&beat===2?1:beat%3+1).clip;}
    if(a?.skillId==='WAR_04'&&state==='attack_sword_2')player.root.setRotationFromEuler(0,(a.angle+whirlwindPose(a.elapsed,actionReleaseAt(a)).turn)*180/Math.PI,0);
    const previousModelYaw=player.model.eulerAngles.y;
    this.play(player,state,!!a&&player.actionId!==a.id);player.actionId=a?.id;player.motion=a?samplePlayerAction(a,state,{frames:4},game.state.combat.casts.find(c=>c.id===a.id),game.state.equipment.hands==='A10'?.72:.8):undefined;

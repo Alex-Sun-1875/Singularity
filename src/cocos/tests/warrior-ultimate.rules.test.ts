@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
 import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
-import {warriorUltimateContactSpan,warriorUltimateTouches} from '../assets/scripts/combat/common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,warriorUltimateFanScale,warriorUltimateDistance,warriorUltimateTouches} from '../assets/scripts/combat/common/WarriorUltimate';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 
@@ -49,11 +49,11 @@ function waveHits(events:GameEvent[]):WaveHit[]{
 
 function target(game:GameSession,id:string){const e=game.state.enemies.find(e=>e.id===id);assert.ok(e,id);return e;}
 function damageBudget(cast:CombatCast){return cast.power*cast.rank.maxDamagePerTargetS*cast.attributeMultiplier*(cast.critical?cast.criticalMultiplier??1.5:1);}
-function alongTargets():Target[]{const front=warriorUltimateContactSpan()[1];return [{id:'along-mid',x:0,z:front+1.7},{id:'along-far',x:0,z:front+3.6}];}
+function alongTargets():Target[]{return [{id:'along-mid',x:0,z:7},{id:'along-far',x:0,z:9}];}
 
 test('all five ultimate ranks move one, two or three real waves through each distant target exactly once',()=>{
  for(const [rank,count,minimum,boundWaves] of [[1,1,1,[0]],[2,2,2,[1]],[3,2,3,[0,1]],[4,3,4,[0,2]],[5,3,5,[0,1,2]],[5,3,1,[2]],[5,3,3,[0,2]]] as const)for(const seed of [73014,4]){
-  const route=alongTargets(),{game,cast,events}=battle(rank,[...route,{id:'side',x:3,z:route[1].z},{id:'behind',x:0,z:-2}],seed,minimum);
+  const route=alongTargets(),{game,cast,events}=battle(rank,[...route,{id:'side',x:5.25,z:route[1].z},{id:'behind',x:0,z:-2}],seed,minimum);
   assert.equal(cast.critical,seed===4,'exercise both real critical and normal casts');
   const initial=game.state.enemies.map(e=>({id:e.id,hp:e.hp}));
   events.push(...untilFinal(game,cast));
@@ -106,11 +106,23 @@ test('an enemy entering the space behind a departed wave is not hit by the histo
  assert.equal(waveHits(events).filter(e=>e.targetId==='late').length,0);
 });
 
-test('a raised target misses the low tail but can intersect the same wave at its high front',()=>{
- const tail={forward:.9,side:0},front={forward:5.25,side:0};
- assert.equal(warriorUltimateTouches(tail,.035,.04,.3),true,'the low tail crosses a standing body on the launch level');
- assert.equal(warriorUltimateTouches(tail,.035,.04,.3,1.1),false,'a body on a raised platform cannot be struck by air passing below its feet');
- assert.equal(warriorUltimateTouches(front,.035,.04,.3,1.1),true,'the high front still damages where its height overlaps the raised body');
+test('the level crescent hits its centre and swept wings at waist height, leaving a hollow behind',()=>{
+ const travel=warriorUltimateDistance(.20),scale=warriorUltimateFanScale(travel),pivot=WARRIOR_ULTIMATE.fan.pivot;
+ const touch=(side:number,offset:number,height=0)=>warriorUltimateTouches({forward:travel+pivot+(offset-pivot)*scale,side:side*scale},.198,.20,.08,height);
+ assert.ok(touch(0,1.47),'forward tip crosses the centreline first');
+ for(const x of [-2.35,2.35]){
+  assert.ok(touch(x,.65),'both wings lag the nose');
+  assert.equal(touch(x,1.47),false,'no flat rectangular hit across the chord');
+  assert.equal(touch(x,.65,1.4),false,'same waist height on side targets');
+ }
+ assert.equal(touch(2.85,.40),false,'outside the wings at this age');
+ for(const side of [-3.3,3.3]){
+  assert.equal(warriorUltimateTouches({forward:2.8,side},0,1,.12),false,'a near target outside the fan stays safe');
+  assert.ok(warriorUltimateTouches({forward:8.2,side},0,1,.12),'the same lateral offset is covered at long range');
+  assert.ok(Array.from({length:60},(_,i)=>warriorUltimateTouches({forward:8.2,side},i/60,(i+1)/60,.12)).some(Boolean),'fine ticks and a coarse sweep agree about the far wing');
+ }
+ assert.equal(touch(0,.55),false,'hollow and wake have no damage');
+ assert.equal(touch(0,1.47,1.4),false,'the nose no longer hits above the plane');
 });
 
 test('a paused session preserves wave age and resumes the same released cast',()=>{

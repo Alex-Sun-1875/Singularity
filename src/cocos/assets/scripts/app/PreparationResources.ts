@@ -14,6 +14,7 @@ import {SUPPLIES} from '../equipment/data/Supplies';
 import {gemArtworkPath} from '../gems/runtime/GemArtwork';
 import {GEM_TIERS} from '../gems/data/Gems';
 import {ACHIEVEMENT_ICONS} from '../achievements/runtime/AchievementPanel';
+import {HAIRSTYLE_ICONS} from '../actors/runtime/Hairstyles';
 
 const ROOT='ui/quiet-bronze/';
 const skins=(names:RegExp)=>Object.entries(PREPARATION_SKINS).filter(([name])=>names.test(name)).map(([,skin])=>skin.asset);
@@ -22,19 +23,20 @@ const chrome=[...skins(/^(header|surface|logo|rule|active|shell-rule|button-dark
  UI_FRAME_LAYOUT.panelSkin,UI_FRAME_LAYOUT.panelMaterial,UI_FRAME_LAYOUT.capsuleSkin,
  'menu-pill-inset-v5'];
 const dressingRoom=skins(/^dressing-(hero|room)$/);
-const characterSheetChrome=[...dressingRoom,...skins(/^(plaque|card|attribute-row|attribute-.+|socket|empty-offhand|selection-inlay)$/),...Object.values(EQUIPMENT_SLOT_ICONS).map(id=>'ui/icons/'+id)];
+const characterSheetChrome=[...dressingRoom,...skins(/^(plaque|card|attribute-row|attribute-.+|socket|worn-socket|empty-offhand|selection-inlay)$/),...Object.values(EQUIPMENT_SLOT_ICONS).map(id=>'ui/icons/'+id)];
 const characterChrome=[...characterSheetChrome,
  ...['power','armor','criticalChance','speed'].map(id=>'rpg-stat-'+id+'-v3'),'ui/icons/attack','ui/icons/dash'];
-const equipmentChrome=[...characterSheetChrome,...skins(/^(identity|socket|socket-selected|scope|scope-active|categories|chip|card-selected|item-.+|inspect-.+|stat-.+|info|empty-offhand)$/),D.artwork.offhand,
+const equipmentChrome=[...characterSheetChrome,...skins(/^(identity|socket|socket-selected|worn-socket-selected|scope|scope-active|categories|chip|card-selected|item-.+|inspect-.+|stat-.+|info|empty-offhand)$/),D.artwork.offhand,
  ...Object.values(D.artwork.mainWeaponIcons),D.artwork.familyPaintings.BOW,
  ...['sword','bow','staff','head','chest','hands','feet','necklace','ring','offhand'].map(k=>'rpg-equipment-'+k)];
-const skillChrome=[...skins(/^(skill-row|selection-row|skill-selected|card|card-selected|stat-.+|info)$/),
+const skillChrome=[...skins(/^(book-row|book-row-selected|locked-skill|card|card-selected|stat-.+|info)$/),
  'rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
+const appearanceChrome=[...dressingRoom,...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
 const allocationChrome=skins(/^(identity|side-tab|side-tab-selected|point-counter|skill-cost|step|smoke|crest-sword|info|stat-.+)$/);
 const professionChrome=[...dressingRoom,...skins(/^(identity|card|card-selected|info)$/),...Object.values(D.artwork.familyPaintings),...Object.values(D.artwork.mainWeaponIcons)];
 // Workshop-only art is prepared at page entry, rather than increasing the
 // whole journey's startup set. Its dark selected labels need the gold plate.
-const workshopChrome=['rpg-anvil-v2','rpg-approved-sword-v3','rpg-stat-power-v3',
+const workshopChrome=[...skins(/^(book-row|book-row-selected)$/),'rpg-anvil-v2','rpg-approved-sword-v3','rpg-stat-power-v3',
  ...['tab-gold','tab-dark','header-rule','confirm','list-rule','list-underline',
  'approved-room','anvil','name-rule','stamp','rule','heading-rule','arrow',
  'stage','limit','coin','iron'].map(id=>'rpg-forge-'+id+'-v7')];
@@ -53,7 +55,7 @@ export class PreparationResources {
  constructor(private root:Node){}
  private owner(name:string){const owner=new Node(name);this.root.addChild(owner);return owner;}
  private preloadTextures(ids:readonly string[],priority?:number){
-  return Promise.all(Array.from(new Set(ids.map(id=>UiSkin.texturePath(id.startsWith('ui/')?id:ROOT+id)))).map(path=>{
+  return Promise.all(Array.from(new Set(ids.map(id=>UiSkin.texturePath(id.includes('/')?id:ROOT+id)))).map(path=>{
    const existing=this.textureLoads.get(path);if(existing)return existing;
    const pending=new Promise<void>((resolve,reject)=>gameResources.load(path,Texture2D,(error,texture)=>{
    if(error){reject(error);return;}if(!this.destroyed&&!this.textures.has(texture)){texture.addRef();this.textures.add(texture);}resolve();
@@ -72,9 +74,9 @@ export class PreparationResources {
  async prepare(game:GameSession){await Promise.all([this.preloadCommon(),this.preloadTextures(characterChrome),this.preloadTextures(equipmentChrome,-1),this.preloadSkills(game),this.preloadOwned(game)]);}
  /** A newly selected family is prepared before replacing the complete current page. */
  async family(game:GameSession,family:string){if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;await Promise.all([this.preloadSkills(game,family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'])]);}
- needs(menu:string){return ['attributes','inventory','equipment','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
+ needs(menu:string){return ['attributes','appearance','inventory','equipment','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
  async page(game:GameSession,menu:string,merchant=''){
-  const art=menu==='attributes'?characterChrome:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
+  const art=menu==='attributes'?characterChrome:menu==='appearance'?appearanceChrome:menu==='equipment-catalog'?[]:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
   await Promise.all([this.preloadCommon(),this.preloadTextures(art),...(workshopPage(menu)?[this.preloadWorkshop()]:[]),
    ...(menu.startsWith('shop')?[this.preloadShop(merchant)]:[]),
    ...(menu==='gems'||menu.startsWith('gems:')?[this.preloadGemArtwork()]:[]),

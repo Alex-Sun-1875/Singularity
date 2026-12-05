@@ -369,7 +369,7 @@ export class NativeSkillVfx {
    drawThunderWardContact(this.host,key,hit.event.from,direction,(this.reducedMotion?168:224)*Math.pow(1-(this.now-hit.start)/hit.duration,1.4));
   }
   if(left<=0){this.wardStep=undefined;return;}
-  const ready=(b.stormWardReduction??0)>0,fade=Math.min(1,left/.26);
+  const ready=(b.stormWardReduction??0)>0||(b.stormWardFollowUpReduction??0)>0,fade=Math.min(1,left/.26);
   if(ready){
    const anchors=this.host.playerWardHands?.();
    const palm=anchors?.palm??hand??this.host.at(offset(p,p.angle,-.24,.18),1.06);
@@ -523,6 +523,10 @@ export class NativeSkillVfx {
     else if(status?.burnUntil>this.now)this.host.loop('skill:burn:'+e.targetId,'flame',enemy,.23,.22+.025*rank,'#dc7a32');continue;
    }
    if(c.kind==='metal'&&e.skillId==='WAR_P1'){this.host.warriorPulse?.('passive:'+e.skillId+':'+e.castId,player,player.angle,t,alpha);continue;}
+   if(c.kind==='metal'&&e.skillId==='WAR_05'&&e.type==='skill_hit'&&e.phase==='warriorWave'){
+    const half=(this.reducedMotion?.25:.52)*(1-.48*t);
+    this.stroke(offset(p,a,-half,0),offset(p,a,half,0),'#F5FAFF',.045,alpha,WARRIOR_ULTIMATE.planeLift);continue;
+   }
    if(c.kind==='metal'&&['WAR_01','WAR_02','WAR_04','WAR_05'].includes(e.skillId)){if(e.type==='skill_hit')drawMeleeContact(this.host,'hit:'+e.castId+':'+e.segment+':'+(e.waveIndex??'cut')+':'+e.targetId,p,a,e.skillId==='WAR_05'&&e.segment===2?2:1,t,this.reducedMotion);continue;}
    if(c.kind==='metal'){
     if(e.skillId.startsWith('THU'))this.bolt({...e,from:p,to:p},alpha);

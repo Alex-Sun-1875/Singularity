@@ -1,8 +1,8 @@
 import type {EquipmentSlot,ItemDef} from '../data/Equipment';
 import {itemGrowthStats} from '../data/GrowingEquipment';
 import {equipmentStory} from '../common/EquipmentStories';
-import {weaponPowerBonusPercent} from '../data/WeaponPower';
-import {defensePenetration,ELEMENTS} from '../../combat/data/CombatBalance';
+import {equipmentAttackRange} from '../data/Equipment';
+import {attackRangeText,defensePenetration,ELEMENTS} from '../../combat/data/CombatBalance';
 import {itemResistance} from '../common/EquipmentDice';
 
 export const EQUIPMENT_SLOT_NAMES:Record<EquipmentSlot,string>={weapon:'主手',offhand:'副手',head:'头部',chest:'身体',hands:'手套',feet:'靴',ringLeft:'左戒',ringRight:'右戒',necklace:'项链'};
@@ -23,7 +23,8 @@ export function equipmentIcon(item:ItemDef):string {
 export function equipmentBasePresentation(item:ItemDef,level:number,acquisitionSource?:string):{description:string;stats:{label:string;value:string}[];lore:string;source:string} {
  const growth=item.growthMode==='level'?itemGrowthStats(item,level):null,power=growth?.power??item.power??0,maxHp=growth?.maxHp??item.maxHp??0,armor=item.armor??0;
  const format=(value:number)=>String(Number(value.toFixed(1))),stats:{label:string;value:string}[]=[{label:'等级要求',value:`Lv${item.requiredLevel??1}`}];
- if(power)stats.push({label:'基础攻击／技能威力',value:`+${format(weaponPowerBonusPercent(power))}%`},{label:'防御穿透',value:`${format(defensePenetration(power)*100)}%`});
+ if(item.slot==='weapon')stats.push({label:'武器攻击',value:attackRangeText(equipmentAttackRange(item.id,level))});
+ if(power)stats.push({label:'防御穿透',value:`${format(defensePenetration(power)*100)}%`});
  if(maxHp)stats.push({label:'最大生命',value:`+${format(maxHp)}`});
  if(armor)stats.push({label:'护甲',value:`+${format(armor)}`});
  const resistance=itemResistance(item.id);

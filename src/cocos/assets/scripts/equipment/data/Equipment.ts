@@ -4,7 +4,7 @@ import {GROWING_ITEMS,GROWING_EQUIPMENT,itemGrowthStats,legendaryWeaponGrowth} f
 import {CHAPTER_WEAPONS} from './ChapterWeapons';
 import {LIFECYCLE_ITEMS} from './EquipmentLifecycle';
 import {FIELD_QUEST_ITEMS} from './FieldQuestEquipment';
-import {LEGACY_WEAPON_STRENGTH,WEAPON_DAMAGE_BONUS,weaponPowerMultiplier,weaponPowerBonusPercent,type WeaponDamagePassive,type WeaponGrowth} from './WeaponPower';
+import {LEGACY_WEAPON_STRENGTH,WEAPON_DAMAGE_BONUS,weaponPowerMultiplier,weaponAttackAt,type WeaponDamagePassive,type WeaponGrowth} from './WeaponPower';
 
 export type EquipmentSlot = 'weapon'|'offhand'|'head'|'chest'|'hands'|'feet'|'ringLeft'|'ringRight'|'necklace';
 export const ITEM_STACK_LIMIT=99;
@@ -16,7 +16,7 @@ export interface ItemDef {
  slot:EquipmentSlot|'spell'; level:number; quality:string; description:string;
  set?:'oath'|'wind'|'seeker'|'ember'|'bell'|'seal'; twoHanded?:boolean; maxHp?:number; armor?:number;
  weaponFamily?:string; source?:string;acquisitionSource?:string;artSource?:string;growthAttribute?:'strength'|'dexterity'|'intellect';power?:number;requiredLevel?:number;
- maxEnhance?:number;weaponGrowth?:WeaponGrowth;
+ maxEnhance?:number;weaponGrowth?:WeaponGrowth;damageBonuses?:Partial<Record<'physical'|'fire'|'lightning'|'arcane',number>>;
  chapter?:number;growthMode?:'fixed'|'level';lifecycleGroup?:string;
  passive?:WeaponDamagePassive|'oath-guard'|'hunt-renewal';
 }
@@ -39,13 +39,17 @@ for(const item of Object.values(EQUIPMENT)){
   item.growthAttribute=item.kind==='sword'?'strength':item.kind==='bow'?'dexterity':'intellect';
   item.growthMode='level';
   delete item.power;
- }else if(item.power===undefined){
-  item.power=power;
-  if(power>0)item.description=`武器强度 ${power} · 基础攻击/技能威力 +${Number(weaponPowerBonusPercent(power).toFixed(1))}%\n${item.description}`;
- }
+ }else if(item.power===undefined)item.power=power;
 }
 export const equipmentGrowthStats=(id:string,level:number)=>itemGrowthStats(EQUIPMENT[id],level);
 export const equipmentWeaponStrength=(id:string,level:number)=>EQUIPMENT[id]?.power??equipmentGrowthStats(id,level).power;
+export const equipmentWeaponLevel=(item:ItemDef,level:number)=>item.growthMode==='level'||item.quality==='神器'
+ ?Math.max(item.requiredLevel??1,level)
+ :item.requiredLevel??item.level;
+export function equipmentAttackRange(id:string,level:number):readonly [number,number]{
+ const item=EQUIPMENT[id];
+ return item?.slot==='weapon'?weaponAttackAt(equipmentWeaponLevel(item,level),item.quality):[0,0];
+}
 export const equipmentPowerMultiplier=(id:string,level:number)=>weaponPowerMultiplier(equipmentWeaponStrength(id,level));
 export function equipmentDirectDamageMultiplier(id:string,opening=false):number{
  const passive=EQUIPMENT[id]?.passive;

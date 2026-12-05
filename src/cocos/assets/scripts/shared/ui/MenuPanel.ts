@@ -1,3 +1,4 @@
+import {UI_METRICS as M} from './UiMetrics';
 import {CompactMask as Mask} from './CompactMask';
 import {CompactGraphics} from './CompactGraphics';
 import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,sys,UITransform} from 'cc';
@@ -14,6 +15,7 @@ import {GoldMenuButton} from './GoldMenuButton';
 import {GoldMenuActions} from './GoldMenuActions';
 import {GoldPanelShell,type GoldPanelVariant} from './GoldPanelShell';
 import {GoldPanelToggle} from './GoldPanelToggle';
+import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {ButtonSurface} from './ButtonSurface';
 
 export interface MenuChoice {label:string;action:string;primary?:boolean;disabled?:boolean;/** Parent navigation, rendered by the shared adaptive header. */back?:boolean}
@@ -40,6 +42,7 @@ export interface MenuPresentation {
 /** Content-sized menus, separate from the full equipment/map workspaces. */
 export class MenuPanel {
  private readonly mobile=sys.isMobile;
+ private readonly logicalPixel:number;
  private readonly hit:number;
  private readonly gap:number;
  private readonly pad:number;
@@ -55,6 +58,7 @@ export class MenuPanel {
  private readonly variant:GoldPanelVariant;
  private shell!:GoldPanelShell;
  constructor(private readonly hud:Hud,private readonly options:MenuPresentation={},minimumHit=0){
+  this.logicalPixel=viewportMetrics.logicalPixel(hud.height);
   this.hit=Math.max(hud.touchTargetSize,minimumHit);this.scale=this.mobile?this.hit/UI_FRAME_LAYOUT.hit:1;
   this.gap=UI_FRAME_LAYOUT.gap*this.scale;this.pad=UI_FRAME_LAYOUT.padding*this.scale;
   this.variant=options.variant??(options.referenceSettings?'settings':'standard');
@@ -108,20 +112,20 @@ export class MenuPanel {
   return content;
  }
  private face(node:Node,width:number,height:number,selected=false,disabled=false,quiet=false,visualOffset=0):Button {
-  const inset=4*this.scale,w=Math.max(1,width-2*inset),h=Math.max(1,height-2*inset),b=node.addComponent(Button);b.transition=Button.Transition.NONE;b.interactable=!disabled;
-  ButtonSurface.attach(node,{width:w,height:h,y:visualOffset,radius:6*this.scale,idleFill:quiet?undefined:C.button,border:selected&&!quiet?UI_FRAME_GOLD.metal:undefined,name:'MenuRowFace'});
+  const inset=M.space.related*this.scale,w=Math.max(1,width-2*inset),h=Math.max(1,height-2*inset),b=node.addComponent(Button);b.transition=Button.Transition.NONE;b.interactable=!disabled;
+  ButtonSurface.attach(node,{width:w,height:h,y:visualOffset,radius:M.radius.compact*this.logicalPixel,idleFill:quiet?undefined:C.button,border:selected&&!quiet?UI_FRAME_GOLD.metal:undefined,name:'MenuRowFace'});
   return b;
  }
  private choice(parent:Node,choice:MenuChoice,x:number,y:number,width:number,height=this.hit,primary=false,quiet=true,chrome=false){
   const n=this.hud.node(choice.action,parent,x,y,width,height);
   if(chrome&&!this.referenceScale){n.addComponent(GoldMenuButton).configure({label:choice.label,width,height,unit:this.scale,fontSize:this.mobile?27:18,primary:choice.primary??primary,disabled:choice.disabled,wrap:true},()=>this.hud.actions.click(choice.action));return n;}
   this.face(n,width,height,primary,!!choice.disabled,quiet);
-  const label=this.text(n,choice.label,0,0,width-16,height,this.referenceScale?Math.max(this.mobile?14*this.scale:0,R.footerSize*this.referenceScale):this.mobile?27:18,primary?F.color('state.ready'):C.ink);label.horizontalAlign=Label.HorizontalAlign.CENTER;
-  n.on(Button.EventType.CLICK,()=>this.hud.actions.click(choice.action));return n;
+  const label=this.text(n,choice.label,0,0,width-16,height,this.referenceScale?Math.max(this.mobile?14*this.scale:0,R.footerSize*this.referenceScale):this.mobile?27:18,choice.disabled?F.color('text.disabled'):primary?F.color('state.ready'):C.ink);label.horizontalAlign=Label.HorizontalAlign.CENTER;
+  n.on(Button.EventType.CLICK,()=>{if(!choice.disabled)this.hud.actions.click(choice.action);});return n;
  }
  private rowHeight(row:MenuRow):number {
   const textWidth=this.rowTextWidth(row),labelH=this.textHeight(row.label,textWidth,this.referenceScale?Math.max(this.mobile?14*this.scale:0,R.rowSize*this.referenceScale):this.mobile?28:19),detailH=this.textHeight(row.detail,textWidth,this.referenceScale?Math.max(this.mobile?14*this.scale:0,20*this.referenceScale):this.mobile?26:16);
-  return Math.max(this.hit,labelH+(detailH?detailH+4:0)+20);
+  return Math.max(this.hit,labelH+(detailH?detailH+M.space.related*this.logicalPixel:0)+20);
  }
  private rowTextWidth(row:MenuRow):number {
   if(this.referenceScale){const r=this.referenceScale,end=row.toggle?this.width-(R.toggleRight+R.toggleWidth+14)*r:row.value?this.width-86*r:this.width-36*r;return Math.max(40,end-R.labelX*r);}
@@ -137,13 +141,13 @@ export class MenuPanel {
   // Reference switches keep their smaller artwork inside contiguous touch bands.
   // Text rows instead cover the complete measured title/detail block.
   this.face(n,width,referenceSwitch?Math.min(height,R.rowHeight*r):height,false,!!row.disabled,true,visualOffset);
-  const textWidth=this.rowTextWidth(row),textX=r?-this.width/2+R.labelX*r+textWidth/2:-width/2+CONTENT.textInset*this.scale+iconSpace+textWidth/2,labelH=this.textHeight(row.label,textWidth,labelSize),detailH=this.textHeight(row.detail,textWidth,detailSize),total=labelH+(detailH?detailH+4:0);
+  const textWidth=this.rowTextWidth(row),textX=r?-this.width/2+R.labelX*r+textWidth/2:-width/2+CONTENT.textInset*this.scale+iconSpace+textWidth/2,labelH=this.textHeight(row.label,textWidth,labelSize),detailH=this.textHeight(row.detail,textWidth,detailSize),total=labelH+(detailH?detailH+M.space.related*this.logicalPixel:0);
   const label=this.text(n,row.label,textX,total/2-labelH/2,textWidth,labelH,labelSize,row.disabled?F.color('text.disabled'):row.tone?F.color(row.tone):item?F.color(qualityFeedbackRole(item.quality)):C.ink);
   label.node.name='MenuRowTitle';
-  if(row.detail)this.text(n,row.detail,textX,-total/2+detailH/2,textWidth,detailH,detailSize,F.color('text.disabled')).node.name='MenuRowDetail';
+  if(row.detail)this.text(n,row.detail,textX,-total/2+detailH/2,textWidth,detailH,detailSize,F.color(row.disabled?'text.disabled':'text.secondary')).node.name='MenuRowDetail';
   if(icon){const size=r?R.iconSize*r:iconSize,sprite=row.image?UiSkin.sprite(n,row.image,size,size):row.skin?UiSkin.asset(n,row.skin,size,size,false):UiSkin.sprite(n,'ui/icons/'+icon,size,size,row.disabled?F.color('text.disabled'):item?F.color(qualityFeedbackRole(item.quality)):C.gold);sprite.node.setPosition(r?-this.width/2+R.iconX*r:-width/2+CONTENT.textInset*this.scale+size/2,0);}
   if(row.toggle){const sw=r?R.toggleWidth*r:accessoryWidth,sh=r?R.toggleHeight*r:25*this.scale,x=r?this.width/2-R.toggleRight*r-sw/2:width/2-CONTENT.textInset*this.scale-sw/2,track=this.hud.node('MenuToggle',n,x,0,sw,sh);track.addComponent(GoldPanelToggle).configure({width:sw,height:sh,on:!!row.selected,label:row.value,unit:this.scale,variant:this.variant});}
-  else{const value=row.value??(row.selected?'已开启':'›'),valueWidth=accessoryWidth;const state=this.text(n,value,width/2-(r?12:CONTENT.textInset*this.scale)-valueWidth/2,0,valueWidth,height,row.value||row.selected?this.mobile?24:16:this.mobile?32:24,row.disabled?F.color('text.disabled'):row.selected?F.color('state.running'):C.muted);state.horizontalAlign=Label.HorizontalAlign.RIGHT;state.node.name='MenuRowValue';}
+  else{const value=row.value??(row.selected?'已开启':'›'),valueWidth=accessoryWidth;const state=this.text(n,value,width/2-(r?12:CONTENT.textInset*this.scale)-valueWidth/2,0,valueWidth,height,row.value||row.selected?this.mobile?24:16:this.mobile?32:24,row.disabled?F.color('text.disabled'):row.selected?F.color('selection.highlight'):F.color('text.secondary'));state.horizontalAlign=Label.HorizontalAlign.RIGHT;state.node.name='MenuRowValue';}
   if(visualOffset)for(const child of n.children)if(child.name!=='MenuRowFace')child.setPosition(child.position.x,child.position.y+visualOffset);
   n.on(Button.EventType.CLICK,()=>{if(!row.disabled)this.hud.actions.click(row.action);});
  }
@@ -160,7 +164,9 @@ export class MenuPanel {
   // Keep the first action visible even when help or introduction text is long.
   if(body){const content=this.scroll(panel,height/2-this.header-bodyViewHeight/2,bodyViewHeight,bodyHeight);this.text(content,body,0,-introTop-textHeight/2,textWidth,textHeight).verticalAlign=Label.VerticalAlign.TOP;}
   if(choices.length){const content=this.scroll(panel,-height/2+this.pad+choiceViewHeight/2,choiceViewHeight,choicesHeight),actions=this.hud.node('MenuActions',content,0,-choicesHeight/2,width,choicesHeight).addComponent(GoldMenuActions);
-   actions.configure(choices.map((b,i)=>({...b,primary:b.primary??i===0,height:heights[i]})),{width,height:this.hit,gap:this.gap,unit:this.scale,visualGap:CONTENT.actionVisualGap*this.scale,fontSize:this.mobile?27:18,wrap:true},action=>this.hud.actions.click(action));}
+   // An explicit primary wins, even when unavailable. Do not highlight a second choice.
+   const explicit=choices.findIndex(b=>b.primary===true),primary=explicit>=0?explicit:choices[0]?.primary===false?-1:0;
+   actions.configure(choices.map((b,i)=>({...b,primary:i===primary,height:heights[i]})),{width,height:this.hit,gap:this.gap,unit:this.scale,visualGap:CONTENT.actionVisualGap*this.scale,fontSize:this.mobile?27:18,wrap:true},action=>this.hud.actions.click(action));}
 
  }
  showList(title:string,subtitle:string,rows:MenuRow[],footer:MenuChoice[]){
