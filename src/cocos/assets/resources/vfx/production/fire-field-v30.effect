@@ -36,20 +36,35 @@ CCProgram fire-field-fs %{
   uniform FireFieldParams { vec4 mainColor; vec4 frameState; };
   vec2 frameUV (float index) {
     vec2 uv = vec2(fract(v_uv.x * mix(2.4, 4.0, frameState.w)), v_uv.y);
-    return (vec2(mod(index, 4.0), floor(index / 4.0)) + clamp(uv, vec2(0.003), vec2(0.997))) / 4.0;
+    return (vec2(mod(index, 4.0), floor(index / 4.0)) + clamp(uv, vec2(0.003), vec2(0.997))) / vec2(4.0,8.0);
   }
   vec4 frag () {
-    vec4 a = texture(mainTexture, frameUV(frameState.x));
-    vec4 b = texture(mainTexture, frameUV(frameState.y));
+    // The upper half carries the original flipbook for the crest and boss ring.
+    // The lower half is one painted, world-anchored bed of branching embers.
     float verticalEdge = min(v_uv.y, 1.0-v_uv.y);
-    float edge = mix(min(min(v_uv.x, 1.0-v_uv.x), verticalEdge), verticalEdge, frameState.w);
-    float mask = smoothstep(0.0, 0.065, edge);
-    float density = mix(a.a, b.a, frameState.z);
-    float fine = mix(0.55, 1.0, smoothstep(0.12, 0.70, density));
-    float fade = mainColor.a * v_surface.g * v_surface.a * mask * fine;
-    float alpha = mix(a.a, b.a, frameState.z) * fade;
+    float edge = mix(min(min(v_uv.x,1.0-v_uv.x),verticalEdge),verticalEdge,frameState.w);
+    float fade = mainColor.a*v_surface.g*v_surface.a*smoothstep(0.0,0.045,edge);
+    if (fade < 0.002) discard;
+    if (frameState.w < 0.5 && v_surface.r < 0.5) {
+      vec4 bed = texture(mainTexture,vec2(v_uv.x,0.5+clamp(v_uv.y,0.002,0.998)*0.5));
+      float hot = smoothstep(0.18,0.76,bed.g);
+      float pulse = sin((frameState.x+frameState.z)*0.3926991-10.0*v_uv.x+5.0*v_uv.y);
+      float alpha = bed.a*fade*(0.78+0.20*hot);
+      if (alpha < 0.002) discard;
+      vec3 ink = mix(bed.rgb,bed.rgb*vec3(0.80,0.43,0.32),v_surface.b);
+      return vec4(ink*(1.02+0.15*hot*pulse)*alpha,alpha);
+    }
+    vec4 a = texture(mainTexture,frameUV(frameState.x));
+    vec4 b = texture(mainTexture,frameUV(frameState.y));
+    float density = mix(a.a,b.a,frameState.z);
+    fade *= mix(0.55,1.0,smoothstep(0.12,0.70,density));
+    float alpha = density*fade;
     if (alpha < 0.002) discard;
-    vec3 premul = mix(a.rgb*a.a, b.rgb*b.a, frameState.z) * fade * mainColor.rgb;
-    return vec4(premul * 1.10, alpha * 0.90);
+    vec3 premul = mix(a.rgb*a.a,b.rgb*b.a,frameState.z)*fade;
+    if (frameState.w < 0.5) {
+      vec3 flame = mix(vec3(0.78,0.22,0.06),vec3(1.0,0.81,0.38),smoothstep(0.25,0.80,density));
+      premul = mix(premul,flame*alpha,0.62);
+    }
+    return vec4(premul*1.10,alpha*0.90);
   }
 }%

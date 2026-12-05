@@ -7,6 +7,9 @@ type Geometry={positions:number[];uvs:number[];colors:number[];indices:number[];
 const LIMIT=8,ANGLES=48,TAU=Math.PI*2;
 const PATH='vfx/production/';
 const CONTACT_U=.138990646117,CONTACT_V=.369657187871;
+const METEOR_U=847/1536,METEOR_V=747/1024;
+const grid=(steps:number,pin:number)=>Array.from({length:steps+1},(_,i)=>i/steps).concat(pin).sort((a,b)=>a-b);
+const METEOR_COLS=grid(32,METEOR_U),METEOR_ROWS=grid(24,METEOR_V);
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
 
@@ -27,7 +30,7 @@ export class FireImpactEffects {
 
  static preload():Promise<void>{
   if(this.pending)return this.pending;
-  const revision=this.revision,names=['fire-contact-fan-v30','fire-meteor-burst-v32'];
+  const revision=this.revision,names=['fire-contact-fan-v30','fire-meteor-painted'];
   const textures=names.map(name=>new Promise<Texture2D>((resolve,reject)=>resources.load(PATH+name+'/texture',Texture2D,(error,asset)=>{if(error){reject(error);return;}asset.addRef();resolve(asset);})));
   const effect=new Promise<EffectAsset>((resolve,reject)=>resources.load(PATH+'fire-impact-v34',EffectAsset,(error,asset)=>{if(error){reject(error);return;}asset.addRef();resolve(asset);}));
   this.pending=(async()=>{
@@ -129,14 +132,14 @@ export class FireImpactEffects {
    // the middle plume rises in world Y and the low outer curls follow terrain.
    const q=clamp((blastAge-.020)/.260),front=radius*(.12+.88*(1-Math.pow(1-q,1.5))),settling=smooth((blastAge-1.20)/.45);
    const tier=Math.max(1,Math.min(5,rank)),main=1-settling,mainHeight=2.46+(tier-1)*.144,height=mainHeight*main+(.20+(tier-1)*.025)*settling*(1-.55*smooth(tail));
-   const anchorU=.5287162162162162,anchorV=.5993150684931506,width=radius*2.20,screenHeight=width*292/592;
+   const anchorU=METEOR_U,anchorV=METEOR_V,width=radius*2.02,screenHeight=width*.56;
    const up=this.camera?.node.isValid?this.camera.node.up:new Vec3(0,.76,.65),right=this.camera?.node.isValid?this.camera.node.right:new Vec3(rx,0,rz);
    const flatUp=up.x*tx+up.z*tz,projection=Math.abs(flatUp)>.1?flatUp:-.65,base=foot.y-item.ground,motion=this.reducedMotion?.25:1;
-   const us=Array.from({length:33},(_,i)=>i/32).concat(anchorU).sort((a,b)=>a-b),vs=Array.from({length:25},(_,i)=>i/24).concat(anchorV).sort((a,b)=>a-b);
+   const us=METEOR_COLS,vs=METEOR_ROWS;
    item.frontRadius=front;item.layers=1;item.lobes=1;item.supportWidth=width;item.supportDepth=screenHeight/Math.abs(projection);item.ignitionProgress=q;
    for(let row=0;row<vs.length;row++)for(let col=0;col<us.length;col++){
     const u=us[col],v=vs[row],du=u-anchorU,dv=anchorV-v,r=Math.hypot(du,dv),pin=smooth(r/.065);
-    const plume=Math.exp(-Math.pow(du/.155,2))*Math.pow(Math.max(0,dv/anchorV),.88);
+    const plume=Math.exp(-Math.pow((du-.28*Math.max(0,dv))/.19,2))*Math.pow(Math.max(0,dv/anchorV),.88);
     const side=(Math.exp(-Math.pow((u-.81)/.17,2)-Math.pow((v-.45)/.18,2))*.28+Math.exp(-Math.pow((u-.23)/.17,2)-Math.pow((v-.67)/.14,2))*.12)*pin;
     const ripple=Math.sin(time*4.3*motion-u*12+v*7)*.045*motion*pin*Math.sin(u*Math.PI)*Math.sin(v*Math.PI);
     const lift=height*(plume+side)+Math.max(0,height*.05*(1-r*1.4))*pin;
@@ -150,7 +153,7 @@ export class FireImpactEffects {
     // ground range. This positive expansion retains a positive derivative;
     // settling never reintroduces the former local compression/fold.
     const upperPlume=Math.exp(-Math.pow(du/.18,2))*smooth(Math.max(0,dv)/.20);
-    const screenX=du*width,screenY=dv*screenHeight*(1-.16*settling)*(1+.20*main*upperPlume)+ripple*main;
+    const screenX=du*width,screenY=dv*screenHeight*(1-.76*settling)*(1+.20*main*upperPlume)+ripple*main;
     const depth=(screenY-lift*up.y)/projection,x=foot.x+right.x*screenX+tx*depth,z=foot.z+right.z*screenX+tz*depth;
     // A vertex's support is measured on the full-size steady relief, including
     // the upright central plume. It never moves with the reveal front, global

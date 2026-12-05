@@ -12,7 +12,7 @@ import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,comb
 import type {RandomForgingBonus} from '../../crafting/data/EquipmentForging';
 import {GrowingEquipmentCombat,validateGrowingPulses,type GrowingPulse} from './GrowingEquipmentCombat';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
-import {COMBAT_BALANCE,attributeBenefit,offensiveAttributeMultiplier,primaryAttack,attackRoll,typeForCombatFamily} from '../data/CombatBalance';
+import {COMBAT_BALANCE,FIRE_SLOW,attributeBenefit,offensiveAttributeMultiplier,primaryAttack,attackRoll,typeForCombatFamily} from '../data/CombatBalance';
 import {stormWardBonus} from './ClassResource';
 import type {EnemyDamageElement} from '../data/EnemyCombat';
 import {bossDisengaged,enemyProfile,enemyCanInterrupt,enemyHurtRadius,enemyRagePoiseScale} from './EnemyCombat';
@@ -208,7 +208,7 @@ export class PureCombat {
  this.s.player.focus=Math.max(0,this.s.player.focus-d.resourceCost);
  c.releaseTime=this.s.time;this.c.cooldowns[c.skillId]=this.cooldownFor(d,r);if(d.type==='ultimate')this.c.ultimateLock=this.waivesCooldown(d)?0:d.sharedUltimateLockSeconds;this.event('skill_release',c,c.rush?{phase:'rush',duration:c.rush.duration}:{});
  if(c.rush){if(action?.id===c.id)action.releaseAt=(action.releaseAt??d.windupSeconds)+c.rush.duration;return;}
- if(r.shieldMaxHpPercent){this.shield(this.s.player.maxHp*r.shieldMaxHpPercent/100*(c.skillId==='WAR_03'&&this.equipped('W15',c)?1.12:1)*(1+(c.upgrades?.shieldPercent??0)/100),4);this.c.buffs.shieldSkill=c.skillId==='WAR_03'?1:2;this.c.buffs.shieldRank=r.rank;if(c.skillId==='WAR_03'){this.c.buffs.ironShield=this.s.time+4;this.c.buffs.ironAbsorbed=0;if(this.equipped('A13',c))this.c.buffs.ironDefense=this.s.time+3;}this.event('skill_status',c,{duration:4,status:'shield',value:this.s.player.shield});return;}
+ if(r.shieldMaxHpPercent){this.shield(this.s.player.maxHp*r.shieldMaxHpPercent/100*(c.skillId==='WAR_03'&&this.equipped('W15',c)?1.12:1)*(1+(c.upgrades?.shieldPercent??0)/100),4);this.c.buffs.shieldSkill=c.skillId==='WAR_03'?1:2;this.c.buffs.shieldRank=r.rank;this.c.buffs.fireShieldUntil=c.skillId==='FIR_03'?this.c.buffs.shieldUntil:0;if(c.skillId==='WAR_03'){this.c.buffs.ironShield=this.s.time+4;this.c.buffs.ironAbsorbed=0;if(this.equipped('A13',c))this.c.buffs.ironDefense=this.s.time+3;}this.event('skill_status',c,{duration:4,status:'shield',value:this.s.player.shield});return;}
  if(c.skillId==='THU_03'){this.thunderWeapon(c,3);c.nextSegment=r.authoredDamageHits;this.event('skill_status',c,{duration:r.upgradeEffects?.buffSeconds??6,status:'thunderWeapon'});return;}
  if(c.skillId==='THU_06'){
   const b=this.c.buffs,duration=r.zoneDurationSeconds??3;
@@ -243,9 +243,15 @@ export class PureCombat {
  this.segment(c,0);c.nextSegment=1;
  }
  private status(e:EnemyState){return this.c.statuses[e.id]??={hunterMarkUntil:0,hunterMarkBonus:0,burnUntil:0,burnNext:0,burnDamage:0,slowUntil:0,slowPercent:0,lightningUntil:0};}
- private slow(c:CombatCast,e:EnemyState,seconds:number){
-  const st=this.status(e),percent=e.bossId||e.kind==='captain'?.1:Math.min(.45,c.rank.slowPercent??.35);
-  if(st.slowUntil<=this.s.time||percent>=st.slowPercent){st.slowPercent=percent;st.slowUntil=Math.max(st.slowUntil,this.s.time+seconds);}
+ private slow(e:EnemyState,strength:number,seconds:number){
+  const st=this.status(e),percent=e.bossId||e.kind==='captain'?Math.min(FIRE_SLOW.bossPercent,strength):Math.min(.45,strength);
+  const fresh=st.slowUntil<=this.s.time;
+  if(!fresh&&percent<st.slowPercent)return false;
+  st.slowPercent=percent;st.slowUntil=Math.max(st.slowUntil,this.s.time+seconds);return fresh;
+ }
+ private fireSlow(e:EnemyState,skillId:string,rank:number,castId:string,seconds:number,percent:number=FIRE_SLOW.percent){
+  if(e.hp<=0||!this.slow(e,percent,seconds))return;
+  this.host.emit('skill_status',undefined,{skillId,family:'FIR',rank,castId,shape:'targetStatus',targetId:e.id,from:at(this.s.player),to:at(e),segment:0,status:'fireSlow',duration:seconds,value:this.status(e).slowPercent});
  }
  private interrupt(c:CombatCast,e:EnemyState,seconds:number){
   const key=`controlProtected:${e.id}`;if(e.hp<=0||e.bossId||e.kind==='captain'||(this.c.buffs[key]??0)>this.s.time||!enemyCanInterrupt(e))return;
@@ -257,11 +263,17 @@ export class PureCombat {
    if(!c.released||c.zoneUntil===undefined)continue;
    if(c.zoneUntil<=this.s.time){if(!c.procs.includes('zone-ended')){c.procs.push('zone-ended');this.event('skill_end',c);}continue;}
    if(c.skillId==='FIR_04')continue;
-   if(c.skillId==='FIR_05'){for(const e of this.targets(c))this.slow(c,e,c.rank.slowLingerSeconds??.4);continue;}
+   if(c.skillId==='FIR_05'){
+    const progress=Math.min(1,(this.s.time-(c.releaseTime??this.s.time))/.3),depth=c.rank.geometry?.depthMetres??1;
+    for(const e of this.targets(c)){
+     const forward=(e.x-c.to.x)*Math.sin(c.angle)+(e.z-c.to.z)*Math.cos(c.angle);
+     if(progress>=1||forward<=(progress-.5)*depth)this.fireSlow(e,c.skillId,c.rank.rank,c.id,c.rank.slowLingerSeconds??.4,c.rank.slowPercent);
+    }continue;
+   }
    if(c.skillId!=='BOW_06'||this.s.time<(c.releaseTime??this.s.time)+(c.rank.armSeconds??.3))continue;
    const targets=this.targets(c);if(!targets.length)continue;
    this.segment(c,0);c.nextSegment=c.rank.authoredDamageHits;c.zoneUntil=this.s.time;
-   for(const e of targets){if(e.hp<=0||!c.hits.includes(`0:${e.id}`))continue;this.slow(c,e,c.rank.slowLingerSeconds??2);
+   for(const e of targets){if(e.hp<=0||!c.hits.includes(`0:${e.id}`))continue;this.slow(e,c.rank.slowPercent??.35,c.rank.slowLingerSeconds??2);
     const key=`rootProtected:${e.id}`;if(!e.bossId&&e.kind!=='captain'&&(this.c.buffs[key]??0)<=this.s.time){this.c.buffs[`rootUntil:${e.id}`]=this.s.time+(c.rank.rootSeconds??.8);this.c.buffs[key]=this.s.time+(c.rank.rootSeconds??.8)+3;this.event('skill_status',c,{targetId:e.id,to:at(e),duration:c.rank.rootSeconds??.8,status:'root'});}
    }
    this.event('skill_end',c,{phase:'triggered'});
@@ -417,6 +429,7 @@ export class PureCombat {
  if(d.style==='THU')this.event('skill_segment',c,{targetId:e.id,to:at(e),from:at(from),segment,phase,sourceId});this.event('skill_hit',c,{targetId:e.id,to:at(e),from:at(from),segment,value:before-e.hp,critical,...(phase==='warriorWave'?{phase,...contactData}: {})});this.addCharge(c);this.upgrades.hit(c,e,segment);
  this.growing.hit(c,e);
  this.automaticEnhancements(c,e);
+ if(d.style==='FIR'&&d.offensive&&c.skillId!=='FIR_05')this.fireSlow(e,c.skillId,c.rank.rank,c.id,FIRE_SLOW.contactSeconds);
  if((c.skillId==='FIR_01'||c.skillId==='FIR_02'&&this.equipped('W12',c)&&segment===0)&&e.hp>0)this.burn(e,c);
  if(d.style==='BOW'){if(this.passive('BOW_P2',c)&&this.ready('BOW_P2')){this.c.buffs.bowSpeed=this.passive('BOW_P2',c)/100;this.c.buffs.bowSpeedUntil=this.s.time+(this.upgrades.passive(c,'BOW_P2').speedSeconds??2);this.c.buffs.bowMovingBasic=this.upgrades.passive(c,'BOW_P2').movingBasicPercent??0;this.c.cooldowns.BOW_P2=5;this.passiveEvent('BOW_P2',c,undefined,'speed');}if((this.equipped('W08',c)||this.equipped('DE02',c))&&this.ready('bowEquipSpeed')){this.c.buffs.bowEquipSpeedUntil=this.s.time+2;this.c.cooldowns.bowEquipSpeed=this.equipped('W08',c)?4:5;}}
  if(d.style==='THU'&&this.passive('THU_P2',c)&&(new Set(c.hits.map(k=>k.slice(k.indexOf(':')+1))).size>=(this.upgrades.passive(c,'THU_P2').enemyThreshold??3)||this.upgrades.passive(c,'THU_P2').eliteSatisfies&&(!!e.bossId||e.kind==='captain'))&&this.proc(c,'THU_P2',10)){this.shield(this.s.player.maxHp*this.passive('THU_P2',c)/100,3);this.passiveEvent('THU_P2',c,undefined,'shield');}
@@ -424,7 +437,7 @@ export class PureCombat {
  if(this.equipped('W02',c)&&d.style==='WAR'&&this.proc(c,'count:W02')){this.s.effectCounters.oath=(this.s.effectCounters.oath??0)+1;if(this.s.effectCounters.oath%3===0)this.secondary(c,'W02',e,4,2);}
  if(this.equipped('W04',c)&&c.skillId==='WAR_02'&&new Set(c.hits.map(k=>k.slice(k.indexOf(':')+1))).size>=2&&this.proc(c,'W04',8))this.c.buffs.crossNextDamage=this.s.time+4;
  if(this.equipped('W06',c)&&d.type==='active'&&marked&&this.proc(c,'W06',10))this.shield(8,3);
- if(this.equipped('W09',c)&&c.skillId==='BOW_01'&&this.proc(c,'W09',8)){const percent=e.bossId||e.kind==='captain'?.1:.25;if(st.slowUntil<=this.s.time||percent>=st.slowPercent){st.slowPercent=percent;st.slowUntil=Math.max(st.slowUntil,this.s.time+3);}}
+ if(this.equipped('W09',c)&&c.skillId==='BOW_01'&&this.proc(c,'W09',8))this.slow(e,.25,3);
  if(this.equipped('W10',c)&&c.skillId==='BOW_03'&&this.ready('secondary:W10')&&!c.procs.includes('secondary:W10')){this.secondary(c,'W10',e,c.power*.5,8);}
  if(this.equipped('W14',c)&&c.skillId==='THU_01')this.secondary(c,'W14',e,c.power*.35,8);
  if(this.equipped('A08',c)&&d.style==='THU'&&marked&&this.proc(c,'A08',8)){const longest=Object.keys(this.c.cooldowns).filter(id=>PURE_SKILLS[id]&&PURE_SKILLS[id].type!=='ultimate').sort((a,b)=>this.c.cooldowns[b]-this.c.cooldowns[a])[0];if(longest)this.c.cooldowns[longest]=Math.max(0,this.c.cooldowns[longest]-.5);}
@@ -578,7 +591,13 @@ export class PureCombat {
   return value;
  }
  physicalProtection(){let n=this.upgrades.reduction();if((this.s.player.shield>0||(this.c.buffs.passiveBrokenUntil??0)>this.s.time)){n+=this.passive('WAR_P2')/100;if(this.passive('WAR_P2'))this.host.emit('skill_status',undefined,{skillId:'WAR_P2',family:'WAR',rank:allocatedSkillRank(this.s.progression,'WAR_P2')?.rank,castId:'defense',shape:'selfShield',from:at(this.s.player),to:at(this.s.player),segment:0,duration:.25,status:'shield'});}if((this.c.buffs.ironDefense??0)>this.s.time)n+=.06;if(this.equipped('DR1-02'))n+=.04;if(this.equipped('DR4-02'))n+=.05;return n;}
- absorbed(amount:number){this.upgrades.shieldAbsorbed(amount);if((this.c.buffs.ironShield??0)>this.s.time)this.c.buffs.ironAbsorbed=(this.c.buffs.ironAbsorbed??0)+amount;if(amount>0&&this.c.buffs.shieldSkill){const id=this.c.buffs.shieldSkill===1?'WAR_03':'FIR_03';this.host.emit('skill_status',undefined,{skillId:id,family:id.slice(0,3),rank:this.c.buffs.shieldRank,castId:'shieldHit',shape:'selfShield',from:at(this.s.player),to:at(this.s.player),segment:0,duration:.15,status:'shieldHit'});}}
+ absorbed(amount:number,attacker?:EnemyState){
+  const b=this.c.buffs;
+  if(amount>0&&b.shieldSkill===2&&(b.fireShieldUntil??0)>this.s.time){
+   if(attacker)this.fireSlow(attacker,'FIR_03',b.shieldRank??1,'shieldHit',FIRE_SLOW.contactSeconds);
+   if(this.s.player.shield<=0)delete b.fireShieldUntil;
+  }
+  this.upgrades.shieldAbsorbed(amount);if((this.c.buffs.ironShield??0)>this.s.time)this.c.buffs.ironAbsorbed=(this.c.buffs.ironAbsorbed??0)+amount;if(amount>0&&this.c.buffs.shieldSkill){const id=this.c.buffs.shieldSkill===1?'WAR_03':'FIR_03';this.host.emit('skill_status',undefined,{skillId:id,family:id.slice(0,3),rank:this.c.buffs.shieldRank,castId:'shieldHit',shape:'selfShield',from:at(this.s.player),to:at(this.s.player),segment:0,duration:.15,status:'shieldHit'});}}
  afterHurt(fire:boolean){if(fire&&this.equipped('A07')&&this.ready('A07')){this.c.cooldowns.A07=8;this.shield(5,3);}if(this.equipped('DR4-04')&&this.s.player.hp>0&&this.s.player.hp/this.s.player.maxHp<.35&&this.ready('DR4-04')){this.c.cooldowns['DR4-04']=20;this.shield(8,4);}}
  resetTransient(){this.echoes.clear();this.upgrades.reset();this.meleeFeedback.clear();this.c.casts=[];this.c.statuses={};this.c.buffs={};this.c.growingPending=[];this.s.player.shield=0;}
 }

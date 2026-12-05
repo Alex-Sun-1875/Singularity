@@ -1,4 +1,4 @@
-import {damageRangeText,type AttackRange} from '../data/CombatBalance';
+import {FIRE_SLOW,damageRangeText,type AttackRange} from '../data/CombatBalance';
 import type {CombatSkillDef,CombatSkillRank} from '../data/PureSkills';
 
 /** Shared facts for the skill page, growth preview and HUD long press. */
@@ -21,6 +21,10 @@ export function skillRankFacts(skill:CombatSkillDef,rank:CombatSkillRank,damage?
  if(skill.damageRole==='single')facts.push('每次施放仅命中同一个敌人');
  else if(skill.offensive&&rank.targetLimit)facts.push(`最多 ${rank.targetLimit} 个目标`);
  if(skill.id==='FIR_01')facts.push('燃烧伤害另计，不重复计算直接伤害段数');
+ if(skill.style==='FIR'&&(skill.offensive||skill.id==='FIR_03')&&skill.type!=='passive'){
+  const field=skill.id==='FIR_05',trigger=field?'区域内':skill.id==='FIR_03'?'护盾吸收直接攻击后，使攻击者':'命中后使目标';
+  facts.push(`${trigger}移动减速 ${Math.round(100*(field?(rank.slowPercent??FIRE_SLOW.percent):FIRE_SLOW.percent))}%（首领 ${FIRE_SLOW.bossPercent*100}%）${field?'，离开后持续':'，持续'} ${field?rank.slowLingerSeconds:FIRE_SLOW.contactSeconds} 秒`);
+ }
  if(skill.id==='THU_06')facts.push(`首击基础减伤 ${Math.round((rank.reductionPercent??0)*100)}% · 第二次减伤 ${Math.round((skill.followUpReductionPercent??0)*100)}%`);
  if(rank.shieldMaxHpPercent>0)facts.push(`护盾 ${rank.shieldMaxHpPercent}% 最大生命`);
  if(rank.healMaxHpPercent>0)facts.push(`治疗合计 ${rank.healMaxHpPercent}% 最大生命`);

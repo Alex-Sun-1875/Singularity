@@ -104,7 +104,10 @@ export class FireGroundEffects {
    fire.emitters=(fire.emitters??0)+1;
    // Two soft curved curtains give the approved plume a circular footprint and
    // real depth. Its registered root stays on the sigil through the whole loop.
-   const tall=2.62*smooth(time/.16)*(1-.65*smooth(cooling)),radius=width*.55,foot=this.height(p)+.10,bottom=foot-tall/12;
+   const motion=this.reducedMotion?0:1,crest=Math.max(0,time-i*.025);
+   const pulse=1+motion*(.14*Math.sin(crest*5.4-i*1.2)+.045*Math.sin(crest*9+i));
+   const tall=(1.88+.16*i)*(.24+.76*smooth(crest/.14))*pulse*(1-.78*smooth(cooling)),radius=width*.68,foot=this.height(p)+.10,bottom=foot-tall/12;
+   const sway=motion*(.09*Math.sin(time*3.8+i*1.7)+.17*Math.sin(i*1.2));
    const levels=[0,1/12,.25,.5,.75,1];
    for(const side of [-1,1]){
     const clock=(time*(this.reducedMotion?12:24)+i*5.7+(side<0?11:0))%FLAME_FRAMES,frame=Math.floor(clock),next=(frame+1)%FLAME_FRAMES,blend=clock-frame;
@@ -112,9 +115,9 @@ export class FireGroundEffects {
     const start=fire.positions.length/3,columns=8,alpha=side<0?.08:1;
     for(let row=0;row<levels.length;row++)for(let col=0;col<=columns;col++){
      const t=levels[row],u=col/columns,horizontal=u*2-1,lift=Math.max(0,(t-1/12)/(11/12));
-     // Keep uniform horizontal UV scale. A sine mapping enlarged centre
-     // filaments, and the old height-dependent bend made them read as arcs.
-     const across=horizontal*radius,depth=Math.sqrt(Math.max(0,1-horizontal*horizontal))*radius*.4*Math.pow(1-lift,1.65)*side;
+     // Taper the upper flame; sway never shifts its registered foot.
+     const lean=sway*lift*lift;
+     const across=horizontal*radius*(1-.30*lift)+lean,depth=Math.sqrt(Math.max(0,1-horizontal*horizontal))*radius*.4*Math.pow(1-lift,1.65)*side;
      const x=p.x+right.x*across+tx*depth,y=bottom+t*tall,z=p.z+right.z*across+tz*depth;
      fire.positions.push(x,y,z);fire.uvs.push(u,1-t);fire.colors.push(frame/(FLAME_FRAMES-1),next/(FLAME_FRAMES-1),blend,alpha);
      fire.minPos.x=Math.min(fire.minPos.x,x);fire.minPos.y=Math.min(fire.minPos.y,y);fire.minPos.z=Math.min(fire.minPos.z,z);
@@ -123,7 +126,7 @@ export class FireGroundEffects {
     }
    }
   }
-  this.surface(key+':seal','smallSeal',seals,opacity*(emitting?1:.75));
+  this.surface(key+':seal','smallSeal',seals,opacity*(emitting?.48:.58));
   if(emitting)this.surface(key+':flame','jets',fire,opacity);
  }
  drawMeteorSeal(key:string,p:Point,radius:number,opacity:number){

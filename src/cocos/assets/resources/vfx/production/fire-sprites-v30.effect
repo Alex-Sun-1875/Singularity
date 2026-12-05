@@ -51,8 +51,14 @@ CCProgram fire-sprite-fs %{
     float alpha = mix(a.a, b.a, t) * mainColor.a * rootFade;
     if (alpha < 0.002) discard;
     vec3 premul = mix(a.rgb * a.a, b.rgb * b.a, t) * mainColor.rgb * mainColor.a * rootFade;
-    // Same reference display colours as the approved ground jets, with one
-    // continuous translucent layer rather than an additional white core.
+    if (atlasState.w > 0.5 && atlasState.w < 1.5) {
+      // Give the travelling lance a bright cutting head and a copper wake.
+      float head = smoothstep(0.46,0.93,v_uv.x);
+      vec3 ink = premul / max(alpha,0.001);
+      vec3 wake = ink * vec3(0.99,0.60,0.43);
+      vec3 edge = mix(ink,vec3(1.0,0.93,0.62),0.72*smoothstep(0.2,0.78,alpha));
+      return vec4(mix(wake,edge,head)*alpha*1.13,alpha);
+    }
     return vec4(premul * 1.10, alpha * 0.90);
   }
 }%

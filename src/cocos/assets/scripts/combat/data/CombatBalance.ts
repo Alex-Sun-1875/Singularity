@@ -18,6 +18,9 @@ export const COMBAT_BALANCE={
  statusReductionCap:.5,
 } as const;
 
+// Fire skill contacts refresh movement control. Periodic burn is damage only.
+export const FIRE_SLOW={percent:.35,bossPercent:.10,contactSeconds:1.5} as const;
+
 export const PROFESSION_ARMOR={
  WAR:{attribute:'strength',perPoint:.12},
  BOW:{attribute:'dexterity',perPoint:.04},

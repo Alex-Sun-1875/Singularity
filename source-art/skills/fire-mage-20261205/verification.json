@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-05",
+  "platform": "Cocos 3.8.8 web-mobile",
+  "profile": "test",
+  "skillRank": 1,
+  "scope": "independent training range, native game renderer, 1440 x 672 canvas. Camera and effects unchanged during capture.",
+  "mainBefore": "667dfe5aee472fafb1788bc19844bc021ab9e0944ddc04fb712c32d0df9041b8",
+  "mainAfter": "155f548608b89b522918ef303ff70fd2ea58f52ea129855ba5b88c768b7844bf",
+  "runtimeErrors": [],
+  "journeyPreserved": true,
+  "observations": {
+    "FIR_01": {
+      "targets": {
+        "hits": 7,
+        "damage": 470,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      },
+      "empty": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      }
+    },
+    "FIR_04": {
+      "targets": {
+        "hits": 8,
+        "damage": 576,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      },
+      "empty": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      }
+    },
+    "FIR_03": {
+      "targets": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      },
+      "empty": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      }
+    },
+    "FIR_05": {
+      "targets": {
+        "hits": 25,
+        "damage": 1395,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      },
+      "empty": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      }
+    },
+    "FIR_02": {
+      "targets": {
+        "hits": 5,
+        "damage": 2410,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      },
+      "empty": {
+        "hits": 0,
+        "damage": 0,
+        "liveFireAtEnd": 0,
+        "liveShieldAtEnd": false
+      }
+    }
+  },
+  "damageAndHitCountsMatchPreviousLocalPreview": true,
+  "mechanics": {
+    "normalEnemyMovementReduction": 0.35,
+    "bossOrCaptainMovementReduction": 0.1,
+    "directHitDurationSeconds": 1.5,
+    "fieldExitLingerSeconds": 0.4,
+    "actualPursuitComparedMetresOver0_2Seconds": [
+      0.39,
+      0.6
+    ],
+    "flameJetRefreshAtRankOne": [
+      1.76,
+      2.76,
+      3.76,
+      4.76
+    ],
+    "shieldDirectAbsorb": "slowed living source; no slow on cast, ground hit or unowned damage",
+    "ranksChecked": [
+      1,
+      5
+    ]
+  },
+  "trueDeviceValidation": "pending",
+  "textures": {
+    "fire-field-flow-v30": {
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "3fda7acd2022794974745c1c14bf7921816d4a56ca3709e77af5559dbce77158",
+      "miniGamePreset": "ASTC 4x4",
+      "checkedInFinalWebBuild": true
+    },
+    "fire-meteor-painted": {
+      "size": [
+        768,
+        512
+      ],
+      "sha256": "b033511607de983d6a838cf1f118492cabfc272900573f7ab3a8940679198a23",
+      "miniGamePreset": "ASTC 4x4",
+      "checkedInFinalWebBuild": true
+    }
+  },
+  "checks": {
+    "typescript": "passed",
+    "rulesPassed": 250,
+    "rulesFailed": 0,
+    "tapTapConfiguration": "passed",
+    "webExport": "passed",
+    "runtimeCaptures": 10
+  }
+}

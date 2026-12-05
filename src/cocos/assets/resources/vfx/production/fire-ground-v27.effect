@@ -66,7 +66,7 @@ CCProgram fire-ground-fs %{
       float flow = texture(noiseTexture, v_uv * 2.2 + vec2(surfaceState.y * 0.09, -surfaceState.y * 0.16)).r;
       // Approved shared amber low/body colours, with a light translucent
       // floor wash rather than the previous dense red-brown inner disk.
-      float fillAlpha = disk * (0.18 + 0.06 * flow);
+      float fillAlpha = disk * (0.07 + 0.03 * flow);
       vec3 fill = mix(vec3(0.85098039, 0.36078431, 0.02352941), vec3(0.97647059, 0.54117647, 0.04313725), (1.0-radius)*0.7+flow*0.3);
       alpha = glyph.a + fillAlpha * (1.0 - glyph.a);
       // The recoloured glyph and the fill use the same palette; no legacy
@@ -88,7 +88,10 @@ CCProgram fire-ground-fs %{
     if (surfaceState.x < 0.5) {
       // A gentle light lift keeps the original fine wisps readable while
       // preserving continuous translucent volume, without an additive flare.
-      return vec4(color * mainColor.rgb * alpha * 1.10 * fade, alpha * 0.90 * fade);
+      float foot = smoothstep(0.25,0.96,v_uv.y);
+      float hot = smoothstep(0.22,0.82,alpha)*foot;
+      vec3 jet = mix(color*vec3(1.0,0.74,0.57),vec3(1.0,0.91,0.59),hot*0.90);
+      return vec4(jet * mainColor.rgb * alpha * 1.15 * fade, alpha * fade);
     }
     // Premultiplied circle compositing retains its previous normal-alpha look.
     return vec4(color * mainColor.rgb * alpha * fade, alpha * fade);

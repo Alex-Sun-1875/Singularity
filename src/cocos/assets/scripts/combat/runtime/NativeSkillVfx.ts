@@ -50,7 +50,7 @@ export interface SkillVfxHost {
  thunderContact?(key:string,center:Vec3,rank:number,alpha:number,time:number):void;
  thunderField?(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number):void;
 }
-type Cue={event:SkillEvent;start:number;duration:number;coolingAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'afterglow'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'};
+type Cue={event:SkillEvent;start:number;duration:number;coolingAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'afterglow'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
 type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean};ended?:boolean};
 type ArrowLeg={points:Point[];visual:Vec3[];time:number;rank:number;color:string};
 type ThunderPattern={castId:string;skillId:string;rank:number;segment:number;start:number;caster?:Point;aim?:Point;angle?:number;depths:Map<string,number>;edges:Map<string,{event:SkillEvent;sourceAnchor?:Vec3}>;nodes:Map<string,Point>;ground:Map<string,{p:Point;time:number}>};
@@ -160,7 +160,7 @@ export class NativeSkillVfx {
   if(e.type==='skill_end'){
  this.cues=this.cues.filter(c=>{
   if(c.event.castId!==e.castId)return true;
-  if(c.kind==='blast'&&c.event.skillId.startsWith('FIR'))return true;
+  if(c.kind==='fireSlow'||c.kind==='blast'&&c.event.skillId.startsWith('FIR'))return true;
   if((c.kind==='wall'||c.kind==='field')&&c.event.skillId.startsWith('FIR')){
    if(c.coolingAt===undefined){c.coolingAt=this.now;c.duration=this.now-c.start+1.8;}return true;
   }return false;
@@ -179,6 +179,7 @@ export class NativeSkillVfx {
   }
   if(e.type==='skill_hit'){this.contact(e);return true;}
   if(e.type==='skill_status'){
+   if(e.status==='fireSlow'){this.add(e,'fireSlow',.42);return true;}
    if(e.status==='shieldHit')return true;
    else if(id==='COM_02'){
     // The initial three-second buff notice is not a fourth heal pulse.
@@ -462,6 +463,20 @@ export class NativeSkillVfx {
     for(let i=0;i<4;i++){const angle=i*TAU/4,q=offset(p,angle,0,.62);this.stroke(q,offset(q,angle,0,.16),SILVER,.034,opacity,.09);const edge=offset(p,angle,0,radius);this.stroke(offset(edge,angle,-.11,0),offset(edge,angle,.11,0),ARROW,.014,55,.035);}
     this.stroke(offset(p,0,-.45,-.25),offset(p,0,.45,.25),ARROW,.018,opacity,.06);this.stroke(offset(p,0,.45,-.25),offset(p,0,-.45,.25),ARROW,.018,opacity,.06);continue;
    }
+   if(c.kind==='fireSlow'){
+    const target=game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0);
+    if(!target||(game.state.combat.statuses[target.id]?.slowUntil??0)<=this.now)continue;
+    // Two broken ember strokes cinch at ankle height when movement control first lands.
+    const radius=.29+(this.reducedMotion?0:.24*(1-t)*(1-t));
+    for(let k=0;k<2;k++){
+     const points:Vec3[]=[];
+     for(let j=0;j<=5;j++){
+      const theta=a+k*Math.PI+j*.37+(this.reducedMotion?0:t*.38);
+      points.push(this.host.at(offset(target,theta,0,radius),.10+j*.015));
+     }
+     this.detail(points,k?FIRE_PALETTE.highlight:FIRE_PALETTE.low,.043,Math.round(205*(1-t*t)));
+    }continue;
+   }
    if(c.kind==='snare'){
     const target=e.targetId?game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0):undefined,q=target??p;
     for(let i=0;i<3;i++){const side=(i-1)*.13;this.host.line([this.host.at(offset(q,a,-.36,side),.08),this.host.at(offset(q,a,0,side+.12),.24),this.host.at(offset(q,a,.36,side),.08)],GOLD,.024,alpha);}continue;
@@ -497,9 +512,8 @@ export class NativeSkillVfx {
     // time, not an early landing, a second hit, or a new animation clock.
     if(e.skillId==='FIR_02'&&e.segment===0&&age<.045)this.host.meteor?.('meteor:'+e.castId,p,rank,1-1e-6,this.now);
     if(e.skillId==='FIR_02'&&e.segment===0){
-     // Keep the same anchored sigil under the impact and sustained fire. Its
-     // final fade follows this existing cue's game clock, including pause.
-     const hold=Math.min(3.3,c.duration*.75),tail=Math.max(.001,c.duration-hold),q=Math.max(0,Math.min(1,(age-hold)/tail));
+     // The targeting seal gives way to the painted blast at contact.
+     const q=Math.max(0,Math.min(1,age/.52));
      this.host.meteorSeal?.('meteor-seal:'+e.castId,p,skillVfxGeometry(e).radiusMetres??0,.9*(1-q*q*(3-2*q)));
     }
     const radius=skillVfxGeometry(e).radiusMetres??0,peak=e.skillId==='FIR_02'?.55:.30;

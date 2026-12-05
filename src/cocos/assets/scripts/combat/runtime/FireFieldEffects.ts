@@ -68,24 +68,29 @@ export class FireFieldEffects {
   const sx=Math.cos(angle),sz=-Math.sin(angle),fx=Math.sin(angle),fz=Math.cos(angle),lift=foot.y-this.height(foot),settling=cooling<0?0:smooth(cooling),motion=this.reducedMotion?.35:1;
   const add=(u:number,v:number,side:number,forward:number,y:number,skin:number,weight:number)=>{
    const x=foot.x+sx*side+fx*forward,z=foot.z+sz*side+fz*forward,h=this.height({x,z})+lift+y;
-   positions.push(x,h,z);uvs.push(u,v);colors.push(skin,weight,0,this.canSee(origin,{x,z})?1:0);
+   positions.push(x,h,z);uvs.push(u,v);colors.push(skin,weight,settling,this.canSee(origin,{x,z})?1:0);
    minPos.x=Math.min(minPos.x,x);minPos.y=Math.min(minPos.y,h);minPos.z=Math.min(minPos.z,z);maxPos.x=Math.max(maxPos.x,x);maxPos.y=Math.max(maxPos.y,h);maxPos.z=Math.max(maxPos.z,z);
   };
   const cells=(start:number,cols:number,rows:number)=>{for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const a=start+row*(cols+1)+col;indices.push(a,a+1,a+cols+2,a,a+cols+2,a+cols+1);}};
-  // Continuous lower fire flow, carrying the full width AND depth.
+  // The advancing crest uses the moving atlas; the bed left behind shows the ember painting.
+  const crestOnly=key.startsWith('field:');
+  const fullDepth=depth+2*((origin.x-foot.x)*fx+(origin.z-foot.z)*fz);
+  const revealed=crestOnly?1:depth/Math.max(depth,fullDepth);
   for(let row=0;row<=12;row++)for(let col=0;col<=24;col++){
    const u=col/24,v=row/12,envelope=Math.sin(Math.PI*u)*Math.sin(Math.PI*v),wave=.5+.5*Math.sin(u*13-v*9-time*2.1*motion);
-   add(u,v,(u-.5)*width,(v-.5)*depth,.055+envelope*(.10+.18*wave)*(1-.72*settling),0,1);
+   add(u,v*revealed,(u-.5)*width,(v-.5)*depth,.055+envelope*(.10+.18*wave)*(1-.72*settling),crestOnly?1:0,1);
   }cells(0,24,12);
   // Two broad curls meet the lower sheet; neither is a row of separate cones.
   for(let skin=0;skin<2;skin++){
    const start=positions.length/3;
    for(let row=0;row<=4;row++)for(let col=0;col<=24;col++){
-    const u=col/24,t=row/4,edge=Math.pow(Math.sin(Math.PI*u),.55),crest=(.75+.16*Math.sin(u*9+skin*2.8-time*1.35*motion))*(1-.72*settling);
+    const u=col/24,t=row/4,edge=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.55);
+    const tongue=.5+.5*Math.sin(u*16+skin*2.8-time*2.7*motion);
+    const crest=(.36+.82*tongue*tongue)*(1-.85*settling);
     const forward=(skin===0?-.22:.22)*depth+Math.sin(u*7+skin*2.4)*depth*.045+Math.sin(Math.PI*t)*.08;
     // Denser baked veins and a clearer curl connect the low sheet without
     // adding renderers, texture samples or separate upright flame cards.
-    add(u,1-t,(u-.5)*width,forward,.06+t*crest*edge,1,.30);
+    add(u,1-t,(u-.5)*width,forward,.06+t*crest*edge,1,.60);
    }cells(start,24,4);
   }
   const geometry={positions:new Float32Array(positions),uvs:new Float32Array(uvs),colors:new Float32Array(colors),indices16:new Uint16Array(indices),minPos,maxPos};

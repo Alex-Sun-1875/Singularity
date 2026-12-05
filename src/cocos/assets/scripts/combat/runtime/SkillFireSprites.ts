@@ -4,7 +4,7 @@ import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,EffectAsset,Material,Mesh,MeshRenderer,Node,Quat,Texture2D,Vec3,Vec4,primitives,utils} from 'cc';
 
 type Point={x:number;z:number};
-type FireBody={key:string;root:Node;card:Node;material:Material;touched:boolean;phase:number;blend:number;width:number;height:number;mode:string;textureId:number};
+type FireBody={key:string;root:Node;card:Node;material:Material;touched:boolean;phase:number;blend:number;width:number;height:number;mode:string;textureId:number;basic?:boolean};
 const LIMIT=64,FRAMES=32,ROOT=.416666667;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};
@@ -51,7 +51,7 @@ export class SkillFireSprites {
   const geometry=primitives.quad();for(let i=1;i<geometry.uvs!.length;i+=2)geometry.uvs![i]=1-geometry.uvs![i];this.mesh=utils.createMesh(geometry);this.mesh.name='FireSharedWispQuad';
  }
  begin(){this.field.reducedMotion=this.impact.reducedMotion=this.reducedMotion;this.field.begin();this.impact.begin();for(const item of this.items)item.touched=false;}
- private sprite(key:string,p:Vec3,width:number,height:number,clock:number,alpha:number,direction?:Vec3,lance=false,comet=false){
+ private sprite(key:string,p:Vec3,width:number,height:number,clock:number,alpha:number,direction?:Vec3,lance=false,comet=false,basic=false){
   if(this.disposed||!(width>0&&height>0&&alpha>1))return;
   let item=this.items.find(i=>i.key===key)??this.items.find(i=>!i.touched&&!i.root.active);
   if(!item){
@@ -72,7 +72,7 @@ export class SkillFireSprites {
   }else if(this.camera?.node.isValid){const f=this.camera.node.forward;Quat.fromEuler(this.rotation,0,Math.atan2(-f.x,-f.z)*180/Math.PI,0);}
   else Quat.fromEuler(this.rotation,0,40,0);
   item.root.setWorldRotation(this.rotation);item.card.setPosition(comet?-.451972710655*width:lance?-.466796875*width:0,comet?-.222424849118*height:lance?.08754639*height:ROOT*height,comet?height*.55:0);item.card.setScale(width,height,1);
-  const textureId=comet?2:lance?1:0;if(item.textureId!==textureId){item.material.setProperty('mainTexture',SkillFireSprites.textures[textureId]);item.material.setProperty('atlasState',lance||comet?new Vec4(4,4,16,1):new Vec4(8,4,32,0));item.textureId=textureId;}
+  const textureId=comet?2:lance?1:0;if(item.textureId!==textureId||item.basic!==basic){item.material.setProperty('mainTexture',SkillFireSprites.textures[textureId]);item.material.setProperty('atlasState',lance||comet?new Vec4(4,4,16,comet||basic?2:1):new Vec4(8,4,32,0));item.textureId=textureId;item.basic=basic;}
   const frames=lance||comet?16:FRAMES,frame=((clock%frames)+frames)%frames,whole=Math.floor(frame),blend=frame-whole;
   this.frameState.set(whole,(whole+1)%frames,blend,0);item.material.setProperty('frameState',this.frameState);
   this.color.w=clamp(alpha/255);item.material.setProperty('mainColor',this.color);
@@ -85,10 +85,10 @@ export class SkillFireSprites {
   if(hand){const x=direction.x-(normal?.x??0)*dot,y=direction.y-(normal?.y??0)*dot,z=direction.z-(normal?.z??0)*dot;distance=Math.min(distance,((head.x-hand.x)*x+(head.y-hand.y)*y+(head.z-hand.z)*z)/length);}
   return Math.max(0,distance-.20)/(.5+ROOT);
  }
- drawProjectile(key:string,head:Vec3,direction:Vec3,size:number,time:number,alpha=255,travel=Infinity,hand?:Vec3){
-  const available=this.wakeLength(head,direction,travel,hand)*(.5+ROOT),length=Math.min(size*2.8,available/.966796875);if(length<.06)return;
-  const height=size*.48*Math.min(1,length/(size*.7));
-  this.sprite(key,head,length,height,this.clock(time),alpha,direction,true);
+ drawProjectile(key:string,head:Vec3,direction:Vec3,size:number,time:number,alpha=255,travel=Infinity,hand?:Vec3,basic=false){
+  const available=this.wakeLength(head,direction,travel,hand)*(.5+ROOT),length=Math.min(size*(basic?2.8:2.35),available/.966796875);if(length<.06)return;
+  const height=size*(basic?.48:.78)*Math.min(1,length/(size*.7));
+  this.sprite(key,head,length,height,this.clock(time),alpha,direction,true,false,basic);
  }
  drawComet(key:string,head:Vec3,direction:Vec3,size:number,time:number,alpha=255,tailStage=-1){
   const length=size*4.818*(tailStage<0?1:Math.max(.10,tailStage/4));
@@ -98,7 +98,7 @@ export class SkillFireSprites {
   this.sprite(key,head,length,length*(192/512),this.clock(time,7),alpha,direction,false,true);
  }
  drawBasicComet(key:string,head:Vec3,direction:Vec3,size:number,time:number,travel:number,hand?:Vec3){
-  this.drawProjectile(key,head,direction,size*.72,time,255,travel,hand);
+  this.drawProjectile(key,head,direction,size*.72,time,255,travel,hand,true);
  }
  draw(key:string,foot:Vec3,width:number,height:number,phase:number,alpha:number){this.sprite(key,foot,width,height,phase*24,alpha);}
  drawPlume(key:string,foot:Vec3,size:number,time:number,alpha:number){this.sprite(key,foot,size*.72,size*1.7,this.clock(time),alpha);}

@@ -132,7 +132,7 @@ export class UnifiedShieldEffects {
   this.root.active=this.opacity>.001;
   this.state.set(Math.max(0,now-this.start),this.opacity,ending?clamp((now-this.end)/.28):0,0);
   this.hit.w=now-this.hitAt;
-  this.motion.x=this.reducedMotion?0:1;
+  this.motion.x=this.reducedMotion?0:1;this.motion.y=this.family==='FIR'?1:0;
   this.material.setProperty('shieldState',this.state);this.material.setProperty('hitState',this.hit);this.material.setProperty('motionState',this.motion);
  }
  /** Keep original timestamps through pause/resume; reset them on world changes. */
