@@ -9,6 +9,8 @@ import {FEEDBACK_PALETTE,type FeedbackRole} from './FeedbackPalette';
 export class FeedbackView {
  private static semanticFrame:SpriteFrame|undefined;
  private static colors=new Map<FeedbackRole,Color>();
+ private static readonly tintedBarSources=new WeakSet<Sprite>();
+ static useTintedBarSource(sprite:Sprite){this.tintedBarSources.add(sprite);}
  static color(role:FeedbackRole,alpha?:number):Color {
   let color=this.colors.get(role);if(!color){const hex=FEEDBACK_PALETTE[role];color=new Color(parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16));this.colors.set(role,color);}
   return alpha===undefined?color:new Color(color.r,color.g,color.b,alpha);
@@ -22,20 +24,26 @@ export class FeedbackView {
  /** Player health keeps the original skin; other fills use semantic colors. */
  static bar(parent:Sprite,value:number,max:number,role:FeedbackRole){
   const fraction=Math.max(0,Math.min(1,max>0?value/max:0));
-  if(parent.spriteFrame?.texture)parent.fillRange=fraction;
   let fill=parent.node.getChildByName('SemanticBarFill')?.getComponent(Graphics);
   let rectangle=parent.node.getChildByName('SemanticSpriteFill')?.getComponent(Sprite);
   if(role==='health.player'){
    if(!parent.spriteFrame?.texture){parent.enabled=false;return;}
    if(fill)fill.node.active=false;if(rectangle)rectangle.node.active=false;
    parent.color=Color.WHITE;
-   if(parent.type!==Sprite.Type.FILLED){parent.fillType=Sprite.FillType.HORIZONTAL;parent.fillStart=0;parent.fillRange=fraction;parent.type=Sprite.Type.FILLED;}
+   if(parent.type!==Sprite.Type.FILLED){parent.fillType=Sprite.FillType.HORIZONTAL;parent.fillStart=0;parent.type=Sprite.Type.FILLED;}
+   if(parent.fillRange!==fraction)parent.fillRange=fraction;
    parent.enabled=true;return;
   }
   // Graphics and Sprite inherit opacity differently in Creator 3.8.8. Keep
   // the original renderer for any hierarchy that can animate its opacity.
   let opaque=true;
   for(let ancestor:Node|null=parent.node;ancestor;ancestor=ancestor.parent)if(ancestor.getComponent(UIOpacity)||((ancestor.getComponent(UIRenderer)?.color.a??255)!==255)){opaque=false;break;}
+  if(opaque&&this.tintedBarSources.has(parent)&&parent.spriteFrame?.texture){
+   if(fill)fill.node.active=false;if(rectangle)rectangle.node.active=false;
+   parent.color=this.color(role);
+   if(parent.fillRange!==fraction)parent.fillRange=fraction;
+   parent.enabled=true;return;
+  }
   parent.enabled=false;
   if(opaque){
    if(fill)fill.node.active=false;
@@ -46,12 +54,10 @@ export class FeedbackView {
     rectangle.spriteFrame=this.semanticFrame;rectangle.fillType=Sprite.FillType.HORIZONTAL;rectangle.fillStart=0;rectangle.type=Sprite.Type.FILLED;
    }
    rectangle.node.active=true;
-   const data=rectangle as Sprite&{feedbackRole?:FeedbackRole;feedbackFraction?:number};
-   if(data.feedbackRole!==role||data.feedbackFraction!==fraction){
-    data.feedbackRole=role;data.feedbackFraction=fraction;
-    const size=parent.node.getComponent(UITransform)!;rectangle.node.getComponent(UITransform)!.setContentSize(size.width,size.height);
-    rectangle.color=this.color(role);rectangle.fillRange=fraction;
-   }
+   const size=parent.node.getComponent(UITransform)!,target=rectangle.node.getComponent(UITransform)!;
+   if(target.width!==size.width||target.height!==size.height)target.setContentSize(size.width,size.height);
+   rectangle.color=this.color(role);
+   if(rectangle.fillRange!==fraction)rectangle.fillRange=fraction;
    return;
   }
   if(rectangle)rectangle.node.active=false;

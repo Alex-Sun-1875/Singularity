@@ -71,7 +71,7 @@ import {playableArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../jo
 import {COMBAT_LOADOUTS,prepareCombatLoadout,rememberCombatLoadout,activateCombatLoadout,migrateFourSkillKit,migrateFixedCombatKit,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '../progression/common/HuntingExperience';
 import {huntingKillExperience} from '../progression/data/HuntingExperience';
-import {CAMPAIGN_STAGES,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../journey/data/CampaignStages';
+import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../journey/data/CampaignStages';
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
 import {equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
 import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
@@ -156,6 +156,8 @@ export function freshEnemyState(e:EnemySpawn):EnemyState {const def=CAMPAIGN_ENE
   return enemy;
 }
 
+type StepInput=InputFrame & {moveX:number;moveZ:number;moving:boolean;moveAngle:number|undefined};
+
 /** Simulation uses the saved world clock; daily XP uses an injectable calendar.
  * Rules are independent of the renderer and storage platform. */
 export class GameSession {
@@ -171,9 +173,11 @@ export class GameSession {
  basicAutoAimTarget():Point|undefined {
   const s=this.state,p=s.player,profile=this.basicAttackProfile();let nearest:EnemyState|undefined,best=Infinity;
   for(const enemy of s.enemies){
-   const metres=dist(p,enemy),reach=profile.rangeMetres+(profile.angleDegrees>0?Math.max(.25,enemyHurtRadius(enemy)-.05):0);
-   if(enemy.hp<=0||metres>reach+.001||metres>best||!this.visible(p,enemy))continue;
-   if(metres===best&&nearest&&enemy.id.localeCompare(nearest.id)>=0)continue;
+   if(enemy.hp<=0)continue;
+   const metres=dist(p,enemy);
+   if(metres>best||metres===best&&nearest&&enemy.id.localeCompare(nearest.id)>=0)continue;
+   const reach=profile.rangeMetres+(profile.angleDegrees>0?Math.max(.25,enemyHurtRadius(enemy)-.05):0);
+   if(metres>reach+.001||!this.visible(p,enemy))continue;
    nearest=enemy;best=metres;
   }
   return nearest?{x:nearest.x,z:nearest.z}:undefined;
@@ -186,6 +190,7 @@ export class GameSession {
  private secondaryCounts=new Map<string,number>();
  private explosionDamage=new Map<string,number>();
  private nextSupplySweep=0;
+ private readonly pendingEarlySpawns:EnemySpawn[]=[];
  private readonly meleeChain=new MeleeCombo();
  private rewardedEvadeAction='';
  private lastPlayerHitId:string|undefined;
@@ -325,7 +330,7 @@ export class GameSession {
  private collectNearbyLoot(){
   if(this.state.player.hp<=0)return;
   for(const drop of this.state.groundLoot){
-   if(drop.area!==this.state.area||!this.canPickupLoot(drop)||dist(drop,this.state.player)>LOOT_PICKUP_RADIUS||!this.visible(this.state.player,drop))continue;
+   if(drop.area!==this.state.area||dist(drop,this.state.player)>LOOT_PICKUP_RADIUS||!this.canPickupLoot(drop)||!this.visible(this.state.player,drop))continue;
    if(isSupplyId(drop.item))this.collectSupply(drop);
    else if(highlightedEquipment(EQUIPMENT[drop.item]?.quality??''))this.collectGroundEquipment(drop);
   }
@@ -396,8 +401,11 @@ export class GameSession {
  }
  private syncEarlyEnemies(){
   if(!this.areaDef||this.state.status==='dead')return;
-  const pending=earlyPendingSpawns(this.areaDef,this.state.flags,this.state.receipts,this.state.enemies);
-  if(!pending.length)return;for(const definition of pending)this.state.enemies.push(this.spawn(definition));this.changed();
+  const {flags,receipts,enemies}=this.state;
+  const pending=earlyPendingSpawns(this.areaDef,flags,receipts,enemies,this.pendingEarlySpawns);
+  if(!pending.length)return;
+  for(const definition of pending)enemies.push(this.spawn(definition));
+  pending.length=0;this.changed();
  }
  private synchronizeEncounterHealth():boolean {
   let changed=false;const seen=new Set<EnemyState>();
@@ -472,6 +480,10 @@ export class GameSession {
  private awardInspiration(source:string){const s=this.state;if(s.dice.earned.includes(source))return;s.dice.earned.push(source);s.receipts['inspiration:'+source]=true;const old=s.dice.inspiration;s.dice.inspiration=Math.min(4,old+1);this.changed();if(s.dice.inspiration>old)this.emit('inspiration','余烬 +1',{id:source});}
  private visible(a:Point,b:Point){return this.world.visible(a,b)&&Math.abs(this.world.height(a)-this.world.height(b))<1.2;}
  private move(p:Point,d:Point,r=.32){
+  if(d.x!==0||d.z!==0)d=this.avoidCombatBodies(p,d,r);
+  const moved=this.world.move(p,d,r);if(!point(moved))return;const a=this.areaDef;p.x=a?clamp(moved.x,-a.width/2+r,a.width/2-r):moved.x;p.z=a?clamp(moved.z,-a.depth/2+r,a.depth/2-r):moved.z;
+ }
+ private avoidCombatBodies(p:Point,d:Point,r:number):Point {
   const bodies=p===this.state.player?this.state.enemies.filter(e=>e.hp>0&&enemyProfile(e)?.solidBody):undefined;
   const barriers=this.state.enemyHazards.length?this.enemyRules.movementBarriers():undefined;
   if(bodies?.length||barriers?.length){
@@ -487,9 +499,9 @@ export class GameSession {
     if(!blocked(x,q.z))q.x=x;
     if(!blocked(q.x,z))q.z=z;
    }
-   d={x:q.x-p.x,z:q.z-p.z};
+   return {x:q.x-p.x,z:q.z-p.z};
   }
-  const moved=this.world.move(p,d,r);if(!point(moved))return;const a=this.areaDef;p.x=a?clamp(moved.x,-a.width/2+r,a.width/2-r):moved.x;p.z=a?clamp(moved.z,-a.depth/2+r,a.depth/2-r):moved.z;
+  return d;
  }
  private safe(){return !this.state.enemies.some(e=>(!e.trainingDummy||e.trainingAttacks)&&e.hp>0&&dist(e,this.state.player)<3)&&!this.state.projectiles.some(p=>p.owner==='enemy'&&dist(p,this.state.player)<3)&&!this.state.fireZones.some(f=>dist(f,this.state.player)<f.radius+1)&&!this.enemyRules.dangerAt(this.state.player);}
  private checkpointNear(){const p=this.state.player,a=this.areaDef;return !!a&&((a.checkpoint&&dist(p,a.spawn)<3)||(this.state.checkpoint.area===a.id&&dist(p,this.state.checkpoint)<2)||a.objects.some(o=>o.action==='checkpoint'&&dist(p,o)<=1.35&&this.visible(p,o)));}
@@ -617,6 +629,16 @@ export class GameSession {
   this.recalculate();this.changed();this.emit('equip',`已装备${def.name}`,{id});return true;
  }
  private equipped(id:string){return Object.values(this.state.equipment).includes(id);}
+ private hasSetPieces(set:string,required:number):boolean {
+  const gear=this.state.equipment;
+  let count=0;
+  for(const key in gear){
+   if(key==='spells'||!Object.prototype.hasOwnProperty.call(gear,key))continue;
+   const id=gear[key as keyof EquipmentState];
+   if(typeof id==='string'&&EQUIPMENT[id]?.set===set&&++count>=required)return true;
+  }
+  return false;
+ }
  claimLifecycleReward(group:string,item:string){return this.state.status!=='dead'&&!this.state.dialogue&&!this.state.dice.active&&this.equipmentAvailability().available&&this.journey.claimLifecycle(group,item);}
  claimJourneyWeapon(chapter:number,route:string,item:string){return this.state.status!=='dead'&&!this.state.dialogue&&!this.state.dice.active&&this.equipmentAvailability().available&&this.journey.claim(chapter,route,item);}
  setCounts():Record<string,number>{const counts:Record<string,number>={};for(const [key,id] of Object.entries(this.state.equipment)){if(key==='spells'||typeof id!=='string')continue;const set=EQUIPMENT[id]?.set;if(set)counts[set]=(counts[set]??0)+1;}return counts;}
@@ -735,6 +757,7 @@ export class GameSession {
  get trainingNoCooldown(){return this.combatRules.trainingNoCooldown;}
  setTrainingNoCooldown(on:boolean){this.combatRules.setTrainingNoCooldown(on);}
  combatSkillView(ids?:readonly string[]){return this.combatRules.view(ids);}
+ combatSkillStatus(id:string){return this.combatRules.skillStatus(id);}
  skillDamageRange(id:string,ratio:number,target?:EnemyState):AttackRange{
   const s=this.state,style=PURE_SKILLS[id]?.style,attribute=style==='WAR'?'strength':style==='BOW'?'dexterity':'intellect';
   const gear=equippedGearBonus(s),{range}=equippedAttack(s,attribute,gear),element=typeForCombatFamily(style??'');
@@ -836,16 +859,16 @@ export class GameSession {
   return true;
  }
  private syncCampaignStages(){
-  let chapter=0,blocked=false;
-  for(const stage of CAMPAIGN_STAGES){
-   if(stage.chapter!==chapter){chapter=stage.chapter;blocked=false;}
-   if(campaignStageDone(this.state,stage))continue;
-   if(blocked||!campaignChapterReady(this.state,stage.chapter)||!campaignStageSatisfied(this.state,stage)){blocked=true;continue;}
-   const source=campaignStageKey(stage.id),experience=campaignStageExperience(this.state,stage);this.state.receipts[source]=true;
-   if(experience)this.gainExperience(source,experience);
-   const earned=creditedXp(this.state.progression,source)??0;
-   this.cultivation.reward(source,stage.chapter);
-   this.changed();this.emit('quest',`${stage.name}完成 · ${earned?'经验 +'+earned+' · ':''}培养奖励已结算`,{id:stage.id});
+  for(const stages of CAMPAIGN_STAGE_GROUPS){
+   for(const stage of stages){
+    if(campaignStageDone(this.state,stage))continue;
+    if(!campaignChapterReady(this.state,stage.chapter)||!campaignStageSatisfied(this.state,stage))break;
+    const source=campaignStageKey(stage.id),experience=campaignStageExperience(this.state,stage);this.state.receipts[source]=true;
+    if(experience)this.gainExperience(source,experience);
+    const earned=creditedXp(this.state.progression,source)??0;
+    this.cultivation.reward(source,stage.chapter);
+    this.changed();this.emit('quest',`${stage.name}完成 · ${earned?'经验 +'+earned+' · ':''}培养奖励已结算`,{id:stage.id});
+   }
   }
  }
 
@@ -857,7 +880,10 @@ export class GameSession {
   if(ensureDailyExperience(this.state.receipts,this.calendarNow(),this.state.progression.level))this.changed();
   if(!Number.isFinite(dt)||dt<=0||dt>5)return [];
   if(this.state.status==='dead'||this.state.dialogue||this.state.dice.active){this.previous={x:0,z:0};return [];}
-  const clean:InputFrame={...input,x:Number.isFinite(input.x)?clamp(input.x,-1,1):0,z:Number.isFinite(input.z)?clamp(input.z,-1,1):0};
+  const x=Number.isFinite(input.x)?clamp(input.x,-1,1):0,z=Number.isFinite(input.z)?clamp(input.z,-1,1):0;
+  const magnitude=Math.hypot(x,z),norm=Math.max(1,magnitude),moving=magnitude>.01;
+  const moveAngle=moving&&(!Number.isFinite(input.aim)||input.dash)?Math.atan2(x,z):undefined;
+  const clean:StepInput={...input,x,z,moveX:x/norm,moveZ:z/norm,moving,moveAngle};
   let remaining=dt;let first=true;
   while(remaining>1e-8){const step=Math.min(.02,remaining);this.step(step,clean,first,idleHunting);remaining-=step;first=false;if(this.state.player.hp<=0)break;}
   this.combatRules.pruneActionEffects();
@@ -866,27 +892,31 @@ export class GameSession {
   const task=this.journey.currentTask();
   if(task&&task.goal!=='observe'&&this.state.player.hp>0&&this.safe()&&this.journey.complete(task.id))this.campaign.task(task.id);
   // The active encounter already is authoritative. Detach it at snapshot/travel, not every rendered frame.
-  this.previous={...clean};this.state.encounters[this.state.area]=this.state.enemies;this.changed();return this.drain();
+  this.previous=clean;this.state.encounters[this.state.area]=this.state.enemies;this.changed();return this.drain();
  }
- private step(dt:number,input:InputFrame,first:boolean,idleHunting:boolean){
+ private step(dt:number,input:StepInput,first:boolean,idleHunting:boolean){
   const s=this.state,p=s.player;s.time+=dt;p.hurtTime=Math.max(0,p.hurtTime-dt);p.focus=Math.min(p.maxFocus,p.focus+petResourceRecovery(s,(s.combat.engagement?this.combatRegen:RESOURCE_RULES.restRegen)*dt));
   for(const k of Object.keys(s.cooldowns))s.cooldowns[k]=Math.max(0,s.cooldowns[k]-dt);
   this.syncEarlyEnemies();this.petCombat.step(dt);this.petJourneys.step(dt);this.pruneSupplies();this.respawnHunts();this.combatRules.step(dt);this.enemyRules.tick(dt);
-  const facingAction=s.action;
+  const facingAction=s.action,moveAngle=input.moveAngle;
   if(facingAction&&(facingAction.kind!=='bowAim'||!Number.isFinite(input.aim)))p.angle=facingAction.angle;
-  else if(Number.isFinite(input.aim))p.angle=input.aim!;else if(Math.hypot(input.x,input.z)>.01)p.angle=Math.atan2(input.x,input.z);
+  else if(Number.isFinite(input.aim))p.angle=input.aim!;else if(moveAngle!==undefined)p.angle=moveAngle;
   if(facingAction?.kind==='bowAim')facingAction.angle=p.angle;
   if(first)this.input(input);
-  const a=s.action;
-  const norm=Math.max(1,Math.hypot(input.x,input.z));let speed=this.movementSpeed;
-  const sets=this.setCounts();let speedBonus=(sets.wind??0)>=2?.08:0;
-  if(this.equipped('A14')&&p.movingTime>=1.5)s.combat.buffs.walkSpeedUntil=s.time+1;
-  if(this.equipped('A14')&&(s.combat.buffs.walkSpeedUntil??0)>s.time)speedBonus+=.05;
-  if((s.cooldowns.wind_speed??0)>0)speedBonus+=.08;
-  speed*=(1+Math.min((s.combat.buffs.stormWardUntil??0)>s.time?.3:.2,speedBonus+this.combatRules.speedMultiplier()-1))*this.enemyRules.playerMoveMultiplier();
-  const moving=Math.hypot(input.x,input.z)>.01;p.movingTime=moving?p.movingTime+dt:0;
-  if(a)speed*=a.skillId==='BOW_07'&&a.emitted&&a.elapsed<(a.releaseAt??0)+.2?0:a.skillId==='WAR_02'&&a.emitted&&a.elapsed<(a.releaseAt??0)?0:a.skillId==='COM_02'&&this.equipped('DE03')?1:a.kind==='dash'?0:a.kind==='bowAim'?.6:a.kind==='sword'&&a.elapsed>=(a.releaseAt??.12)&&a.elapsed<(a.releaseAt??.12)+.10?.35:.65;
-  const before={x:p.x,z:p.z};this.move(p,{x:input.x/norm*speed*dt,z:input.z/norm*speed*dt});s.movedDistance+=dist(before,p);this.combatRules.growingMove(dist(before,p),dt);this.petCombat.moved(dist(before,p),dt);
+  const a=s.action,travelGear=this.equipped('A14');
+  if(travelGear&&p.movingTime>=1.5)s.combat.buffs.walkSpeedUntil=s.time+1;
+  p.movingTime=input.moving?p.movingTime+dt:0;
+  let speed=0;
+  if(input.moveX!==0||input.moveZ!==0){
+   let speedBonus=this.hasSetPieces('wind',2)?.08:0;
+   if(travelGear&&(s.combat.buffs.walkSpeedUntil??0)>s.time)speedBonus+=.05;
+   if((s.cooldowns.wind_speed??0)>0)speedBonus+=.08;
+   const speedMultiplier=1+Math.min((s.combat.buffs.stormWardUntil??0)>s.time?.3:.2,speedBonus+this.combatRules.speedMultiplier()-1);
+   speed=this.movementSpeed*(speedMultiplier*this.enemyRules.playerMoveMultiplier());
+   if(a)speed*=a.skillId==='BOW_07'&&a.emitted&&a.elapsed<(a.releaseAt??0)+.2?0:a.skillId==='WAR_02'&&a.emitted&&a.elapsed<(a.releaseAt??0)?0:a.skillId==='COM_02'&&this.equipped('DE03')?1:a.kind==='dash'?0:a.kind==='bowAim'?.6:a.kind==='sword'&&a.elapsed>=(a.releaseAt??.12)&&a.elapsed<(a.releaseAt??.12)+.10?.35:.65;
+  }
+  const before={x:p.x,z:p.z};this.move(p,{x:input.moveX*speed*dt,z:input.moveZ*speed*dt});
+  const moved=dist(before,p);s.movedDistance+=moved;this.combatRules.growingMove(moved,dt);this.petCombat.moved(moved,dt);
   if(a)this.actionStep(a,dt,input.attack===true,input.aim);
   this.enemyRules.observePlayerMovement(before,dt);
   this.collectNearbyLoot();
@@ -894,9 +924,9 @@ export class GameSession {
   for(const e of s.enemies){const reeling=this.hitResponse.step(e,dt);if(e.hp>0&&!reeling)this.enemyStep(e,dt);}
   this.projectilesStep(dt);this.applyEchoes();this.environmentStep(dt);this.petCombat.observe(this.events);this.deaths(idleHunting);this.syncCampaignStages();
  }
- private input(input:InputFrame){
+ private input(input:StepInput){
   const s=this.state,a=s.action;
-  if(input.dash&&!this.previous.dash){this.meleeChain.reset();if(a&&a.elapsed>=.3)s.action=null;if(!s.action){const angle=Math.hypot(input.x,input.z)>.01?Math.atan2(input.x,input.z):s.player.angle+Math.PI;this.combatRules.cast('COM_01',undefined,angle);}return;}
+  if(input.dash&&!this.previous.dash){this.meleeChain.reset();if(a&&a.elapsed>=.3)s.action=null;if(!s.action){const angle=input.moveAngle??s.player.angle+Math.PI;this.combatRules.cast('COM_01',undefined,angle);}return;}
   if(a?.kind==='bowAim'){a.angle=s.player.angle;if(!input.attack){const held=a.elapsed;s.action={...a,kind:'bow',elapsed:0,duration:.3,charged:held>=.8,damage:held>=.8?COMBAT_BALANCE.bowChargedDamage:BASIC_ATTACK.bow.baseDamage};s.cooldowns.basicAttack=COMBAT_BALANCE.basicAttackInterval;this.captureRayFeedback(s.action,s.player,s.action.angle,BASIC_ATTACK.bow.rangeMetres,.45);}return;}
   if(a){if(a.kind==='sword'&&input.attack&&!this.previous.attack&&a.elapsed>=a.duration-MELEE_INPUT_BUFFER)this.meleeChain.buffer(s.time);else if(a.kind!=='sword')this.meleeChain.reset();return;}
   if(input.healSkill&&!this.previous.healSkill){this.meleeChain.reset();this.combatRules.cast('COM_02');return;}
@@ -1136,6 +1166,7 @@ export class GameSession {
  private segmentHits(a:Point,b:Point,target:Point,radius:number){const dx=b.x-a.x,dz=b.z-a.z,length=dx*dx+dz*dz;const t=length?clamp(((target.x-a.x)*dx+(target.z-a.z)*dz)/length,0,1):0;return Math.hypot(a.x+dx*t-target.x,a.z+dz*t-target.z)<=radius+Math.max(0,enemyHurtRadius(target)-.3);}
  private projectilesStep(dt:number){
   const s=this.state;
+  if(!s.projectiles.length)return;
   for(const q of [...s.projectiles]){
    if(this.combatRules.projectileStep(q,dt))continue;
    q.age+=dt;
@@ -1188,17 +1219,36 @@ export class GameSession {
    this.finishFeedback(q,hits,{action:q.feedbackActionId??q.castId??q.id,castId:q.castId,projectileId:q.id,skillId:q.skillId,segment:q.segment});
   }
   for(const q of s.projectiles)if(q.enemyWeaponHand&&(q.remaining<=0||q.age>=10))this.enemyRules.returnWeapon(q);
-  s.projectiles=s.projectiles.filter(q=>q.remaining>0&&q.age<10);
+  let retained=0;
+  for(const projectile of s.projectiles)if(projectile.remaining>0&&projectile.age<10)s.projectiles[retained++]=projectile;
+  s.projectiles.length=retained;
  }
  private ignite(b:BarrelState,fuse:number){if(b.exploded||b.fuse>=0)return;b.fuse=fuse;this.emit('fuse','油桶引信',{id:b.id,duration:fuse});}
  private fire(at:Point){this.state.fireZones.push({id:this.id('fire'),x:at.x,z:at.z,radius:1.1,remaining:4,tick:.25});}
  private explosion(at:Point,radius:number,enemy:number,player:number,id:string){for(const e of this.state.enemies)if(e.hp>0&&dist(at,e)<=radius&&this.visible(at,e)){let value=enemy;if(player>0){const group=`${Math.floor(this.state.time*10)}:${e.id}`,used=this.explosionDamage.get(group)??0;value=Math.min(enemy,96-used);this.explosionDamage.set(group,used+value);}if(value>0)this.damageEnemy(e,value,id,'environment',aim(at,e));}if(this.explosionDamage.size>1000)this.explosionDamage.clear();if(player>0&&dist(at,this.state.player)<=radius&&this.visible(at,this.state.player))this.hurt(player,'fire');for(const b of this.state.barrels)if(!b.exploded&&dist(at,b)<=radius&&this.visible(at,b))this.ignite(b,.35);this.emit('explosion',undefined,{at,id,radius});}
  private environmentStep(dt:number){
   const s=this.state;for(const b of s.barrels)if(!b.exploded&&b.fuse>=0){b.fuse-=dt;if(b.fuse<=0){b.exploded=true;s.flags[`${b.id}:exploded`]=true;this.explosion(b,1.7,48,18,b.id);this.fire(b);this.changed();}}
+  const prefix=`fireContact:${s.area}:`;
+  if(!s.fireZones.length){
+   // Saved contact timers may outlive a field, so still clear them.
+   for(const e of s.enemies)if(e.hp>0)delete s.effectCounters[prefix+e.id];
+   delete s.effectCounters[prefix+'player'];
+   return;
+  }
   for(const f of s.fireZones){f.remaining-=dt;f.tick=Math.max(0,f.tick-dt);}
-  const contact=(target:Point,id:string,damage:()=>void)=>{const key=`fireContact:${s.area}:${id}`;if(!s.fireZones.some(f=>f.remaining>0&&dist(f,target)<=f.radius&&this.visible(f,target))){delete s.effectCounters[key];return;}const next=s.effectCounters[key];if(next===undefined)s.effectCounters[key]=s.time+.25;else if(s.time+1e-8>=next){damage();s.effectCounters[key]=s.time+.5;}};
-  for(const e of s.enemies)if(e.hp>0)contact(e,e.id,()=>this.damageEnemy(e,6,this.id('fireTick'),'environment',0));
-  contact(s.player,'player',()=>this.hurt(3,'fire',false,'fire',true));
+  const contact=(enemy?:EnemyState)=>{
+   const target=enemy??s.player,key=prefix+(enemy?.id??'player');
+   if(!s.fireZones.some(f=>f.remaining>0&&dist(f,target)<=f.radius&&this.visible(f,target))){delete s.effectCounters[key];return;}
+   const next=s.effectCounters[key];
+   if(next===undefined)s.effectCounters[key]=s.time+.25;
+   else if(s.time+1e-8>=next){
+    if(enemy)this.damageEnemy(enemy,6,this.id('fireTick'),'environment',0);
+    else this.hurt(3,'fire',false,'fire',true);
+    s.effectCounters[key]=s.time+.5;
+   }
+  };
+  for(const e of s.enemies)if(e.hp>0)contact(e);
+  contact();
   s.fireZones=s.fireZones.filter(f=>f.remaining>0);
  }
  private syncHuntingPacks(){
@@ -1294,7 +1344,13 @@ export class GameSession {
   for(const e of s.enemies)if(e.bossId&&e.hp<=0&&s.receipts[`kill:${s.area}:${e.id}`])this.journey.defeated(e);
   if(s.player.hp>0)this.campaign.tick();
   this.chapterTwo.observeCombat();this.petJourneys.observeCombat();this.treasure.observe();
-  this.lootRules.encounter(s.enemies.slice().reverse().find(e=>e.diedAt===s.time));if(s.player.hp<=0&&s.status!=='dead'){s.status='dead';s.dialogue=null;s.action=null;this.changed();this.emit('death','返回最近检查点；已击败敌人与已消耗物品保留');}
+  // Keep the last matching death in encounter order without copying the encounter.
+  let latestDefeat:EnemyState|undefined;
+  for(let i=s.enemies.length-1;i>=0;i--){
+   const enemy=s.enemies[i];
+   if(enemy.diedAt===s.time){latestDefeat=enemy;break;}
+  }
+  this.lootRules.encounter(latestDefeat);if(s.player.hp<=0&&s.status!=='dead'){s.status='dead';s.dialogue=null;s.action=null;this.changed();this.emit('death','返回最近检查点；已击败敌人与已消耗物品保留');}
   this.combatRewardIdle=false;
  }
  interact(object:InteractionDef):GameEvent[]{

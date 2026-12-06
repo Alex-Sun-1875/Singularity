@@ -31,14 +31,19 @@ import {FireGroundEffects} from './FireGroundEffects';
 import {FireFieldEffects} from './FireFieldEffects';
 import {enemyProfile} from '../common/EnemyCombat';
 
-type Emitter={kind:VfxKind;node:Node;system:ParticleSystem;life:number;until:number;key?:string;touched:boolean};
+type Emitter={kind:VfxKind;node:Node;system:ParticleSystem;life:number;until:number;key?:string;touched:boolean;color?:string};
 type Body={kind:string;node:Node;key?:string;touched:boolean;playerArrow?:boolean};
 type Path={points:Vec3[];time:number;weapon:string;family?:string;playerArrow?:boolean};
-type RibbonItem={node:Node;line:Line;width?:number;taper?:VfxLineTaper;color?:string};
+type RibbonItem={node:Node;line:Line;points:Vec3[];centre:Vec3;width?:number;taper?:VfxLineTaper;color?:string;alpha?:number};
 type RibbonPool={items:RibbonItem[];used:number};
 export interface AttackRangePreview {rangeMetres:number;angle:number;valid:boolean;angleDegrees?:number;target?:Point;}
 const TAU=Math.PI*2;
 const BASIC_FIRE_COMET_SIZE=.48;
+function expireContacts<T extends {start:number}>(contacts:T[],now:number,lifetime:number):void {
+ let kept=0;
+ for(const contact of contacts)if(now-contact.start<lifetime)contacts[kept++]=contact;
+ contacts.length=kept;
+}
 const smooth=(value:number)=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);};
 const colors={steel:'#e1f2fa',danger:'#f39b99',locked:'#f38883',arcane:'#91dfff',seal:'#c9a1f4',prayer:'#f3d69c',valid:'#83d9e9',invalid:'#f58d96'};
 
@@ -83,7 +88,9 @@ export class Effects {
  private readonly playerEchoes?:PlayerEchoes;
  private shields:UnifiedShieldEffects;
  private readonly fireDirection=new Vec3();
- private readonly lineCentre=new Vec3();
+ private readonly taperedLine=Array.from({length:9},()=>new Vec3());
+ private readonly echoTip:Point={x:0,z:0};
+ private readonly echoGround=new Vec3();
  private meleeContacts:{id:string;p:Point;angle:number;stage:number;start:number}[]=[];
  set reducedMotion(value:boolean){this.lowMotion=value;this.skills.reducedMotion=value;this.fireSprites.reducedMotion=value;this.enemies.reducedMotion=value;this.shields.reducedMotion=value;this.fireGround.reducedMotion=value;}
  get reducedMotion(){return this.lowMotion;}
@@ -98,7 +105,7 @@ export class Effects {
   // battle camera. Depth bias preserves its projected attachment position.
   return view?{wrist:Vec3.scaleAndAdd(new Vec3(),wrist,view,-.32),palm:Vec3.scaleAndAdd(new Vec3(),palm,view,-.32)}:{wrist,palm};
  }
- constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15));this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireGround=new FireGroundEffects(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.meteor=new SkillMeteorBody(p=>world.height(p),this.fireSprites,this.root);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),groundJets:(key:string,p:Point,angle:number,length:number,width:number,age:number,alpha:number,emitting:boolean,cooling:number)=>this.fireGround.drawJets(key,p,angle,length,width,age,alpha,emitting,cooling),meteorSeal:(key:string,p:Point,radius:number,alpha:number)=>this.fireGround.drawMeteorSeal(key,p,radius,alpha),thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),meteor:(key:string,p:Point,rank:number,progress:number,time:number)=>this.meteor.draw(key,p,rank,progress,time),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(key:string,p:Point,height:number,angle:number,size:number,time:number)=>{const q=this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height);this.fireDirection.set(Math.sin(angle),0,Math.cos(angle));const projectile=this.renderingProjectile===p?this.renderingProjectile:undefined;const correction=projectile?this.projectileOffsets.get(projectile.id):undefined,range=projectile?this.projectileRanges.get(projectile.id):undefined;if(correction&&range&&projectile!.age*projectile!.speed<range)this.fireDirection.subtract(correction.clone().multiplyScalar(1/range));this.fireSprites.drawProjectile(key,q,this.fireDirection,size,time,255,projectile?projectile.age*projectile.speed:Infinity,this.playerSource?.()?.castHand??this.playerSource?.()?.hand);},firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.skills=new NativeSkillVfx(host);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
+ constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15),this.drawSwordEcho);this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireGround=new FireGroundEffects(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.meteor=new SkillMeteorBody(p=>world.height(p),this.fireSprites,this.root);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),groundJets:(key:string,p:Point,angle:number,length:number,width:number,age:number,alpha:number,emitting:boolean,cooling:number)=>this.fireGround.drawJets(key,p,angle,length,width,age,alpha,emitting,cooling),meteorSeal:(key:string,p:Point,radius:number,alpha:number)=>this.fireGround.drawMeteorSeal(key,p,radius,alpha),thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),meteor:(key:string,p:Point,rank:number,progress:number,time:number)=>this.meteor.draw(key,p,rank,progress,time),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(key:string,p:Point,height:number,angle:number,size:number,time:number)=>{const q=this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height);this.fireDirection.set(Math.sin(angle),0,Math.cos(angle));const projectile=this.renderingProjectile===p?this.renderingProjectile:undefined;const correction=projectile?this.projectileOffsets.get(projectile.id):undefined,range=projectile?this.projectileRanges.get(projectile.id):undefined;if(correction&&range&&projectile!.age*projectile!.speed<range)this.fireDirection.subtract(correction.clone().multiplyScalar(1/range));this.fireSprites.drawProjectile(key,q,this.fireDirection,size,time,255,projectile?projectile.age*projectile.speed:Infinity,this.playerSource?.()?.castHand??this.playerSource?.()?.hand);},firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.skills=new NativeSkillVfx(host);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
  static preload(){return Promise.all([VfxAssets.preload(),MeleeBladeSurfaces.preload(),UnifiedShieldEffects.preload(),BossGroundEffects.preload()]);}
  private preparedFamily='';
  async prepareShaders(point:Point,game?:GameSession){await Promise.all([VfxAssets.prepareShaders(this.world.root,this.at(point,.9),this.world.mesh('cylinder')),this.shields.prepare(this.playerAt(point,UnifiedShieldEffects.centerHeight)),game?this.prepareEquipment(game):Promise.resolve(),game?this.enemies.prepare(game):Promise.resolve()]);}
@@ -212,22 +219,33 @@ export class Effects {
  private acquire(kind:VfxKind):Emitter|undefined{
   let e=this.emitters.find(e=>e.kind===kind&&!e.key&&e.until<=this.now);
   if(!e){if(this.emitters.length>=96){const idle=this.emitters.findIndex(e=>!e.key&&e.until<=this.now);if(idle<0)return;this.emitters[idle].node.destroy();this.emitters.splice(idle,1);}const native=VfxAssets.emitter(kind,this.root);e={kind,...native,until:0,touched:false};this.emitters.push(e);}
-  e.node.active=true;e.node.setScale(1,1,1);e.node.setRotationFromEuler(0,0,0);e.system.stop();VfxAssets.reset(e.system,kind);return e;
+  e.node.active=true;e.node.setScale(1,1,1);e.node.setRotationFromEuler(0,0,0);e.system.stop();VfxAssets.reset(e.system,kind);e.color=undefined;return e;
  }
  private burst(kind:VfxKind,p:Point,height:number,count:number,scale=1,color?:string,angle=0){
   const e=this.acquire(kind);if(!e)return;e.node.setPosition(this.at(p,height));e.node.setScale(scale,scale,scale);constant(e.system.startRotationZ,angle);
   if(color)e.system.startColor.color=vfxColor(color,kind==='slash'?170:220);const burst=new Burst();burst.time=0;burst.repeatCount=1;constant(burst.count,count);e.system.bursts=[burst];constant(e.system.rateOverTime,0);e.system.duration=Math.max(1,e.life+.1);e.system.loop=false;e.system.play();e.until=this.now+e.life+.08;return e;
  }
  private loop(key:string,kind:VfxKind,p:Point,height:number,scale=1,color?:string){
-  let e=this.loops.get(key);if(!e){e=this.acquire(kind);if(!e)return;e.key=key;this.loops.set(key,e);e.node.setPosition(this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height));e.node.setScale(scale,scale,scale);if(color)e.system.startColor.color=vfxColor(color,190);e.system.play();}
-  e.touched=true;e.node.setPosition(this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height));e.node.setScale(scale,scale,scale);if(color)e.system.startColor.color=vfxColor(color,190);return e;
+  let e=this.loops.get(key);const starting=!e;
+  if(!e){e=this.acquire(kind);if(!e)return;e.key=key;this.loops.set(key,e);}
+  e.touched=true;
+  const position=this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height);
+  if(!Vec3.strictEquals(e.node.position,position))e.node.setPosition(position);
+  const size=e.node.scale;if(size.x!==scale||size.y!==scale||size.z!==scale)e.node.setScale(scale,scale,scale);
+  if(color&&e.color!==color){e.system.startColor.color=vfxColor(color,190);e.color=color;}
+  if(starting)e.system.play();
+  return e;
  }
  private line(points:Vec3[],color:string,width=.035,alpha=200,taper:VfxLineTaper=false,style?:VfxLineStyle){
   if(points.length<2||this.lineIndex>=160)return;this.lineIndex++;
   // Native Line evaluates its width curve ONLY at supplied path vertices.
   // A two-point tapered slash otherwise samples two zero-width ends and its
   // entire hot blade vanishes. Supply interior samples for the actual profile.
-  if(taper&&points.length===2){const[a,b]=points;points=Array.from({length:9},(_,i)=>Vec3.lerp(new Vec3(),a,b,i/8));}
+  if(taper&&points.length===2){
+   const a=points[0],b=points[1],samples=this.taperedLine;
+   for(let i=0;i<samples.length;i++)Vec3.lerp(samples[i],a,b,i/8);
+   points=samples;
+  }
   // The same pooled Line can be a warning, a soft halo, or a bright core on
   // successive frames. Always restore its material AND sorting priority.
   const hex=color.toLowerCase(),electric=isThunderColor(hex)||['#2679ff','#72afff','#316dff','#367cff','#e8f7ff','#718dff'].includes(hex);
@@ -256,20 +274,39 @@ export class Effects {
   const texture=VfxAssets.lineTexture(resolved);if(item.line.texture!==texture)Reflect.set(item.line,'texture',texture);
   // World-space geometry bypasses the node matrix; native sorting still uses
   // its transform, so keep that transform at the actual ribbon centre.
-  const centre=this.lineCentre.set(0,0,0);for(const p of points)centre.add(p);centre.multiplyScalar(1/points.length);item.node.setWorldPosition(centre);
-  if(item.taper!==taper||item.width!==width){
+  const stored=item.points,centre=item.centre;
+  let geometryChanged=stored.length!==points.length;
+  for(let i=0;!geometryChanged&&i<points.length;i++)geometryChanged=!Vec3.strictEquals(stored[i],points[i]);
+  if(geometryChanged){
+   centre.set(0,0,0);
+   for(let i=0;i<points.length;i++){
+    const position=points[i];
+    (stored[i]??=new Vec3()).set(position);centre.add(position);
+   }
+   stored.length=points.length;
+   centre.multiplyScalar(1/points.length);
+  }
+  if(!Vec3.strictEquals(item.node.worldPosition,centre))item.node.setWorldPosition(centre);
+  const widthChanged=item.taper!==taper||item.width!==width;
+  if(widthChanged){
    if(taper){
     item.line.width.mode=CurveRange.Mode.Curve;
     const end=taper==='tail'?width*.62:.001;
     item.line.width.spline.assignSorted([[0,{value:.001}],[.18,{value:width*.5}],[.5,{value:width}],[.82,{value:Math.max(end,width*.5)}],[1,{value:end}]]);
    }
-   else constant(item.line.width,width);item.taper=taper;item.width=width;
+   else constant(item.line.width,width);
+   item.taper=taper;item.width=width;
   }
-  item.line.color.mode=GradientRange.Mode.Color;if(item.color!==color){item.line.color.color.fromHEX(color);item.color=color;}item.line.color.color.a=alpha;item.line.positions=points;
+  const colorChanged=item.color!==color;
+  if(colorChanged){item.line.color.mode=GradientRange.Mode.Color;item.line.color.color.fromHEX(color);item.color=color;}
+  if(geometryChanged||widthChanged||colorChanged||item.alpha!==alpha){
+   // The native setter rebuilds and uploads the ribbon, including width and color.
+   item.line.color.color.a=alpha;item.alpha=alpha;item.line.positions=stored;
+  }
  }
  private createRibbon(material:Material):RibbonItem {
   const node=new Node('VFX:Ribbon');node.active=false;this.root.addChild(node);const line=node.addComponent(Line);line.lineMaterial=material;line.worldSpace=true;
-  const item={node,line};this.lines.push(item);return item;
+  const item={node,line,points:[],centre:new Vec3()};this.lines.push(item);return item;
  }
  private circle(p:Point,radius:number,color:string,width=.035,alpha=200,start=0,length=TAU,height=.055){
   const points:Vec3[]=[];const n=Math.max(8,Math.ceil(32*length/TAU));for(let i=0;i<=n;i++){const a=start+length*i/n,q={x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};points.push(this.at(q,height));}this.line(points,color,width,alpha);
@@ -381,7 +418,8 @@ export class Effects {
 
  onEvents(events:readonly GameEvent[],game:GameSession):void{
   this.now=game.state.time;this.shields.onEvents(events,game);
-  const skillContacts=new Set(events.filter(e=>e.type==='skill_hit').map(e=>`${e.castId}:${e.targetId}`));
+  let skillContacts:Set<string>|undefined;
+  for(const event of events)if(event.type==='skill_hit')(skillContacts??=new Set()).add(`${event.castId}:${event.targetId}`);
   for(const event of events){
    if(event.type==='level_up'){
     this.levelUpPendingArea=game.state.area;
@@ -427,7 +465,7 @@ export class Effects {
    if(event.type==='hit'&&Number(event.hpLost)>0){
     if(Number(event.comboStage)>0){this.meleeContacts.push({id:String(event.action)+':'+event.id,p:{...p},angle:Number(event.angle)||0,stage:Number(event.comboStage),start:this.now});if(this.meleeContacts.length>12)this.meleeContacts.shift();continue;}
     // Generic damage still drives HUD/audio; the skill event owns its contact.
-    if(skillContacts.has(`${event.action}:${event.id}`))continue;
+    if(skillContacts?.has(`${event.action}:${event.id}`))continue;
     if(event.action==='burn'){this.burst('ember',p,.18,2,.28);continue;}
     if(event.element==='FIR'||this.paths.get(String(event.action))?.family==='FIR'){
      this.fireContacts.push({id:String(event.action)+':'+event.id,p:{...p},start:this.now});if(this.fireContacts.length>12)this.fireContacts.shift();
@@ -462,22 +500,29 @@ export class Effects {
  }
  /** Alias for callers that consume the authoritative event batch. */
  consume(events:readonly GameEvent[],game:GameSession){this.onEvents(events,game);}
+ private readonly drawSwordEcho=(key:string,point:Point,ground:number,angle:number,move:number,age:number,opacity:number)=>{
+  if(age>=.26||age<0&&this.lowMotion)return;
+  const tip=this.echoTip;tip.x=point.x+Math.sin(angle)*.64;tip.z=point.z+Math.cos(angle)*.64;
+  if(this.world.visible(point,tip,ground))this.warrior.echoCut(key,this.echoGround.set(point.x,ground,point.z),angle,move,age,opacity);
+ };
+
  update(game:GameSession,preview?:SkillPreview,range?:AttackRangePreview){
   this.handCast=undefined;this.pendingSpellProjectiles.length=0;
   const s=game.state,family=weaponCombatFamily(s.equipment.weapon,s.combat);this.now=s.time;this.fireFamily=family==='FIR';this.thunderFamily=family==='THU';
   if(this.area!==s.area||s.time<this.lastTime){const levelUpPending=this.levelUpPendingArea===s.area&&s.time>=this.lastTime;this.clear();this.area=s.area;if(levelUpPending)this.levelUpPendingArea=s.area;}
   this.lastTime=s.time;if(s.status==='dead'||s.dialogue||s.dice.active){this.clear(true);return;}
-  this.lineIndex=0;for(const pool of this.linePools.values())pool.used=0;this.details=[];this.fireGround.begin();this.blades.begin();this.warrior.begin(this.now);this.warrior.reducedMotion=this.lowMotion;this.fireSprites.begin();this.meteor.begin();this.groundThunder.begin();this.thunderContacts.begin();this.thunderField.begin();for(const e of this.emitters)e.touched=false;for(const b of this.bodies)b.touched=false;
+  this.lineIndex=0;for(const pool of this.linePools.values())pool.used=0;this.details.length=0;this.fireGround.begin();this.blades.begin();this.warrior.begin(this.now);this.warrior.reducedMotion=this.lowMotion;this.fireSprites.begin();this.meteor.begin();this.groundThunder.begin();this.thunderContacts.begin();this.thunderField.begin();for(const e of this.emitters)e.touched=false;for(const b of this.bodies)b.touched=false;
   if(this.levelUpPendingArea===s.area){this.levelUpPendingArea='';this.burst('levelRing',s.player,.06,1,this.lowMotion?.7:1);this.burst('levelUp',s.player,.25,this.lowMotion?4:18);}
   this.bossBoundaries??=new BossArenaBoundary(this.root,point=>this.world.height(point));
   this.bossBoundaries.update(s.enemies,s.player);
   this.enemies.update(game);
   for(const enemy of s.enemies){
-   if(enemy.hp<=0)continue;const nativeEnemy=this.enemies.handles(enemy);
-   const previous=this.phases.get(enemy.id);if(!nativeEnemy&&enemy.phase==='active'&&previous==='windup'&&enemy.attackKind!=='shot'){
+   if(enemy.hp<=0)continue;
+   const previous=this.phases.get(enemy.id);if(enemy.phase==='active'&&previous==='windup'&&enemy.attackKind!=='shot'&&!this.enemies.handles(enemy)){
     if(enemy.attackKind==='charge')this.burst('dust',enemy,.1,9,1.1);
     else this.burst('slash',{x:enemy.x+Math.sin(enemy.targetAngle)*.55,z:enemy.z+Math.cos(enemy.targetAngle)*.55},.9,1,enemy.kind==='captain'?1.3:.8,'#cdbca4',-enemy.targetAngle);
-   }this.phases.set(enemy.id,enemy.phase);
+   }
+   if(previous!==enemy.phase)this.phases.set(enemy.id,enemy.phase);
    if(enemy.markedUntil>s.time&&!(s.combat?.statuses[enemy.id]?.hunterMarkUntil>s.time))this.circle(enemy,.37,colors.seal,.025,155);
    if(enemy.lightningUntil>s.time)this.loop('marked:'+enemy.id,'charge',enemy,1.25,.45,colors.arcane);
   }
@@ -498,26 +543,20 @@ export class Effects {
   for(const id of this.fireCues)if(!s.fireZones.some(fire=>fire.id===id))this.fireCues.delete(id);
   for(const barrel of s.barrels)if(!barrel.exploded&&barrel.fuse>=0)this.loop('fuse:'+barrel.id,'ember',barrel,.86,.22);
   this.playerAction(game);this.warriorAction(game);this.skills.update(game);this.shields.update(game);
-  this.playerEchoes?.update(s,this.lowMotion,frame=>{
-   const {key,point,angle,move,age,opacity}=frame;
-   const tip={x:point.x+Math.sin(angle)*.64,z:point.z+Math.cos(angle)*.64};
-   if(!this.world.visible(point,tip))return;
-   this.warrior.echoCut('sword-shadow:'+key,this.at(point,0),angle,move,age,opacity);
-
-  });
-  this.fireContacts=this.fireContacts.filter(q=>this.now-q.start<.32);
+  this.playerEchoes?.update(s,this.lowMotion);
+  expireContacts(this.fireContacts,this.now,.32);
   for(const q of this.fireContacts)this.fireSprites.drawVolume('basic-hit:'+q.id,this.at(q.p,.9),.48,1,(this.now-q.start)/.32,235,this.now);
-  this.thunderBasicContacts=this.thunderBasicContacts.filter(q=>this.now-q.start<.14);
+  expireContacts(this.thunderBasicContacts,this.now,.14);
   for(const q of this.thunderBasicContacts)drawThunderDartContact(this.thunderField,q.id,this.at(q.p,.95),this.now-q.start,this.lowMotion);
-  this.basicTrails=this.basicTrails.filter(q=>this.now-q.start<.42);
+  expireContacts(this.basicTrails,this.now,.42);
   for(const q of this.basicTrails){const age=this.now-q.start,duration=q.stage===3?.42:.34;if(age>=duration)continue;
    drawMeleeSweep(this.meleeHost,'basic:'+q.id,q.p,q.angle,BASIC_ATTACK.sword.rangeMetres,BASIC_ATTACK.sword.angleDegrees*Math.PI/180,q.stage,age/duration,245);
   }
-  this.meleeContacts=this.meleeContacts.filter(q=>this.now-q.start<.18);
+  expireContacts(this.meleeContacts,this.now,.18);
   for(const q of this.meleeContacts)drawMeleeContact(this.meleeHost,q.id,q.p,q.angle,meleeCombo(q.stage).strength,(this.now-q.start)/.18,this.lowMotion);
   this.fireGround.end();this.blades.end();this.warrior.end();this.meteor.end();this.groundThunder.end();this.thunderContacts.end();
   if(!this.pendingSpellProjectiles.length&&!(this.nativePlayer&&this.handCast?.family==='FIR')){this.fireSprites.end();this.thunderField.end();this.endEmitters();}
-  for(const d of this.details)this.line(d.points,d.color,d.width,d.alpha,false,d.style);this.details=[];
+  for(const d of this.details)this.line(d.points,d.color,d.width,d.alpha,false,d.style);this.details.length=0;
   for(const b of this.bodies)if(!b.touched){b.key=undefined;b.node.active=false;}
   for(const [id,path]of this.paths)if(this.now-path.time>.35)this.paths.delete(id);
   for(const pool of this.linePools.values())for(let i=pool.used;i<pool.items.length;i++)pool.items[i].node.active=false;
@@ -526,7 +565,9 @@ export class Effects {
   for(const e of this.emitters){if(e.key&&!e.touched){this.loops.delete(e.key);e.key=undefined;e.system.stopEmitting();e.until=this.now+e.life+.08;}if(!e.key&&e.until<=this.now&&e.node.active){e.system.stop();e.node.active=false;}}
  }
  private warriorAction(game:GameSession){
-  const a=game.state.action;if(!a)return;const cast=game.state.combat.casts.find(c=>c.id===a.id);if(!cast)return;
+  const a=game.state.action;
+  if(a?.skillId!=='WAR_04'&&a?.skillId!=='WAR_02')return;
+  const cast=game.state.combat.casts.find(c=>c.id===a.id);if(!cast)return;
   if(a.skillId==='WAR_04')this.warrior.whirlwind('whirlwind:'+a.id,this.playerAt(game.state.player,0),a.angle,a.elapsed,actionReleaseAt(a),cast.rank.geometry?.radiusMetres??2.15);
   else if(a.skillId==='WAR_02'&&cast.rush&&cast.rush.elapsed<cast.rush.duration&&a.emitted)this.warrior.rush('rush:'+a.id,this.playerAt(cast.from,.18),this.playerAt(game.state.player,.18),a.angle,cast.rush.elapsed/cast.rush.duration);
  }

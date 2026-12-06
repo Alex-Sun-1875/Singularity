@@ -2,6 +2,7 @@ import {Asset,Texture2D} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {getMapArt} from '../data/MapArt';
+import {isMinigameRuntime} from '../../platform/RuntimePlatform';
 
 type AssetType<T extends Asset>={new(...args:any[]):T};
 type Region={assets:Set<Asset>;loaded:Map<string,Asset>;pending:Map<string,Promise<Asset>>;prefetched:Set<string>;allowed:Set<string>|null};
@@ -10,9 +11,8 @@ const surfacePaths=(area:AreaDef)=>Array.from(new Set(Object.values(getMapArt(ar
 const keyPath=(key:string)=>key.slice(key.indexOf(':')+1);
 
 /** Own decoded map resources only in the current one-hop exit neighborhood.
- * Adjacent maps warm their surface textures through Cocos, without constructing
- * hidden scenes/physics/AI. All warmed assets have explicit owners, so even
- * assets never entered can be released when their map leaves the neighborhood.
+ * Minigames prepare neighboring bundles and create textures on entry.
+ * The editor and Web preview can warm surface textures with explicit owners.
  */
 export class MapResources {
  private regions=new Map<string,Region>();private current='';private revision=0;private disposed=false;
@@ -31,7 +31,7 @@ export class MapResources {
   for(const [id,region]of this.regions)if(!ids.has(id)){this.regions.delete(id);for(const asset of region.assets)asset.decRef();region.assets.clear();region.loaded.clear();region.pending.clear();}
   for(const id of ids){
    if(!this.regions.has(id))this.regions.set(id,createRegion());const scope=this.regions.get(id)!;
-   scope.allowed=id===this.current?null:new Set(surfacePaths(lookup(id)!));
+   scope.allowed=id===this.current?null:new Set(isMinigameRuntime?[]:surfacePaths(lookup(id)!));
    if(!scope.allowed)continue;
    // Leaving a map retires its cast/props atlases immediately. Only neighboring
    // surface warm-up survives; entering it rebuilds its actual actor resources.
@@ -66,11 +66,15 @@ export class MapResources {
     for(const path of paths){
      if(this.disposed||revision!==this.revision||this.regions.get(id)!==region)return;
      if(region.prefetched.has(path))continue;
-     await new Promise<void>(resolve=>this.load(id,path,Texture2D,(error)=>{if(!error)region.prefetched.add(path);else console.warn('[MapResources] Adjacent surface load failed',id,path,error.message);resolve();}));
+     try{
+      if(isMinigameRuntime)await resources.prepareBundle(path);
+      else await new Promise<void>((resolve,reject)=>this.load(id,path,Texture2D,error=>error?reject(error):resolve()));
+      if(!this.disposed&&revision===this.revision&&this.regions.get(id)===region)region.prefetched.add(path);
+     }catch(error){if(!this.disposed&&revision===this.revision)console.warn('[MapResources] Adjacent preparation failed',id,path,error);}
     }
    }
   });
  }
- inspect(){return {current:this.current,retainedAreas:Array.from(this.regions.keys()),areas:Array.from(this.regions,([id,region])=>({id,residentAssets:region.assets.size,textureBytes:Array.from(region.assets).reduce((n,a)=>n+(a instanceof Texture2D?a.getGFXTexture()?.size??0:0),0),prefetchedFiles:region.prefetched.size})),neighborPolicy:'direct outgoing exits, one hop; neighboring surfaces warm without scene instances'};}
+ inspect(){return {current:this.current,retainedAreas:Array.from(this.regions.keys()),areas:Array.from(this.regions,([id,region])=>({id,residentAssets:region.assets.size,textureBytes:Array.from(region.assets).reduce((n,a)=>n+(a instanceof Texture2D?a.getGFXTexture()?.size??0:0),0),prefetchedFiles:region.prefetched.size})),neighborPolicy:isMinigameRuntime?'direct outgoing exits, one hop; prepare bundles, create textures on entry':'direct outgoing exits, one hop; neighboring surfaces warm without scene instances'};}
  destroy(){this.disposed=true;this.revision++;for(const region of this.regions.values())for(const asset of region.assets)asset.decRef();this.regions.clear();}
 }

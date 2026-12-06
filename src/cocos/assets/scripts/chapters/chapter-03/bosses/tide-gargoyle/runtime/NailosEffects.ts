@@ -16,6 +16,15 @@ const between=(a:Point,b:Point,t:number):Point=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a
 export class NailosEffects implements BossVisuals {
  private impacts:StoneMark[]=[];
  private chains=new Map<string,Chain>();
+ private readonly surfacePoint:Point={x:0,z:0};
+
+ private projectSurface(center:Point,angle:number,side:number,forward:number,rise:number,out:{set(x:number,y:number,z:number):unknown}):number{
+  const point=this.surfacePoint,sin=Math.sin(angle),cos=Math.cos(angle);
+  point.x=center.x+cos*side+sin*forward;point.z=center.z-sin*side+cos*forward;
+  const floor=this.ctx.height(point);
+  out.set(point.x,floor+rise,point.z);
+  return floor;
+ }
 
  constructor(private readonly ctx:BossVisualContext){}
 
@@ -45,15 +54,16 @@ export class NailosEffects implements BossVisuals {
   const halfArc=shape.angleDegrees/2;
   const to=(current.angle-shape.angle)/radians+current.angleDegrees/2*sideSign;
   const from=sideSign*Math.max(-halfArc,to*sideSign-55);
-  const stroke=Math.sin(Math.PI*unit(progress));
+  const stroke=Math.sin(Math.PI*unit(progress)),originFloor=height(shape);
+  let vertexFloor=0;
+  // The grid checks each vertex immediately after projecting it.
   ground.grid('nailosSweep',14,4,.84+.16*stroke,sideSign<0,(u,v,p)=>{
    const angle=shape.angle+(from+(to-from)*u)*radians;
    const radius=shape.innerRadius+v*(shape.radius-shape.innerRadius);
-   const at=local(shape,angle,0,radius);
-   p.set(at.x,height(at)+.07+(1-v)*.08+stroke*u*.20,at.z);
-  },undefined,p=>visible(shape,p),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
+   vertexFloor=this.projectSurface(shape,angle,0,radius,.07+(1-v)*.08+stroke*u*.20,p);
+  },undefined,p=>visible(shape,p,originFloor,vertexFloor),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
   const tip=local(shape,current.angle,0,shape.radius-.38);
-  if(visible(shape,tip))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
+  if(visible(shape,tip,originFloor))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
  }
 
  private billboard(kind:typeof pillars[number],at:Point,width:number,height:number,lift:number,opacity:number){
@@ -97,21 +107,21 @@ export class NailosEffects implements BossVisuals {
   const {ground,height,visible}=this.ctx;
   for(const shape of shapes){
    const front=enemyActiveGeometry(shape,step,progress*step.active);
-   const inner=Math.max(shape.innerRadius,front.innerRadius-.62);
+   const inner=Math.max(shape.innerRadius,front.innerRadius-.62),originFloor=height(shape);
+   let vertexFloor=0;
+   const visibleVertex=(p:Point)=>visible(shape,p,originFloor,vertexFloor);
    ground.grid('nailosSweep',8,3,.64*(1-ease((progress-.83)/.17)),false,(u,v,p)=>{
     const angle=front.angle+(u-.5)*front.angleDegrees*radians;
-    const at=local(front,angle,0,inner+(front.radius-inner)*v);
-    p.set(at.x,height(at)+.055+.13*v,at.z);
-   },undefined,p=>visible(shape,p),{coverage:(_p,u,v)=>ease(u/.14)*ease((1-u)/.14)*ease(v/.64)*ease((1-v)/.12)});
+    vertexFloor=this.projectSurface(front,angle,0,inner+(front.radius-inner)*v,.055+.13*v,p);
+   },undefined,visibleVertex,{coverage:(_p,u,v)=>ease(u/.14)*ease((1-u)/.14)*ease(v/.64)*ease((1-v)/.12)});
    for(const bend of [-.30,0,.30]){
     const angle=front.angle+bend*front.angleDegrees*radians;
     const at=local(front,angle,0,Math.max(front.innerRadius,front.radius-.38));
-    if(!visible(shape,at))continue;
+    if(!visible(shape,at,originFloor))continue;
     const spread=Math.max(.48,2*front.radius*Math.sin(front.angleDegrees*radians/2)/3);
     ground.grid('nailosShards',2,2,1,false,(u,v,p)=>{
-     const pos=local(at,angle,(v-.5)*spread,(u-.58)*1.44);
-     p.set(pos.x,height(pos)+.12+(1-v)*.42,pos.z);
-    },undefined,p=>visible(shape,p));
+     vertexFloor=this.projectSurface(at,angle,(v-.5)*spread,(u-.58)*1.44,.12+(1-v)*.42,p);
+    },undefined,visibleVertex);
    }
   }
  }
@@ -143,17 +153,20 @@ export class NailosEffects implements BossVisuals {
  }
 
  update(game:GameSession){
-  const s=game.state,now=s.time,{ground,visible}=this.ctx;
-  this.impacts=this.impacts.filter(mark=>now-mark.at<.70);
+  const s=game.state,now=s.time,{ground,height,visible}=this.ctx;
+  let liveImpacts=0;
   for(const mark of this.impacts){
-   const age=unit((now-mark.at)/.70);
-   ground.releaseImpact('nailosImpact',mark.shape,1-ease(age),p=>visible(mark.shape,p));
+   const elapsed=now-mark.at;
+   if(elapsed>=.70)continue;
+   this.impacts[liveImpacts++]=mark;
+   const age=unit(elapsed/.70),originFloor=height(mark.shape);
+   ground.releaseImpact('nailosImpact',mark.shape,1-ease(age),p=>visible(mark.shape,p,originFloor));
   }
+  this.impacts.length=liveImpacts;
   for(const hazard of s.enemyHazards){
    if(hazard.profileId!==NAILOS_ID||hazard.moveId!==NAILOS_BARRIERS||hazard.remaining<=0)continue;
-   const age=2-hazard.remaining;
+   const age=2-hazard.remaining,appear=ease(age/.13),sink=ease(1-hazard.remaining/.20),rise=appear*(1-sink);
    for(const [index,shape] of hazard.geometry.entries()){
-    const appear=ease(age/.13),sink=ease(1-hazard.remaining/.20),rise=appear*(1-sink);
     ground.stamp('nailosFooting',shape,shape.angle+index*.74,shape.radius*2.68,shape.radius*2.25,.94*rise,index===1);
     if(age<.38)ground.stamp('nailosDust',shape,shape.angle,1.85,1.55,.7*(1-ease(age/.38)));
     this.billboard(pillars[index%pillars.length],shape,shape.radius*2.28,1.46,-1.34*(1-rise),1-.65*sink);
@@ -161,12 +174,15 @@ export class NailosEffects implements BossVisuals {
   }
   for(const q of s.projectiles){
    if(q.enemyMoveId!==NAILOS_HOOK||!q.enemyId||q.remaining<=0||!q.origin)continue;
-   this.chains.set(q.enemyId,{origin:q.origin,head:position(q),seenAt:now});
+   const chain=this.chains.get(q.enemyId);
+   if(chain){chain.origin=q.origin;chain.head.x=q.x;chain.head.z=q.z;chain.seenAt=now;}
+   else this.chains.set(q.enemyId,{origin:q.origin,head:position(q),seenAt:now});
   }
   for(const [id,chain] of this.chains){
    const age=now-chain.seenAt;
    if(age>.24||!s.enemies.some(e=>e.id===id&&e.hp>0&&!e.bossReturning)){this.chains.delete(id);continue;}
-   this.paintChain(chain.origin,between(chain.head,chain.origin,ease(age/.24)),1-.55*ease(age/.24));
+   const phase=ease(age/.24);
+   this.paintChain(chain.origin,phase===0?chain.head:between(chain.head,chain.origin,phase),1-.55*phase);
   }
  }
 

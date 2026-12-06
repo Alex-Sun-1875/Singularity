@@ -114,7 +114,25 @@ export class PureCombat {
  }
  private passiveEvent(id:string,c:CombatCast,to?:EnemyState,status='passive',from?:Point){const d=PURE_SKILLS[id],rank=d.ranks.find(r=>r.primaryValue===c.passives[id])?.rank??1;this.event('skill_status',c,{skillId:id,family:d.style,rank,from:at(from??c.from),to:at(to??this.s.player),targetId:to?.id,status,duration:.25});}
  compatible(id:string){const d=PURE_SKILLS[id];return !!d&&skillWeaponCompatible(d,this.s.equipment.weapon);}
- view(ids?:readonly string[]):CombatSkillView[]{const skills=ids?ids.map(id=>PURE_SKILLS[id]).filter((d):d is CombatSkillDef=>!!d):Object.values(PURE_SKILLS);return skills.map(d=>{const r=allocatedSkillRank(this.s.progression,d.id),rank=r?.rank??0,waived=this.waivesCooldown(d),cd=waived?0:this.c.cooldowns[d.id]??0;return {id:d.id,name:d.name,family:d.style,type:d.type,rank,requiredLevel:d.unlockLevel,nextRequiredLevel:null,cooldown:cd,cooldownWaived:waived,resourceCost:d.resourceCost,resourceEnough:this.s.player.focus+1e-8>=d.resourceCost,ready:!!r&&cd<=0&&this.compatible(d.id)&&this.s.player.focus+1e-8>=d.resourceCost&& (waived||d.type!=='ultimate'||this.c.ultimateLock<=0),compatible:this.compatible(d.id),assignedSlot:d.type==='passive'?this.c.passiveSlots.indexOf(d.id)<0?null:this.c.passiveSlots.indexOf(d.id):d.type==='ultimate'?this.c.ultimate===d.id?0:null:this.c.activeSlots.indexOf(d.id)<0?null:this.c.activeSlots.indexOf(d.id),description:skillResourceText(r?.evolution??r?.effect??d.mechanic??'')+(d.id==='COM_01'?'\n'+tacticsText('dodgeHelp'):''),range:r?.castRangeMetres??d.ranks[0].castRangeMetres,shape:r?.geometry?.kind??'self',unlocked:!!r};});}
+ private skillStatusFor(d:CombatSkillDef,r:CombatSkillRank|undefined){
+  const s=this.s,c=s.combat,cooldownWaived=this.waivesCooldown(d),cooldown=cooldownWaived?0:c.cooldowns[d.id]??0;
+  const compatible=skillWeaponCompatible(d,s.equipment.weapon),resourceEnough=s.player.focus+1e-8>=d.resourceCost;
+  const ready=!!r&&cooldown<=0&&compatible&&resourceEnough&&(cooldownWaived||d.type!=='ultimate'||c.ultimateLock<=0);
+  return {id:d.id,rank:r?.rank??0,requiredLevel:d.unlockLevel,cooldown,cooldownWaived,resourceCost:d.resourceCost,resourceEnough,ready,compatible,unlocked:!!r};
+ }
+ skillStatus(id:string){
+  const d=PURE_SKILLS[id];
+  return d?this.skillStatusFor(d,allocatedSkillRank(this.s.progression,id)):undefined;
+ }
+ view(ids?:readonly string[]):CombatSkillView[]{
+  const skills=ids?ids.map(id=>PURE_SKILLS[id]).filter((d):d is CombatSkillDef=>!!d):Object.values(PURE_SKILLS);
+  return skills.map(d=>{
+   const r=allocatedSkillRank(this.s.progression,d.id),status=this.skillStatusFor(d,r);
+   const slot=d.type==='passive'?this.c.passiveSlots.indexOf(d.id):d.type==='ultimate'?this.c.ultimate===d.id?0:-1:this.c.activeSlots.indexOf(d.id);
+   const description=skillResourceText(r?.evolution??r?.effect??d.mechanic??'')+(d.id==='COM_01'?'\n'+tacticsText('dodgeHelp'):'');
+   return {...status,name:d.name,family:d.style,type:d.type,nextRequiredLevel:null,assignedSlot:slot<0?null:slot,description,range:r?.castRangeMetres??d.ranks[0].castRangeMetres,shape:r?.geometry?.kind??'self'};
+  });
+ }
  cooldownFor(d:CombatSkillDef,r:CombatSkillRank){if(this.waivesCooldown(d))return 0;const reduction=(this.equipped('J04')?.05:0)+(this.equipped('W16')&&['FIR','THU'].includes(d.style)&&d.type!=='ultimate'?.04:0)+(d.id==='COM_01'&&this.equipped('DR2-01')?.06:0);return r.cooldownSeconds*(1-Math.min(.2,reduction));}
  /** Resolve again during preview and on release so dead, occluded or distant
   * enemies cannot leave an automatic cast aimed at a stale ground point. */
@@ -570,9 +588,15 @@ export class PureCombat {
  if((b.shieldUntil??0)<=s.time){if((b.ironShield??0)>0&&this.equipped('DE07')&&(b.ironAbsorbed??0)>0)b.basicBonusUntil=s.time+4;delete b.ironShield;b.shieldAmount=0;s.player.shield=0;}else b.shieldAmount=s.player.shield;
  if((b.healCount??0)>0&&s.time+1e-8>=(b.healNext??0)){const first=b.healFirstFraction??1/3,fraction=b.healCount===3?first:(1-first)/2,emergency=b.healCount===1&&s.player.hp<s.player.maxHp*.5?s.player.maxHp*(b.healEmergency??0)/100:0,amount=restorePlayerHealth(s,b.healAmount*fraction+emergency);b.healCount--;b.healNext+=1;this.host.emit('heal',undefined,{value:amount});this.host.emit('skill_status',undefined,{skillId:'COM_02',family:'COM',rank:b.healRank,castId:'heal',shape:'selfHeal',from:at(s.player),to:at(s.player),segment:3-b.healCount,duration:.35,status:'heal'});}
  for(const e of s.enemies){const st=c.statuses[e.id];if(!st||e.hp<=0)continue;if(st.burnUntil>s.time&&s.time+1e-8>=st.burnNext){this.host.damage(e,st.burnDamage,'burn','burn',0);st.burnNext+=.5;}e.markedUntil=st.hunterMarkUntil;}
- for(const cast of c.casts){if(!cast.procs.includes('automatic')&&(cast.rank.geometry?.kind==='meleeFan'||cast.rank.geometry?.kind==='meleeRushCross'||combatActionBeatCount(cast)>1)&&s.action?.id!==cast.id){cast.nextSegment=cast.rank.authoredDamageHits;continue;}if(!cast.released||cast.rush&&cast.rush.elapsed<cast.rush.duration||cast.skillId==='COM_01'||cast.skillId==='BOW_06'||cast.rank.authoredDamageHits===0||cast.skillId==='BOW_04'||cast.skillId==='THU_02')continue;const elapsed=s.time-(cast.releaseTime??s.time);if(cast.skillId==='WAR_04'&&cast.rank.geometry?.kind==='meleeWhirlwind'){while(cast.nextSegment<cast.rank.authoredDamageHits&&elapsed+1e-8>=cast.nextSegment*WHIRLWIND.segmentSeconds){this.segment(cast,cast.nextSegment);cast.nextSegment++;}this.whirlwindContacts(cast,elapsed,dt);continue;}if(cast.skillId==='FIR_05'&&(cast.waveProgress??1)<1){const progress=Math.min(1,elapsed/.3),depth=cast.rank.geometry?.depthMetres??1;for(const e of this.targets(cast)){const forward=(e.x-cast.to.x)*Math.sin(cast.angle)+(e.z-cast.to.z)*Math.cos(cast.angle);if((forward+depth/2)/depth<=progress)this.hit(cast,e,.4,0,cast.to);}cast.waveProgress=progress;}const count=cast.rank.authoredDamageHits,interval=combatSegmentInterval(cast.skillId,cast.rank);if(cast.nextSegment<count&&elapsed+1e-8>=cast.nextSegment*interval){this.segment(cast,cast.nextSegment);cast.nextSegment++;}}
+ for(const cast of c.casts){if(s.action?.id!==cast.id&&!cast.procs.includes('automatic')&&(cast.rank.geometry?.kind==='meleeFan'||cast.rank.geometry?.kind==='meleeRushCross'||combatActionBeatCount(cast)>1)){cast.nextSegment=cast.rank.authoredDamageHits;continue;}if(!cast.released||cast.rush&&cast.rush.elapsed<cast.rush.duration||cast.skillId==='COM_01'||cast.skillId==='BOW_06'||cast.rank.authoredDamageHits===0||cast.skillId==='BOW_04'||cast.skillId==='THU_02')continue;const elapsed=s.time-(cast.releaseTime??s.time);if(cast.skillId==='WAR_04'&&cast.rank.geometry?.kind==='meleeWhirlwind'){while(cast.nextSegment<cast.rank.authoredDamageHits&&elapsed+1e-8>=cast.nextSegment*WHIRLWIND.segmentSeconds){this.segment(cast,cast.nextSegment);cast.nextSegment++;}this.whirlwindContacts(cast,elapsed,dt);continue;}if(cast.skillId==='FIR_05'&&(cast.waveProgress??1)<1){const progress=Math.min(1,elapsed/.3),depth=cast.rank.geometry?.depthMetres??1;for(const e of this.targets(cast)){const forward=(e.x-cast.to.x)*Math.sin(cast.angle)+(e.z-cast.to.z)*Math.cos(cast.angle);if((forward+depth/2)/depth<=progress)this.hit(cast,e,.4,0,cast.to);}cast.waveProgress=progress;}if(cast.nextSegment<cast.rank.authoredDamageHits&&elapsed+1e-8>=cast.nextSegment*combatSegmentInterval(cast.skillId,cast.rank)){this.segment(cast,cast.nextSegment);cast.nextSegment++;}}
  for(const cast of c.casts)if(cast.ultimateWaves)this.ultimateContacts(cast);
- c.casts=c.casts.filter(cast=>!!cast.ultimateWaves&&s.time-cast.ultimateWaves.startedAt<WARRIOR_ULTIMATE.visualDuration||s.action?.id===cast.id||s.projectiles.some(q=>q.castId===cast.id)||(cast.zoneUntil??0)>s.time||cast.released&&cast.nextSegment<cast.rank.authoredDamageHits&&cast.skillId!=='BOW_04'&&cast.skillId!=='THU_02');
+ let retained=0;
+ for(const cast of c.casts){
+  const waveActive=!!cast.ultimateWaves&&s.time-cast.ultimateWaves.startedAt<WARRIOR_ULTIMATE.visualDuration;
+  const segmentsPending=cast.released&&cast.nextSegment<cast.rank.authoredDamageHits&&cast.skillId!=='BOW_04'&&cast.skillId!=='THU_02';
+  if(waveActive||s.action?.id===cast.id||(cast.zoneUntil??0)>s.time||segmentsPending||s.projectiles.some(q=>q.castId===cast.id))c.casts[retained++]=cast;
+ }
+ c.casts.length=retained;
  for(const id of this.meleeFeedback.keys())if(!c.casts.some(cast=>cast.id===id))this.meleeFeedback.delete(id);
  }
  speedMultiplier(){let bonus=this.upgrades.speed();if((this.c.buffs.stormWardUntil??0)>this.s.time)bonus+=this.c.buffs.stormWardSpeed??0;if((this.c.buffs.bowSpeedUntil??0)>this.s.time)bonus+=this.c.buffs.bowSpeed??0;if((this.c.buffs.bowEquipSpeedUntil??0)>this.s.time)bonus+=.08;return 1+Math.min(.3,bonus);}

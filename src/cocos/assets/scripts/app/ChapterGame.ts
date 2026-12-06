@@ -84,6 +84,7 @@ import {crossedDoor} from '../world/runtime/DoorThreshold';
 import {PortalHud} from '../portals/runtime/PortalHud';
 import {PortalPresentation} from '../portals/runtime/PortalPresentation';
 import {Effects,type AttackRangePreview} from '../combat/runtime/Effects';
+import type {SkillPreview} from '../combat/runtime/NativeSkillVfx';
 import {createBossVisuals} from '../chapters/runtime/BossVisualRegistry';
 import {PlatformServices} from '../platform/PlatformServices';
 import {BackgroundMusic} from '../audio/runtime/BackgroundMusic';
@@ -602,10 +603,16 @@ export class ChapterGame extends Component {
   return r.ok;
  }
  private process(events:GameEvent[],saveHandled=false,shopMenu='shop'){
+  if(!events.length){
+   // Audio follows the equipped family, and impacts remount after HUD rebuilds.
+   this.combatAudio?.onEvents(events,this.session);
+   this.impact?.onEvents(events,this.session);
+   return;
+  }
   this.automation.observeLoot(events);
   let saveRequested=this.autosave.observe(events);
   const preserveExplorationInspect=events.some(event=>event.type==='experience'&&event.category==='exploration');
-  let lastExplorationInspection:GameEvent|undefined;
+  let lastExplorationInspection:GameEvent|undefined,lastLevelUp:GameEvent|undefined;
   this.trainingRange?.observe(events);
   this.combatAudio?.onEvents(events,this.session);
   this.impact?.onEvents(events,this.session);
@@ -614,6 +621,7 @@ export class ChapterGame extends Component {
   this.actors?.onCombatEvents(events,this.session.state.time);
   for(const e of events){
    if(preserveExplorationInspect&&e.type==='inspect'&&e.text)lastExplorationInspection=e;
+   if(e.type==='level_up')lastLevelUp=e;
    const item=EQUIPMENT[String(e.type==='loot_drop'?e.item:e.id)];
    if(e.type==='item'&&item){if(e.lootId&&highlightedEquipment(item.quality))this.hud.dismissEquipmentDrop(String(e.lootId));else this.hud.showEquipmentPickup({...item,source:this.session.itemView(item.id)?.acquisitionSource??item.source},Math.max(1,Number(e.value)||1),this.session.state.progression.level);}
    else if(e.type==='loot_drop'&&item&&highlightedEquipment(item.quality)){/* The authoritative pile owns its 24-second HUD notice. */}
@@ -648,7 +656,7 @@ export class ChapterGame extends Component {
   // Exploration pays in the same batch; its numeric notices must not replace
   // the story the player just chose to read.
   if(lastExplorationInspection?.text)this.say(lastExplorationInspection.text,7);
-  else {const levelUp=events.filter(event=>event.type==='level_up').pop();if(levelUp?.text)this.say(levelUp.text,8,eventFeedbackRole(levelUp));}
+  else if(lastLevelUp?.text)this.say(lastLevelUp.text,8,eventFeedbackRole(lastLevelUp));
   // One commit per event batch, even when a kill levels up and grants items.
   if(saveRequested&&!saveHandled)this.save();
  }
@@ -1790,19 +1798,21 @@ export class ChapterGame extends Component {
   this.enemyFeedback?.update(this.session,!!paused);
   const target=this.aiming?this.previewTarget():null,info=this.skillForControl(this.aiming);
   const s=this.session.state,p=s.player,a=s.action,basic=!this.aiming&&(a?!a.skillId&&['sword','bowAim','bow','staff'].includes(a.kind):this.heldAttack||this.keys.has(KeyCode.KEY_J));
-  let range:AttackRangePreview|undefined,rangeHint='';
+  let range:AttackRangePreview|undefined,preview:SkillPreview|undefined,rangeHint='';
   if(!paused&&s.status!=='dead'&&(basic||target&&info)){
    const profile=this.session.basicAttackProfile(),radius=info?.rank.castRangeMetres??profile.rangeMetres,melee=basic&&profile.angleDegrees>0;
    const point=target,angle=basic?(a?.angle??p.angle):point?Math.atan2(point.x-p.x,point.z-p.z):p.angle;
    const endpoint=point??{x:p.x+Math.sin(angle)*radius,z:p.z+Math.cos(angle)*radius},outside=distance(p,endpoint)>radius+.001;
-   const reachable=this.world.visible(p,endpoint)&&Math.abs(this.world.height(p)-this.world.height(endpoint))<1.2,valid=!outside&&reachable;
+   const fromGround=this.world.height(p),toGround=this.world.height(endpoint);
+   const reachable=this.world.visible(p,endpoint,fromGround,toGround)&&Math.abs(fromGround-toGround)<1.2,valid=!outside&&reachable;
+   if(point&&info)preview={target:point,skillId:info.id,rank:info.rank.rank,angle,geometry:info.rank.geometry,valid};
    if(radius>0){range={rangeMetres:radius,angle,valid,angleDegrees:melee?profile.angleDegrees:0,target:basic?endpoint:undefined};rangeHint=`${info?this.manualSkillAim?'手动瞄准':'自动瞄准':'攻击距离'} ${radius}米${outside?' · 超出射程':!reachable?' · 路线受阻':melee?' · 前方扇形':''}`;}
   }
   this.hud.setAttackRangeHint(rangeHint,range?.valid);
   this.guideTime+=dt;if(this.world.area.id===s.area&&(this.guideTime>=.4||this.guideArea!==s.area)){this.guideTime=0;this.guideArea=s.area;this.hud.setGuidance(this.currentGuidance());}
   this.updateAimCancel(!!paused);
   if(paused)this.effects?.clear(true);
-  else this.effects?.update(this.session,target&&info?{target,skillId:info.id,rank:info.rank.rank,angle:Math.atan2(target.x-this.session.state.player.x,target.z-this.session.state.player.z),geometry:info.rank.geometry,valid:distance(this.session.state.player,target)<=info.rank.castRangeMetres+.001&&this.world.visible(this.session.state.player,target)&&Math.abs(this.world.height(this.session.state.player)-this.world.height(target))<1.2}:undefined,range);
+  else this.effects?.update(this.session,preview,range);
   const hideInteraction=!!paused||s.status==='dead'||!!this.automation.destination||this.heldAttack||!!this.aiming||!!s.action||s.enemies.some(e=>e.hp>0&&distance(e,p)<3&&this.world.visible(p,e));
   this.sceneInteraction?.update(hideInteraction?null:this.interaction().prompt??null,hideInteraction);
   const bossVisible=!paused&&!this.trainingRange&&!this.hud.automationExpanded&&!this.campaignView?.active&&s.status!=='dead';

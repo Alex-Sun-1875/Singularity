@@ -131,7 +131,10 @@ export class UiSkin {
  static selected(parent:Node,w:number,h:number):Sprite {const mark=this.asset(parent,'indicator-selected',12,Math.min(32,h-12),false);mark.node.setPosition(-w/2+16,0);return mark;}
  static bar(parent:Node,w:number,kind:'health'|'focus'):Sprite {
   this.asset(parent,'bar-track',w,16);
-  const fill=this.asset(parent,'bar-'+kind+'-fill',w-12,6,false);fill.fillType=Sprite.FillType.HORIZONTAL;fill.fillStart=0;fill.fillRange=1;fill.type=Sprite.Type.FILLED;
+  const tinted=kind==='focus'&&!dynamicAtlasManager.enabled;
+  const fill=this.asset(parent,tinted?'bar-semantic-fill':'bar-'+kind+'-fill',w-12,6,false);
+  fill.fillType=Sprite.FillType.HORIZONTAL;fill.fillStart=0;fill.fillRange=1;fill.type=Sprite.Type.FILLED;
+  if(tinted)F.useTintedBarSource(fill);
   this.asset(parent,'bar-cap-left',12,16,false).node.setPosition(-w/2+6,0);
   this.asset(parent,'bar-cap-right',12,16,false).node.setPosition(w/2-6,0);return fill;
  }

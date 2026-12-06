@@ -26,6 +26,7 @@ export class CombatImpactFeedback {
  onEvents(events:readonly GameEvent[],game:GameSession){
   if(events.some(e=>['area','travel','retry'].includes(e.type))){this.clear();return;}
   if(!isValid(this.root,true)){this.clear();this.contacts.length=0;this.root=this.mount();}
+  if(!events.length)return;
   const blocked=new Set(events.filter(e=>e.type==='block').map(impactKey)),chosen=new Map<string,{event:GameEvent;style:ImpactStyle}>();
   for(const event of events){
    const key=impactKey(event),isBlocked=blocked.has(key),contact=impactStyle(event,isBlocked);

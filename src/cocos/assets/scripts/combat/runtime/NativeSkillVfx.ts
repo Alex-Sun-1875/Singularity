@@ -50,7 +50,7 @@ export interface SkillVfxHost {
  thunderContact?(key:string,center:Vec3,rank:number,alpha:number,time:number):void;
  thunderField?(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number):void;
 }
-type Cue={event:SkillEvent;start:number;duration:number;coolingAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'afterglow'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
+type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'afterglow'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
 type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean};ended?:boolean};
 type ArrowLeg={points:Point[];visual:Vec3[];time:number;rank:number;color:string};
 type ThunderPattern={castId:string;skillId:string;rank:number;segment:number;start:number;caster?:Point;aim?:Point;angle?:number;depths:Map<string,number>;edges:Map<string,{event:SkillEvent;sourceAnchor?:Vec3}>;nodes:Map<string,Point>;ground:Map<string,{p:Point;time:number}>};
@@ -304,6 +304,7 @@ export class NativeSkillVfx {
   * The independently timed ground patches survive the air arcs and cast end. */
  private updateThunder(game:GameSession){
   const residualLife=2.6;
+  if(!this.thunderPatterns.size)return;
   for(const pattern of Array.from(this.thunderPatterns.values()).sort((a,b)=>b.start-a.start)){
    const age=this.now-pattern.start;
    let lastContact=pattern.start;for(const point of pattern.ground.values())lastContact=Math.max(lastContact,point.time);
@@ -356,9 +357,11 @@ export class NativeSkillVfx {
  /** Buffs follow real shared charge/ward state, so echoed events cannot
   * create another set of charge marks or guard layers. */
  private updateThunderSupport(game:GameSession){
-  const b=game.state.combat.buffs,p=game.state.player,hand=this.host.playerHand?.();
+  const b=game.state.combat.buffs,p=game.state.player;
   const charges=Math.max(0,Math.min(3,Math.round(b.thunderCharges??0)));
-  if(hand&&charges>0&&(b.thunderUntil??0)>this.now){
+  const charged=charges>0&&(b.thunderUntil??0)>this.now;
+  const hand=charged?this.host.playerHand?.():undefined;
+  if(hand){
    const a=game.state.action,firing=!!a&&a.kind==='staff'&&a.emitted;
    drawThunderCharge(this.host,'player:thunder-charge',hand,charges,b.thunderRank??1,this.now,firing,this.reducedMotion);
   }
@@ -373,7 +376,7 @@ export class NativeSkillVfx {
   const ready=(b.stormWardReduction??0)>0||(b.stormWardFollowUpReduction??0)>0,fade=Math.min(1,left/.26);
   if(ready){
    const anchors=this.host.playerWardHands?.();
-   const palm=anchors?.palm??hand??this.host.at(offset(p,p.angle,-.24,.18),1.06);
+   const palm=anchors?.palm??(charged?hand:this.host.playerHand?.())??this.host.at(offset(p,p.angle,-.24,.18),1.06);
    const wrist=anchors?.wrist??palm;
    const cast=this.cues.find(c=>c.kind==='storm'&&this.now-c.start<.16);
    const intro=cast&&!this.reducedMotion?1-(this.now-cast.start)/.16:0;
@@ -392,13 +395,13 @@ export class NativeSkillVfx {
  private wall(c:Cue,progress:number,alpha:number){
   const e=c.event,rank=tier(e),p=this.point(e),wave=c.kind==='wave',after=c.kind==='afterglow',field=c.kind==='field';
   if(e.skillId==='FIR_04'){
-   const g=skillVfxGeometry(e),cooling=c.coolingAt===undefined?0:Math.min(1,(this.now-c.coolingAt)/1.8);
+   const g=e.geometry,cooling=c.coolingAt===undefined?0:Math.min(1,(this.now-c.coolingAt)/1.8);
    this.host.groundJets?.('jet:'+e.castId,e.from,e.angle??0,g.lengthMetres??0,g.widthMetres??0,this.now-c.start,Math.pow(1-cooling,1.12),true,cooling);return;
   }
   const a=(e.angle??heading(e.from,p))+(wave||after||field?0:Math.PI/2);
   // placedStrip's long axis is forward; the advancing fire wave's long axis
   // is transverse. Keep those different authored rectangles visible.
-  const geometry=skillVfxGeometry(e),width=(wave||after||field?geometry.widthMetres:geometry.lengthMetres)??0;
+  const geometry=e.geometry,width=(wave||after||field?geometry.widthMetres:geometry.lengthMetres)??0;
   const depth=(wave||after||field?geometry.depthMetres:geometry.widthMetres)??0;if(width<=0||depth<=0)return;
   if(c.coolingAt!==undefined){
    const cooling=Math.min(1,Math.max(0,(this.now-c.coolingAt)/1.8));
@@ -446,19 +449,22 @@ export class NativeSkillVfx {
     this.host.line([this.host.at({x:corner.x-side*.13,z:corner.z},.08),this.host.at(corner,.08),this.host.at({x:corner.x,z:corner.z-end*.13},.08)],'#e2c68b',.022,alpha);
    }
   }
+  let live=0;
   for(const c of this.cues){
    if((c.kind==='wall'||c.kind==='field')&&c.event.skillId.startsWith('FIR')&&c.coolingAt===undefined&&this.now>=c.start+c.duration){
     c.coolingAt=c.start+c.duration;c.duration+=1.8;
    }
+   if(this.now-c.start<c.duration)this.cues[live++]=c;
   }
-  this.cues=this.cues.filter(c=>this.now-c.start<c.duration);
+  this.cues.length=live;
   for(const c of this.cues){
+   if(c.kind==='storm'||c.kind==='stormHit'||c.kind==='enchant'||c.kind==='ward')continue;
    const e=c.event,rank=tier(e),age=this.now-c.start,t=Math.max(0,Math.min(1,age/c.duration)),p=this.point(e),a=e.angle??heading(e.from,p);
-   const pressureWave=c.kind==='cross'||c.kind==='meleeSweep'&&(e.skillId==='WAR_01'||e.skillId==='WAR_05');
-   const alpha=pressureWave?245:['meleeSweep','cross'].includes(c.kind)?Math.round(245*(t<.65?1:Math.pow((1-t)/.35,1.1))):Math.round(225*Math.pow(1-t,1.7));
+   const sweep=c.kind==='meleeSweep',pressureWave=c.kind==='cross'||sweep&&(e.skillId==='WAR_01'||e.skillId==='WAR_05');
+   const alpha=pressureWave?245:sweep?Math.round(245*(t<.65?1:Math.pow((1-t)/.35,1.1))):Math.round(225*Math.pow(1-t,1.7));
    if(c.kind==='trap'){
     if(!game.state.combat.casts.some(cast=>cast.id===e.castId&&(cast.zoneUntil??0)>this.now))continue;
-    const radius=skillVfxGeometry(e).radiusMetres??1.8,armed=age>=.3,opacity=armed?155:75;
+    const radius=e.geometry.radiusMetres??1.8,armed=age>=.3,opacity=armed?155:75;
     const loop:Vec3[]=[];for(let i=0;i<=24;i++){const angle=i*TAU/24;loop.push(this.host.at(offset(p,0,Math.cos(angle)*.48,Math.sin(angle)*.32),.07));}this.host.line(loop,GOLD,.024,opacity);
     for(let i=0;i<4;i++){const angle=i*TAU/4,q=offset(p,angle,0,.62);this.stroke(q,offset(q,angle,0,.16),SILVER,.034,opacity,.09);const edge=offset(p,angle,0,radius);this.stroke(offset(edge,angle,-.11,0),offset(edge,angle,.11,0),ARROW,.014,55,.035);}
     this.stroke(offset(p,0,-.45,-.25),offset(p,0,.45,.25),ARROW,.018,opacity,.06);this.stroke(offset(p,0,.45,-.25),offset(p,0,-.45,.25),ARROW,.018,opacity,.06);continue;
@@ -481,7 +487,6 @@ export class NativeSkillVfx {
     const target=e.targetId?game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0):undefined,q=target??p;
     for(let i=0;i<3;i++){const side=(i-1)*.13;this.host.line([this.host.at(offset(q,a,-.36,side),.08),this.host.at(offset(q,a,0,side+.12),.24),this.host.at(offset(q,a,.36,side),.08)],GOLD,.024,alpha);}continue;
    }
-   if(c.kind==='storm'||c.kind==='stormHit'||c.kind==='enchant'||c.kind==='ward')continue;
    if(c.kind==='thunderThird'){
     const enemy=game.state.enemies.find(n=>n.id===e.targetId&&n.hp>0);
     drawThunderThirdContact(this.host,'third-contact:'+e.castId,enemy??p,rank,t);continue;
@@ -495,7 +500,7 @@ export class NativeSkillVfx {
     }continue;
    }
    if(c.kind==='meleeSweep'){
-    const g=skillVfxGeometry(e),radius=g.radiusMetres??0,span=(g.angleDegrees??0)*Math.PI/180;
+    const g=e.geometry,radius=g.radiusMetres??0,span=(g.angleDegrees??0)*Math.PI/180;
     const count=PURE_SKILLS[e.skillId]?.ranks[rank-1]?.authoredDamageHits??1,stage=e.segment===count-1&&count>=3?3:e.segment%2+1;
     if(e.skillId==='WAR_05'&&stage===3&&this.host.warriorUltimate){this.host.warriorUltimate(`strike:${e.skillId}:${e.castId}:${e.segment}`,e.from,a,rank,age);continue;}
     drawMeleeSweep(this.host,`strike:${e.skillId}:${e.castId}:${e.segment}`,e.from,a,radius,span,stage,t,Math.round(alpha*1.12));
@@ -514,9 +519,9 @@ export class NativeSkillVfx {
     if(e.skillId==='FIR_02'&&e.segment===0){
      // The targeting seal gives way to the painted blast at contact.
      const q=Math.max(0,Math.min(1,age/.52));
-     this.host.meteorSeal?.('meteor-seal:'+e.castId,p,skillVfxGeometry(e).radiusMetres??0,.9*(1-q*q*(3-2*q)));
+     this.host.meteorSeal?.('meteor-seal:'+e.castId,p,e.geometry.radiusMetres??0,.9*(1-q*q*(3-2*q)));
     }
-    const radius=skillVfxGeometry(e).radiusMetres??0,peak=e.skillId==='FIR_02'?.55:.30;
+    const radius=e.geometry.radiusMetres??0,peak=e.skillId==='FIR_02'?.55:.30;
     const progress=age<peak?.68*age/peak:.68+.32*Math.min(1,(age-peak)/(c.duration-peak));
     let presented=progress;
     if(e.skillId==='FIR_02'){
@@ -569,17 +574,17 @@ export class NativeSkillVfx {
     if(game.state.action?.id!==e.castId||game.state.action.emitted)continue;
     // The preview follows the moving caster until the actual release freezes
     // the ground array. A cast-start snapshot jumps at the end of windup.
-    const g=skillVfxGeometry(e);this.host.groundJets?.('jet:'+e.castId,player,game.state.action.angle,g.lengthMetres??0,g.widthMetres??0,age,Math.min(1,age/.12),false,0);continue;
+    const g=e.geometry;this.host.groundJets?.('jet:'+e.castId,player,game.state.action.angle,g.lengthMetres??0,g.widthMetres??0,age,Math.min(1,age/.12),false,0);continue;
    }
    if(c.kind==='drop'){
     if(game.state.action?.id!==e.castId)continue;
-    this.host.meteorSeal?.('meteor-seal:'+e.castId,p,skillVfxGeometry(e).radiusMetres??0,Math.min(1,age/.16)*.9);
+    this.host.meteorSeal?.('meteor-seal:'+e.castId,p,e.geometry.radiusMetres??0,Math.min(1,age/.16)*.9);
     if(age>=.30)this.host.meteor?.('meteor:'+e.castId,p,rank,Math.max(0,(age-.30)/Math.max(.1,c.duration-.30)),this.now);
     continue;
    }
-   if(c.kind==='cross'&&this.host.warriorCross){const g=skillVfxGeometry(e),contact=this.cues.find(q=>q.kind==='metal'&&q.event.castId===e.castId&&q.event.targetId);this.host.warriorCross('cross:'+e.castId,contact?this.point(contact.event):p,a,g.lengthMetres??1.6,t,alpha);continue;}
+   if(c.kind==='cross'&&this.host.warriorCross){const g=e.geometry,contact=this.cues.find(q=>q.kind==='metal'&&q.event.castId===e.castId&&q.event.targetId);this.host.warriorCross('cross:'+e.castId,contact?this.point(contact.event):p,a,g.lengthMetres??1.6,t,alpha);continue;}
    if(c.kind==='cross'){
-    const g=skillVfxGeometry(e),length=g.lengthMetres??0,cuts=g.anglesDegrees??[];
+    const g=e.geometry,length=g.lengthMetres??0,cuts=g.anglesDegrees??[];
     const directions=cuts;
     for(const degrees of directions){const angle=a+degrees*Math.PI/180,start=offset(p,angle,0,-length*.5),end=offset(p,angle,0,length*.5);
      const tip=mix(start,end,Math.min(1,t*8));
@@ -596,7 +601,7 @@ export class NativeSkillVfx {
      if(this.host.slash)this.host.slash(`cleave:${e.castId}:${e.segment}`,edge[0],edge[1],.40+.025*rank,Math.round(alpha*Math.min(1,(1-t)*2)),t);
      this.host.line(edge,'#fff9e9',.06,alpha,true,'core');
     }
-    const radius=skillVfxGeometry(e).radiusMetres??0;
+    const radius=e.geometry.radiusMetres??0;
     for(let k=0;k<4;k++){
      const angle=a+(k-1.5)*.78,points:Vec3[]=[];
      for(let i=0;i<=5;i++){const q=offset(p,angle,i===5?0:(i%2?.06:-.06),i/5*radius*Math.min(1,t*4));points.push(this.host.at(q,.065));}
@@ -612,11 +617,15 @@ export class NativeSkillVfx {
    }
    if(age>(path.bow?ttl:.4))this.trails.delete(id);
   }
-  this.arrowLegs=this.arrowLegs.filter(leg=>this.now-leg.time<.40);
+  let liveLegs=0;
   for(const leg of this.arrowLegs){
-   const fade=.52*Math.pow(1-(this.now-leg.time)/.40,1.1);
+   const age=this.now-leg.time;
+   if(age>=.40)continue;
+   this.arrowLegs[liveLegs++]=leg;
+   const fade=.52*Math.pow(1-age/.40,1.1);
    drawArrowWake(this.host,leg.points,leg.color,false,leg.rank,leg.visual,fade,true);
   }
+  this.arrowLegs.length=liveLegs;
  }
  clear(preserveCues=false){
   // Resume anchored shields/marks/fields from the same session clock; transient

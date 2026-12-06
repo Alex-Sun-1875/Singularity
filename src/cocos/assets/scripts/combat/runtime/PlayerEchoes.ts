@@ -1,4 +1,4 @@
-import {Camera,Color,Material,Mesh,MeshRenderer,Node,Vec4,gfx,utils} from 'cc';
+import {Camera,Color,Material,Mesh,MeshRenderer,Node,Quat,Texture2D,Vec4,gfx,utils} from 'cc';
 import type {GameState} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
 import {actionReleaseAt} from '../../actors/runtime/PlayerActionPresentation';
@@ -10,10 +10,9 @@ import {VfxAssets} from '../../shared/assets/VfxAssets';
 
 type SwordPattern='basic'|'cross'|'spin'|'rush'|'assault';
 type SwordBeat={actionId:string;beat:number;origin:Point;angle:number;strikeAt:number;released:boolean;waves:number;formation:EchoCount;pattern:SwordPattern;reduced:boolean;rushClearance?:number;takeoff?:Point;aim?:Point;impact?:Point;victim?:string;preferredVictim?:string};
-type SwordActor={beat:SwordBeat;move:number;slot:number;hitAt?:number};
-type Echo={node:Node;renderer:MeshRenderer;material:Material;uv:Vec4;start:number;opacity:number;bowRow?:number;sword?:SwordActor;nextSword?:SwordActor};
+type SwordActor={key:string;beat:SwordBeat;move:number;slot:number;hitAt?:number};
+type Echo={node:Node;renderer:MeshRenderer;material:Material;uv:Vec4;tint:Color;start:number;opacity:number;bowRow?:number;sword?:SwordActor;nextSword?:SwordActor};
 type Trace=Point&{id:string;emitted:number};
-export type SwordEchoFrame={key:string;point:Point;angle:number;move:number;age:number;opacity:number};
 const lifetime=.29;
 const swordSize=2.82,sole=.19;
 const rushReach=warriorUltimateContactRange(),rushScale=.78;
@@ -32,6 +31,9 @@ function poseFront(outline:number[][],size:number,foot:number,nx:number,ny:numbe
 }
 const rushAxes=[0,-25,25,-50,50,-65,65].map(deg=>[Math.cos(deg*Math.PI/180),Math.sin(deg*Math.PI/180)]);
 const capacity=3;
+const basicForward=[.12,-.35,.52];
+const basicLateral=[.58,-.66,.33];
+const spinSlots=[-2*Math.PI/3,0,2*Math.PI/3];
 const lead=.095;
 const clamp=(t:number)=>Math.max(0,Math.min(1,t));
 const ease=(t:number)=>{const q=clamp(t);return q*q*(3-2*q);};
@@ -39,7 +41,6 @@ const ease=(t:number)=>{const q=clamp(t);return q*q*(3-2*q);};
 /** Sword poses animate on the combat clock. Both types share three renderers. */
 export class PlayerEchoes {
  private readonly echoes:Echo[]=[];
- private readonly color=new Color(255,255,255);
  private movementMesh?:Mesh;
  private swordMesh?:Mesh;
  private assaultMesh?:Mesh;
@@ -48,9 +49,10 @@ export class PlayerEchoes {
  private latestBeat?:SwordBeat;
 
  constructor(private readonly parent:Node,private readonly camera:Camera,
-  private readonly height:(point:Point)=>number,private readonly canPlace:(from:Point,to:Point)=>boolean){}
+  private readonly height:(point:Point)=>number,private readonly canPlace:(from:Point,to:Point)=>boolean,
+  private readonly paintCut:(key:string,point:Point,ground:number,angle:number,move:number,age:number,opacity:number)=>void){}
 
- update(state:GameState,reducedMotion:boolean,drawSword:(frame:SwordEchoFrame)=>void){
+ update(state:GameState,reducedMotion:boolean){
   const rush=state.combat.casts.find(c=>c.skillId==='WAR_05'&&c.ultimateWaves);
   if(rush?.ultimateWaves&&this.rushId!==rush.id){
    this.rushId=rush.id;
@@ -65,14 +67,13 @@ export class PlayerEchoes {
    if(echo.nextSword&&(!echo.sword||state.time>=echo.nextSword.beat.strikeAt+echo.nextSword.slot*echoInterval-lead&&state.time>=echo.sword.beat.strikeAt+echo.sword.slot*echoInterval+.035)){
     echo.sword=echo.nextSword;echo.start=echo.sword.beat.strikeAt;echo.nextSword=undefined;
    }
-   if(echo.sword){this.drawSword(echo,echo.sword,state,drawSword);continue;}
+   if(echo.sword){this.drawSword(echo,echo.sword,state);continue;}
    if(!echo.node.active)continue;
    const age=(now-echo.start)/lifetime;
    if(age>=1){echo.node.active=false;continue;}
    if(echo.bowRow!==undefined&&age>.30){echo.uv.w=0;echo.material.setProperty('tilingOffset',echo.uv);echo.bowRow=undefined;}
-   this.color.a=Math.round(255*echo.opacity*(1-age)*(1-age));
-   echo.material.setProperty('mainColor',this.color);
-   echo.node.setWorldRotation(this.camera.node.worldRotation);
+   this.setAlpha(echo,Math.round(255*echo.opacity*(1-age)*(1-age)));
+   this.faceCamera(echo.node);
   }
   const action=state.action,bow=action?.skillId==='BOW_07';
   if(!action||!bow&&action.kind!=='dash'){this.trace=undefined;return;}
@@ -97,8 +98,7 @@ export class PlayerEchoes {
   if(echo){
    echo.sword=undefined;echo.nextSword=undefined;
    echo.start=now;echo.opacity=opacity;echo.node.name='MovementEcho';echo.node.setScale(1,1,1);
-   echo.renderer.mesh=this.movementMesh??=this.makeQuad(1.86,.125);
-   echo.material.setProperty('mainTexture',VfxAssets.playerEchoTexture(false));
+   this.setEchoArt(echo,this.movementMesh??=this.makeQuad(1.86,.125),VfxAssets.playerEchoTexture(false));
    echo.bowRow=bow?2:undefined;this.place(echo,sample,action.angle,row,4,opacity);
   }
   trace.x=point.x;trace.z=point.z;trace.emitted++;
@@ -157,14 +157,14 @@ export class PlayerEchoes {
     else if(pattern==='basic')move=(beat+(slot===0?0:2))%3;
     else if(pattern==='cross')move=slot===0?2:1;
    }
-   const actor={beat:cue,move,slot};echo.bowRow=undefined;
+   const actor={key:`sword-shadow:${actionId}:${beat}:${slot}`,beat:cue,move,slot};echo.bowRow=undefined;
    if(echo.sword?.beat.actionId===actionId&&pattern!=='rush')echo.nextSword=actor;
    else{echo.start=strikeAt;echo.sword=actor;echo.nextSword=undefined;}
    echo.opacity=reducedMotion?.44:pattern==='rush'?.72:pattern==='assault'&&slot>0?.80:slot===2?.65:.89;echo.node.name='SwordEcho';
    const thrust=pattern==='assault'||pattern==='rush'&&formation<3&&slot===0,scale=pattern==='rush'?rushScale:1;
    echo.node.setScale(scale,scale,1);
-   echo.renderer.mesh=thrust?(this.assaultMesh??=this.makeQuad(4.4,.33)):(this.swordMesh??=this.makeQuad(swordSize,sole));
-   echo.material.setProperty('mainTexture',VfxAssets.playerEchoTexture(thrust?'assault':true));
+   const mesh=thrust?(this.assaultMesh??=this.makeQuad(4.4,.33)):(this.swordMesh??=this.makeQuad(swordSize,sole));
+   this.setEchoArt(echo,mesh,VfxAssets.playerEchoTexture(thrust?'assault':true));
   }
   return cue;
  }
@@ -202,7 +202,7 @@ export class PlayerEchoes {
   return Math.max(0,clearance);
  }
 
- private drawSword(echo:Echo,{beat,move,slot,hitAt}:SwordActor,state:GameState,draw:(frame:SwordEchoFrame)=>void){
+ private drawSword(echo:Echo,{key,beat,move,slot,hitAt}:SwordActor,state:GameState){
   if(beat.pattern==='rush'){
    const {origin,angle}=beat,life=WARRIOR_ULTIMATE.waveLife,start=WARRIOR_ULTIMATE.travel.start;
    const age=state.time-beat.strikeAt-warriorUltimateWaveDelay(beat.waves-1);
@@ -274,7 +274,7 @@ export class PlayerEchoes {
   let forward:number,lateral:number,angle=facing;
   if(spin){
    const orbit=whirlwindPose(WHIRLWIND.windup+beat.beat*WHIRLWIND.segmentSeconds+Math.max(0,age)).turn;
-   const a=(beat.formation===1?-Math.PI/2:beat.formation===2?(slot===0?-Math.PI/2:Math.PI/2):[-2*Math.PI/3,0,2*Math.PI/3][slot])+orbit;
+   const a=(beat.formation===1?-Math.PI/2:beat.formation===2?(slot===0?-Math.PI/2:Math.PI/2):spinSlots[slot])+orbit;
    const radius=beat.formation===1?.96:beat.formation===2?1.03+slot*.23:1.14;
    forward=Math.cos(a)*radius;lateral=Math.sin(a)*radius;angle=beat.beat<2?facing+a+Math.PI/2:facing;
   }else if(beat.pattern==='cross'){
@@ -287,8 +287,8 @@ export class PlayerEchoes {
    }
    angle=target?Math.atan2(target.x-(origin.x+sin*forward+cos*lateral),target.z-(origin.z+cos*forward-sin*lateral)):facing-lateral*.7;
   }else{
-   const mirror=beat.beat%2?-1:1;forward=[.12,-.35,.52][slot]+.20*progress;
-   lateral=[.58,-.66,.33][slot]*mirror;angle=facing-lateral*.23;
+   const mirror=beat.beat%2?-1:1;forward=basicForward[slot]+.20*progress;
+   lateral=basicLateral[slot]*mirror;angle=facing-lateral*.23;
    if(beat.formation<3){
     forward=(slot===0?-.38:-.76)+(slot===0?.67:.80)*progress;
     lateral=mirror*(slot===0?1:-1)*((beat.formation===1?.79:1.03)-.19*progress);angle=facing-lateral*.38;
@@ -302,9 +302,10 @@ export class PlayerEchoes {
   const appear=age<0?.29+.64*ease((age+lead)/lead):1;
   const opacity=echo.opacity*appear*(1-ease((age-.08)/(life-.08)));
   const pose=!beat.released||age<0?age<-.049?0:1:age<.055?2:age<.14?3:4;
-  this.place(echo,point,angle,move*5+pose,15,opacity);
+  const ground=this.height(point);
+  this.place(echo,point,angle,move*5+pose,15,opacity,ground);
   // The bodies may move and turn, but the flash only follows an accepted beat.
-  draw({key:`${beat.actionId}:${beat.beat}:${slot}`,point,angle,move,age:beat.released?age:Math.min(age,0)-.001,opacity});
+  this.paintCut(key,point,ground,angle,move,beat.released?age:Math.min(age,0)-.001,opacity);
  }
 
  private placeThrust(echo:Echo,point:Point,angle:number,phase:number,opacity:number,ground:number){
@@ -323,10 +324,29 @@ export class PlayerEchoes {
  }
 
  private placeTile(echo:Echo,point:Point,column:number,cols:number,row:number,rows:number,opacity:number,ground:number){
-  echo.material.setProperty('tilingOffset',echo.uv.set(1/cols,1/rows,column/cols,row/rows));
-  this.color.a=Math.round(255*opacity);echo.material.setProperty('mainColor',this.color);
-  echo.node.setPosition(point.x,ground+.045,point.z);
-  echo.node.setWorldRotation(this.camera.node.worldRotation);echo.node.active=true;
+  const u=1/cols,v=1/rows,x=column/cols,y=row/rows,uv=echo.uv;
+  if(uv.x!==u||uv.y!==v||uv.z!==x||uv.w!==y)echo.material.setProperty('tilingOffset',uv.set(u,v,x,y));
+  this.setAlpha(echo,Math.round(255*opacity));
+  const node=echo.node,height=ground+.045,position=node.position;
+  this.faceCamera(node);
+  if(position.x!==point.x||position.y!==height||position.z!==point.z)node.setPosition(point.x,height,point.z);
+  node.active=true;
+ }
+
+ private faceCamera(node:Node){
+  const rotation=this.camera.node.worldRotation;
+  if(!Quat.strictEquals(node.worldRotation,rotation))node.setWorldRotation(rotation);
+ }
+
+ private setEchoArt(echo:Echo,mesh:Mesh,texture:Texture2D){
+  // MeshRenderer rebuilds its render model even when assigned the same mesh.
+  if(echo.renderer.mesh!==mesh)echo.renderer.mesh=mesh;
+  if(echo.material.getProperty('mainTexture')!==texture)echo.material.setProperty('mainTexture',texture);
+ }
+
+ private setAlpha(echo:Echo,alpha:number){
+  if(echo.tint.a===alpha)return;
+  echo.tint.a=alpha;echo.material.setProperty('mainColor',echo.tint);
  }
 
  private makeQuad(size:number,sole:number){
@@ -342,7 +362,8 @@ export class PlayerEchoes {
    states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false}}});
   const renderer=node.addComponent(MeshRenderer);renderer.setSharedMaterial(material,0);
   renderer.shadowCastingMode=0;renderer.receiveShadow=0;
-  const echo={node,renderer,material,uv:new Vec4(),start:0,opacity:0};this.echoes.push(echo);return echo;
+  const tint=new Color(255,255,255);material.setProperty('mainColor',tint);
+  const echo={node,renderer,material,uv:new Vec4(),tint,start:0,opacity:0};this.echoes.push(echo);return echo;
  }
 
  clear(preserveBeat=false){this.trace=undefined;this.rushId=undefined;if(!preserveBeat||!this.latestBeat?.released)this.latestBeat=undefined;for(const echo of this.echoes){echo.node.active=false;echo.sword=undefined;echo.nextSword=undefined;}}

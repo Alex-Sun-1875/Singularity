@@ -19,10 +19,9 @@ export class LoadingScreen {
  private fill:Graphics|null=null;private spinner:Node|null=null;private visible=false;private progress=0;private status='正在准备旅途';private width=0;private height=0;private generation=0;private artworkPending=false;
  constructor(private readonly hud:Hud){}
  show(progress:number,message='正在准备旅途'):void {
-  const resume=!!this.root?.isValid&&!this.root.active;
   this.visible=true;this.progress=progress<0?-1:Math.max(0,Math.min(1,progress));this.status=message;
   if(!this.root?.isValid||this.root.parent!==this.hud.root||this.width!==this.hud.width||this.height!==this.hud.height)this.build();
-  if(this.root){this.root.active=true;this.root.setSiblingIndex(this.hud.root.children.length-1);}if(resume&&this.spinner)tween(this.spinner).by(2.8,{angle:-360}).repeatForever().start();this.loadArtwork();this.refresh();
+  if(this.root){this.root.active=true;this.root.setSiblingIndex(this.hud.root.children.length-1);}this.loadArtwork();this.refresh();
  }
  /** Call after Hud.resize(); rebuilds safely if Hud replaced its root children. */
  update(_dt=0):void {if(this.visible){if(!this.root?.isValid||this.root.parent!==this.hud.root||this.width!==this.hud.width||this.height!==this.hud.height)this.build();this.root?.setSiblingIndex(this.hud.root.children.length-1);}if(this.pageVisible)this.coverPage();}
@@ -40,16 +39,29 @@ export class LoadingScreen {
   }
  }
  uncoverPage():void {this.pageVisible=false;this.pageMessage=false;this.pageRoot?.destroy();this.pageRoot=null;}
- hide():void {this.visible=false;this.generation++;this.artworkPending=false;if(this.background)this.background.spriteFrame=null;if(this.root)UiSkin.releaseOwner(this.root);if(this.root?.isValid)this.root.active=false;if(this.spinner)Tween.stopAllByTarget(this.spinner);}
- destroy():void {this.uncoverPage();this.visible=false;this.generation++;if(this.spinner)Tween.stopAllByTarget(this.spinner);if(this.root?.isValid)this.root.destroy();this.root=null;}
+ hide():void {this.visible=false;this.releaseScreen();}
+ destroy():void {this.uncoverPage();this.hide();}
+ private releaseScreen():void {
+  if(!this.root)return;
+  this.generation++;this.artworkPending=false;
+  if(this.spinner)Tween.stopAllByTarget(this.spinner);
+  if(this.root.isValid){
+   this.root.active=false;
+   if(this.background)this.background.spriteFrame=null;
+   this.root.destroy();
+  }
+  UiSkin.releaseOwner(this.root);
+  this.root=this.spinner=null;
+  this.background=this.percentage=this.message=this.tip=this.fill=null;
+ }
  private build():void {
-  if(this.spinner)Tween.stopAllByTarget(this.spinner);if(this.root?.isValid)this.root.destroy();
+  this.releaseScreen();
   const hud=this.hud,w=hud.width,h=hud.height,mobile=sys.isMobile,portrait=w<h;this.width=w;this.height=h;
   const root=hud.node('JourneyLoading',hud.root,0,0,w,h);this.root=root;
   const black=root.addComponent(CompactGraphics);black.fillColor=C.background;black.rect(-w/2,-h/2,w,h);black.fill();
   for(const type of [Node.EventType.TOUCH_START,Node.EventType.TOUCH_MOVE,Node.EventType.TOUCH_END,Node.EventType.TOUCH_CANCEL])root.on(type,(event:EventTouch)=>{event.propagationStopped=true;});
   const picture=hud.node('ValleyArtwork',root,0,0,w,h);this.background=picture.addComponent(Sprite);this.background.sizeMode=Sprite.SizeMode.CUSTOM;this.background.trim=false;
-  this.generation++;this.artworkPending=false;this.loadArtwork();
+  this.loadArtwork();
   const shade=hud.node('ReadingShade',root,0,0,w,h),g=shade.addComponent(CompactGraphics);
   // The artwork already has a dark foreground; a narrow native overlay protects text on wider phones.
   for(let i=0;i<48;i++){g.fillColor=new Color(0,0,0,Math.round(225*(1-i/47)));g.rect(-w/2,-h/2+i*h/192,w,h/192);g.fill();}

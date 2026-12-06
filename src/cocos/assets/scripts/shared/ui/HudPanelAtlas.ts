@@ -42,5 +42,11 @@ export const HUD_PANEL_ATLAS_REGIONS:Readonly<Record<string,readonly [number,num
   2,
   24,
   32
+ ],
+ "ui/quiet-bronze/bar-semantic-fill": [
+  324,
+  8,
+  4,
+  4
  ]
 };

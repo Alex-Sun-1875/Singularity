@@ -150,6 +150,10 @@ def panel_atlas():
                             sha256=digest(source), rgbaUnchanged=True))
     for name, (x, y, width, height) in regions.items():
         assert atlas.crop((x, y, x + width, y + height)).tobytes() == Image.open(SKIN / (name + '.png')).convert('RGBA').tobytes()
+    # One opaque neutral tile lets a tinted semantic fill batch with the track
+    # and endcaps. Surround its UVs with white and align the pad to ASTC blocks.
+    regions['bar-semantic-fill'] = (324, 8, 4, 4)
+    atlas.paste((255, 255, 255, 255), (320, 4, 332, 16))
     output = SKIN / 'hud-panel-atlas-v1.png'
     atlas.save(output, optimize=True)
     meta(output)
@@ -159,6 +163,7 @@ def panel_atlas():
         method='Lossless original RGBA tiles, two-pixel edge extrusion, no mipmaps or image resampling',
         output=output.relative_to(UI).as_posix(), size=atlas.size,
         outputSha256=digest(output), entries=entries,
+        solidWhiteRect=regions['bar-semantic-fill'],
         visualAcceptance='See docs/performance/continuous-spawn-cpu-20261114.md; generation alone is not acceptance'),
         indent=2) + '\n', encoding='utf-8')
     meta(manifest)

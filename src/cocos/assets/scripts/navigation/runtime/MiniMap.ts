@@ -21,6 +21,20 @@ export const MINIMAP_RENDER_ORDER={frame:-40,toolBezel:-30} as const;
 
 const position=(node:Node,x:number,y:number)=>{const p=node.position;if(p.x!==x||p.y!==y)node.setPosition(x,y);};
 
+type PinKind='exit'|'site'|'npc'|'quest'|'enemy'|'largeEnemy'|'boss'|'elite'|'objective'|'bossObjective';
+type PinInk={kind:PinKind;x:number;y:number;primary?:boolean;locked?:boolean;blocked?:boolean;arrow?:{x:number;y:number}};
+
+/** Graphics keeps the last mesh until the visible shapes or their order change. */
+function sameInk(previous:readonly PinInk[],next:readonly PinInk[]):boolean {
+ if(previous.length!==next.length)return false;
+ return next.every((pin,i)=>{
+  const old=previous[i];
+  return old.kind===pin.kind&&old.x===pin.x&&old.y===pin.y&&old.primary===pin.primary&&old.locked===pin.locked
+   &&old.blocked===pin.blocked&&old.arrow?.x===pin.arrow?.x&&old.arrow?.y===pin.arrow?.y;
+ });
+}
+
+
 /** Native ellipse Mask clips the metre-based local chart, not a symbolic graph. */
 export class MiniMap {
  private host:Node;private terrain:Node;private fog:Node;private pins:Graphics;private bossMarks:Graphics;private heading:Graphics;
@@ -41,6 +55,8 @@ export class MiniMap {
  private right={x:1,z:0};private up={x:0,z:1};private bearing=Infinity;private tilt=Infinity;
  private readonly cameraRotation=new Quat(0,0,0,0);
  private exitPins:{id:string;to:string;name:string;distance:number;x:number;y:number;offscreen:boolean;locked:boolean}[]=[];
+ private pinInk:PinInk[]=[];
+ private crownInk:PinInk[]=[];
  constructor(private hud:Hud,parent:Node,x:number,y:number,private size:number){
   this.host=hud.node('CircularMiniMap',parent,x,y,size,size);hud.circularHitArea(this.host,size);const r=size/2;this.chartRadius=size*.425; // Slightly underlap the fixed r216.5/512 bezel aperture.
   const viewport=hud.node('ChartCircle',this.host,0,0,this.chartRadius*2,this.chartRadius*2);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
@@ -136,68 +152,116 @@ export class MiniMap {
   if((boss?.id??'')!==(this.bossContact?.id??'')||(objective?.id??'')!==(this.objective?.id??'')||this.bossPins.some(pin=>!game.state.enemies.some(e=>e.id===pin.id&&e.hp>0)))this.drawPins(game);
  }
  private drawPins(game:GameSession):void{
-  const a=AREAS[game.state.area],p=game.state.player,g=this.pins;g.clear();this.bossMarks.clear();this.exitPins=[];this.enemyPins=[];this.bossPins=[];this.bossContact=null;this.objective=objectiveTarget(game,this.guidance);
-  const pin=(x:number,z:number,color:Color,quest=false)=>{const q=this.project(x-this.center.x,z-this.center.z),px=q.x*this.scale,py=q.y*this.scale;if(Math.hypot(px,py)>this.chartRadius-4)return;g.fillColor=color;g.strokeColor=C.dark;g.lineWidth=1;if(quest){g.moveTo(px,py+4);g.lineTo(px+4,py);g.lineTo(px,py-4);g.lineTo(px-4,py);g.close();}else g.circle(px,py,2.7);g.fill();g.stroke();};
-  const guided=(exit:{id:string;x:number;z:number})=>this.objective?.type==='exit'&&exit.id===this.objective.id;
-  const exits=playableExits(a).filter(exit=>!exit.doorway&&(guided(exit)||Chart.exitRevealed(a.id,exit,game))).map(exit=>({exit,distance:Math.hypot(exit.x-p.x,exit.z-p.z)})).sort((u,v)=>Number(guided(v.exit))-Number(guided(u.exit))||u.distance-v.distance),placed:{x:number;y:number}[]=[];
+  const area=AREAS[game.state.area],p=game.state.player,pins:PinInk[]=[],crowns:PinInk[]=[];
+  this.exitPins.length=0;this.enemyPins.length=0;this.bossPins.length=0;this.bossContact=null;
+  this.objective=objectiveTarget(game,this.guidance);
+  const guided=(exit:{id:string})=>this.objective?.type==='exit'&&exit.id===this.objective.id;
+  const exits=playableExits(area).filter(exit=>!exit.doorway&&(guided(exit)||Chart.exitRevealed(area.id,exit,game))).map(exit=>({exit,distance:Math.hypot(exit.x-p.x,exit.z-p.z)})).sort((u,v)=>Number(guided(v.exit))-Number(guided(u.exit))||u.distance-v.distance);
   for(const [index,{exit,distance}]of exits.entries()){
-   const q=this.project(exit.x-this.center.x,exit.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-13,offscreen=length>limit,angle=Math.atan2(dy,dx);
-   let px=dx,py=dy;
+   const q=this.project(exit.x-this.center.x,exit.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-13,offscreen=length>limit;
+   let x=dx,y=dy,arrow:PinInk['arrow'];
    if(offscreen){
-    // Keep the nearest revealed exit's bearing exact. Only crowded secondary
-    // symbols step a little along the rim; their arrow still faces the exit.
-    for(const offset of [0,.14,-.14,.28,-.28,.42,-.42]){px=Math.cos(angle+offset)*limit;py=Math.sin(angle+offset)*limit;if(!placed.some(q=>Math.hypot(q.x-px,q.y-py)<16))break;}
+    const angle=Math.atan2(dy,dx);
+    // Only crowded secondary symbols step along the rim. The arrow keeps the exit's bearing.
+    for(const offset of [0,.14,-.14,.28,-.28,.42,-.42]){
+     x=Math.cos(angle+offset)*limit;y=Math.sin(angle+offset)*limit;
+     if(!this.exitPins.some(q=>Math.hypot(q.x-x,q.y-y)<16))break;
+    }
+    arrow={x:Math.cos(angle),y:Math.sin(angle)};
    }
-   placed.push({x:px,y:py});const locked=!!game.exitRequirement(exit);this.exitPins.push({id:exit.id,to:exit.to,name:AREAS[exit.to]?.name??exit.label,distance,x:px,y:py,offscreen,locked});this.exitRune(g,px,py,index===0,locked);
-   if(offscreen){const ux=Math.cos(angle),uy=Math.sin(angle),tx=px+ux*8.5,ty=py+uy*8.5;g.fillColor=locked?C.purple:C.route;g.strokeColor=new Color(16,11,26);g.lineWidth=1.5;g.moveTo(tx+ux*4,ty+uy*4);g.lineTo(tx-ux*2-uy*3,ty-uy*2+ux*3);g.lineTo(tx-ux*2+uy*3,ty-uy*2-ux*3);g.close();g.fill();g.stroke();}
+   const locked=!!game.exitRequirement(exit);
+   this.exitPins.push({id:exit.id,to:exit.to,name:AREAS[exit.to]?.name??exit.label,distance,x,y,offscreen,locked});
+   pins.push({kind:'exit',x,y,primary:index===0,locked,arrow});
   }
+  for(const object of area.objects){
+   if(!game.interactionVisible(object)||!Chart.revealed(area.id,object,game)||['cache','inspect','locked_cache'].includes(object.action)&&!object.actor)continue;
+   const kind=Chart.kind(object);if(kind==='place')continue;
+   const q=this.project(object.x-this.center.x,object.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale;
+   if(Math.hypot(x,y)<=this.chartRadius-4)pins.push({kind:kind==='npc'?'npc':kind==='quest'?'quest':'site',x,y});
+  }
+  // Radar contacts remain visible behind cover and exploration fog.
   const focus=nearestBoss(game);
-  for(const o of a.objects){if(!game.interactionVisible(o)||!Chart.revealed(a.id,o,game)||['cache','inspect','locked_cache'].includes(o.action)&&!o.actor)continue;const kind=Chart.kind(o);if(kind==='place')continue;pin(o.x,o.z,kind==='npc'?C.green:C.gold,kind==='quest');}
-  // Nearby hostiles are radar contacts, including behind cover and exploration
-  // fog. Keep the terrain/loot fog intact and never reveal the whole area.
   for(const enemy of game.state.enemies){
    if(enemy.hp<=0||bossKind(enemy)||Math.hypot(enemy.x-p.x,enemy.z-p.z)>28)continue;
-   const q=this.project(enemy.x-this.center.x,enemy.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale,boss=!!enemy.bossId,radius=boss?6:4.5;
-   if(Math.hypot(x,y)>this.chartRadius-radius-2)continue;
-   this.enemyPins.push({id:enemy.id,x,y,boss});g.fillColor=C.red;g.strokeColor=C.dark;g.lineWidth=1.8;
-   g.moveTo(x,y+radius);g.lineTo(x+radius,y);g.lineTo(x,y-radius);g.lineTo(x-radius,y);g.close();g.fill();g.stroke();
-   if(boss){g.strokeColor=C.red;g.lineWidth=1.5;g.circle(x,y,radius+2.5);g.stroke();}
+   const q=this.project(enemy.x-this.center.x,enemy.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale,boss=!!enemy.bossId;
+   if(Math.hypot(x,y)>this.chartRadius-(boss?6:4.5)-2)continue;
+   this.enemyPins.push({id:enemy.id,x,y,boss});pins.push({kind:boss?'largeEnemy':'enemy',x,y});
   }
-  this.guidancePin=null;
-  // Draw crowns last so quest/ordinary contacts cannot bury a nearby boss.
-  // Clamped edge crowns retain a real bearing instead of vanishing at the mask.
-  for(const enemy of game.state.enemies)if(enemy!==focus)this.drawBossPin(game,enemy);
+  // Boss crowns retain their separate layer. The selected contact stays on top.
+  for(const enemy of game.state.enemies){
+   if(enemy===focus)continue;
+   const kind=bossKind(enemy);
+   if(kind)this.addCrown(enemy,kind,Math.hypot(enemy.x-p.x,enemy.z-p.z),p.hp,crowns);
+  }
   if(focus){
-   this.drawBossPin(game,focus);const kind=bossKind(focus)!,distance=Math.hypot(focus.x-p.x,focus.z-p.z);
+   const kind=bossKind(focus)!,distance=Math.hypot(focus.x-p.x,focus.z-p.z);
+   this.addCrown(focus,kind,distance,p.hp,crowns);
    this.bossContact={id:focus.id,name:bossName(focus),kind,distance};
   }
-  this.bossMarks.node.active=this.bossPins.length>0;
-  this.drawObjective();
+  const task=this.objectiveInk();if(task)pins.push(task);
+  if(!sameInk(this.pinInk,pins)){this.paintPins(this.pins,pins);this.pinInk=pins;}
+  if(!sameInk(this.crownInk,crowns)){this.paintPins(this.bossMarks,crowns);this.crownInk=crowns;}
+  this.bossMarks.node.active=crowns.length>0;
  }
- // Task ink follows ordinary contacts in the same native Graphics; crowns
- // and the moving player indicator keep their existing higher render layers.
- private drawObjective(){
-  const target=this.objective,g=this.pins;if(!target)return;
-  const q=this.project(target.point.x-this.center.x,target.point.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-22,factor=length>limit?limit/length:1,x=dx*factor,y=dy*factor,offscreen=length>limit,role=target.blocked?'state.blocked':'map.task';
-  const boss=this.bossPins.find(pin=>pin.id===target.id),px=boss?.x??x,py=boss?.y??y;this.guidancePin={x:px,y:py,offscreen:boss?.offscreen??offscreen};
+ private objectiveInk():PinInk|undefined {
+  const target=this.objective;if(!target){this.guidancePin=null;return;}
+  const boss=this.bossPins.find(pin=>pin.id===target.id);
   if(boss){
-   F.ink(g,role,'stroke');g.lineWidth=2.5;for(const sx of [-1,1])for(const sy of [-1,1]){g.moveTo(px+sx*12,py+sy*18);g.lineTo(px+sx*18,py+sy*18);g.lineTo(px+sx*18,py+sy*12);}g.stroke();
-  }else{
-   F.ink(g,'text.outline','fill',235);g.circle(px,py,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2.5;g.circle(px,py,13);g.stroke();F.ink(g,role,'fill');
-   g.moveTo(px-6,py-9);g.lineTo(px-6,py+9);g.lineTo(px+8,py+9);g.lineTo(px+3,py+2);g.lineTo(px-6,py+2);g.close();g.fill();g.stroke();
-   if(offscreen&&length>0){const ux=dx/length,uy=dy/length,cx=x+ux*17,cy=y+uy*17;g.moveTo(cx+ux*3,cy+uy*3);g.lineTo(cx-ux*2-uy*3,cy-uy*2+ux*3);g.lineTo(cx-ux*2+uy*3,cy-uy*2-ux*3);g.close();g.fill();}
+   this.guidancePin={x:boss.x,y:boss.y,offscreen:boss.offscreen};
+   return {kind:'bossObjective',x:boss.x,y:boss.y,blocked:target.blocked};
+  }
+  const q=this.project(target.point.x-this.center.x,target.point.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-22;
+  const offscreen=length>limit,factor=offscreen?limit/length:1,x=dx*factor,y=dy*factor;
+  this.guidancePin={x,y,offscreen};
+  return {kind:'objective',x,y,blocked:target.blocked,arrow:offscreen&&length>0?{x:dx/length,y:dy/length}:undefined};
+ }
+ private addCrown(enemy:EnemyState,kind:NonNullable<ReturnType<typeof bossKind>>,distance:number,playerHp:number,crowns:PinInk[]){
+  if(enemy.hp<=0||playerHp<=0||distance>BOSS_NOTICE_RANGE)return;
+  const q=this.project(enemy.x-this.center.x,enemy.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-21;
+  const offscreen=length>limit,factor=offscreen?limit/length:1,x=dx*factor,y=dy*factor;
+  this.bossPins.push({id:enemy.id,name:bossName(enemy),kind,distance,x,y,offscreen});
+  this.enemyPins.push({id:enemy.id,x,y,boss:true});
+  crowns.push({kind:kind==='elite'?'elite':'boss',x,y,arrow:offscreen&&length>0?{x:dx/length,y:dy/length}:undefined});
+ }
+ private paintPins(g:Graphics,marks:readonly PinInk[]){
+  g.clear();
+  for(const {kind,x,y,primary,locked,blocked,arrow} of marks){
+   if(kind==='exit'){
+    this.exitRune(g,x,y,!!primary,!!locked);
+    if(arrow){
+     g.fillColor=locked?C.purple:C.route;g.strokeColor=new Color(16,11,26);g.lineWidth=1.5;
+     this.edgeArrow(g,x,y,arrow,8.5);g.stroke();
+    }
+   }else if(kind==='enemy'||kind==='largeEnemy'){
+    const radius=kind==='largeEnemy'?6:4.5;g.fillColor=C.red;g.strokeColor=C.dark;g.lineWidth=1.8;
+    g.moveTo(x,y+radius);g.lineTo(x+radius,y);g.lineTo(x,y-radius);g.lineTo(x-radius,y);g.close();g.fill();g.stroke();
+    if(kind==='largeEnemy'){g.strokeColor=C.red;g.lineWidth=1.5;g.circle(x,y,radius+2.5);g.stroke();}
+   }else if(kind==='boss'||kind==='elite'){
+    const role=kind==='elite'?'identity.elite':'identity.boss';
+    F.ink(g,'text.outline','fill',235);g.circle(x,y,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2;g.circle(x,y,13);g.stroke();
+    F.ink(g,role,'fill');F.ink(g,'text.outline','stroke');g.lineWidth=1.8;
+    g.moveTo(x-10,y+5);g.lineTo(x-5,y);g.lineTo(x,y+9);g.lineTo(x+5,y);g.lineTo(x+10,y+5);g.lineTo(x+7,y-6);g.lineTo(x-7,y-6);g.close();g.fill();g.stroke();
+    F.ink(g,'identity.enemy','fill');g.circle(x,y-2,2);g.fill();
+    if(arrow){F.ink(g,role,'fill');this.edgeArrow(g,x,y,arrow,16,3);}
+   }else if(kind==='objective'||kind==='bossObjective'){
+    const role=blocked?'state.blocked':'map.task';
+    if(kind==='bossObjective'){
+     F.ink(g,role,'stroke');g.lineWidth=2.5;for(const sx of [-1,1])for(const sy of [-1,1]){g.moveTo(x+sx*12,y+sy*18);g.lineTo(x+sx*18,y+sy*18);g.lineTo(x+sx*18,y+sy*12);}g.stroke();
+    }else{
+     F.ink(g,'text.outline','fill',235);g.circle(x,y,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2.5;g.circle(x,y,13);g.stroke();F.ink(g,role,'fill');
+     g.moveTo(x-6,y-9);g.lineTo(x-6,y+9);g.lineTo(x+8,y+9);g.lineTo(x+3,y+2);g.lineTo(x-6,y+2);g.close();g.fill();g.stroke();
+     if(arrow)this.edgeArrow(g,x,y,arrow,17,3);
+    }
+   }else{
+    g.fillColor=kind==='npc'?C.green:C.gold;g.strokeColor=C.dark;g.lineWidth=1;
+    if(kind==='quest'){g.moveTo(x,y+4);g.lineTo(x+4,y);g.lineTo(x,y-4);g.lineTo(x-4,y);g.close();}else g.circle(x,y,2.7);
+    g.fill();g.stroke();
+   }
   }
  }
- private drawBossPin(game:GameSession,enemy:EnemyState){
-  const kind=bossKind(enemy),p=game.state.player,distance=Math.hypot(enemy.x-p.x,enemy.z-p.z);
-  if(!kind||enemy.hp<=0||p.hp<=0||distance>BOSS_NOTICE_RANGE)return;
-  const q=this.project(enemy.x-this.center.x,enemy.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-21,factor=length>limit?limit/length:1,x=dx*factor,y=dy*factor,offscreen=length>limit,g=this.bossMarks,role=kind==='elite'?'identity.elite':'identity.boss';
-  this.bossPins.push({id:enemy.id,name:bossName(enemy),kind,distance,x,y,offscreen});this.enemyPins.push({id:enemy.id,x,y,boss:true});
-  F.ink(g,'text.outline','fill',235);g.circle(x,y,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2;g.circle(x,y,13);g.stroke();
-  F.ink(g,role,'fill');F.ink(g,'text.outline','stroke');g.lineWidth=1.8;
-  g.moveTo(x-10,y+5);g.lineTo(x-5,y);g.lineTo(x,y+9);g.lineTo(x+5,y);g.lineTo(x+10,y+5);g.lineTo(x+7,y-6);g.lineTo(x-7,y-6);g.close();g.fill();g.stroke();
-  F.ink(g,'identity.enemy','fill');g.circle(x,y-2,2);g.fill();
-  if(offscreen&&length>0){const ux=dx/length,uy=dy/length,cx=x+ux*16,cy=y+uy*16;F.ink(g,role,'fill');g.moveTo(cx+ux*3,cy+uy*3);g.lineTo(cx-ux*2-uy*3,cy-uy*2+ux*3);g.lineTo(cx-ux*2+uy*3,cy-uy*2-ux*3);g.close();g.fill();}
+ private edgeArrow(g:Graphics,x:number,y:number,direction:{x:number;y:number},distance:number,tip=4){
+  const {x:ux,y:uy}=direction,cx=x+ux*distance,cy=y+uy*distance;
+  g.moveTo(cx+ux*tip,cy+uy*tip);g.lineTo(cx-ux*2-uy*3,cy-uy*2+ux*3);g.lineTo(cx-ux*2+uy*3,cy-uy*2-ux*3);g.close();g.fill();
  }
  private exitRune(g:Graphics,x:number,y:number,primary:boolean,locked:boolean):void{
   const radius=primary?6.5:5.2,ink=new Color(16,11,26),cyan=locked?new Color(131,205,230,145):C.route,purple=locked?new Color(196,165,237,160):C.purple;

@@ -19,6 +19,12 @@ function loadAsset<T extends Asset>(bundle:AssetManager.Bundle,path:string,type:
 /** Keep authored resource paths intact, using Cocos' own lazy bundle loader.
  * Ordinary editor/Web previews continue to use their existing resources bundle. */
 export const gameResources={
+ /** Resolve the bundle and its dependencies while leaving asset creation to load. */
+ async prepareBundle(path:string):Promise<void> {
+  if(!usesAssetBundles)return;
+  const bundle=RESOURCE_ASSET_PACKS[path]?.bundle??RESOURCE_PACKS.find(pack=>path.startsWith(pack.prefix))?.bundle;
+  if(bundle)await loadBundleWithDependencies(bundle);
+ },
  get<T extends Asset>(path:string,type:AssetType<T>):T|null {
   const exact=usesAssetBundles&&RESOURCE_ASSET_PACKS[path];
   if(exact){const asset=assetManager.assets.get(exact.uuid);return asset?.isValid&&asset instanceof type?asset:null;}

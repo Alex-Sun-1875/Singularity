@@ -8,7 +8,8 @@ import {CHAPTER_1_STAGES} from '../../chapters/chapter-01/data/MainStages';
 import {CHAPTER_2_STAGES} from '../../chapters/chapter-02/data/MainStages';
 export type {CampaignStage,CampaignStageAction} from './CampaignStageDefinition';
 
-export const CAMPAIGN_STAGES:CampaignStage[]=[...CHAPTER_1_STAGES,...CHAPTER_2_STAGES];
+export const CAMPAIGN_STAGE_GROUPS=[CHAPTER_1_STAGES,CHAPTER_2_STAGES] as const;
+export const CAMPAIGN_STAGES:CampaignStage[]=CAMPAIGN_STAGE_GROUPS.flat();
 export const CAMPAIGN_STAGE_XP_TARGETS:Record<string,number>=Object.fromEntries(
  CAMPAIGN_STAGES.map(stage=>[stage.id,stage.targetTotalXp]),
 );

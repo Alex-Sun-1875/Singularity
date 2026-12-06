@@ -6,9 +6,12 @@ type Receipts=Record<string,string|number|boolean>;
 const DAY='hunt:daily:day',EARNED='hunt:daily:earned',CARRY='hunt:daily:carry';
 const BDAY='battle:daily:day',LEVEL='battle:daily:level',TOTAL='battle:daily:earned';
 const calendarDay=(now:number)=>Math.max(0,Math.min(1000000,Math.floor((now+POLICY.utcOffsetHours*3600000)/86400000)));
-export function huntingExperienceView(receipts:Receipts,now:number,level=1){
+function allowanceDay(receipts:Receipts,now:number):number {
  const stored=Math.max(Number(receipts[BDAY]??0),Number(receipts[DAY]??0));
- const day=Math.max(stored,Number.isFinite(now)?calendarDay(now):stored);
+ return Math.max(stored,Number.isFinite(now)?calendarDay(now):stored);
+}
+export function huntingExperienceView(receipts:Receipts,now:number,level=1){
+ const day=allowanceDay(receipts,now);
  const startingLevel=Number(receipts[BDAY])===day?Number(receipts[LEVEL]):Math.max(1,Math.min(CAMPAIGN_MAX_LEVEL,Math.floor(level)));
  const cap=dailyCombatExperienceCap(startingLevel),oldIdle=Number(receipts[DAY])===day?Number(receipts[EARNED]??0):0;
  const actualEarned=Number(receipts[BDAY])===day?Number(receipts[TOTAL]??0):oldIdle;
@@ -21,6 +24,8 @@ export function huntingExperienceView(receipts:Receipts,now:number,level=1){
 }
 /** Freeze the shared allowance at the first playing step/award of the day. */
 export function ensureDailyExperience(receipts:Receipts,now:number,level:number){
+ const day=allowanceDay(receipts,now);
+ if(receipts[BDAY]===day&&receipts[DAY]===day&&receipts[LEVEL]!==undefined)return false;
  const view=huntingExperienceView(receipts,now,level);let changed=false;
  if(receipts[BDAY]!==view.day||receipts[LEVEL]===undefined){receipts[BDAY]=view.day;receipts[LEVEL]=view.startingLevel;receipts[TOTAL]=view.actualEarned;changed=true;}
  if(receipts[DAY]!==view.day){receipts[DAY]=view.day;receipts[EARNED]=0;receipts[CARRY]=0;changed=true;}

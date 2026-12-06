@@ -449,8 +449,7 @@ export class Hud {
    if(fraction>0){g.moveTo(0,-PORTRAIT_XP_RADIUS);g.arc(0,0,PORTRAIT_XP_RADIUS,-Math.PI/2,-Math.PI/2+Math.PI*2*fraction,true);g.stroke();}
   }
   if(this.skillPointMark)this.skillPointMark.active=game.state.progression.skillPoints>0;
-  const actions:Record<string,string>={combat0:combat.activeSlots[0],combat1:combat.activeSlots[1],combat2:combat.activeSlots[2],combat3:combat.activeSlots[3],ultimate:combat.ultimate,dash:'COM_01','skill-heal':'COM_02'};
-  const loadout=assignedLoadout(combat),skillViews=game.combatSkillView(Object.entries(actions).map(([action,id])=>id??(action.startsWith('combat')?loadout?.activeSlots[Number(action.slice(6))]:action==='ultimate'?loadout?.ultimate:'')).filter(id=>!!id));
+  const loadout=assignedLoadout(combat);
   const visible=['combat0','combat1','combat2','combat3','ultimate'];
   this.layoutCombatControls(visible);
   this.buttonLabels.get('attack')!.string=weapon?.kind==='bow'?(this.touchMode?'蓄箭':'蓄力箭'):weapon?.kind==='staff'?'杖弹':'攻击';
@@ -462,20 +461,24 @@ export class Hud {
     const health=action==='potion-health',stock=health?p.healthPotions:p[resource.stock],remaining=s.cooldowns.consumable??0,full=health?p.hp>=p.maxHp:p.focus>=p.maxFocus,busy=!!s.action||!!s.dialogue||!!s.dice.active||s.status==='dead';
     this.counts.get(action)!.string=String(stock);this.counts.get(action)!.color=stock>0?C.ink:C.red;
     label.string=remaining>1e-6?remaining.toFixed(1):'';label.node.active=remaining>1e-6;
-    const shade=this.cooldownShades.get(action)!;shade.active=remaining>1e-6;const sprite=shade.getComponent(Sprite)!;if(sprite.spriteFrame)sprite.fillRange=-Math.min(1,remaining/5);
+    const shade=this.cooldownShades.get(action)!;shade.active=remaining>1e-6;const sprite=shade.getComponent(Sprite)!;const fill=-Math.min(1,remaining/5);if(sprite.spriteFrame&&sprite.fillRange!==fill)sprite.fillRange=fill;
     const icon=this.actionIcons.get(action)!;icon.node.parent!.getComponent(Button)!.interactable=stock>0&&!full&&!busy&&remaining<=1e-6;icon.color=Color.WHITE;this.setDisabledShade(action,stock<=0||full);
     if(action==='potion-resource')this.setActionIcon(action,resource.icon);
     this.tooltips.set(action,stock<=0?'补给已用尽 · 在安全检查点补满':full?`${health?'生命':resource.name}已满 · 无需使用药水`:health?'5 · 恢复40%生命（至少40点）· 共享5秒药水冷却':`6 · ${resource.potion} · 恢复45%${resource.name}上限 · 共享5秒药水冷却`);continue;
    }
    if(action==='attack'){const volleyReady=combat.family==='BOW'&&(combat.buffs.bowVolleyReadyUntil??0)>s.time;this.cooldownShades.get(action)!.active=false;this.setDisabledShade(action,false);this.counts.get(action)!.string=volleyReady?'连射':'';F.tint(this.counts.get(action)!,'state.ready');if(volleyReady)this.tooltips.set(action,'连射就绪 · 下一次成功弓普攻释放疾风连射');label.node.active=false;continue;}
-   const id=actions[action]??(action==='ultimate'?loadout?.ultimate:loadout?.activeSlots[Number(action.slice(6))]),def=COMBAT_SKILLS[id??''],v=skillViews.find(v=>v.id===id),ghost=(action.startsWith('combat')||action==='ultimate')&&!actions[action]||action==='skill-heal'&&!v?.unlocked,rank=def?.ranks[Math.max(0,(v?.rank??1)-1)],remaining=ghost?0:v?.cooldown??0;
+   const slot=Number(action.slice(6));
+   const equipped=action==='dash'?'COM_01':action==='skill-heal'?'COM_02':action==='ultimate'?combat.ultimate:combat.activeSlots[slot];
+   const id=equipped??(action==='ultimate'?loadout?.ultimate:loadout?.activeSlots[slot]),def=COMBAT_SKILLS[id??''],v=id?game.combatSkillStatus(id):undefined;
+   const ghost=(action.startsWith('combat')||action==='ultimate')&&!equipped||action==='skill-heal'&&!v?.unlocked;
+   const rank=def?.ranks[Math.max(0,(v?.rank??1)-1)],remaining=ghost?0:v?.cooldown??0;
    const healBlocked=action==='skill-heal'&&(p.hp>=p.maxHp||(combat.buffs.healCount??0)>0||!!s.action||!!s.dialogue||!!s.dice.active);
    const blocked=ghost||!v?.unlocked||!v.compatible||!v.resourceEnough||healBlocked;
    const name=this.buttonLabels.get(action)!;name.string=ghost?'':def?(this.touchMode?def.name.slice(0,2):def.name):'';name.node.active=!ghost&&this.showSkillNames;
    this.counts.get(action)!.string='';
    label.string=remaining>0?remaining.toFixed(1):'';label.node.active=remaining>0;
    const shade=this.cooldownShades.get(action)!;shade.active=remaining>0;const sprite=shade.getComponent(Sprite)!;
-   if(sprite.spriteFrame)sprite.fillRange=-Math.min(1,remaining/Math.max(.1,rank?.cooldownSeconds??1));
+   const fill=-Math.min(1,remaining/Math.max(.1,rank?.cooldownSeconds??1));if(sprite.spriteFrame&&sprite.fillRange!==fill)sprite.fillRange=fill;
    const icon=this.actionIcons.get(action)!;icon.node.active=!ghost;name.node.parent!.getComponent(Button)!.interactable=!blocked&&!!v?.ready&&s.status!=='dead';
    this.setDisabledShade(action,blocked&&(action!=='skill-heal'||!ghost));F.tint(icon,blocked?'text.disabled':s.action?.skillId===id?'state.running':'icon.normal');
    this.setActionIcon(action,ghost?'':COMBAT_SKILL_ICONS[id??'']??'');

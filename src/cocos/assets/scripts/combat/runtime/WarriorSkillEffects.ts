@@ -2,7 +2,7 @@ import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Vec3,Vec4,Quat,Texture2D,gfx,utils} from 'cc';
 import {WHIRLWIND,whirlwindPose,whirlwindFinisher} from '../common/WhirlwindSkill';
 import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateFanScale} from '../common/WarriorUltimate';
-type Layer={key:string;node:Node;renderer:MeshRenderer;touched:boolean;phase:string;family?:string;flowMaterial?:Material;ultimateMaterial?:Material};
+type Layer={key:string;node:Node;renderer:MeshRenderer;touched:boolean;phase:string;family:string;solid?:{material:Material;color:Color};flowMaterial?:Material;ultimateMaterial?:Material};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 const STEEL_WAVE=[.80,.82,.84];
@@ -31,7 +31,8 @@ export class WarriorSkillEffects {
   return this.pending=Promise.all([load('warrior-silver-wave-v1'),load('warrior-white-v1'),load('warrior-flow-v1',true),effect('warrior-pressure-wave-v2'),load('warrior-ultimate-flow-v38',true),effect('warrior-ultimate-v38')]).then(([wave,white,flow,shader,ultimateFlow,ultimateShader])=>{this.texture=wave;this.whiteTexture=white;this.flowTexture=flow;this.flowEffect=shader;this.ultimateTexture=ultimateFlow;this.ultimateEffect=ultimateShader;}).catch(error=>{for(const asset of retained)asset.decRef();if(revision===this.revision)this.pending=null;throw error;});
  }
  static disposeAssets(){this.revision++;this.texture?.decRef();this.whiteTexture?.decRef();this.flowTexture?.decRef();this.flowEffect?.decRef();this.ultimateTexture?.decRef();this.ultimateEffect?.decRef();this.texture=null;this.whiteTexture=null;this.flowTexture=null;this.flowEffect=null;this.ultimateTexture=null;this.ultimateEffect=null;this.pending=null;}
- private root:Node;private layers:Layer[]=[];private meshes=new Map<string,Mesh>();private materials=new Map<string,Material>();private rotation=new Quat();private droppedLayers=0;private time=0;
+ private root:Node;private layers:Layer[]=[];private meshes=new Map<string,Mesh>();private readonly solidColor=new Color();private rotation=new Quat();private droppedLayers=0;private time=0;
+ private readonly echoAxes={forward:new Vec3(),across:new Vec3(),normal:new Vec3(),center:new Vec3(),end:new Vec3()};
  private ultimateOrigins=new Map<string,{position:Vec3;angle:number;count:1|2|3;expires:number}>();
  reducedMotion=false;
  constructor(parent:Node,private readonly camera:Camera|undefined,private readonly terrain:(x:number,z:number)=>number){this.root=new Node('WarriorSkillEffects');this.root.layer=parent.layer;parent.addChild(this.root);}
@@ -46,28 +47,34 @@ export class WarriorSkillEffects {
   // pooled node before assigning its mesh/material, including its first use.
   layer.node.active=true;return layer;
  }
- private solid(colour:number[],alpha:number,vertex=false){
-  const level=Math.max(1,Math.round(clamp(alpha)*32)),key='solid:'+colour.join(',')+':'+level+':'+vertex;
-  const cached=this.materials.get(key);if(cached)return cached;
-  const mat=new Material();mat.initialize({effectName:'builtin-unlit',technique:1,defines:{USE_TEXTURE:true,USE_VERTEX_COLOR:vertex},states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false},blendState:{targets:[{blend:true,blendSrc:gfx.BlendFactor.SRC_ALPHA,blendDst:gfx.BlendFactor.ONE_MINUS_SRC_ALPHA,blendSrcAlpha:gfx.BlendFactor.ONE,blendDstAlpha:gfx.BlendFactor.ONE_MINUS_SRC_ALPHA}]}}});
-  mat.setProperty('mainTexture',WarriorSkillEffects.whiteTexture!);mat.setProperty('tilingOffset',new Vec4(1,1,0,0));
-  mat.setProperty('mainColor',new Color(colour[0]*255,colour[1]*255,colour[2]*255,level/32*255));this.materials.set(key,mat);return mat;
+ private updateSolid(layer:Layer,colour:number[],alpha:number){
+  // Keep the authored 32 alpha levels. Updating one uniform avoids rebuilding
+  // the submodel's passes and descriptors whenever a glint fades to a new level.
+  const level=Math.max(1,Math.round(clamp(alpha)*32));
+  const color=this.solidColor.set(colour[0]*255,colour[1]*255,colour[2]*255,level/32*255);
+  if(!layer.solid){
+   const material=new Material();material.initialize({effectName:'builtin-unlit',technique:1,defines:{USE_TEXTURE:true},states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false},blendState:{targets:[{blend:true,blendSrc:gfx.BlendFactor.SRC_ALPHA,blendDst:gfx.BlendFactor.ONE_MINUS_SRC_ALPHA,blendSrcAlpha:gfx.BlendFactor.ONE,blendDstAlpha:gfx.BlendFactor.ONE_MINUS_SRC_ALPHA}]}}});
+   material.setProperty('mainTexture',WarriorSkillEffects.whiteTexture!);material.setProperty('tilingOffset',new Vec4(1,1,0,0));
+   const tint=color.clone();material.setProperty('mainColor',tint);layer.solid={material,color:tint};
+   layer.renderer.setSharedMaterial(material,0);
+  }else if(!layer.solid.color.equals(color)){
+   layer.solid.color.set(color);layer.solid.material.setProperty('mainColor',layer.solid.color);
+  }
  }
  private unitQuad(){
   const key='solid-quad',cached=this.meshes.get(key);if(cached)return cached;
   const mesh=utils.createMesh({positions:[-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],normals:[0,0,1,0,0,1,0,0,1,0,0,1],uvs:[0,0,1,0,1,1,0,1],indices:[0,1,2,0,2,3],minPos:new Vec3(-.5,-.5,0),maxPos:new Vec3(.5,.5,0),boundingRadius:.72});this.meshes.set(key,mesh);return mesh;
  }
- private element(key:string,mesh:Mesh,phase:string,position:Vec3,xAxis:Vec3,yAxis:Vec3,width:number,height:number,colour:number[],alpha:number,vertex=false){
-  if(alpha<.015||width<.002||height<.002)return;const layer=this.acquire(key,'solid-quad');if(!layer)return;
-  if(layer.phase!==phase){layer.renderer.mesh=mesh;layer.phase=phase;}
-  const material=this.solid(colour,alpha,vertex);if(layer.renderer.sharedMaterial!==material)layer.renderer.setSharedMaterial(material,0);
-  const normal=Vec3.cross(new Vec3(),xAxis,yAxis).normalize();Quat.fromAxes(this.rotation,xAxis,yAxis,normal);layer.node.setWorldPosition(position);layer.node.setWorldRotation(this.rotation);layer.node.setWorldScale(width,height,1);layer.touched=true;layer.node.active=true;
- }
  private bar(key:string,a:Vec3,b:Vec3,width:number,colour:number[],alpha:number,ground=false){
+  if(alpha<.015||width<.002)return;
   const axis=b.clone().subtract(a),length=axis.length();if(length<.004)return;axis.multiplyScalar(1/length);
   let side=ground?Vec3.cross(new Vec3(),Vec3.UNIT_Y,axis):this.camera?.node.up.clone()??Vec3.UNIT_Y.clone();
   side.subtract(axis.clone().multiplyScalar(Vec3.dot(side,axis))).normalize();if(side.length()<.1)side=new Vec3(1,0,0);
-  this.element(key,this.unitQuad(),'solid-quad',a.clone().add(b).multiplyScalar(.5),axis,side,length,width,colour,alpha);
+  const layer=this.acquire(key,'solid-quad');if(!layer)return;
+  if(layer.phase!=='solid-quad'){layer.renderer.mesh=this.unitQuad();layer.phase='solid-quad';}
+  this.updateSolid(layer,colour,alpha);
+  const normal=Vec3.cross(new Vec3(),axis,side).normalize();Quat.fromAxes(this.rotation,axis,side,normal);
+  layer.node.setWorldPosition(a.clone().add(b).multiplyScalar(.5));layer.node.setWorldRotation(this.rotation);layer.node.setWorldScale(length,width,1);layer.touched=true;
  }
  private crossingAxis(forward:Vec3,side:Vec3){
   if(!this.camera)return side.clone().multiplyScalar(Math.cos(Math.PI/3)).add(new Vec3(0,Math.sin(Math.PI/3),0)).normalize();
@@ -147,25 +154,28 @@ export class WarriorSkillEffects {
  echoCut(key:string,point:Vec3,angle:number,move:number,age:number,opacity:number){
   if(!WarriorSkillEffects.texture||age>=.26)return;
   const profile=ECHO_CUTS[move],travel=smooth(age/.105),yaw=angle+profile.yaw*(1-travel),{roll,tint,span}=profile;
-  const forward=new Vec3(Math.sin(yaw),0,Math.cos(yaw)),side=new Vec3(Math.cos(yaw),0,-Math.sin(yaw));
-  const across=side.clone().multiplyScalar(Math.cos(roll)).add(new Vec3(0,Math.sin(roll),0));
-  const normal=Vec3.cross(new Vec3(),forward,across).normalize();
-  const center=point.clone().add(new Vec3(0,profile.height,0));
+  // Draws copy their transforms immediately. The next echo can reuse these vectors.
+  const {forward,across,normal,center,end}=this.echoAxes;
+  const sin=Math.sin(yaw),cos=Math.cos(yaw),cosRoll=Math.cos(roll);
+  forward.set(sin,0,cos);across.set(cos*cosRoll,Math.sin(roll),-sin*cosRoll);
+  center.set(point.x,point.y+profile.height,point.z);
   if(age<0){
    if(this.reducedMotion)return;
-   const glint=center.clone().add(forward.clone().multiplyScalar(.38)).add(across.clone().multiplyScalar(.35));
-   this.bar(key+':glint',glint,glint.clone().add(across.clone().multiplyScalar(.25)),.036,tint,smooth((age+.075)/.06)*opacity);
+   Vec3.scaleAndAdd(center,center,forward,.38);Vec3.scaleAndAdd(center,center,across,.35);
+   Vec3.scaleAndAdd(end,center,across,.25);
+   this.bar(key+':glint',center,end,.036,tint,smooth((age+.075)/.06)*opacity);
    return;
   }
+  Vec3.cross(normal,forward,across).normalize();
   const radius=profile.radius*(.85+.15*travel),size=this.reducedMotion?.82:1;
   const power=opacity*smooth((age+.015)/.050)*(this.reducedMotion?.56:1);
   const fade=smooth((age-.085)/.175);
-  center.add(forward.clone().multiplyScalar(.10*travel));
+  Vec3.scaleAndAdd(center,center,forward,.10*travel);
   center.y=Math.max(center.y,point.y+.05+radius*size*Math.abs(across.y));
   this.crescent(key+':edge',center,across,normal,forward,radius*size,power,span,.27,fade,1,tint);
   if(!this.reducedMotion&&age>.022){
-   const wake=center.clone().subtract(forward.clone().multiplyScalar(.12)).add(new Vec3(0,.045,0));
-   this.crescent(key+':wake',wake,across,normal,forward,radius*.87,power*.40,span,.32,fade,1,tint);
+   Vec3.scaleAndAdd(end,center,forward,-.12);end.y+=.045;
+   this.crescent(key+':wake',end,across,normal,forward,radius*.87,power*.40,span,.32,fade,1,tint);
   }
  }
  private basicWave(key:string,center:Vec3,angle:number,reach:number,alpha:number,t:number,stage:number){
@@ -272,6 +282,6 @@ export class WarriorSkillEffects {
   }
  }
  clear(preserveUltimate=false){for(const layer of this.layers){layer.node.active=false;layer.touched=false;}if(!preserveUltimate)this.ultimateOrigins.clear();this.droppedLayers=0;}
- inspect(){return {capacity:64,allocated:this.layers.length,droppedLayers:this.droppedLayers,meshes:this.meshes.size,materials:this.materials.size+this.layers.filter(x=>x.flowMaterial).length+this.layers.filter(x=>x.ultimateMaterial).length,active:this.layers.filter(x=>x.node.active).map(x=>({key:x.key,mode:x.phase,flow:(x.ultimateMaterial??x.flowMaterial)?.getProperty('flowState')}))};}
- destroy(){this.clear();this.root.destroy();for(const layer of this.layers){layer.flowMaterial?.destroy();layer.ultimateMaterial?.destroy();}for(const mesh of this.meshes.values())mesh.destroy();for(const mat of this.materials.values())mat.destroy();this.meshes.clear();this.materials.clear();}
+ inspect(){return {capacity:64,allocated:this.layers.length,droppedLayers:this.droppedLayers,meshes:this.meshes.size,materials:this.layers.reduce((count,layer)=>count+Number(!!layer.solid)+Number(!!layer.flowMaterial)+Number(!!layer.ultimateMaterial),0),active:this.layers.filter(x=>x.node.active).map(x=>({key:x.key,mode:x.phase,flow:(x.ultimateMaterial??x.flowMaterial)?.getProperty('flowState')}))};}
+ destroy(){this.clear();this.root.destroy();for(const layer of this.layers){layer.solid?.material.destroy();layer.flowMaterial?.destroy();layer.ultimateMaterial?.destroy();}for(const mesh of this.meshes.values())mesh.destroy();this.meshes.clear();}
 }

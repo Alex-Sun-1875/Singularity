@@ -22,26 +22,30 @@ const TELL_INK={physical:'#f3c981',fire:'#ffad67',lightning:'#b9e8ff',arcane:'#e
 type Cue={at:Point;until:number;duration:number;kind:'contact'|'support';targetId?:string;angle:number};
 type Anchor={kind:string;node:Node;key?:string;touched:boolean};
 type MaterialCue={ownerId:string;geometry:EnemyResolvedGeometry;start:number;kind:'fire'|'dust'};
+type ProjectileSource={material?:BossReleaseMaterial;visuals?:BossVisuals};
 /** Native presentation adapter for resolved enemy moves. No target selection,
  * hit submission, range overlays, or independent movement simulation. */
 export class NativeEnemyVfx {
  reducedMotion=false;
  private cues:Cue[]=[];private anchors:Anchor[]=[];private seen=new Set<string>();
  private paths=new Map<string,{points:Point[];time:number}>();
- private readonly bossMaterials=new Map<string,BossReleaseMaterial>();
  private materials:MaterialCue[]=[];
  private readonly bossVisuals:Readonly<Record<string,BossVisuals>>;
- private readonly projectileVisuals=new Map<string,BossVisuals>();
+ private readonly registeredVisuals:BossVisuals[];
+ private readonly bossSources=new Map<string,ProjectileSource>();
  private readonly ground:BossGroundEffects;
+ private readonly hazardFields:{hazard:EnemyHazardState;underPlayer:number;distance:number}[]=[];
+ private readonly hazardAnchors:EnemyHazardState[]=[];
  private furnaceWall?:FireFieldEffects;
  private now=0;
  private enemies:readonly EnemyState[]=[];
  paintedPoint?:BossVisualContext['paintedPoint'];
  constructor(private host:SkillVfxHost,private world:SceneBuilder,private root:Node,private camera?:Camera,createBossVisuals?:CreateBossVisuals){
   this.ground=new BossGroundEffects(root,p=>world.height(p),camera);
-  const context:BossVisualContext={ground:this.ground,host,camera,height:p=>world.height(p),visible:(a,b)=>this.visible(a,b),
+  const context:BossVisualContext={ground:this.ground,host,camera,height:p=>world.height(p),visible:(a,b,fromGround,toGround)=>this.visible(a,b,fromGround,toGround),
    now:()=>this.now,reducedMotion:()=>this.reducedMotion,paintedPoint:(id,name)=>this.paintedPoint?.(id,name)};
   this.bossVisuals=createBossVisuals?.(context)??{};
+  this.registeredVisuals=Object.values(this.bossVisuals);
  }
  prepare(game:GameSession){
   const bosses=[...this.world.area.enemies,...game.state.enemies].flatMap(e=>e.bossId?[e.bossId]:[]);
@@ -58,8 +62,7 @@ export class NativeEnemyVfx {
  private stroke(points:Point[],color:string,width=.035,alpha=180,height=.065,style?:VfxLineStyle){
   if(points.length>1)this.host.line(points.map(p=>this.host.at(p,height)),color,width,alpha,false,style);
  }
- private visible(a:Point,b:Point,fromGround=this.world.height(a)){
-  const toGround=this.world.height(b);
+ private visible(a:Point,b:Point,fromGround=this.world.height(a),toGround=this.world.height(b)){
   return this.world.visible(a,b,fromGround,toGround)&&Math.abs(fromGround-toGround)<1.2;
  }
  // One synchronous mesh draw has one origin; never reuse a terrain sample across draws.
@@ -146,6 +149,7 @@ export class NativeEnemyVfx {
  }
 
  private paintImpacts(game:GameSession){
+  if(!this.materials.length)return;
   this.materials=this.materials.filter(cue=>{
    const owner=game.state.enemies.find(e=>e.id===cue.ownerId);
    return !!owner&&owner.hp>0&&!owner.bossReturning&&this.now-cue.start<.60;
@@ -263,16 +267,8 @@ export class NativeEnemyVfx {
  private hazard(h:EnemyHazardState,decorate=true){
   if(h.maxHp>0&&h.hp>0)this.anchor(h);
   if(!h.maxTicks)return;
-  // Every live field keeps a visible material effect, even without outlines.
-  // Nearby fields are detailed; other fields retain one low-cost emitter.
-  const points:Point[]=[];
-  for(const g of h.geometry){
-   if(g.kind==='line'||g.kind==='rectangle')for(let i=0;i<4;i++)points.push(local(g,g.angle,0,g.length*(i+.5)/4));
-   else {points.push({x:g.x,z:g.z});for(let i=0;i<5;i++)points.push(local(g,i/5*TAU,0,g.kind==='ring'?(g.radius+g.innerRadius)/2:g.radius*.55));}
-  }
-  const valid=points.filter(p=>h.geometry.some(g=>enemyContains(g,p,0)&&this.world.visible(g,p)&&Math.abs(this.world.height(g)-this.world.height(p))<1.2)).slice(0,decorate?6:1);
   const profile=ENEMY_COMBAT_PROFILES[h.profileId];
-  const material=this.bossMaterials.get(h.ownerId);
+  const material=this.bossSource(h.ownerId).material;
   if(h.element==='physical'&&h.status?.kind==='slow'&&h.geometry.every(g=>g.kind==='circle')){
    const opacity=Math.min(1,h.remaining/.34)*(h.ticks<h.maxTicks?.68:.32);
    for(const g of h.geometry){
@@ -287,7 +283,8 @@ export class NativeEnemyVfx {
     if(material==='slag')this.ground.releaseImpact(material,g,fade*.91,this.visibilityFrom(g));
     else this.ground.burn(g,g.radius,fade*.78,this.visibilityFrom(g));
    }
-   valid.slice(0,count).forEach((p,i)=>{
+   const valid=this.hazardEmitters(h,count);
+   valid.forEach((p,i)=>{
     const phase=this.now+i*.69,size=(i===0?1.12:.86)*(.9+.1*Math.sin(phase*6));
     this.ground.plume(p,size*.8,size,phase,fade*.73,i%2===1);
    });
@@ -308,7 +305,21 @@ export class NativeEnemyVfx {
    return;
   }
   const kind=h.element==='fire'?'fireRoll':h.element==='physical'?'dust':'charge',color=h.moveId.includes('spit')?'#b6c17d':h.element==='physical'?'#a58e73':LOCK;
-  valid.forEach((p,i)=>this.host.loop(`enemy:hazard:${h.id}:${i}`,kind,p,.13,h.element==='fire'?.45:.32,color));
+  this.hazardEmitters(h,decorate?6:1).forEach((p,i)=>this.host.loop(`enemy:hazard:${h.id}:${i}`,kind,p,.13,h.element==='fire'?.45:.32,color));
+ }
+ private hazardEmitters(hazard:EnemyHazardState,limit:number):Point[]{
+  const points:Point[]=[];
+  for(const g of hazard.geometry){
+   if(g.kind==='line'||g.kind==='rectangle')for(let i=0;i<4;i++)points.push(local(g,g.angle,0,g.length*(i+.5)/4));
+   else {points.push({x:g.x,z:g.z});for(let i=0;i<5;i++)points.push(local(g,i/5*TAU,0,g.kind==='ring'?(g.radius+g.innerRadius)/2:g.radius*.55));}
+  }
+  const visible:Point[]=[];
+  for(const point of points){
+   if(!hazard.geometry.some(g=>enemyContains(g,point,0)&&this.visible(g,point)))continue;
+   visible.push(point);
+   if(visible.length===limit)break;
+  }
+  return visible;
  }
  event(event:GameEvent,game:GameSession){
   if(!event.type.startsWith('enemy_'))return false;this.now=game.state.time;
@@ -367,8 +378,8 @@ export class NativeEnemyVfx {
   const element=p.enemyElement??'physical',bolt=p.kind==='crossbow',spit=p.enemyMoveId==='marsh-spit';
   const [body,core]=spit?['#94a55c','#e2eab0']:WAVE_INK[element];
   const height=bolt?1.05:spit?.55:.78,key='enemy:projectile:'+p.id;
-  const material=p.enemyId?this.bossMaterials.get(p.enemyId):undefined;
-  const visuals=this.projectileVisuals.get(p.enemyId??'');
+  const source=p.enemyId?this.bossSource(p.enemyId):undefined;
+  const material=source?.material,visuals=source?.visuals;
   let path=this.paths.get(p.id);
   if(!path){path={points:[],time};this.paths.set(p.id,path);}
   path.time=time;
@@ -410,22 +421,32 @@ export class NativeEnemyVfx {
   }
   return true;
  }
+ private bossSource(id:string):ProjectileSource {
+  const cached=this.bossSources.get(id);
+  if(cached)return cached;
+  const enemy=this.enemies.find(e=>e.id===id);
+  const source:ProjectileSource={};
+  if(enemy?.bossId){
+   const visuals=this.bossVisuals[enemy.bossId];
+   source.material=enemyProfile(enemy)?.bossReleaseMaterial;
+   if(visuals?.projectile)source.visuals=visuals;
+  }
+  this.bossSources.set(id,source);
+  return source;
+ }
  update(game:GameSession){
-  this.enemies=game.state.enemies;
-  const s=game.state;this.now=s.time;
+  const s=game.state,player=s.player;this.enemies=s.enemies;this.now=s.time;
+  this.bossSources.clear();
   this.ground.begin();
   this.furnaceWall?.begin();
-  this.bossMaterials.clear();
-  this.projectileVisuals.clear();
   for(const e of s.enemies){
-   const profile=enemyProfile(e),material=e.bossId?profile?.bossReleaseMaterial:undefined;
-   const visuals=this.bossVisuals[e.bossId??''];
-   if(visuals?.projectile)this.projectileVisuals.set(e.id,visuals);
-   if(material)this.bossMaterials.set(e.id,material);
-   if(e.hp<=0||dist(e,s.player)>18)continue;
-   if(e.bossReturning&&e.hp<e.maxHp&&this.visible(e,s.player))this.host.loop(`enemy:boss-heal:${e.id}`,'charge',e,.72,1.15,FEEDBACK_PALETTE['state.success']);
+   if(e.hp<=0)continue;
    // Boss anticipation is shown by the actor's motion. Ground effects start on release.
-   const c=e.combat;if(e.phase!=='active'||!c?.moveId)continue;
+   const c=e.combat,releasing=e.phase==='active'&&!!c?.moveId,healing=e.bossReturning&&e.hp<e.maxHp;
+   if((!releasing&&!healing)||dist(e,player)>18)continue;
+   if(healing&&this.visible(e,player))this.host.loop(`enemy:boss-heal:${e.id}`,'charge',e,.72,1.15,FEEDBACK_PALETTE['state.success']);
+   if(!releasing||!c?.moveId)continue;
+   const profile=enemyProfile(e),material=e.bossId?profile?.bossReleaseMaterial:undefined,visuals=this.bossVisuals[e.bossId??''];
    const step=profile?.attacks[c.moveId]?.steps[c.stepIndex];
    if(!step||!this.visible(e,s.player)&&!(c.locked&&c.geometry.some(g=>g.origin!=='caster'&&this.visible(g,s.player))))continue;
    if(visuals?.active?.(e,step,Math.min(1,c.stepElapsed/step.active)))continue;
@@ -442,17 +463,24 @@ export class NativeEnemyVfx {
     if(end!==g)this.host.slash?.(`enemy:ground-cut:${c.castId}:${c.stepIndex}:${i}`,this.host.at(g,.085),this.host.at(end,.085),g.width,Math.round(230*(1-progress*.5)),progress);
    }
   }
-  for(const visuals of Object.values(this.bossVisuals))visuals.update?.(game);
+  for(const visuals of this.registeredVisuals)visuals.update?.(game);
   this.paintImpacts(game);
   for(const anchor of this.anchors)anchor.touched=false;
-  const hazards=(s.enemyHazards??[]).filter(h=>h.remaining>0&&!(h.maxHp>0&&h.hp<=0));
-  // Keep the real field material effects; never draw enemy hitbox boundaries.
-  const fields=hazards.filter(h=>h.maxTicks>0).sort((a,b)=>Number(b.geometry.some(g=>enemyContains(g,s.player)))-Number(a.geometry.some(g=>enemyContains(g,s.player)))||dist(a,s.player)-dist(b,s.player));
-  fields.forEach((h,i)=>this.hazard(h,i<3));
+  const fields=this.hazardFields,anchors=this.hazardAnchors;fields.length=anchors.length=0;
+  for(const h of s.enemyHazards){
+   if(h.remaining<=0||h.maxHp>0&&h.hp<=0)continue;
+   if(h.maxTicks>0)fields.push({hazard:h,underPlayer:Number(h.geometry.some(g=>enemyContains(g,player))),distance:dist(h,player)});
+   else if(h.maxHp>0)anchors.push(h);
+  }
+  // Keep the same priority for the three decorated fields.
+  fields.sort((a,b)=>b.underPlayer-a.underPlayer||a.distance-b.distance);
+  for(let i=0;i<fields.length;i++)this.hazard(fields[i].hazard,i<3);
   this.furnaceWall?.end();
-  for(const h of hazards)if(h.maxHp>0&&!fields.includes(h))this.anchor(h);
+  for(const h of anchors)this.anchor(h);
   for(const a of this.anchors)if(!a.touched){a.key=undefined;a.node.active=false;}
-  this.cues=this.cues.filter(c=>c.until>this.now);
+  let liveCues=0;
+  for(const cue of this.cues)if(cue.until>this.now)this.cues[liveCues++]=cue;
+  this.cues.length=liveCues;
   for(const c of this.cues){
    const target=c.targetId==='player'?s.player:s.enemies.find(e=>e.id===c.targetId&&e.hp>0),p=target??c.at,alpha=Math.round(170*(c.until-this.now)/c.duration);
    if(c.kind==='contact')for(const side of [-1,1])this.stroke([local(p,c.angle,side*.05,0),local(p,c.angle,side*.22,.08)],LOCK,.018,alpha,.8);
@@ -465,9 +493,9 @@ export class NativeEnemyVfx {
  finishFrame(){this.ground.end();}
  inspect(){return{attackerLimit:0,geometryLimit:0,attackers:[],geometryCount:0,reducedMotion:this.reducedMotion};}
  clear(preserveCues=false){
-  this.cues=[];this.paths.clear();this.bossMaterials.clear();this.projectileVisuals.clear();
+  this.cues=[];this.paths.clear();this.bossSources.clear();this.hazardFields.length=this.hazardAnchors.length=0;
   for(const anchor of this.anchors){anchor.node.active=false;anchor.key=undefined;}
-  if(!preserveCues){this.materials=[];for(const visuals of Object.values(this.bossVisuals))visuals.clear?.();this.seen.clear();}
+  if(!preserveCues){this.materials=[];for(const visuals of this.registeredVisuals)visuals.clear?.();this.seen.clear();}
   this.ground.clear();
   this.furnaceWall?.clear();
  }

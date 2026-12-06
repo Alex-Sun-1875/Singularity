@@ -256,18 +256,38 @@ export const EARLY_CONTENT_PACKS:EarlyPack[]=[
  ...Object.values(pacingPacks),
 ];
 const packsByEnemy=new Map(EARLY_CONTENT_PACKS.flatMap(p=>p.enemies.map(enemy=>[enemy.id,p] as const)));
+const packsByArea=new Map<string,typeof EARLY_CONTENT_PACKS>();
+for(const pack of EARLY_CONTENT_PACKS){
+ let packs=packsByArea.get(pack.area);
+ if(!packs){packs=[];packsByArea.set(pack.area,packs);}
+ packs.push(pack);
+}
 export function earlyEnemyActive(id:string,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>){
  const pack=packsByEnemy.get(id);
  return !pack||earlyPackEnabled(pack,receipts)&&pack.requires.every(key=>flags[key]);
 }
-export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>,enemies:readonly {id:string;hp?:number;respawnSeconds?:number}[]):EnemySpawn[]{
- let capacity=Math.max(0,8-enemies.filter(enemy=>!enemy.respawnSeconds&&(enemy.hp===undefined||enemy.hp>0)).length);
- const result:EnemySpawn[]=[];
- // Preserve the established simultaneous fixed-combat budget: an activated
- // optional pack waits for space instead of adding all latent squads at once.
- for(const p of EARLY_CONTENT_PACKS.filter(p=>p.area===area.id&&earlyEnemyActive(p.enemies[0].id,flags,receipts))){
-  const pending=p.enemies.filter(enemy=>!enemies.some(current=>current.id===enemy.id)&&receipts[`kill:${area.id}:${enemy.id}`]!==true);
-  if(pending.length>capacity)continue;result.push(...pending);capacity-=pending.length;
+export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>,enemies:readonly {id:string;hp?:number;respawnSeconds?:number}[],result:EnemySpawn[]=[]):EnemySpawn[]{
+ result.length=0;
+ const packs=packsByArea.get(area.id);
+ if(!packs)return result;
+ let capacity:number|undefined;
+ // Check the combat budget only when an enabled pack has an enemy to spawn.
+ for(const pack of packs){
+  if(!earlyEnemyActive(pack.enemies[0].id,flags,receipts))continue;
+  const start=result.length;
+  for(const enemy of pack.enemies){
+   if(!enemies.some(current=>current.id===enemy.id)&&receipts[`kill:${area.id}:${enemy.id}`]!==true)result.push(enemy);
+  }
+  const pending=result.length-start;
+  if(!pending)continue;
+  if(capacity===undefined){
+   let fixedAlive=0;
+   for(const enemy of enemies)if(!enemy.respawnSeconds&&(enemy.hp===undefined||enemy.hp>0))fixedAlive++;
+   capacity=Math.max(0,8-fixedAlive);
+  }
+  if(pending>capacity)result.length=start;
+  else capacity-=pending;
+  if(capacity===0)break;
  }
  return result;
 }
