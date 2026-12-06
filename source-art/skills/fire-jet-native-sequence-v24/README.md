@@ -15,7 +15,7 @@
 - 造型基准：[用户选定原图](../fire-selected-reference-v18/user-selected-effect.jpg)，SHA-256 `52b78fa21809693c830796ed479eb42acb545258f19286c0ff80f1d4acc20b36`。
 - 模式：内置云端 OpenAI `image_gen` 生成式分层提取，不使用本地模型或 API 回退。参考仅提供必要局部。
 - 火焰层：[提取提示词](extract-prompt.txt)、[提取结果](reference-flame-layer-01.png)；法阵层：[提取提示词](seal-prompt.txt)、[提取结果](reference-seal-layer-01.png)。原图是带角色地面的合成图，没有可直接接入的透明动画层；分层结果保持原设计方向，不能声称像素完全一致。
-- 开始生成的通用图集 `generated-sheet-01.png` 已弃用，`prepare-candidate.py` 仅保留试验记录，不进入当前资源。当前唯一准备入口是 `prepare.py`。
+- 废弃的通用图集和试验脚本可从 Git 历史查阅。当前素材准备入口为 `prepare.py`。
 - 本地 Pillow／NumPy 只负责透明边缘、比例定位、预乘插值、连续形变采样与图集排版；不从 JPEG 猜测火焰透明度，不向 PNG 烘焙额外伽马。法阵提取包含近白亮芯，避免原先筛色造成的断线。
 - 生产素材：[连续帧图集](assets/fire-ground-jets-v24.png)、[法阵线纹](assets/fire-jet-seal-v24.png)、[流动噪声](assets/fire-flow-noise-v24.png)。填充由原生地面材质在圈内绘制，颜色与火苗同属橙金色系。
 - 来源、处理与哈希见 [provenance.json](provenance.json)。生成成功与美术验收分开记录：本地实景检查完成后登记，最终用户验收仍待反馈。

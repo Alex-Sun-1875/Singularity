@@ -26,6 +26,6 @@
 
 用户提供的实机截图：`codex-clipboard-df525d46-7ef8-4d10-8b7a-9cc38786159e.png`。使用云端 OpenAI image_gen 制作高保真设计稿，只提供该张必要参考截图。本次不调用本地生成模型。
 
-云端先生成场景画板，再按用户对公共组件、等宽与去箭头的要求，用Pillow作确定性排版和像素合成。公共框直接取自`double-gold-frame-v6.png`和`double-gold-inset-v6.png`，按公共组件48像素切片和.75皮肤比例合成，使用项目`rpg-serif-v2.ttf`。最终图为`design-review-v3.png`，复现脚本为`render_review.py`。
+云端先生成场景画板，再按用户对公共组件、等宽与去箭头的要求，用Pillow作确定性排版和像素合成。公共框直接取自`double-gold-frame-v6.png`和`double-gold-inset-v6.png`，按公共组件48像素切片和.75皮肤比例合成，使用项目`rpg-serif-v2.ttf`。该版中间稿与复现脚本可在 Git 历史中查阅。
 
 生成完成与美术验收分别记录在`provenance.json`。设计稿不是运行中的Cocos组件截图，尺寸、点击区和展开行为仍是设计意图，不能冒充Cocos实装、平台兼容或真机触控验收。

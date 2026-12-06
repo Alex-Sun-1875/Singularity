@@ -168,13 +168,6 @@ combined=Image.new('RGB',(1562,1460),'#100D0A')
 combined.paste(equipment.convert('RGB'),(0,0));combined.paste(skills.convert('RGB'),(0,738))
 combined.save(OUT/'revised-context-panels.png',optimize=True)
 
-# Record the rejection without promoting either candidate to an accepted skin.
-for folder,status in [('equipment-selection-v1','rejected_by_user'),('skill-selection-v1','invalidated_with_rejected_direction')]:
-    spec_path=OUT.parent/folder/'design-spec.json'
-    spec=json.loads(spec_path.read_text(encoding='utf-8'))
-    spec['status']=status
-    spec['review']={'date':'2026-11-17','reason':'用户否定象牙白角标方向的审美；派生稿不再作为后续基线。','supersededBy':'source-art/ui/selection-redesign-v2/'}
-    spec_path.write_text(json.dumps(spec,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 review_path=OUT/'review.json'
 review=json.loads(review_path.read_text(encoding='utf-8'))
 review['status']='candidate_pending_user_review'

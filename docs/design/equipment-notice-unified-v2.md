@@ -22,7 +22,7 @@
 
 随后名称单独左移 4 逻辑像素的修订再次通过类型检查和 Web 导出，在实际游戏获得／掉落两类提示中测得名称左界 94、品质及状态左界 98、属性列左界 212。当前截图与 `src/cocos/release/equipment-notice-name-offset-validation.json` 对应，属性数值和字号保持一致。
 
-同日按用户对照原稿的反馈，将误用的三行居中修正为共同左对齐，并把正文起点从 88 移到 84 逻辑像素。原稿的品质、装备名和拾取提示均共用左边界，不应随每行文字长度各自居中。左对齐修订的运行证据单独保存在 `test-results/equipment-notice-left-alignment/`，此前居中截图保留于上述留档目录的 `before-left-alignment/`。
+同日按用户对照原稿的反馈，将误用的三行居中修正为共同左对齐，并把正文起点从 88 移到 84 逻辑像素。原稿的品质、装备名和拾取提示均共用左边界，不应随每行文字长度各自居中。左对齐修订的运行证据单独保存在 `test-results/equipment-notice-left-alignment/`。
 
 左对齐修订已通过类型检查与日常 `concept-2d` Web 导出；在实际游戏中复查了获得稀有装备、传奇掉落、史诗掉落与 932×430 大屏横屏。三行正文测得同一 84 逻辑像素左界，字号仍为 11.5／20／11，自动条间距仍为 8 逻辑像素，运行无页面异常。记录见 `src/cocos/release/equipment-notice-left-alignment-validation.json`。
 

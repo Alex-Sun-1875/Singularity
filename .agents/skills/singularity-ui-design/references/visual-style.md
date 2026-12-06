@@ -12,7 +12,7 @@
 
 本轮`source-art/ui/adventure-journal-v2/`的顶部和整体风格已被用户否定，不能作为新页面的视觉基线；后续稿仍须对齐下列现行来源，未确认方向不能先写成新的审美规则。
 
-2026-11-17 用户已确认装备与技能条目的选中态采用 [`selection-colors-v1`](../../../../source-art/ui/selection-colors-v1/README.md) 中的**灰蓝**方案：保留原材质和细铜边，叠加灰蓝内衬与克制的内边，不用亮金双框或白色四角。品质、已穿戴与当前查看分别表达；技能图标原色保留。已否定的 `equipment-selection-v1` 象牙白角标及其 `skill-selection-v1` 派生稿只留历史。接入使用 `FeedbackPalette` 的 `selection.*` 角色与 `PREPARATION_SKINS.selection-row/selection-inlay`；页签文字等既有 `state.selected` 语义不随此条改色。设计确认、实际运行及 TapTap 真机验收分别记录。
+2026-11-17 用户已确认装备与技能条目的选中态采用 [`selection-colors-v1`](../../../../source-art/ui/selection-colors-v1/README.md) 中的**灰蓝**方案：保留原材质和细铜边，叠加灰蓝内衬与克制的内边，不用亮金双框或白色四角。品质、已穿戴与当前查看分别表达；技能图标原色保留。已否定的 `equipment-selection-v1` 象牙白角标及其 `skill-selection-v1` 派生稿可在 Git 历史中查阅。接入使用 `FeedbackPalette` 的 `selection.*` 角色与 `PREPARATION_SKINS.selection-row/selection-inlay`；页签文字等既有 `state.selected` 语义不随此条改色。设计确认、实际运行及 TapTap 真机验收分别记录。
 
 ## 装备品质与工艺
 
