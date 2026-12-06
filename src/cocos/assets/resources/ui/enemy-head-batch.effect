@@ -1,0 +1,76 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: head-vs:vert
+      frag: head-fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      rasterizerState:
+        cullMode: none
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: one
+          blendDst: one_minus_src_alpha
+          blendSrcAlpha: one
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        glyphAtlas: { value: white }
+}%
+
+CCProgram head-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  in vec3 a_texCoord1;
+  out vec2 uv;
+  out vec4 tint;
+  out float edge;
+  out float part;
+
+  uniform HeadPositions {
+    vec4 headSlots[20];
+  };
+
+  vec4 vert () {
+    vec4 slot = headSlots[int(a_texCoord1.x)];
+    part = a_texCoord1.y;
+    edge = a_texCoord1.z;
+    vec2 p = a_position.xy;
+    if (part > 0.5 && part < 2.5) {
+      p.x = -31.0 + (p.x + 31.0) * (part < 1.5 ? slot.w : slot.z);
+    }
+    uv = a_texCoord;
+    tint = a_color;
+    return cc_matViewProj * cc_matWorld * vec4(p + slot.xy, 0.0, 1.0);
+  }
+}%
+
+CCProgram head-fs %{
+  #pragma extension([GL_OES_standard_derivatives, __VERSION__ < 300])
+  precision highp float;
+  in vec2 uv;
+  in vec4 tint;
+  in float edge;
+  in float part;
+  uniform sampler2D glyphAtlas;
+
+  vec4 frag () {
+    #if __VERSION__ < 300 && !defined(GL_OES_standard_derivatives)
+      float aa = 0.05;
+    #else
+      float aa = fwidth(edge);
+    #endif
+    if (part > 2.5) {
+      vec4 glyph = texture(glyphAtlas, uv);
+      return vec4(glyph.rgb * glyph.a, glyph.a);
+    }
+    float coverage = 1.0 - smoothstep(-aa, 0.0, abs(edge) - 1.0);
+    return vec4(tint.rgb * tint.a, tint.a) * coverage;
+  }
+}%

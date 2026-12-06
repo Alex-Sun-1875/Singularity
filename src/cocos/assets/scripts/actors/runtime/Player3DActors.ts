@@ -1,4 +1,4 @@
-import type {Camera,Node} from 'cc';
+import type {Camera,Node,Vec3} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {NpcConversation} from './NpcMotion';
 import type {GameEvent} from '../../core/Contracts';
@@ -40,7 +40,7 @@ export class Player3DActors {
  onCombatEvents(events:readonly GameEvent[],time:number){this.cast.onCombatEvents(events,time);this.player.onCombatEvents(events,time);}
  playerPresentation(){return this.player.playerPresentation();}
  playerModel(){return this.player.playerModel();}
- enemyHeadPoint(id:string){return this.cast.enemyHeadPoint(id);}
+ enemyHeadPoint(id:string,out?:Vec3){return this.cast.enemyHeadPoint(id,out);}
  enemyPaintedPoint(id:string,name:string){return this.cast.enemyPaintedPoint(id,name);}
  presentCampaign(beat:CampaignBeat|undefined,time:number,game:GameSession){this.cast.presentCampaign(beat,time,game);}
  inspect(){return [...this.player.inspect(),...this.cast.inspect()];}

@@ -190,7 +190,7 @@ export class Hud {
   const n=this.node('Panel',parent,x,y,w,h);UiSkin.panel(n,w,h,fill,'legacy');
   UiSkin.asset(n,'leather-inset-v8',w-10,h-10,false).node.setSiblingIndex(1);UiChrome.frame(this.node('FineOrnament',n,0,0,w,h),w,h);return n;
  }
- text(parent:Node,value:string,x:number,y:number,w=320,size=20,color=C.ink,h=42):Label {const n=this.node('Text',parent,x,y,w,h);const l=n.addComponent(Label);l.string=value;l.fontSize=size;l.lineHeight=size*1.42;l.color=color;l.fontFamily='Microsoft YaHei';l.horizontalAlign=Label.HorizontalAlign.LEFT;l.verticalAlign=Label.VerticalAlign.CENTER;l.overflow=Label.Overflow.SHRINK;return l;}
+ text(parent:Node,value:string,x:number,y:number,w=320,size=20,color=C.ink,h=42,labelType:typeof Label=Label):Label {const n=this.node('Text',parent,x,y,w,h);const l=n.addComponent(labelType);l.string=value;l.fontSize=size;l.lineHeight=size*1.42;l.color=color;l.fontFamily='Microsoft YaHei';l.horizontalAlign=Label.HorizontalAlign.LEFT;l.verticalAlign=Label.VerticalAlign.CENTER;l.overflow=Label.Overflow.SHRINK;return l;}
  button(parent:Node,title:string,x:number,y:number,w:number,h:number,action:string,touch=false):Node {
   const n=this.node(action,parent,x,y,w,h);if(parent===this.root)this.pointerTargets.add(n);
   const button=UiSkin.button(n,w,h);

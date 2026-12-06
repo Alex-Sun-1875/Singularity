@@ -149,7 +149,7 @@ export class ChapterGame extends Component {
  private readonly campaignSound=(cue:string)=>this.play(cue==='bells'?'bells':cue==='alarm'?'complete':cue==='command'?'spell':'interact');
  private readonly campaignArmy=(beat:CampaignBeat|undefined,time:number)=>{if(this.actors instanceof FlatActors||this.actors instanceof Player3DActors)this.actors.presentCampaign(beat,time,this.session);};
  private readonly presentationSource=()=>this.actors.playerPresentation();
- private readonly enemyHead=(id:string)=>(this.actors as {enemyHeadPoint?:(id:string)=>Vec3|undefined})?.enemyHeadPoint?.(id);
+ private readonly enemyHead=(id:string,out?:Vec3)=>this.actors?.enemyHeadPoint(id,out);
  private readonly sceneInteract=(id:string)=>this.click('interact:'+id);
  private keys=new Set<number>();private touches=new TouchOwnership();private heldAttack=false;private mouseAim:number|undefined;private pulse:Partial<InputFrame>={};
  private readonly bosses=new BossDirectory(AREAS);

@@ -49,7 +49,7 @@ type SurfaceMaterial={effect:EffectAsset;texture:Texture2D;regions:Map<string,Ve
 export type FlatActorManifest={relief?:SurfaceAtlas;packedAtlases?:PackedAtlases;fallen?:FallenPose;frameWidth:number;frameHeight:number;origin:Origin;directions:string[];columns?:number;image?:string;poseBlendEffect?:string;steadyFrames?:boolean;alphaThreshold?:number;edgeWidth?:number;perFrameOrigins?:FrameOrigins;perFrameFootAnchors?:[number,number][];perFrameBoots?:BootAnchors[];perFrameArmPoses?:BossArmPose[];armFrames?:ArmArtwork[];perFrameRects?:FlatAction['perFrameRects'];frameSockets?:Record<string,Array<Origin|null>>;alphaBounds?:number[][];frameScaleFactors?:Record<string,number[]>;atlasFrameAliases?:Record<string,Record<string,AtlasFrameAlias>>;camera?:{worldUnitsPerPixel?:number;projectedFootprint?:true};directionalAtlases?:Record<string,FlatDirectionalAtlas>;actions:Record<string,FlatAction>;movementEquipment?:MovementEquipment};
 type FlatFrame={frame:SpriteFrame;mesh:Mesh;texture:Texture2D;packed?:PackedSampling;reliefRegion?:Vec4;origin:[number,number];foot?:[number,number];arm?:BossArmSprite;armPose?:BossArmPose;index:number;scaleFactor:number};
 type CachedFrame={key:string;plain:FlatFrame;meshed?:FlatFrame};
-type FlatAsset={relief?:SurfaceMaterial;id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>};
+type FlatAsset={relief?:SurfaceMaterial;id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>;headHeights:number[]};
 type CampaignActorSnapshot={position:Vec3;active:boolean;angle:number;state:string;requestedAction:string;clock:number;progress?:number;tint?:Color|Vec4};
 export type FlatActor={ground?:{x:number;z:number;plane:Vec4};root:Node;model:Node;sprite:Node;renderer:MeshRenderer;material:Material;quadFrame?:SpriteFrame;quadTiling?:Vec4;quadRelief?:Vec4;edgeMaterial?:Material;edges?:{node:Node;renderer:MeshRenderer;x:number;y:number}[];id:string;modelId:string;asset:FlatAsset;state:string;requestedAction:string;sampledAction:string;clock:number;frame:number;ordinal:number;progress?:number;direction:number;facingAngle?:number;facingRevision?:number;facingHysteresis?:number;angle:number;speed:number;actionId?:string;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;motion?:PlayerActionSample;bossMotion?:BossActionSample;bossAppearance?:BossAppearance;reusedConcept:boolean;equipment?:{root:Node;sprite:Node;renderer:MeshRenderer;handSprite:Node;handRenderer:MeshRenderer;backRoot:Node;backSprite:Node;backRenderer:MeshRenderer;material:Material}};
 export type FlatPortrait={frame:SpriteFrame;texture:Texture2D;rect:Rect;origin:[number,number];worldUnitsPerPixel:number;conceptAsset:string;bounds?:number[]};
@@ -233,7 +233,7 @@ export class FlatActors {
     }
     relief={texture,effect,regions};
    }
-   const asset:FlatAsset={id,manifest,poseEffect,relief,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap()};
+   const asset:FlatAsset={id,manifest,poseEffect,relief,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap(),headHeights:[]};
    if(!this.disposed)this.assets.set(id,asset);return asset;
   })().catch(error=>{this.pending.delete(id);throw error;});
   this.pending.set(id,promise);return promise;
@@ -999,17 +999,22 @@ export class FlatActors {
  }
  /** Stable visible head height from this character's own idle alpha bounds.
   * Raised weapons and transparent atlas margins must not lift a health bar. */
- enemyHeadPoint(id:string):Vec3|undefined {
-  if(this.nativeEnemies?.hasNativeBoss(id))return this.nativeEnemies.enemyHeadPoint(id);
+ enemyHeadPoint(id:string,out?:Vec3):Vec3|undefined {
+  if(this.nativeEnemies?.hasNativeBoss(id))return this.nativeEnemies.enemyHeadPoint(id,out);
   const actor=this.active.get(id);if(!actor||!actor.root.activeInHierarchy)return;
-  const idle=actor.asset.manifest.actions.idle_bow?'idle_bow':'idle';
-  const[,action]=this.action(actor,idle),sample=this.frame(actor.asset,action,actor.direction,0,false);
-  const manifest=actor.asset.manifest,layout=this.directionalAtlas(manifest,action,actor.direction)??action;
-  const bounds=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index];
-  const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
-  const top=Math.max(.30,(sample.origin[1]-(bounds?.[1]??sample.frame.originalSize.height*.1))*upp);
+  const {asset,direction}=actor,{manifest}=asset;
+  let top=asset.headHeights[direction];
+  if(top===undefined){
+   const action=manifest.actions.idle_bow??manifest.actions.idle,sample=this.frame(asset,action,direction,0,false);
+   const layout=this.directionalAtlas(manifest,action,direction)??action,bounds=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index];
+   const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
+   top=asset.headHeights[direction]=Math.max(.30,(sample.origin[1]-(bounds?.[1]??sample.frame.originalSize.height*.1))*upp);
+  }
   const enemy=this.frameEnemies.get(id),size=enemy?(enemyProfile(enemy)?.bossEncounter?.scale??1):1;
-  return actor.root.worldPosition.clone().add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,top*size+.10)).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.forward,-.07));
+  const camera=this.camera.node,up=camera.up,height=top*size+.10;
+  const point=(out??new Vec3()).set(actor.root.worldPosition).add3f(up.x*height,up.y*height,up.z*height);
+  const forward=camera.forward;
+  return point.add3f(forward.x*-.07,forward.y*-.07,forward.z*-.07);
  }
  /** A contact or grip painted into the currently sampled full-body direction. */
  enemyPaintedPoint(id:string,name:string){

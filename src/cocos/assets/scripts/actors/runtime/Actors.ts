@@ -585,9 +585,9 @@ export class Actors {
  }
  destroy(){this.resetEnemyContacts();this.enemyTints.clear();this.enemyBaseScale.clear();this.bodyBatches?.destroy();this.bodyBatches=undefined;this.disposed=true;this.hairRevision++;this.releaseHair(this.hairMaterials);this.hairMaterials=undefined;for(const owner of this.hairLoads)this.releaseHair(owner);this.hairLoads.clear();this.hairSources.clear();this.combatLocomotion?.destroy();this.combatLocomotion=undefined;for(const boss of this.nativeBossActors.values())boss.appearance?.destroy();for(const actor of this.active.values())if(actor.root.isValid)actor.root.destroy();for(const prefab of this.nativeBossPrefabs)prefab.decRef();this.nativeBossPrefabs.clear();this.nativeBossActors.clear();for(const material of this.pbrMaterials.values())material.destroy();this.pbrMaterials.clear();for(const material of this.carryMaterials)material.destroy();for(const mesh of this.carryMeshes)mesh.destroy();this.carryMaterials=[];this.carryMeshes=[];this.nativeMaterials.destroy();this.weaponMaterials.destroy();this.active.clear();}
  hasNativeBoss(id:string){return this.nativeBossActors.has(id);}
- enemyHeadPoint(id:string):Vec3|undefined{
+ enemyHeadPoint(id:string,out?:Vec3):Vec3|undefined{
   const actor=this.active.get(id),boss=this.nativeBossActors.get(id);
-  if(actor?.root.activeInHierarchy&&boss)return actor.root.worldPosition.clone().add3f(0,boss.headHeight,0);
+  if(actor?.root.activeInHierarchy&&boss)return (out??new Vec3()).set(actor.root.worldPosition).add3f(0,boss.headHeight,0);
  }
  playerPresentation():PlayerPresentation|undefined {
   const actor=this.active.get('player');if(!actor)return;
