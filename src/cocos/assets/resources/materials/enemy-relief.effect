@@ -41,6 +41,8 @@ CCProgram enemy-relief-vs %{
   out vec2 v_uv;
   out vec2 v_relief;
   out vec3 v_light;
+  out vec3 v_halfDir;
+  out vec3 v_keyColor;
   out float v_height;
   uniform Relief {
     vec4 mainColor;
@@ -56,7 +58,11 @@ CCProgram enemy-relief-vs %{
   }
   vec4 bodyVert () {
     atlasUV();
-    v_light = mat3(cc_matView) * -cc_mainLitDir.xyz;
+    vec3 light = mat3(cc_matView) * -cc_mainLitDir.xyz;
+    v_light = normalize(light + vec3(0.0,0.0,0.0001));
+    v_halfDir = normalize(v_light + vec3(0.0,0.0,1.001));
+    vec3 keyColor = cc_mainLitColor.rgb;
+    v_keyColor = keyColor / max(0.01,max(max(keyColor.r,keyColor.g),keyColor.b));
     v_height = 0.0;
     return cc_matViewProj * cc_matWorld * vec4(a_position, 1.0);
   }
@@ -71,7 +77,6 @@ CCProgram enemy-relief-vs %{
     v_height = max(0.0, above);
     world += ray * (above / max(0.35, -dot(ray, groundPlane.xyz)));
     world.y += 0.025;
-    v_light = vec3(0.0);
     return cc_matViewProj * vec4(world, 1.0);
   }
 }%
@@ -106,6 +111,8 @@ CCProgram enemy-body-fs %{
   in vec2 v_uv;
   in vec2 v_relief;
   in vec3 v_light;
+  in vec3 v_halfDir;
+  in vec3 v_keyColor;
   uniform sampler2D mainTexture;
   uniform sampler2D reliefMap;
   uniform Relief {
@@ -124,16 +131,13 @@ CCProgram enemy-body-fs %{
     if (reliefRegion.x != 0.0) {
       vec2 slope = texture(reliefMap, v_relief).rg * 2.0 - 1.0;
       vec3 normal = vec3(slope,sqrt(max(0.001,1.0-dot(slope,slope))));
-      vec3 light = normalize(v_light + vec3(0.0,0.0,0.0001));
-      float diffuse = max(0.0,dot(normal,light));
-      float modelling = clamp(1.0 + 1.07*(diffuse-max(0.0,light.z)) + 0.16*(normal.z-1.0),0.48,1.72);
-      vec3 key = cc_mainLitColor.rgb / max(0.01,max(max(cc_mainLitColor.r,cc_mainLitColor.g),cc_mainLitColor.b));
-      colour *= modelling * mix(vec3(0.96,0.98,1.04),mix(vec3(1.0),key,0.24),diffuse);
+      float diffuse = max(0.0,dot(normal,v_light));
+      float modelling = clamp(1.0 + 1.07*(diffuse-max(0.0,v_light.z)) + 0.16*(normal.z-1.0),0.48,1.72);
+      colour *= modelling * mix(vec3(0.96,0.98,1.04),mix(vec3(1.0),v_keyColor,0.24),diffuse);
       // A bright plate catches a tighter highlight than hide, fur or woven cloth.
-      vec3 halfDir = normalize(light+vec3(0.0,0.0,1.001));
-      float spec = pow(max(0.0,dot(normal,halfDir)),16.0);
+      float spec = pow(max(0.0,dot(normal,v_halfDir)),16.0);
       float paint = dot(art.rgb,vec3(0.26,0.56,0.18));
-      colour += key*spec*surface.x*smoothstep(0.18,0.78,paint)*0.16;
+      colour += v_keyColor*spec*surface.x*smoothstep(0.18,0.78,paint)*0.16;
     }
     return CCFragOutput(vec4(colour*mainColor.rgb,art.a*mainColor.a));
   }

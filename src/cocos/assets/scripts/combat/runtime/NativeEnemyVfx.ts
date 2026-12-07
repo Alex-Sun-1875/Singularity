@@ -23,6 +23,9 @@ type Cue={at:Point;until:number;duration:number;kind:'contact'|'support';targetI
 type Anchor={kind:string;node:Node;key?:string;touched:boolean};
 type MaterialCue={ownerId:string;geometry:EnemyResolvedGeometry;start:number;kind:'fire'|'dust'};
 type ProjectileSource={material?:BossReleaseMaterial;visuals?:BossVisuals};
+type GroundVisibility={x:number;z:number;radius:number;revision:number;mayHit:(p:Point)=>boolean};
+type HazardVisibility={x:number;z:number;revision:number;begin:()=>((p:Point)=>boolean)};
+const HAZARD_VISIBILITY_SAMPLES=512;
 /** Native presentation adapter for resolved enemy moves. No target selection,
  * hit submission, range overlays, or independent movement simulation. */
 export class NativeEnemyVfx {
@@ -36,6 +39,8 @@ export class NativeEnemyVfx {
  private readonly ground:BossGroundEffects;
  private readonly hazardFields:{hazard:EnemyHazardState;underPlayer:number;distance:number}[]=[];
  private readonly hazardAnchors:EnemyHazardState[]=[];
+ private readonly groundVisibility=new WeakMap<EnemyResolvedGeometry,GroundVisibility>();
+ private readonly hazardVisibility=new WeakMap<EnemyResolvedGeometry,HazardVisibility>();
  private furnaceWall?:FireFieldEffects;
  private now=0;
  private enemies:readonly EnemyState[]=[];
@@ -43,7 +48,7 @@ export class NativeEnemyVfx {
  constructor(private host:SkillVfxHost,private world:SceneBuilder,private root:Node,private camera?:Camera,createBossVisuals?:CreateBossVisuals){
   this.ground=new BossGroundEffects(root,p=>world.height(p),camera);
   const context:BossVisualContext={ground:this.ground,host,camera,height:p=>world.height(p),visible:(a,b,fromGround,toGround)=>this.visible(a,b,fromGround,toGround),
-   now:()=>this.now,reducedMotion:()=>this.reducedMotion,paintedPoint:(id,name)=>this.paintedPoint?.(id,name)};
+   groundVisibility:origin=>this.groundVisibilityFrom(origin),now:()=>this.now,reducedMotion:()=>this.reducedMotion,paintedPoint:(id,name)=>this.paintedPoint?.(id,name)};
   this.bossVisuals=createBossVisuals?.(context)??{};
   this.registeredVisuals=Object.values(this.bossVisuals);
  }
@@ -63,12 +68,45 @@ export class NativeEnemyVfx {
   if(points.length>1)this.host.line(points.map(p=>this.host.at(p,height)),color,width,alpha,false,style);
  }
  private visible(a:Point,b:Point,fromGround=this.world.height(a),toGround=this.world.height(b)){
-  return this.world.visible(a,b,fromGround,toGround)&&Math.abs(fromGround-toGround)<1.2;
+  return Math.abs(fromGround-toGround)<1.2&&this.world.visible(a,b,fromGround,toGround);
+ }
+ private groundVisibilityFrom(origin:EnemyResolvedGeometry): (point:Point,floor:number)=>boolean {
+  const {x,z,radius}=origin,revision=this.world.visibilityRevision;
+  let entry=this.groundVisibility.get(origin);
+  if(!entry||entry.x!==x||entry.z!==z||entry.radius!==radius||entry.revision!==revision){
+   entry={x,z,radius,revision,mayHit:this.world.visibilityObstacles(origin,radius)};
+   this.groundVisibility.set(origin,entry);
+  }
+  const originFloor=this.world.height(origin),mayHit=entry.mayHit;
+  return (point,floor)=>Math.abs(originFloor-floor)<1.2&&(!mayHit(point)||this.world.visible(origin,point,originFloor,floor));
  }
  // One synchronous mesh draw has one origin; never reuse a terrain sample across draws.
  private visibilityFrom(origin:Point){
   const fromGround=this.world.height(origin);
   return (p:Point)=>this.visible(origin,p,fromGround);
+ }
+ // Ground hazards reuse their exact sample coordinates while fading. The
+ // group-2 collision boxes stay fixed for this presentation's lifetime, and
+ // adding one changes the revision. Town transitions replace this presentation.
+ private hazardVisibilityFrom(origin:EnemyResolvedGeometry){
+  const revision=this.world.visibilityRevision;
+  let entry=this.hazardVisibility.get(origin);
+  if(!entry||entry.revision!==revision||entry.x!==origin.x||entry.z!==origin.z){
+   const fromGround=this.world.height(origin);
+   const samples:{x:number;z:number;visible:boolean}[]=[];
+   let next=0;
+   const check=(p:Point)=>{
+    const index=next++,sample=samples[index];
+    if(sample&&sample.x===p.x&&sample.z===p.z)return sample.visible;
+    const visible=this.visible(origin,p,fromGround);
+    if(sample){sample.x=p.x;sample.z=p.z;sample.visible=visible;}
+    else if(index<HAZARD_VISIBILITY_SAMPLES)samples[index]={x:p.x,z:p.z,visible};
+    return visible;
+   };
+   entry={x:origin.x,z:origin.z,revision,begin:()=>{next=0;return check;}};
+   this.hazardVisibility.set(origin,entry);
+  }
+  return entry.begin();
  }
  private bossRelease(ownerId:string,step:EnemyAttackStep,from:Point,angle:number,geometry:EnemyResolvedGeometry[],accent:string){
   const cue=step.bossCue,count=this.reducedMotion?2:6;
@@ -272,16 +310,16 @@ export class NativeEnemyVfx {
   if(h.element==='physical'&&h.status?.kind==='slow'&&h.geometry.every(g=>g.kind==='circle')){
    const opacity=Math.min(1,h.remaining/.34)*(h.ticks<h.maxTicks?.68:.32);
    for(const g of h.geometry){
-    if(material)this.ground.releaseImpact(material,g,opacity,this.visibilityFrom(g));
-    else this.ground.radialWave({...g,innerRadius:g.radius*.56},0,'physical',TELL_INK.physical,this.visibilityFrom(g),opacity);
+    if(material)this.ground.releaseImpact(material,g,opacity,this.hazardVisibilityFrom(g));
+    else this.ground.radialWave({...g,innerRadius:g.radius*.56},0,'physical',TELL_INK.physical,this.hazardVisibilityFrom(g),opacity);
    }
    return;
   }
   if(h.element==='fire'&&(profile?.bossEncounter||profile?.bossAppearance?.fireField)){
    const key=`enemy:hazard:${h.id}`,count=decorate?(this.reducedMotion?2:6):1,fade=Math.min(1,h.remaining/.38);
    for(const g of h.geometry)if(g.kind==='circle'){
-    if(material==='slag')this.ground.releaseImpact(material,g,fade*.91,this.visibilityFrom(g));
-    else this.ground.burn(g,g.radius,fade*.78,this.visibilityFrom(g));
+    if(material==='slag')this.ground.releaseImpact(material,g,fade*.91,this.hazardVisibilityFrom(g));
+    else this.ground.burn(g,g.radius,fade*.78,this.hazardVisibilityFrom(g));
    }
    const valid=this.hazardEmitters(h,count);
    valid.forEach((p,i)=>{
@@ -297,7 +335,7 @@ export class NativeEnemyVfx {
   if(material&&decorate){
    const opacity=Math.min(1,h.remaining/.36)*.70;
    for(const g of h.geometry){
-    const visible=this.visibilityFrom(g);
+    const visible=this.hazardVisibilityFrom(g);
     if(g.kind==='circle')this.ground.releaseImpact(material,g,opacity,visible);
     else if(g.kind==='line'||g.kind==='rectangle')this.ground.releaseLane(material,g,g.length,1-opacity,visible);
     else if(g.kind!=='none')this.ground.radialWave(g,0,h.element,TELL_INK[h.element],visible,opacity,material);

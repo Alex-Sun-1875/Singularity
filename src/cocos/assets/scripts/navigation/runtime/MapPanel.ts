@@ -14,7 +14,7 @@ import {regionalSite,atlasPosition} from '../../world/data/RegionalAtlas';
 import {CAMPAIGN_ATLAS} from '../../world/data/CampaignGeography';
 import type {AreaDef,Point} from '../../core/Contracts';
 import type {Hud} from '../../app/Hud';
-import {AtlasUi as UI,AtlasViewport,ATLAS_COLORS as C} from '../../shared/ui/AtlasUi';
+import {AtlasUi as UI,AtlasGraph,AtlasViewport,ATLAS_COLORS as C} from '../../shared/ui/AtlasUi';
 import {LocalCartography as Chart} from './LocalCartography';
 import type {LocalMapCapture} from './LocalMapCapture';
 import {UiSkin} from '../../shared/ui/UiSkin';
@@ -177,7 +177,7 @@ export class MapPanel {
   const mode=this.compactAction(parent,'map:mode',T('map.controls')+' ▾',0,this.mapH-this.controlH,w,()=>{this.modeMenuOpen=!this.modeMenuOpen;this.regionMenuOpen=false;this.refreshEmbeddedMenus();});mode.getTextField().fontSize=12*u;
  }
  private legendGlyph(parent:GComponent,kind:string,x:number,y:number,size:number,color:Color):void{
-  const icon=UI.place(parent,new GGraph(),'MapLegend:'+kind,x,y,size,size);icon.touchable=false;if(kind==='rune'){this.exitRune(icon);return;}
+  const icon=UI.place(parent,new AtlasGraph(),'MapLegend:'+kind,x,y,size,size);icon.touchable=false;if(kind==='rune'){this.exitRune(icon);return;}
   const g=icon._content,k=size/24,m=(a:number,b:number)=>g.moveTo(a*k,-b*k),l=(a:number,b:number)=>g.lineTo(a*k,-b*k),c=(a:number,b:number,d:number,e:number,f:number,h:number)=>g.bezierCurveTo(a*k,-b*k,d*k,-e*k,f*k,-h*k);g.strokeColor=color;g.fillColor=color;g.lineWidth=1.4*k;
   if(kind==='player'||kind==='quest'){m(12,2);l(22,12);l(12,22);l(2,12);g.close();if(kind==='player')g.fill();else{g.stroke();m(12,6);l(18,12);l(12,18);l(6,12);g.close();g.stroke();}return;}
   if(kind==='person'){g.circle(12*k,-6*k,3.2*k);m(5,22);l(5,17);c(5,9,19,9,19,17);l(19,22);}
@@ -196,7 +196,7 @@ export class MapPanel {
   const u=this.unit,h=this.controlH,y=this.mapH-h,x=this.mapW-h*3-16*u;
   const minus=this.compactAction(frame,'map:zoom-out','−',x,y,h,()=>this.scale(.8));minus.getTextField().fontSize=22*u;
   const plus=this.compactAction(frame,'map:zoom-in','+',x+h+8*u,y,h,()=>this.scale(1.25));plus.getTextField().fontSize=22*u;
-  const locate=this.compactAction(frame,'map:locate','',x+h*2+16*u,y,h,()=>this.locate()),glyph=UI.place(locate,new GGraph(),'MapLocateGlyph',h/2-8*u,h/2-8*u,16*u,16*u);glyph.touchable=false;
+  const locate=this.compactAction(frame,'map:locate','',x+h*2+16*u,y,h,()=>this.locate()),glyph=UI.place(locate,new AtlasGraph(),'MapLocateGlyph',h/2-8*u,h/2-8*u,16*u,16*u);glyph.touchable=false;
   const g=glyph._content;g.strokeColor=GOLD;g.lineWidth=u;g.circle(8*u,-8*u,5*u);g.moveTo(8*u,0);g.lineTo(8*u,-5*u);g.moveTo(8*u,-11*u);g.lineTo(8*u,-16*u);g.moveTo(0,-8*u);g.lineTo(5*u,-8*u);g.moveTo(11*u,-8*u);g.lineTo(16*u,-8*u);g.stroke();
   const north=this.text(frame,'N',this.mapW-26*u,7*u,18*u,16*u,11*u,GOLD,true);north.name='MapNorth';
  }
@@ -228,7 +228,7 @@ export class MapPanel {
   const options=this.embedded,surface=this.surface;if(!options||!surface)return;this.waypointRail?.dispose();
   const u=this.unit,w=100*u,h=this.mapH,side=UI.place(surface,new GComponent(),'MapWaypointRail',options.width-w,0,w,h);this.waypointRail=side;
   UI.fill(side,'WaypointDivider',-4*u,0,u,h,new Color(C.line.r,C.line.g,C.line.b,100));
-  const rune=UI.place(side,new GGraph(),'WaypointHeadingRune',0,3*u,16*u,16*u);rune.touchable=false;this.exitRune(rune);this.text(side,T('map.compactWaypoints'),22*u,0,w-22*u,23*u,15*u,GOLD);UI.image(side,'WaypointHeadingRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
+  const rune=UI.place(side,new AtlasGraph(),'WaypointHeadingRune',0,3*u,16*u,16*u);rune.touchable=false;this.exitRune(rune);this.text(side,T('map.compactWaypoints'),22*u,0,w-22*u,23*u,15*u,GOLD);UI.image(side,'WaypointHeadingRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
   const points=this.destinations().filter(point=>this.worldMode||this.layerFor(point.area)===this.layer);
   if(!points.some(point=>point.id===this.waypoint))this.waypoint=points.find(point=>point.area===this.current)?.id??points[0]?.id??'';
   const destination=AREAS[this.waypoint],status=destination?this.game.fastTravelAvailability(destination):{available:false,reason:T('map.select')},busy=this.hud.mapTravel.busy,note=this.hud.mapTravel.error||(busy?T('map.busy'):!status.available&&destination?status.reason:'');
@@ -278,7 +278,7 @@ export class MapPanel {
  private legend(parent:GComponent,x:number,y:number,w:number,h:number):void{
   const u=this.unit,panel=UI.panel(parent,'MapLegend',x,y,w,h,C.panel),rows:[string,Color,string][]=[['◆',CYAN,T('legend.player')],['rune',C.purple,T('legend.waypoint')],['○',CYAN,T('legend.exit')],['◇',GOLD,T('legend.quest')],['●',GREEN,T('legend.npc')],['⚑',GOLD,T('legend.mark')]];
   const line=(h-16*u)/rows.length;
-  rows.forEach(([symbol,color,text],i)=>{if(symbol==='rune'){const icon=UI.place(panel,new GGraph(),'WaypointLegend',12*u,8*u+i*line+(line-18*u)/2,18*u,18*u);icon.touchable=false;this.exitRune(icon);}else this.text(panel,symbol,8*u,8*u+i*line,28*u,line,this.font,color,true);this.text(panel,text,38*u,8*u+i*line,w-44*u,line,12*u,C.ink);});
+  rows.forEach(([symbol,color,text],i)=>{if(symbol==='rune'){const icon=UI.place(panel,new AtlasGraph(),'WaypointLegend',12*u,8*u+i*line+(line-18*u)/2,18*u,18*u);icon.touchable=false;this.exitRune(icon);}else this.text(panel,symbol,8*u,8*u+i*line,28*u,line,this.font,color,true);this.text(panel,text,38*u,8*u+i*line,w-44*u,line,12*u,C.ink);});
  }
  private createField(viewport:GComponent):void{
   const area=AREAS[this.current];
@@ -290,7 +290,7 @@ export class MapPanel {
   else if(this.localMode){
    const survey=this.hud.areaSurvey?.areaId===area.id?this.hud.areaSurvey:null;
    if(!survey?.frame){
-    const floor=UI.place(field,new GGraph(),'CoordinateTerrain',0,0,this.fieldW,this.fieldH);floor.touchable=false;Chart.drawTerrain(floor._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2);
+    const floor=UI.place(field,new AtlasGraph(),'CoordinateTerrain',0,0,this.fieldW,this.fieldH);floor.touchable=false;Chart.drawTerrain(floor._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2);
    }
    if(survey){
     const snapshot=UI.place(field,new GComponent(),'TerrainSnapshot',0,0,this.fieldW,this.fieldH);snapshot.touchable=false;
@@ -298,15 +298,15 @@ export class MapPanel {
     if(survey!==this.lastSurvey){this.lastSurvey=survey;this.captureCount++;}
    }
    const roofs=Chart.surveyedRoofs(area,this.game);
-   const fog=UI.place(field,new GGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2,this.game,regionalSite(area.id)?Chart.regionalFog:1,roofs);
+   const fog=UI.place(field,new AtlasGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2,this.game,regionalSite(area.id)?Chart.regionalFog:1,roofs);
    for(const poi of this.pois())this.localPin(field,poi);
    if(this.localMark)this.localPin(field,{id:'custom',label:'自定标记',detail:'探索用标记',point:this.localMark,kind:'quest'},true);
    field.onClick((event:FUIEvent)=>{if(this.dragged)return;const p=field.globalToLocal(event.pos.x,event.pos.y),point={x:(p.x-this.fieldW/2)/this.mapScale,z:(this.fieldH/2-p.y)/this.mapScale};if(Math.abs(point.x)>area.width/2||Math.abs(point.z)>area.depth/2)return;this.localMark=point;this.selectedPoi='custom';this.waypoint='';if(this.embedded){this.closeMarkerPicker();this.updateLocalMark();this.transform();this.embedded.onSelectPoint?.({area:this.current,point:{...point},label:'自定标记'});return;}this.later(()=>this.build());});
   }else{
    UI.image(field,'TerrainIllustration','atlas/'+LAYERS[this.layer].image,0,0,this.fieldW,this.fieldH,Color.WHITE);
-   const fog=UI.place(field,new GGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16,fogAlpha=regionalSite(this.areas()[0]?.id)?135:248;
+   const fog=UI.place(field,new AtlasGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16,fogAlpha=regionalSite(this.areas()[0]?.id)?135:248;
    for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(p=>Math.hypot(x+step/2-p.x,y+step/2-p.y)));const t=Math.max(0,Math.min(1,(d-88*this.unit)/(82*this.unit)));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(fogAlpha*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
-   const roads=UI.place(field,new GGraph(),'RoadOverlay',0,0,this.fieldW,this.fieldH);roads.touchable=false;const rg=roads._content;rg.lineWidth=1.7;rg.strokeColor=new Color(C.line.r,C.line.g,C.line.b,160);
+   const roads=UI.place(field,new AtlasGraph(),'RoadOverlay',0,0,this.fieldW,this.fieldH);roads.touchable=false;const rg=roads._content;rg.lineWidth=1.7;rg.strokeColor=new Color(C.line.r,C.line.g,C.line.b,160);
    for(const[a,b]of this.edges())if(this.known(a)&&this.known(b))this.drawConnection(roads,a,b);
    const route=this.route();rg.lineWidth=3;rg.strokeColor=C.route;for(let i=1;i<route.length;i++)if(this.known(route[i-1])&&this.known(route[i]))this.drawConnection(roads,route[i-1],route[i]);
    for(const a of this.areas())if(this.known(a.id))this.worldPin(field,a);
@@ -344,12 +344,12 @@ export class MapPanel {
  }
  private localPin(parent:GComponent,poi:Poi,custom=false):void{
   const x=this.fieldW/2+poi.point.x*this.mapScale,y=this.fieldH/2-poi.point.z*this.mapScale,size=poi.doorway?this.controlH:sys.isMobile?Math.max(84,this.controlH):48,color=poi.doorway?GOLD:F.color(poi.kind==='exit'?'map.exit':poi.kind==='player'?'map.player':poi.kind==='npc'||poi.kind==='checkpoint'?'map.ally':'map.task');
-  const marker=UI.place(parent,new GComponent(),'map:place:'+poi.id,x,y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new GGraph(),'MarkerIcon',size/2-7,size/2-7,14,14);icon.touchable=false;
+  const marker=UI.place(parent,new GComponent(),'map:place:'+poi.id,x,y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'MarkerIcon',size/2-7,size/2-7,14,14);icon.touchable=false;
   if(poi.doorway){icon.visible=false;this.legendGlyph(marker,'exit',size/2-10,size/2-10,20,color);}
   else if(poi.kind==='exit'){icon.name='ExitRuneIcon';icon.node.name=icon.name;icon.setPosition(size/2-15,size/2-15);icon.setSize(30,30);this.exitRune(icon,poi.locked);}
   else if(poi.kind==='merchant'){icon.visible=false;this.legendGlyph(marker,'merchant',size/2-12,size/2-12,24,color);}
   else if(poi.kind==='npc')icon.drawEllipse(1,C.dark,color);else icon.drawRegularPolygon(1.5,poi.kind==='player'?C.ink:color,poi.kind==='player'?CYAN:C.dark,4,0);
-  if(poi.id===this.selectedPoi){const ring=UI.place(marker,new GGraph(),'SelectedRing',size/2-12,size/2-12,24,24);ring.drawEllipse(1,color,Color.TRANSPARENT);ring.touchable=false;}
+  if(poi.id===this.selectedPoi){const ring=UI.place(marker,new AtlasGraph(),'SelectedRing',size/2-12,size/2-12,24,24);ring.drawEllipse(1,color,Color.TRANSPARENT);ring.touchable=false;}
   if(custom)this.text(marker,'⚑',size/2-12,size/2-18,24,32,this.font,GOLD,true);
   if(poi.kind==='exit'&&(!poi.doorway||poi.id===this.selectedPoi)){
    const width=Math.max(140,Math.min(sys.isMobile?300:230,(poi.destination?.length??6)*this.font+24)),height=this.font+12,dx=Math.max(width/2+4,Math.min(this.fieldW-width/2-4,x))-x,below=y+24+height<this.fieldH;
@@ -379,8 +379,8 @@ export class MapPanel {
   for(const group of buckets.values()){
    const marker=group[0],p=this.localMode?{x:this.fieldW/2+marker.point!.x*this.mapScale,y:this.fieldH/2-marker.point!.z*this.mapScale}:this.position(marker.area),size=this.controlH,selected=group.some(item=>this.focused?.markerId?item.id===this.focused.markerId:item.entryId===this.focused?.entryId);
    const pin=UI.place(field,new GComponent(),'map:task:'+group.map(item=>item.id).join(','),p.x,p.y,size,size);pin.setPivot(.5,.5,true);pin.opaque=true;
-   const icon=UI.place(pin,new GGraph(),'TaskMarker',size/2-10*this.unit,size/2-10*this.unit,20*this.unit,20*this.unit);icon.touchable=false;icon.drawRegularPolygon(2,selected?CYAN:GOLD,C.dark,4,0);
-   if(selected){const ring=UI.place(pin,new GGraph(),'SelectedTask',size/2-16*this.unit,size/2-16*this.unit,32*this.unit,32*this.unit);ring.touchable=false;ring.drawEllipse(1.5,CYAN,Color.TRANSPARENT);}
+   const icon=UI.place(pin,new AtlasGraph(),'TaskMarker',size/2-10*this.unit,size/2-10*this.unit,20*this.unit,20*this.unit);icon.touchable=false;icon.drawRegularPolygon(2,selected?CYAN:GOLD,C.dark,4,0);
+   if(selected){const ring=UI.place(pin,new AtlasGraph(),'SelectedTask',size/2-16*this.unit,size/2-16*this.unit,32*this.unit,32*this.unit);ring.touchable=false;ring.drawEllipse(1.5,CYAN,Color.TRANSPARENT);}
    if(group.length>1){const count=this.text(pin,String(group.length),size/2+7*this.unit,size/2-21*this.unit,22*this.unit,22*this.unit,13*this.unit,GOLD,true);count.touchable=false;}
    pin.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(!this.dragged)this.later(()=>this.chooseTaskMarkers(group));});this.taskPins.set(pin,group);
   }
@@ -391,7 +391,7 @@ export class MapPanel {
   // A journal reference supplies only an approximate region, never a discovered POI.
   const region=AREAS[area.id.startsWith('S')?area.id.slice(0,3):area.id]??area,p=this.position(region.id),u=this.unit;
   const hint=UI.place(field,new GComponent(),'map:focus-region',p.x,p.y,1,1);hint.touchable=false;
-  const ring=UI.place(hint,new GGraph(),'RegionFocusRing',-30*u,-30*u,60*u,60*u);ring.touchable=false;ring.drawEllipse(2*u,GOLD,new Color(C.dark.r,C.dark.g,C.dark.b,80));
+  const ring=UI.place(hint,new AtlasGraph(),'RegionFocusRing',-30*u,-30*u,60*u,60*u);ring.touchable=false;ring.drawEllipse(2*u,GOLD,new Color(C.dark.r,C.dark.g,C.dark.b,80));
   if(!target.regionOnly){const question=this.text(hint,'?',-15*u,-22*u,30*u,42*u,24*u,GOLD,true);question.touchable=false;}
   const label=this.text(hint,target.regionOnly?T('map.searchRegion',{name:region.name}):region.name+' · 尚未探索',-100*u,36*u,200*u,30*u,13*u,GOLD,true);label.touchable=false;
  }
@@ -429,7 +429,7 @@ export class MapPanel {
  }
  private worldPin(parent:GComponent,area:AreaDef):void{
   const waypoint=waypointUnlocked(this.game.state.flags,area),p=this.position(area.id),known=this.known(area.id),current=area.id===this.currentId(),selected=area.id===this.selected,size=this.controlH,color=current?CYAN:selected?GOLD:known?C.ink:C.muted;
-  const marker=UI.place(parent,new GComponent(),'map:place:'+area.id,p.x,p.y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new GGraph(),'MarkerIcon',size/2-9,size/2-9,18,18);icon.touchable=false;if(waypoint){icon.setPosition(size/2-13*this.unit,size/2-13*this.unit);icon.setSize(26*this.unit,26*this.unit);this.exitRune(icon);}else icon.drawRegularPolygon(1.5,color,C.dark,4,0);
+  const marker=UI.place(parent,new GComponent(),'map:place:'+area.id,p.x,p.y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'MarkerIcon',size/2-9,size/2-9,18,18);icon.touchable=false;if(waypoint){icon.setPosition(size/2-13*this.unit,size/2-13*this.unit);icon.setSize(26*this.unit,26*this.unit);this.exitRune(icon);}else icon.drawRegularPolygon(1.5,color,C.dark,4,0);
   if(current)this.text(marker,'◆',size/2+8*this.unit,size/2-17*this.unit,18*this.unit,24*this.unit,14*this.unit,CYAN,true);
   if(selected||current){const width=Math.max(90*this.unit,area.name.length*this.font+12),labelY=p.y>this.fieldH*.6?size/2-this.font-26*this.unit:size/2+16*this.unit;UI.fill(marker,'LabelBacking',(size-width)/2,labelY,width,this.font+8,new Color(C.dark.r,C.dark.g,C.dark.b,230));this.text(marker,area.name,(size-width)/2,labelY,width,this.font+8,this.font,color,true);}
   marker.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(!this.dragged){if(this.embedded){this.selected=area.id;this.embedded.onSelectArea?.(area.id);return;}if(waypoint)this.later(()=>this.selectWaypoint(area.id));else{this.selected=area.id;this.waypoint='';this.later(()=>this.build());}}});
@@ -438,10 +438,10 @@ export class MapPanel {
   UI.image(field,'WorldIllustration','atlas/world',0,0,this.fieldW,this.fieldH,Color.WHITE);
   // The overview expresses regions. Exact local markers stay on authored regional atlases.
   const positions=[{x:.22,y:.53},{x:.57,y:.27},{x:.40,y:.73}];
-  const cover=UI.place(field,new GGraph(),'WorldUnknownFog',0,0,this.fieldW,this.fieldH);cover.touchable=false;
+  const cover=UI.place(field,new AtlasGraph(),'WorldUnknownFog',0,0,this.fieldW,this.fieldH);cover.touchable=false;
   const known=LAYERS.map((layer,i)=>({layer,i})).filter(({layer})=>Object.values(AREAS).some(area=>playableArea(area.id)&&layer.match(area.id)&&this.known(area.id)));
   const g=cover._content,step=16;for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(({i})=>Math.hypot((x+step/2)/this.fieldW-positions[i].x,(y+step/2)/this.fieldH-positions[i].y)));const t=Math.max(0,Math.min(1,(d-.11)/.14));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(50+198*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
-  for(const {layer,i}of known){const p=positions[i],size=this.controlH,marker=UI.place(field,new GComponent(),'map:place:region:'+layer.id,p.x*this.fieldW,p.y*this.fieldH,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new GGraph(),'RegionRune',size/2-12*this.unit,size/2-12*this.unit,24*this.unit,24*this.unit);this.exitRune(icon);
+  for(const {layer,i}of known){const p=positions[i],size=this.controlH,marker=UI.place(field,new GComponent(),'map:place:region:'+layer.id,p.x*this.fieldW,p.y*this.fieldH,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'RegionRune',size/2-12*this.unit,size/2-12*this.unit,24*this.unit,24*this.unit);this.exitRune(icon);
    this.text(marker,layer.name,size/2-65*this.unit,size/2+16*this.unit,130*this.unit,24*this.unit,this.font,GOLD,true);
    marker.onClick(()=>this.later(()=>{if(this.dragged)return;this.layer=i;this.worldMode=false;this.reset();this.build();}));
   }
@@ -504,7 +504,7 @@ export class MapPanel {
    if(group.length<2)continue;for(const pin of group){pin.visible=false;pin.touchable=false;}
    const tasks=Array.from(new Map(group.flatMap(pin=>this.taskPins.get(pin)??[]).map(marker=>[marker.id,marker])).values());
    const x=group.reduce((v,p)=>v+p.x,0)/group.length,y=group.reduce((v,p)=>v+p.y,0)/group.length,size=this.controlH,cluster=UI.place(field,new GComponent(),'map:cluster:'+group.map(p=>p.name).join(','),x,y,size,size);cluster.setPivot(.5,.5,true);cluster.setScale(1/this.zoom,1/this.zoom);cluster.opaque=true;
-   const icon=UI.place(cluster,new GGraph(),'ClusterRune',size/2-13*this.unit,size/2-13*this.unit,26*this.unit,26*this.unit);this.exitRune(icon);
+   const icon=UI.place(cluster,new AtlasGraph(),'ClusterRune',size/2-13*this.unit,size/2-13*this.unit,26*this.unit,26*this.unit);this.exitRune(icon);
    const count=this.text(cluster,String(tasks.length||group.length),size/2+9*this.unit,size/2-21*this.unit,20*this.unit,22*this.unit,13*this.unit,tasks.length?GOLD:C.ink,true);count.touchable=false;
    cluster.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(this.dragged)return;this.later(()=>{if(tasks.length){this.chooseTaskMarkers(tasks);return;}this.zoom=Math.min(3,this.zoom*1.6);this.pan={x:(this.fieldW/2-x)*this.zoom,y:(this.fieldH/2-y)*this.zoom};this.transform();});});
   }

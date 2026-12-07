@@ -207,13 +207,21 @@ export class QuestTracker {
   const {scale}=this.layout,n=this.hud.node(name,this.root),button=n.addComponent(Button);
   button.transition=Button.Transition.NONE;n.addComponent(BlockInputEvents);n.on(Button.EventType.CLICK,click);
   const face=this.hud.node('QuestPressedFace',this.root,0,0,1,1).addComponent(CompactGraphics);
+  face.node.active=false;
+  let painted:{pressed:boolean;width:number;height:number}|undefined;
   const feedback=bindButtonFeedback(n,button,state=>{
-   if(!face.isValid)return;face.clear();
+   if(!face.isValid)return;
+   if(state==='idle'){face.node.active=false;return;}
    // Keep the wash above the baked liner and below the captions after resizing.
    const border=this.root.getChildByName('SharedGoldFrame');if(border)face.node.setSiblingIndex(border.getSiblingIndex()+1);
    const {width,height}=n.getComponent(UITransform)!,column=Math.max(52*scale,this.layout.hit+4*scale),w=name==='journey-toggle-navigation'?Math.min(width,column-12*scale):width,h=Math.min(height,this.height-12*scale);
-   face.node.setPosition(n.position.x,n.position.y);face.node.getComponent(UITransform)!.setContentSize(w,h);
-   if(state==='idle')return;face.fillColor=F.color(state==='pressed'?'control.pressed':'control.hover',state==='pressed'?100:40);face.roundRect(-w/2,-h/2,w,h,M.radius.compact*this.logicalPixel);face.fill();
+   face.node.setPosition(n.position.x,n.position.y);
+   face.node.active=true;
+   const pressed=state==='pressed';
+   if(painted?.pressed===pressed&&painted.width===w&&painted.height===h)return;
+   painted={pressed,width:w,height:h};
+   face.node.getComponent(UITransform)!.setContentSize(w,h);
+   face.clear();face.fillColor=F.color(pressed?'control.pressed':'control.hover',pressed?100:40);face.roundRect(-w/2,-h/2,w,h,M.radius.compact*this.logicalPixel);face.fill();
   });this.buttonFeedback.push(feedback);return n;
  }
 }

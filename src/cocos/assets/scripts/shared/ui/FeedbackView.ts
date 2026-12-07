@@ -1,5 +1,5 @@
 import {CompactGraphics} from './CompactGraphics';
-import {builtinResMgr,Color,Graphics,Label,Node,Sprite,SpriteFrame,Texture2D,UIOpacity,UIRenderer,UITransform} from 'cc';
+import {builtinResMgr,Color,Graphics,Label,Node,Sprite,SpriteFrame,Texture2D,UIOpacity,UIRenderer,UITransform,view} from 'cc';
 import {FEEDBACK_PALETTE,type FeedbackRole} from './FeedbackPalette';
 
 /** Common presentation adapter. Callers pass meaning; only the palette owns RGB.
@@ -9,8 +9,12 @@ import {FEEDBACK_PALETTE,type FeedbackRole} from './FeedbackPalette';
 export class FeedbackView {
  private static semanticFrame:SpriteFrame|undefined;
  private static colors=new Map<FeedbackRole,Color>();
- private static readonly tintedBarSources=new WeakSet<Sprite>();
- static useTintedBarSource(sprite:Sprite){this.tintedBarSources.add(sprite);}
+ private static readonly tintedBarSources=new WeakMap<Sprite,number>();
+ static useTintedBarSource(sprite:Sprite){
+  const node=sprite.node,transform=node.getComponent(UITransform)!,scale=node.scale.x;
+  transform.setAnchorPoint(0,.5);node.setPosition(node.position.x-transform.width*scale*.5,node.position.y);
+  sprite.type=Sprite.Type.SIMPLE;this.tintedBarSources.set(sprite,scale);
+ }
  static color(role:FeedbackRole,alpha?:number):Color {
   let color=this.colors.get(role);if(!color){const hex=FEEDBACK_PALETTE[role];color=new Color(parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16));this.colors.set(role,color);}
   return alpha===undefined?color:new Color(color.r,color.g,color.b,alpha);
@@ -24,6 +28,14 @@ export class FeedbackView {
  /** Player health keeps the original skin; other fills use semantic colors. */
  static bar(parent:Sprite,value:number,max:number,role:FeedbackRole){
   const fraction=Math.max(0,Math.min(1,max>0?value/max:0));
+  const scale=this.tintedBarSources.get(parent);
+  if(scale!==undefined&&role!=='health.player'){
+   const node=parent.node,steps=Math.max(1,Math.round(node.getComponent(UITransform)!.width*scale*view.getScaleX()));
+   const pixels=fraction>0?Math.max(1,Math.round(fraction*steps)):0;
+   const width=scale*pixels/steps;
+   if(node.scale.x!==width)node.setScale(width,node.scale.y,node.scale.z);
+   parent.color=this.color(role);return;
+  }
   let fill=parent.node.getChildByName('SemanticBarFill')?.getComponent(Graphics);
   let rectangle=parent.node.getChildByName('SemanticSpriteFill')?.getComponent(Sprite);
   if(role==='health.player'){
@@ -38,12 +50,6 @@ export class FeedbackView {
   // the original renderer for any hierarchy that can animate its opacity.
   let opaque=true;
   for(let ancestor:Node|null=parent.node;ancestor;ancestor=ancestor.parent)if(ancestor.getComponent(UIOpacity)||((ancestor.getComponent(UIRenderer)?.color.a??255)!==255)){opaque=false;break;}
-  if(opaque&&this.tintedBarSources.has(parent)&&parent.spriteFrame?.texture){
-   if(fill)fill.node.active=false;if(rectangle)rectangle.node.active=false;
-   parent.color=this.color(role);
-   if(parent.fillRange!==fraction)parent.fillRange=fraction;
-   parent.enabled=true;return;
-  }
   parent.enabled=false;
   if(opaque){
    if(fill)fill.node.active=false;

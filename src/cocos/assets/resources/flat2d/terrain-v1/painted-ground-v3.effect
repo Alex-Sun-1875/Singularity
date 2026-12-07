@@ -21,11 +21,25 @@ CCProgram painted-ground-vs %{
   #include <builtin/uniforms/cc-local>
   in vec3 a_position;
   in vec4 a_color;
-  out vec2 v_metres;
+  out vec4 v_surfaceUV;
+  out vec2 v_driftPhase;
   out vec4 v_ground;
+  uniform GroundParams {
+    vec4 baseTint;
+    vec4 variationTint;
+    vec4 materialScale;
+    vec4 groundLight;
+  };
   vec4 vert () {
     vec4 world = cc_matWorld * vec4(a_position, 1.0);
-    v_metres = world.xz;
+    vec2 metres = world.xz;
+    vec2 varies = mix(metres, vec2(-metres.y, metres.x), materialScale.w);
+    // These coordinates are affine in world space, so interpolating them
+    // keeps the same sampling across chunk boundaries and the survey camera.
+    v_surfaceUV = vec4(metres * materialScale.x,
+                       varies * materialScale.y + vec2(.37, .23));
+    v_driftPhase = vec2(metres.y * .24 + metres.x * .11,
+                        metres.x * .19 - metres.y * .10);
     v_ground = a_color;
     return cc_matViewProj * world;
   }
@@ -34,7 +48,8 @@ CCProgram painted-ground-vs %{
 CCProgram painted-ground-fs %{
   precision highp float;
   #include <legacy/output-standard>
-  in vec2 v_metres;
+  in vec4 v_surfaceUV;
+  in vec2 v_driftPhase;
   in vec4 v_ground;
   uniform sampler2D baseTexture;
   uniform sampler2D variationTexture;
@@ -45,13 +60,10 @@ CCProgram painted-ground-fs %{
     vec4 groundLight;
   };
   vec4 frag () {
-    // The same coordinates survive chunk boundaries and the survey camera.
-    // Softer materials drift out of phase. Laid stone keeps its direction.
-    vec2 drift = vec2(sin(v_metres.y * .24 + v_metres.x * .11),
-                      sin(v_metres.x * .19 - v_metres.y * .10));
-    vec2 baseUV = (v_metres + drift * materialScale.z) * materialScale.x;
-    vec2 varies = mix(v_metres, vec2(-v_metres.y, v_metres.x), materialScale.w);
-    vec2 altUV = (varies - drift * .6) * materialScale.y + vec2(.37, .23);
+    // Keep the nonlinear drift at pixel resolution.
+    vec2 drift = sin(v_driftPhase);
+    vec2 baseUV = v_surfaceUV.xy + drift * (materialScale.z * materialScale.x);
+    vec2 altUV = v_surfaceUV.zw - drift * (.6 * materialScale.y);
     vec3 base = texture(baseTexture, baseUV).rgb * baseTint.rgb;
     vec3 alt = texture(variationTexture, altUV).rgb * variationTint.rgb;
     // Break up only the mixed edge using the existing stone and soil grain.
@@ -60,12 +72,16 @@ CCProgram painted-ground-fs %{
     float grain = dot(alt - base, vec3(.24, .60, .16));
     blend = clamp(blend + (grain * .70 + drift.x * .045) * (4.0 * blend * (1.0 - blend)), 0.0, 1.0);
     vec3 stone = mix(base, alt, blend);
-    // Keep mineral grain and local oil-light colour independent. The third
-    // parameter is zero on daylight materials.
-    float value = dot(stone, vec3(.2126, .7152, .0722));
-    vec3 pigment = mix(stone, vec3(value), groundLight.z) * v_ground.rgb;
-    vec3 reflected = mix(vec3(1.0), vec3(1.19, 1.06, .80), groundLight.w);
-    vec3 daylight = pigment * groundLight.x + (1.0 - pigment) * groundLight.y * reflected;
+    // Only cave floors use desaturation and coloured reflected light.
+    #if USE_CAVE_FLOOR_LIGHT
+      float value = dot(stone, vec3(.2126, .7152, .0722));
+      vec3 pigment = mix(stone, vec3(value), groundLight.z) * v_ground.rgb;
+      vec3 reflected = mix(vec3(1.0), vec3(1.19, 1.06, .80), groundLight.w);
+      vec3 daylight = pigment * groundLight.x + (1.0 - pigment) * groundLight.y * reflected;
+    #else
+      vec3 pigment = stone * v_ground.rgb;
+      vec3 daylight = pigment * groundLight.x + (1.0 - pigment) * groundLight.y;
+    #endif
     return CCFragOutput(vec4(SRGBToLinear(clamp(daylight, 0.0, 1.0)), 1.0));
   }
 }%

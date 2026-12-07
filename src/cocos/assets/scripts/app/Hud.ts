@@ -19,7 +19,7 @@ import {EQUIPMENT,type ItemDef} from '../equipment/data/Equipment';
 import {MapPanel} from '../navigation/runtime/MapPanel';
 import {AdventureJournalPanel,type JournalOpenOptions} from '../journey/runtime/AdventureJournalPanel';
 import {specialQuestNotices} from '../journey/common/AdventureJournal';
-import {UiSkin} from '../shared/ui/UiSkin';
+import {HUD_FEEDBACK_PREFIX,UiSkin} from '../shared/ui/UiSkin';
 import {FeedbackView as F} from '../shared/ui/FeedbackView';
 import {navigationFeedback,playerHealthFeedbackRole,type FeedbackRole} from '../shared/ui/FeedbackPalette';
 import {UI_COLORS as C,UI_DESIGN_SIZE,UI_HUD_INSETS} from '../shared/ui/UiTheme';
@@ -45,6 +45,7 @@ export interface HudActions {click(action:string):void;touch(control:string,phas
 const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英',checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
+const COOLDOWN_SWEEP_STEPS=96;
 // Cocos design units. Keep the portrait, metal rim and experience arc concentric.
 const PORTRAIT_DIAMETER=68,PORTRAIT_RIM_RADIUS=PORTRAIT_DIAMETER/2+3,PORTRAIT_XP_RADIUS=PORTRAIT_RIM_RADIUS+2,PORTRAIT_XP_STROKE=2;
 const KEYS:Record<string,string>={attack:'J',dash:'空格',combat0:'Q',combat1:'E',combat2:'R',combat3:'T',ultimate:'G',interact:'F',map:'M',inventory:'B',checks:'C',pause:'Esc','potion-health':'5','potion-resource':'6','skill-heal':'7'};
@@ -77,7 +78,7 @@ export class Hud {
  streetSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
  private safeRevision=-1;private safeGeometry='';
- private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private counts=new Map<string,Label>();
+ private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownTenths=new WeakMap<Label,number>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
  private actionIcons=new Map<string,Sprite>();private cooldownShades=new Map<string,Node>();private iconPaths=new Map<string,string>();
  private actionDiameters=new Map<string,number>();private showSkillNames=false;
@@ -206,8 +207,7 @@ export class Hud {
   // Same shadow, halo and bezel, precomposed into one shared sprite. Keep
   // the pressed transform and hit target, with two fewer translucent draws.
   const faceSize=combatFace?diameter*1.6:diameter;
-  const bezel=mapTool?UiSkin.sprite(face,'ui/boss-awareness/tool-face',diameter,diameter):UiSkin.asset(face,combatFace?'hud-skill-face-v19':'unified-gold-medallion-v13',faceSize,faceSize,false),order=bezelOrder??(combatFace&&parent===this.root?-30:undefined);if(order!==undefined)this.controlOrder(bezel,order);
-  if(mapTool){const ring=UiSkin.asset(face,'unified-gold-ring-v16',diameter,diameter,false);if(order!==undefined)this.controlOrder(ring,order+1);}
+  const bezel=mapTool?UiSkin.sprite(face,HUD_FEEDBACK_PREFIX+'tool-face',diameter,diameter):UiSkin.asset(face,combatFace?'hud-skill-face-v19':'unified-gold-medallion-v13',faceSize,faceSize,false),order=bezelOrder??(combatFace&&parent===this.root?-30:undefined);if(order!==undefined)this.controlOrder(bezel,order);
   // The broad skill bezel includes its engraved scrollwork in the mipmapped skin.
   if(!combatFace&&!mapTool)UiChrome.circleOrnament(this.node('MetalScrollwork',face),diameter/2);
   const clipDiameter=combatFace?diameter*.75:diameter-8; // Keep disabled shading inside the visible bezel.
@@ -218,7 +218,13 @@ export class Hud {
   label.node.active=!iconOnly&&!action.startsWith('potion-')&&(!this.isSkillControl(action)||this.showSkillNames);
   if(touch){this.buttonLabels.set(action,label);for(const [event,phase]of [[Node.EventType.TOUCH_START,'start'],[Node.EventType.TOUCH_MOVE,'move'],[Node.EventType.TOUCH_END,'end'],[Node.EventType.TOUCH_CANCEL,'cancel']]as const)n.on(event,(e:EventTouch)=>{e.propagationStopped=true;if(button.interactable||this.isDescribableSkill(action)||phase==='end'||phase==='cancel')this.actions.touch(action,phase,e);});}
   else n.on(Button.EventType.CLICK,()=>this.actions.click(action));
-  if(skill||iconPath){
+  if(mapTool){
+   const settings=action==='settings',size=settings?diameter:diameter*(action==='bosses'?20/28:.58),key=settings?'settings':action==='bosses'?'boss-entry':iconPath;
+   const icon=UiSkin.sprite(n,HUD_FEEDBACK_PREFIX+'tool-'+key,size,size,action==='bosses'?Color.WHITE:C.ink);
+   icon.node.name=settings?'SettingsMark':'ControlIcon';
+   if(action==='supplies')icon.node.setRotationFromEuler(0,0,-45);
+   this.controlOrder(icon,MINIMAP_RENDER_ORDER.toolIcon);
+  }else if(skill||iconPath){
    const iconSize=iconOnly?diameter*(action==='bosses'?20/28:.58):this.actionIconSize(action,diameter);
    // Skill frames load through setActionIcon so an older asynchronous request
    // cannot overwrite a newly assigned skill or fill a now-empty slot.
@@ -300,7 +306,8 @@ export class Hud {
   this.labels.get('save')!.overflow=Label.Overflow.CLAMP;this.labels.get('save')!.cacheMode=Label.CacheMode.CHAR;
   // These captions stay clear of both bar skins. Keep the native panel/portrait
   // order, then submit their shared glyph texture together within HeroStatus.
-  for(const key of ['health','focus','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
+  this.labels.get('name')!.cacheMode=Label.CacheMode.CHAR;
+  for(const key of ['name','health','focus','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
   const questExpanded=this.questTracker?.expanded??false;
   const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
   const portraitBottom=stats.position.y+portrait.position.y-portrait.getComponent(UITransform)!.height/2;
@@ -460,8 +467,7 @@ export class Hud {
    if(action==='potion-health'||action==='potion-resource'){
     const health=action==='potion-health',stock=health?p.healthPotions:p[resource.stock],remaining=s.cooldowns.consumable??0,full=health?p.hp>=p.maxHp:p.focus>=p.maxFocus,busy=!!s.action||!!s.dialogue||!!s.dice.active||s.status==='dead';
     this.counts.get(action)!.string=String(stock);this.counts.get(action)!.color=stock>0?C.ink:C.red;
-    label.string=remaining>1e-6?remaining.toFixed(1):'';label.node.active=remaining>1e-6;
-    const shade=this.cooldownShades.get(action)!;shade.active=remaining>1e-6;const sprite=shade.getComponent(Sprite)!;const fill=-Math.min(1,remaining/5);if(sprite.spriteFrame&&sprite.fillRange!==fill)sprite.fillRange=fill;
+    this.updateCooldownDisplay(action,label,remaining>1e-6?remaining:0,5);
     const icon=this.actionIcons.get(action)!;icon.node.parent!.getComponent(Button)!.interactable=stock>0&&!full&&!busy&&remaining<=1e-6;icon.color=Color.WHITE;this.setDisabledShade(action,stock<=0||full);
     if(action==='potion-resource')this.setActionIcon(action,resource.icon);
     this.tooltips.set(action,stock<=0?'补给已用尽 · 在安全检查点补满':full?`${health?'生命':resource.name}已满 · 无需使用药水`:health?'5 · 恢复40%生命（至少40点）· 共享5秒药水冷却':`6 · ${resource.potion} · 恢复45%${resource.name}上限 · 共享5秒药水冷却`);continue;
@@ -476,15 +482,26 @@ export class Hud {
    const blocked=ghost||!v?.unlocked||!v.compatible||!v.resourceEnough||healBlocked;
    const name=this.buttonLabels.get(action)!;name.string=ghost?'':def?(this.touchMode?def.name.slice(0,2):def.name):'';name.node.active=!ghost&&this.showSkillNames;
    this.counts.get(action)!.string='';
-   label.string=remaining>0?remaining.toFixed(1):'';label.node.active=remaining>0;
-   const shade=this.cooldownShades.get(action)!;shade.active=remaining>0;const sprite=shade.getComponent(Sprite)!;
-   const fill=-Math.min(1,remaining/Math.max(.1,rank?.cooldownSeconds??1));if(sprite.spriteFrame&&sprite.fillRange!==fill)sprite.fillRange=fill;
+   this.updateCooldownDisplay(action,label,remaining,Math.max(.1,rank?.cooldownSeconds??1));
    const icon=this.actionIcons.get(action)!;icon.node.active=!ghost;name.node.parent!.getComponent(Button)!.interactable=!blocked&&!!v?.ready&&s.status!=='dead';
    this.setDisabledShade(action,blocked&&(action!=='skill-heal'||!ghost));F.tint(icon,blocked?'text.disabled':s.action?.skillId===id?'state.running':'icon.normal');
    this.setActionIcon(action,ghost?'':COMBAT_SKILL_ICONS[id??'']??'');
    const reason=!v?.unlocked?`角色Lv${v?.requiredLevel??1}解锁`:!v.compatible?def?skillWeaponRequirement(def):'需要装备对应武器':!v.resourceEnough?`${resource.name}不足，需${v.resourceCost}点；可普攻或使用药水`:remaining>0?'技能冷却中':action==='skill-heal'?p.hp>=p.maxHp?'生命已满':(combat.buffs.healCount??0)>0?'恢复效果持续中':`恢复生命 · 消耗${v.resourceCost}${resource.name}`:`${v.resourceCost?`消耗${v.resourceCost}${resource.name} · `:''}${rank?.castRangeMetres??0}米 · ${this.skillAimMode==='auto'?'轻点锁定最近怪物，拖动手动瞄准':'手动瞄准，松开释放'}`;
    this.tooltips.set(action,`${KEYS[action]} · ${def?.name??'空技能位'} · ${reason}`);
   }
+ }
+ private updateCooldownDisplay(action:string,label:Label,remaining:number,duration:number):void {
+  const shade=this.cooldownShades.get(action)!,active=remaining>0,tenths=active?Math.round(remaining*10):-1;
+  if(this.cooldownTenths.get(label)!==tenths){
+   label.string=active?(tenths/10).toFixed(1):'';this.cooldownTenths.set(label,tenths);
+  }
+  label.node.active=active;
+  if(!active){shade.active=false;return;}
+  // Step the display by less than two logical pixels at the edge of a skill icon.
+  const sprite=shade.getComponent(Sprite)!,steps=Math.ceil(Math.min(1,remaining/duration)*COOLDOWN_SWEEP_STEPS);
+  const fill=-steps/COOLDOWN_SWEEP_STEPS;
+  if(sprite.fillRange!==fill)sprite.fillRange=fill;
+  shade.active=true;
  }
  private setDisabledShade(action:string,visible:boolean):void {
   const shade=this.disabledShades.get(action)!;

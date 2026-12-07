@@ -7,6 +7,47 @@ const output=path.resolve(arg('out',path.join(__dirname,'../../test-results/perf
 if(fs.existsSync(path.join(output,'report.json')))throw Error('Refusing to overwrite a correctness report');
 const urls=[arg('reference'),arg('url','http://127.0.0.1:7496/')].filter(Boolean);
 const reports=[];
+async function renderedFogPixels(page){
+ const clip=await page.evaluate(()=>{
+  const {app,cc}=__perf,{host,fog}=app.hud.miniMap;
+  if(!fog.enabledInHierarchy)throw Error('Expected an active minimap fog layer');
+  const pixels=app.hud.miniMap.fogPixels;
+  let clear=false,feather=false,lightest=0,darkest=255;
+  for(let i=3;i<pixels.length;i+=4){
+   const alpha=pixels[i];
+   if(alpha===0)clear=true;
+   else if(alpha===255){lightest=Math.max(lightest,pixels[i-3]);darkest=Math.min(darkest,pixels[i-3]);}
+   else feather=true;
+  }
+  if(!clear||!feather||lightest-darkest<4)throw Error('Expected clear ground, a soft frontier and opaque textured fog');
+  const canvas=cc.game.canvas,center=app.hud.camera.worldToScreen(host.worldPosition);
+  const x=Math.floor(center.x*innerWidth/canvas.width),y=Math.floor(innerHeight-center.y*innerHeight/canvas.height);
+  const left=Math.max(0,x-50),top=Math.max(0,y-50);
+  return {x:left,y:top,width:Math.min(innerWidth,x+50)-left,height:Math.min(innerHeight,y+50)-top};
+ });
+ const visible=await page.screenshot({clip,scale:'css'});
+ await page.evaluate(()=>{__perf.app.hud.miniMap.fog.enabled=false;});
+ let hidden;
+ try{hidden=await page.screenshot({clip,scale:'css'});}
+ finally{await page.evaluate(()=>{__perf.app.hud.miniMap.fog.enabled=true;});}
+ const visibleAgain=await page.screenshot({clip,scale:'css'});
+ return page.evaluate(async({visible,hidden,visibleAgain})=>{
+  const canvas=document.createElement('canvas'),context=canvas.getContext('2d');
+  async function pixels(data){
+   const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
+   canvas.width=image.width;canvas.height=image.height;context.drawImage(image,0,0);
+   return context.getImageData(0,0,canvas.width,canvas.height).data;
+  }
+  const on=await pixels(visible),off=await pixels(hidden),restored=await pixels(visibleAgain);
+  const channels=[0,1,2];
+  let covered=0;
+  for(let i=0;i<on.length;i+=4)if(
+   channels.every(channel=>Math.abs(on[i+channel]-restored[i+channel])<=3)&&
+   channels.some(channel=>Math.abs(off[i+channel]-on[i+channel])>12)
+  )covered++;
+  return covered;
+ },{visible:visible.toString('base64'),hidden:hidden.toString('base64'),visibleAgain:visibleAgain.toString('base64')});
+}
 (async()=>{
  const browser=backend==='desktop'?await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}):null;let androidSession;
  try{for(const [index,url]of urls.entries()){
@@ -22,7 +63,7 @@ const reports=[];
   if(androidSession)await androidSession.nativeUi(true);
   await page.evaluate(require('./page-driver.cjs'));
   const rows=[];
-  for(const area of args.includes('--animation-only')?[]:['U1-06','S13','S02','S01-T1','H03']){
+  for(const area of args.includes('--animation-only')?[]:['U1-06','S13','S01','S02','S01-T1','H03']){
    await page.evaluate(area=>__perf.setup({area,mode:'idle',family:'BOW'}),area);
    const data=await page.evaluate(async()=>{
     const {app,cc}=__perf;app.enabled=false;__perf.current=null;const w=app.world;
@@ -54,15 +95,20 @@ const reports=[];
      }
     }
     app.actors.update(app.session,0,false,true);app.hud.update(app.session,app.camera,'','','');
-    const mini=app.hud.miniMap,fog=mini.fog.getComponent(cc.Graphics),fogChecks={cases:0,mismatches:0,activationChanges:0,readoutTextChanges:0};
+    const mini=app.hud.miniMap,fogChecks={cases:0,mismatches:0,activationChanges:0,readoutTextChanges:0};
     {
      const {LocalCartography:Chart}=await System.import('chunks:///_virtual/LocalCartography.ts');
-     const geometry=()=>{let hash=2166136261,vertices=0,indices=0;for(const d of fog.impl.getRenderDataList()){vertices+=d.vertexStart;indices+=d.indexStart;for(const bytes of [new Uint8Array(d.vData.buffer,d.vData.byteOffset,d.vertexStart*d.stride),new Uint8Array(d.iData.buffer,d.iData.byteOffset,d.indexStart*2)])for(const byte of bytes)hash=Math.imul(hash^byte,16777619);}return [hash>>>0,vertices,indices].join(':');};
-     for(const p of [w.area.spawn,{x:w.area.spawn.x+3,z:w.area.spawn.z+3},{x:0,z:0}]){
-      Object.assign(app.session.state.player,p);Chart.track(app.session);fog.clear();Chart.drawFog(fog,w.area,mini.scale,0,0,app.session,.25);const native=geometry();
-      fog.clear();
-      Chart.drawFog(fog,w.area,mini.scale,0,0,app.session,.25);if(geometry()!==native)fogChecks.mismatches++;fogChecks.cases++;
-     }
+     const fogNode=new cc.Node('MapPageFogCheck');
+     fogNode.layer=0;cc.director.getScene().addChild(fogNode);
+     const fog=fogNode.addComponent(cc.Graphics);
+     try{
+      const geometry=()=>{let hash=2166136261,vertices=0,indices=0;for(const d of fog.impl.getRenderDataList()){vertices+=d.vertexStart;indices+=d.indexStart;for(const bytes of [new Uint8Array(d.vData.buffer,d.vData.byteOffset,d.vertexStart*d.stride),new Uint8Array(d.iData.buffer,d.iData.byteOffset,d.indexStart*2)])for(const byte of bytes)hash=Math.imul(hash^byte,16777619);}return [hash>>>0,vertices,indices].join(':');};
+      for(const p of [w.area.spawn,{x:w.area.spawn.x+3,z:w.area.spawn.z+3},{x:0,z:0}]){
+       Object.assign(app.session.state.player,p);Chart.track(app.session);fog.clear();Chart.drawFog(fog,w.area,mini.scale,0,0,app.session,.25);const native=geometry();
+       fog.clear();
+       Chart.drawFog(fog,w.area,mini.scale,0,0,app.session,.25);if(geometry()!==native)fogChecks.mismatches++;fogChecks.cases++;
+      }
+     }finally{fogNode.destroy();}
      mini.drawPins(app.session); // Settle the final fixture position before testing stable redraws.
      const descriptor=Object.getOwnPropertyDescriptor(cc.Label.prototype,'string');
      const readoutLabels=[mini.exitName,mini.exitDistance].filter(Boolean),readoutNodes=[mini.exitReadout,mini.taskReadout].filter(Boolean);
@@ -81,6 +127,10 @@ const reports=[];
    });
    assert.equal(data.maxDelta,0,`collision changed in ${area}`);assert.equal(data.visibilityMismatches,0,`visibility changed in ${area}`);assert.equal(data.warmupNodes,0,`loading shader warmup leaked nodes in ${area}`);assert.equal(data.meshIndexMismatches,0,`mesh index exceeds vertex buffer in ${area}`);
    if(index===urls.length-1){assert.equal(data.fogChecks.mismatches,0,`fog geometry changed in ${area}`);assert.equal(data.fogChecks.activationChanges,0,`stable minimap readouts toggle active state in ${area}`);assert.equal(data.fogChecks.readoutTextChanges,0,`stable minimap readouts rewrite different text in ${area}`);}rows.push(data);
+   if(index===urls.length-1&&(area==='S13'||area==='S01')){
+    data.fogChecks.renderedPixels=await renderedFogPixels(page);
+    assert.ok(data.fogChecks.renderedPixels>=64,`minimap fog is missing after entering ${area}`);
+   }
    await page.screenshot({path:path.join(output,`${index}-${area}.png`)});
    await page.evaluate(()=>__perf.app.enabled=true);
   }

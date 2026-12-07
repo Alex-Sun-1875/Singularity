@@ -1,6 +1,7 @@
 import {Color,HorizontalTextAlignment,Sprite,SpriteFrame,VerticalTextAlignment} from 'cc';
 import {AutoSizeType,ButtonMode,Controller,GButton,GComponent,GGraph,GImage,GObject,GTextField,OverflowType,UIPackage} from 'fairygui-cc';
 import {UiSkin} from './UiSkin';
+import {CompactGraphics} from './CompactGraphics';
 
 export {UI_COLORS as ATLAS_COLORS} from './UiTheme';
 import {UI_COLORS as ATLAS_COLORS} from './UiTheme';
@@ -33,7 +34,7 @@ export class AtlasUi {
   return item;
  }
  static ornament(parent:GComponent,w:number,h:number):void {
-  const ornament=this.place(parent,new GGraph(),'BronzeCornerwork',0,0,w,h);ornament.touchable=false;
+  const ornament=this.place(parent,new AtlasGraph(),'BronzeCornerwork',0,0,w,h);ornament.touchable=false;
   const g=ornament._content;g.lineWidth=.9;g.strokeColor=new Color(ATLAS_COLORS.line.r,ATLAS_COLORS.line.g,ATLAS_COLORS.line.b,180);
   for(const[cx,cy,sx,sy]of [[12,-12,1,-1],[w-12,-12,-1,-1],[12,-h+12,1,1],[w-12,-h+12,-1,1]]){
    const p=(x:number,y:number)=>({x:cx+x*sx,y:cy+y*sy});let a=p(0,36),b=p(0,0),c=p(36,0);g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineTo(c.x,c.y);g.stroke();
@@ -42,7 +43,7 @@ export class AtlasUi {
   }
  }
  static fill(parent:GComponent,name:string,x:number,y:number,w:number,h:number,color:Color):GGraph {
-  const item=this.place(parent,new GGraph(),name,x,y,w,h);item.touchable=false;item.drawRect(0,Color.TRANSPARENT,color);return item;
+  const item=this.place(parent,new AtlasGraph(),name,x,y,w,h);item.touchable=false;item.drawRect(0,Color.TRANSPARENT,color);return item;
  }
  static image(parent:GComponent,name:string,asset:string,x:number,y:number,w:number,h:number,color:Color,sliced=false):GImage {
   const item=this.place(parent,new GImage(),name,x,y,w,h);item.touchable=false;
@@ -77,6 +78,22 @@ export class AtlasUi {
  static radio(button:GButton,controller:Controller,index:number):void {button.mode=ButtonMode.Radio;button.relatedController=controller;button.relatedPageId=controller.getPageId(index);button.selected=controller.selectedIndex===index;}
 }
 
+/** Keep FairyGUI shape layout and redraws while fitting the Cocos geometry buffers. */
+export class AtlasGraph extends GGraph {
+ constructor(){
+  super();
+  const original=this._content;
+  original.enabled=false;
+  this._content=this.node.addComponent(CompactGraphics);
+  original.destroy();
+ }
+}
+
 export class AtlasViewport extends GComponent {
- constructor(){super();this.opaque=true;this.setupOverflow(OverflowType.Hidden);}
+ constructor(){
+  super();this.opaque=true;
+  // FairyGUI creates a rectangular Mask on the display container and reuses its Graphics.
+  this.displayListContainer.addComponent(CompactGraphics);
+  this.setupOverflow(OverflowType.Hidden);
+ }
 }

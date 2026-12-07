@@ -823,6 +823,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-ui",
     "uuid": "1a802fe7-9289-5ec3-902b-2dc41b45e6f6@6c48a"
   },
+  "ui/quiet-bronze/hud-feedback-atlas-v1": {
+    "bundle": "boot-ui",
+    "uuid": "20e752aa-5667-5df9-be75-9df1c703907d"
+  },
+  "ui/quiet-bronze/hud-feedback-atlas-v1/texture": {
+    "bundle": "boot-ui",
+    "uuid": "20e752aa-5667-5df9-be75-9df1c703907d@6c48a"
+  },
   "ui/quiet-bronze/hud-panel-atlas-v1": {
     "bundle": "boot-ui",
     "uuid": "39cc0b07-f47b-5165-9f4e-80caf52f3ee4"

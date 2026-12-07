@@ -13,6 +13,7 @@ export interface BossVisualContext {
  paintedPoint?(enemyId:string,name:string):Vec3|undefined;
  height(p:Point):number;
  visible(a:Point,b:Point,fromGround?:number,toGround?:number):boolean;
+ groundVisibility(origin:EnemyResolvedGeometry): (point:Point,floor:number)=>boolean;
  now():number;
  reducedMotion():boolean;
 }

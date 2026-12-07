@@ -3163,5 +3163,60 @@
     "id": "20261207-enemy-head-readout-ranges",
     "category": "性能",
     "summary": "最多 20 只普通怪共用一个头顶绘制批次。血量数字变化时只上传该怪的数字顶点，减少整批重传和绘制提交。"
+  },
+  {
+    "id": "20261207-ground-effect-visibility-and-map-texture-residency",
+    "category": "性能",
+    "summary": "持续地面特效复用坐标一致的遮挡结果，降低每帧物理射线查询开销。网页预备相邻地图的分包，在进图时创建贴图，减少常驻纹理。"
+  },
+  {
+    "id": "20261207-hud-fog-runs-and-status-bar-batching",
+    "category": "性能",
+    "summary": "小地图合并相邻的同透明度迷雾格，减少重绘时的几何提交。任务栏闲置时隐藏按压底色。网页状态条的轨道、填充和端帽共用已有图集。"
+  },
+  {
+    "id": "20261207-minimap-coarse-opaque-fog",
+    "category": "性能",
+    "summary": "常驻小地图用单色合并网格标记未探索区域，道路和方向标记覆盖在迷雾上。玩家箭头复用图形旋转，完整地图保留细致的探索迷雾。"
+  },
+  {
+    "id": "20261207-minimap-feathered-fog-texture",
+    "category": "界面",
+    "summary": "小地图遮住未探索地形和道路，用单张动态纹理呈现柔和边缘。"
+  },
+  {
+    "id": "20261207-minimap-rounded-fog-contour",
+    "category": "界面",
+    "summary": "小地图探索雾沿圆滑轮廓散开，未探索的地形和道路保持遮挡。"
+  },
+  {
+    "id": "20261207-hud-combat-overlays-and-minimap-glyphs",
+    "category": "性能",
+    "summary": "资源条复用填充图形，冷却扇形按可见角度更新。受击反馈与小地图标记复用图集，地图周围的静态控件合批绘制，未移动的环境灯复用已有设置。"
+  },
+  {
+    "id": "20261207-map-buffers-character-shadows-and-nailos-sweep",
+    "category": "性能",
+    "summary": "大地图和日志按实际绘图量分配缓冲，主角眉眼与剑鞘小件省去投影，奈洛斯挥翼只对可能被障碍挡住的特效点查询射线。"
+  },
+  {
+    "id": "20261207-minimap-fog-after-area-change",
+    "category": "修复",
+    "summary": "修复切换到不同大小的地图后小地图迷雾可能消失的问题。未探索地形和道路保持遮挡，已探索区域继续按地图记录显示。"
+  },
+  {
+    "id": "20261207-minimap-restore-dec06-fog-look",
+    "category": "界面",
+    "summary": "常驻小地图保留柔和雾边，用带纹理的雾层完全遮住未探索的地形和道路。探索后露出底图，雾层继续用一张动态纹理绘制。"
+  },
+  {
+    "id": "20261207-painted-ground-pixel-work",
+    "category": "性能",
+    "summary": "地表材质将平铺坐标和纹理扰动相位前移到顶点阶段，日间渲染省去洞窟的脱色与有色反光计算。"
+  },
+  {
+    "id": "20261207-world-practical-flame-and-enemy-lighting",
+    "category": "性能",
+    "summary": "环境火焰移出镜头后跳过绘制，保留粒子模拟与场景灯光。怪物材质将光照方向和高光半角等固定参数前移到顶点阶段。"
   }
 ]

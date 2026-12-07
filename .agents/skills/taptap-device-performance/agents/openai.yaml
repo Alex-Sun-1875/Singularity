@@ -1,4 +1,4 @@
 interface:
-  display_name: "TapTap 真机性能调试"
-  short_description: "为剑与火 Cocos 小游戏采集真机性能、定位热点并验证优化效果"
-  default_prompt: "使用 $taptap-device-performance 连接当前真机，定位剑与火的性能瓶颈并验证优化效果。"
+  display_name: "TapTap 性能调试与回归"
+  short_description: "为剑与火 Cocos 小游戏采集网页与真机性能，定位热点并复测关键场景"
+  default_prompt: "使用 $taptap-device-performance 复测剑与火受影响的性能场景，并对照优化基线检查回归。"

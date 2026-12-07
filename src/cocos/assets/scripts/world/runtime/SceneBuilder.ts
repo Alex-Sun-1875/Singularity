@@ -1,7 +1,7 @@
 import {Asset,EffectAsset,type Camera} from 'cc';
 import {gameResources} from '../../shared/assets/GameResources';
 import type {MapResources} from './MapResources';
-import {Node,Mesh,MeshRenderer,MeshCollider,Material,Vec3,Vec4,Color,Quat,utils,primitives,BoxCollider,PhysicsSystem,geometry,Texture2D,math,DirectionalLight,PointLight,gfx,director} from 'cc';
+import {Node,Mesh,MeshRenderer,MeshCollider,Material,Vec3,Vec4,Color,Quat,utils,primitives,BoxCollider,Collider,PhysicsSystem,geometry,Texture2D,math,DirectionalLight,PointLight,gfx,director} from 'cc';
 import type {AreaDef,Point,Obstacle,WorldQuery,Building} from '../../core/Contracts';
 import {playableExits} from '../../journey/data/ChapterJourney';
 import {planWalkingRoads,roadSamples} from './WalkingRoads';
@@ -37,6 +37,7 @@ import {EnvironmentPresentation,type PracticalSource} from './EnvironmentPresent
 import {planExitSigils,type PortalMount,type PortalPlacementReport} from '../../portals/runtime/PortalPlacement';
 import {isEarlyStateProp} from '../../campaign/common/EarlyChapterState';
 
+const VISIBILITY_GROUP=2;
 const COUNTER_ROWS:Readonly<Record<string,number>>={supplies:0,mira:1,jeweler:3};
 const colors={grass:'#73916f',forest:'#426c56',dirt:'#947b63',stone:'#a4b1ba',darkStone:'#596b79',wood:'#64503c',timber:'#414c55',roof:'#9ba8b5',teal:'#315e68',brass:'#c9ae7b',water:'#3c7285',cave:'#536779',linen:'#d8d8ca'};
 const rgb=(s:string)=>new Color().fromHEX(s);
@@ -67,6 +68,8 @@ export class SceneBuilder implements WorldQuery {
  // Exact endpoints, one render frame, fixed capacity. Static group-2 scenery
  // is the only raycast target; overflow simply performs the original query.
  private visibilityFrame=-1;
+ private obstacleRevision=0;
+ get visibilityRevision(){return this.obstacleRevision;}
  private readonly visibilityKeys=new Float64Array(128*4);
  private readonly visibilityFlags=new Uint8Array(128);
  private scenePlacements=new Map<Obstacle,ScenePlacement>();
@@ -312,7 +315,7 @@ export class SceneBuilder implements WorldQuery {
   return n;
  }
  box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:string,parent=this.root){return this.shape(name,'box',new Vec3(x,y,z),new Vec3(w,h,d),color,parent);}
- obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'||o.kind==='atlas-water'?4:2);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;}
+ obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'||o.kind==='atlas-water'?4:VISIBILITY_GROUP);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;this.obstacleRevision++;}
  private surface(name:string,positions:number[],indices:number[],uvs:number[],color:string,vertexColors?:number[],groundCollision=true){
   if(this.painted&&this.area.kind!=='interior'&&(name==='Ground'||name==='Road'||name==='GrassCover')){
    // Baked art modulation, not dynamic lighting: broad 11–23m patches break
@@ -1246,6 +1249,34 @@ export class SceneBuilder implements WorldQuery {
   const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true);
   for(let i=0;i<steps;i++){const x=p.x+delta.x/steps,z=p.z+delta.z/steps;if(x!==p.x&&!navigation.blockedAt(x,p.z,radius))p.x=x;if(z!==p.z&&!navigation.blockedAt(p.x,z,radius))p.z=z;}return p;
  }
+ /** A visual sweep can skip physics only when its projected segment misses every possible occluder. */
+ visibilityObstacles(origin:Point,radius:number): (target:Point)=>boolean {
+  this.syncPhysics();
+  const colliders=this.root.scene?.getComponentsInChildren(Collider);
+  // Leave room for the physics backend's tolerance at box edges.
+  const {x,z}=origin,padding=.05,limit=radius+padding;
+  if(!colliders||!Number.isFinite(x+z+radius)||radius<0)return ()=>true;
+  const boxes:{left:number;right:number;near:number;far:number}[]=[];
+  for(const collider of colliders){
+   if(!collider.enabledInHierarchy||!(collider.getGroup()&VISIBILITY_GROUP))continue;
+   // An unfamiliar or moving shape must keep the authoritative physics query.
+   if(!(collider instanceof BoxCollider)||!this.colliders.includes(collider))return ()=>true;
+   const {center,halfExtents}=collider.worldBounds;
+   if(!Number.isFinite(center.x+center.z+halfExtents.x+halfExtents.z)||halfExtents.x<=0||halfExtents.z<=0)return ()=>true;
+   const cx=center.x-x,cz=center.z-z,hx=halfExtents.x+padding,hz=halfExtents.z+padding;
+   if(Math.abs(cx)>limit+hx||Math.abs(cz)>limit+hz)continue;
+   boxes.push({left:cx-hx,right:cx+hx,near:cz-hz,far:cz+hz});
+  }
+  return target=>{
+   const dx=target.x-x,dz=target.z-z;
+   if(!(Math.abs(dx)<=limit&&Math.abs(dz)<=limit))return true;
+   const left=Math.min(0,dx),right=Math.max(0,dx),near=Math.min(0,dz),far=Math.max(0,dz);
+   for(const box of boxes){
+    if(right>=box.left&&left<=box.right&&far>=box.near&&near<=box.far)return true;
+   }
+   return false;
+  };
+ }
  visible(from:Point,to:Point,fromGround?:number,toGround?:number):boolean {
   this.syncPhysics();
   const frame=director.getTotalFrames();if(frame!==this.visibilityFrame){this.visibilityFrame=frame;this.visibilityFlags.fill(0);}
@@ -1259,7 +1290,7 @@ export class SceneBuilder implements WorldQuery {
   // Conversation anchors belong to a standing NPC. Aim at their shoulders over
   // furniture; combat/projectile points keep their ordinary waist-height ray.
   let visible=true;
-  if(!(length<.001)){d.normalize();const ray=this.visibilityRay;ray.o.set(from.x,startY,from.z);ray.d.set(d);visible=!PhysicsSystem.instance.raycastClosest(ray,2,length,false);}
+  if(!(length<.001)){d.normalize();const ray=this.visibilityRay;ray.o.set(from.x,startY,from.z);ray.d.set(d);visible=!PhysicsSystem.instance.raycastClosest(ray,VISIBILITY_GROUP,length,false);}
   if(insert>=0){const offset=insert*4;keys[offset]=from.x;keys[offset+1]=from.z;keys[offset+2]=to.x;keys[offset+3]=to.z;flags[insert]=1|(npc?2:0)|(visible?4:0);}
   return visible;
  }

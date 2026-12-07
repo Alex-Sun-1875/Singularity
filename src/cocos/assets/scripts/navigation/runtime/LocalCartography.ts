@@ -5,10 +5,11 @@ import type {GameSession} from '../../core/GameSession';
 import {AREAS} from '../../world/data/WorldData';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
-import {getMapArt,type MapArtTexture} from '../../world/data/MapArt';
+import {getMapArt,type MapArtFamily,type MapArtTexture} from '../../world/data/MapArt';
 import {INN_OPENING} from '../../world/data/SceneDressing';
 import {stonebridgeOutbuildings} from '../../world/data/StonebridgeTown';
 import {getTerrain} from '../../world/runtime/Terrain';
+import {groundNoise} from '../../world/runtime/GroundVariation';
 import {Navigation} from './Navigation';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 
@@ -25,28 +26,71 @@ const VAULT_CHART={rock:hex('#312e2b'),chasm:hex('#1a1b1a'),passage:hex('#7c756c
 // Natural terrain stays distinct from the UI: green canopy, warm earth and neutral grey masonry.
 const COLORS={floor:hex('#7c858e'),forest:hex('#3e6852'),earth:hex('#786e65'),wood:hex('#746a63'),stone:hex('#78858c'),wall:hex('#b0bec6'),roof:hex('#4b5964'),line:hex('#263440'),water:hex('#2c6174'),bridge:hex('#a0a7ab'),fog:new Color(C.dark.r,C.dark.g,C.dark.b,250)};
 const FOG_SUBDIVISIONS=4;
+const REGIONAL_FOG=.24;
 const SURVEY_GROUND:Record<MapArtTexture,Color>={
  meadow:hex('#9b986e'),forest:hex('#81775d'),'wet-earth':hex('#918c89'),bedrock:hex('#908b88'),
  cobble:hex('#b0a497'),flagstone:hex('#9d9c98'),earth:hex('#a2937f'),wood:hex('#9c7e61'),water:hex('#688a94'),
+};
+// A shaded paper palette follows the chart's art family without using the terrain capture.
+const MINIMAP_FOG_PAPER:Record<MapArtFamily,readonly [number,number,number]>={
+ 'town-stone':[140,125,83],'meadow-earth':[152,133,103],'birch-forest':[132,113,71],
+ 'reed-marsh':[123,116,99],'mountain-quarry':[137,123,103],'oath-ruin':[135,124,106],
+ 'warm-interior':[130,112,91],'inhabited-undercity':[108,101,91],'drowned-crypt':[90,86,79],
 };
 // The centre is unrevealed, leaving at most 255 nonempty neighbour patterns.
 // Cache unrounded coverage so every opacity keeps the original alpha rounding.
 const fogFeathers=new Map<number,Float64Array>();
 const fogFeather=(mask:number):Float64Array=>{
+ const samples=FOG_SUBDIVISIONS;
  let values=fogFeathers.get(mask);if(values)return values;
- values=new Float64Array(FOG_SUBDIVISIONS**2);
- for(let sx=0;sx<FOG_SUBDIVISIONS;sx++)for(let sz=0;sz<FOG_SUBDIVISIONS;sz++){
-  const px=(sx+.5)/FOG_SUBDIVISIONS,pz=(sz+.5)/FOG_SUBDIVISIONS;let distance=Infinity,bit=1;
+ values=new Float64Array(samples*samples);
+ for(let sx=0;sx<samples;sx++)for(let sz=0;sz<samples;sz++){
+  const px=(sx+.5)/samples,pz=(sz+.5)/samples;let distance=Infinity,bit=1;
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++,bit<<=1)if(mask&bit)distance=Math.min(distance,Math.hypot(Math.max(0,Math.abs(px-dx-.5)-.5),Math.max(0,Math.abs(pz-dz-.5)-.5)));
-  values[sx*FOG_SUBDIVISIONS+sz]=Math.min(250,distance*330);
+  values[sx*samples+sz]=Math.min(250,distance*330);
  }
  fogFeathers.set(mask,values);return values;
 };
 
+const minimapFeathers=new Map<number,Uint8Array>();
+function minimapFeather(mask:number):Uint8Array{
+ let values=minimapFeathers.get(mask);if(values)return values;
+ // Linear filtering can reach half a texel across either edge of a hidden cell.
+ const solid=Math.SQRT2/(2*FOG_SUBDIVISIONS)*330,clear=.72*330;
+ values=Uint8Array.from(fogFeather(mask),distance=>{
+  const t=Math.max(0,Math.min(1,(distance-solid)/(clear-solid)));
+  return Math.round(255*(1-t*t*(3-2*t)));
+ });
+ minimapFeathers.set(mask,values);return values;
+}
+
+function fogGrid(minX:number,minZ:number,maxX:number,maxZ:number,cells:ReadonlySet<string>|undefined,surveyedRoofs:readonly Building[]){
+ const padding=1;
+ // Include neighbours just outside the region so they can feather the edge.
+ const stride=maxX-minX+padding*2,rows=maxZ-minZ+padding*2,grid=new Uint8Array(stride*rows);
+ if(cells?.size)for(let z=minZ-padding;z<maxZ+padding;z++)for(let x=minX-padding;x<maxX+padding;x++)grid[(z-minZ+padding)*stride+x-minX+padding]=Number(cells.has(x+','+z));
+ // A discovered doorway identifies its whole roof in the drawing grid.
+ for(const roof of surveyedRoofs){
+  const radius=Math.hypot(roof.width,roof.depth)/2,angle=(roof.rotation??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const x0=Math.max(minX,Math.floor((roof.x-radius)/CELL)),x1=Math.min(maxX,Math.ceil((roof.x+radius)/CELL));
+  const z0=Math.max(minZ,Math.floor((roof.z-radius)/CELL)),z1=Math.min(maxZ,Math.ceil((roof.z+radius)/CELL));
+  for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){
+   const dx=(x+.5)*CELL-roof.x,dz=(z+.5)*CELL-roof.z;
+   if(Math.abs(c*dx-s*dz)<=roof.width/2&&Math.abs(s*dx+c*dz)<=roof.depth/2)grid[(z-minZ+padding)*stride+x-minX+padding]=1;
+  }
+ }
+ return {grid,stride};
+}
+function fogMask(grid:Uint8Array,index:number,stride:number,state=1):number{
+ let mask=0,bit=1;
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++,bit<<=1)if(grid[index+dx+dz*stride]===state)mask|=bit;
+ return mask;
+}
+
 /** Cartography is derived from the same metre coordinates as the walk surface.
  * Exploration is cosmetic, keyed by the journey seed; it never writes game rules. */
 export class LocalCartography {
- static readonly regionalFog=.24;
+ static readonly regionalFog=REGIONAL_FOG;
  static current:GameSession|null=null;
  private static memories=new WeakMap<GameSession,Memory>();
  private static vision=new WeakMap<AreaDef,Navigation>();
@@ -183,6 +227,53 @@ export class LocalCartography {
    if(paths.length)g.stroke();
   }
  }
+ static miniMapFogLayout(area:AreaDef){
+  const {x0,z0,nx,nz}=chartGrid(area.width,area.depth);
+  return {
+   x:(x0+nx/2)*CELL,z:(z0+nz/2)*CELL,
+   worldWidth:nx*CELL,worldDepth:nz*CELL,
+   width:nx*FOG_SUBDIVISIONS,height:nz*FOG_SUBDIVISIONS
+  };
+ }
+ /** Paint the cover once per area. Exploration updates only the alpha channel. */
+ static paintMiniMapFog(pixels:Uint8Array,area:AreaDef):void{
+  const {x,z,width,height,worldWidth,worldDepth}=this.miniMapFogLayout(area);
+  const [red,green,blue]=MINIMAP_FOG_PAPER[getMapArt(area).family];
+  for(let row=0;row<height;row++){
+   const worldZ=z+worldDepth*(.5-(row+.5)/height);
+   for(let col=0;col<width;col++){
+    const worldX=x+worldWidth*((col+.5)/width-.5);
+    const clouds=groundNoise(worldX/11+17,worldZ/11-29)-.5;
+    const grain=groundNoise(worldX/1.7-37,worldZ/1.7+19)-.5;
+    const shade=22*clouds+11*grain,index=(row*width+col)*4;
+    pixels[index]=Math.round(red+shade);
+    pixels[index+1]=Math.round(green+shade);
+    pixels[index+2]=Math.round(blue+shade);
+   }
+  }
+ }
+ /** Unexplored ground is fully covered. Feather inward across explored ground. */
+ static rasterizeMiniMapFog(pixels:Uint8Array,area:AreaDef,game:GameSession):boolean{
+  const {x0,z0,nx,nz}=chartGrid(area.width,area.depth),sub=FOG_SUBDIVISIONS;
+  const {grid,stride}=fogGrid(x0,z0,x0+nx,z0+nz,this.memory(game).cells.get(area.id),this.surveyedRoofs(area,game));
+  const width=nx*sub,height=nz*sub;
+  grid.fill(1,0,stride);grid.fill(1,(nz+1)*stride);
+  for(let z=1;z<=nz;z++){grid[z*stride]=1;grid[(z+1)*stride-1]=1;}
+  let hasFog=false;
+  for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
+   const index=(z+1)*stride+x+1,explored=grid[index]!==0;
+   const nearby=explored?fogMask(grid,index,stride,0):0;
+   const feather=nearby?minimapFeather(nearby):undefined;
+   const alpha=explored?0:255;
+   hasFog ||= !explored;
+   // The top row of the sprite is +Z in chart space.
+   for(let sz=0;sz<sub;sz++){
+    const row=((height-1-(z*sub+sz))*width+x*sub)*4+3;
+    for(let sx=0;sx<sub;sx++)pixels[row+sx*4]=feather?.[sx*sub+sz]??alpha;
+   }
+  }
+  return hasFog;
+ }
  static surveyedRoofs(area:AreaDef,game:GameSession):Building[]{
   return area.buildings.filter(building=>{
    const door=building.enter&&area.exits.find(exit=>exit.to===building.enter);
@@ -199,24 +290,9 @@ export class LocalCartography {
   const alpha=Math.max(0,Math.min(1,opacity)),cells=game?this.memory(game).cells.get(area.id):undefined;
   const frontier:{x:number;z:number;mask:number}[]=[];
   const minX=Math.floor(-area.width/2/CELL),maxX=Math.ceil(area.width/2/CELL),minZ=Math.floor(-area.depth/2/CELL),maxZ=Math.ceil(area.depth/2/CELL);
-  // Include the one-cell border: discovery just beyond the region still
-  // feathers its edge. Query each original Set key once, rather than nine
-  // times per hidden cell, without changing legacy key interpretation.
-  const stride=maxX-minX+2,rows=maxZ-minZ+2,grid=new Uint8Array(stride*rows);
-  if(cells?.size)for(let z=minZ-1;z<=maxZ;z++)for(let x=minX-1;x<=maxX;x++)grid[(z-minZ+1)*stride+x-minX+1]=Number(cells.has(x+','+z));
-  // A discovered doorway identifies its exterior roof, including the solid
-  // footprint a traveller cannot stand on. Only the drawing grid is touched.
-  for(const roof of surveyedRoofs){
-   const radius=Math.hypot(roof.width,roof.depth)/2,angle=(roof.rotation??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
-   const x0=Math.max(minX,Math.floor((roof.x-radius)/CELL)),x1=Math.min(maxX,Math.ceil((roof.x+radius)/CELL));
-   const z0=Math.max(minZ,Math.floor((roof.z-radius)/CELL)),z1=Math.min(maxZ,Math.ceil((roof.z+radius)/CELL));
-   for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){
-    const dx=(x+.5)*CELL-roof.x,dz=(z+.5)*CELL-roof.z;
-    if(Math.abs(c*dx-s*dz)<=roof.width/2&&Math.abs(s*dx+c*dz)<=roof.depth/2)grid[(z-minZ+1)*stride+x-minX+1]=1;
-   }
-  }
+  const {grid,stride}=fogGrid(minX,minZ,maxX,maxZ,cells,surveyedRoofs);
   g.fillColor=new Color(COLORS.fog.r,COLORS.fog.g,COLORS.fog.b,Math.round(COLORS.fog.a*alpha));let rectangles=0;
-  // Adjacent translucent fog runs meet at a shared edge; overlap causes dark hatching on the rotating dial.
+  // Adjacent translucent fog runs meet at a shared edge to avoid dark hatching.
   const overlap=alpha===1?.5:0;
   // Merge opaque runs; Graphics retains much less geometry while walking reveals new cells.
   for(let z=minZ;z<maxZ;z++){
@@ -225,7 +301,7 @@ export class LocalCartography {
     let opaque=false;
     const index=(z-minZ+1)*stride+x-minX+1;
     if(x<maxX&&!grid[index]){
-     let mask=0,bit=1;for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++,bit<<=1)if(grid[index+dx+dz*stride])mask|=bit;
+     const mask=fogMask(grid,index,stride);
      opaque=!mask;if(mask)frontier.push({x,z,mask});
     }
     if(opaque){start??=x;continue;}
@@ -239,7 +315,23 @@ export class LocalCartography {
    const shade=Math.round(feather[sx*sub+sz]*alpha);let positions=shades.get(shade);if(!positions){positions=[];shades.set(shade,positions);}positions.push(x+sx/sub,z+sz/sub);
   }
   }
-  for(const [shade,positions]of shades){g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,shade);for(let i=0;i<positions.length;i+=2)g.rect(ox+positions[i]*CELL*scale,oy+positions[i+1]*CELL*scale,CELL/sub*scale+overlap,CELL/sub*scale+overlap);g.fill();}
+  const tile=CELL/sub*scale,step=1/sub;
+  for(const [shade,positions]of shades){
+   g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,shade);
+   for(let i=0;i<positions.length;){
+    const x=positions[i++],start=positions[i++],y=oy+start*CELL*scale;
+    let end=start,bottom=y+tile;
+    // Opaque tiles deliberately overlap. For translucent tiles, join only
+    // vertical neighbours whose shared edge coincides in the vertex buffer.
+    while(overlap===0&&positions[i]===x&&positions[i+1]===end+step){
+     const next=end+step,nextY=oy+next*CELL*scale;
+     if(Math.fround(bottom)!==Math.fround(nextY))break;
+     i+=2;end=next;bottom=nextY+tile;
+    }
+    g.rect(ox+x*CELL*scale,y,tile+overlap,end===start?tile+overlap:bottom-y);
+   }
+   g.fill();
+  }
  }
  static kind(object:{action:string;actor?:string;merchant?:string}):'quest'|'npc'|'merchant'|'checkpoint'|'place'{return object.merchant?'merchant':object.action==='checkpoint'?'checkpoint':['offer','recover','meeting','finish','captain_gate','campaign_event','growing_scene','growing_rematch','journey_board','journey_task'].includes(object.action)?'quest':object.actor?'npc':'place';}
 }

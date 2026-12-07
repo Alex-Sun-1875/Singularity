@@ -49,21 +49,21 @@ export class NailosEffects implements BossVisuals {
 
  private wing(shape:EnemyResolvedGeometry,step:EnemyAttackStep,progress:number){
   const current=enemyActiveGeometry(shape,step,progress*step.active);
-  const {ground,height,visible}=this.ctx;
+  const {ground,height}=this.ctx,visible=this.ctx.groundVisibility(shape);
   const sideSign=step.sweepArc==='clockwise'?1:-1;
   const halfArc=shape.angleDegrees/2;
   const to=(current.angle-shape.angle)/radians+current.angleDegrees/2*sideSign;
   const from=sideSign*Math.max(-halfArc,to*sideSign-55);
-  const stroke=Math.sin(Math.PI*unit(progress)),originFloor=height(shape);
+  const stroke=Math.sin(Math.PI*unit(progress));
   let vertexFloor=0;
   // The grid checks each vertex immediately after projecting it.
   ground.grid('nailosSweep',14,4,.84+.16*stroke,sideSign<0,(u,v,p)=>{
    const angle=shape.angle+(from+(to-from)*u)*radians;
    const radius=shape.innerRadius+v*(shape.radius-shape.innerRadius);
    vertexFloor=this.projectSurface(shape,angle,0,radius,.07+(1-v)*.08+stroke*u*.20,p);
-  },undefined,p=>visible(shape,p,originFloor,vertexFloor),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
+  },undefined,p=>visible(p,vertexFloor),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
   const tip=local(shape,current.angle,0,shape.radius-.38);
-  if(visible(shape,tip,originFloor))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
+  if(visible(tip,height(tip)))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
  }
 
  private billboard(kind:typeof pillars[number],at:Point,width:number,height:number,lift:number,opacity:number){

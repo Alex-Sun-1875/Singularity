@@ -111,9 +111,10 @@ export class FlatWorldLayers {
   if(this.disposed||!this.world.root.isValid)return;
   this.root=new Node('FlatWorldLayers');this.world.root.addChild(this.root);
   if(groundEffect&&variation){
+   const cave=this.world.area.kind==='underground'||this.world.area.id==='S17',town=this.world.area.id==='S01';
    const mat=this.groundMaterial=new Material();
    mat.name='PaintedGroundV3';
-   mat.initialize({effectAsset:groundEffect});
+   mat.initialize({effectAsset:groundEffect,defines:{USE_CAVE_FLOOR_LIGHT:cave}});
    this.materials.add(mat);
    const ground=this.style.ground;
    const tint=(spec:MapArtSurface)=>{const c=new Color().fromHEX(spec.tint);return new Vec4(c.r/255,c.g/255,c.b/255, c.a/255);};
@@ -122,7 +123,6 @@ export class FlatWorldLayers {
    mat.setProperty('variationTexture',this.surfaceTextures.get(variation.resource)!);
    mat.setProperty('baseTint',tint(ground));mat.setProperty('variationTint',tint(variation));
    mat.setProperty('materialScale',new Vec4(1/ground.tileMetres,1/variation.tileMetres,laid(ground)?.12:1.2,laid(variation)?0:1));
-   const cave=this.world.area.kind==='underground'||this.world.area.id==='S17',town=this.world.area.id==='S01';
    const [exposure,reflected,warmth]=this.style.floorLight??(ground.key==='bedrock'?[1.36,.040,1]:[1.26,.036,1]);
    const caveLight=new Vec4(exposure,reflected,.56,warmth);
    mat.setProperty('groundLight',cave?caveLight:town?new Vec4(1.055,.014,0,0):new Vec4(1.115,.022,0,0));

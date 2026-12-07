@@ -6,6 +6,9 @@ import {EarlyChapterPresentation} from '../../campaign/runtime/EarlyChapterPrese
 
 export type PracticalSource={node:Node;kind:'lantern'|'candlestick'|'firepit';height:number};
 
+// Covers the full flame profile, including billboard edges and all pooled source scales.
+const PRACTICAL_FLAME_CULLING_HALF_EXTENT=2.5;
+
 /** Native environmental light/particles only; never changes navigation or state. */
 export class EnvironmentPresentation {
  private root:Node;
@@ -24,19 +27,47 @@ export class EnvironmentPresentation {
  }
  private placeLight(pool:{node:Node;light:PointLight;flame:Node;system:ParticleSystem;source:PracticalSource},source:PracticalSource):void {
   const p=source.node.worldPosition,fire=source.kind==='firepit',candle=source.kind==='candlestick',height=fire?source.height*.8:source.height*(candle?.96:.6),x=p.x,y=p.y+height,z=p.z;
+  const at=pool.node.position;
+  if(pool.source===source&&pool.node.active&&at.x===x&&at.y===y+.16&&at.z===z)return;
   pool.node.name='PracticalLight:'+source.kind;pool.node.setPosition(x,y+.16,z);pool.node.active=true;
   // Flux controls the inverse-square hotspot next to a wall; range alone only
   // trims distant spill and leaves the clipped white stone around lanterns.
   const light=pool.light;light.color=fire?new Color(255,182,114):new Color(255,199,132);light.range=fire?4:candle?1.8:3;light.term=0;light.luminousFlux=(fire?160:candle?35:85)*(this.world.area.kind==='underground'?.6:1);
-  pool.flame.name='PracticalFlame:'+source.kind;pool.flame.setPosition(x,y,z);pool.flame.setScale(fire?.55:candle?.095:.17,fire?.7:candle?.13:.23,fire?.55:candle?.095:.17);pool.flame.active=true;constant(pool.system.rateOverTime,fire?13:6);if(pool.source!==source){pool.system.stop();pool.system.play();}pool.source=source;
+  const changedSource=pool.source!==source;
+  // Cocos recalculates the emitter bounds on stop and translates them on its next update.
+  if(changedSource)pool.system.stop();
+  pool.flame.name='PracticalFlame:'+source.kind;pool.flame.setPosition(x,y,z);pool.flame.setScale(fire?.55:candle?.095:.17,fire?.7:candle?.13:.23,fire?.55:candle?.095:.17);pool.flame.active=true;constant(pool.system.rateOverTime,fire?13:6);
+  if(changedSource)pool.system.play();
+  pool.source=source;
  }
  private nearbyLights(game:GameSession):void {
-  const p=game.state.player;if(game.state.time-this.lightTime<.35&&Math.hypot(p.x-this.lightPosition.x,p.z-this.lightPosition.z)<3)return;
+  const p=game.state.player;if(!this.pools.length||game.state.time-this.lightTime<.35&&Math.hypot(p.x-this.lightPosition.x,p.z-this.lightPosition.z)<3)return;
   this.lightTime=game.state.time;this.lightPosition={x:p.x,z:p.z};const chosen:PracticalSource[]=[];
-  for(const source of this.sources.slice().sort((a,b)=>Math.hypot(a.node.worldPosition.x-p.x,a.node.worldPosition.z-p.z)-Math.hypot(b.node.worldPosition.x-p.x,b.node.worldPosition.z-p.z))){
-   if(!source.node.isValid||chosen.some(other=>Vec3.distance(other.node.worldPosition,source.node.worldPosition)<2.6))continue;chosen.push(source);if(chosen.length===this.pools.length)break;
+  const nearest=this.sources.filter(source=>source.node.isValid).map(source=>{
+   const at=source.node.worldPosition;return {source,distance:(at.x-p.x)**2+(at.z-p.z)**2};
+  }).sort((a,b)=>a.distance-b.distance);
+  for(const {source} of nearest){
+   if(chosen.some(other=>Vec3.squaredDistance(other.node.worldPosition,source.node.worldPosition)<2.6**2))continue;chosen.push(source);if(chosen.length===this.pools.length)break;
   }
-  this.pools.forEach((pool,index)=>{const source=chosen[index];if(source){this.placeLight(pool,source);if(!pool.system.isPlaying)pool.system.play();}else{pool.node.active=false;pool.flame.active=false;}});
+  this.pools.forEach((pool,index)=>{
+   const source=chosen[index];
+   if(source){
+    this.placeLight(pool,source);
+    const system=pool.system;
+    if(!system.isPlaying)system.play();
+    if(!system.renderCulling){
+     system.cullingMode=ParticleSystem.CullingMode.AlwaysSimulate;
+     system.renderCulling=true;
+     system.aabbHalfX=Math.max(system.aabbHalfX,PRACTICAL_FLAME_CULLING_HALF_EXTENT);
+     system.aabbHalfY=Math.max(system.aabbHalfY,PRACTICAL_FLAME_CULLING_HALF_EXTENT);
+     system.aabbHalfZ=Math.max(system.aabbHalfZ,PRACTICAL_FLAME_CULLING_HALF_EXTENT);
+    }
+   }else if(pool.flame.active){
+    pool.system.stop();
+    pool.node.active=false;
+    pool.flame.active=false;
+   }
+  });
  }
 
  prepare():Promise<void>{return this.early.prepare();}

@@ -30,6 +30,8 @@ import {chapterTwoSideQuestNpcVisible} from '../../chapters/chapter-02/data/Chap
 import {earlyNpcVisible} from '../../campaign/common/EarlyChapterState';
 import {BOSS_NATIVE_MODELS} from '../../chapters/data/BossAssets';
 import {BOSS_MODEL_APPEARANCES,BOSS_MODEL_MOTIONS} from '../../chapters/runtime/BossVisualRegistry';
+// The head and stowed blade already cast the character's visible silhouette.
+const playerShadowDetail=(name:string)=>/^raphael_native_(brows|eyes)_/.test(name)||/(?:^|_)(?:ScabbardFerrule(?:\.\d+)?|LeatherScabbard)$/.test(name);
 const skeletalEnemyAsset=(e:EnemyState)=>e.bossId&&BOSS_NATIVE_MODELS[e.bossId]?e.bossId:enemyProfile(e)?.bossAppearance?.skeletalAsset??(e.kind==='captain'?'captain':e.kind==='archer'?'raider-archer':e.kind==='shield'?'raider-shield':'raider');
 
 type Motion={nominalSpeedMetresPerSecond?:number;holdFraction?:number;relaxFraction?:number;drawWeights?:number[];nativeShootStartsAtSeconds?:number;phaseSampling?:{gameplayFractions:number[];sourceFractions:number[]}};
@@ -172,7 +174,7 @@ export class Actors {
    animation&&(id==='player'||metadata.runtimeProfile==='native-kit-v1')?this.attachWeapons(actor):Promise.resolve(),
    id==='player'&&animation?Promise.all([this.attachMeleeClips(actor),this.attachStrafeClips(actor)]):Promise.resolve(),
   ]);
-  for(const renderer of model.getComponentsInChildren(MeshRenderer)){renderer.shadowCastingMode=1;renderer.receiveShadow=1;if(boss||metadata.runtimeProfile==='native-kit-v1')continue;renderer.sharedMaterials.forEach((source,index)=>{if(!source)return;let material=this.pbrMaterials.get(source);if(!material){material=SurfaceMaterials.actor(source);this.pbrMaterials.set(source,material);}renderer.setSharedMaterial(material,index);});}
+  for(const renderer of model.getComponentsInChildren(MeshRenderer)){renderer.shadowCastingMode=id==='player'&&playerShadowDetail(renderer.node.name)?0:1;renderer.receiveShadow=1;if(boss||metadata.runtimeProfile==='native-kit-v1')continue;renderer.sharedMaterials.forEach((source,index)=>{if(!source)return;let material=this.pbrMaterials.get(source);if(!material){material=SurfaceMaterials.actor(source);this.pbrMaterials.set(source,material);}renderer.setSharedMaterial(material,index);});}
   const layer=(node:Node)=>{node.layer=1<<18;for(const child of node.children)layer(child);};layer(model);
   const makeAppearance=boss&&BOSS_MODEL_APPEARANCES[modelId];
   if(makeAppearance){
@@ -380,6 +382,7 @@ export class Actors {
     mount(held,parent);if(back){mount(back,grip!.backModels);const scale=actor.metadata.cocosBinding?.swordBackCarry?.hiltScale??.55;back.setScale(scale,scale,scale);}
     await Promise.all([this.weaponMaterials.apply(held,variant,'held'),back?this.weaponMaterials.apply(back,stowed):Promise.resolve()]);
     if(this.disposed)throw new Error('Player left during equipment preparation');
+    if(back)for(const renderer of back.getComponentsInChildren(MeshRenderer))if(playerShadowDetail(renderer.node.name))renderer.shadowCastingMode=0;
     this.loadedWeapons.add(variant);actor.bowRenderers=undefined;actor.bowPose=undefined;
     // A paused loadout preview can cache this weapon before its models arrive.
     // Re-select from authoritative equipment on the next update, including

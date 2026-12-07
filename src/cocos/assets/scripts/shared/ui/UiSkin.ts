@@ -10,9 +10,11 @@ import {PANEL_CORNERS,PREPARATION_SKIN_INSETS} from './PreparationTheme';
 import {FrameCache} from '../assets/FrameCache';
 import {HUD_SKILL_ATLAS_ICONS} from './HudSkillAtlas';
 import {HUD_PANEL_ATLAS_PATH,HUD_PANEL_ATLAS_REGIONS} from './HudPanelAtlas';
+import {HUD_FEEDBACK_ATLAS_PATH,HUD_FEEDBACK_ATLAS_REGIONS} from './HudFeedbackAtlas';
 import {GOLD_FRAME_ATLAS_PATHS,GOLD_FRAME_ATLAS_REGIONS} from './GoldFrameAtlas';
 
 const ROOT='ui/quiet-bronze/';
+export const HUD_FEEDBACK_PREFIX=ROOT+'hud-feedback/';
 const cardSlice=UI_HUD_CARD_FRAME.slice,questSlice=UI_QUEST_ROW_FRAME.slice;
 const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
@@ -53,9 +55,14 @@ export class UiSkin {
    });
   });
  }
- private static panelRegion(path:string){return dynamicAtlasManager.enabled?undefined:HUD_PANEL_ATLAS_REGIONS[path]??GOLD_FRAME_ATLAS_REGIONS[path];}
+ private static panelRegion(path:string){
+  const feedback=HUD_FEEDBACK_ATLAS_REGIONS[path];if(feedback)return feedback;
+  // Keep each bar's track, fill and caps together on the authored atlas.
+  if(dynamicAtlasManager.enabled&&!path.startsWith(ROOT+'bar-'))return undefined;
+  return HUD_PANEL_ATLAS_REGIONS[path]??GOLD_FRAME_ATLAS_REGIONS[path];
+ }
  /** Texture-only prewarm follows the same native atlas policy as drawable frames. */
- static texturePath(path:string){return (this.panelRegion(path)?(GOLD_FRAME_ATLAS_PATHS[path]??HUD_PANEL_ATLAS_PATH):path)+'/texture';}
+ static texturePath(path:string){return (HUD_FEEDBACK_ATLAS_REGIONS[path]?HUD_FEEDBACK_ATLAS_PATH:this.panelRegion(path)?(GOLD_FRAME_ATLAS_PATHS[path]??HUD_PANEL_ATLAS_PATH):path)+'/texture';}
  static frame(path:string,inset=0,owner?:Node):Promise<SpriteFrame>{
   const region=this.panelRegion(path),source=this.texturePath(path),key=path+':'+inset+(region?':panel':'');
   return this.frames.get(key,owner,()=>{
@@ -131,7 +138,7 @@ export class UiSkin {
  static selected(parent:Node,w:number,h:number):Sprite {const mark=this.asset(parent,'indicator-selected',12,Math.min(32,h-12),false);mark.node.setPosition(-w/2+16,0);return mark;}
  static bar(parent:Node,w:number,kind:'health'|'focus'):Sprite {
   this.asset(parent,'bar-track',w,16);
-  const tinted=kind==='focus'&&!dynamicAtlasManager.enabled;
+  const tinted=kind==='focus';
   const fill=this.asset(parent,tinted?'bar-semantic-fill':'bar-'+kind+'-fill',w-12,6,false);
   fill.fillType=Sprite.FillType.HORIZONTAL;fill.fillStart=0;fill.fillRange=1;fill.type=Sprite.Type.FILLED;
   if(tinted)F.useTintedBarSource(fill);

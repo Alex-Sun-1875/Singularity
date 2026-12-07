@@ -1,6 +1,6 @@
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
-import {Camera,Color,Graphics,Label,Node,Quat,Sorting2D,Sprite,UITransform,director} from 'cc';
+import {Camera,Color,Graphics,Label,Node,Quat,Sorting2D,Sprite,SpriteFrame,Texture2D,UITransform,director} from 'cc';
 import type {LocalMapCapture} from './LocalMapCapture';
 import type {Hud} from '../../app/Hud';
 import type {GameSession,EnemyState} from '../../core/GameSession';
@@ -11,20 +11,22 @@ import {AREAS} from '../../world/data/WorldData';
 import {playableExits} from '../../journey/data/ChapterJourney';
 import {LocalCartography as Chart} from './LocalCartography';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {UiSkin} from '../../shared/ui/UiSkin';
+import {HUD_FEEDBACK_PREFIX,UiSkin} from '../../shared/ui/UiSkin';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import type {FeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {UI_FRAME_GOLD} from '../../shared/ui/UiChrome';
 
 // These layers follow the chart mask and precede ordinary HUD and popup ink.
-export const MINIMAP_RENDER_ORDER={frame:-40,toolBezel:-30} as const;
+export const MINIMAP_RENDER_ORDER={frame:-40,toolBezel:-30,toolIcon:-28} as const;
+const EXIT_ARROW_OUTLINE=new Color(16,11,26);
+const PIN_GLYPHS=['exit','exit-near','exit-locked','exit-near-locked','enemy','large-enemy','site','npc','quest','boss','elite','objective','objective-blocked','objective-corners','objective-blocked-corners','arrow','exit-arrow','exit-arrow-outline'];
 
 const position=(node:Node,x:number,y:number)=>{const p=node.position;if(p.x!==x||p.y!==y)node.setPosition(x,y);};
 
 type PinKind='exit'|'site'|'npc'|'quest'|'enemy'|'largeEnemy'|'boss'|'elite'|'objective'|'bossObjective';
 type PinInk={kind:PinKind;x:number;y:number;primary?:boolean;locked?:boolean;blocked?:boolean;arrow?:{x:number;y:number}};
 
-/** Graphics keeps the last mesh until the visible shapes or their order change. */
+/** Leave static glyph transforms alone between changes to visible marks. */
 function sameInk(previous:readonly PinInk[],next:readonly PinInk[]):boolean {
  if(previous.length!==next.length)return false;
  return next.every((pin,i)=>{
@@ -37,7 +39,13 @@ function sameInk(previous:readonly PinInk[],next:readonly PinInk[]):boolean {
 
 /** Native ellipse Mask clips the metre-based local chart, not a symbolic graph. */
 export class MiniMap {
- private host:Node;private terrain:Node;private fog:Node;private pins:Graphics;private bossMarks:Graphics;private heading:Graphics;
+ private host:Node;private terrain:Node;private fog:Sprite;private pins:Node;private bossMarks:Node;private heading:Node;
+ private readonly pinSprites:Sprite[]=[];
+ private readonly crownSprites:Sprite[]=[];
+ private pinFrames:Map<string,SpriteFrame>|null=null;
+ private fogTexture:Texture2D|null=null;
+ private fogFrame:SpriteFrame|null=null;
+ private fogPixels=new Uint8Array(0);
  private surveySource:LocalMapCapture|null=null;
  private roadInk:Graphics;
  private surveySprite:Sprite|null=null;
@@ -60,13 +68,26 @@ export class MiniMap {
  constructor(private hud:Hud,parent:Node,x:number,y:number,private size:number){
   this.host=hud.node('CircularMiniMap',parent,x,y,size,size);hud.circularHitArea(this.host,size);const r=size/2;this.chartRadius=size*.425; // Slightly underlap the fixed r216.5/512 bezel aperture.
   const viewport=hud.node('ChartCircle',this.host,0,0,this.chartRadius*2,this.chartRadius*2);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
-  const base=hud.node('ChartBackdrop',viewport,0,0,this.chartRadius*2,this.chartRadius*2).addComponent(CompactGraphics);base.fillColor=C.dark;base.circle(0,0,this.chartRadius);base.fill();
+  const base=UiSkin.sprite(viewport,HUD_FEEDBACK_PREFIX+'solid',this.chartRadius*2,this.chartRadius*2,C.dark);base.node.name='ChartBackdrop';
   this.chartProjection=hud.node('CameraGroundProjection',viewport);this.chartBasis=hud.node('CameraAlignedChart',this.chartProjection);this.chartBasis.setScale(1,-1,1);
-  this.terrain=hud.node('MinimapTerrain',this.chartBasis);this.terrain.addComponent(CompactGraphics);this.fog=hud.node('ExplorationFog',this.chartBasis);this.fog.addComponent(CompactGraphics);this.pins=hud.node('MinimapPins',viewport).addComponent(CompactGraphics);
+  this.terrain=hud.node('MinimapTerrain',this.chartBasis);this.terrain.addComponent(CompactGraphics);this.pins=hud.node('MinimapPins',viewport);
   this.roadInk=hud.node('SurveyRoadInk',this.terrain).addComponent(CompactGraphics);
-  this.heading=hud.node('PlayerHeading',viewport).addComponent(CompactGraphics);
-  this.bossMarks=hud.node('BossRadarCrowns',viewport).addComponent(CompactGraphics);
-  this.heading.node.setSiblingIndex(viewport.children.length-1); // Keep the player indicator above map contacts.
+  this.fog=hud.node('ExplorationFog',this.terrain).addComponent(Sprite);
+  this.fog.sizeMode=Sprite.SizeMode.CUSTOM;this.fog.enabled=false;
+  this.fog.node.once(Node.EventType.NODE_DESTROYED,()=>{
+   this.fogFrame?.destroy();
+   this.fogTexture?.destroy();
+  });
+  this.bossMarks=hud.node('BossRadarCrowns',viewport);
+  this.heading=UiSkin.sprite(viewport,HUD_FEEDBACK_PREFIX+'heading',28,28).node;
+  this.heading.name='PlayerHeading';
+  void Promise.all(PIN_GLYPHS.map(async name=>[name,await UiSkin.frame(HUD_FEEDBACK_PREFIX+name,0,this.host)] as const))
+   .then(entries=>{
+    if(!this.host.isValid)return;
+    this.pinFrames=new Map(entries);
+    this.paintPins(this.pins,this.pinSprites,this.pinInk);
+    this.paintPins(this.bossMarks,this.crownSprites,this.crownInk);
+   }).catch(error=>{if(this.host.isValid)console.warn('[Minimap] Marker atlas unavailable',error);});
   // The wider shared-gold bezel contains its own carved vines around the clear chart aperture.
   const frame=UiSkin.asset(this.host,'unified-gold-ring-v16',size,size,false);frame.node.name='CompassGoldFrame';frame.node.addComponent(Sorting2D).sortingOrder=MINIMAP_RENDER_ORDER.frame;this.addDirections(r);
   this.host.on(Node.EventType.TOUCH_END,()=>{Chart.flush();hud.actions.click('map');});
@@ -98,7 +119,8 @@ export class MiniMap {
   if(!this.updateDue()&&this.area===game.state.area&&this.journey===game)return;
   this.guidance=guide;
   const area=AREAS[game.state.area];if(!area)return;
-  const p=game.state.player,changed=Chart.track(game),areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt;this.journey=game;
+  const p=game.state.player,areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt,oldScale=this.scale;this.journey=game;
+  const explored=Chart.track(game);
   this.orient(camera);
   const projectionChanged=oldBearing!==this.bearing||oldTilt!==this.tilt,tilt=Math.max(.1,this.tilt);
   // Rooms fit the aperture. Across larger districts the dial frames the
@@ -116,6 +138,7 @@ export class MiniMap {
     this.surveySprite=survey?.attach(this.terrain,width,height)??null;
    }else this.surveySprite?.node.getComponent(UITransform)!.setContentSize(width,height);
    this.roadInk.node.setSiblingIndex(this.terrain.children.length-1);
+   this.fog.node.setSiblingIndex(this.terrain.children.length-1);
    Chart.drawMiniRoads(this.roadInk,area,this.scale);
 
   }
@@ -123,26 +146,41 @@ export class MiniMap {
   // beyond the floor. Pins and the player arrow share this exact chart centre.
   const halfX=this.worldRadius*spanX,halfZ=this.worldRadius*spanZ;
   this.center.x=Math.max(-area.width/2+halfX,Math.min(area.width/2-halfX,p.x));this.center.z=Math.max(-area.depth/2+halfZ,Math.min(area.depth/2-halfZ,p.z));
-  position(this.terrain,-this.center.x*this.scale,-this.center.z*this.scale);position(this.fog,-this.center.x*this.scale,-this.center.z*this.scale);
+  position(this.terrain,-this.center.x*this.scale,-this.center.z*this.scale);
+  if(areaChanged||this.scale!==oldScale){
+   const fog=Chart.miniMapFogLayout(area);
+   position(this.fog.node,fog.x*this.scale,fog.z*this.scale);
+   this.fog.node.getComponent(UITransform)!.setContentSize(fog.worldWidth*this.scale,fog.worldDepth*this.scale);
+   const previous=this.fogTexture;
+   if(!previous||fog.width!==previous.width||fog.height!==previous.height){
+    const previousFrame=this.fogFrame;
+    // Resetting a live texture leaves Cocos 3.8's UI descriptor bound to its old GPU texture.
+    const texture=new Texture2D();
+    texture.reset({width:fog.width,height:fog.height,format:Texture2D.PixelFormat.RGBA8888});
+    texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);
+    texture.setWrapMode(Texture2D.WrapMode.CLAMP_TO_EDGE,Texture2D.WrapMode.CLAMP_TO_EDGE);
+    const frame=new SpriteFrame();frame.texture=texture;frame.packable=false;
+    this.fogTexture=texture;this.fogFrame=frame;this.fog.spriteFrame=frame;
+    previousFrame?.destroy();previous?.destroy();
+    this.fogPixels=new Uint8Array(fog.width*fog.height*4);
+   }
+  }
+  if(areaChanged)Chart.paintMiniMapFog(this.fogPixels,area);
+  if(explored||areaChanged){
+   const hasFog=Chart.rasterizeMiniMapFog(this.fogPixels,area,game);
+   if(hasFog)this.fogTexture?.uploadData(this.fogPixels);
+   this.fog.enabled=hasFog;
+  }
   const playerPoint=this.project(p.x-this.center.x,p.z-this.center.z),playerLength=Math.hypot(playerPoint.x,playerPoint.y)*this.scale,playerLimit=this.chartRadius-12;
   // At the extreme corner of a rectangular room, retain a visible player
   // indicator on the rim even when the covered circular view crops that corner.
   this.playerClamped=playerLength>playerLimit;const playerScale=this.playerClamped?playerLimit/playerLength:1;
-  position(this.heading.node,playerPoint.x*this.scale*playerScale,playerPoint.y*this.scale*playerScale);
-  // Exploration is static between newly revealed cells. Keep its existing GPU
-  // geometry instead of tessellating the entire region on a repeating timer.
-  // Show the whole regional basemap beneath a light unexplored shade. The full
-  // map retains opaque fog and pins still use the original discovery records.
-  if(changed||areaChanged||projectionChanged){const fog=this.fog.getComponent(Graphics)!;fog.clear();Chart.drawFog(fog,area,this.scale,0,0,game,Chart.regionalFog,Chart.surveyedRoofs(area,game));}
+  position(this.heading,playerPoint.x*this.scale*playerScale,playerPoint.y*this.scale*playerScale);
   this.drawPins(game);
-  if(!areaChanged&&p.angle===this.lastHeading&&oldBearing===this.bearing&&oldTilt===this.tilt)return;this.lastHeading=p.angle;
-  const g=this.heading;g.clear();
-  g.strokeColor=new Color(34,38,39,214);g.lineWidth=2.5;g.circle(0,0,10);g.stroke();
-  g.strokeColor=new Color(236,223,191,200);g.lineWidth=1;g.circle(0,0,10);g.stroke();
-  const forward=this.project(Math.sin(p.angle),Math.cos(p.angle)),angle=Math.atan2(forward.x,forward.y);
-  const points=[[0,10],[-5.4,-6.4],[0,-3.7],[5.4,-6.4]].map(([x,y])=>({x:x*Math.cos(angle)+y*Math.sin(angle),y:-x*Math.sin(angle)+y*Math.cos(angle)}));
-  g.fillColor=F.color('map.player');g.strokeColor=C.dark;g.lineWidth=2.5;
-  g.moveTo(points[0].x,points[0].y);for(const q of points.slice(1))g.lineTo(q.x,q.y);g.close();g.fill();g.stroke();
+  if(p.angle===this.lastHeading&&!projectionChanged)return;
+  this.lastHeading=p.angle;
+  const forward=this.project(Math.sin(p.angle),Math.cos(p.angle));
+  this.heading.setRotationFromEuler(0,0,Math.atan2(-forward.x,forward.y)*180/Math.PI);
  }
  /** Cinematics freeze the chart projection, but a defeated contact must clear.
   * Avoid rebuilding terrain/fog while the cinematic camera is moving. */
@@ -199,9 +237,9 @@ export class MiniMap {
    this.bossContact={id:focus.id,name:bossName(focus),kind,distance};
   }
   const task=this.objectiveInk();if(task)pins.push(task);
-  if(!sameInk(this.pinInk,pins)){this.paintPins(this.pins,pins);this.pinInk=pins;}
-  if(!sameInk(this.crownInk,crowns)){this.paintPins(this.bossMarks,crowns);this.crownInk=crowns;}
-  this.bossMarks.node.active=crowns.length>0;
+  if(!sameInk(this.pinInk,pins)){this.paintPins(this.pins,this.pinSprites,pins);this.pinInk=pins;}
+  if(!sameInk(this.crownInk,crowns)){this.paintPins(this.bossMarks,this.crownSprites,crowns);this.crownInk=crowns;}
+  this.bossMarks.active=crowns.length>0;
  }
  private objectiveInk():PinInk|undefined {
   const target=this.objective;if(!target){this.guidancePin=null;return;}
@@ -223,51 +261,47 @@ export class MiniMap {
   this.enemyPins.push({id:enemy.id,x,y,boss:true});
   crowns.push({kind:kind==='elite'?'elite':'boss',x,y,arrow:offscreen&&length>0?{x:dx/length,y:dy/length}:undefined});
  }
- private paintPins(g:Graphics,marks:readonly PinInk[]){
-  g.clear();
+ private paintPins(parent:Node,pool:Sprite[],marks:readonly PinInk[]){
+  const frames=this.pinFrames;if(!frames)return;
+  let used=0;
+  const draw=(key:string,x:number,y:number,color=Color.WHITE,angle=0)=>{
+   const frame=frames.get(key)!;
+   let sprite=pool[used++];
+   if(!sprite){
+    sprite=this.hud.node('MapGlyph',parent).addComponent(Sprite);
+    sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;pool.push(sprite);
+   }
+   if(sprite.spriteFrame!==frame){
+    sprite.spriteFrame=frame;
+    const {width,height}=frame.rect;
+    sprite.node.getComponent(UITransform)!.setContentSize(width/2,height/2);
+   }
+   position(sprite.node,x,y);if(sprite.node.angle!==angle)sprite.node.angle=angle;
+   sprite.color=color;sprite.node.active=true;
+  };
   for(const {kind,x,y,primary,locked,blocked,arrow} of marks){
-   if(kind==='exit'){
-    this.exitRune(g,x,y,!!primary,!!locked);
-    if(arrow){
-     g.fillColor=locked?C.purple:C.route;g.strokeColor=new Color(16,11,26);g.lineWidth=1.5;
-     this.edgeArrow(g,x,y,arrow,8.5);g.stroke();
-    }
-   }else if(kind==='enemy'||kind==='largeEnemy'){
-    const radius=kind==='largeEnemy'?6:4.5;g.fillColor=C.red;g.strokeColor=C.dark;g.lineWidth=1.8;
-    g.moveTo(x,y+radius);g.lineTo(x+radius,y);g.lineTo(x,y-radius);g.lineTo(x-radius,y);g.close();g.fill();g.stroke();
-    if(kind==='largeEnemy'){g.strokeColor=C.red;g.lineWidth=1.5;g.circle(x,y,radius+2.5);g.stroke();}
-   }else if(kind==='boss'||kind==='elite'){
-    const role=kind==='elite'?'identity.elite':'identity.boss';
-    F.ink(g,'text.outline','fill',235);g.circle(x,y,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2;g.circle(x,y,13);g.stroke();
-    F.ink(g,role,'fill');F.ink(g,'text.outline','stroke');g.lineWidth=1.8;
-    g.moveTo(x-10,y+5);g.lineTo(x-5,y);g.lineTo(x,y+9);g.lineTo(x+5,y);g.lineTo(x+10,y+5);g.lineTo(x+7,y-6);g.lineTo(x-7,y-6);g.close();g.fill();g.stroke();
-    F.ink(g,'identity.enemy','fill');g.circle(x,y-2,2);g.fill();
-    if(arrow){F.ink(g,role,'fill');this.edgeArrow(g,x,y,arrow,16,3);}
-   }else if(kind==='objective'||kind==='bossObjective'){
-    const role=blocked?'state.blocked':'map.task';
-    if(kind==='bossObjective'){
-     F.ink(g,role,'stroke');g.lineWidth=2.5;for(const sx of [-1,1])for(const sy of [-1,1]){g.moveTo(x+sx*12,y+sy*18);g.lineTo(x+sx*18,y+sy*18);g.lineTo(x+sx*18,y+sy*12);}g.stroke();
-    }else{
-     F.ink(g,'text.outline','fill',235);g.circle(x,y,14);g.fill();F.ink(g,role,'stroke');g.lineWidth=2.5;g.circle(x,y,13);g.stroke();F.ink(g,role,'fill');
-     g.moveTo(x-6,y-9);g.lineTo(x-6,y+9);g.lineTo(x+8,y+9);g.lineTo(x+3,y+2);g.lineTo(x-6,y+2);g.close();g.fill();g.stroke();
-     if(arrow)this.edgeArrow(g,x,y,arrow,17,3);
-    }
-   }else{
-    g.fillColor=kind==='npc'?C.green:C.gold;g.strokeColor=C.dark;g.lineWidth=1;
-    if(kind==='quest'){g.moveTo(x,y+4);g.lineTo(x+4,y);g.lineTo(x,y-4);g.lineTo(x-4,y);g.close();}else g.circle(x,y,2.7);
-    g.fill();g.stroke();
+   let key:string=kind,arrowDistance=0,arrowColor=Color.WHITE;
+   switch(kind){
+   case 'exit':
+    key=(primary?'exit-near':'exit')+(locked?'-locked':'');arrowDistance=8.5;arrowColor=locked?C.purple:C.route;
+    break;
+   case 'largeEnemy':key='large-enemy';break;
+   case 'elite':case 'boss':
+    arrowDistance=16;arrowColor=F.color(kind==='elite'?'identity.elite':'identity.boss');
+    break;
+   case 'objective':case 'bossObjective':
+    key=(blocked?'objective-blocked':'objective')+(kind==='bossObjective'?'-corners':'');
+    arrowDistance=17;arrowColor=F.color(blocked?'state.blocked':'map.task');
+    break;
+   }
+   draw(key,x,y);
+   if(arrow&&arrowDistance){
+    const cx=x+arrow.x*arrowDistance,cy=y+arrow.y*arrowDistance,angle=Math.atan2(arrow.y,arrow.x)*180/Math.PI;
+    draw(kind==='exit'?'exit-arrow':'arrow',cx,cy,arrowColor,angle);
+    if(kind==='exit')draw('exit-arrow-outline',cx,cy,EXIT_ARROW_OUTLINE,angle);
    }
   }
- }
- private edgeArrow(g:Graphics,x:number,y:number,direction:{x:number;y:number},distance:number,tip=4){
-  const {x:ux,y:uy}=direction,cx=x+ux*distance,cy=y+uy*distance;
-  g.moveTo(cx+ux*tip,cy+uy*tip);g.lineTo(cx-ux*2-uy*3,cy-uy*2+ux*3);g.lineTo(cx-ux*2+uy*3,cy-uy*2-ux*3);g.close();g.fill();
- }
- private exitRune(g:Graphics,x:number,y:number,primary:boolean,locked:boolean):void{
-  const radius=primary?6.5:5.2,ink=new Color(16,11,26),cyan=locked?new Color(131,205,230,145):C.route,purple=locked?new Color(196,165,237,160):C.purple;
-  g.strokeColor=ink;g.lineWidth=4;g.circle(x,y,radius);g.stroke();g.strokeColor=purple;g.lineWidth=1.6;g.circle(x,y,radius);g.stroke();
-  g.strokeColor=cyan;g.fillColor=ink;g.lineWidth=1.5;g.moveTo(x,y+radius*.54);g.lineTo(x+radius*.46,y);g.lineTo(x,y-radius*.54);g.lineTo(x-radius*.46,y);g.close();g.fill();g.stroke();
-  for(let i=0;i<4;i++){const angle=i*Math.PI/2;g.moveTo(x+Math.cos(angle)*(radius-1.1),y+Math.sin(angle)*(radius-1.1));g.lineTo(x+Math.cos(angle)*(radius+1.6),y+Math.sin(angle)*(radius+1.6));}g.stroke();
+  for(let i=used;i<pool.length;i++)pool[i].node.active=false;
  }
  inspect(){return{area:this.area,guidance:this.guidance?{instruction:this.guidance.instruction,detail:this.guidance.detail,target:this.guidance.destination.area,point:this.guidance.point,pin:this.guidancePin}:null,revealedExits:this.exitPins.map(pin=>({...pin})),nearestExit:this.exitPins[0]?{...this.exitPins[0]}:null,objective:this.objective?{id:this.objective.id,type:this.objective.type,kind:this.objective.kind,name:this.objective.name,distance:this.objective.distance,blocked:this.objective.blocked,point:{x:this.objective.point.x,z:this.objective.point.z},combinedWithBoss:this.bossContact?.id===this.objective.id}:null,nearbyBoss:this.bossContact,bosses:this.bossPins.map(pin=>({...pin})),chartRadius:this.chartRadius,worldRadius:this.worldRadius,pixelsPerMetre:this.scale,center:{...this.center},playerClamped:this.playerClamped,enemies:this.enemyPins.map(pin=>({...pin}))};}
  destroy():void{Chart.flush();this.host.destroy();}
