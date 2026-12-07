@@ -3423,5 +3423,30 @@
     "id": "20261207-world-practical-flame-and-enemy-lighting",
     "category": "性能",
     "summary": "环境火焰移出镜头后跳过绘制，保留粒子模拟与场景灯光。怪物材质将光照方向和高光半角等固定参数前移到顶点阶段。"
+  },
+  {
+    "id": "20261207-combat-visibility-static-occlusion",
+    "category": "性能",
+    "summary": "群怪追击、攻击和弹道的视线查询复用静态障碍网格。确认路径经过空地时省去物理射线，可能被障碍遮挡时继续使用原有判定。"
+  },
+  {
+    "id": "20261208-player-movement-static-physics-sync",
+    "category": "性能",
+    "summary": "横屏地图的玩家移动复用已同步的静态碰撞体，省去逐步遍历整个物理场景，保留角色胶囊的地面和障碍碰撞。"
+  },
+  {
+    "id": "20261208-web-active-skinning-palette-uploads",
+    "category": "性能",
+    "summary": "Web 版在 Android 等平台按各蒙皮网格实际使用的关节范围上传动画数据，省去未使用的缓冲尾部，保留关节布局、姿势和绘制。"
+  },
+  {
+    "id": "20261208-combat-hud-touch-and-auto-skill-ranks",
+    "category": "战斗",
+    "summary": "手机普攻保留原位，扩大右下弧形触区并增加按钮按压反馈。六个战斗技能的圆形触区扩大至64个逻辑像素，HUD显示实际等级。战斗中获得的技能点按现有优先级自动分配，升阶按钮右上角短暂亮起加号，保留当前招式与冷却。"
+  },
+  {
+    "id": "20261208-combat-hud-original-skill-centres",
+    "category": "战斗",
+    "summary": "恢复手机技能按钮原坐标，圆形触区直径约60个逻辑像素，相邻触区净空大于4个逻辑像素。普攻保留右下弧形，靠近断空斩和终极处收边，避免触区重叠。"
   }
 ]

@@ -31,6 +31,21 @@ test('player investment survives later character levels and cross-family changes
  const g=fresh(),p=g.state.progression,plan={...p.learned,WAR_01:5,WAR_03:2,BOW_06:2};assert.ok(g.applySkillPlan(plan));assert.equal(p.skillPoints,0);
  level(g,21);assert.equal(p.learned.WAR_01,5);assert.equal(p.learned.WAR_03,2);assert.equal(p.skillPoints,9);assert.ok(g.applyCombatLoadout('FIR'));assert.equal(p.learned.WAR_01,5);assert.equal(p.learned.FIR_01,1);validateProgression(p);
 });
+test('XP spends new skill points in combat without changing the accepted cast or cooldown',()=>{
+ const g=fresh(1),s=g.state,p=s.progression;
+ g.enter(area([{id:'target',kind:'raider',x:0,z:1.2,hp:10000}]));
+ g.castSkill('WAR_01',{x:0,z:1.2},0);
+ const action=s.action,cast=s.combat.casts[0];assert.equal(cast?.rank.rank,1);
+ assert.equal(g.allocationAvailability().available,false);
+ s.combat.cooldowns.COM_01=2.25;
+ assert.ok(g.awardExperience('M1_XP_1'));assert.ok(p.learned.WAR_01>1);
+ assert.equal(g.automaticSkillUpgradeTime('WAR_01'),s.time);
+ assert.equal(s.action,action);assert.equal(s.combat.casts[0],cast);assert.equal(s.combat.cooldowns.COM_01,2.25);
+ const events=tick(g,.6);
+ assert.ok(events.some(event=>event.type==='auto_allocate'));
+ assert.ok(events.some(event=>event.type==='skill_release'&&event.skillId==='WAR_01'&&event.rank===1));
+ validateProgression(p);
+});
 test('over-budget, locked, fractional and stale preview plans make no mutation',()=>{
  const g=fresh(4),p=g.state.progression,before=JSON.stringify(p);assert.equal(g.applySkillPlan({...p.learned,WAR_01:5}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_02:2}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_01:1.5}),false);assert.equal(JSON.stringify(p),before);
  const token=g.skillPlanToken();level(g,11);assert.equal(g.applySkillPlan({...p.learned,WAR_01:2},token),false);assert.equal(p.learned.WAR_01,1);

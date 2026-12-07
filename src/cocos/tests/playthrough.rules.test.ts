@@ -272,7 +272,10 @@ test('natural first chapter combines tasks and physical exploration before its b
    // Use the same boss context as Automation's live combat loop.
    const boss=enemyProfile(target)?.bossEncounter?target:undefined;
    const frame=combat.evade(p.game,p.query,boss,.05)??combat.fight(p.game,p.query,.05,'clear',boss);
-   p.step(frame?.input??{x:0,z:0});
+   // The test asked to defeat a particular roaming target. If another fight
+   // moved the pilot outside local aggro range, approach that target again.
+   const outsideLocalFight=target.respawnSeconds&&(distance(s.player,target)>=10||!p.query.visible(s.player,target));
+   p.step(frame?.input??(outsideLocalFight?p.approach(target):{x:0,z:0}));
   }
   assert.equal(target.hp,0,target.id);p.combat=false;p.game.cancelInput();
  };

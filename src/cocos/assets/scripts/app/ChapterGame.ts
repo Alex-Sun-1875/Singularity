@@ -152,6 +152,7 @@ export class ChapterGame extends Component {
  private readonly enemyHead=(id:string,out?:Vec3)=>this.actors?.enemyHeadPoint(id,out);
  private readonly sceneInteract=(id:string)=>this.click('interact:'+id);
  private keys=new Set<number>();private touches=new TouchOwnership();private heldAttack=false;private mouseAim:number|undefined;private pulse:Partial<InputFrame>={};
+ private autoSkillSession?:GameSession;private autoSkillFamily?:string;
  private readonly bosses=new BossDirectory(AREAS);
  private automation=new Automation(this.bosses);
  // Only TapTap release creates the shared clock; HTML/dev/test keep free automation.
@@ -196,6 +197,7 @@ export class ChapterGame extends Component {
  private redemptionView=createRedemptionViewState();
  private redemptionSession:GameSession|undefined;
  private query:WorldQuery={move:(p,d,r)=>this.moveCharacter(p,d,r),visible:(a,b)=>this.world?this.world.visible(a,b):true,height:p=>this.world?.height(p)??0,path:(a,b)=>this.world?.path(a,b)??[],recoverPosition:(p,r,area)=>!area||this.world?.area.id===area?this.world?.recoverPosition(p,r):undefined,inView:p=>this.reinforcementInView(p)};
+ private movementCapsuleNeedsSync=true;
  private reinforcementInView(point:Point){
   if(!this.camera||!this.world)return false;
   const size=viewportMetrics.windowSize,y=this.world.height(point);
@@ -208,8 +210,15 @@ export class ChapterGame extends Component {
   if(p!==this.session?.state.player||!controller?.isValid)return target;
   // Rules substep the footprint first; Bullet then resolves the actual capsule
   // against the scene's solid geometry and terrain before rules accept position.
-  PhysicsSystem.instance.syncSceneToPhysics();controller.centerWorldPosition=new Vec3(p.x,this.world.height(p)+.93,p.z);
-  controller.move(new Vec3(target.x-p.x,this.world.height(target)-this.world.height(p)-.02,target.z-p.z));
+  // SceneBuilder.move already synchronizes edits to static collision. A new
+  // capsule still needs its filter applied, and shared town sections can rebase.
+  if(this.movementCapsuleNeedsSync||!this.flatMode||this.townBlock){
+   PhysicsSystem.instance.syncSceneToPhysics();
+   this.movementCapsuleNeedsSync=false;
+  }
+  const ground=this.world.height(p);
+  controller.centerWorldPosition=new Vec3(p.x,ground+.93,p.z);
+  controller.move(new Vec3(target.x-p.x,this.world.height(target)-ground-.02,target.z-p.z));
   const actual=controller.node.position;return {x:actual.x,z:actual.z};
  }
  private previousPhysicsAutoSimulation:boolean|undefined;
@@ -425,6 +434,7 @@ export class ChapterGame extends Component {
   this.petCompanion=new PetCompanion(this.world);
   this.effects=new Effects(this.world,this.flatMode?this.camera:undefined,this.modelPlayer,this.camera,createBossVisuals);this.actors.reducedMotion=this.hud.reducedMotion;this.effects.reducedMotion=this.hud.reducedMotion;this.effects.setPlayerPresentationSource(this.presentationSource);this.enemyFeedback=new EnemyCombatFeedback(this.hud,this.camera,this.world,this.enemyHead);
   const player=this.session.state.player,proxy=new Node('PlayerController');this.world.root.addChild(proxy);proxy.setPosition(player.x,this.world.height(player),player.z);this.capsule=proxy.addComponent(CapsuleCharacterController);this.capsule.radius=.32;this.capsule.height=1.18;this.capsule.center=new Vec3(0,.91,0);this.capsule.stepOffset=.35;this.capsule.slopeLimit=45;this.capsule.setGroup(8);this.capsule.setMask(6);
+  this.movementCapsuleNeedsSync=true;
   this.effects.setBossPaintedPointSource((id,name)=>{
    if(this.actors instanceof FlatActors||this.actors instanceof Player3DActors)return this.actors.enemyPaintedPoint(id,name);
   });
@@ -530,7 +540,7 @@ export class ChapterGame extends Component {
   if(!this.flatHead){const texture=await new Promise<Texture2D>((resolve,reject)=>resources.load('flat2d/hero-head-design-reference/texture',Texture2D,(e,a)=>e?reject(e):resolve(a)));this.flatHead=new SpriteFrame();this.flatHead.reset({texture,rect:new Rect(1250,0,502,502),originalSize:new Size(502,502)});this.flatHead.packable=false;}
   return this.flatHead;
  }
- private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.hud?.hideSkillDescription();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
+ private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.hud?.hideSkillDescription();this.hud?.clearAttackFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
  private takeControl(){this.workshopSelection=undefined;this.hud?.collapseAutomation();if(this.automation.active){this.automation.pause('manual');this.session.cancelInput();}}
  private currentGuidance(){
   if(this.trainingRange)return null;
@@ -1511,7 +1521,7 @@ export class ChapterGame extends Component {
   this.combatFocus={target:{...target},skillId:info.id,rank:info.rank.rank,until:this.session.state.time+1.5};
   this.process(this.session.castSkill(info.id,target,angle));
  }
- private cancelAim(){this.takeControl();this.aiming=null;this.aimGesture=null;if(this.skillPress)this.touches.end(this.skillPress.id,true);this.skillPress=null;this.hud.hideSkillDescription();this.manualSkillAim=false;this.heldAttack=false;this.session.cancelInput();this.hud.setAimCancelVisible(false);}
+ private cancelAim(){this.takeControl();this.aiming=null;this.aimGesture=null;if(this.skillPress)this.touches.end(this.skillPress.id,true);this.skillPress=null;this.hud.hideSkillDescription();this.hud.clearAttackFeedback();this.manualSkillAim=false;this.heldAttack=false;delete this.pulse.attack;this.session.cancelInput();this.hud.setAimCancelVisible(false);}
  /** Creator exposes touch phases for both mouse/trackpad and fingers, but no native long-press event. */
  private updateSkillPress(dt:number,paused:boolean):void{
   const press=this.skillPress;if(!press)return;
@@ -1623,7 +1633,7 @@ export class ChapterGame extends Component {
   if(this.background)return;
   if(phase==='start')this.music?.gesture();
   if(this.updatePromptVisible||!this.platform?.auth.ready||!this.session)return;
-    if(this.campaignView?.active||this.menu||this.session.state.dialogue||this.session.state.dice.active||this.loading||this.hud.portrait)return;
+    if(this.campaignView?.active||this.menu||this.session.state.dialogue||this.session.state.dice.active||this.loading||this.hud.portrait||this.session.state.status==='dead')return;
   const id=e.getID(),healing=control==='skill-heal';
   if(healing&&!this.hud.supplyBeltVisible){this.touches.end(id,true);if(this.skillPress?.id===id)this.skillPress=null;this.hud.hideSkillDescription();return;}
   // Cocos changes node event.type to TOUCH_CANCEL for a real release outside
@@ -1634,7 +1644,10 @@ export class ChapterGame extends Component {
    if(!this.touches.begin(id,control))return;
    if(!healing)this.takeControl();
    if(this.hud.isDescribableSkill(control)){const p=e.getUILocation();this.skillPress={id,control,start:{x:p.x,z:p.y},elapsed:0,dragged:false,inspecting:false,usable:this.hud.isControlReady(control)};}
-   if(control==='attack'){this.heldAttack=true;this.manualBasicAim=false;}if(control==='move')this.lastAimTime=-999;
+   if(control==='attack'){
+    this.heldAttack=true;this.pulse.attack=true;this.manualBasicAim=false;this.hud.setAttackPressed(true,true);
+   }
+   if(control==='move')this.lastAimTime=-999;
    const skill=control.startsWith('combat')||control==='ultimate';
    if(skill&&this.skillPress?.usable&&this.beginAim(control)||control==='attack'){
     const pos=e.getUILocation(),info=this.skillForControl(control),p=this.session.state.player,right=this.camera.node.right,up=this.camera.node.up;
@@ -1643,6 +1656,7 @@ export class ChapterGame extends Component {
    }
   }
   if(this.touches.owner(id)!==control)return;
+  if(control==='attack'&&phase==='move')this.hud.setAttackPressed(this.hud.attackContains(e));
   const press=this.skillPress?.id===id?this.skillPress:null;
   if(press){
    if(press.inspecting){if(phase==='end'||phase==='cancel'){this.touches.end(id,true);this.skillPress=null;this.hud.hideSkillDescription();}return;}
@@ -1675,7 +1689,7 @@ export class ChapterGame extends Component {
   if(phase==='end'){
    const action=this.touches.end(id,false);
    if(control==='move')this.hud.joystick.setPosition(0,0,0);
-   if(control==='attack'){this.heldAttack=false;this.aimGesture=null;this.hud.setAimCancelVisible(false);}
+   if(control==='attack'){this.heldAttack=false;this.aimGesture=null;this.hud.setAttackPressed(false);this.hud.setAimCancelVisible(false);}
    if(action==='dash')this.pulse.dash=true;
    if(action?.startsWith('combat')||action==='ultimate')this.finishAim(action);
   }
@@ -1818,16 +1832,21 @@ export class ChapterGame extends Component {
   const v=this.touches.vector(),sx=(this.keys.has(KeyCode.KEY_D)?1:0)-(this.keys.has(KeyCode.KEY_A)?1:0)+v.x,sz=(this.keys.has(KeyCode.KEY_W)?1:0)-(this.keys.has(KeyCode.KEY_S)?1:0)+v.z,right=this.camera.node.right,up=this.camera.node.up;let x=right.x*sx+up.x*sz,z=right.z*sx+up.z*sz;const length=Math.hypot(x,z),walk=this.keys.has(KeyCode.SHIFT_LEFT)||this.keys.has(KeyCode.SHIFT_RIGHT);let moveAmount=Math.min(1,Math.hypot(sx,sz))*(walk?(!this.flatMode||this.modelPlayer?MODEL_WALK_SPEED/MODEL_RUN_SPEED:.48):1);if(length>0){x=x/length*moveAmount;z=z/length*moveAmount;}
   if(length<=.05)this.advanceAutomaticDialogue();
   let paused=this.hud.portrait||this.menu||this.loading||this.failure||this.session.state.dialogue||this.session.state.dice.active;
+  const family=this.session.state.combat.family;
+  if(!paused&&!this.trainingRange&&this.session.state.status!=='dead'&&(this.autoSkillSession!==this.session||this.autoSkillFamily!==family)){
+   this.autoSkillSession=this.session;this.autoSkillFamily=family;
+   this.process(this.session.allocateAutomaticProgression());
+  }
   if(!paused&&!this.trainingRange&&this.session.state.status!=='dead'&&!this.toast&&this.achievementNotices.length){
    const id=this.achievementNotices.shift()!;
    this.say(achievementText('unlockedNotice',{name:achievementText(id)}),5,'state.ready');
   }
   this.updateSkillPress(dt,!!paused);
-  if(this.session.state.status==='dead')this.automation.stop();
+  if(this.session.state.status==='dead'){this.automation.stop();this.hud.clearAttackFeedback();}
   const hold:AutomationPause|null=this.hud.portrait?'portrait':this.failure?'failure':this.menu&&this.menu!=='automation'?'menu':this.session.state.dialogue?'dialogue':this.session.state.dice.active?'dice':null;
   if(hold)this.automation.pause(hold);else if(['menu','dialogue','dice'].includes(this.automation.pauseReason??''))this.automation.resume();
   this.advanceAutomationTime(dt,!paused&&!this.trainingRange&&this.session.state.status!=='dead'&&length<=.05&&this.automation.active&&this.automation.mode!=='manual');
-  if(!paused){const attack=this.heldAttack||this.keys.has(KeyCode.KEY_J),p=this.session.state.player,basic=(!this.automation.active||length>.05)&&(attack||this.session.state.action?.kind==='bowAim');
+  if(!paused){const attack=this.heldAttack||this.keys.has(KeyCode.KEY_J)||this.pulse.attack===true,p=this.session.state.player,basic=(!this.automation.active||length>.05)&&(attack||this.session.state.action?.kind==='bowAim');
    // Movement and stale skill/cursor directions must not override an automatic
    // basic attack. Keep resolving through the bow's release frame as well.
    const target=basic?(this.manualBasicAim?this.aimTarget:this.session.basicAutoAimTarget()):undefined;

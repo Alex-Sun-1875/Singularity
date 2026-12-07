@@ -1253,23 +1253,33 @@ export class SceneBuilder implements WorldQuery {
  shareSceneryCollision(){this.sharedScenery=true;this.groundOcclusionCells=null;}
  /** A false result keeps the exact native query. Only prove empty footprints. */
  groundFootprintClear(origin:Point,center:Point,radius:number):boolean {
-  if(this.sharedScenery||!(radius>=0&&radius<=2)||!Number.isFinite(origin.x+origin.z+center.x+center.z+radius))return false;
-  const left=Math.floor(Math.min(origin.x,center.x-radius)/OCCLUSION_CELL_SIZE);
-  const right=Math.floor(Math.max(origin.x,center.x+radius)/OCCLUSION_CELL_SIZE);
-  const bottom=Math.floor(Math.min(origin.z,center.z-radius)/OCCLUSION_CELL_SIZE);
-  const top=Math.floor(Math.max(origin.z,center.z+radius)/OCCLUSION_CELL_SIZE);
-  if(right-left>4||top-bottom>4)return false;
+  if(this.sharedScenery||!(radius>=0&&radius<=2))return false;
   this.syncPhysics();
+  return this.occlusionRectClear(Math.min(origin.x,center.x-radius),Math.min(origin.z,center.z-radius),
+   Math.max(origin.x,center.x+radius),Math.max(origin.z,center.z+radius));
+ }
+ private occlusionRectClear(minX:number,minZ:number,maxX:number,maxZ:number):boolean {
+  if(this.sharedScenery||!Number.isFinite(minX+minZ+maxX+maxZ))return false;
+  const left=Math.floor(minX/OCCLUSION_CELL_SIZE),right=Math.floor(maxX/OCCLUSION_CELL_SIZE);
+  const bottom=Math.floor(minZ/OCCLUSION_CELL_SIZE),top=Math.floor(maxZ/OCCLUSION_CELL_SIZE);
+  const columns=right-left+1,rows=top-bottom+1;
+  if(columns*rows>25)return false;
   if(this.groundOcclusionCells===undefined)this.groundOcclusionCells=this.indexGroundOcclusion();
   const cells=this.groundOcclusionCells;
   if(!cells)return false;
-  for(let z=bottom;z<=top;z++){
-   const row=cells.get(z);if(!row)continue;
-   for(let x=left;x<=right;x++)if(row.has(x))return false;
+  for(let z=0;z<rows;z++){
+   const row=cells.get(bottom+z);if(!row)continue;
+   for(let x=0;x<columns;x++)if(row.has(left+x))return false;
   }
   return true;
  }
  private indexGroundOcclusion():Map<number,Set<number>>|null {
+  const scene=this.root.scene;
+  if(!scene)return null;
+  const staticBoxes=new Set<Collider>(this.colliders);
+  for(const collider of scene.getComponentsInChildren(Collider)){
+   if(collider.enabledInHierarchy&&(collider.getGroup()&VISIBILITY_GROUP)&&!staticBoxes.has(collider))return null;
+  }
   const cells=new Map<number,Set<number>>();
   let covered=0;
   for(const collider of this.colliders){
@@ -1335,11 +1345,15 @@ export class SceneBuilder implements WorldQuery {
    const flag=flags[slot],offset=slot*4;if(!flag){insert=slot;break;}
    if(!!(flag&2)===npc&&keys[offset]===from.x&&keys[offset+1]===from.z&&keys[offset+2]===to.x&&keys[offset+3]===to.z)return !!(flag&4);
   }
-  const startY=(fromGround??this.height(from))+.9,endY=(toGround??this.height(to))+(npc?1.65:.9),d=this.visibilityDirection.set(to.x-from.x,endY-startY,to.z-from.z),length=d.length();
-  // Conversation anchors belong to a standing NPC. Aim at their shoulders over
-  // furniture; combat/projectile points keep their ordinary waist-height ray.
-  let visible=true;
-  if(!(length<.001)){d.normalize();const ray=this.visibilityRay;ray.o.set(from.x,startY,from.z);ray.d.set(d);visible=!PhysicsSystem.instance.raycastClosest(ray,VISIBILITY_GROUP,length,false);}
+  // The whole projected segment fits inside this rectangle. Occupied cells
+  // retain the native ray, including height, grazing hits and NPC shoulders.
+  let visible=this.occlusionRectClear(Math.min(from.x,to.x),Math.min(from.z,to.z),Math.max(from.x,to.x),Math.max(from.z,to.z));
+  if(!visible){
+   const startY=(fromGround??this.height(from))+.9,endY=(toGround??this.height(to))+(npc?1.65:.9);
+   const d=this.visibilityDirection.set(to.x-from.x,endY-startY,to.z-from.z),length=d.length();
+   if(length<.001)visible=true;
+   else{d.normalize();const ray=this.visibilityRay;ray.o.set(from.x,startY,from.z);ray.d.set(d);visible=!PhysicsSystem.instance.raycastClosest(ray,VISIBILITY_GROUP,length,false);}
+  }
   if(insert>=0){const offset=insert*4;keys[offset]=from.x;keys[offset+1]=from.z;keys[offset+2]=to.x;keys[offset+3]=to.z;flags[insert]=1|(npc?2:0)|(visible?4:0);}
   return visible;
  }
@@ -1376,5 +1390,10 @@ export class SceneBuilder implements WorldQuery {
   if((room||dungeonPlan(this.area.id)||(this.terrain.atlasBanks?.distance(point.x,point.z)??0)>0)&&!nav.blocked(this.area.spawn,radius))return {...this.area.spawn};
   return undefined;
  }
- destroy(){this.navigation.dispose();this.movementNavigation?.dispose();this.vaultRouting?.dispose();this.presentation?.destroy();this.root.destroy();const unique=new Set<Mesh>();this.meshes.forEach(mesh=>unique.add(mesh));this.generatedMeshes.forEach(mesh=>unique.add(mesh));unique.forEach(mesh=>mesh.destroy());for(const material of this.materials.values())material.destroy();for(const texture of this.textures)texture.destroy();this.meshes.clear();this.generatedMeshes.clear();this.materials.clear();this.textures.clear();}
+ destroy(){
+  // Cocos destroys nodes at the end of the frame. Disable the old colliders
+  // now so a replacement map can query its own scenery during initialization.
+  if(this.root.isValid)this.root.active=false;
+  this.navigation.dispose();this.movementNavigation?.dispose();this.vaultRouting?.dispose();this.presentation?.destroy();this.root.destroy();const unique=new Set<Mesh>();this.meshes.forEach(mesh=>unique.add(mesh));this.generatedMeshes.forEach(mesh=>unique.add(mesh));unique.forEach(mesh=>mesh.destroy());for(const material of this.materials.values())material.destroy();for(const texture of this.textures)texture.destroy();this.meshes.clear();this.generatedMeshes.clear();this.materials.clear();this.textures.clear();
+ }
 }

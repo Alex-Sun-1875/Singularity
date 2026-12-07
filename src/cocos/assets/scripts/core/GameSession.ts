@@ -184,6 +184,7 @@ export class GameSession {
  }
  private previous:InputFrame={x:0,z:0};
  private events:GameEvent[]=[];
+ private automaticSkillUpgrades=new Map<string,{rank:number;time:number}>();
  private merchant:string|null=null;
  private merchantAnchor:InteractionDef|null=null;
  private navigation=new Map<string,{points:Point[];until:number}>();
@@ -394,7 +395,10 @@ export class GameSession {
   this.state.projectiles=[];this.state.fireZones=[];this.state.action=null;this.state.dialogue=null;this.previous={x:0,z:0};this.merchant=null;this.merchantAnchor=null;this.navigation.clear();
   this.state.barrels=area.obstacles.filter(o=>o.kind==='barrel').map((o,i)=>({id:`${area.id}:barrel:${i}`,x:o.x,z:o.z,fuse:-1,exploded:!!this.state.flags[`${area.id}:barrel:${i}:exploded`]}));
   this.state.flags[`visited:${area.id}`]=true;
-  if(!fastTravel&&chapterForArea(area.id)>=2&&unlockSkills(this.state.progression,true)){activateCombatLoadout(this.state.combat,this.state.progression);this.state.progression.ultimateGiftClaimed=true;this.state.combat.charge=0;this.emit('notice','全部技能已开放为1级，获得2技能点。脱战后可自由加点。');}
+  if(!fastTravel&&chapterForArea(area.id)>=2&&unlockSkills(this.state.progression,true)){
+   activateCombatLoadout(this.state.combat,this.state.progression);this.state.progression.ultimateGiftClaimed=true;this.state.combat.charge=0;
+   this.emit('notice','全部技能已开放为1级，获得2技能点。');this.spendAutomaticSkillPoints();
+  }
   if(!fastTravel&&area.checkpoint&&this.safe())this.setCheckpoint();
   if(!fastTravel)this.discoverWaypoint();
   recordPetChapterEntry(this.state);this.petJourneys.enter();this.petCombat.clearTransient();this.recalculate();this.changed();this.emit('area',area.name,{id:area.id});return this.drain();
@@ -788,19 +792,35 @@ export class GameSession {
  applyAttributePlan(attributes:Record<Attribute,number>,token:string){const p=this.state.progression;if(token!==this.attributePlanToken()||!this.allocationAvailability().available||!attributes||Object.keys(attributes).length!==4||ATTRIBUTES.some(k=>!Number.isInteger(attributes[k])||attributes[k]<10||attributes[k]>10+attributePointBudget(p.level)))return false;const spent=ATTRIBUTES.reduce((n,k)=>n+attributes[k]-10,0),remaining=attributePointBudget(p.level)-spent;if(remaining<0)return false;this.resetCombatTransient();p.attributes={...attributes};p.unspentPoints=remaining;this.recalculate();this.changed();return true;}
  skillPlanToken():string{return JSON.stringify([this.state.progression.learned,this.state.progression.skillPoints,this.state.progression.level,this.state.progression.secondChapter]);}
  automaticProgressionPlan(){return automaticAllocation(this.state.progression,weaponCombatFamily(this.state.equipment.weapon,this.state.combat));}
+ automaticSkillUpgradeTime(id:string):number|undefined {
+  const upgrade=this.automaticSkillUpgrades.get(id);
+  return upgrade&&upgrade.rank===this.state.progression.learned[id]?upgrade.time:undefined;
+ }
  allocateAutomaticProgression():GameEvent[]{
-  if(!this.allocationAvailability().available)return [];
+  return this.spendAutomaticSkillPoints()?this.drain():[];
+ }
+ private spendAutomaticSkillPoints():boolean {
+  const p=this.state.progression;
+  if(this.state.status==='dead'||p.skillPoints<=0)return false;
   const plan=this.automaticProgressionPlan();
-  if(!plan.skillPoints||!this.applySkillPlan(plan.learned,this.skillPlanToken()))return [];
-  this.emit('auto_allocate',preparationText('automatic.allocated',{level:this.state.progression.level,skills:plan.skillPoints}),{attributePoints:0,skillPoints:plan.skillPoints});
-  return this.drain();
+  if(!plan.skillPoints)return false;
+  const remaining=skillPlanRemaining(p,plan.learned);
+  if(remaining===null)return false;
+  for(const [id,rank]of Object.entries(plan.learned)){
+   if(rank>p.learned[id])this.automaticSkillUpgrades.set(id,{rank,time:this.state.time});
+  }
+  // The respec path allows rank reductions and clears input, casts and projectiles.
+  // Applying a rank increase in combat must preserve these and the cooldowns.
+  p.learned=plan.learned;p.skillPoints=remaining;this.changed();
+  this.emit('auto_allocate',preparationText('automatic.allocated',{level:p.level,skills:plan.skillPoints}),{attributePoints:0,skillPoints:plan.skillPoints});
+  return true;
  }
  applySkillPlan(learned:Record<string,number>,expectedToken?:string):boolean {
   const p=this.state.progression;if(p.version!==3||!this.allocationAvailability().available||expectedToken!==undefined&&expectedToken!==this.skillPlanToken())return false;
   const remaining=skillPlanRemaining(p,learned);if(remaining===null)return false;
   // Durable allocation changes cannot upgrade an already flying payload or keep
   // old high-rank buffs alive after a free refund. HP is never restored here.
-  p.learned={...learned};p.skillPoints=remaining;this.resetCombatTransient();activateCombatLoadout(this.state.combat,p);this.changed();return true;
+  p.learned={...learned};p.skillPoints=remaining;this.automaticSkillUpgrades.clear();this.resetCombatTransient();activateCombatLoadout(this.state.combat,p);this.changed();return true;
  }
  /** Clear a previous skill configuration before respec or local effect comparison. */
  resetCombatTransient():void{this.cancelInput();this.state.action=null;this.combatRules.resetTransient();this.state.projectiles=this.state.projectiles.filter(q=>q.owner!=='player');}
@@ -856,6 +876,7 @@ export class GameSession {
   if(p.secondChapter&&!p.ultimateGiftClaimed){p.ultimateGiftClaimed=true;this.state.combat.charge=0;this.emit('notice',COMBAT_RULES.ultimateRequiresCharge?'终极技能已开放':'终极技能已开放，使用当前职业资源');}
   this.changed();this.emit('experience',p.level>=PLAYER_MAX_LEVEL?'已满级 · 任务与奖励照常结算':`经验 +${earned}`,{id:source,value:earned,level:p.level,levels,category:quote.category});
   if(levels>0)this.emit('level_up',preparationText('level.reached',{level:p.level,health:this.state.player.maxHp-previousMaxHp,attributes:p.unspentPoints-previousAttributes,skills:p.skillPoints-previousSkills}),{fromLevel:previousLevel,level:p.level,levels,maxHp:this.state.player.maxHp,attributePoints:p.unspentPoints-previousAttributes,skillPoints:p.skillPoints-previousSkills,at:{x:this.state.player.x,z:this.state.player.z}});
+  if(levels>0)this.spendAutomaticSkillPoints();
   return true;
  }
  private syncCampaignStages(){

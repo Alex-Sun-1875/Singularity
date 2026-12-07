@@ -8,10 +8,15 @@ function replaceOnce(source,pattern,label,replace){
  return source.slice(0,match.index)+replace(match)+source.slice(match.index+match[0].length);
 }
 
-function compactMeshUploads(engine){
+function iosUploadCondition(engine){
  const iosChecks=new Set([...engine.matchAll(iosBufferUpload)].map(match=>match[1]));
  if(iosChecks.size!==1)throw Error('Expected one Cocos Creator 3.8.8 WebGL buffer orphaning condition');
  const [ios]=iosChecks;
+ return ios;
+}
+
+function compactMeshUploads(engine){
+ const ios=iosUploadCondition(engine);
  const uploadToIA=`var (${identifier})=this\\._subModels\\[0\\]\\.inputAssembler;\\2\\.vertexBuffers\\[0\\]\\.update\\(this\\._vdataF32\\)`;
  const segments=new RegExp(`\\.updateIA=function\\((${identifier})\\)\\{${uploadToIA}(,\\2\\.firstIndex=0,\\2\\.indexCount=this\\._indexCount\\*\\1,\\2\\.vertexCount=this\\._iaVertCount\\})`,'g');
  const particles=new RegExp(`\\.updateIA=function\\((${identifier})\\)\\{if\\(this\\._useInstance\\)this\\.updateIAIns\\(\\1\\);else\\{if\\(\\1<=0\\)return;${uploadToIA}(,\\2\\.firstIndex=0,\\2\\.indexCount=this\\._indexCount\\*\\1,\\2\\.vertexCount=this\\._iaVertCount\\}\\})`,'g');
@@ -54,4 +59,31 @@ function compactMeshUploads(engine){
 }`);
 }
 
-module.exports={compactMeshUploads};
+function compactSkinningUploads(engine){
+ const ios=iosUploadCondition(engine);
+ const skinning=/(if\(this\._realTimeTextureMode\)this\._updateRealTimeJointTextureBuffer\(\);)else for\(var ([\w$]+)=0;\2<this\._buffers\.length;\2\+\+\)this\._buffers\[\2\]\.update\(this\._dataArray\[\2\]\);return!0/g;
+ return replaceOnce(engine,skinning,'uniform skinning',([,texture])=>`${texture}else{
+ const data=this._dataArray;
+ let uploads=data;
+ if(!(${ios})&&this._buffers.length){
+  // A skeleton bind creates new arrays and buffers. Preserve the full UBO
+  // layout, but upload only through the last written joint in each palette.
+  let palette=this.__singularityJointUploads;
+  if(palette?.source!==data[0]){
+   const ends=new Array(this._buffers.length).fill(0);
+   for(const joint of this._joints){
+    for(let i=0;i<joint.buffers.length;++i){
+     const buffer=joint.buffers[i];
+     ends[buffer]=Math.max(ends[buffer],(joint.indices[i]+1)*12);
+    }
+   }
+   const views=ends.map((end,index)=>end>0&&end<data[index].length?data[index].subarray(0,end):data[index]);
+   palette=this.__singularityJointUploads={source:data[0],views};
+  }
+  uploads=palette.views;
+ }
+ for(let i=0;i<this._buffers.length;++i)this._buffers[i].update(uploads[i]);
+}return!0`);
+}
+
+module.exports={compactMeshUploads,compactSkinningUploads};

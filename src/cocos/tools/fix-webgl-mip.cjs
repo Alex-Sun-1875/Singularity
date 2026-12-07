@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {compactMeshUploads}=require('./compact-webgl-mesh-uploads.cjs');
+const {compactMeshUploads,compactSkinningUploads}=require('./compact-webgl-mesh-uploads.cjs');
 
 const hash=text=>createHash('sha256').update(text).digest('hex');
 const dimensionPair=/\b([\w$]+)\+([\w$]+)\.x===([\w$]+)\.width>>([\w$]+)\?\1:([\w$]+)\.width,([\w$]+)=([\w$]+)\+\2\.y===\3\.height>>\4\?\7:\5\.height/g;
@@ -29,7 +29,7 @@ function patchBuild(directory){
  const engineFiles=fs.readdirSync(engineDirectory).filter(name=>/^_virtual_cc-[\w-]+\.js$/.test(name));
  if(engineFiles.length!==1)throw Error('Expected one generated Cocos Web engine chunk');
  const [engineName]=engineFiles,engineFile=path.join(engineDirectory,engineName),engine=fs.readFileSync(engineFile,'utf8');
- const patched=compactMeshUploads(fixTextureUpload(engine)),patchedHash=hash(patched);
+ const patched=compactSkinningUploads(compactMeshUploads(fixTextureUpload(engine))),patchedHash=hash(patched);
  const patchedName=engineName.replace(/\.js$/,`.mip.${patchedHash.slice(0,12)}.js`);
  map.imports[`../cocos-js/${engineName}`]=`../cocos-js/${patchedName}`;
  const mapSource=JSON.stringify(map),patchedMap=`src/import-map.${hash(mapSource).slice(0,12)}.json`;
@@ -39,7 +39,7 @@ function patchBuild(directory){
  fs.writeFileSync(indexFile,html.replace(match[0],match[0].replace(mapPath,patchedMap)));
  fs.unlinkSync(engineFile);
  fs.unlinkSync(mapFile);
- const result={engine:'Cocos Creator 3.8.8',originalHash:hash(engine),patchedHash,patch:'webgl-2d-mip-dimensions',meshUploads:'active-lines-particles-instances-and-retained-ui-indices',engineFile:`cocos-js/${patchedName}`,importMap:patchedMap};
+ const result={engine:'Cocos Creator 3.8.8',originalHash:hash(engine),patchedHash,patch:'webgl-2d-mip-dimensions',meshUploads:'active-lines-particles-instances-and-skinning-with-retained-ui-indices',engineFile:`cocos-js/${patchedName}`,importMap:patchedMap};
  fs.writeFileSync(path.join(directory,'webgl-mip-fix.json'),JSON.stringify(result,null,2)+'\n');
  return result;
 }

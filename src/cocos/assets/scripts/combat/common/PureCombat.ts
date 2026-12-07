@@ -210,15 +210,13 @@ export class PureCombat {
  }
  if(a.elapsed+1e-8>=a.duration)this.s.action=null;
  }
- private release(c:CombatCast){const d=PURE_SKILLS[c.skillId],r=allocatedSkillRank(this.s.progression,c.skillId),meleeDirection=r?.geometry?.kind==='meleeFan'||r?.geometry?.kind==='meleeRushCross'||r?.geometry?.kind==='meleeWhirlwind';c.from=at(this.s.player);if(!this.compatible(c.skillId)){this.s.action=null;c.nextSegment=c.rank.authoredDamageHits;this.host.emit('notice',skillWeaponRequirement(d));return;}if(!r||r.rank<c.rank.rank||d.offensive&&!meleeDirection&&(distance(c.from,c.to)>r.castRangeMetres+.001||!this.host.visible(c.from,c.to))){this.s.action=null;c.nextSegment=c.rank.authoredDamageHits;this.host.emit('notice','出手时目标位置已超出射程或被阻挡');return;}if(c.skillId==='COM_02'&&this.s.player.hp>=this.s.player.maxHp){this.s.action=null;return;}
+ private release(c:CombatCast){const d=PURE_SKILLS[c.skillId],r=c.rank,allocated=allocatedSkillRank(this.s.progression,c.skillId),meleeDirection=r.geometry?.kind==='meleeFan'||r.geometry?.kind==='meleeRushCross'||r.geometry?.kind==='meleeWhirlwind';c.from=at(this.s.player);if(!this.compatible(c.skillId)){this.s.action=null;c.nextSegment=r.authoredDamageHits;this.host.emit('notice',skillWeaponRequirement(d));return;}if(!allocated||allocated.rank<r.rank||d.offensive&&!meleeDirection&&(distance(c.from,c.to)>r.castRangeMetres+.001||!this.host.visible(c.from,c.to))){this.s.action=null;c.nextSegment=r.authoredDamageHits;this.host.emit('notice','出手时目标位置已超出射程或被阻挡');return;}if(c.skillId==='COM_02'&&this.s.player.hp>=this.s.player.maxHp){this.s.action=null;return;}
  if(this.s.player.focus+1e-8<d.resourceCost){this.s.action=null;c.nextSegment=r.authoredDamageHits;this.host.emit('notice',`${resourceProfile(this.s).name}不足，技能未释放`);return;}
- // The accepted rank is a windup preview. Only this successful release commits
- // the payload; its existing critical result stays shared by every later segment.
- const attr=d.style==='WAR'?'strength':d.style==='BOW'?'dexterity':'intellect',oldThunderBonus=c.passives.THU_P1??0;
- c.accuracy=playerCombatAttributes(this.s).accuracy;c.rank=copy(r);c.growthLevel=this.s.progression.level;c.attackRoll=attackForAction(this.s,attr,c.id);c.power=c.attackRoll*damageBonus(this.s,typeForCombatFamily(d.style)).multiplier;c.attributeMultiplier=1;
+ // Keep the rank and passive effects accepted at the start of this cast.
+ // Automatic skill upgrades during a windup apply to the next cast.
+ const attr=d.style==='WAR'?'strength':d.style==='BOW'?'dexterity':'intellect';
+ c.accuracy=playerCombatAttributes(this.s).accuracy;c.growthLevel=this.s.progression.level;c.attackRoll=attackForAction(this.s,attr,c.id);c.power=c.attackRoll*damageBonus(this.s,typeForCombatFamily(d.style)).multiplier;c.attributeMultiplier=1;
  c.equipment=Object.values(this.s.equipment).filter((id):id is string=>typeof id==='string');c.weapon=this.s.equipment.weapon;
- c.passives=Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)]));
- if(c.procs.includes('passive-ready:THU_P1'))c.damageBonus+=((c.passives.THU_P1??0)-oldThunderBonus)/100;
  this.upgrades.prepare(c);
  const straight=['projectileCorridor','sweptCorridor','projectileWithImpactDisk','impactSplitProjectiles','impactChainProjectile','instantCorridor'].includes(r.geometry?.kind??'');
  if(straight&&distance(c.from,c.to)>.001)c.angle=angleTo(c.from,c.to);

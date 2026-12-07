@@ -47,6 +47,7 @@ const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单�
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
 const COOLDOWN_SWEEP_STEPS=96;
+const MOBILE_SKILL_HIT=60,MOBILE_COMBAT_CLEARANCE=4.1,SKILL_UPGRADE_FEEDBACK_SECONDS=1.5,ATTACK_PRESS_SECONDS=.12;
 // Cocos design units. Keep the portrait, metal rim and experience arc concentric.
 const PORTRAIT_DIAMETER=68,PORTRAIT_RIM_RADIUS=PORTRAIT_DIAMETER/2+3,PORTRAIT_XP_RADIUS=PORTRAIT_RIM_RADIUS+2,PORTRAIT_XP_STROKE=2;
 const KEYS:Record<string,string>={attack:'J',dash:'空格',combat0:'Q',combat1:'E',combat2:'R',combat3:'T',ultimate:'G',interact:'F',map:'M',inventory:'B',checks:'C',pause:'Esc','potion-health':'5','potion-resource':'6','skill-heal':'7'};
@@ -81,13 +82,18 @@ export class Hud {
  private safeRevision=-1;private safeGeometry='';
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
+ private skillRanks=new Map<string,{label:Label;upgrade:Node}>();
+ private attackControl?:Node;
+ private attackSkillClearances:{x:number;y:number;radiusSquared:number}[]=[];
+ private attackHighlight?:Node;
+ private attackHeld=false;private attackPressTime=0;
  private actionIcons=new Map<string,Sprite>();private cooldownShades=new Map<string,Node>();private iconPaths=new Map<string,string>();
  private actionDiameters=new Map<string,number>();private showSkillNames=false;
  private skillIconGroup='';private iconGroups=new Map<string,string>();
- private combatControls=new Map<string,Node>();private combatLayoutKey='';private dashControl:Node|null=null;
- private combatAnchor={x:0,y:0,unit:0,attackSize:0,radius:0,bottom:0,joystickRight:0,gap:0};private combatTextScale=1;private supplyBelt:Node|null=null;
+ private combatControls=new Map<string,Node>();private dashControl:Node|null=null;
+ private combatAnchor={x:0,y:0,unit:0,radius:0,bottom:0,joystickRight:0,gap:0};private combatTextScale=1;private supplyBelt:Node|null=null;
+ private mobileCombatTouch?:{diameter:number;clearance:number;left:number;right:number;bottom:number;top:number};
  private supplyBeltExpanded=false;
- private combatArcActions:string[]=[];private combatUtilityActions:string[]=[];
  private attackRangeY=0;private aimCancelGap=12;
  private attackRangeRoot:Node|undefined;private attackRangeText:LabelVariants|undefined;
  private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number;interactive:boolean}[]=[];
@@ -203,7 +209,8 @@ export class Hud {
  /** Keep a generous native hit target around a smaller, polished-gold circular face. */
  private roundButton(action:string,x:number,y:number,hit:number,diameter:number,touch:boolean,iconPath=action,parent=this.root,iconOnly=false,bezelOrder?:number):Node {
   const n=this.node(action,parent,x,y,hit,hit);this.pointerTargets.add(n);
-  this.circularHitArea(n,hit);
+  const mobileCombat=this.touchMode&&parent===this.root;
+  if(action!=='attack'||!mobileCombat)this.circularHitArea(n,mobileCombat&&this.isDescribableSkill(action)?undefined:hit);
   const skill=this.isSkillControl(action),combatFace=skill&&action!=='skill-heal',mapTool=iconOnly&&parent.name==='MapTools',face=this.node('ButtonFace',n,0,0,diameter,diameter);
   // Same shadow, halo and bezel, precomposed into one shared sprite. Keep
   // the pressed transform and hit target, with two fewer translucent draws.
@@ -243,20 +250,71 @@ export class Hud {
   }
   return n;
  }
- circularHitArea(n:Node,hit:number):void {
+ circularHitArea(n:Node,hit?:number):void {
   // Circular targets let an evenly spaced arc stay compact without overlapping
   // rectangular corners stealing touches from the neighbouring skill.
+  const transform=n.getComponent(UITransform)!;
+  this.localHitArea(n,(x,y)=>{
+   const diameter=hit??transform.width;
+   return diameter>0&&x*x+y*y<=diameter*diameter/4;
+  });
+ }
+ private localHitArea(n:Node,contains:(x:number,y:number)=>boolean):void {
   const transform=n.getComponent(UITransform)!,rectangleHit=transform.hitTest.bind(transform),point3=new Vec3(),localPoint=new Vec3();
   transform.hitTest=(point,windowId=0)=>{
    if(!rectangleHit(point,windowId))return false;
    point3.set(point.x,point.y,0);this.camera.screenToWorld(point3,localPoint);transform.convertToNodeSpaceAR(localPoint,localPoint);
-   return localPoint.x*localPoint.x+localPoint.y*localPoint.y<=hit*hit/4;
+   return contains(localPoint.x,localPoint.y);
   };
+ }
+ private cornerAttackHitArea(n:Node,rightLimit:number,bottomLimit:number,scale:number):void {
+  // The curved side faces the skill fan. Intersect its straight sides with
+  // the actual device insets without moving the button or the curve.
+  const right=69.5*scale,bottom=-43*scale,width=158*scale,height=144*scale;
+  const left=right-width,top=bottom+height,clippedRight=Math.min(right,rightLimit),clippedBottom=Math.max(bottom,bottomLimit);
+  const transform=n.getComponent(UITransform)!,w=clippedRight-left,h=top-clippedBottom;
+  transform.setContentSize(w,h);
+  transform.setAnchorPoint(-left/w,-clippedBottom/h);
+  this.localHitArea(n,(x,y)=>{
+   if(((x-right)/width)**2+((y-bottom)/height)**2>1)return false;
+   // Subtract the skill circles and their gaps from the outer curve. In the
+   // original layout only the main skill and ultimate reach into this zone.
+   return this.attackSkillClearances.every(skill=>(x-skill.x)**2+(y-skill.y)**2>=skill.radiusSquared);
+  });
+ }
+ setAttackPressed(pressed:boolean,start=false):void {
+  this.attackHeld=pressed;
+  if(start)this.attackPressTime=ATTACK_PRESS_SECONDS;
+  if(this.attackHighlight)this.attackHighlight.active=pressed||this.attackPressTime>0;
+ }
+ clearAttackFeedback():void {this.attackPressTime=0;this.setAttackPressed(false);}
+ attackContains(event:EventTouch):boolean {
+  return this.attackControl?.getComponent(UITransform)?.hitTest(event.getLocation(),event.windowId)??false;
+ }
+ private addSkillRank(n:Node,diameter:number):void {
+  const scale=diameter/52,w=28*scale,h=14*scale,tag=this.node('SkillRank',n,0,-diameter*.42,w,h);
+  const frame=tag.addComponent(CompactGraphics);frame.fillColor=C.dark;frame.strokeColor=C.gold;frame.lineWidth=.8*scale;
+  frame.roundRect(-w/2,-h/2,w,h,3*scale);frame.fill();frame.stroke();
+  const label=this.text(tag,'',0,0,w,10*scale,C.ink,h);
+  label.horizontalAlign=Label.HorizontalAlign.CENTER;label.cacheMode=Label.CacheMode.CHAR;tag.active=false;
+  const size=15*scale,half=size/2,upgrade=this.node('SkillUpgrade',n,diameter*.36,diameter*.36,size,size),g=upgrade.addComponent(CompactGraphics);
+  g.fillColor=C.dark;g.strokeColor=C.gold;g.lineWidth=scale;
+  g.roundRect(-half,-half,size,size,3*scale);g.fill();g.stroke();
+  g.lineWidth=1.4*scale;g.moveTo(-3.4*scale,0);g.lineTo(3.4*scale,0);
+  g.moveTo(0,-3.4*scale);g.lineTo(0,3.4*scale);g.stroke();
+  upgrade.active=false;this.skillRanks.set(n.name,{label,upgrade});
  }
  // Negative orders group skill layers behind ordinary HUD/popups, without moving touch nodes.
  private controlOrder(renderer:Sprite|Graphics,order:number){renderer.node.addComponent(Sorting2D).sortingOrder=order;}
  private iconButton(action:string,x:number,y:number,hit:number,diameter:number,touch=true,iconPath=action,parent=this.root):Node {
   const n=this.roundButton(action,x,y,hit,diameter,touch,iconPath,parent),iconSize=this.actionIconSize(action,diameter),iconY=this.actionIconY(action,diameter);
+  if(parent===this.root&&action==='attack'){
+   this.attackControl=n;
+   const highlight=this.attackHighlight=this.node('AttackPressed',n.getChildByName('ButtonFace')!);
+   const g=highlight.addComponent(CompactGraphics);this.controlOrder(g,-21);
+   F.ink(g,'control.hover','fill',72);F.ink(g,'control.hover','stroke');g.lineWidth=diameter*.026;
+   g.circle(0,0,diameter*.43);g.fill();g.stroke();highlight.active=false;
+  }else if(parent===this.root&&this.isDescribableSkill(action))this.addSkillRank(n,diameter);
   const icon=(n.getChildByName('SkillIconClip')??n).getChildByName('ControlIcon')!.getComponent(Sprite)!;
   this.actionIcons.set(action,icon);this.iconPaths.set(action,this.isSkillControl(action)||action.startsWith('potion-')?'':iconPath);this.actionDiameters.set(action,diameter);
   if(this.isSkillControl(action)||action.startsWith('potion-'))this.setActionIcon(action,iconPath);
@@ -280,15 +338,22 @@ export class Hud {
   this.hideSkillDescription();
   const size=view.getVisibleSize();this.width=size.width;this.height=size.height;this.root.getComponent(UITransform)!.setContentSize(this.width,this.height);this.camera.orthoHeight=this.height/2;
   this.touchMode=sys.isMobile;this.pointerTargets.clear();this.cooldownLabels.clear();this.counts.clear();this.buttonLabels.clear();this.actionIcons.clear();this.actionDiameters.clear();this.cooldownShades.clear();this.disabledShades.clear();this.iconPaths.clear();this.iconGroups.clear();this.tooltips.clear();
-  this.combatControls.clear();this.combatLayoutKey='';this.combatArcActions=[];this.combatUtilityActions=[];
+  this.skillRanks.clear();this.attackHeld=false;this.attackPressTime=0;
+  this.combatControls.clear();this.attackSkillClearances=[];
   // Enlarge only the seven phone combat controls. Map, quest, joystick and
   // supply targets keep their existing baseline instead of inheriting this size.
-  const cssHeight=Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)),pixelScale=this.height/cssHeight,touchMin=Math.max(80,48*pixelScale),unit=this.touchMode?Math.max(touchMin,56*pixelScale):64,gap=this.touchMode?8*pixelScale:12;
-  this.combatTextScale=this.touchMode?unit/touchMin:1;
+  const cssHeight=Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)),pixelScale=this.height/cssHeight,touchMin=Math.max(80,48*pixelScale),originalUnit=this.touchMode?Math.max(touchMin,56*pixelScale):64,gap=this.touchMode?8*pixelScale:12;
+  const unit=this.touchMode?Math.max(originalUnit,MOBILE_SKILL_HIT*pixelScale):originalUnit;
+  this.combatTextScale=this.touchMode?originalUnit/touchMin:1;
   // Safe-area insets already reserve the hardware obstruction. Use a small
   // screen gutter only where it is larger; never add another gutter on top.
   const safe=sys.getSafeAreaRect(false),edge=this.touchMode?UI_HUD_INSETS.information*pixelScale:10,left=-this.width/2+Math.max(edge,safe.x),right=-this.width/2+Math.min(this.width-edge,safe.x+safe.width),top=-this.height/2+Math.min(this.height-edge,safe.y+safe.height),bottom=-this.height/2+Math.max(edge,safe.y);
   const combatEdge=this.touchMode?UI_HUD_INSETS.combat*pixelScale:16,combatRight=Math.min(right,this.width/2-combatEdge),combatBottom=Math.max(bottom,-this.height/2+combatEdge);
+  this.mobileCombatTouch=this.touchMode?{
+   diameter:unit,clearance:MOBILE_COMBAT_CLEARANCE*pixelScale,
+   left:safe.x-this.width/2,right:safe.x+safe.width-this.width/2,
+   bottom:safe.y-this.height/2,top:safe.y+safe.height-this.height/2,
+  }:undefined;
   // A compact portrait and two bars anchor the left column; the world stays visible below.
   const statsW=this.touchMode?328:280,statsH=116,stats=this.node('HeroStatus',this.root,left+statsW/2,top-statsH/2,statsW,statsH);
   UiSkin.hudCard(stats,statsW,statsH,pixelScale);this.pointerTargets.add(stats);
@@ -321,13 +386,10 @@ export class Hud {
   // decorative extension points and never intercept map/world input.
   const toolHit=this.touchMode?touchMin:48,toolFace=this.touchMode?28*pixelScale:32,reserveFace=this.touchMode?18*pixelScale:20;
   const miniRight=Math.min(this.width/2-10,right+12),miniTop=Math.min(this.height/2-10,top+12);
-  const attackSize=unit*1.32,skillFace=unit-(this.touchMode?4*pixelScale:4),arcStart=COMBAT_ARC_CENTER+COMBAT_ARC_SPAN/2,arcEnd=COMBAT_ARC_CENTER-COMBAT_ARC_SPAN/2;
-  // The phone gap is measured between visible circular faces. Keep this same
-  // radius for screen-edge fitting and placement so the outer targets stay safe.
-  const maxArcRadius=Math.max((attackSize+unit)/2+gap,(unit+gap)/(2*Math.sin(COMBAT_ARC_SPAN/6)),this.touchMode?(attackSize+skillFace)/2+48*pixelScale:0);
-  // Fit the actual arc/attack hit bounds to the bottom-right edge. A fan
-  // centred at 135 degrees leaves equal, minimal attack margins on both axes.
-  const ax=combatRight-Math.max(attackSize/2,unit/2+maxArcRadius*Math.max(0,Math.cos(arcEnd))),ay=combatBottom+Math.max(attackSize/2,unit/2+maxArcRadius*Math.max(0,-Math.sin(arcStart)));
+  const attackSize=originalUnit*1.32,skillFace=originalUnit-(this.touchMode?4*pixelScale:4),arcStart=COMBAT_ARC_CENTER+COMBAT_ARC_SPAN/2,arcEnd=COMBAT_ARC_CENTER-COMBAT_ARC_SPAN/2;
+  // Anchor the visual attack button using the original layout and insets.
+  const maxArcRadius=Math.max((attackSize+originalUnit)/2+gap,(originalUnit+gap)/(2*Math.sin(COMBAT_ARC_SPAN/6)),this.touchMode?(attackSize+skillFace)/2+48*pixelScale:0);
+  const ax=combatRight-Math.max(attackSize/2,originalUnit/2+maxArcRadius*Math.max(0,Math.cos(arcEnd))),ay=combatBottom+Math.max(attackSize/2,originalUnit/2+maxArcRadius*Math.max(0,-Math.sin(arcStart)));
   // unified-gold-ring-v16 spans radii 216.5–250.5 in its 512px source.
   // Use the outer gold stroke while keeping the controls overlapping the band;
   // widen their angular spacing rather
@@ -367,14 +429,13 @@ export class Hud {
   const jg=joy.addComponent(CompactGraphics);jg.fillColor=new Color(20,17,13,145);jg.circle(0,0,joyRadius);jg.fill();jg.strokeColor=new Color(218,185,127,165);jg.lineWidth=2;jg.circle(0,0,joyRadius);jg.stroke();jg.strokeColor=new Color(218,185,127,110);jg.circle(0,0,joyRadius*.8);jg.stroke();
   for(const [x,y]of [[0,1],[0,-1],[1,0],[-1,0]]){jg.moveTo(x*joyRadius*.76,y*joyRadius*.76);jg.lineTo(x*joyRadius*.88,y*joyRadius*.88);jg.stroke();}this.joystick=this.node('Thumb',joy,0,0,knobRadius*2,knobRadius*2);const knob=this.joystick.addComponent(CompactGraphics);knob.fillColor=new Color(230,209,169,200);knob.circle(0,0,knobRadius);knob.fill();if(this.touchMode)this.pointerTargets.add(joy);
   // ChapterGame owns movement through Cocos input; node cancellation must not reset that finger.
-  // One attack-centred circular fan, followed by a regular support grid.
-  // Phone faces and touch targets grow together; the same fan geometry keeps
-  // regular gaps and fits its complete hit bounds to the safe screen edges.
-  this.combatAnchor={x:ax,y:ay,unit,attackSize,radius:maxArcRadius,bottom:combatBottom,joystickRight:left+joySize+8,gap};
-  this.iconButton('attack',ax,ay,attackSize,attackSize);
+  // Target sizes are independent of the original medallion positions.
+  this.combatAnchor={x:ax,y:ay,unit:originalUnit,radius:maxArcRadius,bottom:combatBottom,joystickRight:left+joySize+8,gap};
+  const attackControl=this.iconButton('attack',ax,ay,attackSize,attackSize);
+  if(this.touchMode)this.cornerAttackHitArea(attackControl,combatRight-ax,combatBottom-ay,pixelScale);
   this.dashControl=this.iconButton('dash',ax,ay,unit,skillFace);
   for(const action of ['combat0','combat1','combat2','combat3','ultimate']){
-   const n=this.iconButton(action,ax,ay,unit,skillFace,true,'');n.active=false;this.combatControls.set(action,n);
+   const n=this.iconButton(action,ax,ay,unit,skillFace,true,'');this.combatControls.set(action,n);
    if(action!=='ultimate'){const index=this.text(n,String(Number(action.slice(6))+1),-skillFace*.32,skillFace*.32,24*this.combatTextScale,this.touchMode?17*this.combatTextScale:11,C.muted,24*this.combatTextScale);index.node.name='SkillSlotIndex';index.horizontalAlign=Label.HorizontalAlign.CENTER;index.overflow=Label.Overflow.CLAMP;index.cacheMode=Label.CacheMode.CHAR;}
   }
   const supplySlots=['potion-health','potion-resource','skill-heal',null] as const;
@@ -424,6 +485,7 @@ export class Hud {
   const cancelH=this.touchMode?touchMin:44,cancelW=this.touchMode?Math.max(220,120*pixelScale):150;
   this.aimCancelGap=gap;
   this.cancel=this.panel(this.root,supplies.position.x,bottom+supplies.getComponent(UITransform)!.height+gap+cancelH/2,cancelW,cancelH,C.danger);this.cancel.name='CancelAim';this.text(this.cancel,'移到此处取消',0,0,cancelW-20,this.touchMode?24:16,C.ink,48).horizontalAlign=Label.HorizontalAlign.CENTER;this.cancel.active=false;this.pointerTargets.add(this.cancel);
+  this.layoutCombatControls();
   this.modal.setSiblingIndex(this.root.children.length-1);
   if(this.portrait){const guard=this.node('RotateToLandscape',this.root,0,0,this.width,this.height),g=guard.addComponent(CompactGraphics);g.fillColor=C.background;g.rect(-this.width/2,-this.height/2,this.width,this.height);g.fill();guard.addComponent(BlockInputEvents);this.pointerTargets.add(guard);this.text(guard,'↻',0,100,200,72,C.gold,110).horizontalAlign=Label.HorizontalAlign.CENTER;this.text(guard,'请横屏继续旅途',0,0,this.width-36,25,C.ink,86).horizontalAlign=Label.HorizontalAlign.CENTER;this.text(guard,'旋转设备后可继续操作\n旅途会在此暂停',0,-95,this.width-40,17,C.muted,90).horizontalAlign=Label.HorizontalAlign.CENTER;}
 
@@ -434,6 +496,11 @@ export class Hud {
   // Read lightweight progression here; detailed gear-derived attributes belong
   // to the character panel, rather than a full equipment scan every frame.
   const s=game.state,p=s.player,weapon=EQUIPMENT[s.equipment.weapon],growth=s.progression,combat=s.combat;
+  const dt=director.getDeltaTime();
+  if(this.attackPressTime>0){
+   this.attackPressTime=Math.max(0,this.attackPressTime-dt);
+   this.setAttackPressed(this.attackHeld);
+  }
   // setAutomation owns final bar visibility; avoid disabling and re-enabling its labels within every training frame.
   const practice=this.trainingRange,showTraining=!!practice&&!this.portrait&&!this.modal.children.length;
   if(this.trainingButton)this.trainingButton.active=showTraining;
@@ -443,7 +510,7 @@ export class Hud {
   this.refreshMiniMap(game,worldCamera);this.labels.get('checks')!.string=growth.unspentPoints?String(growth.unspentPoints):'';this.labels.get('compass')!.string=compass;this.layoutTopMessages();
   this.labels.get('health')!.string=`生命 ${Math.ceil(p.hp)} / ${p.maxHp}${p.shield>0?` 盾${Math.ceil(p.shield)}`:''}`;
   const resource=resourceProfile(s);this.labels.get('focus')!.string=`${resource.name} ${Math.floor(p.focus)} / ${p.maxFocus}`;F.tint(this.labels.get('focus')!,resource.feedback);this.labels.get('save')!.string=save.startsWith('已保存')?'✓':'·';F.tint(this.labels.get('save')!,save.startsWith('已保存')?'state.success':save==='尚未保存'?'state.failure':'state.idle');
-  this.guidanceClock+=director.getDeltaTime();
+  this.guidanceClock+=dt;
   if(this.guidanceClock+1e-6>=.2){
    this.guidanceClock=0;
    if(practice)this.refreshTrainingStats();
@@ -469,8 +536,6 @@ export class Hud {
   }
   if(this.skillPointMark)this.skillPointMark.active=game.state.progression.skillPoints>0;
   const loadout=assignedLoadout(combat);
-  const visible=['combat0','combat1','combat2','combat3','ultimate'];
-  this.layoutCombatControls(visible);
   this.buttonLabels.get('attack')!.string=weapon?.kind==='bow'?(this.touchMode?'蓄箭':'蓄力箭'):weapon?.kind==='staff'?'杖弹':'攻击';
   this.skillIconGroup=combat.family??'';
   this.setActionIcon('attack',weapon?.kind==='bow'?'bow':weapon?.kind==='staff'?'staff':'attack');
@@ -489,6 +554,14 @@ export class Hud {
    const equipped=action==='dash'?'COM_01':action==='skill-heal'?'COM_02':action==='ultimate'?combat.ultimate:combat.activeSlots[slot];
    const id=equipped??(action==='ultimate'?loadout?.ultimate:loadout?.activeSlots[slot]),def=COMBAT_SKILLS[id??''],v=id?game.combatSkillStatus(id):undefined;
    const ghost=(action.startsWith('combat')||action==='ultimate')&&!equipped||action==='skill-heal'&&!v?.unlocked;
+   const readout=this.skillRanks.get(action);
+   if(readout){
+    const skillRank=ghost?0:v?.rank??0;
+    readout.label.node.parent!.active=skillRank>0;
+    if(skillRank>0)readout.label.string='Lv.'+skillRank;
+    const upgradeTime=id?game.automaticSkillUpgradeTime(id):undefined;
+    readout.upgrade.active=skillRank>0&&upgradeTime!==undefined&&s.time-upgradeTime<SKILL_UPGRADE_FEEDBACK_SECONDS&&s.status!=='dead'&&!this.portrait&&!this.modal.children.length;
+   }
    const rank=def?.ranks[Math.max(0,(v?.rank??1)-1)],remaining=ghost?0:v?.cooldown??0;
    const healBlocked=action==='skill-heal'&&(p.hp>=p.maxHp||(combat.buffs.healCount??0)>0||!!s.action||!!s.dialogue||!!s.dice.active);
    const blocked=ghost||!v?.unlocked||!v.compatible||!v.resourceEnough||healBlocked;
@@ -523,21 +596,39 @@ export class Hud {
   const shade=this.disabledShades.get(action)!;
   shade.active=visible;shade.parent!.active=visible;
  }
- private layoutCombatControls(visible:string[]):void {
-  const arc=['combat0','combat1','combat3','ultimate'],utilities=['dash','combat2'],key=utilities.join('|');if(key===this.combatLayoutKey)return;this.combatLayoutKey=key;
-  this.combatArcActions=arc;this.combatUtilityActions=utilities;
-  const {x,y,unit,attackSize,radius,bottom,joystickRight,gap}=this.combatAnchor,step=unit+gap;
-  const angleStep=arc.length>1?COMBAT_ARC_SPAN/(arc.length-1):0;
-  for(const [action,node]of this.combatControls)node.active=visible.includes(action);
-  arc.forEach((action,i)=>{const angle=COMBAT_ARC_CENTER+(arc.length===1?0:COMBAT_ARC_SPAN/2-i*angleStep);this.combatControls.get(action)!.setPosition(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius);});
-  const arcLeft=arc.length?Math.min(...arc.map(action=>this.combatControls.get(action)!.position.x-unit/2)):x-attackSize/2;
-  const utilityX=arcLeft-gap-unit/2,utilityY=bottom+unit/2,columns=Math.ceil(utilities.length/2);
-  utilities.forEach((action,i)=>{const node=action==='dash'?this.dashControl!:this.combatControls.get(action)!;node.setPosition(utilityX-Math.floor(i/2)*step,utilityY+(i%2)*step);});
+ private layoutCombatControls():void {
+  const arc=['combat0','combat1','combat3','ultimate'];
+  const {x,y,unit,radius,bottom,joystickRight,gap}=this.combatAnchor,step=unit+gap;
+  const angleStep=COMBAT_ARC_SPAN/(arc.length-1);
+  arc.forEach((action,i)=>{
+   const angle=COMBAT_ARC_CENTER+COMBAT_ARC_SPAN/2-i*angleStep;
+   this.combatControls.get(action)!.setPosition(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius);
+  });
+  const arcLeft=Math.min(...arc.map(action=>this.combatControls.get(action)!.position.x-unit/2));
+  const utilityX=arcLeft-gap-unit/2,utilityY=bottom+unit/2;
+  this.dashControl!.setPosition(utilityX,utilityY);
+  this.combatControls.get('combat2')!.setPosition(utilityX,utilityY+step);
+  this.fitMobileCombatTouchAreas(x,y);
   // Centre the four supply slots as one group. On short screens clamp
   // the complete belt into the free bottom lane between the two thumb controls.
-  const belt=this.supplyBelt!,beltSize=belt.getComponent(UITransform)!,laneLeft=joystickRight+gap,laneRight=utilityX-(columns-1)*step-unit/2-gap;
+  const belt=this.supplyBelt!,beltSize=belt.getComponent(UITransform)!,laneLeft=joystickRight+gap;
+  const laneRight=utilityX-this.dashControl!.getComponent(UITransform)!.width/2-gap;
   const beltX=Math.max(laneLeft+beltSize.width/2,Math.min(0,laneRight-beltSize.width/2));belt.setPosition(beltX,belt.position.y);this.cancel.setPosition(beltX,this.cancel.position.y);
   this.layoutMapDock();
+ }
+ private fitMobileCombatTouchAreas(attackX:number,attackY:number):void {
+  const touch=this.mobileCombatTouch;
+  if(!touch)return;
+  const skills=Array.from(this.combatControls.values()).concat(this.dashControl!);
+  this.attackSkillClearances=skills.map(skill=>{
+   const {x,y}=skill.position;
+   let nearest=Infinity;
+   for(const other of skills)if(other!==skill)nearest=Math.min(nearest,Math.hypot(x-other.position.x,y-other.position.y));
+   const safeRadius=Math.min(x-touch.left,touch.right-x,y-touch.bottom,touch.top-y);
+   const diameter=Math.max(0,Math.min(touch.diameter,nearest-touch.clearance,2*safeRadius));
+   skill.getComponent(UITransform)!.setContentSize(diameter,diameter);
+   return {x:x-attackX,y:y-attackY,radiusSquared:(diameter/2+touch.clearance)**2};
+  });
  }
  private layoutMapDock():void {
   const dock=this.mapDock;if(!dock)return;const {gap}=this.combatAnchor,controls=Array.from(this.combatControls.values()).concat(this.dashControl!).filter(n=>n.active);
@@ -635,7 +726,7 @@ export class Hud {
    const r=sys.getSafeAreaRect(false),key=[r.x,r.y,r.width,r.height,viewportMetrics.devicePixelRatio].join(',');
    safeChanged=this.safeGeometry!==key;this.safeGeometry=key;
   }
-  if(!touchScaleChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
+  if(!touchScaleChanged&&!safeChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
    this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();
    return (changed||safeChanged)&&!!this.modal.getChildByName('RpgDialog');
   }

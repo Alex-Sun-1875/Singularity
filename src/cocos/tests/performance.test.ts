@@ -11,7 +11,7 @@ const {evaluateDeviceReport}=require('../tools/performance/device-gate.cjs');
 const {parseProcStat,parseGraphicsLog,inspectNativeUi,parsePssSnapshot}=require('../tools/performance/android.cjs');
 const {assertSourcePolicy,assertBuildPolicy,assertEnginePolicy,assertMinigameEntryPolicy}=require('../tools/render-policy.cjs');
 const {fixTextureUpload}=require('../tools/fix-webgl-mip.cjs');
-const {compactMeshUploads}=require('../tools/compact-webgl-mesh-uploads.cjs');
+const {compactMeshUploads,compactSkinningUploads}=require('../tools/compact-webgl-mesh-uploads.cjs');
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -64,7 +64,7 @@ test('the Web engine keeps draw ranges while publishing active vertices and chan
  const floats=new Float32Array(Array.from({length:16},(_,i)=>i+1));
  const draw={_subModels:[{inputAssembler:ia}],_vdataF32:floats,_vertCount:2,_indexCount:6,_iaVertCount:8};
  api.line.updateIA.call(draw,0);
- assert.deepEqual(writes,[]);
+ assert.equal(writes.length,0);
  assert.equal(ia.indexCount,0);
  api.line.updateIA.call(draw,1);
  api.line.updateIA.call(draw,3);
@@ -88,6 +88,43 @@ test('the Web engine keeps draw ranges while publishing active vertices and chan
  upload();upload();assert.equal(indexWrites.length,1);
  ui.iData[2]=3;upload();handle={};upload();index.resize(16);upload();
  assert.deepEqual(indexWrites,[[0,1,2,0,2,3],[0,1,3,0,2,3],[0,1,3,0,2,3],[0,1,3,0,2,3]]);
+});
+test('Web skinning uploads each active palette prefix and rebuilds its views on skeleton bind',()=>{
+ const source=`
+  function engineUpload(){return sys.os===OS.IOS&&2&gpu.memUsage&&0===off&&size===data.byteLength?gl.bufferData(gpu.glTarget,data,gl.DYNAMIC_DRAW):gl.bufferSubData(gpu.glTarget,off,data);}
+  return function(){if(this._realTimeTextureMode)this._updateRealTimeJointTextureBuffer();else for(var h=0;h<this._buffers.length;h++)this._buffers[h].update(this._dataArray[h]);return!0};`;
+ const sys={os:'Android'},update=new Function('sys','OS',compactSkinningUploads(source))(sys,{IOS:'iOS'});
+ const writes:Float32Array[]=[];
+ const buffer={update(data:Float32Array){writes.push(data);}};
+ let textureUploads=0;
+ const model={
+  _buffers:[buffer,buffer],_dataArray:[new Float32Array(96),new Float32Array(96)],
+  _joints:[{buffers:[0,1],indices:[3,0]},{buffers:[0,1],indices:[1,5]}],
+  _realTimeTextureMode:false,_updateRealTimeJointTextureBuffer(){textureUploads++;},
+ };
+ assert.equal(update.call(model),true);
+ const [first,second]=writes.splice(0);
+ assert.equal(first.length,48);
+ assert.equal(second.length,72);
+ assert.equal(first.buffer,model._dataArray[0].buffer);
+ model._dataArray[0][36]=42;
+ update.call(model);
+ assert.equal(writes[0],first);
+ assert.equal(writes[0][36],42);
+ writes.length=0;
+ model._dataArray.splice(0,2,new Float32Array(96),new Float32Array(96));
+ model._joints=[{buffers:[0],indices:[4]}];
+ update.call(model);
+ assert.equal(writes[0].length,60);
+ assert.equal(writes[0].buffer,model._dataArray[0].buffer);
+ assert.equal(writes[1],model._dataArray[1]);
+ writes.length=0;
+ sys.os='iOS';update.call(model);
+ assert.deepEqual(writes,model._dataArray);
+ writes.length=0;
+ model._realTimeTextureMode=true;update.call(model);
+ assert.equal(textureUploads,1);
+ assert.deepEqual(writes,[]);
 });
 test('CPU normalizes across all cores and restores core-equivalent load exactly once',()=>{
  const cpu=cpuUsage(12,10,8);assert.equal(cpu.normalizedPercent,15);assert.equal(cpu.corePercent,120);assert.equal(cpu.coreEquivalents,1.2);
