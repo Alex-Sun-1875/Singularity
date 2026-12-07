@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshEnemyState, GameSession } from '../assets/scripts/core/GameSession';
+import { freshEnemyState, GameSession, validateSnapshot } from '../assets/scripts/core/GameSession';
 import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 import {EQUIPMENT,equipmentGrowthStats,equipmentStackLimit,equipmentWeaponStrength} from '../assets/scripts/equipment/data/Equipment';
 import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/progression/common/Progression';
@@ -18,7 +18,7 @@ import {GemWorkshop,itemGemView,validateGems,gemSignature} from '../assets/scrip
 import {GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,gemTierForLevel,gemSocketCapForLevel,gemNextUnlock,gemTierCap,type GemStat} from '../assets/scripts/gems/data/Gems';
 import {CAMPAIGN_EQUIPMENT_GROWTH,equipmentSourceAllocation,type EquipmentRewardKind} from '../assets/scripts/equipment/data/CampaignEquipmentGrowth';
 import {combatRandomRoll,validateCombat} from '../assets/scripts/combat/common/PureCombat';
-import {PRE_SHORTER_RANGED_SKILL_RANK_PATCHES} from '../assets/scripts/combat/data/PureSkills';
+import {CIRCULAR_FIRE_FIELD_RANK_PATCHES,PRE_CIRCULAR_FIRE_FIELD_PATCHES,PRE_OVAL_FIRE_FIELD_PATCHES,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES} from '../assets/scripts/combat/data/PureSkills';
 import {growingStats} from '../assets/scripts/equipment/data/GrowingEquipment';
 import {bossDropTier,BOSS_LOOT_POLICY,bossRandomPool} from '../assets/scripts/equipment/common/BossLoot';
 import {gemCapacity} from '../assets/scripts/gems/data/Gems';
@@ -483,6 +483,22 @@ test('merged fire field freezes its location, slows movement and releases the sl
  g.state.combat.cooldowns.FIR_05=0;g.castSkill('FIR_05',{x:0,z:5},Math.PI/2);tick(g,.6);assert.equal(g.state.combat.statuses.pursuer.slowPercent,.35);assert.ok(g.state.combat.cooldowns.FIR_05>0);assert.equal(g.state.player.z,0);
  const e=g.state.enemies[0];e.x=8;e.z=8;tick(g,.5);assert.ok(g.state.combat.statuses.pursuer.slowUntil<=g.state.time);
  const bad=new GameSession(1,world);bad.enter(area());bad.equip('W11');level(bad,6);bad.castSkill('FIR_05',{x:0,z:30});assert.equal(bad.state.action,null);assert.equal(bad.state.combat.cooldowns.FIR_05??0,0);
+});
+
+test('rectangular fire field reaches its corners and accepts former field casts',()=>{
+ const g=new GameSession(1,world);g.enter(area());g.equip('W11');level(g,6);
+ g.enter(area('S02',[{id:'rim',kind:'raider',x:2.9,z:5.3,hp:1000},{id:'outer',kind:'raider',x:3.8,z:4,hp:1000}]));
+ for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;}
+ g.castSkill('FIR_05',{x:0,z:4},0);tick(g,.84);
+ const rim=g.state.enemies.find(e=>e.id==='rim')!,outer=g.state.enemies.find(e=>e.id==='outer')!;
+ assert.ok(rim.hp<1000);assert.equal(g.state.combat.statuses.rim.slowPercent,.35);
+ assert.equal(outer.hp,1000);assert.ok((g.state.combat.statuses.outer?.slowUntil??0)<=g.state.time);
+ const saved=g.snapshot(),cast=saved.combat.casts.find(c=>c.skillId==='FIR_05')!;
+ assert.equal(cast.rank.geometry?.kind,'filledWaveRectangle');assert.equal(cast.rank.geometry.widthMetres,6);assert.equal(cast.rank.geometry.depthMetres,3);validateSnapshot(saved);
+ for(const patches of [PRE_OVAL_FIRE_FIELD_PATCHES,PRE_CIRCULAR_FIRE_FIELD_PATCHES,CIRCULAR_FIRE_FIELD_RANK_PATCHES]){
+  Object.assign(cast.rank,patches[0]);validateSnapshot(saved);
+ }
+ assert.equal(GameSession.restore(saved,world).state.combat.casts.length,0);
 });
 
 test('bow trap arms once, roots ordinary pursuers, reduces boss control and rejects blocked placements',()=>{

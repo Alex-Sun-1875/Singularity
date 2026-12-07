@@ -111,16 +111,18 @@ CCProgram shield-fs %{
     float edgeContrast = shieldCore.w - 1.0;
     rimAlpha += edgeContrast * rim * (0.11 + 0.13 * flank) * mix(0.55, 1.0, cloud);
     glint += edgeContrast * crest * (0.055 + 0.22 * shoulder + 0.075 * heel) * mix(0.35, 1.0, cloud);
-    // Two broken bands wrap opposite sides of the fire ward. Leave the face open.
+    // Soft vertical flame veins cling to the amber shell near its outer edge.
     if (motionState.y > 0.5) {
-      float drift = 0.10*sin(shieldState.x*2.4)*motionState.x;
-      float sweep = v_local.y + 0.45*v_local.x - 0.30*v_local.z + drift;
-      float ridge = min(abs(sweep-0.43),abs(sweep+0.55));
-      float band = (1.0-smoothstep(0.022,0.095,ridge))*smoothstep(0.27,0.63,cloud);
-      float fireRim = smoothstep(0.30,0.87,1.0-facing);
-      filmAlpha *= 0.52;
-      rimAlpha += band*(0.19+0.42*fireRim)+0.13*rim*cloud;
-      glint += band*(0.08+0.20*fireRim);
+      float flow = shieldState.x * 2.1 * motionState.x;
+      float side = abs(screenNormal.x);
+      float tendril = 0.64 + 0.13 * sin(v_local.y * 8.6 + v_local.z * 2.3 - flow);
+      tendril += 0.07 * sin(v_local.y * 14.2 + v_local.x * 4.1 + flow * 0.61);
+      float edgeVein = 1.0 - smoothstep(0.016, 0.080, abs(side - tendril));
+      float breakVein = smoothstep(0.23, 0.73, v_film + 0.08 * sin(flow + v_local.y * 11.0));
+      float vein = edgeVein * breakVein * (0.24 + 0.76 * smoothstep(0.28, 0.70, 1.0 - facing));
+      filmAlpha *= 0.46;
+      rimAlpha += rim * (0.095 + 0.11 * heel) + vein * 0.38;
+      glint += vein * 0.17 + crest * 0.055;
     }
     float front = -1.08 + clamp(shieldState.x / 0.32, 0.0, 1.0) * 2.2;
     float reveal = 1.0 - smoothstep(front - 0.055, front + 0.055, v_local.y);

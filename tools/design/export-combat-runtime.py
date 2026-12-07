@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import copy
 import argparse
+import math
 import re
 import xml.etree.ElementTree as ET
 from itertools import groupby
@@ -230,6 +231,23 @@ def export(skills_only: bool = False) -> None:
     # follow-ups). Keep the preceding check on the historical direct-only catalog.
     prior_wave_damage = [r["maxDamagePerTargetS"] for r in by_id["WAR_05"]["ranks"]]
     apply_runtime_revision(skills, "warrior-ultimate-echo-balance-v1.json")
+    # Keep both former field payloads for validation of saved transient casts.
+    field = by_id["FIR_05"]
+    field["targetShape"] = "圆形贴地火域"
+    prior_fire_field = []
+    prior_oval_field = []
+    field_rank_keys = ("geometry", "vfxAnchor", "vfxDirection")
+    for rank in field["ranks"]:
+        prior_fire_field.append({key: copy.deepcopy(rank[key]) for key in field_rank_keys})
+        geometry = rank["geometry"]
+        geometry["kind"] = "filledWaveEllipse"
+        rank["vfxAnchor"] = "authoredEllipse"
+        rank["vfxDirection"] = "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+        prior_oval_field.append({key: copy.deepcopy(rank[key]) for key in field_rank_keys})
+        diameter = round(math.sqrt(geometry["widthMetres"] * geometry["depthMetres"]), 2)
+        geometry.update(widthMetres=diameter, depthMetres=diameter)
+        rank["vfxAnchor"] = "authoredCircle"
+        rank["vfxDirection"] = "贴地火锋穿过圆形火域，深金橙低火在轮廓内连续流动。"
     original = json.loads((SOURCE / "skill-catalog.json").read_text(encoding="utf-8"))
     skills["retiredSpellToSkill"] = original["retiredSpellToSkill"]
     for key, value in original["equipmentEffects"].items():
@@ -292,6 +310,8 @@ export type PureSkillRank = CombatSkillRank;
           + "export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = " + literal(pre_moving_warrior_ranks) + ";\n"
           + "export const PRE_ECHO_BALANCE_WAVE_DAMAGE:readonly number[] = " + json.dumps(prior_wave_damage) + ";\n"
           + "export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_ranged_ranks) + ";\n"
+          + "export const PRE_OVAL_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = " + literal(prior_fire_field) + ";\n"
+          + "export const PRE_CIRCULAR_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = " + literal(prior_oval_field) + ";\n"
           + "export const PURE_SKILLS = COMBAT_SKILLS;\n"
           + "// Frozen V2 definitions are read only by save validation, never by the playable skill catalog.\n"
           + "const LEGACY_SKILL_OVERRIDES:Record<string,CombatSkillDef> = " + literal({s["id"]: s for s in legacy if s not in skills["skills"]}) + ";\n"

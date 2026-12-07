@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-05",
+  "build": "Cocos Creator 3.8.8 web-mobile test",
+  "mainSha256": "f859906e0e4acd0e97c25b205386032593c81ad9672352c488190391410011c4",
+  "rank": 1,
+  "canvasPixels": [
+    1440,
+    672
+  ],
+  "scope": "Independent, unmodified training range camera; empty and five-target casts.",
+  "textureAtlas": {
+    "size": [
+      1024,
+      512
+    ],
+    "sha256": "032902791e7fc1c71626f83328e6ae07ce1574974cc8aaa5360113516f2608ab",
+    "miniGameImportPreset": "ASTC 4×4"
+  },
+  "visuals": [
+    {
+      "mode": "targets",
+      "skill": "FIR_01",
+      "observedVisuals": [
+        "bolt",
+        "bolt impact",
+        "charge",
+        "slow"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 7,
+      "damageTotal": 470,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "targets",
+      "skill": "FIR_04",
+      "observedVisuals": [
+        "charge",
+        "jet warning",
+        "jets",
+        "slow"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 8,
+      "damageTotal": 576,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "targets",
+      "skill": "FIR_03",
+      "observedVisuals": [
+        "charge",
+        "ward"
+      ],
+      "maxEffectMeshes": 1,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "targets",
+      "skill": "FIR_05",
+      "observedVisuals": [
+        "charge",
+        "field",
+        "field wave",
+        "slow"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 25,
+      "damageTotal": 1395,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "targets",
+      "skill": "FIR_02",
+      "observedVisuals": [
+        "charge",
+        "meteor flight",
+        "meteor impact",
+        "meteor warning",
+        "slow"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 5,
+      "damageTotal": 2410,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "empty",
+      "skill": "FIR_01",
+      "observedVisuals": [
+        "bolt",
+        "bolt impact",
+        "charge"
+      ],
+      "maxEffectMeshes": 1,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "empty",
+      "skill": "FIR_04",
+      "observedVisuals": [
+        "charge",
+        "jet warning",
+        "jets"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "empty",
+      "skill": "FIR_03",
+      "observedVisuals": [
+        "charge",
+        "ward"
+      ],
+      "maxEffectMeshes": 1,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "empty",
+      "skill": "FIR_05",
+      "observedVisuals": [
+        "charge",
+        "field",
+        "field wave"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    },
+    {
+      "mode": "empty",
+      "skill": "FIR_02",
+      "observedVisuals": [
+        "charge",
+        "meteor flight",
+        "meteor impact",
+        "meteor warning"
+      ],
+      "maxEffectMeshes": 2,
+      "damageHits": 0,
+      "damageTotal": 0,
+      "remainingEffectMeshes": 0
+    }
+  ],
+  "shieldAbsorbProbe": {
+    "slowed": 0.35,
+    "consumed": 6,
+    "active": [
+      "slow",
+      "ward"
+    ],
+    "legacyShield": false
+  },
+  "gameplayResultsMatchPreviousPreview": true,
+  "mainJourneyPreserved": true,
+  "browserErrors": [],
+  "typeCheck": "passed",
+  "existingRulesTests": {
+    "passed": 250,
+    "failed": 0
+  },
+  "tapTapDevice": "pending"
+}

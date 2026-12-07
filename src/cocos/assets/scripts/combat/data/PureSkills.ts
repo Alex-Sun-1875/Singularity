@@ -3495,7 +3495,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "maxTargets": null,
     "ultimateCost": 0,
     "sharedUltimateLockSeconds": 1.5,
-    "mechanic": "法阵预告落点，陨石从上方坠落造成范围伤害并点燃目标；爆燃后的地面余焰逐渐消散。",
+    "mechanic": "铜橙符文阵和热光预告落点，随后陨石坠落造成圆形范围伤害，触地冲击和贴地余焰逐渐消散。",
     "ranks": [
       {
         "rank": 1,
@@ -4099,7 +4099,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "style": "FIR",
     "type": "active",
     "compatibleWeapons": "staff",
-    "targetShape": "具有纵深的矩形火域",
+    "targetShape": "矩形贴地火域",
     "windupSeconds": 0.4,
     "releaseCommitSeconds": 0.4,
     "recoverySeconds": 0.28,
@@ -4133,7 +4133,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         },
         "targetLimit": null,
         "vfxAnchor": "authoredRectangle",
-        "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。",
+        "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。",
         "peakDurationSeconds": 0.08,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
@@ -4171,7 +4171,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         },
         "targetLimit": null,
         "vfxAnchor": "authoredRectangle",
-        "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。",
+        "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。",
         "peakDurationSeconds": 0.09,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
@@ -4209,7 +4209,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         },
         "targetLimit": null,
         "vfxAnchor": "authoredRectangle",
-        "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。",
+        "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。",
         "peakDurationSeconds": 0.1,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
@@ -4247,7 +4247,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         },
         "targetLimit": null,
         "vfxAnchor": "authoredRectangle",
-        "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。",
+        "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。",
         "peakDurationSeconds": 0.12,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
@@ -4285,7 +4285,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
         },
         "targetLimit": null,
         "vfxAnchor": "authoredRectangle",
-        "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。",
+        "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。",
         "peakDurationSeconds": 0.14,
         "visualEvolutionDoesNotChangeHitBudget": true,
         "vfxLayers": {
@@ -7731,6 +7731,114 @@ export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatS
     }
   ]
 };
+export const PRE_OVAL_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = [
+  {
+    "geometry": {
+      "kind": "filledWaveRectangle",
+      "origin": "aimPoint",
+      "widthMetres": 6,
+      "depthMetres": 3
+    },
+    "vfxAnchor": "authoredRectangle",
+    "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveRectangle",
+      "origin": "aimPoint",
+      "widthMetres": 6.5,
+      "depthMetres": 3.25
+    },
+    "vfxAnchor": "authoredRectangle",
+    "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveRectangle",
+      "origin": "aimPoint",
+      "widthMetres": 7,
+      "depthMetres": 3.5
+    },
+    "vfxAnchor": "authoredRectangle",
+    "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveRectangle",
+      "origin": "aimPoint",
+      "widthMetres": 7.5,
+      "depthMetres": 3.75
+    },
+    "vfxAnchor": "authoredRectangle",
+    "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveRectangle",
+      "origin": "aimPoint",
+      "widthMetres": 8,
+      "depthMetres": 4
+    },
+    "vfxAnchor": "authoredRectangle",
+    "vfxDirection": "远端矩形内一道厚重横向火焰锋面向前扫过，主爆后四拍余焰低位翻卷；火体连续、接触强而短，不画蛇纹或重复地面枝纹。"
+  }
+];
+export const PRE_CIRCULAR_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = [
+  {
+    "geometry": {
+      "kind": "filledWaveEllipse",
+      "origin": "aimPoint",
+      "widthMetres": 6,
+      "depthMetres": 3
+    },
+    "vfxAnchor": "authoredEllipse",
+    "vfxDirection": "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveEllipse",
+      "origin": "aimPoint",
+      "widthMetres": 6.5,
+      "depthMetres": 3.25
+    },
+    "vfxAnchor": "authoredEllipse",
+    "vfxDirection": "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveEllipse",
+      "origin": "aimPoint",
+      "widthMetres": 7,
+      "depthMetres": 3.5
+    },
+    "vfxAnchor": "authoredEllipse",
+    "vfxDirection": "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveEllipse",
+      "origin": "aimPoint",
+      "widthMetres": 7.5,
+      "depthMetres": 3.75
+    },
+    "vfxAnchor": "authoredEllipse",
+    "vfxDirection": "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+  },
+  {
+    "geometry": {
+      "kind": "filledWaveEllipse",
+      "origin": "aimPoint",
+      "widthMetres": 8,
+      "depthMetres": 4
+    },
+    "vfxAnchor": "authoredEllipse",
+    "vfxDirection": "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
+  }
+];
+export const CIRCULAR_FIRE_FIELD_RANK_PATCHES:readonly Partial<CombatSkillRank>[] = [4.24,4.6,4.95,5.3,5.66].map(diameter=>({
+ geometry:{kind:'filledWaveEllipse',origin:'aimPoint',widthMetres:diameter,depthMetres:diameter},
+ vfxAnchor:'authoredCircle',vfxDirection:'贴地火锋穿过圆形火域，深金橙低火在轮廓内连续流动。',
+}));
 export const PURE_SKILLS = COMBAT_SKILLS;
 // Frozen V2 definitions are read only by save validation, never by the playable skill catalog.
 const LEGACY_SKILL_OVERRIDES:Record<string,CombatSkillDef> = {

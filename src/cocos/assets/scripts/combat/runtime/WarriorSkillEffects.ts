@@ -21,16 +21,42 @@ export class WarriorSkillEffects {
  private static flowEffect:EffectAsset|null=null;
  private static ultimateTexture:Texture2D|null=null;
  private static ultimateEffect:EffectAsset|null=null;
+ private static echoTextures:readonly [Texture2D,Texture2D]|null=null;
  private static pending:Promise<void>|null=null;
  private static revision=0;
  static preload(){
   if(this.pending)return this.pending;
   const revision=this.revision,retained:(Texture2D|EffectAsset)[]=[];
-  const load=(name:string,repeat=false)=>new Promise<Texture2D>((resolve,reject)=>resources.load('vfx/production/'+name+'/texture',Texture2D,(error,texture)=>{if(error){reject(error);return;}if(revision!==this.revision){reject(new Error('Warrior wave load cancelled'));return;}texture.setWrapMode(repeat?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE,repeat?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE);texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);texture.setMipFilter(Texture2D.Filter.NONE);texture.addRef();retained.push(texture);resolve(texture);}));
-  const effect=(name:string)=>new Promise<EffectAsset>((resolve,reject)=>resources.load('vfx/production/'+name,EffectAsset,(error,asset)=>{if(error){reject(error);return;}if(revision!==this.revision){reject(new Error('Warrior wave effect load cancelled'));return;}asset.addRef();retained.push(asset);resolve(asset);}));
-  return this.pending=Promise.all([load('warrior-silver-wave-v1'),load('warrior-white-v1'),load('warrior-flow-v1',true),effect('warrior-pressure-wave-v2'),load('warrior-ultimate-flow-v38',true),effect('warrior-ultimate-v38')]).then(([wave,white,flow,shader,ultimateFlow,ultimateShader])=>{this.texture=wave;this.whiteTexture=white;this.flowTexture=flow;this.flowEffect=shader;this.ultimateTexture=ultimateFlow;this.ultimateEffect=ultimateShader;}).catch(error=>{for(const asset of retained)asset.decRef();if(revision===this.revision)this.pending=null;throw error;});
+  const load=(name:string,style:'clamp'|'repeat'|'echo'='clamp')=>new Promise<Texture2D>((resolve,reject)=>resources.load('vfx/production/'+name+'/texture',Texture2D,(error,texture)=>{
+   if(error){reject(error);return;}
+   texture.addRef();retained.push(texture);
+   if(revision!==this.revision){reject(new Error('Warrior texture load cancelled'));return;}
+   const wrap=style==='repeat'?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE;
+   texture.setWrapMode(wrap,wrap);
+   if(style!=='echo'){texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);texture.setMipFilter(Texture2D.Filter.NONE);}
+   resolve(texture);
+  }));
+  const effect=(name:string)=>new Promise<EffectAsset>((resolve,reject)=>resources.load('vfx/production/'+name,EffectAsset,(error,asset)=>{if(error){reject(error);return;}asset.addRef();retained.push(asset);resolve(asset);}));
+  const value=<T>(result:PromiseSettledResult<T>):T=>{if(result.status==='rejected')throw result.reason;return result.value;};
+  return this.pending=Promise.allSettled([
+   load('warrior-silver-wave-v1'),load('warrior-white-v1'),load('warrior-flow-v1','repeat'),effect('warrior-pressure-wave-v2'),
+   load('warrior-ultimate-flow-v38','repeat'),effect('warrior-ultimate-v38'),load('sword-echo-v1','echo'),load('assault-echo-v1','echo'),
+  ] as const).then(([wave,white,flow,shader,ultimateFlow,ultimateShader,sword,assault])=>{
+   const assets=[value(wave),value(white),value(flow),value(shader),value(ultimateFlow),value(ultimateShader),value(sword),value(assault)] as const;
+   if(revision!==this.revision)throw new Error('Warrior assets load cancelled');
+   [this.texture,this.whiteTexture,this.flowTexture,this.flowEffect,this.ultimateTexture,this.ultimateEffect]=assets;
+   this.echoTextures=[assets[6],assets[7]];
+  }).catch(error=>{for(const asset of retained)asset.decRef();if(revision===this.revision)this.pending=null;throw error;});
  }
- static disposeAssets(){this.revision++;this.texture?.decRef();this.whiteTexture?.decRef();this.flowTexture?.decRef();this.flowEffect?.decRef();this.ultimateTexture?.decRef();this.ultimateEffect?.decRef();this.texture=null;this.whiteTexture=null;this.flowTexture=null;this.flowEffect=null;this.ultimateTexture=null;this.ultimateEffect=null;this.pending=null;}
+ static echoTexture(assault:boolean){return this.echoTextures?.[assault?1:0];}
+ static disposeAssets(){
+  this.revision++;
+  for(const asset of [this.texture,this.whiteTexture,this.flowTexture,this.flowEffect,this.ultimateTexture,this.ultimateEffect,...(this.echoTextures??[])])asset?.decRef();
+  this.texture=this.whiteTexture=this.flowTexture=this.ultimateTexture=null;
+  this.flowEffect=this.ultimateEffect=null;
+  this.echoTextures=null;
+  this.pending=null;
+ }
  private root:Node;private layers:Layer[]=[];private meshes=new Map<string,Mesh>();private readonly solidColor=new Color();private rotation=new Quat();private droppedLayers=0;private time=0;
  private readonly echoAxes={forward:new Vec3(),across:new Vec3(),normal:new Vec3(),center:new Vec3(),end:new Vec3()};
  private ultimateOrigins=new Map<string,{position:Vec3;angle:number;count:1|2|3;expires:number}>();

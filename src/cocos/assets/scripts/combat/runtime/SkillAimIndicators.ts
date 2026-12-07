@@ -7,6 +7,7 @@ import type {SkillPreview} from './NativeSkillVfx';
 
 type Geometry={positions:number[];colors:number[];indices:number[];minPos:Vec3;maxPos:Vec3};
 type Surface={node:Node;renderer:MeshRenderer;mesh?:Mesh;positions?:Float32Array;colors?:Float32Array;indices?:Uint16Array;stamp:string;radius:number;uploads:number};
+type Outline='disk'|'plainDisk'|'rectangle';
 const TAU=Math.PI*2;
 const DISKS=new Set(['groundTrap','projectileWithImpactDisk','filledImpactDisk','boundedArcGraph','boundedPulseGraph']);
 
@@ -33,12 +34,14 @@ export class SkillAimIndicators {
   const renderer=node.addComponent(MeshRenderer);renderer.setSharedMaterial(this.material,0);renderer.priority=0;renderer.shadowCastingMode=0;renderer.receiveShadow=0;
   surface={node,renderer,stamp:'',radius:0,uploads:0};this.surfaces.set(kind,surface);return surface;
  }
- private geometry(center:Point,radius:number,unit:number,range:boolean,valid:boolean):Geometry {
+ private geometry(center:Point,radius:number,unit:number,range:boolean,valid:boolean,depthRatio:number,angle:number,outline:Outline):Geometry {
   const data:Geometry={positions:[],colors:[],indices:[],minPos:new Vec3(Infinity,Infinity,Infinity),maxPos:new Vec3(-Infinity,-Infinity,-Infinity)};
   const ground=this.height(center),sample={x:0,z:0};
   const ink=(role:FeedbackRole)=>F.color(!valid&&!range&&role!=='aim.shadow'?'state.failure':role);
   const gold=ink('aim.gold'),ivory=ink('aim.edge');
-  const vertex=(x:number,z:number,alpha:number,role:FeedbackRole,metal=false)=>{
+  const cs=Math.cos(angle),sn=Math.sin(angle);
+  const vertex=(side:number,forward:number,alpha:number,role:FeedbackRole,metal=false)=>{
+   const x=side*cs+forward*depthRatio*sn,z=-side*sn+forward*depthRatio*cs;
    sample.x=center.x+x;sample.z=center.z+z;const y=this.height(sample)-ground+.045;
    const index=data.positions.length/3;data.positions.push(x,y,z);
    const color=ink(role),light=metal?.35+.65*(.5+.5*Math.cos(Math.atan2(z,x)+Math.PI*.25)):0;
@@ -71,6 +74,24 @@ export class SkillAimIndicators {
    band(radius-core,radius,0,.10,'aim.edge');band(radius,radius+core,.10,0,'aim.edge');
    return data;
   }
+  if(outline==='rectangle'){
+   const inset=Math.max(0,radius-unit*9),steps=14;
+   const corners=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]];
+   for(let edge=0;edge<4;edge++){
+    const [x0,z0]=corners[edge],[x1,z1]=corners[edge+1],base=data.positions.length/3;
+    for(let i=0;i<=steps;i++){
+     const t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+     vertex(x*radius,z*radius,.78,'aim.edge');vertex(x*inset,z*inset,0,'aim.edge');
+    }
+    for(let i=0;i<steps;i++){const a=base+i*2;data.indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+   }
+   return data;
+  }
+  if(outline==='plainDisk'){
+   band(Math.max(0,radius-unit*8),radius,0,.26,'aim.range');
+   stroke(radius,unit*1.6,.72,'aim.edge');
+   return data;
+  }
   const width=Math.min(radius*.19,unit*19),inner=Math.max(radius-width*.7,radius*.6);
   band(radius-width,radius-width*.46,0,.10,'aim.range');
   band(radius-width*.46,radius-width*.185,.10,.25,'aim.range');band(radius-width*.185,radius,.25,.36,'aim.range');
@@ -90,11 +111,11 @@ export class SkillAimIndicators {
   else{segment(-centre,-centre,centre,centre,unit*2.5,.95,'state.failure');segment(-centre,centre,centre,-centre,unit*2.5,.95,'state.failure');}
   return data;
  }
- private draw(kind:'range'|'area',point:Point,radius:number,unit:number,valid:boolean){
+ private draw(kind:'range'|'area',point:Point,radius:number,unit:number,valid:boolean,depthRatio=1,angle=0,outline:Outline='disk'){
   if(!Number.isFinite(radius)||radius<=0||!Number.isFinite(point.x)||!Number.isFinite(point.z))return;
-  const surface=this.surface(kind),stamp=`${point.x.toFixed(3)}:${point.z.toFixed(3)}:${radius.toFixed(3)}:${unit.toFixed(4)}:${valid}`;
+  const surface=this.surface(kind),stamp=`${point.x.toFixed(3)}:${point.z.toFixed(3)}:${radius.toFixed(3)}:${unit.toFixed(4)}:${valid}:${depthRatio.toFixed(4)}:${angle.toFixed(4)}:${outline}`;
   if(surface.stamp!==stamp){
-   const data=this.geometry(point,radius,unit,kind==='range',valid),vertices=data.positions.length/3,indices=data.indices.length;
+   const data=this.geometry(point,radius,unit,kind==='range',valid,depthRatio,angle,outline),vertices=data.positions.length/3,indices=data.indices.length;
    const grow=!surface.mesh||vertices>surface.positions!.length/3||indices>surface.indices!.length;
    if(grow){const capacity=2**Math.ceil(Math.log2(vertices)),indexCapacity=2**Math.ceil(Math.log2(indices));surface.positions=new Float32Array(capacity*3);surface.colors=new Float32Array(capacity*4);surface.indices=new Uint16Array(indexCapacity);}
    surface.positions!.set(data.positions);surface.colors!.set(data.colors);surface.indices!.set(data.indices);
@@ -108,14 +129,17 @@ export class SkillAimIndicators {
  update(player:Point,preview?:SkillPreview,range?:{rangeMetres:number}){
   if(this.disposed)return;if(!preview){this.clear();return;}
   const def=preview.skillId?COMBAT_SKILLS[preview.skillId]:undefined,g=preview.geometry;
-  // The approved UI only restores circles. Do not invent a circular hit area
-  // for corridors, fans, strips, volleys, self shields or relocation skills.
+  // Use authored area outlines for disks and the fire field. Directional
+  // skills continue to use their existing targeting presentation.
   if(def&&(!def.offensive||def.targetingMode==='self'||g?.kind?.startsWith('self'))){this.clear();return;}
   const unit=Math.max(.003,2*(this.camera?.orthoHeight??5.4)/720);
   if(range?.rangeMetres>0)this.draw('range',player,range.rangeMetres,unit,true);
   else{const surface=this.surfaces.get('range');if(surface)surface.node.active=false;}
-  const radius=preview.skillId?(DISKS.has(g?.kind)?g?.radiusMetres??0:0):1.1;
-  if(radius>0)this.draw('area',preview.target,radius,unit,preview.valid);
+  const width=g?.widthMetres??0,depth=g?.depthMetres??0;
+  const rectangle=g?.kind==='filledWaveRectangle',sized=(rectangle||g?.kind==='filledWaveEllipse')&&width>0&&depth>0;
+  const radius=sized?width*.5:preview.skillId?(DISKS.has(g?.kind)?g?.radiusMetres??0:0):1.1;
+  const outline=rectangle?'rectangle':preview.skillId==='FIR_02'?'plainDisk':'disk';
+  if(radius>0)this.draw('area',preview.target,radius,unit,preview.valid,sized?depth/width:1,sized?preview.angle??0:0,outline);
   else{const surface=this.surfaces.get('area');if(surface)surface.node.active=false;}
  }
  clear(){for(const surface of this.surfaces.values())surface.node.active=false;}

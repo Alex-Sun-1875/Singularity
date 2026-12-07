@@ -775,16 +775,21 @@ export class FlatActors {
    position(actor.model,0,inFlight&&flightProgress<1?airborne*liftScale*Math.sin(clamp(flightProgress)*Math.PI):0,0);
    const pulse=steadyFrames?0:
     impact&&age<.22?Math.sin(Math.min(1,age/.22)*Math.PI):0;
-   const side=Math.sign(Math.sin(impact?.angle??reaction?.angle??0)*this.camera.node.right.x+Math.cos(impact?.angle??reaction?.angle??0)*this.camera.node.right.z)||1;
-   const heavyContact=impact&&['heavy','critical','kill'].includes(impact.style.kind);
+   const kind=impact?.style.kind,heavyContact=kind==='heavy'||kind==='critical'||kind==='kill';
    const strength=(this.reducedMotion?0:reaction?.resisted?(heavyContact?.65:.4):1)*(impact?.style.recoil??0)/.2;
    scale(actor.model,size*(1+pulse*.09*strength),size*(1-pulse*.12*strength),1);
-   const roll=-side*pulse*(impact?.style.kind==='armor'?3:10)*strength;
+   let roll=0;
+   if(pulse&&strength){
+    const angle=impact?.angle??reaction?.angle??0,right=this.camera.node.right;
+    const side=Math.sign(Math.sin(angle)*right.x+Math.cos(angle)*right.z)||1;
+    roll=-side*pulse*(kind==='armor'?3:10)*strength;
+   }
    if(Math.abs(actor.sprite.eulerAngles.z-roll)>.000001)actor.sprite.setRotationFromEuler(0,0,roll);
-   const flash=!this.reducedMotion&&impact?.style.kind!=='burn'&&age>=0&&age<(heavyContact?.08:.055),tint=F.color(impact?.style.role??'damage.physical');
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;
-   if(steadyFrames)setActorTint(actor,r,g,b,1);
-   else setActorTint(actor,flash?tint.r/255*1.9:r,flash?tint.g/255*1.9:g,flash?tint.b/255*1.9:b,1);
+   if(!steadyFrames&&!this.reducedMotion&&kind!=='burn'&&age>=0&&age<(heavyContact?.08:.055)){
+    const tint=F.color(impact?.style.role??'damage.physical');
+    setActorTint(actor,tint.r/255*1.9,tint.g/255*1.9,tint.b/255*1.9,1);
+   }else setActorTint(actor,r,g,b,1);
    if(age>.3)this.impacts.delete(enemy.id);
    actor.root.active=true;
    if((this.hurtUntil.get(enemy.id)??Infinity)<=game.state.time){this.hurtUntil.delete(enemy.id);this.electricHurt.delete(enemy.id);}

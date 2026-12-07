@@ -14,7 +14,7 @@ import {EnemyHeadBatches,type EnemyHeadBatchItem} from './EnemyHeadBatch';
 import {EnemyHeadLabel} from './EnemyHeadLabel';
 import {EnemyHeadSkin} from './EnemyHeadSkin';
 
-type HealthBar={id:string;node:Node;fill:Node;lag:Node;skin:EnemyHeadSkin;drawnFraction:number;drawnLag:number;drawnOpaque:boolean;name:EnemyHeadLabel;nameRole?:FeedbackRole;nameWithReadout?:boolean;nameScale?:number;readout:EnemyHeadLabel;opacity:UIOpacity;until:number;deathUntil:number;fraction:number;lagFraction:number;width:number;lastHp:number;readoutHp?:number;readoutMaxHp?:number;readoutPhase?:number;readoutPhaseName?:string;point:Vec3;batchItem?:EnemyHeadBatchItem};
+type HealthBar={id:string;node:Node;fill:Node;lag:Node;skin:EnemyHeadSkin;drawnFraction:number;drawnLag:number;drawnOpaque:boolean;name:EnemyHeadLabel;nameRole?:FeedbackRole;nameWithReadout?:boolean;nameScale?:number;nameHalfWidth:number;readout:EnemyHeadLabel;readoutHalfWidth:number;opacity:UIOpacity;until:number;deathUntil:number;fraction:number;lagFraction:number;width:number;lastHp:number;readoutHp?:number;readoutMaxHp?:number;readoutPhase?:number;readoutPhaseName?:string;point:Vec3;batchItem?:EnemyHeadBatchItem};
 type TextKind='miss'|'echo'|'damage'|'taken'|'heal'|'absorbed'|'status';
 type CombatText={id:string;kind:TextKind;fallback?:FeedbackTarget;role:FeedbackRole;value:number;critical:boolean;lane:number;node:Node;label:Label;opacity:UIOpacity;start:number;until:number;point:Vec3};
 type FeedbackTarget=Pick<EnemyState,'id'|'x'|'z'>&Partial<Pick<EnemyState,'kind'|'bossId'>>;
@@ -23,6 +23,14 @@ const PLAYER_ID='$player';
 const BAR_LIMIT=200,TEXT_LIMIT=24,MISS_SECONDS=.72;
 const HEALTH_BAR_OFFSET=26;
 const HEALTH_NAME_OFFSET=sys.isMobile?19:16;
+const TEXT_OFFSETS=[[0,0],[28,6],[-28,6],[0,24],[34,24],[-34,24]] as const;
+const feedbackFont=(critical:boolean)=>critical?(sys.isMobile?25:24):(sys.isMobile?22:20);
+type FeedbackBounds={x:number;y:number;w:number;h:number};
+const intersects=(a:FeedbackBounds,b:FeedbackBounds)=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.y-b.y)<a.h+b.h;
+function captionHalfWidth(label:Label){
+ let em=0;for(const ch of label.string)em+=ch.charCodeAt(0)>255?1:.62;
+ return Math.min(130,Math.max(18,em*label.fontSize*.5+4));
+}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const scaleX=(node:Node,x:number)=>{const s=node.scale;if(s.x!==x||s.y!==1||s.z!==1)node.setScale(x,1,1);};
 const DARK=F.color('text.outline',238),BORDER=F.color('health.enemy');
@@ -48,12 +56,12 @@ export class EnemyCombatFeedback {
   try{
    for(const critical of [false,true]){
     if(this.disposed||!isValid(node,true))return;
-    label.fontSize=critical?(sys.isMobile?30:27):(sys.isMobile?25:22);label.lineHeight=label.fontSize*1.2;
+    label.fontSize=feedbackFont(critical);label.lineHeight=label.fontSize*1.2;
     // Warm only common bow/received-hit text, leaving the shared 1024px atlas
     // available for other styles and the HUD on larger phone viewports.
     for(const role of (critical?['damage.physical']:['damage.physical','damage.taken','damage.miss','state.success']) as readonly FeedbackRole[]){
      label.string=role==='damage.miss'?'MISS':role==='state.success'?'闪避':critical?'0123456789暴击 ':'-0123456789';
-     F.combatText(label,role,critical);label.updateRenderData(true);
+     F.combatText(label,role,critical);label.outlineColor=DARK;label.outlineWidth=2;label.updateRenderData(true);
     }
     node.active=false;await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
    }
@@ -140,7 +148,7 @@ export class EnemyCombatFeedback {
   const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,230,sys.isMobile?22:16,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
   const readout=this.hud.text(node,'',0,sys.isMobile?-16:-13,230,sys.isMobile?20:15,F.color('text.normal'),28,EnemyHeadLabel) as EnemyHeadLabel;
   for(const label of [name,readout]){label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=DARK;}
-  node.active=false;const bar={id:'',node,fill,lag,skin,drawnFraction:-1,drawnLag:-1,drawnOpaque:true,name,readout,opacity,until:0,deathUntil:0,fraction:1,lagFraction:1,width:68,lastHp:0,point:new Vec3()};this.bars.push(bar);this.barsByNode.set(node,bar);return bar;
+  node.active=false;const bar={id:'',node,fill,lag,skin,drawnFraction:-1,drawnLag:-1,drawnOpaque:true,name,nameHalfWidth:captionHalfWidth(name),readout,readoutHalfWidth:captionHalfWidth(readout),opacity,until:0,deathUntil:0,fraction:1,lagFraction:1,width:68,lastHp:0,point:new Vec3()};this.bars.push(bar);this.barsByNode.set(node,bar);return bar;
  }
 
  /** Preserve each bar's background/fills/name order, including overlapping bars.
@@ -205,6 +213,7 @@ export class EnemyCombatFeedback {
     for(const key of pending)glyphs.add(key);
     if(name.renderData?.vertexCount===title.length*4){
      name.node.setPosition(0,HEALTH_NAME_OFFSET+padding,0);
+     bar.nameHalfWidth=captionHalfWidth(name);
      return;
     }
    }
@@ -212,6 +221,7 @@ export class EnemyCombatFeedback {
   // Long, shaped or unallocated text keeps the original native name layout.
   name.cacheMode=Label.CacheMode.NONE;name.enableWrapText=true;name.overflow=Label.Overflow.SHRINK;name.spacingX=0;
   name.node.setPosition(0,HEALTH_NAME_OFFSET,0);name.string=title;
+  bar.nameHalfWidth=captionHalfWidth(name);
  }
 
  private showHealth(enemy:EnemyState,now:number,damage=0,finishing=false,bar=this.barsById.get(enemy.id)){
@@ -249,6 +259,7 @@ export class EnemyCombatFeedback {
    bar.readout.cacheMode=cached?Label.CacheMode.CHAR:Label.CacheMode.NONE;
    bar.readout.overflow=cached?Label.Overflow.CLAMP:Label.Overflow.SHRINK;
    bar.readout.string=phase===undefined?health:`${health} · ${phaseName} ${BOSS_PHASE_TAGS[phase]}`;
+   bar.readoutHalfWidth=captionHalfWidth(bar.readout);
   }
   const role=enemy.bossReturning?'state.success':exposed?'state.ready':bossKind(enemy)==='elite'?'identity.elite':enemy.bossId||enemy.kind==='captain'?'identity.boss':'identity.neutral';
   this.updateName(bar,title,role,!boss&&!finishing&&role==='identity.neutral'&&bar.readout.cacheMode===Label.CacheMode.CHAR);
@@ -276,10 +287,11 @@ export class EnemyCombatFeedback {
   item.fallback=fallback;
   if(kind==='miss')item.start=now;
   item.id=id;item.kind=kind;item.role=role;item.critical=critical;item.value+=Math.max(0,value);item.until=now+MISS_SECONDS;
-  item.label.fontSize=critical?(sys.isMobile?30:27):(sys.isMobile?25:22);item.label.lineHeight=item.label.fontSize*1.2;
+  item.label.fontSize=feedbackFont(critical);item.label.lineHeight=item.label.fontSize*1.2;
   item.node.getComponent(UITransform)!.setContentSize(kind==='status'?260:170,46);item.label.node.getComponent(UITransform)!.setContentSize(kind==='status'?260:170,46);
   item.label.string=kind==='echo'&&caption?`${caption} ${Math.round(item.value)}`:kind==='miss'||kind==='status'?(caption??'MISS'):`${critical?combatText('feedback.critical')+' ':''}${kind==='heal'?'+':kind==='taken'?'-':kind==='absorbed'?combatText('feedback.absorbed')+' ':''}${Math.round(item.value)}`;
   F.combatText(item.label,role,critical);
+  item.label.outlineColor=DARK;item.label.outlineWidth=2;
   // A bounded numeric alphabet reuses native glyphs across simultaneous hits.
   // Long values/captions keep SHRINK, which CHAR does not support in 3.8.8.
   const cached=kind==='echo'?item.label.string.length<=11:kind==='status'?false:kind==='miss'?item.label.string==='MISS'||item.label.string==='闪避':Math.round(item.value)<100000;
@@ -407,18 +419,41 @@ export class EnemyCombatFeedback {
    if(!this.headBatches.available)this.drawBar(bar);
   }
   if(this.headBatches.available)this.updateHeadBatches();
-  for(const item of this.texts){
-   if(!item.id)continue;const enemy=enemies.get(item.id),target:FeedbackTarget|undefined=item.id===PLAYER_ID?this.playerTarget:enemy??item.fallback,progress=clamp((now-item.start)/MISS_SECONDS);
+  const pending=this.texts.filter(item=>item.id);
+  if(!pending.length)return;
+  const occupied:FeedbackBounds[]=[];
+  for(const bar of this.bars){
+   if(!bar.id||!bar.node.active)continue;
+   const {x,y}=bar.point;
+   occupied.push({x,y,w:bar.width*.5+2,h:8},
+    {x,y:y+HEALTH_NAME_OFFSET,w:bar.nameHalfWidth,h:bar.name.fontSize*.57+2},
+    {x,y:y+bar.readout.node.position.y,w:bar.readoutHalfWidth,h:bar.readout.fontSize*.57+2});
+  }
+  // Keep the target's own health band anchored. Player safety feedback and
+  // outcomes take precedence when several events need the same screen space.
+  const priority=(item:CombatText)=>item.id===PLAYER_ID?3:item.kind==='status'?2:item.critical?1:0;
+  pending.sort((a,b)=>priority(b)-priority(a)||a.start-b.start);
+  for(const item of pending){const enemy=enemies.get(item.id),target:FeedbackTarget|undefined=item.id===PLAYER_ID?this.playerTarget:enemy??item.fallback,progress=clamp((now-item.start)/MISS_SECONDS);
    // Transient attack text stays above the single permanent name/health band.
-   const isEcho=item.kind==='echo',baseY=item.id===PLAYER_ID?30:78;
-   if(!target||item.kind==='miss'&&enemy?.hp===0||now>=item.until||!this.project(target,isEcho?baseY:baseY+item.lane*24+progress*40,item.point)){item.id='';item.node.active=false;continue;}
+   const isEcho=item.kind==='echo',baseY=item.id===PLAYER_ID?40:69;
+   if(!target||item.kind==='miss'&&enemy?.hp===0||now>=item.until||!this.project(target,isEcho?baseY:baseY+item.lane*18+(this.hud.reducedMotion?0:progress*20),item.point)){item.id='';item.node.active=false;continue;}
    let x=item.point.x,y=item.point.y;
    if(isEcho){
     const edge=this.hud.width/2-85;
     x=Math.max(-edge,Math.min(edge,x+(x+98<=edge?98:-98)));
     y=Math.min(y,this.hud.height/2-110)+item.lane*32+(this.hud.reducedMotion?0:progress*14);
-   }else x+=item.lane===1?-18:item.lane===2?18:0;
-   const p=item.node.position;if(p.x!==x||p.y!==y||p.z!==0)item.node.setPosition(x,y,0);
+   }else x+=item.lane===1?-14:item.lane===2?14:0;
+   const halfW=captionHalfWidth(item.label),halfH=item.label.fontSize*.57+2;
+   const edgeX=Math.max(0,this.hud.width/2-halfW-6),edgeY=this.hud.height/2-halfH-9;
+   let position:FeedbackBounds|undefined;
+   for(const [dx,dy] of TEXT_OFFSETS){
+    const box={x:Math.max(-edgeX,Math.min(edgeX,x+dx)),y:Math.min(edgeY,y+dy),w:halfW,h:halfH};
+    if(occupied.every(other=>!intersects(box,other))){position=box;break;}
+   }
+   if(!position){item.node.active=false;continue;}
+   occupied.push(position);
+   const p=item.node.position;
+   if(p.x!==position.x||p.y!==position.y||p.z!==0)item.node.setPosition(position.x,position.y,0);
    item.opacity.opacity=Math.round(255*clamp((1-progress)/.55));item.node.active=true;
   }
  }

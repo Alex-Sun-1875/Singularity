@@ -5,20 +5,59 @@ const {monitorMemory,memoryBudget,validateMemoryCoverage,windowMemory,createWind
 const {summarize,validateSample,validateReference,aggregate,compare,fingerprint,measurementHash,processCpuDelta,cpuUsage,median}=require('./metrics.cjs');
 const {monitorBuilds}=require('./host-build.cjs');
 const {validateFarmSample}=require('./farm-metrics.cjs');
+const {plans,stressRespawnSeconds,farmCaseId}=require('./farm-plan.cjs');
 const budget=require('./budget.json');
 const args=process.argv.slice(2),arg=(key,fallback)=>{const i=args.indexOf('--'+key);return i<0?fallback:args[i+1];};
-if(args.includes('--help')){console.log('node tools/performance/farm.cjs --url URL --profile routine|smoke|regression|soak --control move|auto --family WAR|BOW|FIR|THU --area H12 --out DIRECTORY [--before REPORT] [--backend desktop|android]. Desktop uses fixed mobile rendering at1608x768/DPR1. Default:5min continuously moving combat. soak20min is explicit large-change validation.');process.exit(0);}
+if(args.includes('--help')){console.log('node tools/performance/farm.cjs --url URL --profile routine|smoke|regression|stress|stress-survey|soak --control move|auto --family WAR|BOW|FIR|THU --area H12 --out DIRECTORY [--before REPORT] [--backend desktop|android] [--respawn-seconds N]. Stress profiles use the option or SINGULARITY_PERF_RESPAWN_SECONDS (default 5).');process.exit(0);}
 const backend=arg('backend','android');if(!['desktop','android'].includes(backend))throw Error('Invalid backend');
-const profile=arg('profile','routine'),plans={smoke:{seconds:60,repeats:1},routine:{seconds:300,repeats:1},regression:{seconds:300,repeats:1},soak:{seconds:1200,repeats:1}},plan=plans[profile];
+const profile=arg('profile','routine'),plan=plans[profile];
+const observeRefreshAfterTiming=profile==='routine'||profile==='regression';
+const requireTimedRespawn=profile==='soak'||!!plan?.stress;
 const spec={area:arg('area','H12'),family:arg('family','BOW'),level:17,control:arg('control','move')};
 if(!plan||!['move','auto'].includes(spec.control)||!['WAR','BOW','FIR','THU'].includes(spec.family)||!['H12','H13'].includes(spec.area))throw Error('Invalid native hunting scenario');
+if(args.includes('--respawn-seconds')&&(!plan.stress||!arg('respawn-seconds')||arg('respawn-seconds').startsWith('--')))throw Error('--respawn-seconds N requires a stress profile');
+if(plan.stress)spec.respawnSeconds=stressRespawnSeconds(arg('respawn-seconds'));
 const out=path.resolve(arg('out',path.join(__dirname,'../../test-results/performance',Date.now()+'-farm')));
 if(fs.existsSync(path.join(out,'report.json')))throw Error('Refusing to overwrite a native hunting run');fs.mkdirSync(out,{recursive:true});
 const url=new URL(arg('url','http://127.0.0.1:7514/'));url.searchParams.set('view','2d');url.searchParams.set('player','3d');url.searchParams.set('progression','natural');
-const farmHash=fingerprint(Object.fromEntries(['farm.cjs','farm-driver.cjs','farm-metrics.cjs','host-build.cjs'].map(p=>[p,fs.readFileSync(path.join(__dirname,p),'utf8')])));
+const farmHash=fingerprint(Object.fromEntries(['farm.cjs','farm-driver.cjs','farm-metrics.cjs','farm-plan.cjs','host-build.cjs'].map(p=>[p,fs.readFileSync(path.join(__dirname,p),'utf8')])));
 const report={protocol:'moving-combat-v6',scenario:spec.control==='move'?'moving-hunt-v1':'native-auto-hunt-v1',profile:'farm-'+profile,seconds:plan.seconds,repeats:plan.repeats,url:url.href,fixture:spec,farmHarnessHash:farmHash,measurementHash:measurementHash(),budget,budgetHash:fingerprint(budget),started:new Date().toISOString(),status:'running',samples:[],heartbeats:[],errors:[],warnings:[],memory:[]};
 const persist=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function observeNaturalRefresh(page,round,timedCount){
+ const check={round:round+1,timedCount};
+ (report.refreshChecks??=[]).push(check);
+ if(timedCount>0){check.observed=true;persist();return;}
+ report.phase='natural-respawn';persist();
+ try{
+  const {counts,area,time,firstPackReady}=await page.evaluate(()=>{
+   const s=__perf.app.session.state,counts={},readyByPack=new Map();
+   for(const enemy of s.enemies){
+    if(!enemy.packId)continue;
+    counts[enemy.id]=enemy.respawnCount??0;
+    if(enemy.hp===0&&Number.isFinite(enemy.respawnAt))readyByPack.set(enemy.packId,Math.max(enemy.respawnAt,readyByPack.get(enemy.packId)??0));
+   }
+   return {area:s.area,counts,time:s.time,firstPackReady:Math.min(...readyByPack.values())};
+  });
+  if(!Number.isFinite(firstPackReady))throw Error('no defeated hunting pack awaits respawn');
+  check.simulationStart=time;check.firstPackReady=firstPackReady;persist();
+  // Each dead member of a pack must complete its timer. Leave extra time for
+  // the same walking route to move beyond the real respawn distance.
+  const timeout=Math.min(390,Math.max(90,firstPackReady-time+90))*1000;
+  const found=await page.waitForFunction(({counts,area})=>{
+   const s=__perf.app.session.state;
+   if(s.area!==area||s.status!=='playing')throw Error('player died or left the area');
+   const enemy=s.enemies.find(e=>e.packId&&e.respawnCount>(counts[e.id]??0));
+   return enemy?{enemy:enemy.id,pack:enemy.packId,simulationTime:s.time}:false;
+  },{counts,area},{polling:500,timeout});
+  Object.assign(check,{observed:true,...await found.jsonValue()});await found.dispose();
+ }catch(error){
+  check.observed=false;
+  check.error=error.name==='TimeoutError'?'no natural refresh before follow-up deadline':error.message;
+  report.errors.push(`${round+1}-${spec.area}: ${check.error}`);
+ }
+ persist();
+}
 let session,browser,browserCdp,desktopMemory,monitor,builds;
 const logicalCores=()=>session?.logicalCores??os.cpus().length;
 const processes=async()=>session?session.processes():new Map((await browserCdp.send('SystemInfo.getProcessInfo')).processInfo.map(p=>[p.id,p.cpuTime]));
@@ -50,7 +89,7 @@ async function main(){
  await cdp.send('Performance.enable',{timeDomain:'threadTicks'});const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
  const retained=async label=>{await cdp.send('HeapProfiler.collectGarbage');const heap=await cdp.send('Runtime.getHeapUsage'),gfx=await page.evaluate(()=>({...__perf.cc.director.root.device.memoryStatus}));const m=await readMemory();const row={label,...heap,gfxBytes:gfx,...m};report.memory.push(row);persist();return row;};
  if(!session){report.phase='warmup';persist();await page.evaluate(require('./farm-driver.cjs'),spec);await sleep(60000);}
- const id=spec.area+'-'+spec.control+'-hunt-'+spec.family;
+ const id=farmCaseId(spec);
  for(let round=0;round<plan.repeats;round++){
   report.phase='setup';const fixture=await page.evaluate(require('./farm-driver.cjs'),spec);report.actualFixture=fixture;await sleep(5000);const warm=await retained('warm-'+round);
   const before=await metrics(),p0=await processes(),started=performance.now();let previousCpu=p0,previousMetrics=before,previousWall=0,previousFrames=0;
@@ -61,12 +100,12 @@ async function main(){
    const cpu=await processes(),m=await metrics(),row={round:round+1,at:new Date().toISOString(),...state,cpu:cpuUsage(processCpuDelta(previousCpu,cpu),state.wallSeconds-previousWall,logicalCores()),mainThreadMsPerFrame:(m.TaskDuration-previousMetrics.TaskDuration)*1000/Math.max(1,state.draws-previousFrames)};
    report.heartbeats.push(row);previousCpu=cpu;previousMetrics=m;previousWall=state.wallSeconds;previousFrames=state.draws;persist();console.log(JSON.stringify({minute:Math.round(state.wallSeconds/60),round:round+1,corePercent:row.cpu.corePercent,mainThreadMs:row.mainThreadMsPerFrame,hp:state.hp,kills:state.kills,respawns:state.respawns,groundLoot:state.groundLoot,movedMetres:state.movedMetres}));
   }
-  const data=await page.evaluate(()=>({...__perf.end(),nativeHunt:{...__perf.farmMotion}})),ended=performance.now(),p1=await processes(),after=await metrics();
+  const data=await page.evaluate(()=>({...__perf.end(),nativeHunt:{...__perf.farmMotion},stressHunt:__perf.farmStress})),ended=performance.now(),p1=await processes(),after=await metrics();
   fs.writeFileSync(path.join(out,(round+1)+'-frames.json'),JSON.stringify(data.frames));fs.writeFileSync(path.join(out,(round+1)+'-frame-clock.json'),JSON.stringify(data.frameClock));fs.writeFileSync(path.join(out,(round+1)+'-render-counters.json'),JSON.stringify(data.renderCounters));
   const sample=summarize({...spec,...data,id,round,expectedArea:spec.area,mode:spec.control==='move'?'move-combat':'auto-hunt',frameRate:fixture.frameRate,wallSeconds:data.frameClock.durationMs/1000,logicalCores:logicalCores(),processCpuSeconds:processCpuDelta(p0,p1),mainThreadCpuSeconds:after.TaskDuration-before.TaskDuration,processMemory:windowMemory(monitor.samples,started,ended),...(session?{androidCpu:{before:p0.counters,after:p1.counters,processesBefore:[...p0],processesAfter:[...p1]}}:{})});
-  sample.validation=validateFarmSample(sample,plan.seconds);
+  sample.validation=validateFarmSample(sample,plan.seconds,true,requireTimedRespawn);
   const heartbeats=report.heartbeats.filter(x=>x.round===round+1);if(heartbeats.some(x=>(spec.control==='auto'?(x.automation!=='idle'||!x.active):(x.automation!=='manual'||x.active))||x.status!=='playing'||x.area!==spec.area))sample.validation.push('hunting controller changed, died or left the area');
-  if(spec.control==='move'){let metres=0,kills=0,hits=0,moving=0,draws=0;for(const h of heartbeats){if(h.movedMetres-metres<30||h.actualMovingFrames-moving<(h.draws-draws)*.5)sample.validation.push('continuous movement missing in a minute');if(h.kills<=kills||h.hits<=hits)sample.validation.push('continued combat missing in a minute');metres=h.movedMetres;kills=h.kills;hits=h.hits;moving=h.actualMovingFrames;draws=h.draws;}}
+  if(spec.control==='move'){let metres=0,kills=0,hits=0,moving=0,draws=0;for(const h of heartbeats){if(h.movedMetres-metres<30||h.actualMovingFrames-moving<(h.draws-draws)*.5)sample.validation.push('continuous movement missing in a minute');if(h.hits<=hits||(!plan.stress&&h.kills<=kills))sample.validation.push('continued combat missing in a minute');metres=h.movedMetres;kills=h.kills;hits=h.hits;moving=h.actualMovingFrames;draws=h.draws;}}
   if(profile==='soak'){
    if(heartbeats.at(-1).kills<=heartbeats.at(-6).kills||heartbeats.at(-1).respawns<=heartbeats.at(-6).respawns)sample.validation.push('no sustained hunting in final5minutes');
    if(median(heartbeats.slice(-3).map(x=>x.mainThreadMsPerFrame))>median(heartbeats.slice(0,3).map(x=>x.mainThreadMsPerFrame))*1.2+.3)sample.validation.push('late CPU degradation >20% +0.3ms');
@@ -74,9 +113,10 @@ async function main(){
   report.samples.push(sample);report.errors.push(...sample.validation.map(x=>(round+1)+'-'+id+': '+x));persist();
   await page.screenshot({path:path.join(out,(round+1)+'-farm.png')});const end=await retained('end-'+round);
   if(profile==='soak'){if(end.usedSize-warm.usedSize>12*1048576)report.errors.push('retained heap grew >12MiB');if(end.gfxBytes.bufferSize+end.gfxBytes.textureSize-warm.gfxBytes.bufferSize-warm.gfxBytes.textureSize>8*1048576)report.errors.push('graphics allocation grew >8MiB');if(session&&end.chromeProcessPssBytes-warm.chromeProcessPssBytes>64*1048576)report.errors.push('Chrome-family PSS grew >64MiB');}
+  if(observeRefreshAfterTiming)await observeNaturalRefresh(page,round,sample.events.enemy_respawn??0);
  }
  report.summary=aggregate(report.samples);
- if(arg('before')){const prior=JSON.parse(fs.readFileSync(arg('before'),'utf8'));if(prior.farmHarnessHash!==farmHash)report.errors.push('Native hunting harness mismatch');const errors=validateReference(prior,[id],plan.seconds,plan.repeats,true);for(const sample of prior.samples||[])errors.push(...validateFarmSample(sample,plan.seconds,false));report.errors.push(...errors);if(!errors.length)report.errors.push(...compare(report,prior));report.reference={kind:'optimization-before',file:path.resolve(arg('before'))};}
+ if(arg('before')){const prior=JSON.parse(fs.readFileSync(arg('before'),'utf8'));if(prior.farmHarnessHash!==farmHash)report.errors.push('Native hunting harness mismatch');const errors=validateReference(prior,[id],plan.seconds,plan.repeats,true);for(const sample of prior.samples||[])errors.push(...validateFarmSample(sample,plan.seconds,false,requireTimedRespawn));if(observeRefreshAfterTiming&&(prior.refreshChecks?.length!==plan.repeats||prior.refreshChecks.some(check=>!check.observed)))errors.push('reference lacks natural hunting refresh coverage');report.errors.push(...errors);if(!errors.length)report.errors.push(...compare(report,prior));report.reference={kind:'optimization-before',file:path.resolve(arg('before'))};}
  if(session){await session.nativeUi();report.nativeUiEndChecked=true;}
 }
 main().catch(error=>{report.errors.push(error.stack||String(error));console.error(error);}).finally(async()=>{

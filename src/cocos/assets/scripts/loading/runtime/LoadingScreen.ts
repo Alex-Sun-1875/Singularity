@@ -75,7 +75,7 @@ export class LoadingScreen {
  }
  private loadArtwork():void {
   const sprite=this.background,root=this.root,token=this.generation;if(!sprite||!root?.isValid||sprite.spriteFrame||this.artworkPending)return;this.artworkPending=true;
-  void UiSkin.frame('ui/loading/stonebridge-valley',0,root).then(frame=>{if(this.root!==root||!root.isValid||token!==this.generation)return;sprite.spriteFrame=frame;const aspect=frame.originalSize.width/frame.originalSize.height,coverW=Math.max(this.width,this.height*aspect);sprite.node.getComponent(UITransform)!.setContentSize(coverW,coverW/aspect);}).catch(()=>{}).finally(()=>{if(token===this.generation)this.artworkPending=false;});
+  void UiSkin.frame('ui/loading/stonebridge-valley-preview',0,root).then(frame=>{if(this.root!==root||!root.isValid||token!==this.generation)return;sprite.spriteFrame=frame;const aspect=frame.originalSize.width/frame.originalSize.height,coverW=Math.max(this.width,this.height*aspect);sprite.node.getComponent(UITransform)!.setContentSize(coverW,coverW/aspect);}).catch(()=>{}).finally(()=>{if(token===this.generation)this.artworkPending=false;});
  }
  private refresh():void {
   if(!this.root?.isValid)return;const known=this.progress>=0;

@@ -95,6 +95,8 @@ if($OutputName -eq 'concept-2d' -or $OutputName.StartsWith('concept-2d-')){
  $html=$html.Replace('<head>',('<head>'+[Environment]::NewLine+'  '+$boot))
  [System.IO.File]::WriteAllText($entry,$html,[System.Text.UTF8Encoding]::new($false))
 }
+& node (Join-Path $project 'tools/fix-webgl-mip.cjs') (Join-Path $project ('build/'+$OutputName))
+if($LASTEXITCODE -ne 0){throw 'WebGL engine upload corrections failed.'}
 $notices=Join-Path $project 'build-templates/web-desktop/THIRD_PARTY_NOTICES.txt'
 & node (Join-Path $project 'tools/copy-branding.cjs') (Join-Path $project ('build/'+$OutputName))
 if($LASTEXITCODE -ne 0){throw 'Web game icon export failed.'}

@@ -7,6 +7,7 @@ import {type EchoCount,echoInterval} from '../common/CombatEchoes';
 import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateSections,warriorUltimateContactRange,warriorUltimateWaveDelay} from '../common/WarriorUltimate';
 import {WHIRLWIND,whirlwindPose} from '../common/WhirlwindSkill';
 import {VfxAssets} from '../../shared/assets/VfxAssets';
+import {WarriorSkillEffects} from './WarriorSkillEffects';
 
 type SwordPattern='basic'|'cross'|'spin'|'rush'|'assault';
 type SwordBeat={actionId:string;beat:number;origin:Point;angle:number;strikeAt:number;released:boolean;waves:number;formation:EchoCount;pattern:SwordPattern;reduced:boolean;rushClearance?:number;takeoff?:Point;aim?:Point;impact?:Point;victim?:string;preferredVictim?:string};
@@ -98,7 +99,7 @@ export class PlayerEchoes {
   if(echo){
    echo.sword=undefined;echo.nextSword=undefined;
    echo.start=now;echo.opacity=opacity;echo.node.name='MovementEcho';echo.node.setScale(1,1,1);
-   this.setEchoArt(echo,this.movementMesh??=this.makeQuad(1.86,.125),VfxAssets.playerEchoTexture(false));
+   this.setEchoArt(echo,this.movementMesh??=this.makeQuad(1.86,.125),VfxAssets.movementEchoTexture());
    echo.bowRow=bow?2:undefined;this.place(echo,sample,action.angle,row,4,opacity);
   }
   trace.x=point.x;trace.z=point.z;trace.emitted++;
@@ -148,6 +149,8 @@ export class PlayerEchoes {
   this.latestBeat=cue;
   const count=reducedMotion||pattern==='assault'&&beat>0?1:formation;
   for(let slot=0;slot<count;slot++){
+   const thrust=pattern==='assault'||pattern==='rush'&&formation<3&&slot===0;
+   const texture=WarriorSkillEffects.echoTexture(thrust);if(!texture)continue;
    // Slot N reuses the same renderer for attacks and movement, even between casts.
    const echo=this.echoes[slot]??this.allocate();
    if(!echo)continue;
@@ -161,10 +164,10 @@ export class PlayerEchoes {
    if(echo.sword?.beat.actionId===actionId&&pattern!=='rush')echo.nextSword=actor;
    else{echo.start=strikeAt;echo.sword=actor;echo.nextSword=undefined;}
    echo.opacity=reducedMotion?.44:pattern==='rush'?.72:pattern==='assault'&&slot>0?.80:slot===2?.65:.89;echo.node.name='SwordEcho';
-   const thrust=pattern==='assault'||pattern==='rush'&&formation<3&&slot===0,scale=pattern==='rush'?rushScale:1;
+   const scale=pattern==='rush'?rushScale:1;
    echo.node.setScale(scale,scale,1);
    const mesh=thrust?(this.assaultMesh??=this.makeQuad(4.4,.33)):(this.swordMesh??=this.makeQuad(swordSize,sole));
-   this.setEchoArt(echo,mesh,VfxAssets.playerEchoTexture(thrust?'assault':true));
+   this.setEchoArt(echo,mesh,texture);
   }
   return cue;
  }
@@ -367,6 +370,12 @@ export class PlayerEchoes {
  }
 
  clear(preserveBeat=false){this.trace=undefined;this.rushId=undefined;if(!preserveBeat||!this.latestBeat?.released)this.latestBeat=undefined;for(const echo of this.echoes){echo.node.active=false;echo.sword=undefined;echo.nextSword=undefined;}}
+
+ detachSwordTextures(){
+  for(const echo of this.echoes)if(echo.renderer.mesh&&(echo.renderer.mesh===this.swordMesh||echo.renderer.mesh===this.assaultMesh)){
+   echo.material.setProperty('mainTexture',VfxAssets.movementEchoTexture());
+  }
+ }
 
  destroy(){
   for(const {node,material} of this.echoes){node.active=false;node.destroy();material.destroy();}

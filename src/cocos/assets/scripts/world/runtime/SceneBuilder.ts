@@ -42,6 +42,8 @@ const COUNTER_ROWS:Readonly<Record<string,number>>={supplies:0,mira:1,jeweler:3}
 const colors={grass:'#73916f',forest:'#426c56',dirt:'#947b63',stone:'#a4b1ba',darkStone:'#596b79',wood:'#64503c',timber:'#414c55',roof:'#9ba8b5',teal:'#315e68',brass:'#c9ae7b',water:'#3c7285',cave:'#536779',linen:'#d8d8ca'};
 const rgb=(s:string)=>new Color().fromHEX(s);
 const noise=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n);};
+const OCCLUSION_CELL_SIZE=2;
+const OCCLUSION_BOX_MARGIN=.1;
 /** Presentation metadata only. Physics and navigation retain their original nodes. */
 export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;dimensions?:Vec3;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
 export type FlatEnvironmentPatch={node:Node;kind:'water'|'bridge'|'paving'|'rug';color:string};
@@ -63,6 +65,9 @@ export class SceneBuilder implements WorldQuery {
  private liftBridgeLoweringSince?:number;
  private vaultRouting?:Navigation;
  private physicsDirty=true;
+ private physicsRevision=0;
+ private groundOcclusionCells?:Map<number,Set<number>>|null;
+ private sharedScenery=false;
  private readonly visibilityDirection=new Vec3();
  private readonly visibilityRay=new geometry.Ray();
  // Exact endpoints, one render frame, fixed capacity. Static group-2 scenery
@@ -1242,10 +1247,54 @@ export class SceneBuilder implements WorldQuery {
   this.presentation=new EnvironmentPresentation(this,this.practicalSources);
  }
  // Static geometry is synchronized when created or queried; capsule motion remains explicit.
- syncPhysics(){if(this.physicsDirty){const physics=PhysicsSystem.instance;physics.syncSceneToPhysics();if(!physics.autoSimulation)physics.step(physics.fixedTimeStep);this.physicsDirty=false;}}
+ // Consumers of ground projection must observe pending collider changes before reuse.
+ get groundProjectionVersion(){this.syncPhysics();return this.physicsRevision;}
+ syncPhysics(){if(this.physicsDirty){const physics=PhysicsSystem.instance;physics.syncSceneToPhysics();if(!physics.autoSimulation)physics.step(physics.fixedTimeStep);this.physicsDirty=false;this.physicsRevision++;this.visibilityFrame=-1;this.groundOcclusionCells=undefined;}}
+ shareSceneryCollision(){this.sharedScenery=true;this.groundOcclusionCells=null;}
+ /** A false result keeps the exact native query. Only prove empty footprints. */
+ groundFootprintClear(origin:Point,center:Point,radius:number):boolean {
+  if(this.sharedScenery||!(radius>=0&&radius<=2)||!Number.isFinite(origin.x+origin.z+center.x+center.z+radius))return false;
+  const left=Math.floor(Math.min(origin.x,center.x-radius)/OCCLUSION_CELL_SIZE);
+  const right=Math.floor(Math.max(origin.x,center.x+radius)/OCCLUSION_CELL_SIZE);
+  const bottom=Math.floor(Math.min(origin.z,center.z-radius)/OCCLUSION_CELL_SIZE);
+  const top=Math.floor(Math.max(origin.z,center.z+radius)/OCCLUSION_CELL_SIZE);
+  if(right-left>4||top-bottom>4)return false;
+  this.syncPhysics();
+  if(this.groundOcclusionCells===undefined)this.groundOcclusionCells=this.indexGroundOcclusion();
+  const cells=this.groundOcclusionCells;
+  if(!cells)return false;
+  for(let z=bottom;z<=top;z++){
+   const row=cells.get(z);if(!row)continue;
+   for(let x=left;x<=right;x++)if(row.has(x))return false;
+  }
+  return true;
+ }
+ private indexGroundOcclusion():Map<number,Set<number>>|null {
+  const cells=new Map<number,Set<number>>();
+  let covered=0;
+  for(const collider of this.colliders){
+   if(!collider.isValid)return null;
+   if(!(collider.getGroup()&VISIBILITY_GROUP))continue;
+   const box=collider.worldBounds,center=box?.center,half=box?.halfExtents;
+   if(!center||!half||!Number.isFinite(center.x+center.z+half.x+half.z)||half.x<=0||half.z<=0)return null;
+   // Include a conservative band around the native shape for Bullet's margin.
+   const left=Math.floor((center.x-half.x-OCCLUSION_BOX_MARGIN)/OCCLUSION_CELL_SIZE),right=Math.floor((center.x+half.x+OCCLUSION_BOX_MARGIN)/OCCLUSION_CELL_SIZE);
+   const bottom=Math.floor((center.z-half.z-OCCLUSION_BOX_MARGIN)/OCCLUSION_CELL_SIZE),top=Math.floor((center.z+half.z+OCCLUSION_BOX_MARGIN)/OCCLUSION_CELL_SIZE);
+   covered+=(right-left+1)*(top-bottom+1);
+   if(covered>8192)return null;
+   for(let z=bottom;z<=top;z++){
+    let row=cells.get(z);if(!row){row=new Set();cells.set(z,row);}
+    for(let x=left;x<=right;x++)row.add(x);
+   }
+  }
+  return cells;
+ }
  move(from:Point,delta:Point,radius:number):Point {
   this.syncPhysics();
-  const distance=Math.hypot(delta.x,delta.z),steps=Math.max(1,Math.ceil(distance/.15));const p={...from};
+  // Most simulation steps are shorter than the collision subdivision. Keep
+  // only the coordinates when the caller passes an entire actor state.
+  const steps=Math.abs(delta.x)+Math.abs(delta.z)<.15?1:Math.max(1,Math.ceil(Math.hypot(delta.x,delta.z)/.15));
+  const p={x:from.x,z:from.z};
   const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true);
   for(let i=0;i<steps;i++){const x=p.x+delta.x/steps,z=p.z+delta.z/steps;if(x!==p.x&&!navigation.blockedAt(x,p.z,radius))p.x=x;if(z!==p.z&&!navigation.blockedAt(p.x,z,radius))p.z=z;}return p;
  }

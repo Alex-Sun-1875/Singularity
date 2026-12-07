@@ -1,4 +1,4 @@
-import {FIRE_PALETTE} from '../../shared/assets/FirePalette';
+import {FIRE_MAGE_PALETTE} from '../../shared/assets/FireMagePalette';
 import {Camera,Color,Director,EffectAsset,Material,Mesh,MeshRenderer,Node,Quat,Vec3,Vec4,director,primitives,utils} from 'cc';
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import type {GameSession} from '../../core/GameSession';
@@ -16,7 +16,7 @@ const silver=WARRIOR_ULTIMATE.silver;
 const SKINS:Record<Family,readonly [body:Vec4,highlight:Vec4,core:Vec4]>= {
  WAR:[swatch('#677b8a'),new Vec4(silver[0],silver[1],silver[2],1),swatch('#f3faff',1.9)],
  BOW:[swatch(ARROW_COLORS.halo),swatch(ARROW_COLORS.body),swatch(ARROW_COLORS.core)],
- FIR:[swatch(FIRE_PALETTE.body),swatch(FIRE_PALETTE.highlight),swatch(FIRE_PALETTE.core)],
+ FIR:[swatch(FIRE_MAGE_PALETTE.ember),swatch(FIRE_MAGE_PALETTE.flame),swatch(FIRE_MAGE_PALETTE.glint,1.28)],
  THU:[swatch(THUNDER_COLORS.body),swatch('#aabafd'),swatch(THUNDER_COLORS.core)],
 };
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -111,7 +111,8 @@ export class UnifiedShieldEffects {
   }
  }
  update(game:GameSession){
-  if(this.disposed)return;const s=game.state,p=s.player,now=s.time;
+  if(this.disposed)return;
+  const s=game.state,p=s.player,now=s.time;
   if(now<this.lastTime)this.clear();this.lastTime=now;
   const hasShield=p.shield>0;
   if(hasShield){

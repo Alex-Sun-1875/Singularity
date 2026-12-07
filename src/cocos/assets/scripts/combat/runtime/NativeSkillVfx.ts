@@ -1,4 +1,5 @@
-import {FIRE_PALETTE} from '../../shared/assets/FirePalette';
+import type {FireMageEffects} from './FireMageEffects';
+import {FIRE_MAGE_PALETTE} from '../../shared/assets/FireMagePalette';
 import {Vec3} from 'cc';
 import type {CombatSkillEvent,GameEvent,Point} from '../../core/Contracts';
 import type {GameSession,ProjectileState} from '../../core/GameSession';
@@ -24,8 +25,7 @@ export interface SkillVfxHost {
  warriorContact?(key:string,p:Point,angle:number,strength:number,t:number):void;
  warriorCross?(key:string,p:Point,angle:number,length:number,t:number,alpha:number):void;
  warriorPulse?(key:string,p:Point,angle:number,t:number,alpha:number,iron?:boolean):void;
- groundJets?(key:string,p:Point,angle:number,length:number,width:number,age:number,alpha:number,emitting:boolean,cooling:number):void;
- meteorSeal?(key:string,p:Point,radius:number,alpha:number):void;
+ fireMage?:FireMageEffects;
  thunderBeam?(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent'):void;
  at(p:Point,height?:number):Vec3;
  line(points:Vec3[],color:string,width?:number,alpha?:number,taper?:VfxLineTaper,style?:VfxLineStyle):void;
@@ -41,8 +41,7 @@ export interface SkillVfxHost {
  blade?(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3):void;
  slash?(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number):void;
  fireSprite?(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number):void;
- fireProjectile?(key:string,p:Point,height:number,angle:number,size:number,time:number):void;
- meteor?(key:string,p:Point,rank:number,progress:number,time:number):void;
+ fireProjectile?(p:ProjectileState,rank:number):void;
  firePlume?(key:string,p:Point,height:number,size:number,time:number,alpha:number):void;
  fireVolume?(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number):void;
  fireRibbon?(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number):void;
@@ -50,11 +49,11 @@ export interface SkillVfxHost {
  thunderContact?(key:string,center:Vec3,rank:number,alpha:number,time:number):void;
  thunderField?(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number):void;
 }
-type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'afterglow'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
+type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;pulseAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
 type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean};ended?:boolean};
 type ArrowLeg={points:Point[];visual:Vec3[];time:number;rank:number;color:string};
 type ThunderPattern={castId:string;skillId:string;rank:number;segment:number;start:number;caster?:Point;aim?:Point;angle?:number;depths:Map<string,number>;edges:Map<string,{event:SkillEvent;sourceAnchor?:Vec3}>;nodes:Map<string,Point>;ground:Map<string,{p:Point;time:number}>};
-const SILVER='#e5f2ee',GOLD='#d5b46a',ARROW='#dce5d3',FIRE=FIRE_PALETTE.body,LIGHTNING=THUNDER_COLORS.body,VIOLET=THUNDER_COLORS.halo;
+const SILVER='#e5f2ee',GOLD='#d5b46a',ARROW='#dce5d3',FIRE=FIRE_MAGE_PALETTE.flame,LIGHTNING=THUNDER_COLORS.body,VIOLET=THUNDER_COLORS.halo;
 const TAU=Math.PI*2;
 const mix=(a:Point,b:Point,t:number):Point=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -133,9 +132,8 @@ export class NativeSkillVfx {
    }
    drawArrowContact(this.host,p,a,r,e.skillId==='BOW_02');
   }else if(family==='FIR'){
-   this.host.burst('fireCore',p,.18,1,.65+.07*r);
-   this.host.burst('ember',p,.22,3+r,.5+.04*r);
-   if(e.skillId==='FIR_P2'&&e.to)this.add(e,'bolt',.18);
+   if(e.skillId==='FIR_01')return; // The resolved projectile impact supplies its own flash.
+   if(e.skillId==='FIR_P2'&&e.to){this.add(e,'bolt',.18);this.host.burst('ember',p,.20,3,.43);}
   }else if(family==='THU'){
    if(e.skillId==='THU_01')this.cues=this.cues.filter(c=>!(c.event.castId===e.castId&&c.kind==='bolt'&&c.event.phase==='corridor'));
    this.host.burst('flash',p,.85,1,.37+.035*r,LIGHTNING);
@@ -226,9 +224,10 @@ export class NativeSkillVfx {
    // frozen end point; impact is a separate authoritative contact event.
    else if(id==='FIR_01'&&e.phase==='impact')this.blast(e);
    else if(id==='FIR_04'){
-    this.host.burst('fireCore',p,.1,1,.55+.05*r);
-    this.host.burst('ember',p,.1,3+r,.7);
-   }else if(id==='FIR_05'&&e.segment===0)this.add(e,'wave',e.duration??.30);
+    const wall=this.cues.find(c=>c.kind==='wall'&&c.event.castId===e.castId);
+    if(wall)wall.pulseAt=this.now;
+   }
+   else if(id==='FIR_05'&&e.segment===0)this.add(e,'wave',e.duration??.30);
    else if(id==='THU_01'&&!e.targetId){
     if(this.thunderPatterns.get(e.castId)?.ground.size)return true;
     const g=skillVfxGeometry(e),far=offset(e.from,e.angle??0,0,g.lengthMetres??0);let end=far;
@@ -252,20 +251,16 @@ export class NativeSkillVfx {
   return true;
  }
  private blast(e:SkillEvent){
-  const radius=skillVfxGeometry(e).radiusMetres??0;if(radius<=0)return;
-  const p=this.point(e),rank=tier(e),scale=radius;
-  if(e.skillId==='FIR_02'&&e.segment>0){this.host.burst('ember',p,.18,4+rank,.45);return;}
-  this.add(e,'blast',e.skillId==='FIR_02'?4.55:1.85);
-  this.host.burst('fireCore',p,.16,1,Math.min(1.1,scale*.28));
-  this.host.burst('ember',p,.15,7+rank*2,scale*.9);
-  this.host.burst('impactScorch',p,.025,1,scale*.92);
+  if(e.skillId==='FIR_02'&&e.segment>0)return;
+  this.add(e,'blast',e.skillId==='FIR_02'?3.05:.29);
  }
  /** Draw only current authoritative projectile positions. Frozen split paths are
   * represented by the moving child arrow, never by a pre-drawn future curve. */
  projectile(p:ProjectileState,time:number):boolean{
   const meta=p as ProjectileState&{skillId?:string;rank?:number;segment?:number;child?:boolean;width?:number};
   if(!meta.skillId||!/^(WAR|BOW|FIR)_/.test(meta.skillId))return false;
-  const r=tier(meta),a=p.angle,family=meta.skillId.slice(0,3),height=family==='FIR'?.85:.82;
+  const r=tier(meta),a=p.angle,family=meta.skillId.slice(0,3),height=.82;
+  if(family==='FIR'){this.host.fireProjectile?.(p,r);return true;}
   let trail=this.trails.get(p.id);if(!trail){trail={points:[],time,visual:[],castId:p.castId};this.trails.set(p.id,trail);}
   trail.time=time;if(!trail.points.length||distance(trail.points[0],p)>.035){trail.points.unshift({x:p.x,z:p.z});trail.visual?.unshift(this.host.projectileAt?.(p,family==='BOW'?1.05:height)??this.host.at(p,family==='BOW'?1.05:height));}
   // A redirect is a new leg of this same physical arrow, never a child fan.
@@ -290,11 +285,6 @@ export class NativeSkillVfx {
     const side=(i-(Math.ceil(r/2)-1)/2)*span*.32;
     this.stroke(offset(p,a,side,-.15),offset(p,a,side,-.48-.04*r),GOLD,.016,165,.68);
    }
-  }else{
-   this.host.fireProjectile?.('flame:'+p.id,p,height,a,1.28+.09*r,time);
-   // The shared moving wisps supply the complete wake; only sparse sparks
-   // remain outside it, with no opaque rolling cloud or straight red beam.
-   this.host.loop('skill:ember:'+p.id,'ember',p,height,.18);
   }
   return true;
  }
@@ -392,50 +382,15 @@ export class NativeSkillVfx {
   }
  }
  inspectThunder(){return Array.from(this.thunderPatterns.values()).map(pattern=>({castId:pattern.castId,skillId:pattern.skillId,segment:pattern.segment,age:this.now-pattern.start,edges:pattern.edges.size,nodes:pattern.nodes.size,ground:pattern.ground.size,pulseWindows:[[0,.18]],expiresAt:Math.max(pattern.start,...Array.from(pattern.ground.values()).map(point=>point.time))+2.6}));}
- private wall(c:Cue,progress:number,alpha:number){
-  const e=c.event,rank=tier(e),p=this.point(e),wave=c.kind==='wave',after=c.kind==='afterglow',field=c.kind==='field';
-  if(e.skillId==='FIR_04'){
-   const g=e.geometry,cooling=c.coolingAt===undefined?0:Math.min(1,(this.now-c.coolingAt)/1.8);
-   this.host.groundJets?.('jet:'+e.castId,e.from,e.angle??0,g.lengthMetres??0,g.widthMetres??0,this.now-c.start,Math.pow(1-cooling,1.12),true,cooling);return;
-  }
-  const a=(e.angle??heading(e.from,p))+(wave||after||field?0:Math.PI/2);
-  // placedStrip's long axis is forward; the advancing fire wave's long axis
-  // is transverse. Keep those different authored rectangles visible.
-  const geometry=e.geometry,width=(wave||after||field?geometry.widthMetres:geometry.lengthMetres)??0;
-  const depth=(wave||after||field?geometry.depthMetres:geometry.widthMetres)??0;if(width<=0||depth<=0)return;
-  if(c.coolingAt!==undefined){
-   const cooling=Math.min(1,Math.max(0,(this.now-c.coolingAt)/1.8));
-   const fade=Math.pow(1-cooling,1.12);
-   this.host.fireRibbon?.(`${field||after?'bed':'cooling'}:${e.castId}`,p,width,depth,a,this.now,(field?.82:.86)*fade,p,cooling);return;
-  }
-  const steps=Math.min(7,Math.max(3,Math.ceil(width/1.6))),front=wave?(progress*depth-depth/2):0;
-  if(after||field){
-   const filledDepth=field?depth*Math.min(1,(this.now-c.start)/.30):depth,center=field?offset(p,a,0,(filledDepth-depth)/2):p;
-   const fade=field?1:Math.min(1,(1-progress)*6),opacity=(after?.74:.82)*fade;
-   if(filledDepth>0)this.host.fireRibbon?.(`bed:${e.castId}`,center,width,filledDepth,a,this.now,opacity,p);
-   return;
-  }
-  if(this.host.fireRibbon){
-   // A persistent wall or advancing front is one continuous low rolling strip,
-   // rather than a row of full explosion clouds. Its centre follows only the
-   // already resolved front; the authoritative rectangle and ticks stay intact.
-   const opacity=(wave?.92:.86)*(wave?Math.min(1,(1-progress)*8):1);
-   const bandDepth=wave?Math.min(depth,1.1,2*Math.min(front+depth/2,depth/2-front)):depth;
-   if(bandDepth>0)this.host.fireRibbon(`field:${e.castId}:${e.segment}`,offset(p,a,0,front),width,bandDepth,a,this.now,opacity,p);
-   return;
-  }
-  for(let i=0;i<steps;i++){
-   const q=offset(p,a,((i+.5)/steps-.5)*width,front),size=(wave?.75:.62)+rank*.035;
-   if(this.host.fireVolume)this.host.fireVolume(`wall:${e.castId}:${e.segment}:${i}`,q,width/steps*.54,rank,.30+.12*Math.sin(this.now*4+i),.80);
-   else this.host.fireSprite?.(`wall:${e.castId}:${e.segment}:${i}`,q,.03,width/steps*1.18,width/steps*1.18*432/768,(i+Math.floor(this.now*7))%3===0?2:1,.70+.08*Math.sin(this.now*11+i));
-   if(i%2===0)this.host.loop(`skill:wallCore:${e.castId}:${e.segment}:${i}`,'fireCore',q,.10,.33+.03*rank);
-   // A rectangular field is visibly filled at foot level, never a round disc.
-   if(!wave&&depth>1.2){const back=offset(q,a,0,-depth*.27);this.host.loop(`skill:wallLow:${e.castId}:${e.segment}:${i}`,'flame',back,.08,.47);}
-  }
-  if(progress<.35){
-   const l=offset(p,a,-width*.5,front),r=offset(p,a,width*.5,front);
-   this.stroke(l,r,FIRE_PALETTE.highlight,.045,Math.min(130,alpha),.075);
-  }
+ private fireSurface(c:Cue,t:number,age:number){
+  const fire=this.host.fireMage;if(!fire)return;
+  const e=c.event,g=e.geometry,p=this.point(e),angle=e.angle??heading(e.from,p);
+  const cool=c.coolingAt===undefined?0:Math.min(1,(this.now-c.coolingAt)/1.8);
+  if(c.kind==='wall'){
+   const pulseAge=c.pulseAt===undefined?undefined:this.now-c.pulseAt;
+   fire.jets(c,e.from,angle,g.lengthMetres??0,g.widthMetres??0,age,cool,pulseAge);
+  }else if(c.kind==='field')fire.field(c,p,angle,g.widthMetres??0,g.depthMetres??0,age,cool);
+  else fire.wave(p,angle,g.widthMetres??0,g.depthMetres??0,t);
  }
  update(game:GameSession){
   this.now=game.state.time;const player=game.state.player;
@@ -471,17 +426,8 @@ export class NativeSkillVfx {
    }
    if(c.kind==='fireSlow'){
     const target=game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0);
-    if(!target||(game.state.combat.statuses[target.id]?.slowUntil??0)<=this.now)continue;
-    // Two broken ember strokes cinch at ankle height when movement control first lands.
-    const radius=.29+(this.reducedMotion?0:.24*(1-t)*(1-t));
-    for(let k=0;k<2;k++){
-     const points:Vec3[]=[];
-     for(let j=0;j<=5;j++){
-      const theta=a+k*Math.PI+j*.37+(this.reducedMotion?0:t*.38);
-      points.push(this.host.at(offset(target,theta,0,radius),.10+j*.015));
-     }
-     this.detail(points,k?FIRE_PALETTE.highlight:FIRE_PALETTE.low,.043,Math.round(205*(1-t*t)));
-    }continue;
+    if(target&&(game.state.combat.statuses[target.id]?.slowUntil??0)>this.now)this.host.fireMage?.slow(target,a,age);
+    continue;
    }
    if(c.kind==='snare'){
     const target=e.targetId?game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0):undefined,q=target??p;
@@ -511,30 +457,11 @@ export class NativeSkillVfx {
     continue;
    }
    if(c.kind==='blast'){
-    // Keep one actual contact frame at the resolved impact point. The drop
-    // ends with the cast action, so it otherwise disappears just before its
-    // leading nose reaches the seal. This is presentation at the existing hit
-    // time, not an early landing, a second hit, or a new animation clock.
-    if(e.skillId==='FIR_02'&&e.segment===0&&age<.045)this.host.meteor?.('meteor:'+e.castId,p,rank,1-1e-6,this.now);
-    if(e.skillId==='FIR_02'&&e.segment===0){
-     // The targeting seal gives way to the painted blast at contact.
-     const q=Math.max(0,Math.min(1,age/.52));
-     this.host.meteorSeal?.('meteor-seal:'+e.castId,p,e.geometry.radiusMetres??0,.9*(1-q*q*(3-2*q)));
-    }
-    const radius=e.geometry.radiusMetres??0,peak=e.skillId==='FIR_02'?.55:.30;
-    const progress=age<peak?.68*age/peak:.68+.32*Math.min(1,(age-peak)/(c.duration-peak));
-    let presented=progress;
-    if(e.skillId==='FIR_02'){
-     const roll=(at:number)=>.22+.13*(.5-.5*Math.cos((at-.18)*Math.PI*2/.66));
-     if(age<.18)presented=.22*age/.18;
-     else if(age<1.20)presented=roll(age);
-     else if(age<1.65){const q=(age-1.20)/.45,s=q*q*(3-2*q);presented=roll(1.20)+(.68-roll(1.20))*s;}
-     else presented=.68+.32*Math.min(1,(age-1.65)/(c.duration-1.65));
-    }
-    this.host.fireVolume?.(`impact:${e.castId}:${e.segment}`,p,radius,rank,presented,.96*(e.skillId==='FIR_02'&&e.segment>0?.65:1),a,age,c.duration);
+    if(e.skillId==='FIR_02')this.host.fireMage?.meteorImpact(p,e.geometry.radiusMetres??0,age,c.duration);
+    else this.host.fireMage?.boltHit(this.host.at(p,.86),a,age);
     continue;
    }
-   if(c.kind==='wall'||c.kind==='wave'||c.kind==='afterglow'||c.kind==='field'){this.wall(c,t,alpha);continue;}
+   if(c.kind==='wall'||c.kind==='wave'||c.kind==='field'){this.fireSurface(c,t,age);continue;}
    if(c.kind==='mark'||c.kind==='burn'){
     const enemy=game.state.enemies.find(n=>n.id===e.targetId&&n.hp>0);if(!enemy)continue;
     const status=game.state.combat?.statuses[enemy.id];
@@ -571,15 +498,15 @@ export class NativeSkillVfx {
     if(path.points.length>2)for(let i=0;i<Math.min(rank,4);i++){const q=path.points[Math.floor(i*(path.points.length-1)/Math.max(1,Math.min(rank,4)))];this.stroke(offset(q,player.angle,-.06,0),offset(q,player.angle,.06,-.14),silver??'#c2dad7',.018,Math.round(alpha*.45),.1);}continue;
    }
    if(c.kind==='jetCharge'){
-    if(game.state.action?.id!==e.castId||game.state.action.emitted)continue;
-    // The preview follows the moving caster until the actual release freezes
-    // the ground array. A cast-start snapshot jumps at the end of windup.
-    const g=e.geometry;this.host.groundJets?.('jet:'+e.castId,player,game.state.action.angle,g.lengthMetres??0,g.widthMetres??0,age,Math.min(1,age/.12),false,0);continue;
+    const action=game.state.action;if(action?.id!==e.castId||action.emitted)continue;
+    const g=e.geometry;
+    this.host.fireMage?.jetWarning(c,player,action.angle,g.lengthMetres??0,g.widthMetres??0,age);
+    continue;
    }
    if(c.kind==='drop'){
     if(game.state.action?.id!==e.castId)continue;
-    this.host.meteorSeal?.('meteor-seal:'+e.castId,p,e.geometry.radiusMetres??0,Math.min(1,age/.16)*.9);
-    if(age>=.30)this.host.meteor?.('meteor:'+e.castId,p,rank,Math.max(0,(age-.30)/Math.max(.1,c.duration-.30)),this.now);
+    this.host.fireMage?.meteorMark(p,e.geometry.radiusMetres??0,age);
+    if(age>=.28)this.host.fireMage?.meteorDrop(p,rank,Math.min(1,(age-.28)/Math.max(.1,c.duration-.28)));
     continue;
    }
    if(c.kind==='cross'&&this.host.warriorCross){const g=e.geometry,contact=this.cues.find(q=>q.kind==='metal'&&q.event.castId===e.castId&&q.event.targetId);this.host.warriorCross('cross:'+e.castId,contact?this.point(contact.event):p,a,g.lengthMetres??1.6,t,alpha);continue;}

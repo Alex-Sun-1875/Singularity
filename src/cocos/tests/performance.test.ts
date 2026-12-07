@@ -10,6 +10,8 @@ const memoryObservations=Array.from({length:11},(_,i)=>({source:'synthetic-test-
 const {evaluateDeviceReport}=require('../tools/performance/device-gate.cjs');
 const {parseProcStat,parseGraphicsLog,inspectNativeUi,parsePssSnapshot}=require('../tools/performance/android.cjs');
 const {assertSourcePolicy,assertBuildPolicy,assertEnginePolicy,assertMinigameEntryPolicy}=require('../tools/render-policy.cjs');
+const {fixTextureUpload}=require('../tools/fix-webgl-mip.cjs');
+const {compactMeshUploads}=require('../tools/compact-webgl-mesh-uploads.cjs');
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -34,6 +36,58 @@ test('active and migrated engine settings and generated builds cannot silently r
  assert.throws(()=>assertEnginePolicy(webgl2.replace('publish("WebGL2Device",','publish("WebGLDevice",')),/missing the WebGL 2 backend/);
  assert.doesNotThrow(()=>assertMinigameEntryPolicy("firstScreen.start('default','default','true').then(start)"));
  assert.throws(()=>assertMinigameEntryPolicy("firstScreen.start('default','default','false').then(start)"),/WebGL 2 context/);
+});
+test('the Web export clamps both 2D mip extents before calculating compressed bytes',()=>{
+ const dimensions='w+p.x===t.width>>m?w:r.width,h=s+p.y===t.height>>m?s:r.height';
+ const upload='case 3553:var d='+dimensions+';gl.compressedTexSubImage2D(3553,m,p.x,p.y,d,h,t.format,pixels);';
+ const cube='case 34067:var d='+dimensions+';';
+ const source=upload+cube,patched=fixTextureUpload(source);
+ assert.equal(patched,upload.replace(dimensions,'Math.max(1,w+p.x===t.width>>m?w:r.width),h=Math.max(1,s+p.y===t.height>>m?s:r.height)')+cube);
+ assert.throws(()=>fixTextureUpload(cube),/Expected one/);
+ assert.throws(()=>fixTextureUpload(upload+upload),/Expected one/);
+});
+test('the Web engine keeps draw ranges while publishing active vertices and changed UI indices',()=>{
+ const source=`
+  function engineUpload(){return sys.os===OS.IOS&&2&gpu.memUsage&&0===off&&size===data.byteLength?gl.bufferData(gpu.glTarget,data,gl.DYNAMIC_DRAW):gl.bufferSubData(gpu.glTarget,off,data);}
+  const line={},particle={},batch={},mesh={};
+  line.updateIA=function(t){var e=this._subModels[0].inputAssembler;e.vertexBuffers[0].update(this._vdataF32),e.firstIndex=0,e.indexCount=this._indexCount*t,e.vertexCount=this._iaVertCount};
+  particle.updateIA=function(t){if(this._useInstance)this.updateIAIns(t);else{if(t<=0)return;var e=this._subModels[0].inputAssembler;e.vertexBuffers[0].update(this._vdataF32),e.firstIndex=0,e.indexCount=this._indexCount*t,e.vertexCount=this._iaVertCount}};
+  particle.updateIAIns=function(t){if(!(t<=0)){var e=this._subModels[0].inputAssembler;e.vertexBuffers[0].update(this._vdataF32),e.instanceCount=t,e.firstIndex=0,e.indexCount=this._indexCount,e.instanceCount=t,e.vertexCount=this._iaVertCount}};
+  batch.uploadBuffers=function(t){for(var e=0;e<this.instances.length;++e){var i=this.instances[e];i.count&&(i.ia.instanceCount=i.count,t.updateBuffer(i.vb,i.data))}};
+  mesh.uploadBuffers=function(){if(this.dirty){for(var a=0;a<1;++a){var u=this._iaPool[a],s=this.byteOffset,o=this.indexOffset,h=new Float32Array(this.vData.buffer,0,s>>2),c=new Uint16Array(this.iData.buffer,0,o),l=u.vertexBuffers[0];s>l.size&&l.resize(s),l.update(h),2*o>u.indexBuffer.size&&u.indexBuffer.resize(2*o),u.indexBuffer.update(c)}this.dirty=!1}};
+  return {line,particle,batch,mesh};`;
+ assert.throws(()=>compactMeshUploads(source.replace('particle.updateIAIns','particle.changed')),/particle instances/);
+ const os={os:'Android'},api=new Function('sys','OS',compactMeshUploads(source))(os,{IOS:'iOS'});
+ const writes:number[][]=[];
+ const vertex={size:64,stride:8,update(data:ArrayLike<number>){writes.push(Array.from(data));}};
+ const ia={vertexBuffers:[vertex],firstIndex:-1,indexCount:-1,vertexCount:-1,instanceCount:-1};
+ const floats=new Float32Array(Array.from({length:16},(_,i)=>i+1));
+ const draw={_subModels:[{inputAssembler:ia}],_vdataF32:floats,_vertCount:2,_indexCount:6,_iaVertCount:8};
+ api.line.updateIA.call(draw,0);
+ assert.deepEqual(writes,[]);
+ assert.equal(ia.indexCount,0);
+ api.line.updateIA.call(draw,1);
+ api.line.updateIA.call(draw,3);
+ assert.deepEqual(writes.splice(0).map(value=>value.length),[8,16]);
+ assert.equal(ia.indexCount,18);
+ Object.assign(api.particle,draw);
+ api.particle.updateIA(1);
+ api.particle._useInstance=true;
+ api.particle.updateIA(2);
+ assert.deepEqual(writes.splice(0).map(value=>value.length),[4,4]);
+ assert.equal(ia.instanceCount,2);
+ const batchData=new Uint8Array(128);
+ api.batch.uploadBuffers.call({instances:[{count:2,ia,vb:vertex,data:batchData,stride:4}]},{updateBuffer(_buffer:unknown,data:Uint8Array){assert.equal(data.byteLength,8);assert.equal(data.buffer,batchData.buffer);}});
+ os.os='iOS';api.particle.updateIA(1);
+ assert.equal(writes.pop()?.length,floats.length);
+
+ os.os='Android';let handle={};const indexWrites:number[][]=[];
+ const index={size:8,getGpuBuffer:()=>({glBuffer:handle}),resize(size:number){this.size=size;},update(data:ArrayLike<number>){indexWrites.push(Array.from(data));}};
+ const ui={_iaPool:[{vertexBuffers:[vertex],indexBuffer:index}],byteOffset:0,indexOffset:6,vData:floats,iData:new Uint16Array([0,1,2,0,2,3]),dirty:true};
+ const upload=()=>{ui.dirty=true;api.mesh.uploadBuffers.call(ui);assert.equal(ui.dirty,false);};
+ upload();upload();assert.equal(indexWrites.length,1);
+ ui.iData[2]=3;upload();handle={};upload();index.resize(16);upload();
+ assert.deepEqual(indexWrites,[[0,1,2,0,2,3],[0,1,3,0,2,3],[0,1,3,0,2,3],[0,1,3,0,2,3]]);
 });
 test('CPU normalizes across all cores and restores core-equivalent load exactly once',()=>{
  const cpu=cpuUsage(12,10,8);assert.equal(cpu.normalizedPercent,15);assert.equal(cpu.corePercent,120);assert.equal(cpu.coreEquivalents,1.2);
@@ -81,6 +135,18 @@ test('performance gate catches long frames and stationary or unreleased fake com
  const sample=summarize({frames:[16,16,16,120],frameClock:frameClock([16,16,16,120],1000),renderCounters:renderCounters(4),wallSeconds:1,logicalCores:8,processCpuSeconds:1,mainThreadCpuSeconds:.08,frameRate:60,mode:'move-combat',family:'BOW',simulationSeconds:1,status:'playing',events:{},actionFrames:0,movingFrames:0,movedMetres:0,drawCalls:100,triangles:1000});
  assert.equal(sample.p99Ms,120);assert.equal(sample.over100Count,2,'120ms internal interval plus832ms silent tail');assert.equal(sample.cpu.corePercent,100);
  const errors=validateSample(sample,1);assert.ok(errors.includes('no actual damage/hit events'));assert.ok(errors.includes('bow never released'));assert.ok(errors.includes('pilot did not actually move'));assert.ok(errors.includes('p99 exceeds 80ms'));
+});
+test('boss workloads require the real third phase, both health floors, and sustained two-way hits',()=>{
+ const frames=Array(300).fill(1000/60);
+ const coverage={phasePath:[1,2,3],endPhase:3,interrupted:false,hpFloor:1,bossHp:1,playerHp:1,
+  bossFloorInterceptions:8,playerFloorInterceptions:3,casts:5,releases:8,bossHits:3,playerHits:8,maxReleaseGap:2};
+ const sample=summarize({frames,frameClock:frameClock(frames,5000),renderCounters:renderCounters(300),wallSeconds:5,
+  logicalCores:4,processCpuSeconds:5,mainThreadCpuSeconds:.5,frameRate:60,mode:'boss-combat',family:'WAR',skills:false,
+  simulationSeconds:5,status:'playing',events:{hit:8,action:12},actionFrames:250,processMemory,bossCoverage:coverage});
+ assert.deepEqual(validateSample(sample,5),[]);
+ assert.ok(validateSample({...sample,bossCoverage:{...coverage,phasePath:[1,3]}},5).some((e:string)=>e.includes('phase III')));
+ assert.ok(validateSample({...sample,bossCoverage:{...coverage,playerFloorInterceptions:0}},5).some((e:string)=>e.includes('1 HP floors')));
+ assert.ok(validateSample({...sample,bossCoverage:{...coverage,bossHits:0,maxReleaseGap:13}},5).some((e:string)=>e.includes('attack releases and contacts')));
 });
 test('invalid counters, missing metrics and unexpected scene travel cannot produce green performance samples',()=>{
  assert.throws(()=>summarize({frames:[16,NaN],mainThreadCpuSeconds:1}));

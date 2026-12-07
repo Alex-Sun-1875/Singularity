@@ -38,6 +38,7 @@ import {BossNotice} from '../combat/runtime/BossNotice';
 import type {BossEntry} from '../combat/common/BossDirectory';
 import type {TrainingRange} from '../debug/common/TrainingRange';
 import {trainingText} from '../debug/locales';
+import {TrainingStatsHud} from '../debug/runtime/TrainingRangeView';
 import {SUPPLIES} from '../equipment/data/Supplies';
 import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
@@ -52,6 +53,7 @@ const KEYS:Record<string,string>={attack:'J',dash:'空格',combat0:'Q',combat1:'
 
 export class Hud {
  trainingRange:TrainingRange|undefined;private trainingButton:Node|null=null;
+ private trainingStats:TrainingStatsHud|undefined;
  private equipmentNotice=new EquipmentPickupNotice(this);
  private readonly bossNotice=new BossNotice(this);
  private bossMessage:{entry:BossEntry;ready:boolean}|null=null;
@@ -75,10 +77,9 @@ export class Hud {
  private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastExperience=-1;private lastExperienceLevel=-1;
  readonly mapTravel={busy:false,error:''};
  areaSurvey:LocalMapCapture|null=null;
- streetSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
  private safeRevision=-1;private safeGeometry='';
- private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownTenths=new WeakMap<Label,number>();private counts=new Map<string,Label>();
+ private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
  private actionIcons=new Map<string,Sprite>();private cooldownShades=new Map<string,Node>();private iconPaths=new Map<string,string>();
  private actionDiameters=new Map<string,number>();private showSkillNames=false;
@@ -118,7 +119,7 @@ export class Hud {
  setSkillNamesVisible(show:boolean):void{
   this.showSkillNames=show;
   for(const [action,label]of this.buttonLabels){
-   if(!this.isSkillControl(action))continue;label.node.active=show&&!!this.actionIcons.get(action)?.node.active;
+   if(!this.isSkillControl(action))continue;label.node.active=show&&!!this.actionIcons.get(action)?.node.active&&!this.cooldownLabels.get(action)?.node.active;
    const diameter=this.actionDiameters.get(action);if(diameter)this.layoutActionIcon(action,diameter);
   }
   try{platformStorage.setItem('sword-fire-ui-skill-names',show?'1':'0');}catch{/* Keep the chosen presentation for this session. */}
@@ -269,7 +270,8 @@ export class Hud {
   for(let i=0;i<64;i++){const angle=i*2*Math.PI/64,x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;if(i)fill.lineTo(x,y);else fill.moveTo(x,y);}fill.close();fill.fill();
   if(this.isSkillControl(action)&&parent===this.root)this.controlOrder(fill,-20);disabled.active=false;this.disabledShades.set(action,disabled);
   const textScale=this.touchMode&&parent===this.root&&this.isSkillControl(action)?this.combatTextScale:1;
-  const cd=this.text(n,'',0,iconY,diameter-8,this.touchMode?26*textScale:21,C.ink,diameter-12);cd.horizontalAlign=Label.HorizontalAlign.CENTER;cd.node.active=false;this.cooldownLabels.set(action,cd);
+  const cd=this.text(n,'',0,iconY,diameter-8,this.touchMode?26*textScale:21,C.ink,diameter-12);cd.horizontalAlign=Label.HorizontalAlign.CENTER;cd.node.active=false;
+  cd.enableOutline=true;cd.outlineWidth=2;cd.outlineColor=F.color('text.outline');cd.isBold=true;this.cooldownLabels.set(action,cd);
   const count=this.text(n,'',diameter*.3,diameter*.29,36*textScale,this.touchMode?21*textScale:14,C.gold,28*textScale);count.horizontalAlign=Label.HorizontalAlign.CENTER;count.enableWrapText=false;count.enableOutline=true;count.outlineWidth=2;count.outlineColor=C.dark;this.counts.set(action,count);
   n.on(Node.EventType.MOUSE_ENTER,()=>{if(!this.touchMode&&this.labels.get('hint'))this.labels.get('hint')!.string=this.tooltips.get(action)??TITLES[action];});
   n.on(Node.EventType.MOUSE_LEAVE,()=>{if(!this.touchMode&&this.labels.get('hint'))this.labels.get('hint')!.string='WASD 移动   ·   Shift 慢行   ·   滚轮缩放';});this.layoutActionIcon(action,diameter);return n;
@@ -381,7 +383,8 @@ export class Hud {
   supplies.active=this.supplyBeltExpanded;
   supplySlots.forEach((action,index)=>{
    const slot=this.node('SupplySlot'+(index+1),supplies,(index-(supplySlots.length-1)/2)*supplyStep,0,supplyHit,supplyHit);
-   if(action)this.iconButton(action,0,0,supplyHit,supplyFace,true,action==='skill-heal'?'':action==='potion-health'?'potion-health':'potion-stamina',slot);
+   // Potions use the click path so tapping or cancelling never takes combat control.
+   if(action)this.iconButton(action,0,0,supplyHit,supplyFace,action==='skill-heal',action==='skill-heal'?'':action==='potion-health'?'potion-health':'potion-stamina',slot);
    else{
     UiSkin.asset(slot,'unified-gold-medallion-v13',supplyFace,supplyFace,false);
     UiChrome.circleOrnament(this.node('MetalScrollwork',slot),supplyFace/2);
@@ -413,6 +416,8 @@ export class Hud {
   if(BUILD_PROFILE.trainingRange){
    const trainingHit=this.touchMode?touchMin:48,trainingWidth=this.touchMode?120*pixelScale:160;
    this.trainingButton=this.button(this.root,trainingText('toolbar'),0,top-trainingHit/2,trainingWidth,trainingHit,'training:settings');this.trainingButton.active=false;
+   this.trainingStats=new TrainingStatsHud(this,{left,top:top-statsH-portraitGap,width:statsW,scale:questScale,hit:trainingHit});
+   this.pointerTargets.add(this.trainingStats.root);
   }
   // Use the safe bottom lane above supplies; an aiming gesture must never
   // place its cancel target over the player at the centre of the screen.
@@ -424,24 +429,31 @@ export class Hud {
 
  }
  refreshMiniMap(game:GameSession,worldCamera:Camera,paused=false){if(this.trainingRange)return;if(paused)this.miniMap?.refreshContacts(game);else this.miniMap?.update(game,worldCamera,this.guidance);}
+ refreshTrainingStats(){if(this.trainingRange&&this.trainingStats?.root.active)this.trainingStats.update(this.trainingRange);}
  update(game:GameSession,worldCamera:Camera,toast:string,save:string,compass='',toastRole:FeedbackRole='text.normal'){
   // Read lightweight progression here; detailed gear-derived attributes belong
   // to the character panel, rather than a full equipment scan every frame.
   const s=game.state,p=s.player,weapon=EQUIPMENT[s.equipment.weapon],growth=s.progression,combat=s.combat;
   // setAutomation owns final bar visibility; avoid disabling and re-enabling its labels within every training frame.
-  const practice=this.trainingRange;if(this.trainingButton)this.trainingButton.active=!!practice&&!this.portrait&&!this.modal.children.length;const mini=this.root.getChildByName('MiniMapHost')??this.mapDock?.getChildByName('MiniMapHost');if(mini)mini.active=!practice;
+  const practice=this.trainingRange,showTraining=!!practice&&!this.portrait&&!this.modal.children.length;
+  if(this.trainingButton)this.trainingButton.active=showTraining;
+  if(this.trainingStats&&this.trainingStats.root.active!==showTraining){this.trainingStats.root.active=showTraining;this.refreshTrainingStats();}
+  if(this.questTracker)this.questTracker.root.active=!practice;
+  const mini=this.root.getChildByName('MiniMapHost')??this.mapDock?.getChildByName('MiniMapHost');if(mini)mini.active=!practice;
   this.refreshMiniMap(game,worldCamera);this.labels.get('checks')!.string=growth.unspentPoints?String(growth.unspentPoints):'';this.labels.get('compass')!.string=compass;this.layoutTopMessages();
   this.labels.get('health')!.string=`生命 ${Math.ceil(p.hp)} / ${p.maxHp}${p.shield>0?` 盾${Math.ceil(p.shield)}`:''}`;
   const resource=resourceProfile(s);this.labels.get('focus')!.string=`${resource.name} ${Math.floor(p.focus)} / ${p.maxFocus}`;F.tint(this.labels.get('focus')!,resource.feedback);this.labels.get('save')!.string=save.startsWith('已保存')?'✓':'·';F.tint(this.labels.get('save')!,save.startsWith('已保存')?'state.success':save==='尚未保存'?'state.failure':'state.idle');
-  // Expanded training trackers need the final area caption only, without dirtying it with the campaign area first.
   this.guidanceClock+=director.getDeltaTime();
   if(this.guidanceClock+1e-6>=.2){
-   this.guidanceClock=0;const guide=this.guidance;this.setQuestLine('area',practice&&!guide?trainingText(practice.groupMode?'hudGroupArea':'hudArea',{count:practice.groupMode?practice.remainingMonsters:practice.targetCount,total:practice.targetCount,distance:practice.distance}):(guide?.blocked&&guide.progress?`${guide.blockage?.summary??journeyText('detail.blocked')} · `:'')+(guide?.hops?`→${AREAS[guide.nextArea??guide.destination.area].name}`:AREAS[s.area]?.name??s.area)+(guide?.safe?'·安全区':'')+(guide?.progress?` · ${Math.ceil(guide.distance)}m`:''));
-   this.setQuestLine('quest-progress',guide?.progress??(guide?.blocked?guide.blockage?.summary??journeyText('detail.blocked'):''));
-   this.setQuestLine('quest-distance',guide?guide.blocked?guide.blockage?.summary??journeyText('status.blocked'):guide.distance>=1000?`${(guide.distance/1000).toFixed(1)}km`:`${Math.ceil(guide.distance)}m`:'');
-   if(guide){const dx=guide.bearing.x-p.x,dz=guide.bearing.z-p.z,r=worldCamera.node.right,u=worldCamera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle/(Math.PI/4))+8)%8];this.setQuestLine('objective',guide.blocked?guide.instruction:`${arrow} ${guide.instruction}`);this.setQuestLine('quest-route',guide.blocked?guide.blockage?.reason??encounterText('ui.hudTaskBlocked'):guide.reminder??(guide.hops?`出口 ${Math.ceil(guide.distance)}m · ${AREAS[guide.nextArea??guide.destination.area].name}`:guide.distance>2?`${Math.ceil(guide.distance)}m · ${guide.detail}`:guide.detail));}
-   else if(practice){this.setQuestLine('objective',trainingText(practice.groupMode?'hudGroupProgress':'hudDamage',{damage:practice.damage,hits:practice.hits,kills:practice.defeatedMonsters,total:practice.targetCount}));this.setQuestLine('quest-route',trainingText('hudDps',{dps:Math.round(practice.dps)}));}
-   else{this.setQuestLine('objective',game.objective());this.setQuestLine('quest-route',encounterText('ui.hudTaskOpen'));}
+   this.guidanceClock=0;
+   if(practice)this.refreshTrainingStats();
+   else{
+    const guide=this.guidance;this.setQuestLine('area',(guide?.blocked&&guide.progress?`${guide.blockage?.summary??journeyText('detail.blocked')} · `:'')+(guide?.hops?`→${AREAS[guide.nextArea??guide.destination.area].name}`:AREAS[s.area]?.name??s.area)+(guide?.safe?'·安全区':'')+(guide?.progress?` · ${Math.ceil(guide.distance)}m`:''));
+    this.setQuestLine('quest-progress',guide?.progress??(guide?.blocked?guide.blockage?.summary??journeyText('detail.blocked'):''));
+    this.setQuestLine('quest-distance',guide?guide.blocked?guide.blockage?.summary??journeyText('status.blocked'):guide.distance>=1000?`${(guide.distance/1000).toFixed(1)}km`:`${Math.ceil(guide.distance)}m`:'');
+    if(guide){const dx=guide.bearing.x-p.x,dz=guide.bearing.z-p.z,r=worldCamera.node.right,u=worldCamera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle/(Math.PI/4))+8)%8];this.setQuestLine('objective',guide.blocked?guide.instruction:`${arrow} ${guide.instruction}`);this.setQuestLine('quest-route',guide.blocked?guide.blockage?.reason??encounterText('ui.hudTaskBlocked'):guide.reminder??(guide.hops?`出口 ${Math.ceil(guide.distance)}m · ${AREAS[guide.nextArea??guide.destination.area].name}`:guide.distance>2?`${Math.ceil(guide.distance)}m · ${guide.detail}`:guide.detail));}
+    else{this.setQuestLine('objective',game.objective());this.setQuestLine('quest-route',encounterText('ui.hudTaskOpen'));}
+   }
   }
   this.labels.get('weapon')!.string=weapon?.name??'';this.labels.get('toast')!.string=toast;F.tint(this.labels.get('toast')!,toastRole);const healthRole=playerHealthFeedbackRole(p.hp,p.maxHp);F.tint(this.labels.get('health')!,healthRole==='health.player'?'health.text':healthRole);
   for(const[fill,value,max,role]of [[this.health,p.hp,p.maxHp,'health.player'],[this.focus,p.focus,p.maxFocus,resource.feedback]]as const){F.bar(fill,value,max,role);fill.node.active=value>0;}
@@ -480,7 +492,7 @@ export class Hud {
    const rank=def?.ranks[Math.max(0,(v?.rank??1)-1)],remaining=ghost?0:v?.cooldown??0;
    const healBlocked=action==='skill-heal'&&(p.hp>=p.maxHp||(combat.buffs.healCount??0)>0||!!s.action||!!s.dialogue||!!s.dice.active);
    const blocked=ghost||!v?.unlocked||!v.compatible||!v.resourceEnough||healBlocked;
-   const name=this.buttonLabels.get(action)!;name.string=ghost?'':def?(this.touchMode?def.name.slice(0,2):def.name):'';name.node.active=!ghost&&this.showSkillNames;
+   const name=this.buttonLabels.get(action)!;name.string=ghost?'':def?(this.touchMode?def.name.slice(0,2):def.name):'';name.node.active=!ghost&&this.showSkillNames&&remaining<=1e-6;
    this.counts.get(action)!.string='';
    this.updateCooldownDisplay(action,label,remaining,Math.max(.1,rank?.cooldownSeconds??1));
    const icon=this.actionIcons.get(action)!;icon.node.active=!ghost;name.node.parent!.getComponent(Button)!.interactable=!blocked&&!!v?.ready&&s.status!=='dead';
@@ -491,9 +503,13 @@ export class Hud {
   }
  }
  private updateCooldownDisplay(action:string,label:Label,remaining:number,duration:number):void {
-  const shade=this.cooldownShades.get(action)!,active=remaining>0,tenths=active?Math.round(remaining*10):-1;
-  if(this.cooldownTenths.get(label)!==tenths){
-   label.string=active?(tenths/10).toFixed(1):'';this.cooldownTenths.set(label,tenths);
+  const shade=this.cooldownShades.get(action)!,active=remaining>1e-6,whole=remaining>=1;
+  // Round up whole seconds and show tenths during the final second.
+  const step=active?Math.ceil(whole?remaining:remaining*10):0;
+  const last=this.cooldownDisplay.get(label);
+  if(last?.step!==step||last.whole!==whole){
+   label.string=active?(whole?String(step):(step/10).toFixed(1)):'';
+   this.cooldownDisplay.set(label,{step,whole});
   }
   label.node.active=active;
   if(!active){shade.active=false;return;}
@@ -545,16 +561,15 @@ export class Hud {
  }
  setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false,bossChallenge=false){
   this.automationState.mode=mode;this.automationState.navigating=navigating;this.automationState.status=status;this.automationState.paused=paused;this.automationState.taskId=taskId;this.automationState.experience=experience;
-  this.automationState.waitingMain=waitingMain;this.automationState.bossChallenge=bossChallenge;this.automationHud?.update(this.automationState,visible);if(this.navigationButton)this.navigationButton.active=visible;
+  this.automationState.waitingMain=waitingMain;this.automationState.bossChallenge=bossChallenge;this.automationHud?.update(this.automationState,visible&&!this.trainingRange);
+  if(this.navigationButton)this.navigationButton.active=visible&&!this.trainingRange;
   const arrived=!!this.guidance&&!this.guidance.blocked&&!this.guidance.hops&&this.guidance.distance<=1.35;
   const navigationPaused=paused&&mode==='manual';
   const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
   const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
-  // Resolve the final caption once: alternating navigation/training text dirties and uploads the label every frame.
-  const practice=!!this.trainingRange&&!this.guidance;
-  if(this.automationLabel)this.automationLabel.string=practice?trainingText('toolbar'):bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
+  if(this.automationLabel)this.automationLabel.string=bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
   this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
-  this.questTracker?.setNavigationInteractable(practice||taskMode||bossChallenge||!!this.guidance);
+  this.questTracker?.setNavigationInteractable(taskMode||bossChallenge||!!this.guidance);
   this.layoutTopMessages();
  }
  setAimCancelVisible(visible:boolean):void {

@@ -13,7 +13,15 @@
     {"id":"oath-moving-THU","area":"U1-06","mode":"move-combat","family":"THU"},
     {"id":"quarry-run","area":"S13","mode":"run"}
   ],
+  "bossCases": [
+    {"id":"sustain-nailos","area":"U1-11","boss":"nailos","mode":"boss-combat","family":"WAR","skills":false},
+    {"id":"sustain-mordran","area":"S10","boss":"mordran","mode":"boss-combat","family":"WAR","skills":false},
+    {"id":"sustain-gareth","area":"H18","boss":"gareth","mode":"boss-combat","family":"WAR","skills":false},
+    {"id":"sustain-hrag","area":"H19","boss":"hrag","mode":"boss-combat","family":"WAR","skills":false}
+  ],
   "profiles": {
+    "bosses":{"seconds":30,"repeats":1},
+    "survey":{"seconds":20,"repeats":1},
     "smoke":{"seconds":8,"repeats":1,"cases":["oath-moving-BOW","oath-moving-FIR"]},
     "regression":{"seconds":20,"repeats":3},
     "soak":{"seconds":30,"repeats":10,"cases":["oath-moving-WAR","oath-moving-BOW","oath-moving-FIR","oath-moving-THU"]}

@@ -1,0 +1,80 @@
+{
+  "generation": "Cloud OpenAI image_gen, built-in tool",
+  "source": "fissure-source.png",
+  "prompt": "fissure-prompt.txt",
+  "sourceSha256": "c30ddb28ef2c2a022530152bef028013e4555e7d4d905c5842294f2c2e004541",
+  "atlas": "src/cocos/assets/resources/vfx/production/fire-mage-brush.png",
+  "tile": 15,
+  "tileSha256": "2aae16edf2fee87eecbe1562d485158c7b2195e9c1b376b03b6e9b3667df8e0c",
+  "cropColumns": [
+    192,
+    514
+  ],
+  "sourceRows": [
+    6,
+    294,
+    661,
+    1079,
+    1488,
+    1891,
+    2164
+  ],
+  "tileRows": [
+    3,
+    30,
+    81,
+    132,
+    183,
+    232,
+    253
+  ],
+  "preparation": "Crop horizontal transparent space and resample each band with Lanczos to align the five painted vents with the eruption origins. Widen and warm the original cut over overlapping crops of the existing scorched-ground tile, neutralized to charcoal brown. No new source image was generated for the palette pass.",
+  "colorGrade": {
+    "jetTile": 1,
+    "jetTileSha256": "00bd21da082c4fecb5467f8c3db887224dc88aec5266c0d3875031f68accf485",
+    "method": "Remap the original four jet frames by luminance to a deeper gold-orange gradient with stronger heat at the roots. The fissure retains its previous copper grade. Both tiles preserve their original alpha.",
+    "jetGradient": [
+      [
+        0,
+        [
+          26,
+          14,
+          8
+        ]
+      ],
+      [
+        0.33,
+        [
+          130,
+          56,
+          16
+        ]
+      ],
+      [
+        0.56,
+        [
+          194,
+          91,
+          26
+        ]
+      ],
+      [
+        0.76,
+        [
+          231,
+          126,
+          42
+        ]
+      ],
+      [
+        1,
+        [
+          250,
+          166,
+          75
+        ]
+      ]
+    ],
+    "seamGlowTint": "#edab70"
+  }
+}

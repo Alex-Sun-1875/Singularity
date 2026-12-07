@@ -1,7 +1,7 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
  'continue':'继续游戏','start':'开始游戏','restart':'重新开始','settings':'设置',
- 'loading':'正在准备…','reload':'重新载入','unavailable':'存档不可用',
+ 'reload':'重新载入','unavailable':'存档不可用',
  'recovery':'存档异常，继续将载入最近完整进度',
  'restartRequired':'存档不兼容或损坏，请重新开始',
  'restart.title':'重新开始？',
@@ -12,7 +12,7 @@ const zh={
 };
 const en:Record<keyof typeof zh,string>={
  'continue':'Continue','start':'Start game','restart':'New game','settings':'Settings',
- 'loading':'Preparing…','reload':'Reload','unavailable':'Save unavailable',
+ 'reload':'Reload','unavailable':'Save unavailable',
  'recovery':'Save issue: continue from the last intact progress',
  'restartRequired':'Incompatible or damaged save. Start a new game.',
  'restart.title':'Start a new game?',

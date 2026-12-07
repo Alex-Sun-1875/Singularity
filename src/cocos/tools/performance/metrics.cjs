@@ -99,6 +99,12 @@ function validateSample(s, seconds,performanceGates=true) {
     if(s.movedMetres<seconds*.25)errors.push('pilot did not actually move');
     if(s.movingFrames<s.frameCount*.5)errors.push('insufficient movement coverage');
   }
+  if(s.mode==='boss-combat'){
+    const b=s.bossCoverage;
+    if(!b||b.phasePath?.join(',')!=='1,2,3'||b.endPhase!==3||b.interrupted)errors.push('boss did not sustain phase III after both phase transitions');
+    if(b?.hpFloor!==1||!Number.isFinite(b.bossHp)||!Number.isFinite(b.playerHp)||b.bossHp<1||b.playerHp<1||!(b.bossFloorInterceptions>0&&b.playerFloorInterceptions>0))errors.push('both sides must survive and exercise their 1 HP floors');
+    if(!(b?.casts>=3&&b.releases>=b.casts&&b.bossHits>0&&b.playerHits>0&&b.maxReleaseGap<=10))errors.push('boss and player did not sustain real attack releases and contacts');
+  }
   if(!performanceGates)return errors;
   if(s.frameCount<seconds*20)errors.push('too few rendered frames');
   if(s.fps<budget.minimumFps)errors.push('FPS below absolute floor 50');

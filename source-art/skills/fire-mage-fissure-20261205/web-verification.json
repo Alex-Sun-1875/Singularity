@@ -1,0 +1,119 @@
+{
+  "platform": "Cocos Creator 3.8.8, Web test, 844 x 390 landscape viewport at DPR 3",
+  "bundledScriptSha256": "55fce84185176c8756e55ad1d9c2920132ac3e6b49d2ed90c3b9cf518a94dac1",
+  "touchCast": "FIR_04",
+  "drills": {
+    "targets": {
+      "skill": "FIR_04",
+      "tickOffsets": [
+        0.0,
+        1.0,
+        2.0,
+        3.0
+      ],
+      "hitsPerTick": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "totalHits": 8,
+      "damage": 576,
+      "maxFireMeshBatches": 2,
+      "noVisualLeaked": true
+    },
+    "empty": {
+      "skill": "FIR_04",
+      "tickOffsets": [
+        0.0,
+        1.0,
+        2.0,
+        3.0
+      ],
+      "hitsPerTick": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalHits": 0,
+      "damage": 0,
+      "maxFireMeshBatches": 2,
+      "noVisualLeaked": true
+    }
+  },
+  "pulses": "All four resolved ticks have airborne fire at onset and only ground fire geometry after 420 ms.",
+  "comparison": "Ten matching drills retained their hit counts and damage totals.",
+  "slow": "35% for normal targets and 10% for captains, 1.5 seconds refreshed by each hit. Verified with existing combat replay and rule probe.",
+  "ventSequenceByBeat": [
+    {
+      "firstRenderedSeconds": [
+        0.0,
+        0.05,
+        0.1,
+        0.133,
+        0.167
+      ],
+      "peakMetres": [
+        0.792,
+        1.202,
+        0.626,
+        1.091,
+        0.814
+      ],
+      "lastRenderedSeconds": 0.35
+    },
+    {
+      "firstRenderedSeconds": [
+        0.0,
+        0.05,
+        0.1,
+        0.133,
+        0.167
+      ],
+      "peakMetres": [
+        0.792,
+        1.202,
+        0.626,
+        1.091,
+        0.814
+      ],
+      "lastRenderedSeconds": 0.35
+    },
+    {
+      "firstRenderedSeconds": [
+        0.0,
+        0.05,
+        0.1,
+        0.133,
+        0.167
+      ],
+      "peakMetres": [
+        0.792,
+        1.202,
+        0.626,
+        1.091,
+        0.814
+      ],
+      "lastRenderedSeconds": 0.35
+    },
+    {
+      "firstRenderedSeconds": [
+        0.0,
+        0.05,
+        0.1,
+        0.133,
+        0.167
+      ],
+      "peakMetres": [
+        0.792,
+        1.202,
+        0.626,
+        1.091,
+        0.814
+      ],
+      "lastRenderedSeconds": 0.35
+    }
+  ],
+  "taptapDeviceVerified": false
+}

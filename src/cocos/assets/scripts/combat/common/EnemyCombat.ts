@@ -766,8 +766,7 @@ export class EnemyCombat {
   this.moveToward(e,player,dt,Math.max(approachSpeed,pursuitSpeed));return true;
  }
  if(d<nearest.minRange){this.keepRange(e,p,dt,nearest.minRange+.2);return true;}
- let activeCost=0,packAttacks=0;const group=combatGroup(e);for(const other of this.s.enemies)if(other!==e&&other.hp>0&&(other.phase==='windup'||other.phase==='active')){activeCost+=enemyProfile(other)?.attackSlotCost??(other.kind==='captain'?2:1);if(group&&combatGroup(other)===group)packAttacks++;}
- if(e.phaseTime<=0&&this.s.time+1e-8>=earliest&&activeCost+p.attackSlotCost<=3&&(!group||packAttacks<2)){
+ if(e.phaseTime<=0&&this.s.time+1e-8>=earliest&&this.hasAttackSlot(e,p.attackSlotCost)){
   if(interval){
    // Carry time spent completing a long combo across the next short openings.
    // Approaching, losing sight and waiting for an attack slot earn no credit.
@@ -779,6 +778,17 @@ export class EnemyCombat {
   this.beginMove(e,p,nearest);
  }else this.keepRange(e,p,dt,clamp(p.movement.preferredRange,nearest.minRange,this.startRange(nearest,p.movement.stationary)));
  return true;
+ }
+ hasAttackSlot(enemy:EnemyState,cost:number):boolean {
+  let activeCost=cost,packAttacks=0;
+  const group=combatGroup(enemy);
+  for(const other of this.s.enemies){
+   if(other===enemy||!(other.hp>0)||other.phase!=='windup'&&other.phase!=='active')continue;
+   activeCost+=enemyProfile(other)?.attackSlotCost??(other.kind==='captain'?2:1);
+   if(activeCost>3)return false;
+   if(group&&combatGroup(other)===group&&++packAttacks>=2)return false;
+  }
+  return activeCost<=3;
  }
  private hitPlayer(e:EnemyState,step:EnemyAttackStep,player:Point,swept?:Point){
   const c=this.ensure(e);

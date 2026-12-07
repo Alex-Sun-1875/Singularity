@@ -5,7 +5,8 @@ import {resourceProfile,skillResourceText} from './ClassResource';
 import {skillWeaponCompatible,skillWeaponRequirement} from './SkillWeapons';
 import type {CombatSkillEvent, Point} from '../../core/Contracts';
 import type {ActionState,EnemyState,GameState,ProjectileState} from '../../core/GameSession';
-import {COMBAT_RULES,PURE_SKILLS,LEGACY_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES,PRE_MOVING_WARRIOR_ULTIMATE_RANKS,PRE_ECHO_BALANCE_WAVE_DAMAGE,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES,combatSkillCatalog,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
+import {COMBAT_RULES,PURE_SKILLS,LEGACY_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES,PRE_MOVING_WARRIOR_ULTIMATE_RANKS,PRE_ECHO_BALANCE_WAVE_DAMAGE,PRE_SHORTER_RANGED_SKILL_RANK_PATCHES,PRE_OVAL_FIRE_FIELD_PATCHES,PRE_CIRCULAR_FIRE_FIELD_PATCHES,CIRCULAR_FIRE_FIELD_RANK_PATCHES,combatSkillCatalog,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
+import {ellipseTouches} from './CombatGeometry';
 import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentAttackRange} from '../../equipment/data/Equipment';
 import {skillPower,allocatedSkillRank,skillUnlocked,levelAttributeBonus,previousLevelBonus,attributePointBudget,type ProgressionState} from '../../progression/common/Progression';
 import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,combatCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
@@ -302,6 +303,7 @@ export class PureCombat {
  case 'impactAndStrip':return segment===0?distance(a,e)<=(g.radiusMetres??0)+radius:forward>=-radius&&forward<=(g.lengthMetres??0)+radius&&Math.abs(side)<=(g.widthMetres??0)/2+radius;
  case 'placedStrip':return Math.abs(forward)<=(g.lengthMetres??0)/2+radius&&Math.abs(side)<=(g.widthMetres??0)/2+radius;
  case 'targetVolley':case 'filledWaveRectangle':return Math.abs(forward)<=(g.depthMetres??0)/2+radius&&Math.abs(side)<=(g.widthMetres??0)/2+radius;
+ case 'filledWaveEllipse':return ellipseTouches(side,forward,g.widthMetres??0,g.depthMetres??0,radius);
  case 'instantCorridor':return forward>=-Math.max(.1,radius-.2)&&forward<=(g.lengthMetres??0)+radius&&Math.abs(side)<=(g.widthMetres??0)/2+radius;
  case 'meleeFan':case 'boundedArcFan':return distance(a,e)<=(g.radiusMetres??0)+radius&&Math.abs(delta(angleTo(a,e),c.angle))<=(g.angleDegrees??0)*Math.PI/360+Math.asin(Math.min(1,Math.max(0,radius-.3)/Math.max(.001,distance(a,e))));
  default:return distance(a,e)<=(g.radiusMetres??c.rank.radiusMetres??0)+radius;}
@@ -636,6 +638,10 @@ function acceptedRankSnapshot(id:string,rank:CombatSkillRank,version=5){
  const authored=[current];
  const priorRange=version===5?PRE_SHORTER_RANGED_SKILL_RANK_PATCHES[id]?.[rank.rank-1]:undefined;
  if(priorRange)authored.push({...current,...priorRange});
+ if(version===5&&id==='FIR_05'){
+  const previousFields=[PRE_OVAL_FIRE_FIELD_PATCHES,PRE_CIRCULAR_FIRE_FIELD_PATCHES,CIRCULAR_FIRE_FIELD_RANK_PATCHES];
+  authored.push(...authored.flatMap(snapshot=>previousFields.map(patches=>({...snapshot,...patches[rank.rank-1]}))));
+ }
  if(version===5&&id==='WAR_05')authored.push(PRE_MOVING_WARRIOR_ULTIMATE_RANKS[rank.rank-1],{...current,maxDamagePerTargetS:PRE_ECHO_BALANCE_WAVE_DAMAGE[rank.rank-1]});
  const matches=(candidate:CombatSkillRank)=>authored.some(snapshot=>JSON.stringify(candidate)===JSON.stringify(snapshot)||!!prior&&JSON.stringify(candidate)===JSON.stringify({...snapshot,...prior}));
  if(matches(rank))return true;

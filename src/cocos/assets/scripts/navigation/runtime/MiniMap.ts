@@ -126,7 +126,7 @@ export class MiniMap {
   // Rooms fit the aperture. Across larger districts the dial frames the
   // next junction. The map page still supplies the complete local survey.
   const spanX=Math.hypot(this.right.x,this.up.x/(tilt*tilt)),spanZ=Math.hypot(this.right.z,this.up.z/(tilt*tilt));
-  const survey=(area.id==='S01'?this.hud.streetSurvey:null)??(this.hud.areaSurvey?.areaId===area.id?this.hud.areaSurvey:null);
+  const survey=this.hud.areaSurvey?.areaId===area.id?this.hud.areaSurvey:null;
   if(areaChanged||projectionChanged||survey!==this.surveySource){
    this.area=area.id;const mapWidth=area.width/spanX,mapHeight=area.depth/spanZ;
    this.worldRadius=Math.max(.1,Math.min(mapWidth/2,mapHeight/2,area.kind==='interior'?Infinity:26));

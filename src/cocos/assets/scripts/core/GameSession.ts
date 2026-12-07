@@ -51,7 +51,7 @@ import {CHAPTER_TWO_SIDE_QUEST_EVENTS,chapterTwoSideQuestEventVisible} from '../
 import {sideQuestText} from '../chapters/chapter-02/locales/ChapterTwoSideQuestText';
 import {sideBossById} from '../chapters/chapter-02/data/SideBosses';
 import {worldText} from '../world/locales';
-import {countsForCampaignClear,campaignFighter,combatGroup,CAMPAIGN_FORMATION} from '../campaign/data/CampaignBattles';
+import {countsForCampaignClear,campaignFighter,CAMPAIGN_FORMATION} from '../campaign/data/CampaignBattles';
 import {validateCurrentSnapshot,migrateRemovedOil} from '../persistence/common/CombatPersistence';
 import {CampaignLoot} from '../campaign/common/CampaignLoot';
 import {peacefulBossTarget,peacefulBossReceipt,peacefulBossRetired} from '../campaign/common/PeacefulBosses';
@@ -513,7 +513,7 @@ export class GameSession {
   let range=profile?.route==='profile'?(aggro?profile.movement.damagedAwarenessRange:profile.movement.awarenessRange):aggro?Math.max(24,profile?.movement.damagedAwarenessRange??24):e.kind==='archer'?ENEMY_ARCHER_START_RANGE:12;
   if(e.phase==='windup'||e.phase==='active')range=Math.max(range,profile?.route==='profile'?Math.max(0,...Object.values(profile.attacks).map(a=>a.maxRange)):e.kind==='archer'?ENEMY_ARCHER_SHOT_RANGE:range);
   // A distant stale phase or a passive enemy behind a wall does not lock the bag.
-  return dist(e,s.player)<=range&&(this.visible(e,s.player)||e.phase==='approach');
+  return dist(e,s.player)<=range&&(e.phase==='approach'||this.visible(e,s.player));
  }
  private inCombat(){
   return !!this.state.combat.engagement||this.combatEffectsPending()||this.state.enemies.some(e=>this.threateningEnemy(e));
@@ -1160,8 +1160,10 @@ export class GameSession {
   const range=e.kind==='archer'?ENEMY_ARCHER_START_RANGE:e.kind==='captain'?2.8:e.kind==='shield'?1.8:1.2;
   if(d>range){e.phase='approach';this.move(e,direction(e.angle,dt*(e.kind==='captain'?1.5:1.7)*this.combatRules.enemySpeed(e)),.35);return;}
   if(e.kind==='archer'&&d<2){this.move(e,direction(e.angle,-dt*1.5*this.combatRules.enemySpeed(e)),.35);}
-  let slots=0,groupAttacks=0;const group=combatGroup(e);for(const other of s.enemies)if(other.hp>0&&(other.phase==='windup'||other.phase==='active')){slots+=enemyProfile(other)?.attackSlotCost??(other.kind==='captain'?2:1);if(group&&combatGroup(other)===group)groupAttacks++;}
-  if(e.phaseTime<=0&&slots+(e.kind==='captain'?2:1)<=3&&(!group||groupAttacks<2)){e.attackKind=e.kind==='archer'?'shot':e.kind==='shield'?'charge':e.kind==='captain'&&e.attackCount%2===1?'charge':'swing';e.attackCount++;e.phase='windup';e.phaseTime=e.kind==='archer'?1.1:e.kind==='captain'?(e.attackKind==='charge'?1:.8):e.kind==='shield'?.75:.65;e.targetAngle=e.angle;this.emit('telegraph',e.attackKind==='charge'?'盾冲':e.attackKind==='shot'?'弩箭':'横扫',{id:e.id,duration:e.phaseTime,angle:e.targetAngle});}
+  if(!(e.phaseTime<=0)||!this.enemyRules.hasAttackSlot(e,e.kind==='captain'?2:1))return;
+  e.attackKind=e.kind==='archer'?'shot':e.kind==='shield'?'charge':e.kind==='captain'&&e.attackCount%2===1?'charge':'swing';
+  e.attackCount++;e.phase='windup';e.phaseTime=e.kind==='archer'?1.1:e.kind==='captain'?(e.attackKind==='charge'?1:.8):e.kind==='shield'?.75:.65;
+  e.targetAngle=e.angle;this.emit('telegraph',e.attackKind==='charge'?'盾冲':e.attackKind==='shot'?'弩箭':'横扫',{id:e.id,duration:e.phaseTime,angle:e.targetAngle});
  }
  private segmentHits(a:Point,b:Point,target:Point,radius:number){const dx=b.x-a.x,dz=b.z-a.z,length=dx*dx+dz*dz;const t=length?clamp(((target.x-a.x)*dx+(target.z-a.z)*dz)/length,0,1):0;return Math.hypot(a.x+dx*t-target.x,a.z+dz*t-target.z)<=radius+Math.max(0,enemyHurtRadius(target)-.3);}
  private projectilesStep(dt:number){

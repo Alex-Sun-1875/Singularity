@@ -16,7 +16,6 @@ import {BossGroundEffects} from './BossGroundEffects';
 import {FEEDBACK_PALETTE} from '../../shared/ui/FeedbackPalette';
 import {MeleeBladeSurfaces} from '../../actors/runtime/MeleeBladeSurfaces';
 import {SkillFireSprites} from './SkillFireSprites';
-import {SkillMeteorBody} from './SkillMeteorBody';
 import {ThunderGroundAura} from './ThunderGroundAura';
 import {ThunderContactLights} from './ThunderContactLights';
 import {ThunderArcField} from './ThunderArcField';
@@ -27,7 +26,7 @@ import {weaponCombatFamily} from '../../progression/common/CombatLoadouts';
 import {SkillAimIndicators} from './SkillAimIndicators';
 import {drawSpellCast} from './SpellCastEffects';
 import {UnifiedShieldEffects} from './UnifiedShieldEffects';
-import {FireGroundEffects} from './FireGroundEffects';
+import {FireMageEffects} from './FireMageEffects';
 import {FireFieldEffects} from './FireFieldEffects';
 import {enemyProfile} from '../common/EnemyCombat';
 
@@ -53,7 +52,7 @@ export class Effects {
  private emitters:Emitter[]=[];private loops=new Map<string,Emitter>();private lines:RibbonItem[]=[];private lineIndex=0;
  private readonly linePools=new Map<Material,RibbonPool>();
  private bodies:Body[]=[];private paths=new Map<string,Path>();private actionCues=new Set<string>();private fireCues=new Set<string>();private phases=new Map<string,string>();
- private now=0;private lastTime=-1;private area='';private root:Node;private skills:NativeSkillVfx;private warrior:WarriorSkillEffects;private enemies:NativeEnemyVfx;private blades:MeleeBladeSurfaces;private fireSprites:SkillFireSprites;private meteor:SkillMeteorBody;private groundThunder:ThunderGroundAura;private thunderContacts:ThunderContactLights;private thunderField:ThunderArcField;
+ private now=0;private lastTime=-1;private area='';private root:Node;private skills:NativeSkillVfx;private warrior:WarriorSkillEffects;private enemies:NativeEnemyVfx;private blades:MeleeBladeSurfaces;private fireSprites:SkillFireSprites;private groundThunder:ThunderGroundAura;private thunderContacts:ThunderContactLights;private thunderField:ThunderArcField;
  private details:{points:Vec3[];color:string;width:number;alpha:number;style?:VfxLineStyle}[]=[];
  private playerSource?:()=>PlayerPresentation|undefined;
  private handCast?:{key:string;actionId:string;family:'FIR'|'THU';facing:number;progress:number;releaseAge:number;ultimate:boolean;basic:boolean};
@@ -66,13 +65,14 @@ export class Effects {
   // already drawn charge from the previous pose to the new one.
   const source=this.playerSource?.(),hand=source&&(source.castHand??source.hand);
   if(cast&&source?.actionId===cast.actionId&&hand){
-   if(lateFire)drawSpellCast(this.fireSprites,this.thunderField,cast.key,cast.family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
+   if(lateFire&&!cast.basic)this.fireMage.charge(hand,cast.facing,cast.progress,cast.releaseAge);
+   else if(lateFire)drawSpellCast(this.fireSprites,this.thunderField,cast.key,cast.family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
    else if(cast.family==='FIR')this.fireSprites.followCharge(cast.key,hand);
   }
   // Airborne spells keep their release anchor once they have left the hand.
   for(const projectile of this.pendingSpellProjectiles){this.renderingProjectile=projectile;this.projectile(projectile);}
   this.renderingProjectile=undefined;this.pendingSpellProjectiles.length=0;
-  if(projectiles||lateFire){this.fireSprites.end();this.thunderField.end();this.endEmitters();}
+  if(projectiles||lateFire){this.fireMage.end();this.fireSprites.end();this.thunderField.end();this.endEmitters();}
   if(cast?.family==='THU'&&source?.actionId===cast.actionId&&hand)this.thunderField.followHand(cast.key,hand);
  }
  private aimIndicators?:SkillAimIndicators;
@@ -84,7 +84,7 @@ export class Effects {
  private fireFamily=false;
  private thunderFamily=false;
  private levelUpPendingArea='';
- private fireGround:FireGroundEffects;
+ private readonly fireMage:FireMageEffects;
  private readonly playerEchoes?:PlayerEchoes;
  private shields:UnifiedShieldEffects;
  private readonly fireDirection=new Vec3();
@@ -92,7 +92,7 @@ export class Effects {
  private readonly echoTip:Point={x:0,z:0};
  private readonly echoGround=new Vec3();
  private meleeContacts:{id:string;p:Point;angle:number;stage:number;start:number}[]=[];
- set reducedMotion(value:boolean){this.lowMotion=value;this.skills.reducedMotion=value;this.fireSprites.reducedMotion=value;this.enemies.reducedMotion=value;this.shields.reducedMotion=value;this.fireGround.reducedMotion=value;}
+ set reducedMotion(value:boolean){this.lowMotion=value;this.skills.reducedMotion=value;this.fireSprites.reducedMotion=value;this.enemies.reducedMotion=value;this.shields.reducedMotion=value;this.fireMage.reducedMotion=value;}
  get reducedMotion(){return this.lowMotion;}
  private projectileOffsets=new Map<string,Vec3>();private projectileRanges=new Map<string,number>();private renderingProjectile:ProjectileState|undefined;
  private volleyWarmup:Promise<void>|null=null;private disposed=false;
@@ -105,7 +105,7 @@ export class Effects {
   // battle camera. Depth bias preserves its projected attachment position.
   return view?{wrist:Vec3.scaleAndAdd(new Vec3(),wrist,view,-.32),palm:Vec3.scaleAndAdd(new Vec3(),palm,view,-.32)}:{wrist,palm};
  }
- constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15),this.drawSwordEcho);this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireGround=new FireGroundEffects(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);this.meteor=new SkillMeteorBody(p=>world.height(p),this.fireSprites,this.root);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),groundJets:(key:string,p:Point,angle:number,length:number,width:number,age:number,alpha:number,emitting:boolean,cooling:number)=>this.fireGround.drawJets(key,p,angle,length,width,age,alpha,emitting,cooling),meteorSeal:(key:string,p:Point,radius:number,alpha:number)=>this.fireGround.drawMeteorSeal(key,p,radius,alpha),thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),meteor:(key:string,p:Point,rank:number,progress:number,time:number)=>this.meteor.draw(key,p,rank,progress,time),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(key:string,p:Point,height:number,angle:number,size:number,time:number)=>{const q=this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height);this.fireDirection.set(Math.sin(angle),0,Math.cos(angle));const projectile=this.renderingProjectile===p?this.renderingProjectile:undefined;const correction=projectile?this.projectileOffsets.get(projectile.id):undefined,range=projectile?this.projectileRanges.get(projectile.id):undefined;if(correction&&range&&projectile!.age*projectile!.speed<range)this.fireDirection.subtract(correction.clone().multiplyScalar(1/range));this.fireSprites.drawProjectile(key,q,this.fireDirection,size,time,255,projectile?projectile.age*projectile.speed:Infinity,this.playerSource?.()?.castHand??this.playerSource?.()?.hand);},firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.skills=new NativeSkillVfx(host);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
+ constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15),this.drawSwordEcho);this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireMage=new FireMageEffects(this.root,battleCamera,p=>world.height(p),(a,b,fromGround,toGround,clear)=>(clear||world.visible(a,b,fromGround,toGround))&&Math.abs((fromGround??world.height(a))-(toGround??world.height(b)))<1.2,()=>world.groundProjectionVersion,(origin,center,radius)=>world.groundFootprintClear(origin,center,radius));this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),fireMage:this.fireMage,thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(projectile:ProjectileState,rank:number)=>this.drawFireProjectile(projectile,rank),firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.skills=new NativeSkillVfx(host);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
  static preload(){return Promise.all([VfxAssets.preload(),MeleeBladeSurfaces.preload(),UnifiedShieldEffects.preload(),BossGroundEffects.preload()]);}
  private preparedFamily='';
  async prepareShaders(point:Point,game?:GameSession){await Promise.all([VfxAssets.prepareShaders(this.world.root,this.at(point,.9),this.world.mesh('cylinder')),this.shields.prepare(this.playerAt(point,UnifiedShieldEffects.centerHeight)),game?this.prepareEquipment(game):Promise.resolve(),game?this.enemies.prepare(game):Promise.resolve()]);}
@@ -120,19 +120,23 @@ export class Effects {
   const bossFire=bossAppearances.some(appearance=>appearance?.fireField);
   const bossSprites=bossAppearances.some(appearance=>appearance?.fireSprites);
   if(this.preparedFamily!==family){
-   this.clear();this.warrior.destroy();this.warrior=new WarriorSkillEffects(this.root,this.battleCamera,(x,z)=>this.world.height({x,z}));this.fireGround.destroy();this.blades.destroy();this.fireSprites.destroy();this.meteor.destroy();this.groundThunder.destroy();
-   this.fireGround=new FireGroundEffects(this.root,this.battleCamera,p=>this.world.height(p),(a,b)=>this.world.visible(a,b)&&Math.abs(this.world.height(a)-this.world.height(b))<1.2);this.fireGround.reducedMotion=this.lowMotion;this.blades=new MeleeBladeSurfaces(this.root,this.flatCamera);this.fireSprites=new SkillFireSprites(this.root,this.battleCamera,p=>this.world.height(p),(a,b)=>this.world.visible(a,b)&&Math.abs(this.world.height(a)-this.world.height(b))<1.2);this.meteor=new SkillMeteorBody(p=>this.world.height(p),this.fireSprites,this.root);this.groundThunder=new ThunderGroundAura(this.root,p=>this.world.height(p));
+   this.clear();this.warrior.destroy();this.warrior=new WarriorSkillEffects(this.root,this.battleCamera,(x,z)=>this.world.height({x,z}));this.blades.destroy();this.fireSprites.destroy();this.groundThunder.destroy();
+   this.blades=new MeleeBladeSurfaces(this.root,this.flatCamera);this.fireSprites=new SkillFireSprites(this.root,this.battleCamera,p=>this.world.height(p),(a,b)=>this.world.visible(a,b)&&Math.abs(this.world.height(a)-this.world.height(b))<1.2);this.groundThunder=new ThunderGroundAura(this.root,p=>this.world.height(p));
    this.fireSprites.reducedMotion=this.lowMotion;this.preparedFamily=family;this.volleyWarmup=undefined;
    // Bosses and the player share fire assets across weapon changes.
-   if(family!=='WAR')WarriorSkillEffects.disposeAssets();
+   if(family!=='WAR'){this.playerEchoes?.detachSwordTextures();WarriorSkillEffects.disposeAssets();}
    if(family!=='FIR'){
     if(!bossSprites)SkillFireSprites.dispose();
     if(!bossFire&&!bossSprites)FireFieldEffects.dispose();
-    SkillMeteorBody.dispose();FireGroundEffects.dispose();
+    this.fireMage.destroy();FireMageEffects.dispose();
    }
    if(family!=='THU')ThunderGroundAura.dispose();
   }
-  if(family==='FIR')await Promise.all([SkillFireSprites.preload(),SkillMeteorBody.preload(),FireGroundEffects.preload()]);else if(family==='THU')await Promise.all([ThunderGroundAura.preload(),ThunderArcField.preload()]);else if(family==='WAR'){await Promise.all([MeleeBladeSurfaces.preload(),WarriorSkillEffects.preload()]);this.warrior.prepare();}
+  if(family==='FIR')await Promise.all([SkillFireSprites.preload(),FireMageEffects.preload()]);else if(family==='THU')await Promise.all([ThunderGroundAura.preload(),ThunderArcField.preload()]);else if(family==='WAR'){
+   await Promise.all([MeleeBladeSurfaces.preload(),WarriorSkillEffects.preload()]);
+   if(this.disposed||this.preparedFamily!==family)return;
+   this.warrior.prepare();
+  }
   if(family!=='FIR'){
    if(bossSprites)await SkillFireSprites.preload();
    else if(bossFire)await FireFieldEffects.preload();
@@ -168,7 +172,7 @@ export class Effects {
   }
  }
  /** Release shared masks only after all Effects instances are destroyed. */
- static dispose(){FireGroundEffects.dispose();FireFieldEffects.dispose();BossGroundEffects.disposeAssets();UnifiedShieldEffects.dispose();VfxAssets.dispose();SkillFireSprites.dispose();SkillMeteorBody.dispose();MeleeBladeSurfaces.disposeAssets();WarriorSkillEffects.disposeAssets();ThunderGroundAura.dispose();ThunderArcField.dispose();}
+ static dispose(){FireMageEffects.dispose();FireFieldEffects.dispose();BossGroundEffects.disposeAssets();UnifiedShieldEffects.dispose();VfxAssets.dispose();SkillFireSprites.dispose();MeleeBladeSurfaces.disposeAssets();WarriorSkillEffects.disposeAssets();ThunderGroundAura.dispose();ThunderArcField.dispose();}
  private at(p:Point,height=0){
   const base=new Vec3(p.x,this.world.height(p),p.z);
   // 2D人物的身高沿相机up展开，手部特效采用相同坐标，避免被世界Y投影压低。
@@ -375,6 +379,13 @@ export class Effects {
   this.line(path.points,color,spell?.065:staff?.022:p.charged?.035:.017,p.owner==='enemy'?190:staff?120:160);
   if(spell)this.loop('projectileCore:'+p.id,'charge',p,height,.65,color);
  }
+ private drawFireProjectile(projectile:ProjectileState,rank:number){
+  const head=this.projectileAt(projectile,.85),travel=projectile.age*projectile.speed;
+  this.fireDirection.set(Math.sin(projectile.angle),0,Math.cos(projectile.angle));
+  const correction=this.projectileOffsets.get(projectile.id),range=this.projectileRanges.get(projectile.id);
+  if(correction&&range&&travel<range)this.fireDirection.add3f(-correction.x/range,-correction.y/range,-correction.z/range);
+  this.fireMage.projectile(head,this.fireDirection,rank,travel,projectile.skillId==='FIR_01');
+ }
  private playerAction(game:GameSession){
   const s=game.state,a=s.action,p=s.player;if(!a)return;
   const def=COMBAT_SKILLS[a.skillId??''],release=actionReleaseAt(a),binding=this.playerSource?.(),motion=binding?.actionId===a.id?binding:undefined;
@@ -383,7 +394,8 @@ export class Effects {
   if(elemental&&((!a.emitted&&releaseAge<0)||(a.emitted&&releaseAge>=0&&releaseAge<.12))){
    const hand=motion?.castHand??motion?.hand??this.playerAt(p,1.1);
    const cast=this.handCast={key:'cast:'+a.id,actionId:a.id,family,facing:a.angle,progress:a.elapsed/Math.max(.001,release),releaseAge:a.emitted?releaseAge:-1,ultimate:def?.type==='ultimate',basic:!def};
-   if(!this.nativePlayer||family!=='FIR')drawSpellCast(this.fireSprites,this.thunderField,cast.key,family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
+   if(!this.nativePlayer&&family==='FIR'&&!cast.basic)this.fireMage.charge(hand,cast.facing,cast.progress,cast.releaseAge);
+   else if(!this.nativePlayer||family!=='FIR')drawSpellCast(this.fireSprites,this.thunderField,cast.key,family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
   }
   const inWindup=motion?['prepare','raise','aim','rearm','channel'].includes(motion.phase??''):a.kind==='bowAim'||!a.emitted&&a.elapsed<release;
   if(!elemental&&inWindup&&(!!def||a.kind==='staff'||a.kind==='bowAim'||a.kind==='bow'||a.kind.startsWith('spell:'))){
@@ -511,7 +523,7 @@ export class Effects {
   const s=game.state,family=weaponCombatFamily(s.equipment.weapon,s.combat);this.now=s.time;this.fireFamily=family==='FIR';this.thunderFamily=family==='THU';
   if(this.area!==s.area||s.time<this.lastTime){const levelUpPending=this.levelUpPendingArea===s.area&&s.time>=this.lastTime;this.clear();this.area=s.area;if(levelUpPending)this.levelUpPendingArea=s.area;}
   this.lastTime=s.time;if(s.status==='dead'||s.dialogue||s.dice.active){this.clear(true);return;}
-  this.lineIndex=0;for(const pool of this.linePools.values())pool.used=0;this.details.length=0;this.fireGround.begin();this.blades.begin();this.warrior.begin(this.now);this.warrior.reducedMotion=this.lowMotion;this.fireSprites.begin();this.meteor.begin();this.groundThunder.begin();this.thunderContacts.begin();this.thunderField.begin();for(const e of this.emitters)e.touched=false;for(const b of this.bodies)b.touched=false;
+  this.lineIndex=0;for(const pool of this.linePools.values())pool.used=0;this.details.length=0;this.fireMage.begin();this.blades.begin();this.warrior.begin(this.now);this.warrior.reducedMotion=this.lowMotion;this.fireSprites.begin();this.groundThunder.begin();this.thunderContacts.begin();this.thunderField.begin();for(const e of this.emitters)e.touched=false;for(const b of this.bodies)b.touched=false;
   if(this.levelUpPendingArea===s.area){this.levelUpPendingArea='';this.burst('levelRing',s.player,.06,1,this.lowMotion?.7:1);this.burst('levelUp',s.player,.25,this.lowMotion?4:18);}
   this.bossBoundaries??=new BossArenaBoundary(this.root,point=>this.world.height(point));
   this.bossBoundaries.update(s.enemies,s.player);
@@ -554,8 +566,8 @@ export class Effects {
   }
   expireContacts(this.meleeContacts,this.now,.18);
   for(const q of this.meleeContacts)drawMeleeContact(this.meleeHost,q.id,q.p,q.angle,meleeCombo(q.stage).strength,(this.now-q.start)/.18,this.lowMotion);
-  this.fireGround.end();this.blades.end();this.warrior.end();this.meteor.end();this.groundThunder.end();this.thunderContacts.end();
-  if(!this.pendingSpellProjectiles.length&&!(this.nativePlayer&&this.handCast?.family==='FIR')){this.fireSprites.end();this.thunderField.end();this.endEmitters();}
+  this.blades.end();this.warrior.end();this.groundThunder.end();this.thunderContacts.end();
+  if(!this.pendingSpellProjectiles.length&&!(this.nativePlayer&&this.handCast?.family==='FIR')){this.fireMage.end();this.fireSprites.end();this.thunderField.end();this.endEmitters();}
   for(const d of this.details)this.line(d.points,d.color,d.width,d.alpha,false,d.style);this.details.length=0;
   for(const b of this.bodies)if(!b.touched){b.key=undefined;b.node.active=false;}
   for(const [id,path]of this.paths)if(this.now-path.time>.35)this.paths.delete(id);
@@ -573,6 +585,6 @@ export class Effects {
  }
  clearAim(){this.aimIndicators?.clear();}
  /** Menus stop native simulation; retain cue history so resuming an action cannot replay its burst. */
- clear(preserveCues=false){this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.meteor.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireGround.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
- destroy(){director.off(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);this.disposed=true;this.clear();this.playerEchoes?.destroy();this.shields.destroy();this.fireGround.destroy();this.aimIndicators?.destroy();this.bossBoundaries?.destroy();this.enemies.destroy();this.blades.destroy();this.warrior.destroy();this.fireSprites.destroy();this.meteor.destroy();this.groundThunder.destroy();this.thunderContacts.destroy();this.thunderField.destroy();this.root.destroy();this.emitters=[];this.lines=[];this.linePools.clear();this.bodies=[];}
+ clear(preserveCues=false){this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireMage.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
+ destroy(){director.off(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);this.disposed=true;this.clear();this.playerEchoes?.destroy();this.shields.destroy();this.aimIndicators?.destroy();this.bossBoundaries?.destroy();this.enemies.destroy();this.blades.destroy();this.warrior.destroy();this.fireSprites.destroy();this.fireMage.destroy();this.groundThunder.destroy();this.thunderContacts.destroy();this.thunderField.destroy();this.root.destroy();this.emitters=[];this.lines=[];this.linePools.clear();this.bodies=[];}
 }

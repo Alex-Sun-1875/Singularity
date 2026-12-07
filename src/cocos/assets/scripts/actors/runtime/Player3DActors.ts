@@ -25,12 +25,17 @@ export class Player3DActors {
   hero?.setParent(world.root);
  }
  takePlayer():Actors|undefined{if(!this.ready||!this.ownsPlayer)return;this.player.detachPlayer();this.ownsPlayer=false;return this.player;}
- async build(game:GameSession,onProgress?:(done:number,total:number)=>void){
+ async build(game:GameSession,onProgress?:(done:number,total:number)=>void,heroReady?:Promise<void>){
   this.player.setStartingWeapon(game.state.equipment.weapon);
   let hero=0,done=0,total=0;
   const progress=()=>onProgress?.(done+hero,total+1);
   await Promise.all([
-   (this.player.playerModel()?this.player.preparePlayer(game):this.player.create('player','raphael',game.state.player.x,game.state.player.z)).then(()=>{hero=1;progress();}),
+   (async()=>{
+    if(heroReady)await heroReady;
+    if(this.player.playerModel())await this.player.preparePlayer(game);
+    else await this.player.create('player','raphael',game.state.player.x,game.state.player.z);
+    hero=1;progress();
+   })(),
    this.cast.build(game,(d,t)=>{done=d;total=t;progress();}),
   ]);
   this.player.update(game,0,false);this.ready=true;onProgress?.(total+1,total+1);

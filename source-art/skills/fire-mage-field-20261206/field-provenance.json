@@ -1,0 +1,91 @@
+{
+  "atlas": "src/cocos/assets/resources/vfx/production/fire-mage-brush.png",
+  "tile": 3,
+  "tileSha256": "9840a06bb275525f1cd6582747817c69fe3a15a762573c0bb051bf55048a10ce",
+  "sources": [
+    {
+      "asset": "src/cocos/assets/resources/vfx/production/fire-field-flow-v30.png",
+      "frameIndices": [
+        0,
+        4,
+        8,
+        12
+      ]
+    },
+    {
+      "asset": "src/cocos/assets/resources/vfx/production/fire-mage-brush.png",
+      "tiles": [
+        7,
+        11
+      ]
+    }
+  ],
+  "palette": "source-art/skills/fire-mage-fissure-20261205/fissure-provenance.json#colorGrade.jetGradient",
+  "preparation": "Blend the four existing fire-surface frames over translucent soot. Vary the width of a soft radial ember edge around the circle, inside the playable footprint. All four frames share the same fade mask so the edge remains stable during the flame loop.",
+  "radialAlphaTest": {
+    "normalizedRadii": [
+      0.82,
+      0.94,
+      1.02
+    ],
+    "sampleAnglesPerRadius": 96,
+    "minMaxPerFrame": [
+      [
+        [
+          0.565,
+          0.859
+        ],
+        [
+          0.004,
+          0.612
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          0.541,
+          0.843
+        ],
+        [
+          0.004,
+          0.596
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          0.565,
+          0.906
+        ],
+        [
+          0.004,
+          0.675
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      [
+        [
+          0.533,
+          0.906
+        ],
+        [
+          0.012,
+          0.588
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    ]
+  }
+}

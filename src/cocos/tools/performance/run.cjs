@@ -7,18 +7,23 @@ const {memoryBudget,validateMemoryCoverage,windowMemory,monitorMemory,createWind
 const budget=require('./budget.json');
 const config=require('./cases.json');
 const args=process.argv.slice(2),arg=(key,fallback)=>{const i=args.indexOf(`--${key}`);return i<0?fallback:args[i+1];};
-if(args.includes('--help')){console.log('node tools/performance/run.cjs --url http://127.0.0.1:7495/ --profile smoke|regression|soak --out test-results/performance/run-id [--backend desktop|android] [--serial emulator-5556] [--baseline approved/report.json | --before original/report.json] [--profile-cpu] [--trace] [--diagnostic --diagnostic-reason label] [--device iphone14|desktop] [--expected-pipeline legacy|crp]');process.exit(0);}
+if(args.includes('--help')){console.log('node tools/performance/run.cjs --url http://127.0.0.1:7495/ --profile smoke|survey|regression|soak|bosses --out test-results/performance/run-id [--case CASE_ID] [--backend desktop|android] [--serial emulator-5556] [--baseline approved/report.json | --before original/report.json] [--profile-cpu] [--trace] [--diagnostic --diagnostic-reason label] [--device iphone14|desktop] [--expected-pipeline legacy|crp]');process.exit(0);}
 const emulation=arg('device','desktop');if(!['desktop','iphone14'].includes(emulation))throw Error(`Unknown emulation ${emulation}`);
 const backend=arg('backend','desktop');if(!['desktop','android'].includes(backend))throw Error(`Unknown backend ${backend}`);
 const expectedPipeline=arg('expected-pipeline','legacy');if(!['legacy','crp'].includes(expectedPipeline))throw Error(`Unknown pipeline ${expectedPipeline}`);
 if(arg('before')&&arg('baseline'))throw Error('Choose --before for optimization evidence or --baseline for approved regression gating');
 const profile=arg('profile','regression'),plan=config.profiles[profile];
 if(!plan)throw Error(`Unknown profile ${profile}`);
+const profileCases=profile==='bosses'?config.bossCases:plan.cases?config.cases.filter(c=>plan.cases.includes(c.id)):config.cases;
+const selectedCases=args.flatMap((flag,i)=>flag==='--case'?[args[i+1]]:[]);
+if(selectedCases.some(id=>!profileCases.some(c=>c.id===id))||new Set(selectedCases).size!==selectedCases.length)throw Error(`Unknown or duplicate --case for ${profile}`);
+const cases=selectedCases.length?profileCases.filter(c=>selectedCases.includes(c.id)):profileCases;
 const output=path.resolve(arg('out',path.join(__dirname,'../../test-results/performance',new Date().toISOString().replace(/[:.]/g,'-'))));
 if(fs.existsSync(path.join(output,'report.json')))throw Error(`Refusing to overwrite an existing performance run: ${output}`);
 fs.mkdirSync(output,{recursive:true});
 const url=new URL(arg('url',process.env.CHAPTER_URL||'http://127.0.0.1:7495/'));url.searchParams.set('view','2d');url.searchParams.set('player','3d');url.searchParams.set('progression','natural');
 const report={protocol:config.protocol,budget,budgetHash:fingerprint(budget),profile,profileCpu:args.includes('--profile-cpu'),seconds:plan.seconds,repeats:plan.repeats,started:new Date().toISOString(),url:url.href,status:'running',samples:[],errors:[],warnings:[],memory:[],memoryObservations:[]};
+report.caseIds=cases.map(c=>c.id);
 report.emulation=emulation;
 report.measurementHash=measurementHash();
 report.expectedPipeline=expectedPipeline;
@@ -29,7 +34,8 @@ const timeout=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let browser,androidSession,resourceMonitor,desktopMemory;
 async function main(){
   report.git=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-  report.driverHash=fingerprint(fs.readFileSync(path.join(__dirname,'page-driver.cjs'),'utf8'));
+  const pageDriverSource=fs.readFileSync(path.join(__dirname,'page-driver.cjs'),'utf8');
+  report.driverHash=fingerprint(profile==='bosses'?[pageDriverSource,fs.readFileSync(path.join(__dirname,'boss-driver.cjs'),'utf8'),config.bossCases]:pageDriverSource);
   let context;
   if(backend==='android'){androidSession=await require('./android.cjs').openAndroid(arg('serial','emulator-5556'),url);context=androidSession.context;report.emulation='android-native';report.hostControl=androidSession.hostControl;report.hostTimerPolicy=androidSession.hostTimerPolicy;}
   else {browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:!args.includes('--headed')});context=await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:3,isMobile:true,hasTouch:true,...(emulation==='iphone14'?{userAgent:devices['iPhone 14'].userAgent,screen:{width:844,height:390}}:{})});}
@@ -47,6 +53,7 @@ async function main(){
   await page.waitForFunction(()=>!!__performanceApp()?.actors&&!__performanceApp().loading&&!__performanceApp().failure,null,{timeout:120000});
   if(androidSession){const ui=await androidSession.nativeUi(true);fs.writeFileSync(path.join(output,'android-start-ui.xml'),ui.xml);fs.writeFileSync(path.join(output,'android-start-device.png'),await androidSession.device.screenshot());report.nativeUiChecked=true;report.dismissedImmersiveHelp=ui.dismissed;await timeout(500);}
   const {workloadRules,...rendering}=await page.evaluate(require('./page-driver.cjs'));report.workloadRulesHash=fingerprint(workloadRules);
+  if(profile==='bosses')await page.evaluate(require('./boss-driver.cjs'));
   report.renderSettings=await page.evaluate(()=>{const {cc,app}=__perf;return {userAgent:navigator.userAgent,engineMobile:cc.sys.isMobile,engineOS:cc.sys.os,csmLevel:app.keyLight.csmLevel,shadowMapSize:cc.director.getScene().globals.shadows.shadowMapSize,usesCustomPipeline:cc.director.root.usesCustomPipeline};});
   if(report.renderSettings.usesCustomPipeline!==(expectedPipeline==='crp'))throw Error(`Runtime rendering pipeline does not match ${expectedPipeline}`);
   if((emulation==='iphone14'||backend==='android')&&(!report.renderSettings.engineMobile||report.renderSettings.csmLevel!==1))throw Error('Mobile test did not enter the actual mobile render branch');
@@ -61,9 +68,8 @@ async function main(){
   const metrics=async()=>Object.fromEntries((await pageCdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
   const processes=androidSession?androidSession.processes:async()=>new Map((await browserCdp.send('SystemInfo.getProcessInfo')).processInfo.map(p=>[p.id,p.cpuTime]));
   const collectMemory=async(label)=>{await pageCdp.send('HeapProfiler.collectGarbage');const heap=await pageCdp.send('Runtime.getHeapUsage');const data=await page.evaluate(()=>{const d=__perf.cc.director.root.device;return {gfxBytes:{...d.memoryStatus},models:__perf.cc.director.getScene().renderScene.models.length};});report.memory.push({label,...heap,...data,...(androidSession?await androidSession.memory():{})});persist();};
-  const cases=plan.cases?config.cases.filter(c=>plan.cases.includes(c.id)):config.cases;
   // Warm every participating asset/action before retained-memory and timing gates.
-  report.phase='warmup';for(const spec of cases){await page.evaluate(s=>__perf.setup(s),spec);await timeout(3000);}
+  report.phase='warmup';for(const spec of cases){if(spec.boss)console.log(`${spec.id}: warming phase III`);await page.evaluate(s=>__perf.setup(s),spec);await timeout(3000);}
   await collectMemory('warm');
   for(let round=0;round<plan.repeats;round++){
     for(const spec of round%2?[...cases].reverse():cases){
@@ -91,8 +97,9 @@ async function main(){
       fs.writeFileSync(path.join(output,`${label}-render-counters.json`),JSON.stringify({schema:'render-counter-series-v1',...data.renderCounters}));
       const processCpuSeconds=processCpuDelta(p0,p1);
       const sample=summarize({...spec,...data,expectedArea:spec.area,round,frameRate:fixture.frameRate,wallSeconds,logicalCores,processCpuSeconds,mainThreadCpuSeconds:after.TaskDuration-before.TaskDuration,processMemory:windowMemory(resourceMonitor.samples,start,end),...(androidSession?{androidCpu:{before:p0.counters,after:p1.counters,processesBefore:Array.from(p0),processesAfter:Array.from(p1)}}:{})});
+      if(spec.boss)sample.bossFixture=fixture.bossFixture;
       sample.validation=validateSample(sample,plan.seconds);report.errors.push(...sample.validation.map(e=>`${label}: ${e}`));report.samples.push(sample);persist();
-      console.log(JSON.stringify({case:label,fps:sample.fps,minOneSecondFps:sample.minOneSecondFps,p99Ms:sample.p99Ms,memoryPeakMB:sample.processMemory.peakMB,cpuNormalizedPercent:sample.cpu.normalizedPercent,cpuCorePercent:sample.cpu.corePercent,coreEquivalents:sample.cpu.coreEquivalents,mainThreadMs:sample.mainThreadMsPerFrame,hits:sample.events.hit||0,validation:sample.validation}));
+      console.log(JSON.stringify({case:label,fps:sample.fps,minOneSecondFps:sample.minOneSecondFps,p99Ms:sample.p99Ms,memoryPeakMB:sample.processMemory.peakMB,cpuNormalizedPercent:sample.cpu.normalizedPercent,cpuCorePercent:sample.cpu.corePercent,coreEquivalents:sample.cpu.coreEquivalents,mainThreadMs:sample.mainThreadMsPerFrame,hits:sample.events.hit||0,bossCoverage:sample.bossCoverage,validation:sample.validation}));
       if(round===0){await page.screenshot({path:path.join(output,`${spec.id}.png`)});if(androidSession)fs.writeFileSync(path.join(output,`${spec.id}-device.png`),await androidSession.device.screenshot());}
     }
     await collectMemory(`round-${round+1}`);
@@ -108,7 +115,7 @@ async function main(){
   report.summary=aggregate(report.samples);
   const baseline=arg('baseline')||arg('before');if(baseline){report.reference={file:path.resolve(baseline),kind:arg('before')?'optimization-before':'approved-baseline'};const prior=JSON.parse(fs.readFileSync(baseline,'utf8')),invalid=validateReference(prior,cases.map(c=>c.id),plan.seconds,plan.repeats,!!arg('before'));report.errors.push(...invalid);if(!invalid.length){report.errors.push(...compare(report,prior));const a=report.summary,b=aggregate(prior.samples);report.comparison=Object.fromEntries(Object.keys(a).map(id=>[id,{before:b[id],after:a[id],fpsChangePercent:(a[id].fps/b[id].fps-1)*100,mainThreadChangePercent:(a[id].mainThreadMsPerFrame/b[id].mainThreadMsPerFrame-1)*100,coreLoadChangePercent:(a[id].corePercent/b[id].corePercent-1)*100}]));}}
   report.status=report.errors.length?'failed':'passed';
-  report.scope=(report.trace||report.profileCpu||report.diagnostic?'Diagnostic instrumentation or host experiment; this is not an approved baseline. ':'')+(androidSession?'Android emulator Chrome with real Cocos/Bullet; CPU is measured inside Android across Chrome processes. ':'Desktop Chrome with real Cocos/Bullet. ')+'Not physical-device TapTap energy or thermal acceptance. Forced GC occurs only outside measured windows. Repeated fresh encounters include normal health/damage and do not emulate one continuous save.';
+  report.scope=(report.trace||report.profileCpu||report.diagnostic?'Diagnostic instrumentation or host experiment; this is not an approved baseline. ':'')+(androidSession?'Android emulator Chrome with real Cocos/Bullet; CPU is measured inside Android across Chrome processes. ':'Desktop Chrome with real Cocos/Bullet. ')+'Not physical-device TapTap energy or thermal acceptance. Forced GC occurs only outside measured windows. '+(profile==='bosses'?'Four fresh encounters use fixture-only 1 HP floors and near-threshold setup. Timed windows cover phase III with normal attack logic.':'Repeated fresh encounters include normal health/damage and do not emulate one continuous save.');
 }
 main().catch(e=>{report.status='failed';report.errors.push(e.stack||String(e));console.error(e);}).finally(async()=>{
  if(resourceMonitor)try{const monitored=await resourceMonitor.stop();report.memoryMonitoring={startedMs:monitored.startedMs,finishedMs:monitored.finishedMs,intervalMs:budget.memorySampleIntervalMs,errors:monitored.errors};report.resources=memoryBudget(monitored.samples);report.errors.push(...monitored.errors,...validateMemoryCoverage(monitored.samples,monitored.startedMs,monitored.finishedMs).map(e=>`Resource telemetry: ${e}`),...report.resources.errors.map(e=>`Resource budget: ${e}`));report.warnings.push(...report.resources.warnings);}catch(e){report.errors.push(`Process memory monitor unavailable: ${e.message}`);}

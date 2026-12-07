@@ -22,7 +22,7 @@ export class JourneyStartScreen extends Component {
  private hud:Hud;
  private hidden=new Map<Node,boolean>();
  private released=false;
- configure(hud:Hud,loading:boolean,failure:string,guestTest:boolean,state:JourneyStartState){
+ configure(hud:Hud,failure:string,guestTest:boolean,state:JourneyStartState){
   this.hud=hud;hud.modalDisposers.add(this.release);
   const u=sys.isMobile?hud.touchTargetSize/R.hit:1.5,safe=sys.getSafeAreaRect(false),pad=12*u;
   const left=-hud.width/2+Math.max(pad,safe.x),right=-hud.width/2+Math.min(hud.width-pad,safe.x+safe.width),bottom=-hud.height/2+Math.max(pad,safe.y),x=(left+right)/2;
@@ -37,13 +37,13 @@ export class JourneyStartScreen extends Component {
   const footerY=Math.max(bottom+12*u,hud.height/2-R.footerY*vertical),lastMinimum=footerY+R.footerClearance*u+hit/2;
   if(state.recoveryRequired)this.text('StartSaveStatus',text(state.canContinue?'recovery':'restartRequired'),x,hud.height/2-R.ruleY*vertical,Math.max(width,560*art),20*u,11*u,C.muted);
   const entries=[
-   {action:'begin',label:loading?text('loading'):failure?text('reload'):state.canContinue?text('continue'):state.recoveryRequired?text('unavailable'):text('start'),disabled:!state.canContinue&&state.recoveryRequired},
+   {action:'begin',label:failure?text('reload'):state.canContinue?text('continue'):state.recoveryRequired?text('unavailable'):text('start'),disabled:!state.canContinue&&state.recoveryRequired},
    {action:'new',label:text('restart'),disabled:!state.canContinue&&!state.recoveryRequired},
    {action:'settings',label:text('settings')},...(BUILD_PROFILE.trainingRange?[{action:'training:enter',label:trainingText('title')}]:[]),
   ];
   const span=(entries.length-1)*step,first=Math.min(R.buttonFirstY*vertical,hud.height/2-lastMinimum-span);
   const actions=hud.node('MenuActions',this.node,x,hud.height/2-first-span/2,width,hit+span).addComponent(GoldMenuActions);
-  actions.configure(entries.map((entry,i)=>({...entry,primary:i===0,disabled:loading||entry.disabled})),{width,height:hit,gap:step-hit,unit:u,visualHeight:visualH,pixelScale:art,fontSize:Math.max(14*u,R.labelSize*art)},action=>hud.actions.click(action));
+  actions.configure(entries.map((entry,i)=>({...entry,primary:i===0})),{width,height:hit,gap:step-hit,unit:u,visualHeight:visualH,pixelScale:art,fontSize:Math.max(14*u,R.labelSize*art)},action=>hud.actions.click(action));
   this.text('StartVersion',`v${BUILD_INFO.version}${guestTest?' · 游客测试 · 仅本机存档':''}`,x,footerY,Math.max(width,hud.width-48*u),24*u,guestTest?11*u:12*u,C.muted);
   void Promise.all([actions.ready,...[R.title,R.subtitle,R.rule].map(id=>UiSkin.frame('ui/quiet-bronze/'+id,0,this.node))]).then(()=>{if(this.isValid&&!this.released){title.node.active=false;subtitle.node.active=false;this.loaded=actions.loaded;}}).catch(()=>{console.warn('Title menu chrome unavailable; wordmark text retained.');});
   this.conceal();
@@ -63,8 +63,8 @@ export class JourneyStartScreen extends Component {
  onDestroy(){this.release();}
 }
 
-export function showJourneyStart(hud:Hud,loading:boolean,failure:string,guestTest:boolean,state:JourneyStartState){
+export function showJourneyStart(hud:Hud,failure:string,guestTest:boolean,state:JourneyStartState){
  hud.clearModal();hud.modal.setSiblingIndex(hud.root.children.length-1);
  const root=hud.node('JourneyStartScreen',hud.modal,0,0,hud.width,hud.height);
- root.addComponent(JourneyStartScreen).configure(hud,loading,failure,guestTest,state);
+ root.addComponent(JourneyStartScreen).configure(hud,failure,guestTest,state);
 }

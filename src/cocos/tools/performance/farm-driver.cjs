@@ -1,5 +1,5 @@
 /* Browser-only fixture. Inputs go through the normal ChapterGame frame loop. */
-module.exports=async function setupFarm({area:areaId,family,level,control='move'}){
+module.exports=async function setupFarm({area:areaId,family,level,control='move',respawnSeconds}){
  const {app,cc}=__perf;
  await __perf.setup({area:areaId,mode:'idle',family});
  const {cumulativeXp}=await System.import('chunks:///_virtual/Progression.ts');
@@ -49,6 +49,45 @@ module.exports=async function setupFarm({area:areaId,family,level,control='move'
   };
   __perf.current={area:areaId,mode:'move-combat',family,started:app.session.state.time,anchor:{...p},lastSkill:-99,farmMoving:true};
  }
+ __perf.farmStress=undefined;
+ if(respawnSeconds!==undefined){
+  const session=app.session,spawn=session.spawn.bind(session),emit=session.emit.bind(session);
+  const applyCadence=enemy=>{
+   if(enemy.packId&&enemy.respawnSeconds){
+    enemy.respawnSeconds=respawnSeconds;
+    if(enemy.respawnAt!==undefined&&enemy.diedAt!==undefined)enemy.respawnAt=enemy.diedAt+respawnSeconds;
+   }
+   return enemy;
+  };
+  // This session owns its enemy states, including the states created by a
+  // natural refresh. The world definitions and native respawn gates stay in use.
+  session.state.enemies.forEach(applyCadence);
+  session.spawn=slot=>applyCadence(spawn(slot));
+  const stress=__perf.farmStress={respawnSeconds,deaths:[],respawns:[],rotations:0};
+  const starts=new Map();
+  let switchAt=-Infinity;
+  session.emit=(type,text,details)=>{
+   if(type==='defeat'||type==='enemy_respawn'){
+    const state=session.state,enemy=state.enemies.find(item=>item.id===details?.id);
+    if(enemy?.packId&&type==='defeat'){
+     const row={id:enemy.id,pack:enemy.packId,diedAt:enemy.diedAt,readyAt:enemy.respawnAt};
+     starts.set(enemy.id,row);
+     if(__perf.measuring)stress.deaths.push(row);
+     // Switch hunting grounds after a kill so the previous pack can refresh
+     // past the ordinary distance gate while the player fights another pack.
+     if(control==='move'&&state.time>=switchAt&&state.enemies.some(item=>item.hp>0&&item.packId&&item.packId!==enemy.packId)){
+      switchAt=state.time+15;
+      for(const item of state.enemies)if(item.packId===enemy.packId)__perf.farmAvoid.set(item.id,switchAt);
+      if(__perf.measuring)stress.rotations++;
+     }
+    }else if(enemy?.packId){
+     if(__perf.measuring)stress.respawns.push({id:enemy.id,pack:enemy.packId,at:state.time,...starts.get(enemy.id)});
+     starts.delete(enemy.id);
+    }
+   }
+   return emit(type,text,details);
+  };
+ }
  // Observe actual world movement, including when native automation owns input.
  if(!__perf.farmMotion){
   const motion=__perf.farmMotion={frames:0,movingFrames:0,activeFrames:0,x:0,z:0};
@@ -58,5 +97,5 @@ module.exports=async function setupFarm({area:areaId,family,level,control='move'
    motion.frames++;if(moved)motion.movingFrames++;if(moved||s.action||s.combat.casts.length)motion.activeFrames++;motion.x=p.x;motion.z=p.z;
   });
  }
- return {area:app.session.state.area,entry,level:app.session.state.progression.level,weapon:app.session.state.equipment.weapon,family:app.session.state.combat.family,control,automation:app.automation.mode,enemies:app.session.state.enemies.length,spitters:app.session.state.enemies.filter(e=>e.templateId==='BEAST_ASH_SPITTER').length,startHP:app.session.state.player.hp,frameRate:cc.game.frameRate};
+ return {area:app.session.state.area,entry,level:app.session.state.progression.level,weapon:app.session.state.equipment.weapon,family:app.session.state.combat.family,control,automation:app.automation.mode,enemies:app.session.state.enemies.length,spitters:app.session.state.enemies.filter(e=>e.templateId==='BEAST_ASH_SPITTER').length,startHP:app.session.state.player.hp,frameRate:cc.game.frameRate,...(respawnSeconds===undefined?{}:{respawnSeconds})};
 };

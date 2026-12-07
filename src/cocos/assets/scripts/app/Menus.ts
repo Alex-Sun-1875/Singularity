@@ -53,13 +53,13 @@ import {HIGHLAND_ERRAND_DIALOGUE} from '../chapters/chapter-02/common/HighlandEr
 import {HIGHLAND_PATROL_FORGE,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
 import {showHomewardRingForge} from '../journey/runtime/HomewardRingForgePanel';
 import {showAchievements} from '../achievements/runtime/AchievementPanel';
-export function renderMenu(hud:Hud,game:GameSession,menu:string,loading:boolean,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false},conversationSide?:'left'|'right'){
+export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false},conversationSide?:'left'|'right'){
  const s=game.state,d=s.dialogue;
  const conversationPanel:MenuPresentation|undefined=conversationSide?{placement:conversationSide,quiet:true,width:Math.min(620,hud.width*.43)}:undefined;
  if(menu!=='checks')discardCombatSkillPreview(game);
  if(menu!=='attributes')discardAttributePreview(game);
  if(!menu.startsWith('allocation:'))discardPreparationPreview(game);
- if(menu==='title'){showJourneyStart(hud,loading,failure,guestTest,start);return;}
+ if(menu==='title'){showJourneyStart(hud,failure,guestTest,start);return;}
  if(menu==='confirm-new'){hud.show(startText('restart.title'),startText('restart.body')+(start.restartError?'\n\n'+start.restartError:''),[{label:startText('restart.confirm'),action:'confirm-new'},{back:true,label:startText('restart.cancel'),action:'cancel-new'}],false,{dismissOnBackdrop:false});return;}
  if(menu==='special-quests'){
   const rows=specialQuestNotices(game).map(notice=>({label:notice.title,detail:journalUiText(notice.artifact?'artifactQuest':'secretQuest'),action:'special-quest:'+notice.id}));

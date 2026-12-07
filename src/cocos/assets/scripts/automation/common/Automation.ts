@@ -9,6 +9,7 @@ import {EQUIPMENT,type EquipmentSlot} from '../../equipment/data/Equipment';
 import {recommendedEquipmentChange} from '../../equipment/common/EquipmentRecommendation';
 import {bossArena,bossDisengaged,enemyHurtRadius,enemyContains,enemyProfile,type BossArena} from '../../combat/common/EnemyCombat';
 import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
+import {ellipseTouches} from '../../combat/common/CombatGeometry';
 import {WARRIOR_ULTIMATE_CONTACT,warriorUltimateTouches} from '../../combat/common/WarriorUltimate';
 import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
 import {JOURNEY_TASKS,chapterForArea} from '../../journey/data/ChapterJourney';
@@ -650,6 +651,7 @@ export class Automation {
       if(id==='WAR_05'&&warriorUltimateTouches({forward,side},WARRIOR_ULTIMATE_CONTACT.startAge,WARRIOR_ULTIMATE_CONTACT.endAge,r))return true;
       if(g?.kind==='instantCorridor'||g?.kind==='projectileCorridor')return forward>=-r&&forward<=(g.lengthMetres??rank.castRangeMetres)+r&&Math.abs(side)<=(g.widthMetres??0)/2+r;
       if(g?.kind==='targetVolley'||g?.kind==='filledWaveRectangle')return Math.abs(forward)<=(g.depthMetres??0)/2+r&&Math.abs(side)<=(g.widthMetres??0)/2+r;
+      if(g?.kind==='filledWaveEllipse')return ellipseTouches(side,forward,g.widthMetres??0,g.depthMetres??0,r);
       if(g?.kind==='meleeFan'||g?.kind==='boundedArcFan')return distance(origin,e)<=(g.radiusMetres??rank.radiusMetres)+r&&Math.abs(Math.atan2(Math.sin(Math.atan2(x,z)-angle),Math.cos(Math.atan2(x,z)-angle)))<=(g.angleDegrees??0)*Math.PI/360;
       return distance(origin,e)<=(g?.radiusMetres??rank.radiusMetres)+r;
      }).length;

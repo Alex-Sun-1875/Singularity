@@ -19,6 +19,13 @@ export function skillFramingPoints(player:Point,target:Point,angle:number,rank:C
  else if(kind==='impactAndStrip'){disk(target,g.radiusMetres??2);rect(target,g.lengthMetres??4,g.widthMetres??2,false);}
  else if(kind==='placedStrip')rect(target,g.lengthMetres??4,g.widthMetres??2);
  else if(kind==='targetVolley'||kind==='filledWaveRectangle')rect(target,g.depthMetres??4,g.widthMetres??5);
+ else if(kind==='filledWaveEllipse'){
+  add(target);
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;
+   add(local(target,Math.cos(a)*(g.widthMetres??0)*.5,Math.sin(a)*(g.depthMetres??0)*.5));
+  }
+ }
  else if(kind==='boundedArcFan'){add(target);for(let i=0;i<=8;i++){const a=angle+((i/8-.5)*(g.angleDegrees??90))*Math.PI/180;add(local(target,0,g.radiusMetres??4,a));}}
  else if(g.radiusMetres)disk(target,g.radiusMetres);
  else add(target);
@@ -26,17 +33,18 @@ export function skillFramingPoints(player:Point,target:Point,angle:number,rank:C
 }
 
 /** Fits caster and far geometry using the existing native orthographic camera. */
-export function rangedCameraFrame(camera:Camera,points:Vec3[],player:Point,groundY:number,aspect:number,minHeight:number){
+export function rangedCameraFrame(camera:Camera,points:Vec3[],player:Point,groundY:number,aspect:number,minHeight:number,horizontalFill?:number){
  const right=camera.node.right,up=camera.node.up;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(const p of points){const x=(p.x-player.x)*right.x+(p.y-groundY)*right.y+(p.z-player.z)*right.z,y=(p.x-player.x)*up.x+(p.y-groundY)*up.y+(p.z-player.z)*up.z;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
  // Normal casts retain generous HUD margins. The largest legal areas use more
  // of the central viewport instead of shrinking the actor to an unreadable dot.
- const ordinary=Math.max(minHeight,(maxY-minY+1.2)/(2*.76),(maxX-minX+1.8)/(2*Math.max(.8,aspect)*.77));
+ const fill=horizontalFill??.77,wideFill=horizontalFill===undefined ? .07 : 0;
+ const ordinary=Math.max(minHeight,(maxY-minY+1.2)/(2*.76),(maxX-minX+1.8)/(2*Math.max(.8,aspect)*fill));
  const expansion=Math.max(0,Math.min(1,(ordinary-8)/2));
- const halfHeight=Math.min(13.5,Math.max(minHeight,(maxY-minY+1.2-.6*expansion)/(2*(.76+.18*expansion)),(maxX-minX+1.8-.8*expansion)/(2*Math.max(.8,aspect)*(.77+.07*expansion))));
+ const halfHeight=Math.min(13.5,Math.max(minHeight,(maxY-minY+1.2-.6*expansion)/(2*(.76+.18*expansion)),(maxX-minX+1.8-.8*expansion)/(2*Math.max(.8,aspect)*(fill+wideFill*expansion))));
  // Focus slightly right so the battlefield occupies the clearer left/centre,
  // away from the compass and the right thumb controls. Blend continuously.
- const cx=(minX+maxX)/2+halfHeight*aspect*.10,cy=(minY+maxY)/2-halfHeight*.08*(1-expansion)-up.y*.65;
+ const cx=(minX+maxX)/2+(horizontalFill===undefined?halfHeight*aspect*.10:0),cy=(minY+maxY)/2-halfHeight*.08*(1-expansion)-up.y*.65;
  const determinant=right.x*up.z-right.z*up.x;
  const dx=Math.abs(determinant)>.01?(cx*up.z-right.z*cy)/determinant:0,dz=Math.abs(determinant)>.01?(right.x*cy-cx*up.x)/determinant:0;
  return {height:halfHeight,focus:{x:player.x+dx,z:player.z+dz}};
