@@ -50,12 +50,12 @@ export class EnemyCombatFeedback {
   if(this.disposed)return;
   const batchReady=this.headBatches.prepare();
   this.ensureRoot();while(this.texts.length<TEXT_LIMIT)this.createText();
-  const scene=this.hud.root.scene;if(!scene||EnemyCombatFeedback.glyphScenes.has(scene))return batchReady;
+  const scene=this.hud.root.scene;if(!scene||EnemyCombatFeedback.glyphScenes.has(scene)||!this.hud.characterCacheAvailable)return batchReady;
   const node=this.hud.node('CombatGlyphWarmup',this.hud.root,0,0,900,80),label=this.hud.text(node,'0123456789暴击 吸收 +-',0,0,900,25,F.color('damage.physical'),80);
   label.overflow=Label.Overflow.CLAMP;label.cacheMode=Label.CacheMode.CHAR;
   try{
    for(const critical of [false,true]){
-    if(this.disposed||!isValid(node,true))return;
+    if(this.disposed||!isValid(node,true)||!this.hud.characterCacheAvailable)return;
     label.fontSize=feedbackFont(critical);label.lineHeight=label.fontSize*1.2;
     // Warm only common bow/received-hit text, leaving the shared 1024px atlas
     // available for other styles and the HUD on larger phone viewports.
@@ -147,6 +147,7 @@ export class EnemyCombatFeedback {
   const lag=layer('RecentHealthLoss',F.color('health.loss')),fill=layer('CurrentHealth',F.color('health.enemy'));
   const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,230,sys.isMobile?22:16,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
   const readout=this.hud.text(node,'',0,sys.isMobile?-16:-13,230,sys.isMobile?20:15,F.color('text.normal'),28,EnemyHeadLabel) as EnemyHeadLabel;
+  readout.enableWrapText=false;
   for(const label of [name,readout]){label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=DARK;}
   node.active=false;const bar={id:'',node,fill,lag,skin,drawnFraction:-1,drawnLag:-1,drawnOpaque:true,name,nameHalfWidth:captionHalfWidth(name),readout,readoutHalfWidth:captionHalfWidth(readout),opacity,until:0,deathUntil:0,fraction:1,lagFraction:1,width:68,lastHp:0,point:new Vec3()};this.bars.push(bar);this.barsByNode.set(node,bar);return bar;
  }
@@ -231,6 +232,7 @@ export class EnemyCombatFeedback {
    const known=this.lastHp.get(enemy.id);
    if(bar.id)this.barsById.delete(bar.id);
    bar.id=enemy.id;this.barsById.set(enemy.id,bar);
+   bar.readoutHp=undefined;
    bar.lagFraction=clamp((known??enemy.hp+damage)/maxHpForFraction);
   }
   else bar.lagFraction=Math.max(bar.lagFraction,bar.fraction);
@@ -254,8 +256,9 @@ export class EnemyCombatFeedback {
   if(bar.readoutHp!==hp||bar.readoutMaxHp!==maxHp||bar.readoutPhase!==phase||bar.readoutPhaseName!==phaseName){
    bar.readoutHp=hp;bar.readoutMaxHp=maxHp;bar.readoutPhase=phase;bar.readoutPhaseName=phaseName;
    const health=`${hp}/${maxHp}`;
-   // This readout uses a bounded alphabet. Keep shrink-to-fit for outliers.
-   const cached=hp>=0&&hp<100000&&maxHp>=0&&maxHp<100000&&phaseName.length<=5;
+   // Plain HP fits the shared glyphs. The boss phase must stay on the same
+   // line as HP even when the full native readout needs to shrink.
+   const cached=this.hud.characterCacheAvailable&&!boss&&hp>=0&&hp<100000&&maxHp>=0&&maxHp<100000;
    bar.readout.cacheMode=cached?Label.CacheMode.CHAR:Label.CacheMode.NONE;
    bar.readout.overflow=cached?Label.Overflow.CLAMP:Label.Overflow.SHRINK;
    bar.readout.string=phase===undefined?health:`${health} · ${phaseName} ${BOSS_PHASE_TAGS[phase]}`;
@@ -294,7 +297,8 @@ export class EnemyCombatFeedback {
   item.label.outlineColor=DARK;item.label.outlineWidth=2;
   // A bounded numeric alphabet reuses native glyphs across simultaneous hits.
   // Long values/captions keep SHRINK, which CHAR does not support in 3.8.8.
-  const cached=kind==='echo'?item.label.string.length<=11:kind==='status'?false:kind==='miss'?item.label.string==='MISS'||item.label.string==='闪避':Math.round(item.value)<100000;
+  const shortReadout=kind==='echo'?item.label.string.length<=11:kind==='status'?false:kind==='miss'?item.label.string==='MISS'||item.label.string==='闪避':Math.round(item.value)<100000;
+  const cached=this.hud.characterCacheAvailable&&shortReadout;
   item.label.overflow=cached?Label.Overflow.CLAMP:Label.Overflow.SHRINK;
   item.label.cacheMode=cached?Label.CacheMode.CHAR:Label.CacheMode.NONE;
   item.opacity.opacity=255;item.node.active=true;

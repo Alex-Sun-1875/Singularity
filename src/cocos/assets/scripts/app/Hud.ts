@@ -81,6 +81,8 @@ export class Hud {
  areaSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
  private safeRevision=-1;private safeGeometry='';
+ private readonly characterCacheScale:number;
+ private characterCacheEnabled=true;
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
  private skillRanks=new Map<string,{label:Label;upgrade:Node}>();
@@ -109,11 +111,13 @@ export class Hud {
  constructor(scene:Node,readonly actions:HudActions){
   try{this.showSkillNames=platformStorage.getItem('sword-fire-ui-skill-names')==='1';}catch{/* Cosmetic preferences cannot prevent boot. */}
   view.setDesignResolutionSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height,ResolutionPolicy.FIXED_HEIGHT);
+  this.characterCacheScale=Math.max(1,view.getScaleX());
   this.root=new Node('Canvas');scene.addChild(this.root);this.root.layer=Layers.Enum.UI_2D;
   const canvas=this.root.addComponent(Canvas);this.camera=new Node('UICamera').addComponent(Camera);scene.addChild(this.camera.node);this.camera.node.setPosition(0,0,1000);this.camera.projection=Camera.ProjectionType.ORTHO;this.camera.orthoHeight=UI_DESIGN_SIZE.height/2;this.camera.clearFlags=Camera.ClearFlag.DEPTH_ONLY;this.camera.visibility=Layers.Enum.UI_2D;this.camera.priority=10;canvas.cameraComponent=this.camera;
   this.root.addComponent(UITransform).setContentSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height);this.modal=new Node('Modal');this.modal.layer=Layers.Enum.UI_2D;this.modal.addComponent(UITransform).setContentSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height);this.root.addChild(this.modal);this.build();
  }
  get skillNamesVisible():boolean{return this.showSkillNames;}
+ get characterCacheAvailable():boolean{return this.characterCacheEnabled;}
  get supplyBeltVisible():boolean{return this.supplyBeltExpanded;}
  toggleSupplyBelt():void{this.supplyBeltExpanded=!this.supplyBeltExpanded;if(this.supplyBelt)this.supplyBelt.active=this.supplyBeltExpanded;if(!this.supplyBeltExpanded)this.hideSkillDescription();}
  get automationView(){return this.automationState;}
@@ -200,6 +204,11 @@ export class Hud {
   UiSkin.asset(n,'leather-inset-v8',w-10,h-10,false).node.setSiblingIndex(1);UiChrome.frame(this.node('FineOrnament',n,0,0,w,h),w,h);return n;
  }
  text(parent:Node,value:string,x:number,y:number,w=320,size=20,color=C.ink,h=42,labelType:typeof Label=Label):Label {const n=this.node('Text',parent,x,y,w,h);const l=n.addComponent(labelType);l.string=value;l.fontSize=size;l.lineHeight=size*1.42;l.color=color;l.fontFamily='Microsoft YaHei';l.horizontalAlign=Label.HorizontalAlign.LEFT;l.verticalAlign=Label.VerticalAlign.CENTER;l.overflow=Label.Overflow.SHRINK;return l;}
+ fixedHudText(label:Label):void {
+  label.enableWrapText=false;
+  label.overflow=Label.Overflow.CLAMP;
+  label.cacheMode=this.characterCacheAvailable?Label.CacheMode.CHAR:Label.CacheMode.NONE;
+ }
  button(parent:Node,title:string,x:number,y:number,w:number,h:number,action:string,touch=false):Node {
   const n=this.node(action,parent,x,y,w,h);if(parent===this.root)this.pointerTargets.add(n);
   const button=UiSkin.button(n,w,h);
@@ -297,7 +306,7 @@ export class Hud {
   const frame=tag.addComponent(CompactGraphics);frame.fillColor=C.dark;frame.strokeColor=C.gold;frame.lineWidth=.8*scale;
   frame.roundRect(-w/2,-h/2,w,h,3*scale);frame.fill();frame.stroke();
   const label=this.text(tag,'',0,0,w,10*scale,C.ink,h);
-  label.horizontalAlign=Label.HorizontalAlign.CENTER;label.cacheMode=Label.CacheMode.CHAR;tag.active=false;
+  label.horizontalAlign=Label.HorizontalAlign.CENTER;this.fixedHudText(label);tag.active=false;
   const size=15*scale,half=size/2,upgrade=this.node('SkillUpgrade',n,diameter*.36,diameter*.36,size,size),g=upgrade.addComponent(CompactGraphics);
   g.fillColor=C.dark;g.strokeColor=C.gold;g.lineWidth=scale;
   g.roundRect(-half,-half,size,size,3*scale);g.fill();g.stroke();
@@ -371,10 +380,9 @@ export class Hud {
   this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));this.health=UiSkin.bar(this.node('Health',stats,bx,-2,barWidth,16),barWidth,'health');
   this.labels.set('focus',this.text(stats,'',bx,-22,barWidth,this.touchMode?20:13,C.muted,28));this.focus=UiSkin.bar(this.node('Focus',stats,bx,-39,barWidth,16),barWidth,'focus');
   this.labels.set('save',this.text(stats,'',infoRight-16,40,32,this.touchMode?18:12,C.muted,24));this.labels.get('save')!.horizontalAlign=Label.HorizontalAlign.RIGHT;
-  this.labels.get('save')!.overflow=Label.Overflow.CLAMP;this.labels.get('save')!.cacheMode=Label.CacheMode.CHAR;
-  // These captions stay clear of both bar skins. Keep the native panel/portrait
-  // order, then submit their shared glyph texture together within HeroStatus.
-  this.labels.get('name')!.cacheMode=Label.CacheMode.CHAR;
+  this.fixedHudText(this.labels.get('save')!);
+  // The name and experience can outgrow their column and use native SHRINK.
+  // Keep all captions above the bar skins.
   for(const key of ['name','health','focus','save'])this.labels.get(key)!.node.setSiblingIndex(stats.children.length-1);
   const questExpanded=this.questTracker?.expanded??false;
   const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
@@ -437,7 +445,7 @@ export class Hud {
   this.dashControl=this.iconButton('dash',ax,ay,unit,skillFace);
   for(const action of ['combat0','combat1','combat2','combat3','ultimate']){
    const n=this.iconButton(action,ax,ay,unit,skillFace,true,'');this.combatControls.set(action,n);
-   if(action!=='ultimate'){const index=this.text(n,String(Number(action.slice(6))+1),-skillFace*.32,skillFace*.32,24*this.combatTextScale,this.touchMode?17*this.combatTextScale:11,C.muted,24*this.combatTextScale);index.node.name='SkillSlotIndex';index.horizontalAlign=Label.HorizontalAlign.CENTER;index.overflow=Label.Overflow.CLAMP;index.cacheMode=Label.CacheMode.CHAR;}
+   if(action!=='ultimate'){const index=this.text(n,String(Number(action.slice(6))+1),-skillFace*.32,skillFace*.32,24*this.combatTextScale,this.touchMode?17*this.combatTextScale:11,C.muted,24*this.combatTextScale);index.node.name='SkillSlotIndex';index.horizontalAlign=Label.HorizontalAlign.CENTER;this.fixedHudText(index);}
   }
   const supplySlots=['potion-health','potion-resource','skill-heal',null] as const;
   const supplyHit=this.touchMode?touchMin:52,supplyFace=this.touchMode?Math.min(72,supplyHit):48,supplyStep=supplyHit+gap,padding=4*pixelScale;
@@ -468,9 +476,9 @@ export class Hud {
   this.labels.get('weapon')!.node.active=false; // Inventory and the attack tooltip already provide weapon details without a permanent bottom gutter.
   // Native shared glyphs retain stable counters instead of uploading a new
   // whole-label canvas whenever HP, resource, points or cooldown text changes.
-  for(const key of ['health','focus','checks']){const label=this.labels.get(key);if(label)label.cacheMode=Label.CacheMode.CHAR;}
-  for(const label of this.cooldownLabels.values())label.cacheMode=Label.CacheMode.CHAR;
-  for(const label of this.counts.values())label.cacheMode=Label.CacheMode.CHAR;
+  for(const key of ['health','focus','checks']){const label=this.labels.get(key);if(label)this.fixedHudText(label);}
+  for(const label of this.cooldownLabels.values())this.fixedHudText(label);
+  for(const label of this.counts.values())this.fixedHudText(label);
   for(const key of ['toast','compass','weapon']){const label=this.labels.get(key)!;label.color=key==='compass'?C.route:C.ink;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=new Color(9,7,5,240);}
   const lane=Math.min(-(left+statsW)-gap,miniX-orbitRadius-toolHit/2-gap);
   this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,Math.max(0,2*lane));
@@ -720,6 +728,12 @@ export class Hud {
    director.root?.resize(pixels.width,pixels.height);
    view.setDesignResolutionSize(UI_DESIGN_SIZE.width,UI_DESIGN_SIZE.height,ResolutionPolicy.FIXED_HEIGHT);
   }
+  // Cocos 3.8.8's scene-wide CHAR atlas keys omit the raster scale. Any new
+  // glyph would mix with entries drawn at boot, so use whole-label textures
+  // until the view returns to the scale that owns the atlas.
+  const characterCacheAvailable=Math.max(1,view.getScaleX())===this.characterCacheScale;
+  const fontRenderingChanged=characterCacheAvailable!==this.characterCacheEnabled;
+  this.characterCacheEnabled=characterCacheAvailable;
   const size=view.getVisibleSize();
   let safeChanged=false;
   if(changed||this.safeRevision!==viewportMetrics.revision){
@@ -727,7 +741,7 @@ export class Hud {
    const r=sys.getSafeAreaRect(false),key=[r.x,r.y,r.width,r.height,viewportMetrics.devicePixelRatio].join(',');
    safeChanged=this.safeGeometry!==key;this.safeGeometry=key;
   }
-  if(!touchScaleChanged&&!safeChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
+  if(!fontRenderingChanged&&!touchScaleChanged&&!safeChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
    this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();
    return (changed||safeChanged)&&!!this.modal.getChildByName('RpgDialog');
   }

@@ -56,7 +56,7 @@ export class QuestTracker {
   };
   this.lines={area:line('area'),objective:line('objective'),'quest-route':line('quest-route'),'quest-distance':line('quest-distance'),'quest-progress':line('quest-progress')};
   // Digits, m/km and the blocked caption form a small, fixed-size alphabet.
-  this.lines['quest-distance'].cacheMode=Label.CacheMode.CHAR;
+  hud.fixedHudText(this.lines['quest-distance']);
   this.actionLabel=this.buildActionLabel(this.navigationButton,'出发',0);
   const noticeHeight=COLLAPSED_HEIGHT*scale,noticeHit=Math.max(noticeHeight,hit);
   this.noticeButton=hud.node('SpecialQuestNotice',hud.root,left+width/2,0,width,noticeHit);
@@ -194,7 +194,7 @@ export class QuestTracker {
  private buildActionLabel(parent:Node,title:string,x:number):Label {
   const {scale}=this.layout,label=this.hud.text(parent,title,x,0,this.columns.actionWidth-12*scale,12*scale,C.ink,22*scale);
   applyRpgFont(label);label.horizontalAlign=Label.HorizontalAlign.CENTER;
-  label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.cacheMode=Label.CacheMode.CHAR;
+  this.hud.fixedHudText(label);
   return label;
  }
 

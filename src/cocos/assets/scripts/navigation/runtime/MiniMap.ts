@@ -23,7 +23,7 @@ const PIN_GLYPHS=['exit','exit-near','exit-locked','exit-near-locked','enemy','l
 
 const position=(node:Node,x:number,y:number)=>{const p=node.position;if(p.x!==x||p.y!==y)node.setPosition(x,y);};
 
-type PinKind='exit'|'site'|'npc'|'quest'|'enemy'|'largeEnemy'|'boss'|'elite'|'objective'|'bossObjective';
+type PinKind='exit'|'guidedExit'|'site'|'npc'|'quest'|'enemy'|'largeEnemy'|'boss'|'elite'|'objective'|'bossObjective';
 type PinInk={kind:PinKind;x:number;y:number;primary?:boolean;locked?:boolean;blocked?:boolean;arrow?:{x:number;y:number}};
 
 /** Leave static glyph transforms alone between changes to visible marks. */
@@ -193,10 +193,14 @@ export class MiniMap {
   const area=AREAS[game.state.area],p=game.state.player,pins:PinInk[]=[],crowns:PinInk[]=[];
   this.exitPins.length=0;this.enemyPins.length=0;this.bossPins.length=0;this.bossContact=null;
   this.objective=objectiveTarget(game,this.guidance);
-  const guided=(exit:{id:string})=>this.objective?.type==='exit'&&exit.id===this.objective.id;
-  const exits=playableExits(area).filter(exit=>!exit.doorway&&(guided(exit)||Chart.exitRevealed(area.id,exit,game))).map(exit=>({exit,distance:Math.hypot(exit.x-p.x,exit.z-p.z)})).sort((u,v)=>Number(guided(v.exit))-Number(guided(u.exit))||u.distance-v.distance);
-  for(const [index,{exit,distance}]of exits.entries()){
-   const q=this.project(exit.x-this.center.x,exit.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy),limit=this.chartRadius-13,offscreen=length>limit;
+  const guided=(type:ObjectiveTarget['type'],id:string)=>this.objective?.type===type&&this.objective.id===id;
+  const exits=playableExits(area).filter(exit=>!exit.doorway&&(guided('exit',exit.id)||Chart.exitRevealed(area.id,exit,game)))
+   .map(exit=>({exit,selected:guided('exit',exit.id),distance:Math.hypot(exit.x-p.x,exit.z-p.z)}))
+   .sort((u,v)=>Number(v.selected)-Number(u.selected)||u.distance-v.distance);
+  let guidedExit:PinInk|undefined;
+  for(const [index,{exit,selected,distance}]of exits.entries()){
+   const q=this.project(exit.x-this.center.x,exit.z-this.center.z),dx=q.x*this.scale,dy=q.y*this.scale,length=Math.hypot(dx,dy);
+   const limit=this.chartRadius-(selected?18:13),offscreen=length>limit;
    let x=dx,y=dy,arrow:PinInk['arrow'];
    if(offscreen){
     const angle=Math.atan2(dy,dx);
@@ -209,10 +213,12 @@ export class MiniMap {
    }
    const locked=!!game.exitRequirement(exit);
    this.exitPins.push({id:exit.id,to:exit.to,name:AREAS[exit.to]?.name??exit.label,distance,x,y,offscreen,locked});
-   pins.push({kind:'exit',x,y,primary:index===0,locked,arrow});
+   if(selected)guidedExit={kind:'guidedExit',x,y,primary:true,locked,blocked:this.objective?.blocked,arrow};
+   else pins.push({kind:'exit',x,y,primary:index===0,locked,arrow});
   }
   for(const object of area.objects){
    if(!game.interactionVisible(object)||!Chart.revealed(area.id,object,game)||['cache','inspect','locked_cache'].includes(object.action)&&!object.actor)continue;
+   if(guided('object',object.id))continue;
    const kind=Chart.kind(object);if(kind==='place')continue;
    const q=this.project(object.x-this.center.x,object.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale;
    if(Math.hypot(x,y)<=this.chartRadius-4)pins.push({kind:kind==='npc'?'npc':kind==='quest'?'quest':'site',x,y});
@@ -223,7 +229,8 @@ export class MiniMap {
    if(enemy.hp<=0||bossKind(enemy)||Math.hypot(enemy.x-p.x,enemy.z-p.z)>28)continue;
    const q=this.project(enemy.x-this.center.x,enemy.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale,boss=!!enemy.bossId;
    if(Math.hypot(x,y)>this.chartRadius-(boss?6:4.5)-2)continue;
-   this.enemyPins.push({id:enemy.id,x,y,boss});pins.push({kind:boss?'largeEnemy':'enemy',x,y});
+   this.enemyPins.push({id:enemy.id,x,y,boss});
+   if(!guided('enemy',enemy.id))pins.push({kind:boss?'largeEnemy':'enemy',x,y});
   }
   // Boss crowns retain their separate layer. The selected contact stays on top.
   for(const enemy of game.state.enemies){
@@ -236,13 +243,17 @@ export class MiniMap {
    this.addCrown(focus,kind,distance,p.hp,crowns);
    this.bossContact={id:focus.id,name:bossName(focus),kind,distance};
   }
-  const task=this.objectiveInk();if(task)pins.push(task);
+  const task=this.objectiveInk(guidedExit);if(task)pins.push(task);
   if(!sameInk(this.pinInk,pins)){this.paintPins(this.pins,this.pinSprites,pins);this.pinInk=pins;}
   if(!sameInk(this.crownInk,crowns)){this.paintPins(this.bossMarks,this.crownSprites,crowns);this.crownInk=crowns;}
   this.bossMarks.active=crowns.length>0;
  }
- private objectiveInk():PinInk|undefined {
+ private objectiveInk(guidedExit?:PinInk):PinInk|undefined {
   const target=this.objective;if(!target){this.guidancePin=null;return;}
+  // A tracked exit and its navigation hint describe the same passage.
+  if(guidedExit){
+   const {x,y,arrow}=guidedExit;this.guidancePin={x,y,offscreen:!!arrow};return guidedExit;
+  }
   const boss=this.bossPins.find(pin=>pin.id===target.id);
   if(boss){
    this.guidancePin={x:boss.x,y:boss.y,offscreen:boss.offscreen};
@@ -264,7 +275,7 @@ export class MiniMap {
  private paintPins(parent:Node,pool:Sprite[],marks:readonly PinInk[]){
   const frames=this.pinFrames;if(!frames)return;
   let used=0;
-  const draw=(key:string,x:number,y:number,color=Color.WHITE,angle=0)=>{
+  const draw=(key:string,x:number,y:number,color=Color.WHITE,angle=0,scale=1)=>{
    const frame=frames.get(key)!;
    let sprite=pool[used++];
    if(!sprite){
@@ -277,13 +288,15 @@ export class MiniMap {
     sprite.node.getComponent(UITransform)!.setContentSize(width/2,height/2);
    }
    position(sprite.node,x,y);if(sprite.node.angle!==angle)sprite.node.angle=angle;
+   if(sprite.node.scale.x!==scale)sprite.node.setScale(scale,scale,1);
    sprite.color=color;sprite.node.active=true;
   };
   for(const {kind,x,y,primary,locked,blocked,arrow} of marks){
    let key:string=kind,arrowDistance=0,arrowColor=Color.WHITE;
    switch(kind){
-   case 'exit':
+   case 'exit':case 'guidedExit':
     key=(primary?'exit-near':'exit')+(locked?'-locked':'');arrowDistance=8.5;arrowColor=locked?C.purple:C.route;
+    if(kind==='guidedExit')arrowColor=F.color(blocked?'state.blocked':'map.task');
     break;
    case 'largeEnemy':key='large-enemy';break;
    case 'elite':case 'boss':
@@ -295,10 +308,12 @@ export class MiniMap {
     break;
    }
    draw(key,x,y);
+   if(kind==='guidedExit')draw(blocked?'objective-blocked-corners':'objective-corners',x,y,Color.WHITE,0,.62);
    if(arrow&&arrowDistance){
     const cx=x+arrow.x*arrowDistance,cy=y+arrow.y*arrowDistance,angle=Math.atan2(arrow.y,arrow.x)*180/Math.PI;
-    draw(kind==='exit'?'exit-arrow':'arrow',cx,cy,arrowColor,angle);
-    if(kind==='exit')draw('exit-arrow-outline',cx,cy,EXIT_ARROW_OUTLINE,angle);
+    const exit=kind==='exit'||kind==='guidedExit';
+    draw(exit?'exit-arrow':'arrow',cx,cy,arrowColor,angle);
+    if(exit)draw('exit-arrow-outline',cx,cy,EXIT_ARROW_OUTLINE,angle);
    }
   }
   for(let i=used;i<pool.length;i++)pool[i].node.active=false;

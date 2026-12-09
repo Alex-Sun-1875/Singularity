@@ -55,7 +55,8 @@ export class AutomationHud {
  contains(point:Vec2):boolean{return this.targets.some(n=>n.isValid&&n.activeInHierarchy&&!!n.getComponent(UITransform)?.hitTest(point));}
  private label(parent:Node,text:string,x:number,y:number,w:number,h:number,size=13){
   const label=this.hud.text(parent,text,x,y,w,size*this.scale,C.ink,h);applyRpgFont(label);
-  label.lineHeight=size*this.scale*1.25;label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.horizontalAlign=Label.HorizontalAlign.CENTER;label.cacheMode=Label.CacheMode.CHAR;return label;
+  label.lineHeight=size*this.scale*1.25;label.horizontalAlign=Label.HorizontalAlign.CENTER;
+  this.hud.fixedHudText(label);return label;
  }
  private button(parent:Node,action:string,x:number,y:number,w:number,h:number,run:()=>void,faceHeight:number,visualParent?:Node):Node {
   const n=this.hud.node(action,parent,x,y,w,h),b=n.addComponent(Button);b.transition=Button.Transition.NONE;n.addComponent(BlockInputEvents);this.targets.push(n);
