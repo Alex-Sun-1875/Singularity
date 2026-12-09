@@ -3,7 +3,7 @@ import {Camera,Color,EffectAsset,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,
 import type {GameSession} from '../../core/GameSession';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {enemyChargeDistance,enemyGuardContactAge,enemyProfile,enemyWeaponGrip,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS} from '../../combat/common/EnemyCombat';
+import {enemyChargeDistance,enemyGuardContactAge,enemyProfile,enemyWeaponGrip,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS,usesMainStoryCombat} from '../../combat/common/EnemyCombat';
 import {ENEMY_COMBAT_PROFILES,type BossAppearance} from '../../combat/data/EnemyCombat';
 import {BOSS_FLAT_ASSETS,BOSS_NATIVE_MODELS} from '../../chapters/data/BossAssets';
 import {Actors} from './Actors';
@@ -681,6 +681,7 @@ export class FlatActors {
     const holdRecoveryFacing=enemy.phase==='recovery'&&motion&&this.action(actor,state)[1].bossHoldFacingOnRecovery;
     const locked=enemy.phase==='active'||enemy.phase==='windup'&&enemy.combat?.locked||
      enemy.phase==='recovery'&&(motion?.step.bossSweptContact||motion?.step.guard||holdRecoveryFacing);
+    const story=usesMainStoryCombat(profile);
     const tracking=enemy.hp>0&&!enemy.bossReturning&&!locked;
     const px=game.state.player.x-enemy.x,pz=game.state.player.z-enemy.z;
     const prior=this.bossTransitions.get(actor);
@@ -690,12 +691,12 @@ export class FlatActors {
     // Aim offsets and movement leads already belong to the attack. Showing
     // the player's feet instead would turn the silhouette at the lock frame.
     const aiming=enemy.phase==='windup'&&!!actor.bossAppearance?.flatMotion;
-    const facing=motion?.beat==='handoff'&&prior?prior.facing:aiming?enemy.targetAngle:followingPath?Math.atan2(dx,dz):tracking?(Math.hypot(px,pz)>.18?Math.atan2(px,pz):prior?.facing??enemy.angle):
+    const facing=motion?.beat==='handoff'&&prior?prior.facing:story?enemy.angle:aiming?enemy.targetAngle:followingPath?Math.atan2(dx,dz):tracking?(Math.hypot(px,pz)>.18?Math.atan2(px,pz):prior?.facing??enemy.angle):
      holdRecoveryFacing?enemy.targetAngle:enemy.angle;
     const previous=prior??{facing,walkDistance:0,lastWalkAt:-Infinity};
     const turn=Math.atan2(Math.sin(facing-previous.facing),Math.cos(facing-previous.facing));
     const turnSpeed=Math.min(16,Math.max(6,Math.abs(turn)*16));
-    previous.facing=locked||dt<=0?facing:previous.facing+Math.sign(turn)*Math.min(Math.abs(turn),dt*turnSpeed);
+    previous.facing=story||locked||dt<=0?facing:previous.facing+Math.sign(turn)*Math.min(Math.abs(turn),dt*turnSpeed);
     const continuousStride=!!actions.walk?.strideMetres&&!authored?.start;
     if(walking){
      if(continuousStride&&game.state.time-previous.lastWalkAt>.22)previous.walkDistance=0;

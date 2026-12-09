@@ -8,7 +8,7 @@ import {AREAS} from '../assets/scripts/world/data/WorldData';
 import {EARLY_CONTENT_PACKS} from '../assets/scripts/campaign/data/EarlyChapterContent';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout,COMBAT_LOADOUTS,prepareCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
-import {MAIN_STORY_BOSSES} from '../assets/scripts/chapters/data/MainStoryBosses';
+import {mainStoryBoss,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/chapters/data/MainStoryBosses';
 import {mainBossEquipment,mainBossEquipmentSource} from '../assets/scripts/equipment/common/BossLoot';
 import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/chapters/chapter-01/bosses/hrag/data/Hrag';
 import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/chapters/chapter-03/bosses/sunken-harbor-knight/data/Gareth';
@@ -88,6 +88,7 @@ test('Gareth’s first spear flies straight, hits once and has no damaging retur
   if(defense==='out-of-range')assert.ok(Math.abs(travelled-range)<1e-9,defense);
   const hits=events.filter(e=>e.type==='enemy_attack_hit'&&e.projectileId===spear.id);
   assert.equal(hits.length,defense==='hit'?1:0,defense);
+  if(defense==='hit')assert.equal(hits[0].value,spear.damage*1.23*.64);
   assert.equal(state.player.hp<hp,defense==='hit',defense);
   assert.equal(events.filter(e=>e.type==='enemy_projectile'&&e.enemyId===boss.id&&e.stepIndex===0).length,1,defense);
  }
@@ -361,13 +362,13 @@ test('Hrag locks the downstroke before a single fire hit on the advancing sector
    assert.equal(hits[0].element,'fire');
    assert.ok(Number(hits[0].observedAt)-Number(release.observedAt)>=.37);
   }
-  assert.equal(game.boss.phaseTime,.85);
+  assert.equal(game.boss.phaseTime,MAIN_STORY_BOSS_TIMING.minimumRecovery);
   assert.equal(game.combat.cooldowns[move],4.4);
  }
 });
 
-test('Hrag fireballs track a moving player and stop on a shield or intervening wall',()=>{
- for(const defense of ['none','shield','wall'] as const){
+test('Hrag fireballs graze toward a moving player, but can be outrun sideways or stopped by cover',()=>{
+ for(const defense of ['hold','strafe','shield','wall'] as const){
   let wallZ:number|undefined;
   const world={
    move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),
@@ -400,11 +401,11 @@ test('Hrag fireballs track a moving player and stop on a shield or intervening w
   if(defense==='shield')events.push(...game.castSkill('WAR_03'));
   if(defense==='wall')wallZ=projectile.z-2;
   const hp=player.hp,angle=projectile.angle;let shieldBeforeContact=player.shield;
-  for(let n=0;n<55&&state.projectiles.includes(projectile);n++){shieldBeforeContact=player.shield;tick(1);}
-  assert.ok(Math.abs(projectile.angle-angle)>.06,defense);
+  for(let n=0;n<55&&state.projectiles.includes(projectile);n++){shieldBeforeContact=player.shield;tick(defense==='strafe'?1:0);}
+  if(defense==='strafe')assert.ok(Math.abs(projectile.angle-angle)>.06);
   assert.ok(!state.projectiles.includes(projectile));
   const hits=events.filter(e=>e.type==='hurt'&&e.action===projectile.id);
-  if(defense==='wall'){
+  if(defense==='wall'||defense==='strafe'){
    assert.equal(hits.length,0);
    assert.equal(player.hp,hp);
   }else{
@@ -469,15 +470,17 @@ test('Hrag finishes both wider claw waves within half a second and a sidestep cu
   const dt=defense==='extended'?.02:.01;
   const fight=encounter(MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.claw,defense==='extended'?4.2:2.95);
   const {boss,state,events,combat,profile}=fight;
-  const initial={x:boss.x,z:boss.z},player={x:state.player.x,z:state.player.z};
+  const player={x:state.player.x,z:state.player.z};
   const claws=profile.attacks[HRAG_MOVES.claw].steps;
   assert.deepEqual(claws.map(claw=>claw.bossFlatPose),['claw_right','claw_left']);
   assert.ok(claws.every(claw=>!claw.selfMove&&claw.geometry[0].kind==='fan'));
   fight.until(()=>events.some(e=>e.type==='enemy_attack_begin'&&e.moveId===HRAG_MOVES.claw),dt);
   if(defense==='wall')fight.blockMovement();
   fight.until(()=>events.some(e=>e.type==='enemy_attack_lock'&&e.moveId===HRAG_MOVES.claw),dt);
-  const travel=Math.hypot(boss.x-initial.x,boss.z-initial.z);
-  assert.ok(Math.abs(travel-(defense==='wall'?0:.54))<.02);
+  const begin=events.find(e=>e.type==='enemy_attack_begin'&&e.moveId===HRAG_MOVES.claw)!;
+  const origin=begin.from as Point;
+  const travel=Math.hypot(boss.x-origin.x,boss.z-origin.z);
+  assert.ok(Math.abs(travel-(defense==='wall'?0:.54))<.02,`${defense}: ${travel} m`);
   const [sector]=combat.geometry;
   const opening=enemyActiveGeometry(sector,claws[0],0);
   const full=enemyActiveGeometry(sector,claws[0],claws[0].active);
@@ -488,7 +491,10 @@ test('Hrag finishes both wider claw waves within half a second and a sidestep cu
   assert.ok(Math.hypot(sector.x-combat.origin.x,sector.z-combat.origin.z)+opening.radius>1.5);
   assert.ok(!enemyContains(opening,player));
   const cast=combat.castId,heading=boss.targetAngle;
-  if(defense==='sidestep')state.player.x+=2.9;
+  if(defense==='sidestep'){
+   state.player.x=boss.x+Math.cos(heading)*2.9;
+   state.player.z=boss.z-Math.sin(heading)*2.9;
+  }
   fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===cast),dt);
   const beats=events.filter(e=>e.castId===cast);
   const releases=beats.filter(e=>e.type==='enemy_attack_release'),hits=beats.filter(e=>e.type==='enemy_attack_hit');
@@ -511,7 +517,7 @@ test('Hrag finishes both wider claw waves within half a second and a sidestep cu
     assert.ok(enemyContains(front,player));
    }
    if(defense==='extended')assert.ok(Math.hypot(player.x-boss.x,player.z-boss.z)>3.37);
-   assert.ok(Math.abs(Math.hypot(boss.x-initial.x,boss.z-initial.z)-.54)<.02);
+   assert.ok(Math.abs(Math.hypot(boss.x-origin.x,boss.z-origin.z)-.54)<.02);
    assert.deepEqual({x:state.player.x,z:state.player.z},player);
   }else assert.equal(boss.targetAngle,heading);
   if(defense==='wall')assert.equal(beats.at(-1)?.reason,'routeBlocked');
@@ -703,10 +709,11 @@ test('Mordran sweeps inside the first axe and only adds the second beat with bot
 test('Mordran steps aside before locking a shoulder line, and a wall stops the follow-up',()=>{
  for(const defense of ['hold','sidestep','wall'] as const){
   const fight=encounter('S10','BOSS_R1',MORDRAN_CUTOFF,5.7);
-  const {boss,combat,state,events}=fight,initialX=boss.x;
+  const {boss,combat,state,events}=fight;
   fight.until(()=>events.some(e=>e.type==='enemy_attack_release'&&e.moveId===MORDRAN_CUTOFF));
   const cast=combat.castId,start={x:boss.x,z:boss.z},angle=boss.targetAngle;
-  assert.ok(Math.abs(start.x-initialX)>1.04,defense);
+  const origin=events.find(e=>e.type==='enemy_attack_begin'&&e.castId===cast)!.from as Point;
+  assert.ok(Math.hypot(start.x-origin.x,start.z-origin.z)>1.04,defense);
   if(defense==='sidestep')state.player.x+=4.2;
   if(defense==='wall')fight.blockMovement();
   fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.castId===cast));
@@ -959,6 +966,7 @@ test('every authored boss advances through both health thresholds and keeps its 
 test('bosses leave time to counter after close combos and keep final-phase pressure bounded',()=>{
  for(const [area,id] of authoredBosses){
   const beats=[];
+  const story=mainStoryBoss(id)!==undefined;
   for(const phase of [0,1,2] as const){
    const fight=encounter(area,id,'',2.03);
    const {boss,combat,state,events,profile}=fight;
@@ -992,7 +1000,8 @@ test('bosses leave time to counter after close combos and keep final-phase press
    for(const end of comboEnds){
     const attack=profile.attacks[String(end.moveId)];
     const fullRecovery=closeCombos?attack.bossRecoveryByPhase![phase]:1.02;
-    const punishWindow=end.openingOnly?(attack.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY):fullRecovery;
+    const authoredRecovery=end.openingOnly?(attack.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY):fullRecovery;
+    const punishWindow=story?Math.max(authoredRecovery,MAIN_STORY_BOSS_TIMING.minimumRecovery):authoredRecovery;
     assert.ok(fullRecovery>=.94,id);
     assert.equal(end.duration,punishWindow);
     const tells=events.filter(e=>e.castId===end.castId&&e.type==='enemy_attack_begin');
@@ -1010,7 +1019,20 @@ test('bosses leave time to counter after close combos and keep final-phase press
     assert.ok(comboEnds.some(end=>releases.filter(e=>e.castId===end.castId).length===3),id);
    }
   }
-  assert.ok(beats.every(count=>count>=10&&count<=31)&&beats[2]>=20,`${id}: ${beats.join(' → ')}`);
+  assert.ok(beats.every(count=>count>=10&&count<=31)&&beats[2]>=(story?15:20),`${id}: ${beats.join(' → ')}`);
+ }
+});
+
+test('story bosses hold their landing and facing for one second when the player flanks after a cast',()=>{
+ for(const story of Object.values(MAIN_STORY_BOSSES)){
+  const fight=encounter(story.area,story.id,'',2.03);
+  const {boss,state,events}=fight;
+  fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.reason==='complete'));
+  const {x,z,angle}=boss;
+  Object.assign(state.player,{x:x+Math.sin(angle+2)*2,z:z+Math.cos(angle+2)*2});
+  for(let i=0;i<60;i++)fight.advance(1/60);
+  assert.equal(boss.phase,'recovery',story.id);
+  assert.deepEqual({x:boss.x,z:boss.z,angle:boss.angle},{x,z,angle},story.id);
  }
 });
 
@@ -1058,7 +1080,7 @@ test('moving out of biting range carries the same next opening time into the ran
  assert.equal(ranged.observedAt,close.observedAt);
 });
 
-test('story bosses start fifteen skills per rotation at two and seven metres and the forge keeps its own cadence',()=>{
+test('story bosses cap opening cadence at 25 per minute at both distances and the forge keeps its own cadence',()=>{
  const arenas:[string,string][]=Object.values(MAIN_STORY_BOSSES).map(story=>[story.area,story.id]);
  arenas.push(['H05','SIDE_C2_FORGE']);
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
@@ -1075,28 +1097,32 @@ test('story bosses start fifteen skills per rotation at two and seven metres and
    boss.hp=Math.floor(boss.maxHp*fraction);s.player.hp=s.player.maxHp=20000;
    const profile=enemyProfile(boss)!,casts=new Set<unknown>();
    const starts=[0,0,0];
+   let lastStart=-Infinity;
    for(let tick=0;tick<(story?2700:900);tick++){
     s.player.x=boss.x;s.player.z=boss.z-range;
     for(const event of game.advance(1/30,{x:0,z:0})){
      if(event.type!=='enemy_attack_begin'||event.stepIndex!==0||event.enemyId!==boss.id)continue;
+     if(story)assert.ok(s.time-lastStart>=2.4-1e-6,id);
+     lastStart=s.time;
      starts[Math.floor(tick/900)]++;
      const move=profile.attacks[String(event.moveId)];
      if(move.steps.some(step=>step.baseDamage>0||(step.zone?.tickBaseDamage??0)>0))casts.add(event.castId);
     }
    }
    if(story){
-    assert.deepEqual(starts,[15,15,15],`${id} phase ${phase+1}, ${range} m`);
+    assert.equal(profile.bossTactics!.startIntervals![phase],2.4);
+    assert.ok(starts.every(count=>count>=6&&count<=13),`${id} phase ${phase+1}, ${range} m: ${starts}`);
     return starts[0];
    }
    const interval=profile.bossTactics!.startIntervals![phase];
    assert.ok(Math.abs(casts.size-30/interval)<=1.5,`${id} phase ${phase+1}, ${range} m: ${casts.size} casts`);
    return casts.size;
   });
-  assert.ok(Math.abs(counts[0]-counts[1])<=1,`${id} phase ${phase+1}: ${counts.join(' / ')}`);
+  if(!story)assert.ok(Math.abs(counts[0]-counts[1])<=1,`${id} phase ${phase+1}: ${counts.join(' / ')}`);
  }
 });
 
-test('story rematches share the first life health and start eighteen skills per rotation in every phase',()=>{
+test('story rematches share the first life health and opening cadence cap in every phase',()=>{
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const story of Object.values(MAIN_STORY_BOSSES)){
   const area=AREAS[story.area],spawn=area.enemies.find(e=>e.bossId===story.id)!;
@@ -1120,14 +1146,19 @@ test('story rematches share the first life health and start eighteen skills per 
    s.player.hp=s.player.maxHp=20000;
    const ticksPerWindow=30*hz;
    const starts=[0,0,0];
+   let lastStart=-Infinity;
    for(let tick=0;tick<starts.length*ticksPerWindow;tick++){
     s.player.x=boss.x;s.player.z=boss.z-range;
     for(const event of game.advance(1/hz,{x:0,z:0})){
-     if(event.type==='enemy_attack_begin'&&event.stepIndex===0&&event.enemyId===boss.id)starts[Math.floor(tick/ticksPerWindow)]++;
+     if(event.type!=='enemy_attack_begin'||event.stepIndex!==0||event.enemyId!==boss.id)continue;
+     assert.ok(s.time-lastStart>=2.4-1e-6,story.id);
+     lastStart=s.time;
+     starts[Math.floor(tick/ticksPerWindow)]++;
     }
    }
    assert.equal(bossCombatPhase(boss),phase);
-   assert.deepEqual(starts,[18,18,18],`${story.id} phase ${phase+1}, ${range} m, ${hz} Hz`);
+   assert.equal(enemyProfile(boss)!.bossTactics!.startIntervals![phase],2.4);
+   assert.ok(starts.every(count=>count>=6&&count<=13),`${story.id} phase ${phase+1}, ${range} m, ${hz} Hz: ${starts}`);
   }
  }
 });
@@ -1191,7 +1222,7 @@ test('the four story bosses select a pursuit move against a player running strai
  }
 });
 
-test('all four story bosses can hit a sprinting bow user before they reach the arena boundary',()=>{
+test('all four story bosses release a telegraphed attack before a sprinting bow user reaches the arena boundary',()=>{
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const story of Object.values(MAIN_STORY_BOSSES))for(const fraction of [.82,.46,.22])for(const range of [7.3,9.2]){
   const game=new GameSession(381,world),state=game.state,area=AREAS[story.area];
@@ -1202,6 +1233,7 @@ test('all four story bosses can hit a sprinting bow user before they reach the a
   game.enter({...area,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
   const boss=state.enemies.find(e=>e.id===spawn.id)!;
   state.enemies=[boss];boss.hp=Math.round(boss.maxHp*fraction);
+  boss.angle=boss.targetAngle=Math.PI;
   game.setMovementSpeed(5);
   const initialHp=state.player.hp;
   const events:GameEvent[]=[];
@@ -1209,9 +1241,9 @@ test('all four story bosses can hit a sprinting bow user before they reach the a
    // Mix short and long simulation substeps as a variable mobile frame rate does.
    events.push(...game.advance(i%2?1/30:1/55,{x:0,z:-1}));
   }
-  const hit=events.find(e=>e.type==='enemy_attack_hit'&&e.enemyId===boss.id);
-  assert.ok(hit&&state.player.hp<initialHp,`${story.id} at ${range} m and ${fraction} HP`);
-  assert.ok(events.some(e=>e.type==='enemy_attack_lock'&&e.castId===hit.castId));
+  const release=events.find(e=>e.type==='enemy_attack_release'&&e.enemyId===boss.id);
+  assert.ok(release,`${story.id} at ${range} m and ${fraction} HP`);
+  assert.ok(events.some(e=>e.type==='enemy_attack_lock'&&e.castId===release.castId));
  }
 });
 
@@ -1254,6 +1286,12 @@ test('distant boss rotations add locked, independently telegraphed pressure beat
    const releases=cast.filter(e=>e.type==='enemy_attack_release');
    const expected=id===GARETH_ID?phase+2:id===NAILOS_ID&&phase===2?3:2;
    assert.equal(releases.length,expected,id);
+   if(id===NAILOS_ID){
+    const hits=cast.filter(e=>e.type==='enemy_attack_hit');
+    const expectedDamage=profile.attacks[moveId].steps.slice(0,expected).map((step,index)=>
+     step.baseDamage*enemyDamageMultiplier(boss)*1.76*(index===0?.54:.14));
+    assert.deepEqual(hits.map(e=>e.value),expectedDamage);
+   }
    for(const release of releases){
     const lock=cast.find(e=>e.type==='enemy_attack_lock'&&e.stepIndex===release.stepIndex);
     assert.ok(lock,id);
@@ -1282,7 +1320,7 @@ test('distant boss rotations add locked, independently telegraphed pressure beat
    assert.ok(lockedFor>=minLock,id);
    assert.deepEqual(release.geometry,lock?.geometry,id);
   }
-  assert.equal(cast.at(-1)?.duration,id===HRAG_ID?(phase===2?.54:.52):1.08,id);
+  assert.equal(cast.at(-1)?.duration,id===HRAG_ID?MAIN_STORY_BOSS_TIMING.minimumRecovery:1.08,id);
   assert.equal(combat.cooldowns[pressureId],id===HRAG_ID?.7:4.5,id);
   for(const projectile of state.projectiles)validateEnemyProjectile(projectile,state.enemies);
   validateEnemyCombat(boss,state.time);

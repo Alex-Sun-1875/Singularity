@@ -50,6 +50,8 @@ export interface EnemyAttackStep {
  bossSweptContact?:true;
  bossFacingOffsetDegrees?:number;
  bossLeadSeconds?:number;
+ /** Multiplies this step's damage on contact, alongside the move multiplier. */
+ bossImpactMultiplier?:number;
  bossFireMark?:true;
  bossEndsChain?:true;
  bossFastTell?:true;

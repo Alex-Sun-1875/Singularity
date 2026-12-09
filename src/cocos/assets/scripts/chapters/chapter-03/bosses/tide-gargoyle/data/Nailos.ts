@@ -37,11 +37,11 @@ export function createNailosProfile(){
 
  const stoneMinRange=5,stoneRange=17,stoneFlight=.38;
  const stone=step(NAILOS_STONE,.80,.45,25,target(2.28),'volley',{
-  active:stoneFlight+.08,impactDelaySeconds:stoneFlight,bossLeadSeconds:.82,bossFlatPose:'spell',extendOffscreenWindup:false,
+  active:stoneFlight+.08,impactDelaySeconds:stoneFlight,bossLeadSeconds:.82,bossFlatPose:'spell',extendOffscreenWindup:false,bossImpactMultiplier:.54,
  });
- const secondStone={...followWith(stone,.56),baseDamage:21,bossLeadSeconds:.84,bossFlatPose:'stone_return',
+ const secondStone={...followWith(stone,.56),baseDamage:21,bossLeadSeconds:.84,bossFlatPose:'stone_return',bossImpactMultiplier:.14,
   bossFollowUp:{minPhase:0 as const,minRange:6.2,maxRange:stoneRange,maxAngleDegrees:87}};
- const lastStone={...followWith(stone,.52),baseDamage:18,bossLeadSeconds:.79,bossFlatPose:'stone_return',
+ const lastStone={...followWith(stone,.52),baseDamage:18,bossLeadSeconds:.79,bossFlatPose:'stone_return',bossImpactMultiplier:.14,
   bossFollowUp:{minPhase:2 as const,minRange:7,maxRange:stoneRange,maxAngleDegrees:82}};
  add(profile,NAILOS_STONE,'boss.nailosStone',[stone,secondStone,lastStone],stoneRange,.66,{
   minRange:stoneMinRange,cooldown:.70,bossOpeningWindup:.50,bossOpeningRecovery:.16,legacyKind:'shot',pose:'spell',bossFinalRecovery:.86,
@@ -50,14 +50,14 @@ export function createNailosProfile(){
  // Leave the full flight at long range while a close catch can immediately lower the planted wing.
  const hookStartRange=13,hookFlightRange=18;
  const hook=step(NAILOS_HOOK,.68,.28,22,{...lane(hookFlightRange,.86),offsetX:.52,offsetZ:.75},'volley',{
-  active:.81,bossLeadSeconds:.76,bossFlatPose:'hook_cast',extendOffscreenWindup:false,
+  active:.81,bossLeadSeconds:.76,bossFlatPose:'hook_cast',extendOffscreenWindup:false,bossImpactMultiplier:.60,
   projectile:{kind:'spell',speed:24,range:hookFlightRange,radius:.43,count:1,spreadDegrees:0,element:'physical',
    collidesWithWalls:true,homing:false,trackLaunch:true,pullMetres:3.25,previousBaseDamage:15},
  });
  const catchWing={...followWith(wing,.37),baseDamage:16,bossFlatPose:'wing_from_hook',
   bossFollowUp:{minPhase:1 as const,maxRange:wingRange,maxAngleDegrees:90,maxTurnDegrees:55,
    requiresPreviousHit:true as const,otherwise:'skip' as const}};
- const throwAfterHook={...followWith(stone,.61),baseDamage:21,bossFlatPose:'stone_return',
+ const throwAfterHook={...followWith(stone,.61),baseDamage:21,bossFlatPose:'stone_return',bossImpactMultiplier:.14,
   bossFollowUp:{minPhase:1 as const,minRange:5.2,maxRange:stoneRange,maxAngleDegrees:88}};
  add(profile,NAILOS_HOOK,'boss.nailosHook',[hook,catchWing,throwAfterHook],hookStartRange,.72,{
   minRange:4,cooldown:1.65,bossOpeningWindup:.50,bossOpeningRecovery:.16,legacyKind:'shot',bossFinalRecovery:.90,
@@ -69,7 +69,7 @@ export function createNailosProfile(){
   zone:{duration:2,tickInterval:1,tickBaseDamage:0,element:'physical',maxTicks:0,maxActivePerOwner:1,
    blocksMovement:true,escapeWidthMetres:2},
  });
- const stoneAfterPillars={...followWith(stone,.97),lock:.80,bossLeadSeconds:1.12,bossFlatPose:'stone_return',
+ const stoneAfterPillars={...followWith(stone,.97),lock:.80,bossLeadSeconds:1.12,bossFlatPose:'stone_return',bossImpactMultiplier:.14,
   bossFollowUp:{minPhase:1 as const,minRange:5.2,maxRange:13,maxAngleDegrees:55,escape:true as const}};
  add(profile,NAILOS_BARRIERS,'boss.nailosBarriers',[pillars,stoneAfterPillars],12,.89,{minRange:3,cooldown:4.6});
 

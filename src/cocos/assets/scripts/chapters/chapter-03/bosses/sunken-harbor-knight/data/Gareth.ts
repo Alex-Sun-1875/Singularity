@@ -47,13 +47,13 @@ export function createGarethProfile(){
   flatMotion:{reach:.047,brace:.044,twist:.070}};
  const javelinMinRange=4.35,javelinRange=14,javelinFlightRange=19.2,javelinSpeed=28;
  const projectile=step(GARETH_JAVELIN,.74,.40,32,{...lane(javelinFlightRange,.64),offsetZ:GARETH_SPEAR.tipOffset},'volley',{
-  active:.29,bossLeadSeconds:.54,extendOffscreenWindup:false,
+  active:.29,bossLeadSeconds:.54,extendOffscreenWindup:false,bossImpactMultiplier:.64,
   projectile:{kind:'spell',speed:javelinSpeed,previousSpeed:[17,22],previousBaseDamage:26,legacyStoryBaseDamage:23,range:javelinFlightRange,radius:.32,count:1,spreadDegrees:0,element:'physical',
    collidesWithWalls:true,homing:false,trackLaunch:true},
  });
  const javelinWindow={minRange:javelinMinRange,maxRange:javelinRange,maxAngleDegrees:76,maxTurnDegrees:62};
  const nextThrow=(windup:number,minPhase:0|1|2,baseDamage:number)=>({
-  ...followWith(projectile,windup),lock:.34,baseDamage,bossLeadSeconds:.50,bossFlatPose:'gareth_javelin_reload',
+  ...followWith(projectile,windup),lock:.34,baseDamage,bossLeadSeconds:.50,bossFlatPose:'gareth_javelin_reload',bossImpactMultiplier:.14,
   bossFollowUp:{...javelinWindow,minPhase},
  });
  add(profile,GARETH_JAVELIN,'boss.garethJavelin',[
@@ -82,7 +82,7 @@ export function createGarethProfile(){
   active:.28,waveThicknessMetres:.52,waveTravel:{radiusMetres:4.65,duration:.48},sweepArc:'clockwise',bossPoseVariant:2,extendOffscreenWindup:false,
   bossFollowUp:{minPhase:1,maxRange:3.05,signedAngleDegrees:[-80,20],allowHitDuringPreviousStepProtection:true},
  });
- const throwAfterCharge={...followWith(projectile,.66),bossFlatPose:'gareth_charge_throw',
+ const throwAfterCharge={...followWith(projectile,.66),bossFlatPose:'gareth_charge_throw',bossImpactMultiplier:.14,
   bossFollowUp:{...javelinWindow,minRange:4,minPhase:0 as const,maxAngleDegrees:90}};
  add(profile,GARETH_CHARGE,'boss.garethCharge',[
   charge,{...chargeCut,bossFollowUp:{...chargeCut.bossFollowUp!,otherwise:'skip'}},throwAfterCharge,

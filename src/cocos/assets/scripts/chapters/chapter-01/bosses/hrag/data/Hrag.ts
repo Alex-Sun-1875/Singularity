@@ -66,22 +66,22 @@ export function createHragProfile(){
   }),
  ],4.85,.85,{minRange:.85,cooldown:4.4});
  const shot=step('fireball',.90,.40,20,{...lane(17,.88),offsetZ:1.28},'volley',{
-  active:.10,element:'fire',bossPoseVariant:2,bossLeadSeconds:.53,
+  active:.10,element:'fire',bossPoseVariant:2,bossLeadSeconds:.53,bossImpactMultiplier:.52,
   projectile:{kind:'spell',speed:16,previousSpeed:13.5,range:17,radius:.44,count:1,spreadDegrees:0,element:'fire',
-   collidesWithWalls:true,homing:{turnRadiansPerSecond:1.45}},
+   collidesWithWalls:true,homing:{turnRadiansPerSecond:.48}},
  });
  // Closing inside the muzzle or crossing behind a shoulder breaks the next breath.
  const breathFollow={minRange:4.6,maxRange:15,maxAngleDegrees:46};
- const followBall={...shot.projectile!,homing:{turnRadiansPerSecond:.96}};
+ const followBall={...shot.projectile!,homing:{turnRadiansPerSecond:.30}};
  add(wolf,fireball,'boss.hragFireball',[
   shot,
-  {...shot,id:'second-fireball',windup:.30,lock:.18,baseDamage:25,bossLeadSeconds:.64,
+  {...shot,id:'second-fireball',windup:.30,lock:.18,baseDamage:25,bossLeadSeconds:.64,bossImpactMultiplier:.13,
    bossFollowUp:breathFollow,projectile:{...followBall,previousBaseDamage:16},extendOffscreenWindup:false},
-  {...shot,id:'third-fireball',windup:.31,lock:.186,baseDamage:28,bossLeadSeconds:.70,
+  {...shot,id:'third-fireball',windup:.31,lock:.186,baseDamage:28,bossLeadSeconds:.70,bossImpactMultiplier:.09,
    bossFollowUp:{...breathFollow,minPhase:1},projectile:{...followBall,previousBaseDamage:18},extendOffscreenWindup:false},
-  {...shot,id:'fourth-fireball',windup:.25,lock:.155,
+  {...shot,id:'fourth-fireball',windup:.25,lock:.155,bossImpactMultiplier:.09,
    bossFollowUp:{...breathFollow,minPhase:1},projectile:followBall,extendOffscreenWindup:false},
-  {...shot,id:'fifth-fireball',windup:.25,lock:.155,baseDamage:25,bossLeadSeconds:.64,
+  {...shot,id:'fifth-fireball',windup:.25,lock:.155,baseDamage:25,bossLeadSeconds:.64,bossImpactMultiplier:.09,
    bossFollowUp:{...breathFollow,minPhase:2},projectile:followBall,extendOffscreenWindup:false},
  ],14.5,.52,{minRange:5.1,cooldown:.7,bossOpeningWindup:.58,bossOpeningRecovery:.31,bossFinalRecovery:.54,interruptible:true,legacyKind:'shot'});
  // The chest and near forepaws catch the target just ahead of the landing feet.

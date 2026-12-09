@@ -89,7 +89,8 @@ test('a boss retreats beyond its arena, resets its cast and cannot be damaged fr
  boss.hp=Math.floor(boss.maxHp*.4);tick(g,.06);
  assert.equal(boss.combat?.halfTriggered,true);
  assert.equal(boss.combat?.queuedMoveId,undefined);
- tick(g,.36);assert.equal(boss.combat?.moveId,'sweep');
+ for(let i=0;i<24&&!boss.combat?.moveId;i++)tick(g,.05);
+ assert.equal(boss.combat?.moveId,'sweep');
  const boundary=enemyProfile(boss)!.bossEncounter!.arenaRadius;
  Object.assign(s.player,{x:boundary+.5,z:5});boss.x=boundary-.35;boss.z=5;
  const hp=boss.hp,tell=g.advance(.02,{x:0,z:0});
@@ -106,7 +107,8 @@ test('a boss retreats beyond its arena, resets its cast and cannot be damaged fr
  assert.deepEqual({x:returned.x,z:returned.z},returned.bossHome);
  assert.deepEqual(returned.bossHome,{x:0,z:5});
  assert.ok(bossDisengaged(returned,restored.state.player));
- Object.assign(restored.state.player,{x:0,z:3.5});tick(restored,.85);
+ Object.assign(restored.state.player,{x:0,z:3.5});
+ for(let i=0;i<24&&!returned.combat?.moveId;i++)tick(restored,.05);
  assert.equal(returned.combat?.halfTriggered,false);assert.equal(returned.combat?.moveId,'sweep');
 });
 

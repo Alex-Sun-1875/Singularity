@@ -4,7 +4,7 @@ import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWea
 import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../data/BossEncounterRules';
 import {campaignFighter,combatGroup} from '../../campaign/data/CampaignBattles';
 import {SIDE_BOSS_FORGE} from '../../chapters/chapter-02/data/SideBosses';
-import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_CASTS_PER_ROTATION,MAIN_STORY_REMATCH_CASTS_PER_ROTATION,MAIN_STORY_REMATCH_START_INTERVAL,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
+import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_BOSS_TIMING,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export interface EnemyResolvedGeometry extends Point {kind:EnemyGeometry['kind'];angle:number;radius:number;innerRadius:number;angleDegrees:number;gapAngle:number;gapDirection:number;width:number;startWidth?:number;length:number;origin:EnemyGeometry['origin']}
 export interface EnemyMoveState {
@@ -65,8 +65,9 @@ const clone=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
 export {enemyDamageMultiplier} from '../data/EnemyBalance';
 import {enemyDamageMultiplier} from '../data/EnemyBalance';
 const scale=(e:EnemyState,base:number)=>base*enemyDamageMultiplier(e);
-function impactDamage(damage:number,e:EnemyState|undefined,moveId:string|undefined){
- return e?.bossId&&moveId?damage*(enemyProfile(e)?.attacks[moveId]?.bossImpactMultiplier??1):damage;
+function impactDamage(damage:number,e:EnemyState|undefined,moveId:string|undefined,stepIndex=-1){
+ const move=e?.bossId&&moveId?enemyProfile(e)?.attacks[moveId]:undefined;
+ return damage*(move?.bossImpactMultiplier??1)*(move?.steps[stepIndex]?.bossImpactMultiplier??1);
 }
 /** Named bosses can override the underlying enemy template. */
 export const enemyProfile=(e:Pick<EnemyState,'templateId'|'bossId'|'contentId'>)=>e.bossId&&ENEMY_COMBAT_PROFILES[e.bossId]||ENEMY_COMBAT_PROFILES[e.templateId??e.contentId??''];
@@ -176,14 +177,19 @@ export function bossCombatPhase(enemy:EnemyState,profile=enemyProfile(enemy)):Bo
 function closeTiming(c:EnemyMoveState,move:EnemyAttackDef){
  return move.bossCadence&&c.bossCastPhase!==undefined?BOSS_CLOSE_TIMING[move.bossCadence]:undefined;
 }
-export function enemyMoveRecovery(c:EnemyMoveState,move:EnemyAttackDef){
- if(c.bossOpeningOnly)return move.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY;
- if(c.bossCastPhase===2&&move.bossFinalRecovery!==undefined)return move.bossFinalRecovery;
- return (c.bossCastPhase===undefined?undefined:move.bossRecoveryByPhase?.[c.bossCastPhase])??
+export const usesMainStoryCombat=(profile:EnemyCombatProfile|undefined)=>profile?.bossTactics?.startIntervals===MAIN_STORY_BOSS_START_INTERVALS;
+export function enemyMoveRecovery(c:EnemyMoveState,move:EnemyAttackDef,profile:EnemyCombatProfile){
+ const recovery=c.bossOpeningOnly?move.bossOpeningRecovery??BOSS_SINGLE_BEAT_RECOVERY:
+  (c.bossCastPhase===2?move.bossFinalRecovery:undefined)??
+  (c.bossCastPhase===undefined?undefined:move.bossRecoveryByPhase?.[c.bossCastPhase])??
   closeTiming(c,move)?.recovery[c.bossCastPhase!]??Math.max(.5,move.recovery);
+ return usesMainStoryCombat(profile)?Math.max(MAIN_STORY_BOSS_TIMING.minimumRecovery,recovery):recovery;
 }
-function bossLockSeconds(c:EnemyMoveState,step:EnemyAttackStep,windup:number){
- return c.bossCastPhase!==undefined&&step.bossFastTell?Math.min(step.lock,windup*.6):step.lock;
+function bossLockSeconds(c:EnemyMoveState,step:EnemyAttackStep,windup:number,story:boolean){
+ const lock=c.bossCastPhase!==undefined&&step.bossFastTell?Math.min(step.lock,windup*.6):step.lock;
+ if(!story)return lock;
+ const minimum=c.stepIndex===0?MAIN_STORY_BOSS_TIMING.firstLock:MAIN_STORY_BOSS_TIMING.followUpLock;
+ return Math.min(windup,Math.max(lock,minimum));
 }
 function settleBossCooldowns(c:EnemyMoveState,p:EnemyCombatProfile,move:EnemyAttackDef,retry=false){
  const tactics=p.bossTactics;
@@ -307,8 +313,10 @@ export class EnemyCombat {
  private turnToPlayer(e:EnemyState,p:EnemyCombatProfile,dt:number){
   const player=this.s.player;
   if(distance(e,player)>.08){
-   const turn=p.movement.turnRate*dt;
-   e.angle+=clamp(delta(aim(e,player),e.angle),-turn,turn);
+   const story=usesMainStoryCombat(p);
+   const turn=(story?Math.min(p.movement.turnRate,MAIN_STORY_BOSS_TIMING.turnRate):p.movement.turnRate)*dt;
+   const angle=e.angle+clamp(delta(aim(e,player),e.angle),-turn,turn);
+   e.angle=story?delta(angle,0):angle;
   }
  }
  private keepRange(e:EnemyState,p:EnemyCombatProfile,dt:number,range=p.movement.preferredRange){
@@ -351,8 +359,8 @@ export class EnemyCombat {
   }
   return false;
  }
- private aimPoint(e:EnemyState,step:EnemyAttackStep){
-  const player=this.s.player,lead=step.bossLeadSeconds;
+ private aimPoint(e:EnemyState,step:EnemyAttackStep,maximumLead=Infinity){
+  const player=this.s.player,lead=Math.min(step.bossLeadSeconds??0,maximumLead);
   if(!lead)return point(player);
   const velocity=this.playerVelocity;
   const future={x:player.x+velocity.x*lead,z:player.z+velocity.z*lead};
@@ -360,16 +368,33 @@ export class EnemyCombat {
   if(arena&&distance(arena.center,future)>arena.radius-.35)return point(player);
   return this.host.visible(player,future)&&this.host.visible(e,future)?future:point(player);
  }
+ private trackStoryAim(e:EnemyState,c:EnemyMoveState,step:EnemyAttackStep,origin:Point,dt:number,trackingTime:number){
+  const target=this.aimPoint(e,step,MAIN_STORY_BOSS_TIMING.maximumLead);
+  const offset=(step.bossFacingOffsetDegrees??0)*Math.PI/180;
+  const heading=aim(origin,target)+offset;
+  const authoredTurn=step.bossFollowUp?.maxTurnDegrees??Infinity;
+  const rate=c.stepIndex===0?MAIN_STORY_BOSS_TIMING.turnRate:MAIN_STORY_BOSS_TIMING.followUpTurnRate;
+  const turn=Math.min(rate,authoredTurn*Math.PI/180/Math.max(.001,trackingTime))*dt;
+  const difference=delta(heading,e.targetAngle);
+  e.targetAngle=delta(e.targetAngle+clamp(difference,-turn,turn),0);e.angle=e.targetAngle;
+  // Point-target attacks and muzzle-aimed projectiles use the same facing as the body.
+  const offsetFromOrigin=direction(e.targetAngle-offset,distance(origin,target));
+  c.target=Math.abs(difference)<=turn+1e-8?target:{x:origin.x+offsetFromOrigin.x,z:origin.z+offsetFromOrigin.z};
+ }
  private beginStep(e:EnemyState,p:EnemyCombatProfile,attack:EnemyAttackDef,index:number){
   const c=this.ensure(e),step=attack.steps[index],angleOffset=(step.bossFacingOffsetDegrees??0)*Math.PI/180;
+  const story=usesMainStoryCombat(p);
   c.stepIndex=index;c.stepElapsed=0;c.origin=point(e);
   guardContacts.delete(c);
- this.pulls.delete(c);
+  this.pulls.delete(c);
   if(!step.keepLockedAim){
-   c.target=this.aimPoint(e,step);
-   const desired=aim(e,p.movement.stationary?p.movement.facingPoint??c.target:c.target)+angleOffset;
-   const maxTurn=step.bossFollowUp?.maxTurnDegrees;
-   e.targetAngle=maxTurn===undefined?desired:e.targetAngle+clamp(delta(desired,e.targetAngle),-maxTurn*Math.PI/180,maxTurn*Math.PI/180);
+   if(story)e.targetAngle=e.angle;
+   else{
+    c.target=this.aimPoint(e,step);
+    const desired=aim(e,p.movement.stationary?p.movement.facingPoint??c.target:c.target)+angleOffset;
+    const maxTurn=step.bossFollowUp?.maxTurnDegrees;
+    e.targetAngle=maxTurn===undefined?desired:e.targetAngle+clamp(delta(desired,e.targetAngle),-maxTurn*Math.PI/180,maxTurn*Math.PI/180);
+   }
   }else if(angleOffset)e.targetAngle+=angleOffset;
   c.locked=false;e.angle=e.targetAngle;e.attackKind=attack.legacyKind;e.struck=false;e.phase='windup';
   let windup=step.windup;
@@ -388,7 +413,8 @@ export class EnemyCombat {
   if(index===0&&(c.hasteUntil??0)>this.s.time){windup=Math.min(windup,Math.max(c.minWindup??.65,windup-(c.hasteSeconds??.1)));c.hasteUntil=0;c.hasteSeconds=0;}
   if((step.bossFastTell||step.extendOffscreenWindup!==false)&&!p.movement.stationary&&distance(e,this.s.player)>6&&(step.baseDamage>0||step.projectile||(step.zone?.tickBaseDamage??0)>0))windup=Math.max(windup,p.policy.offscreenTellSeconds);
   if(c.bossOpeningOnly&&attack.bossOpeningWindup!==undefined)windup=attack.bossOpeningWindup;
-  const lockSeconds=bossLockSeconds(c,step,windup);
+  if(story&&index===0)windup=Math.max(windup,MAIN_STORY_BOSS_TIMING.firstWindup);
+  const lockSeconds=bossLockSeconds(c,step,windup,story);
   e.phaseTime=windup;
   if(step.bossWindupMove){
    const target=this.windupDestination(e,step.bossWindupMove);
@@ -400,10 +426,11 @@ export class EnemyCombat {
     c.origin=point(target);
    }
   }
+  if(story&&!step.keepLockedAim)this.trackStoryAim(e,c,step,c.origin,0,windup-lockSeconds);
   c.geometry=this.resolve(e,step);c.telegraphGeometry=this.tellGeometry(e,step);
   if(step.bossFollowUp?.escape&&!this.hasEscape(step,c.geometry,Math.min(windup,lockSeconds))){this.finishMove(e,p,attack,'noEscape');return;}
   if(index===0&&p.bossTactics?.startIntervals)c.bossLastStartAt=this.s.time;
-  this.event('enemy_attack_begin',e,{duration:windup,lockSeconds,activeSeconds:step.active,recovery:enemyMoveRecovery(c,attack),pose:attack.pose,element:step.element,interruptible:attack.interruptible,selfMove:step.selfMove?clone(step.selfMove):undefined});
+  this.event('enemy_attack_begin',e,{duration:windup,lockSeconds,activeSeconds:step.active,recovery:enemyMoveRecovery(c,attack,p),pose:attack.pose,element:step.element,interruptible:attack.interruptible,selfMove:step.selfMove?clone(step.selfMove):undefined});
   c.windupHp=step.selfHealFraction?e.hp:undefined;
   if(step.attackableAnchor&&!this.spawnHazard(e,step,undefined,step.attackableAnchor))this.finishMove(e,p,attack,'anchorBlocked');
  }
@@ -460,7 +487,7 @@ export class EnemyCombat {
   if(p.bossTactics)c.telegraphGeometry=[];
  }
  private finishMove(e:EnemyState,p:EnemyCombatProfile,attack:EnemyAttackDef,reason='complete'){
-  const duration=reason==='unavailable'?.5:enemyMoveRecovery(this.ensure(e),attack);
+  const duration=reason==='unavailable'?.5:enemyMoveRecovery(this.ensure(e),attack,p);
   this.endCast(e,p,attack,reason,duration);e.phase='recovery';e.phaseTime=duration;
   const follow=p.halfHealth?.followUpAfter?.[attack.id];
   if(e.hp/e.maxHp<=(p.halfHealth?.threshold??0)&&follow)this.ensure(e).queuedMoveId=follow;
@@ -566,6 +593,7 @@ export class EnemyCombat {
   this.host.emit('interrupt',undefined,{id:e.id,moveId:attack.id,duration:e.phaseTime});this.host.changed();return true;
  }
  if(e.phase==='windup'&&attack&&step){
+  const story=usesMainStoryCombat(p);
   const plan=this.windupMoves.get(c),previous=c.stepElapsed;
   c.stepElapsed+=dt;
   if(plan){
@@ -575,12 +603,16 @@ export class EnemyCombat {
    if(p.bossEncounter&&this.leash(e))return true;
   }
   if(!c.locked){
-   const lock=bossLockSeconds(c,step,c.stepElapsed+e.phaseTime);
+   const windup=c.stepElapsed+e.phaseTime;
+   const lock=bossLockSeconds(c,step,windup,story);
    if(step.advanceDuringWindup&&!e.bossId&&e.phaseTime>lock+1e-8&&this.host.visible(e,player)){
     const gap=d-clamp(p.movement.preferredRange,attack.minRange,this.startRange(attack));
     if(gap>.08)this.moveToward(e,player,dt,Math.min(1.25,p.movement.speed,gap/dt));
    }
-   if(!step.keepLockedAim&&step.bossFollowUp?.maxTurnDegrees===undefined){
+   if(story&&!step.keepLockedAim){
+    const tracking=Math.max(0,Math.min(dt,e.phaseTime+dt-lock));
+    if(tracking>0)this.trackStoryAim(e,c,step,plan?.target??e,tracking,windup-lock);
+   }else if(!step.keepLockedAim&&step.bossFollowUp?.maxTurnDegrees===undefined){
     c.target=this.aimPoint(e,step);
     if(!p.movement.stationary||!p.movement.facingPoint){
      const desired=aim(plan?.target??e,c.target)+(step.bossFacingOffsetDegrees??0)*Math.PI/180;
@@ -680,8 +712,8 @@ export class EnemyCombat {
  if(finishingRecovery){
   if(e.phaseTime>1e-8){
    const completed=completedBossSteps.get(c),finished=completed&&p.attacks[completed.moveId];
-   const recovery=finished?enemyMoveRecovery(c,finished):0;
-   const footworkAt=c.bossCastPhase===2&&finished?.bossCadence==='combo'
+   const recovery=finished?enemyMoveRecovery(c,finished,p):0;
+   const footworkAt=usesMainStoryCombat(p)?MAIN_STORY_BOSS_TIMING.recoveryFootwork:c.bossCastPhase===2&&finished?.bossCadence==='combo'
     ?.25:recovery-Math.min(.28,recovery*.34);
    if(p.bossTactics&&!p.movement.stationary&&e.phaseTime<=footworkAt&&this.host.visible(e,player)){
     const gap=d-Math.max(3.15,p.movement.preferredRange+.9);
@@ -738,20 +770,15 @@ export class EnemyCombat {
   [rangedMove,pressureMove].find((a):a is EnemyAttackDef=>!!a&&inRange(a)&&eligible(a));
  // A normal strike can use its first beat while its full combo is cooling.
  // Movement, phase commands and signature moves keep their individual gates.
- const storyCadence=startIntervals===MAIN_STORY_BOSS_START_INTERVALS;
- const storyRematch=storyCadence&&(e.respawnCount??0)>0;
- const interval=storyRematch?MAIN_STORY_REMATCH_START_INTERVAL:(startIntervals?.[bossPhase(c)]??0)*(!storyCadence&&(c.bossRage?.until??0)>this.s.time?.86:1);
- const castsPerRotation=storyRematch?MAIN_STORY_REMATCH_CASTS_PER_ROTATION:MAIN_STORY_CASTS_PER_ROTATION;
- const due=c.bossNextStartAt??(interval&&c.bossLastStartAt!==undefined?c.bossLastStartAt+interval:0);
- // Anchor the cadence over a full rotation. Within it a recovered boss may start a little early,
- // leaving room for a longer combo without clipping its last hit or counter window.
- const lead=storyCadence&&e.attackCount%castsPerRotation!==0&&c.bossNextStartAt!==undefined?interval:0;
- const earliest=due-lead;
- const late=finishingRecovery&&c.bossNextStartAt!==undefined?clamp(this.s.time-earliest,0,(storyCadence?5:2)*interval):0;
+ const storyCadence=usesMainStoryCombat(p);
+ const interval=(startIntervals?.[bossPhase(c)]??0)*(!storyCadence&&(c.bossRage?.until??0)>this.s.time?.86:1);
+ const earliestStart=interval&&c.bossLastStartAt!==undefined?c.bossLastStartAt+interval:0;
+ const due=storyCadence?Math.max(c.bossNextStartAt??0,earliestStart):c.bossNextStartAt??earliestStart;
+ const late=!storyCadence&&finishingRecovery&&c.bossNextStartAt!==undefined?clamp(this.s.time-due,0,2*interval):0;
  // After a short strike, show the next new move in full before repeating its opening.
  const seenFullCast=fullCast&&c.cooldowns[fullCast.id]!==undefined;
- const canShorten=fullCast&&late>(storyCadence?.06:.30)&&(!c.bossOpeningOnly||seenFullCast)&&
-  fullCast.steps[0].baseDamage>0&&(!fullCast.bossSignature||storyCadence&&seenFullCast)&&
+ const canShorten=fullCast&&late>.30&&(!c.bossOpeningOnly||seenFullCast)&&
+  fullCast.steps[0].baseDamage>0&&!fullCast.bossSignature&&
   fullCast!==queued&&!(fullCast===interceptChoice&&retreatSpeed>1.4);
  const opening=startIntervals&&(!fullCast||canShorten)
   ?[fullCast,rangedMove,pressureMove,...cycle.map(id=>p.attacks[id])].find((a):a is EnemyAttackDef=>
@@ -766,13 +793,13 @@ export class EnemyCombat {
   this.moveToward(e,player,dt,Math.max(approachSpeed,pursuitSpeed));return true;
  }
  if(d<nearest.minRange){this.keepRange(e,p,dt,nearest.minRange+.2);return true;}
- if(e.phaseTime<=0&&this.s.time+1e-8>=earliest&&this.hasAttackSlot(e,p.attackSlotCost)){
+ if(e.phaseTime<=0&&this.s.time+1e-8>=due&&this.hasAttackSlot(e,p.attackSlotCost)){
+  if(storyCadence&&Math.abs(delta(aim(e,player),e.angle))>MAIN_STORY_BOSS_TIMING.startAngleDegrees*Math.PI/180){
+   this.turnToPlayer(e,p,dt);return true;
+  }
   if(interval){
-   // Carry time spent completing a long combo across the next short openings.
-   // Approaching, losing sight and waiting for an attack slot earn no credit.
    c.bossOpeningOnly=opening?true:undefined;
-   const keepClock=storyCadence&&c.bossNextStartAt!==undefined&&(finishingRecovery||this.s.time<=due+dt);
-   c.bossNextStartAt=(keepClock?Math.max(due,this.s.time-5*interval):this.s.time-late)+interval;
+   c.bossNextStartAt=this.s.time-late+interval;
   }
   if(c.queuedMoveId===nearest.id)c.queuedMoveId=undefined;
   this.beginMove(e,p,nearest);
@@ -815,7 +842,7 @@ export class EnemyCombat {
    ...(contact?{contact:point(contact),contactRadius:contact.radius}:{}),...(waveFront?{waveFront}:{})});
  }
  private strikePlayer(e:EnemyState,step:EnemyAttackStep,castId:string,stepIndex:number,extra:Record<string,unknown>,moveId=e.combat?.moveId){
-  const value=impactDamage(scale(e,step.baseDamage),e,moveId);
+  const value=impactDamage(scale(e,step.baseDamage),e,moveId,stepIndex);
   const previousStepHitId=step.bossFollowUp?.allowHitDuringPreviousStepProtection?`${castId}:${stepIndex-1}`:undefined;
   if(this.host.hurt(value,e.id,step.baseDamage>=18,step.element,false,`${castId}:${stepIndex}`,previousStepHitId)){
    extendBossRage(e,this.s.time);
@@ -894,7 +921,7 @@ export class EnemyCombat {
  projectileHit(q:ProjectileState){
   const player=this.s.player,hp=player.hp,shield=player.shield;
   const owner=this.s.enemies.find(e=>e.id===q.enemyId);
-  const damage=impactDamage(q.damage,owner,q.enemyMoveId);
+  const damage=impactDamage(q.damage,owner,q.enemyMoveId,q.enemyStepIndex);
   const landed=this.host.hurt(damage,q.enemyId??q.id,q.damage>=18,q.enemyElement??'physical',false,q.id);
   if(!landed)return;
   if(q.enemyStatus)this.applyStatus(q.enemyStatus,q.enemyId??q.id);
@@ -948,7 +975,7 @@ export class EnemyCombat {
  }
  tick(dt:number){
   this.alertPacks();for(const enemy of this.s.enemies)if(enemy.bossHome)this.leash(enemy);const b=this.s.combat.buffs;if((b.enemyBurnUntil??0)+1e-8>=this.s.time&&this.s.time+1e-8>=(b.enemyBurnNext??0)){this.host.hurt(b.enemyBurnDamage,'enemyBurn',false,'fire',true);b.enemyBurnNext+=1;}
- for(const h of this.hazards()){h.remaining-=dt;h.tick-=dt;if(h.remaining< -1e-8||h.maxHp>0&&h.hp<=0||!h.maxTicks||h.hitOnce&&h.hit||h.damage<=0&&!h.status)continue;const inside=h.geometry.some(g=>enemyContains(g,this.s.player)&&this.host.visible(g,this.s.player));if(inside&&(h.hitOnce||h.tick<=1e-8)&&h.ticks<h.maxTicks){h.hit=true;h.ticks++;h.tick=h.interval;const damage=impactDamage(h.damage,this.s.enemies.find(e=>e.id===h.ownerId),h.moveId);const landed=damage<=0||this.host.hurt(damage,h.id,false,h.element,true);if(landed&&h.status)this.applyStatus(h.status,h.ownerId);if(landed)this.host.emit('enemy_attack_hit',undefined,{enemyId:h.ownerId,moveId:h.moveId,castId:h.castId,stepIndex:h.stepIndex,targetId:'player',value:damage,element:h.element,hazardId:h.id});}}
+ for(const h of this.hazards()){h.remaining-=dt;h.tick-=dt;if(h.remaining< -1e-8||h.maxHp>0&&h.hp<=0||!h.maxTicks||h.hitOnce&&h.hit||h.damage<=0&&!h.status)continue;const inside=h.geometry.some(g=>enemyContains(g,this.s.player)&&this.host.visible(g,this.s.player));if(inside&&(h.hitOnce||h.tick<=1e-8)&&h.ticks<h.maxTicks){h.hit=true;h.ticks++;h.tick=h.interval;const damage=impactDamage(h.damage,this.s.enemies.find(e=>e.id===h.ownerId),h.moveId,h.stepIndex);const landed=damage<=0||this.host.hurt(damage,h.id,false,h.element,true);if(landed&&h.status)this.applyStatus(h.status,h.ownerId);if(landed)this.host.emit('enemy_attack_hit',undefined,{enemyId:h.ownerId,moveId:h.moveId,castId:h.castId,stepIndex:h.stepIndex,targetId:'player',value:damage,element:h.element,hazardId:h.id});}}
  this.s.enemyHazards=this.hazards().filter(h=>h.remaining>0&&!(h.maxHp>0&&h.hp<=0));}
  applyStatus(status:EnemyStatusDef,source:string){const b=this.s.combat.buffs;if(status.kind==='slow'){const previous=(b.enemySlowUntil??0)>this.s.time?b.enemySlowPercent??0:0;b.enemySlowUntil=Math.max(b.enemySlowUntil??0,this.s.time+status.seconds);b.enemySlowPercent=Math.max(previous,status.percent);}else {const e=this.s.enemies.find(e=>e.id===source);b.enemyBurnUntil=this.s.time+status.seconds;b.enemyBurnNext=this.s.time+1;b.enemyBurnDamage=e?scale(e,status.baseDamagePerSecond):status.baseDamagePerSecond;}this.host.emit('enemy_status',undefined,{enemyId:source,targetId:'player',status:status.kind,duration:status.seconds,value:status.kind==='slow'?status.percent:status.baseDamagePerSecond});}
  playerMoveMultiplier(){return (this.s.combat.buffs.enemySlowUntil??0)>this.s.time?1-Math.min(.8,this.s.combat.buffs.enemySlowPercent??0):1;}

@@ -54,6 +54,7 @@ export function configureGreyCaptain(captain:EnemyCombatProfile){
  const toss=(hand:BossWeaponHand)=>step('axe-'+hand,hand==='left'?.76:.35,hand==='left'?.35:.16,hand==='left'?16:10,
   {...lane(MORDRAN_AXE.range,.74),offsetX:hand==='left'?-.49:.49,offsetZ:.51,aimFromOffset:true},'volley',{
    active:.13,bossThrowWeapon:hand,bossRequiredWeapons:hand,bossFlatPose:'axe_throw_'+hand,bossLeadSeconds:hand==='left'?.69:.62,
+   bossImpactMultiplier:hand==='left'?.37:.45,
    extendOffscreenWindup:false,projectile:{kind:'spell',speed:MORDRAN_AXE.speed,previousSpeed:23,range:MORDRAN_AXE.range,radius:MORDRAN_AXE.radius,previousBaseDamage:16,
     count:1,spreadDegrees:0,element:'physical',collidesWithWalls:true,homing:false,trackLaunch:true},
   });
@@ -68,7 +69,7 @@ export function configureGreyCaptain(captain:EnemyCombatProfile){
    bossFollowUp:{...closeFollowUp(3.5,42),minPhase:1,maxAngleDegrees:82,otherwise:'skip',allowHitDuringPreviousStepProtection:true}},
   {...cleaveRight,baseDamage:8,bossEndsChain:true,bossFollowUp:{...closeFollowUp(3.5,42),minPhase:1,maxAngleDegrees:82,otherwise:'skip',allowHitDuringPreviousStepProtection:true}},
   // Only a runner still in front of his planted foot gets the parting throw.
-  {...toss('left'),id:'cutoff-parting-axe',windup:.54,lock:.25,baseDamage:12,bossLeadSeconds:.58,
+  {...toss('left'),id:'cutoff-parting-axe',windup:.54,lock:.25,baseDamage:12,bossLeadSeconds:.58,bossImpactMultiplier:.45,
    bossFollowUp:{minPhase:1,minRange:4.15,maxRange:12.75,maxAngleDegrees:54}},
  ],12.35,.96,{minRange:3.42,cooldown:2.54,legacyKind:'charge',bossFinalRecovery:.93});
 

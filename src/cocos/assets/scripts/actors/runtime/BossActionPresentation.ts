@@ -28,7 +28,7 @@ export function sampleBossAction(enemy:EnemyState,profile:EnemyCombatProfile):Bo
  });
  if(phase==='recovery'){
   if(!completed)return;
-  const progress=smooth(1-enemy.phaseTime/enemyMoveRecovery(c,attack));
+  const progress=smooth(1-enemy.phaseTime/enemyMoveRecovery(c,attack,profile));
   return sample('recover',progress,mix(settleEffort,0,progress));
  }
  const elapsed=c.stepElapsed,duration=elapsed+enemy.phaseTime;

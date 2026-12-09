@@ -5,26 +5,29 @@ export const MILL_LIGHTS='border:mill-lights';
 export const HARBOR_ORDERS='highland:harbor-orders';
 export const HRAG_HUNT_OPEN='highland:hrag-hunt-open';
 
-export const MAIN_STORY_CASTS_PER_ROTATION=15;
-export const MAIN_STORY_REMATCH_CASTS_PER_ROTATION=18;
-const storyStartInterval=30/MAIN_STORY_CASTS_PER_ROTATION;
+export const MAIN_STORY_CASTS_PER_MINUTE=25;
+const storyStartInterval=60/MAIN_STORY_CASTS_PER_MINUTE;
 export const MAIN_STORY_BOSS_START_INTERVALS=[storyStartInterval,storyStartInterval,storyStartInterval] as const;
-export const MAIN_STORY_REMATCH_START_INTERVAL=30/MAIN_STORY_REMATCH_CASTS_PER_ROTATION;
+export const MAIN_STORY_BOSS_TIMING={
+ minimumRecovery:1.25,recoveryFootwork:.20,
+ turnRate:3.6,followUpTurnRate:2.6,startAngleDegrees:30,
+ firstWindup:.58,firstLock:.36,followUpLock:.22,maximumLead:.30,
+} as const;
 
 // Each encounter uses the same maximum health throughout its life cycle.
 // Apply impact at contact so in-flight projectiles remain valid across saves.
 export const MAIN_STORY_BOSSES={
  nailos:{id:'BOSS_NAILOS',area:'U1-11',spawn:'u111-nailos',level:6,chapter:1,final:false,firstClearExperience:260,
-  maxHp:10000,firstChallengeImpact:.339,rematchImpact:.367,
+  maxHp:10000,firstChallengeImpact:.247131,rematchImpact:.267543,
   damage:1.03,phaseDamage:{opening:1.05,second:1.20,final:1.43}},
  mordran:{id:'BOSS_R1',area:'S10',spawn:'s10-captain',level:10,chapter:1,final:true,
-  maxHp:12200,firstChallengeImpact:.333,rematchImpact:.655,
+  maxHp:12200,firstChallengeImpact:.242757,rematchImpact:.477495,
   damage:1.23,phaseDamage:{opening:1.14,second:1.33,final:1.53}},
  gareth:{id:'BOSS_GARETH',area:'H18',spawn:'campaign-H18-BOSS_GARETH-1',level:17,chapter:2,final:false,
-  maxHp:19800,firstChallengeImpact:.410,rematchImpact:.955,
+  maxHp:19800,firstChallengeImpact:.29889,rematchImpact:.696195,
   damage:1.16,phaseDamage:{opening:1.16,second:1.38,final:1.62}},
  hrag:{id:'BEAST_HRAG',area:'H19',spawn:'h19-hrag',level:20,chapter:2,final:true,firstClearExperience:2850,
-  maxHp:27000,firstChallengeImpact:.279,rematchImpact:.765,
+  maxHp:27000,firstChallengeImpact:.203391,rematchImpact:.557685,
   damage:1.06,phaseDamage:{opening:1.04,second:1.29,final:1.50}},
 } as const;
 
