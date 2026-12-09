@@ -106,6 +106,10 @@ export class EquipmentArt {
  static slotIcon(parent:Node,item:ItemDef,width:number,height:number){return this.renderIcon(parent,item,width,height,false,true);}
  static rawIcon(parent:Node,item:ItemDef,width:number,height:number,showcase=false){return this.renderIcon(parent,item,width,height,showcase,false);}
  private static renderIcon(parent:Node,item:ItemDef,width:number,height:number,showcase:boolean,slotPose:boolean):Node{
+  if(item.id==='DG_L01'&&showcase){
+   const h=Math.min(height,width*2),art=UiSkin.asset(parent,'last-watch-sword-v2',h*.5,h,false);
+   art.node.name='EquipmentIcon:'+item.id;return art.node;
+  }
   const cell=this.displayCell(item);
   if(cell!==undefined){
    const size=Math.min(width,height),node=new Node('EquipmentIcon:'+item.id);node.layer=parent.layer;parent.addChild(node);
@@ -119,7 +123,7 @@ export class EquipmentArt {
    const size=Math.min(width,height),sprite=UiSkin.sprite(parent,HOMEWARD_RING_ART,size,size);
    sprite.node.name='EquipmentIcon:'+item.id;return sprite.node;
   }
-  if(item.id==='DG_L01'&&!slotPose){if(showcase){const h=Math.min(height,width*2);return UiSkin.asset(parent,'last-watch-sword-v2',h*.5,h,false).node;}const size=Math.min(width,height);return UiSkin.asset(parent,'rpg-equipment-sword',size,size,false).node;}
+  if(item.id==='DG_L01'&&!slotPose){const size=Math.min(width,height);return UiSkin.asset(parent,'rpg-equipment-sword',size,size,false).node;}
   const painted=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot==='ringLeft'||item.slot==='ringRight'?'ring':item.slot;
   const fallback=item.kind==='spell'?UiSkin.sprite(parent,'ui/icons/'+equipmentIcon(item),width,height,Color.WHITE).node:UiSkin.asset(parent,'rpg-equipment-'+painted,width,height,false).node;
   if(item.kind==='spell')return fallback;

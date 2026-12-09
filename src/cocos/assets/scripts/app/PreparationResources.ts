@@ -7,6 +7,8 @@ import {UiSkin} from '../shared/ui/UiSkin';
 import {COMBAT_SKILL_LIST} from '../combat/data/PureSkills';
 import {preloadCombatSkillIcons} from '../progression/runtime/SkillBook';
 import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
+import {backpackEntryArt,isBackpackPage} from '../equipment/runtime/EquipmentPanels';
+import {backpackStockArtwork} from '../equipment/runtime/BackpackStock';
 import {EQUIPMENT_SLOT_ICONS} from '../equipment/runtime/EquipmentPresentation';
 import {EQUIPMENT} from '../equipment/data/Equipment';
 import {shopProducts} from '../trading/data/Shops';
@@ -29,6 +31,7 @@ const characterChrome=[...characterSheetChrome,
 const equipmentChrome=[...characterSheetChrome,...skins(/^(identity|socket|socket-selected|worn-socket-selected|scope|scope-active|categories|chip|card-selected|item-.+|inspect-.+|stat-.+|info|empty-offhand)$/),D.artwork.offhand,
  ...Object.values(D.artwork.mainWeaponIcons),D.artwork.familyPaintings.BOW,
  ...['sword','bow','staff','head','chest','hands','feet','necklace','ring','offhand'].map(k=>'rpg-equipment-'+k)];
+const stockChrome=[...characterSheetChrome,...skins(/^identity$/),'equipment/v3/field-kit-lining'];
 const skillChrome=[...skins(/^(book-row|book-row-selected|locked-skill|card|card-selected|stat-.+|info)$/),
  'rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
 const appearanceChrome=[...dressingRoom,...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
@@ -74,15 +77,17 @@ export class PreparationResources {
  }
  /** A newly selected family is prepared before replacing the complete current page. */
  async family(game:GameSession,family:string){if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;await Promise.all([this.preloadSkills(game,family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'])]);}
- needs(menu:string){return ['attributes','appearance','inventory','equipment','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
+ needs(menu:string){return isBackpackPage(menu)||['attributes','appearance','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
  async page(game:GameSession,menu:string,merchant=''){
-  const art=menu==='attributes'?characterChrome:menu==='appearance'?appearanceChrome:menu==='equipment-catalog'?[]:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
+  const backpack=menu==='inventory'||menu==='equipment';
+  const stock=menu==='inventory-supplies'||menu==='inventory-materials';
+  const art=stock?[...stockChrome,...backpackStockArtwork(menu==='inventory-materials')]:menu==='attributes'?characterChrome:menu==='appearance'?appearanceChrome:menu==='equipment-catalog'?[]:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
   await Promise.all([this.preloadCommon(),this.preloadTextures(art),...(workshopPage(menu)?[this.preloadWorkshop()]:[]),
    ...(menu.startsWith('shop')?[this.preloadShop(merchant)]:[]),
    ...(menu==='gems'||menu.startsWith('gems:')?[this.preloadGemArtwork()]:[]),
    ...(menu==='checks'?[this.preloadTextures([D.skillPainting.paths[game.state.combat.family]])]:[]),
    ...(menu==='checks'||menu==='allocation:skills'||menu.startsWith('allocation-skill:')?[this.preloadSkills(game)]:[]),
-   ...(menu==='attributes'||menu==='inventory'||menu==='equipment'||menu==='profession'||workshopPage(menu)?[this.preloadOwned(game,menu==='attributes')]:[])]);
+   ...(menu==='attributes'||backpack||stock||menu==='profession'||workshopPage(menu)?[this.preloadOwned(game,menu==='attributes'||backpack||stock,backpack?backpackEntryArt(game):[])]:[])]);
  }
  private preloadGemArtwork(){return this.gemArt??=Promise.all(GEM_TIERS.map(tier=>UiSkin.frame(gemArtworkPath(tier),0,this.root))).then(()=>{}).catch(error=>{this.gemArt=undefined;throw error;});}
  private async preloadShop(merchant:string){
@@ -92,10 +97,10 @@ export class PreparationResources {
   }
   await this.shopPending;
  }
- private async preloadOwned(game:GameSession,wornOnly=false){
-   const owned=wornOnly?[]:Object.keys(game.state.inventory).filter(id=>game.state.inventory[id]>0);
+ private async preloadOwned(game:GameSession,partial=false,visible:string[]=[]){
+   const owned=partial?visible:Object.keys(game.state.inventory).filter(id=>game.state.inventory[id]>0);
    const ids=Array.from(new Set([...owned,...Object.values(game.state.equipment).flat().filter((id):id is string=>typeof id==='string')])).filter(id=>EQUIPMENT[id]).sort(),key=ids.join('|'),loaded=new Set(this.itemKey.split('|'));
-   if(wornOnly&&this.itemOwner&&ids.every(id=>loaded.has(id)))return this.itemPending;
+   if(partial&&!visible.length&&this.itemOwner&&ids.every(id=>loaded.has(id)))return this.itemPending;
    if(this.itemKey!==key){const previous=this.itemOwner,owner=this.owner('PreparedOwnedEquipment');this.itemOwner=owner;this.itemKey=key;this.itemPending=EquipmentArt.preloadItems(ids.map(id=>EQUIPMENT[id]),owner).then(()=>{previous?.destroy();},error=>{previous?.destroy();if(this.itemOwner===owner)this.itemKey='';owner.destroy();throw error;});}
    await this.itemPending;
  }

@@ -24,20 +24,9 @@ export function dismissEquipmentPropertyCard(hud:Hud){
  const close=openCards.get(hud);if(!close)return false;close();return true;
 }
 
-/** Inspect in place. The underlying sheet, filters and all scroll offsets stay mounted. */
-export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,target?:EquipmentSlot){
- const {hud,game,scale:u}=ui,s=game.state,iv=game.itemView(item.id);
- const worn=target&&s.equipment[target]===item.id?target:(Object.keys(EQUIPMENT_SLOT_NAMES) as EquipmentSlot[]).find(slot=>s.equipment[slot]===item.id);
- const change=game.equipmentChange(item.id,target),fit=professionAcceptsItem(s.combat.family,item.id);
- const removeSlot=worn&&(!target||target===worn)?worn:undefined,removal=removeSlot?game.equipmentRemoval(item.id,removeSlot):undefined;
- const forge=itemForgingView(s,item.id)!,gems=itemGemView(s,item.id),base=equipmentBasePresentation(item,s.progression.level,iv.acquisitionSource);
- const rows=base.stats.filter(row=>!['等级要求','最大生命','护甲'].includes(row.label));
- if(iv.maxHp)rows.push({label:'最大生命',value:'+'+Number(iv.maxHp.toFixed(1))});
- if(iv.armor)rows.push({label:'护甲',value:'+'+Number(iv.armor.toFixed(1))});
- rows.push({label:'强化等级',value:`＋${forge.rank} / ＋${forge.cap}`});
- if(gems.eligible)rows.push({label:'宝石孔',value:`${gems.sockets.slice(0,gems.opened).filter(Boolean).length} 已镶 · ${gems.opened} / ${gems.capacity} 已开`});
- const notes=[...forge.affixes.map(forgingAffixText),...gems.sockets.slice(0,gems.opened).flatMap(g=>g?[gemName(g.tier)+' · '+gemValueText(g.stat,g.tier,g.units)]:[]),
-  bonusText(itemGearBonus(s,item.id)),base.description].filter(Boolean).join('\n');
+/** The anchored backpack overlay owns dismissal and leaves the scroll view mounted. */
+export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
+ const {hud,scale:u}=ui;
  dismissEquipmentPropertyCard(hud);
  const layer=hud.node('EquipmentPropertyOverlay',hud.modal,0,0,hud.width,hud.height);
  // This shield covers the whole HUD, including the area outside the sheet. The
@@ -58,21 +47,43 @@ export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,ta
  const leftRoom=point.x-halfSlot-gap-bounds.left,rightRoom=bounds.right-point.x-halfSlot-gap,sideRoom=Math.max(leftRoom,rightRoom);
  const minW=2*pad+Math.max(2*ui.hit+gap,180*unit),idealW=Math.max(minW,Math.min(320*u,Math.max(242*unit,ui.width*.39)));
  const w=Math.min(idealW,bounds.right-bounds.left,sideRoom>=minW?sideRoom:Infinity),inner=w-2*pad;
+ const card=hud.node('EquipmentPropertyCard',layer,0,0,w,1);card.addComponent(BlockInputEvents);
+ const place=(h:number)=>{
+  const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+  const openRight=rightRoom>=w&&(leftRoom<w||point.x>=origin.x);
+  let cx=openRight?point.x+halfSlot+gap+w/2:point.x-halfSlot-gap-w/2,cy=point.y+halfSlotY-h/2;
+  if(sideRoom<w){cx=point.x;cy=point.y<origin.y?point.y+halfSlotY+gap+h/2:point.y-halfSlotY-gap-h/2;}
+  card.setPosition(clamp(cx,bounds.left+w/2,bounds.right-w/2),clamp(cy,bounds.bottom+h/2,bounds.top-h/2));
+  card.getComponent(UITransform)!.setContentSize(w,h);
+  UiSkin.panel(card,w,h,C.background,'panel',false,D.frame.pixelScaleLogical*ratio*.72,D.frame.asset);
+ };
+ return {card,inner,gap,close,place,maxHeight:bounds.top-bounds.bottom};
+}
+
+/** Inspect in place. The underlying sheet, filters and all scroll offsets stay mounted. */
+export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,target?:EquipmentSlot){
+ const {hud,game,scale:u}=ui,s=game.state,iv=game.itemView(item.id);
+ const worn=target&&s.equipment[target]===item.id?target:(Object.keys(EQUIPMENT_SLOT_NAMES) as EquipmentSlot[]).find(slot=>s.equipment[slot]===item.id);
+ const change=game.equipmentChange(item.id,target),fit=professionAcceptsItem(s.combat.family,item.id);
+ const removeSlot=worn&&(!target||target===worn)?worn:undefined,removal=removeSlot?game.equipmentRemoval(item.id,removeSlot):undefined;
+ const forge=itemForgingView(s,item.id)!,gems=itemGemView(s,item.id),base=equipmentBasePresentation(item,s.progression.level,iv.acquisitionSource);
+ const rows=base.stats.filter(row=>!['等级要求','最大生命','护甲'].includes(row.label));
+ if(iv.maxHp)rows.push({label:'最大生命',value:'+'+Number(iv.maxHp.toFixed(1))});
+ if(iv.armor)rows.push({label:'护甲',value:'+'+Number(iv.armor.toFixed(1))});
+ rows.push({label:'强化等级',value:`＋${forge.rank} / ＋${forge.cap}`});
+ if(gems.eligible)rows.push({label:'宝石孔',value:`${gems.sockets.slice(0,gems.opened).filter(Boolean).length} 已镶 · ${gems.opened} / ${gems.capacity} 已开`});
+ const notes=[...forge.affixes.map(forgingAffixText),...gems.sockets.slice(0,gems.opened).flatMap(g=>g?[gemName(g.tier)+' · '+gemValueText(g.stat,g.tier,g.units)]:[]),
+  bonusText(itemGearBonus(s,item.id)),base.description].filter(Boolean).join('\n');
+ const {card,inner,gap,close,place,maxHeight}=backpackPropertyCard(ui,inlay);
  const lineH=Math.max(18*u,ui.minFont*1.4),rowH=Math.max(21*u,ui.minFont*1.65);
  const hint=removal&&!removal.available?removal.reason:undefined;
  const headH=Math.max(82*u,lineH*3+14*u),footH=ui.hit+4*u+(hint?lineH:0);
- const card=hud.node('EquipmentPropertyCard',layer,0,0,w,1);card.addComponent(BlockInputEvents);
  const note=notes?ui.text(card,notes,0,0,inner,22*u,C.muted,13*u):undefined;
  if(note){note.horizontalAlign=Label.HorizontalAlign.LEFT;note.verticalAlign=Label.VerticalAlign.TOP;note.overflow=Label.Overflow.RESIZE_HEIGHT;note.updateRenderData(true);}
  const noteH=note?.node.getComponent(UITransform)!.height??0,rowsH=rows.length*rowH,scrollH=rowsH+(note?noteH+16*u:0)+4*u;
- const h=Math.min(bounds.top-bounds.bottom,headH+scrollH+footH+10*u),bodyH=h-headH-footH-10*u;
- const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
- const openRight=rightRoom>=w&&(leftRoom<w||point.x>=origin.x);
- let cx=openRight?point.x+halfSlot+gap+w/2:point.x-halfSlot-gap-w/2,cy=point.y+halfSlotY-h/2;
- if(sideRoom<w){cx=point.x;cy=point.y<origin.y?point.y+halfSlotY+gap+h/2:point.y-halfSlotY-gap-h/2;}
- card.setPosition(clamp(cx,bounds.left+w/2,bounds.right-w/2),clamp(cy,bounds.bottom+h/2,bounds.top-h/2));
- card.getComponent(UITransform)!.setContentSize(w,h);
- UiSkin.panel(card,w,h,C.background,'panel',false,D.frame.pixelScaleLogical*ratio*.72,D.frame.asset);
+ const h=Math.min(maxHeight,headH+scrollH+footH+10*u),bodyH=h-headH-footH-10*u;
+ place(h);
+ const w=card.getComponent(UITransform)!.width;
  const top=h/2,left=-inner/2,quality=F.color(qualityFeedbackRole(item.quality));
  // One static mesh, with the item's rarity strongest at the top lip.
  const wash=hud.node('PropertyRarityWash',card,0,0,w,headH).addComponent(CompactGraphics);

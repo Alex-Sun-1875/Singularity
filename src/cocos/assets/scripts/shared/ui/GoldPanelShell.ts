@@ -1,6 +1,6 @@
 import {CompactGraphics} from './CompactGraphics';
 import {_decorator,BlockInputEvents,ButtonComponent as Button,Color,Component,Graphics,isValid,Label,Node,UITransform} from 'cc';
-import {DoubleGoldFrame} from './DoubleGoldFrame';
+import {DoubleGoldFrame,type DoubleGoldFrameOptions} from './DoubleGoldFrame';
 import {FeedbackView as F} from './FeedbackView';
 import {applyRpgFont} from './RpgFont';
 import {UI_FRAME_LAYOUT as L,UI_GOLD_PANEL_CONTENT as CONTENT,UI_GOLD_PANEL_RULES as RULES,UI_SETTINGS_REFERENCE as R,UI_PANEL_HEADER as H} from './UiChrome';
@@ -23,6 +23,8 @@ export interface GoldPanelShellOptions extends GoldPanelMeasure {
  viewport:GoldPanelHeaderOptions['viewport'];
  /** Optional compact header rule, measured from the top of the content panel. */
  titleRuleY?:number;
+ titleRuleOpacity?:number;
+ frame?:Pick<DoubleGoldFrameOptions,'pixelScale'|'surface'>;
 }
 
 /** Shared chrome only. Page owners retain body layout, data, scrolling and routing. */
@@ -55,7 +57,7 @@ export class GoldPanelShell extends Component {
   const o=this.options,m=this.metrics=GoldPanelShell.measure({...o,tabCount:o.tabs?.length}),r=m.referenceScale;
   this.node.getComponent(UITransform)!.setContentSize(o.width,o.height);
   if(!this.node.getComponent(BlockInputEvents))this.node.addComponent(BlockInputEvents);
-  UiSkin.panel(this.node,o.width,o.height,o.fill??C.inset,'panel',!!o.crest,m.pixelScale);
+  UiSkin.goldFrame(this.node,o.width,o.height,{fill:o.fill??C.inset,crest:o.crest,pixelScale:m.pixelScale,...o.frame});
   const centered=o.centeredTitle!==false,reserve=o.dismissAction?H.inset*o.unit+Math.max(o.hit,H.hit*o.unit)+m.gap:m.padding,titleWidth=o.width-2*reserve;
   const title=this.caption(this.node,'MenuTitle',o.title,centered?0:-o.width/2+reserve+titleWidth/2,o.height/2-m.titleY,titleWidth,o.hit,m.titleFont);
   title.horizontalAlign=centered?Label.HorizontalAlign.CENTER:Label.HorizontalAlign.LEFT;title.fontFamily='SimSun';
@@ -64,7 +66,7 @@ export class GoldPanelShell extends Component {
    this.owned.push(header.node);
   }
   if(r){this.referenceDivider(this.node,'title',o.height/2-R.rules.title.y*r);this.referenceDivider(this.node,'tabs',o.height/2-R.rules.tabs.y*r);}
-  else this.divider(this.node,'title',o.height/2-(o.titleRuleY??m.bodyTop-m.gap/2),o.width-2*CONTENT.ruleInset*o.unit);
+  else this.divider(this.node,'title',o.height/2-(o.titleRuleY??m.bodyTop-m.gap/2),o.width-2*CONTENT.ruleInset*o.unit,0,o.titleRuleOpacity);
   if(o.tabs?.length){const tabs=o.tabs,w=(o.width-2*m.padding-(tabs.length-1)*m.gap)/tabs.length;
    tabs.forEach((tab,i)=>{
     const x=(i-(tabs.length-1)/2)*(w+m.gap),visualX=r?-o.width/2+(R.tabsFirstX+i*R.tabsStep)*r:x,n=this.action(this.node,tab.label,tab.action,x,o.height/2-m.tabsY,w,o.hit,r?R.tabsSize*r:o.mobile?27:18,!!tab.disabled,{x:visualX-x,y:r?m.tabsY-R.tabsTextY*r:0}),label=n.getComponentInChildren(Label)!;
@@ -80,9 +82,9 @@ export class GoldPanelShell extends Component {
  }
 
  /** Fading lines share source art; page owners supply only width and position. */
- divider(parent:Node,kind:keyof typeof RULES,y:number,width:number,x=0):Node {
+ divider(parent:Node,kind:keyof typeof RULES,y:number,width:number,x=0,alpha=255):Node {
   const spec=RULES[kind],h=spec.height*this.metrics.pixelScale,n=this.part('GoldPanelRule:'+kind,parent,x,y,width,h);
-  UiSkin.asset(n,spec.skin,width,h,false);return n;
+  UiSkin.asset(n,spec.skin,width,h,false).color=new Color(255,255,255,alpha);return n;
  }
  /** Exact approved placements, usable inside the page's scrolling body as well. */
  referenceDivider(parent:Node,kind:keyof typeof R.rules,y:number):Node {

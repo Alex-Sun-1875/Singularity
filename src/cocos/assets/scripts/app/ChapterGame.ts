@@ -2,6 +2,8 @@ import {TreasurePresentation} from '../treasure/runtime/TreasurePresentation';
 import {TreasurePanel} from '../treasure/runtime/TreasurePanel';
 import {isArtifactClue} from '../treasure/data/TreasureCatalog';
 import {D20RollPanel} from '../dice/runtime/D20RollPanel';
+import {bossDiceName,showBossDice} from '../combat/runtime/BossRewardPresentation';
+import type {BossLootNotice} from '../combat/runtime/BossNotice';
 import {journalEntries,journalEntry,specialQuestNotices} from '../journey/common/AdventureJournal';
 import {HIGHLAND_ERRAND_DIALOGUE,isHighlandErrand} from '../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandPatrol,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
@@ -161,6 +163,9 @@ export class ChapterGame extends Component {
  private automationUnlock:AutomationUnlockView|undefined;
  private bossPanel:BossPanel|undefined;
  private bossPanelClock=0;
+ private bossDice?:{source:string;fromDirectory:boolean;stage:'ready'|'dice'|'result'};
+ private bossDiceNotice?:BossLootNotice;
+ private bossDiceNoticeSeconds=0;
  private bossTravelArea='';
  private automationDismissedTouch=false;
  private petCompanion:PetCompanion|undefined;
@@ -890,6 +895,35 @@ export class ChapterGame extends Component {
    return;
   }
   if(this.automationAdsEnabled&&this.handleAutomationUnlock(action))return;
+  if(action.startsWith('boss-dice:')||action==='close'&&this.menu==='boss-dice'){
+   const request=this.bossDice;
+   if(action==='boss-dice:field'||action==='boss-dice:list'){
+    const fromDirectory=action==='boss-dice:list';
+    if(this.failure||this.trainingRange||this.hud.portrait||this.campaignView?.active||this.menu!==(fromDirectory?'bosses':''))return;
+    if(!this.session.canApproachInteraction()){this.say(bossText('loot.safe'));return;}
+    const source=fromDirectory?this.session.bossLoot.waitingDice[0]:this.bossDiceNotice?.source;
+    if(!source||!this.session.bossLoot.waitingDice.includes(source))return;
+    const view=this.session.bossLoot.diceView(source);if(!view)return;
+    this.bossDice={source,fromDirectory,stage:view.revealed?'result':'ready'};this.open('boss-dice');return;
+   }
+   if(!request||this.menu!=='boss-dice')return;
+   if(action==='boss-dice:leave'||action==='boss-dice:close'||action==='close'){
+    if(this.bossDiceNotice?.source===request.source)this.bossDiceNoticeSeconds=0;
+    this.bossDice=undefined;this.d20Panel.clear();this.open(request.fromDirectory?'bosses':'');return;
+   }
+   if(action==='boss-dice:roll'&&request.stage==='ready'){
+    request.stage='dice';this.play('dice');this.modalKey='';this.renderModal();return;
+   }
+   const showResult=action==='boss-dice:result'&&request.stage==='dice'&&this.d20Panel.finished(request.source);
+   if(showResult||action==='boss-dice:claim'&&request.stage==='result'){
+    const {view,events}=this.session.revealBossDice(request.source);
+    if(!view){this.say(bossText('loot.safe'));return;}
+    request.stage='result';this.d20Panel.clear();
+    this.process(events);this.modalKey='';this.renderModal();return;
+   }
+
+   return;
+  }
   if(action==='special-quests'||action.startsWith('special-quest:')){
    const {status,dialogue,dice}=this.session.state;
    if(this.failure||this.trainingRange||this.hud.portrait||this.campaignView?.active||status==='dead'||dialogue||dice.active)return;
@@ -1384,6 +1418,20 @@ export class ChapterGame extends Component {
    if(this.modalKey!==key){this.modalKey=key;this.hud.show(guide.instruction,body,[{back:true,label:lifecycleText('block.back'),action:'navigation-blocked:back'},{label:lifecycleText('block.quests'),action:'journey-current'}]);}return;
   }
   const s=this.session.state,d=s.dialogue;
+  if(this.menu==='boss-dice'&&this.bossDice){
+   const request=this.bossDice,id=request.source;
+   const key=`boss-dice|${id}|${request.stage}|${s.revision}|${this.hud.width}|${this.hud.height}`;
+   if(this.modalKey!==key){
+    this.modalKey=key;
+    const dice=this.session.bossLoot.diceView(id);
+    if(dice){
+     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'));
+     else showBossDice(this.hud,this.session,this.d20Panel,dice,request.stage);
+    }
+   }
+
+   return;
+  }
   // Simulation revision changes every frame. Empty gameplay has no menu data to refresh.
   if(!this.menu&&!d&&s.status!=='dead'&&!s.dice.active&&!this.loading&&!this.failure){
    if(this.modalKey!=='gameplay'){
@@ -1560,6 +1608,16 @@ export class ChapterGame extends Component {
   if(this.workshopRoll){
    if(this.diceKeys.has(e.keyCode))return;this.diceKeys.add(e.keyCode);
    if(e.keyCode===KeyCode.ENTER||e.keyCode===KeyCode.SPACE||e.keyCode===KeyCode.ESCAPE)this.click('workshop-roll:result');
+   return;
+  }
+  if(this.menu==='boss-dice'){
+   if(this.diceKeys.has(e.keyCode))return;this.diceKeys.add(e.keyCode);
+   if(e.keyCode===KeyCode.ESCAPE)this.click('boss-dice:leave');
+   else if(e.keyCode===KeyCode.ENTER||e.keyCode===KeyCode.SPACE){
+    const roll=this.bossDice;
+    if(roll)this.click(roll.stage==='ready'?'boss-dice:roll':roll.stage==='dice'?'boss-dice:result':
+     this.session.bossLoot.diceView(roll.source)?.claimed?'boss-dice:leave':'boss-dice:claim');
+   }
    return;
   }
   const treasureDialogue=this.session?.state.dialogue;
@@ -1933,7 +1991,15 @@ export class ChapterGame extends Component {
   this.sceneInteraction?.update(hideInteraction?null:this.interaction().prompt??null,hideInteraction);
   const bossVisible=!paused&&!this.trainingRange&&!this.hud.automationExpanded&&!this.campaignView?.active&&s.status!=='dead';
   const bossNotice=this.trainingRange?null:this.bosses.update(this.session,Math.max(0,dt),!!bossVisible);
-  this.hud.setBossAwareness(bossNotice,this.trainingRange?0:this.bosses.count);
+  const waitingLoot=this.trainingRange?[]:this.session.bossLoot.waitingDice,latestLoot=waitingLoot[waitingLoot.length-1];
+  if(latestLoot!==this.bossDiceNotice?.source){
+   const dice=latestLoot?this.session.bossLoot.diceView(latestLoot):null;
+   this.bossDiceNotice=dice?{source:dice.source,name:bossDiceName(dice),bossId:dice.bossId,revealed:dice.revealed}:undefined;
+   this.bossDiceNoticeSeconds=dice?12:0;
+  }
+  const showLoot=bossVisible&&this.bossDiceNoticeSeconds>0&&this.session.canApproachInteraction();
+  if(showLoot)this.bossDiceNoticeSeconds=Math.max(0,this.bossDiceNoticeSeconds-dt);
+  this.hud.setBossAwareness(bossNotice,this.trainingRange?0:this.bosses.count||waitingLoot.length,showLoot?this.bossDiceNotice??null:null);
   this.bossPanelClock+=dt;if(this.bossPanelClock>=.5){this.bossPanelClock=0;if(this.menu==='bosses'&&this.bossPanel?.valid)this.bossPanel.update();}
   this.encounterTime+=dt;this.compassTime+=dt;if(this.compassTime>=.5){this.compassTime=0;const st=this.session.state,home=st.equipment.necklace==='J08'&&!st.enemies.some(e=>e.hp>0&&distance(e,st.player)<7)?this.compass.find(st.area,st.player,st.flags,st.progression.level):null;if(home){const dx=home.target.x-st.player.x,dz=home.target.z-st.player.z,r=this.camera.node.right,u=this.camera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrows=['↑','↗','→','↘','↓','↙','←','↖'];this.compassText='归乡信物 '+arrows[(Math.round(angle/(Math.PI/4))+8)%8]+' '+getArea(home.area).name;}else this.compassText='';}this.hud.trainingRange=this.trainingRange;this.hud.update(this.session,this.camera,this.loading?'正在准备场景与人物…':this.toast||this.encounterDirection(),this.saved,this.compassText,this.toast?this.toastRole:'text.normal');this.taskPresence?.update(this.session,this.hud.activeGuidance,!!paused||this.hud.automationExpanded,this.sceneInteraction?.visibleTargetId);this.portalHud?.update(this.session,!!this.menu||this.loading||!!this.failure||!!this.session.state.dialogue||!!this.session.state.dice.active||this.hud.portrait,this.sceneInteraction?.visibleTargetId??this.taskPresence?.captionTargetId);this.renderModal();if(this.menu.startsWith('journey'))updateJourneyCooldowns(this.hud,this.session);this.dicePanel?.update(Math.min(dt,.1));this.d20Panel?.update(Math.min(dt,.1));
  }

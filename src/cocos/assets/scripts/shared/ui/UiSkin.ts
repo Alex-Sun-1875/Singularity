@@ -5,7 +5,7 @@ import {MINIGAME} from 'cc/env';
 import {UI_COLORS as C} from './UiTheme';
 import {UI_FRAME_GOLD,UI_FRAME_LAYOUT,UI_HUD_CARD_FRAME,UI_QUEST_ROW_FRAME} from './UiChrome';
 import {FeedbackView as F} from './FeedbackView';
-import {DoubleGoldFrame} from './DoubleGoldFrame';
+import {DoubleGoldFrame,type DoubleGoldFrameOptions} from './DoubleGoldFrame';
 import {PANEL_CORNERS,PREPARATION_SKIN_INSETS} from './PreparationTheme';
 import {FrameCache} from '../assets/FrameCache';
 import {HUD_SKILL_ATLAS_ICONS} from './HudSkillAtlas';
@@ -21,6 +21,7 @@ const INSETS:Record<string,readonly number[]>={
  [UI_HUD_CARD_FRAME.skin]:[cardSlice,cardSlice,cardSlice,cardSlice],
  [UI_QUEST_ROW_FRAME.skin]:[questSlice,questSlice,questSlice,questSlice],
  'loot-drop-panel-v1':[38,38,24,24],
+ 'rpg-equipment-quality-frame-v5':[21,21,21,21],
  'rpg-tab-selected-v3':[24,24,12,12],'rpg-button-gold-v3':[24,24,12,12],'rpg-button-dark-v3':[24,24,12,12],'rpg-selection-frame-v3':[24,24,18,18],
  'unified-gold-panel-v13':[24,24,24,24],
  'menu-panel-frame-v5':[40,40,40,40],'menu-panel-inset-v5':[40,40,40,40],
@@ -111,10 +112,13 @@ export class UiSkin {
   this.panel(parent,w,h,C.inset,'panel',false,f.radius*logicalPixel/f.sourceRadius,f.skin,true);
  }
  /** One component owns menu metal, material, shadow and optional crest. */
+ static goldFrame(parent:Node,w:number,h:number,options:DoubleGoldFrameOptions):void {
+  const frame=parent.getComponent(DoubleGoldFrame)??parent.addComponent(DoubleGoldFrame);
+  frame.configure(w,h,options,id=>{const pending=this.frame(ROOT+id,0,parent);return this.readyFrame(ROOT+id,0,parent)??pending;});
+ }
  static panel(parent:Node,w:number,h:number,fill=C.inset,shape:'panel'|'capsule'|'legacy'='panel',crest=false,pixelScale=1,borderSkin?:string,bakedSurface=false):void {
   if(shape!=='legacy'){
-   const frame=parent.getComponent(DoubleGoldFrame)??parent.addComponent(DoubleGoldFrame);
-   frame.configure(w,h,{shape,fill,crest,pixelScale,borderSkin,bakedSurface},id=>{const pending=this.frame(ROOT+id,0,parent);return this.readyFrame(ROOT+id,0,parent)??pending;});return;
+   this.goldFrame(parent,w,h,{shape,fill,crest,pixelScale,borderSkin,bakedSurface});return;
   }
   const body=new Node('PanelBody');body.layer=parent.layer;parent.addChild(body);body.addComponent(UITransform).setContentSize(w,h);
   const g=body.addComponent(CompactGraphics);g.fillColor=fill;g.roundRect(-w/2,-h/2,w,h,Math.min(UI_FRAME_LAYOUT.cornerRadius,w/2,h/2));g.fill();

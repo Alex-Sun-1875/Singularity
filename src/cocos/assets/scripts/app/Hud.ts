@@ -34,12 +34,12 @@ import {progressionView} from '../progression/common/Progression';
 import {MenuPanel,type MenuChoice,type MenuRow,type MenuPresentation} from '../shared/ui/MenuPanel';
 import {AutomationHud,type AutomationExperience,type AutomationHudState} from '../automation/runtime/AutomationHud';
 import {EquipmentPickupNotice} from '../equipment/runtime/EquipmentPickupNotice';
-import {BossNotice} from '../combat/runtime/BossNotice';
+import {BossNotice,type BossLootNotice} from '../combat/runtime/BossNotice';
 import type {BossEntry} from '../combat/common/BossDirectory';
 import type {TrainingRange} from '../debug/common/TrainingRange';
 import {trainingText} from '../debug/locales';
 import {TrainingStatsHud} from '../debug/runtime/TrainingRangeView';
-import {SUPPLIES} from '../equipment/data/Supplies';
+import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../equipment/data/Supplies';
 import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
 export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;}
@@ -58,7 +58,8 @@ export class Hud {
  private equipmentNotice=new EquipmentPickupNotice(this);
  private readonly bossNotice=new BossNotice(this);
  private bossMessage:{entry:BossEntry;ready:boolean}|null=null;
- setBossAwareness(notice:{entry:BossEntry;ready:boolean}|null,count:number){this.bossMessage=notice;const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}this.layoutTopMessages();}
+ private bossLootMessage:BossLootNotice|null=null;
+ setBossAwareness(notice:{entry:BossEntry;ready:boolean}|null,count:number,loot:BossLootNotice|null=null){this.bossMessage=notice;this.bossLootMessage=loot;const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}this.layoutTopMessages();}
  get uiUnit(){return this.touchMode?this.height/Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)):1.25;}
  private equipmentPickupsAvailable=false;
  showEquipmentPickup(item:ItemDef,count=1,level?:number){this.equipmentNotice.enqueue(item,count,level);this.layoutTopMessages();}
@@ -240,7 +241,7 @@ export class Hud {
    // The HUD-specific image owns its circular alpha; no stencil on this subtree.
    const painted=skill||action==='bosses'||action.startsWith('potion-');
    const icon=skill||action.startsWith('potion-')?this.node('ControlIcon',iconParent,0,0,iconSize,iconSize).addComponent(Sprite):UiSkin.sprite(n,this.actionIconPath(action,iconPath),iconSize,iconSize,painted?Color.WHITE:C.ink);
-   icon.sizeMode=Sprite.SizeMode.CUSTOM;icon.trim=false;icon.color=painted?Color.WHITE:C.ink;icon.node.name='ControlIcon';icon.node.active=!!iconPath;icon.node.setPosition(0,skill?0:iconY);if(action.startsWith('potion-'))icon.node.setRotationFromEuler(0,0,45);else if(action==='supplies')icon.node.setRotationFromEuler(0,0,-45);
+   icon.sizeMode=Sprite.SizeMode.CUSTOM;icon.trim=false;icon.color=painted?Color.WHITE:C.ink;icon.node.name='ControlIcon';icon.node.active=!!iconPath;icon.node.setPosition(0,skill?0:iconY);if(action.startsWith('potion-'))icon.node.setRotationFromEuler(0,0,SUPPLY_ICON_ANGLE);else if(action==='supplies')icon.node.setRotationFromEuler(0,0,-45);
   }
   else{
    const mark=this.node(action==='settings'?'SettingsMark':'PauseMark',n,0,iconOnly?0:diameter*.14,32,32).addComponent(CompactGraphics);mark.strokeColor=C.ink;mark.lineWidth=2.5;
@@ -673,7 +674,7 @@ export class Hud {
   const u=this.uiUnit,passiveVisible=!this.automationExpanded&&!this.modal.children.length&&!this.trainingRange;
   const base=this.trainingButton?.active?this.trainingButton.position.y-this.trainingButton.getComponent(UITransform)!.height/2-12:this.automationHud?.visible?this.automationHud.bottom-12:this.height/2-22;
   const noticeTop=(this.automationHud?.visible?this.automationHud.visualBottom:base)-8*u;
-  this.bossNotice.layout(noticeTop,this.bossMessage,passiveVisible&&!this.portrait);
+  this.bossNotice.layout(noticeTop,this.bossMessage,passiveVisible&&!this.portrait,this.bossLootMessage);
   const stacked=this.bossNotice.visible,top=stacked?noticeTop-this.bossNotice.height-8*u:base,compass=this.labels.get('compass'),toast=this.labels.get('toast');
   if(compass){compass.node.active=passiveVisible&&!(this.equipmentNotice.dropVisible&&this.equipmentPickupsAvailable);if(compass.node.position.y!==top-18)compass.node.setPosition(0,top-18);}
   if(toast){

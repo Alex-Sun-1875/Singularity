@@ -455,12 +455,45 @@ function legend(id:string,enemies:AreaDef['enemies']){
   const g=new GameSession(seed,world);
   prepareMordranEncounter(g);g.enter(arena,spawn);g.bossLoot.selectStyle(id==='L02'?'BOW':'WAR');
   g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
-  const drop=g.state.groundLoot.find(d=>d.item===id);if(!drop)continue;
-  assert.match(drop.source,/^boss:v3:/);
-  g.pickupLoot(drop.id);assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
+  const source=g.bossLoot.waitingDice[0];if(!source||g.bossLoot.diceView(source)?.item!==id)continue;
+  assert.match(source,/^boss:v3:/);
+  assert.ok(g.revealBossDice(source).view?.claimed);assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
  }
  throw new Error('chapter-one boss pool never yielded '+id);
 }
+test('two pending boss rolls reserve different artifacts and can be claimed in either order after restore',()=>{
+ let now=Date.now(),g=new GameSession(377,world,()=>now);
+ const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!,rematch=arena.objects.find(o=>o.action==='growing_rematch')!;
+ const defeat=()=>{g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});};
+ prepareMordranEncounter(g);g.enter(arena,spawn);defeat();
+ const first=g.bossLoot.diceView(g.bossLoot.waitingDice[0])!;
+ assert.equal(first.score,20);assert.equal(first.tier,3);assert.equal(first.item,'DG_A02');
+ assert.equal(g.state.inventory[first.item],undefined);
+ now+=(BOSS_LOOT_POLICY.respawnSeconds+1)*1000;
+ Object.assign(g.state.player,{x:rematch.x,z:rematch.z});g.interact(rematch);defeat();
+ const second=g.bossLoot.diceView(g.bossLoot.waitingDice[1])!;
+ assert.equal(second.score,20);assert.equal(second.tier,3);assert.ok(second.item);assert.notEqual(first.item,second.item);
+ g=GameSession.restore(g.snapshot(),world,()=>now);g.enter(arena,rematch);
+ assert.deepEqual(g.bossLoot.diceView(first.source),first);
+ for(const draw of [second,first]){
+  assert.ok(g.revealBossDice(draw.source).view?.claimed);
+  assert.equal(g.state.inventory[draw.item!],1);
+  assert.equal(g.revealBossDice(draw.source).events.some(e=>e.type==='item'),false);
+ }
+ assert.equal(g.bossLoot.waitingDice.length,0);
+ GameSession.restore(g.snapshot(),world,()=>now);
+});
+test('boss dice socketing materials enter the existing ledger once and survive restore',()=>{
+ const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!,g=new GameSession(2,world);
+ prepareMordranEncounter(g);g.enter(arena,spawn);
+ g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
+ const source=g.bossLoot.waitingDice[0],before=g.state.gems.drills;
+ assert.equal(g.bossLoot.diceView(source)?.score,17);
+ assert.equal(g.revealBossDice(source).view?.drills,2);
+ g.revealBossDice(source);
+ assert.equal(g.state.gems.drills,before+2);
+ assert.equal(GameSession.restore(g.snapshot(),world).state.gems.drills,before+2);
+});
 test('L02 strengthens the sole BOW01 target without restoring penetration',()=>{const g=legend('L02',Array.from({length:6},(_,i)=>({id:'r'+i,kind:'raider',x:0,z:3+i,hp:2000})));level(g,32);g.state.progression.learned.BOW_01=5;g.state.progression.skillPoints!-=10;activateCombatLoadout(g.state.combat,g.state.progression);for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;}g.castSkill('BOW_01',{x:0,z:8},0);const cast=g.state.combat.casts[0],base=cast.power*cast.rank.maxDamagePerTargetS*cast.attributeMultiplier*(cast.critical?(cast.criticalMultiplier??1.5):1);tick(g,1);assert.ok(g.state.projectiles.every(q=>!q.returning));assert.equal(g.state.enemies[0].hp,2000-Math.round(base*1.1));assert.equal(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).length,5);assert.ok(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).every(e=>e.hp===2000));assert.equal(g.state.combat.charge,0);});
 test('L01 consumes only the single victim lightning mark without recursive attacks',()=>{
  const g=legend('L01',[{id:'a',kind:'raider',x:0,z:1.5,hp:300},{id:'b',kind:'raider',x:0,z:2,hp:300}]);

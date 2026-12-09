@@ -12,6 +12,7 @@ export interface DoubleGoldFrameOptions {
  fill?:Color;
  /** Optional derived border; geometry and source corner widths stay shared. */
  borderSkin?:string;
+ surface?:{skin:string;tint:Color;inset:number};
  /** Reference art already includes its surface and transparent silhouette. */
  bakedSurface?:boolean;
 }
@@ -46,7 +47,10 @@ export class DoubleGoldFrame extends Component {
   // only the straight middle stretches, so the ends retain their proportions.
   const material=capsule?'menu-pill-inset-v5':UI_FRAME_LAYOUT.panelMaterial;
   const border=capsule?UI_FRAME_LAYOUT.capsuleSkin:this.options.borderSkin??UI_FRAME_LAYOUT.panelSkin;
-  const pending=this.options.bakedSurface?[]:[this.layer('GoldFrameMaterial',material,width,height,pixelScale,true,version,capsule)];
+  const surface=this.options.surface;
+  const pending=this.options.bakedSurface?[]:surface?
+   [this.layer('GoldFrameMaterial',surface.skin,width-2*surface.inset,height-2*surface.inset,1,false,version,false,surface.tint)]:
+   [this.layer('GoldFrameMaterial',material,width,height,pixelScale,true,version,capsule)];
   pending.push(this.layer('SharedGoldFrame',border,width,height,pixelScale,true,version,capsule));
   if(this.options.crest&&!capsule){
    const {crestWidth,crestHeight,crestOffset,crestShadowPadding}=UI_FRAME_LAYOUT;
@@ -62,11 +66,11 @@ export class DoubleGoldFrame extends Component {
  private part(name:string,width:number,height:number):Node {
   const node=new Node(name);node.layer=this.node.layer;this.node.addChild(node);node.setSiblingIndex(this.owned.length);node.addComponent(UITransform).setContentSize(width,height);this.owned.push(node);return node;
  }
- private layer(name:string,id:string,width:number,height:number,pixelScale:number,sliced:boolean,version:number,fitHeight=false):Promise<void> {
-  const node=this.part(name,width/pixelScale,height/pixelScale);node.setScale(pixelScale,pixelScale,1);return this.loadSprite(node,id,sliced,version,fitHeight?{width,height}:undefined);
+ private layer(name:string,id:string,width:number,height:number,pixelScale:number,sliced:boolean,version:number,fitHeight=false,tint=Color.WHITE):Promise<void> {
+  const node=this.part(name,width/pixelScale,height/pixelScale);node.setScale(pixelScale,pixelScale,1);return this.loadSprite(node,id,sliced,version,fitHeight?{width,height}:undefined,tint);
  }
- private async loadSprite(node:Node,id:string,sliced:boolean,version:number,fitSize?:{width:number;height:number}):Promise<void> {
-  const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.trim=false;sprite.color=Color.WHITE;
+ private async loadSprite(node:Node,id:string,sliced:boolean,version:number,fitSize?:{width:number;height:number},tint=Color.WHITE):Promise<void> {
+  const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.trim=false;sprite.color=tint;
   const result=this.loader!(id),frame=result instanceof SpriteFrame?result:await result;
   if(this.isValid&&version===this.version&&node.isValid&&node.parent===this.node){
    if(fitSize){const scale=fitSize.height/Math.max(1,frame.rect.height);node.getComponent(UITransform)!.setContentSize(fitSize.width/scale,frame.rect.height);node.setScale(scale,scale,1);}

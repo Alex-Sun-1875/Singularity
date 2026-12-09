@@ -23,6 +23,7 @@ export class D20RollPanel {
  private reportedLoadError=false;
  constructor(private readonly hud:Hud){}
  get busy(){return !!this.root&&!!this.motion&&!this.motion.finished;}
+ finished(id:string){return this.motion?.id===id&&this.motion.finished;}
 
  private prepare():Promise<TreasureDieAssets>{
   return this.pending??=loadTreasureDie().then(assets=>{
@@ -33,7 +34,22 @@ export class D20RollPanel {
  private report(error:unknown){if(!this.reportedLoadError){this.reportedLoadError=true;console.warn('[D20] Dice artwork unavailable',error);}}
  preload(){if(!this.pending)void this.prepare().catch(error=>this.report(error));}
 
- show(id:string,score:number,action:string,label:string){
+ /** Render the same die at rest before a roll. The preview camera renders a single frame. */
+ preview(host:Node,width:number,height:number,unit:number){
+  let preview:TreasureDie|undefined;
+  let disposed=false;
+  const cleanup=()=>{
+   disposed=true;this.hud.modalDisposers.delete(cleanup);preview?.destroy();preview=undefined;
+  };
+  this.hud.modalDisposers.add(cleanup);
+  void this.prepare().then(assets=>{
+   if(disposed||!isValid(host,true))return;
+   preview=new TreasureDie(host,assets,width,height,unit,1);
+   preview.draw(16,preview.duration);
+  }).catch(error=>{if(!disposed)this.report(error);});
+ }
+
+ show(id:string,score:number,action?:string,label=''){
   if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion};this.side=-this.side;}
   const motion=this.motion!,{width,height,uiUnit:u}=this.hud,safe=sys.getSafeAreaRect(false);
   const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
@@ -44,9 +60,12 @@ export class D20RollPanel {
   root.addComponent(BlockInputEvents);
   UiSkin.sprite(root,TREASURE_ART+'veil',width,height).node.name='D20RollVeil';
   const host=this.hud.node('D20RollStage',root,x,top-h/2,w,h);
-  const reveal=this.reveal=this.hud.node(action,root,x,bottom+24*u,180*u,48*u);
-  reveal.addComponent(GoldMenuButton).configure({label,width:180*u,height:48*u,unit:u,visualHeight:38*u,fontSize:14*u,skin:'rpg-button-gold-v3',ink:C.dark},()=>this.hud.actions.click(action));
-  reveal.active=false;
+  const reveal=action?this.hud.node(action,root,x,bottom+24*u,180*u,48*u):undefined;
+  if(reveal&&action){
+   this.reveal=reveal;
+   reveal.addComponent(GoldMenuButton).configure({label,width:180*u,height:48*u,unit:u,visualHeight:38*u,fontSize:14*u,skin:'rpg-button-gold-v3',ink:C.dark},()=>this.hud.actions.click(action));
+   reveal.active=false;
+  }
   const cleanup=this.disposeRoot=()=>{
    this.hud.modalDisposers.delete(cleanup);this.die?.destroy();this.die=undefined;this.reveal=undefined;this.root=undefined;this.disposeRoot=undefined;
   };
@@ -56,14 +75,14 @@ export class D20RollPanel {
    if(!active())return;
    this.die=new TreasureDie(host,assets,w,h,u,motion.side);
    this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
-   if(motion.finished)reveal.active=true;
+   if(motion.finished&&reveal)reveal.active=true;
   };
   const fallback=(error:unknown)=>{
    if(!active())return;
    this.report(error);
    const value=this.hud.text(host,String(motion.score),0,-h*.055,w,68*u,C.goldLight,100*u);
    value.node.name='D20Fallback';value.horizontalAlign=Label.HorizontalAlign.CENTER;applyRpgFont(value);
-   motion.finished=true;reveal.active=true;
+   motion.finished=true;if(reveal)reveal.active=true;
   };
   if(this.assets){try{mount(this.assets);}catch(error){fallback(error);}}
   else void this.prepare().then(mount).catch(fallback);

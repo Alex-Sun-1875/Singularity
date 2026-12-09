@@ -8,6 +8,15 @@ const zh={
  'cooldown':'{place} · 冷却结束且安全后自动再战','blocked':'路线未开放或道路受阻','outOfRange':'目标尚未击败或已超出当前等级范围',
  'waitingSpawn':'等待{target}刷新','safeWait':'等待安全后发起再战','engaging':'开始自动挑战{target}。','defeated':'已结束对{target}的挑战。',
  'challenge':'自动挑战','challengePaused':'挑战已暂停',
+ 'loot.pending':'战利品待掷','loot.held':'战利品待领','loot.button':'战利品 {count}','loot.buttonShort':'战利品','loot.roll':'掷骰','loot.later':'稍后','loot.claim':'领取奖励','loot.done':'完成',
+ 'loot.result':'掷出 {score} 点','loot.epicMarker':'史诗保底','loot.legendMarker':'传奇保底','loot.epicPity':'史诗保底 {count}/{total}','loot.legendPity':'传奇保底 {count}/{total}',
+ 'loot.title':'首领战利品','loot.points':'点数','loot.rewards':'奖励','loot.viewResult':'查看结果',
+ 'loot.epicGear':'史诗装备','loot.mainTop':'传奇 80% · 神器 20%','loot.eliteTop':'史诗装备 + 开孔材料 ×2',
+ 'loot.stats':'装备属性','loot.upgrades':'强化与宝石','loot.lore':'来历','loot.unique':'本旅程唯一',
+ 'loot.continue':'继续探索','loot.cooldown':'冷却 {seconds} 秒','loot.sockets':'镶 {used} · 空 {empty} · 未开 {locked}',
+ 'loot.stored':'已放入背包','loot.collected':'奖励已领取','loot.effect':'装备效果',
+ 'loot.gold':'金币 ×{count}','loot.iron':'废铁 ×{count}','loot.drills':'开孔材料 ×{count}',
+ 'loot.exhausted':'该品质奖池已集齐，兑换为材料与金币。','loot.capacity':'容量不足，奖励已保留。','loot.safe':'脱离战斗后可掷骰或领取。',
 };
 const en:Record<keyof typeof zh,string>={
  'title':'Bosses & elites','entry':'Bosses & elites','count':'{count} targets','range':'Lv{min}–{max}',
@@ -18,6 +27,15 @@ const en:Record<keyof typeof zh,string>={
  'cooldown':'{place} · Rematch when ready and safe','blocked':'Route locked or blocked','outOfRange':'Target not defeated yet or outside your current level range',
  'waitingSpawn':'Waiting for {target} to spawn','safeWait':'Waiting for a safe rematch','engaging':'Automatically challenging {target}.','defeated':'Challenge against {target} ended.',
  'challenge':'Auto fight','challengePaused':'Fight paused',
+ 'loot.pending':'Loot ready to roll','loot.held':'Loot ready to claim','loot.button':'Loot {count}','loot.buttonShort':'Loot','loot.roll':'Roll','loot.later':'Later','loot.claim':'Claim loot','loot.done':'Done',
+ 'loot.result':'Rolled {score}','loot.epicMarker':'Epic guarantee','loot.legendMarker':'Legendary guarantee','loot.epicPity':'Epic guarantee {count}/{total}','loot.legendPity':'Legendary guarantee {count}/{total}',
+ 'loot.title':'Boss loot','loot.points':'Roll','loot.rewards':'Reward','loot.viewResult':'View result',
+ 'loot.epicGear':'Epic gear','loot.mainTop':'Legendary 80% · Artifact 20%','loot.eliteTop':'Epic gear + socketing material ×2',
+ 'loot.stats':'Attributes','loot.upgrades':'Upgrades & gems','loot.lore':'Lore','loot.unique':'Unique to this journey',
+ 'loot.continue':'Continue','loot.cooldown':'Cooldown {seconds}s','loot.sockets':'{used} set · {empty} free · {locked} locked',
+ 'loot.stored':'Added to backpack','loot.collected':'Loot collected','loot.effect':'Equipment effect',
+ 'loot.gold':'Gold ×{count}','loot.iron':'Scrap iron ×{count}','loot.drills':'Socketing material ×{count}',
+ 'loot.exhausted':'This gear tier is complete. Gold and materials awarded instead.','loot.capacity':'Inventory is full. Your loot is held for claim.','loot.safe':'Leave combat to roll or claim loot.',
 };
 const tr=registerMessages('bosses',zh,en);
 export const bossText=(key:keyof typeof zh,values:Record<string,string|number>={})=>tr(key,values,'zh-CN');

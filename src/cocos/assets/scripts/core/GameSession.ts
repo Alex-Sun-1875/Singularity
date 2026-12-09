@@ -73,7 +73,7 @@ import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '
 import {huntingKillExperience} from '../progression/data/HuntingExperience';
 import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../journey/data/CampaignStages';
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
-import {equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
+import {bossDiceReservation,equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
 import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
 import {isMainStoryBossRematch,mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
 import {borderMainStoryInteractionVisible} from '../chapters/chapter-01/data/MainBossStory';
@@ -198,7 +198,8 @@ export class GameSession {
  private tacticalCounterAction:{id:string;until:number}|undefined;
  private combatRules:PureCombat=new PureCombat({state:()=>this.state,visible:(a,b)=>this.visible(a,b),height:p=>this.world.height(p),move:(p,d,r)=>this.move(p,d,r),id:p=>this.id(p),emit:(type,text,extra)=>this.emit(type,text,extra),damage:(e,value,cast,element,angle,critical,damageType,echo)=>this.damageEnemy(e,value,cast,element==='relic'||element==='relicPhysical'||element==='secondary'||element==='burn'?element:['FIR','THU'].includes(element)?'spell':'pure',angle,{element,critical,damageType,echo}),miss:(e,action,chance,roll)=>this.missEnemy(e,action,chance,roll),anchors:()=>this.enemyRules.anchors(),damageAnchor:(id,damage,cast)=>this.enemyRules.damageAnchor(id,petOutgoingDamage(this.state,damage),cast),changed:()=>this.changed()});
  private lootRules=new CampaignLoot({state:()=>this.state,grant:(item,count,source,at)=>at?this.dropEquipment(item,source,at):this.grant(item,count,source),supply:(item,count,source,at)=>this.dropSupply(item,count,source,at),cultivation:enemy=>this.cultivation.defeat(enemy),changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
- readonly bossLoot=new BossLoot({state:()=>this.state,now:()=>this.calendarNow(),grant:(item,source,at)=>this.dropEquipment(item,source,at),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
+ readonly bossLoot=new BossLoot({state:()=>this.state,now:()=>this.calendarNow(),grant:(item,source,at)=>this.dropEquipment(item,source,at),collect:(item,source)=>this.grant(item,1,source),drills:(source,count)=>this.gems.reward(source,0,count),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
+ revealBossDice(source:string){const view=this.canApproachInteraction()?this.bossLoot.claimDice(source):null;return {view,events:this.drain()};}
  private growingLoot=new GrowingEquipmentLoot({state:()=>this.state,changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
  private equipmentDice=new EquipmentDice({state:()=>this.state,grant:(item,count,source)=>this.grant(item,count,source),recalculate:()=>this.recalculate(),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
  readonly forging=new EquipmentForging({state:()=>this.state,availability:()=>this.forgingAvailability(),id:p=>this.id(p),changed:()=>this.changed(),recalculate:()=>this.recalculate(),emit:(t,m)=>this.emit(t,m)});
@@ -252,7 +253,7 @@ export class GameSession {
  /** Prepare ownership on an isolated snapshot. Live rules/events never see a half-package. */
  private prepareRedemptionWeapon(next:GameState,item:string,source:string,amount=1):boolean {
   const id=canonicalItem(item),def=EQUIPMENT[id],owned=next.inventory[id]??0;
-  if(!def||def.kind==='spell'||!Number.isSafeInteger(amount)||amount<=0||owned+amount>equipmentStackLimit(id)||GROWING_EQUIPMENT[id]&&growingOwned(next,id)||next.groundLoot.some(drop=>drop.item===id))return false;
+  if(!def||def.kind==='spell'||!Number.isSafeInteger(amount)||amount<=0||owned+amount>equipmentStackLimit(id)||GROWING_EQUIPMENT[id]&&growingOwned(next,id)||next.receipts[bossDiceReservation(id)]!==undefined||next.groundLoot.some(drop=>drop.item===id))return false;
   next.inventory[id]=owned+amount;next.receipts[`grant:${source}:${id}`]=true;
   if(!owned){next.provenance[id]=source;if(GROWING_EQUIPMENT[id])next.receipts[`growing-owned:${id}`]=source;
    new EquipmentDice({state:()=>next,grant:()=>{},recalculate:()=>{},changed:()=>{},emit:()=>{}}).enqueue(id,source);}
@@ -347,6 +348,11 @@ export class GameSession {
  corpseOpacity(enemy:EnemyState){return enemy.hp>0?1:enemy.diedAt===undefined?0:clamp((enemy.diedAt+CORPSE_SECONDS-this.state.time)/3,0,1);}
  private grant(item:string,count:number,source:string,lootId?:string){
   const id=canonicalItem(item),def=EQUIPMENT[id];if(RETIRED_SPELL_TO_SKILL[id]){this.state.receipts[`legacy-skill:${source}:${id}`]=true;this.emit('skill_learned','传承已记录；技能按章节开放，强化请分配技能点',{id:RETIRED_SPELL_TO_SKILL[id]});this.changed();return;}if(!def)return;
+  const owner=this.state.receipts[bossDiceReservation(id)];if(owner!==undefined&&owner!==source)return;
+  if(def.quality==='传奇'||def.quality==='神器'){
+   if(this.state.inventory[id]||this.state.groundLoot.some(drop=>drop.item===id&&drop.id!==lootId))return;
+   count=1;
+  }
   if(GROWING_EQUIPMENT[id]){if(growingOwned(this.state,id,lootId)){this.emit('notice',`${def.name}本旅程已经获得过，不会重复领取。`);return;}this.state.receipts[`growing-owned:${id}`]=source;count=1;}
   const owned=this.state.inventory[id]??0,accepted=Math.max(0,Math.min(count,equipmentStackLimit(id)-owned));
   if(!accepted){this.emit('notice',`${def.name}已达叠加上限 ${equipmentStackLimit(id)}`);return;}
@@ -1600,7 +1606,7 @@ export class GameSession {
   const m=canonicalMerchant(merchant),id=canonicalItem(item),def=MERCHANTS[m],s=this.state;
   const product=shopProduct(m,id);if(!def||!product||!this.merchantAvailability(m).available||s.progression.level<product.level||shopChapter(s)<product.chapter)return false;
   const count=s.merchantStock[m][id]??0,price=def.prices[id];if(count<=0||price===undefined||s.player.gold<price)return false;
-  if((s.inventory[id]??0)>0)return false;
+  if((s.inventory[id]??0)>0||equipmentDropBlocked(s,id))return false;
   const request=this.id('trade');s.player.gold-=price;s.merchantStock[m][id]--;this.grant(id,1,`trade:${m}`);s.receipts[request]=`${m}:${id}:${price}`;this.changed();return true;
  }
  useConsumable(kind:'health'|'resource'|ResourceKind):boolean{

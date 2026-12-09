@@ -1,6 +1,6 @@
 import {attackRangeText,damageRangeText,ELEMENTS,playerDamageTakenMultiplier,defensePenetration,defenseRating} from '../../combat/data/CombatBalance';
 import {resourceProfile} from '../../combat/common/ClassResource';
-import {Label,Node,ScrollView,UITransform,Vec2} from 'cc';
+import {Label,Node,ScrollView,TransformBit,UITransform,Vec2} from 'cc';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import type {GameSession} from '../../core/GameSession';
 import {ATTRIBUTES,type Attribute} from '../../progression/common/Progression';
@@ -114,16 +114,20 @@ function characterLoadout(ui:RpgPanel,center:Node,filterSlot?:EquipmentSlot,befo
  const dock=hud.node('WeaponSockets',center,0,(-h+rowH)/2,2*handX+w,rowH);
  socket(dock,'weapon',-handX,0,w,rowH,face);socket(dock,'offhand',handX,0,w,rowH,face);
 }
-function wornSheetLayout(ui:RpgPanel){
+function wornSheetLayout(ui:RpgPanel,minimumSideWidth=0){
  const {info,portrait,side}=D.characterSheet;
  // The boots and both hand slots share the bottom row. Reserve four touch
  // targets in both axes. On short displays only the portrait enters the footer.
  const minimum=4*ui.hit+3*ui.gap+2*ui.scale;
  const extra=ui.referenceLayout?0:Math.max(0,minimum/ui.scale-portrait[1]);
  const bottom=ui.referenceLayout?ui.bodyBottom:Math.min(ui.bodyBottom,ui.bodyTop-minimum);
- const middle=[portrait[0]-extra/2,portrait[1]+extra] as const;
+ const middleWidth=portrait[1]+extra,sideWidth=side[1]-extra/2;
+ // Widen the backpack rail before wrapping its filters. Leave room for all
+ // four touch targets in the shared equipment portrait.
+ const sideTransfer=Math.min(Math.max(0,minimumSideWidth-sideWidth),Math.max(0,middleWidth-minimum/ui.scale));
+ const middle=[portrait[0]-extra/2,middleWidth-sideTransfer] as const;
  const footerSpace=bottom<ui.bodyBottom?{center:{left:ui.x(middle[0])-ui.gap,right:ui.x(middle[0]+middle[1])+ui.gap}}:undefined;
- return {info:[info[0],info[1]-extra/2] as const,portrait:middle,side:[side[0]+extra/2,side[1]-extra/2] as const,bottom,footerSpace};
+ return {info:[info[0],info[1]-extra/2] as const,portrait:middle,side:[side[0]+extra/2-sideTransfer,sideWidth+sideTransfer] as const,bottom,footerSpace};
 }
 function sheetColumn(ui:RpgPanel,position:readonly [number,number],name:string,bottom=ui.bodyBottom){
  const panel=ui.column(...position,name,bottom);
@@ -250,57 +254,116 @@ function backpackItems(game:GameSession,v:View){
   .sort((x,y)=>{const order=(id:string)=>{const d=EQUIPMENT[id];return d.slot==='weapon'?(all&&id===s.equipment.weapon?-1:0):({head:1,chest:2,hands:3,feet:4,necklace:all?6:5,ringLeft:all?5:6,ringRight:all?5:6,offhand:7,spell:8} as Record<string,number>)[d.slot]??8;};return order(x)-order(y)||x.localeCompare(y);});
 }
 
+/** Warm the equipment shown on entry. Further rows acquire their frames when mounted. */
+export function backpackEntryArt(game:GameSession):string[]{
+ const v=state(game),items=backpackItems(game,v).slice(0,D.inventory.columns*4);
+ if(v.inspecting&&v.selected&&!items.includes(v.selected))items.push(v.selected);
+ return items;
+}
+
+function mountBackpackRows(content:Node,scroll:ScrollView,count:number,columns:number,pitch:number,height:number,offset:number,mount:(index:number)=>Node){
+ const cells=new Map<number,Node>(),maximum=scroll.getMaxScrollOffset().y;
+ let previousStart=-1,previousEnd=-1;
+ const refresh=()=>{
+  const top=Math.max(0,Math.min(maximum,scroll.getScrollOffset().y));
+  const start=Math.max(0,Math.floor(top/pitch)-1)*columns;
+  const end=Math.min(count,(Math.ceil((top+height)/pitch)+1)*columns);
+  if(start===previousStart&&end===previousEnd)return;
+  previousStart=start;previousEnd=end;
+  for(const [i,node] of cells)if(i<start||i>=end){node.active=false;node.removeFromParent();node.destroy();cells.delete(i);}
+  for(let i=start;i<end;i++){
+   let node=cells.get(i);
+   if(!node){node=mount(i);cells.set(i,node);}
+   node.setSiblingIndex(i-start);
+  }
+ };
+ if(offset)scroll.scrollToOffset(new Vec2(0,Math.min(maximum,offset)),0);
+ refresh();
+ // Includes inertia and immediate programmatic scrolling after restoring a page.
+ content.on(Node.EventType.TRANSFORM_CHANGED,(bits:TransformBit)=>{if(bits&TransformBit.POSITION)refresh();});
+}
+
+export function backpackSheet(ui:RpgPanel,slot?:EquipmentSlot,beforeInspect?:()=>void){
+ const gridInset=6*ui.scale,preferredWidth=D.inventory.columns*ui.hit+(D.inventory.columns-1)*ui.gap;
+ const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui,(preferredWidth+2*gridInset)/ui.scale);
+ const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll',bottom),right=sheetColumn(ui,side,'BackpackItemGrid');
+ characterSummary(ui,left,true);
+ characterLoadout(ui,center,slot,beforeInspect);
+ return {right,gridW:side[1]*ui.scale-2*gridInset,footerSpace};
+}
+
+type BackpackGrid<T>={
+ name:string;
+ categories:readonly (readonly [string,string])[];
+ filter:string;
+ select:(key:string)=>void;
+ items:readonly T[];
+ empty:string;
+ offset?:number;
+ itemId:(item:T)=>string;
+ quality:(item:T)=>string;
+ inspect:(item:T,inlay:Node,offset:number)=>void;
+ decorate:(item:T,button:Node,content:Node,size:number,cell:number)=>void;
+};
+
+export function renderBackpackGrid<T>(ui:RpgPanel,right:Node,gridW:number,options:BackpackGrid<T>){
+ const {hud,scale:u}=ui,{categories,items}=options,controlTop=ui.bodyHeight/2,step=ui.hit+ui.gap;
+ const columns=Math.max(1,Math.min(D.inventory.columns,Math.floor((gridW+ui.gap+.01*u)/step)));
+ const tabColumns=columns>=categories.length?categories.length:Math.min(2,columns);
+ const tabW=(gridW-(tabColumns-1)*ui.gap)/tabColumns,tabRows=Math.ceil(categories.length/tabColumns);
+ const toolbarHeight=tabRows*step-ui.gap;
+ P.rule(ui,right,0,controlTop-toolbarHeight-2*u,gridW/u);
+ categories.forEach(([key,label],i)=>{
+  const current=options.filter===key,x=-gridW/2+tabW/2+(i%tabColumns)*(tabW+ui.gap),y=controlTop-ui.hit/2-Math.floor(i/tabColumns)*step;
+  const tab=ui.tab(right,label,x,y,tabW,'inventory-category:'+key,false,0,()=>options.select(key));
+  tab.getComponentInChildren(Label)!.color=current?C.goldLight:C.muted;
+  if(current)P.art(ui,tab,'active',0,-12*u,Math.min(44,tabW/u),4);
+ });
+ const cell=Math.min(Math.max(ui.hit,64*u),(gridW-(columns-1)*ui.gap)/columns),pitch=cell+ui.gap,firstX=-(columns-1)*pitch/2;
+ const gridTop=toolbarHeight+ui.gap,gridH=Math.max(1,Math.min(ui.bodyHeight-gridTop-4*u,3*pitch-ui.gap));
+ const rows=Math.max(1,Math.ceil(items.length/columns));
+ const grid=ui.scroll(right,0,controlTop-gridTop-gridH/2,gridW,gridH,rows*pitch-ui.gap);
+ grid.name=options.name+'GridContent';grid.parent!.name=options.name+'GridViewport';
+ const scroll=grid.parent!.parent!.getComponent(ScrollView)!;
+ if(items.length)mountBackpackRows(grid,scroll,rows*columns,columns,pitch,gridH,options.offset??0,i=>{
+  const item=items[i],x=firstX+i%columns*pitch,y=-cell/2-Math.floor(i/columns)*pitch,size=cell-4*u;
+  if(!item){
+   const node=hud.node('BackpackEmptyCell',grid,x,y,cell,cell);
+   equipmentIconFrame(node,size,size,{scale:u,appearance:'preparation'});
+   return node;
+  }
+  const button=ui.button(grid,'',x,y,cell,options.itemId(item),true,false,cell,()=>{
+   options.inspect(item,frame.content,scroll.getScrollOffset().y);
+  },'catalog');
+  const frame=equipmentIconFrame(button,size,size,{scale:u,quality:options.quality(item),appearance:'preparation'});
+  options.decorate(item,button,frame.content,size,cell);
+  return button;
+ });
+ else sheetLabel(ui,grid,options.empty,0,-cell/2,gridW,14,C.muted);
+ return scroll;
+}
+
+export function backpackCellQuantity(ui:RpgPanel,button:Node,value:string,cell:number){
+ const u=ui.scale,count=sheetLabel(ui,button,value,0,cell/2-10*u,cell-10*u,11);
+ count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;
+}
+
 function renderBackpackOverview(hud:Hud,game:GameSession,v:View,ids:string[]){
  const ui=new RpgPanel(hud,game,'equipment','BackpackPanel',true),s=game.state,u=ui.scale;
- const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
- const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll',bottom),right=sheetColumn(ui,side,'BackpackItemGrid');
- const redraw=()=>renderEquipmentPanel(hud,game);
- const line=(parent:Node,value:string,x:number,y:number,w:number,size:number,color=C.ink)=>sheetLabel(ui,parent,value,x,y,w,size,color);
-
- characterSummary(ui,left,true);
-
- const step=ui.hit+ui.gap;
- characterLoadout(ui,center,v.slot,()=>{v.overviewScroll=scroll.getScrollOffset().y;});
-
- const gridW=(side[1]-12)*u,controlTop=ui.bodyHeight/2,toolbarY=controlTop-ui.hit/2;
- P.rule(ui,right,0,controlTop-ui.hit-2*u,gridW/u);
- const pick=(key:Filter)=>{selectEquipmentCategory(game,key);redraw();};
- const categoryTab=(label:string,x:number,w:number,action:string,current:boolean,run:()=>void)=>{
-  const tab=ui.tab(right,label,x,toolbarY,w,action,false,0,run);
-  tab.getComponentInChildren(Label)!.color=current?C.goldLight:C.muted;
-  if(current)P.art(ui,tab,'active',0,-12*u,Math.min(44,w/u),4);
- };
- if(gridW>=4*ui.hit+3*ui.gap){
-  const tabW=(gridW-3*ui.gap)/4;
-  BACKPACK_CATEGORIES.forEach(([key,label],i)=>categoryTab(label,-gridW/2+tabW/2+i*(tabW+ui.gap),tabW,'inventory-category:'+key,v.filter===key,()=>pick(key)));
- }else{
-  const index=BACKPACK_CATEGORIES.findIndex(([key])=>key===v.filter);
-  categoryTab(v.slot?EQUIPMENT_SLOT_NAMES[v.slot]:'类别 · '+BACKPACK_CATEGORIES[index][1],0,gridW,'inventory-category:cycle',true,()=>pick(v.slot?'all':BACKPACK_CATEGORIES[(index+1)%BACKPACK_CATEGORIES.length][0]));
- }
- const gridH=ui.bodyHeight-step-4*u,columns=Math.max(1,Math.min(D.inventory.columns,Math.floor((gridW+ui.gap)/step)));
- const cell=Math.min(Math.max(ui.hit,64*u),(gridW-(columns-1)*ui.gap)/columns),pitch=cell+ui.gap,firstX=-(columns-1)*pitch/2;
- const rows=Math.max(1,Math.ceil(ids.length/columns));
- const grid=ui.scroll(right,0,controlTop-step-gridH/2,gridW,gridH,rows*pitch-ui.gap);
- grid.name='EquipmentGridContent';grid.parent!.name='EquipmentGridViewport';
- const scroll=grid.parent!.parent!.getComponent(ScrollView)!;
- if(v.overviewScroll)scroll.scrollToOffset(new Vec2(0,v.overviewScroll),0);
- const worn=new Set(Object.values(s.equipment));
- ids.forEach((id,i)=>{
-  const item=EQUIPMENT[id],x=firstX+i%columns*pitch,y=-cell/2-Math.floor(i/columns)*pitch;
-  const button=ui.button(grid,'',x,y,cell,'inventory:item:'+id,true,false,cell,()=>{
-   v.overviewScroll=scroll.getScrollOffset().y;showEquipmentPropertyCard(ui,frame.content,item,v.slot);
-  },'catalog');
-  const size=cell-4*u,frame=equipmentIconFrame(button,size,size,{scale:u,quality:item.quality,appearance:'preparation'});
-  EquipmentArt.slotIcon(frame.content,item,size-5*u,size-5*u);
-  if(worn.has(id))P.badge(ui,button,'已穿',0,-cell/2+10*u,31,'teal',16);
-  if(s.inventory[id]>1){const count=line(button,'×'+s.inventory[id],0,cell/2-10*u,cell-10*u,11);count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;}
+ const {right,gridW,footerSpace}=backpackSheet(ui,v.slot,()=>{v.overviewScroll=scroll.getScrollOffset().y;});
+ const redraw=()=>renderEquipmentPanel(hud,game),worn=new Set(Object.values(s.equipment));
+ const scroll=renderBackpackGrid(ui,right,gridW,{
+  name:'Equipment',categories:BACKPACK_CATEGORIES,filter:v.filter,items:ids,offset:v.overviewScroll,
+  empty:v.slot?et('slot.empty',{slot:EQUIPMENT_SLOT_NAMES[v.slot]}):pt(v.scope==='all'?'inventory.emptyAll':'inventory.empty'),
+  select:key=>{selectEquipmentCategory(game,key);redraw();},
+  itemId:id=>'inventory:item:'+id,quality:id=>EQUIPMENT[id].quality,
+  inspect:(id,inlay,offset)=>{v.overviewScroll=offset;showEquipmentPropertyCard(ui,inlay,EQUIPMENT[id],v.slot);},
+  decorate:(id,button,content,size,cell)=>{
+   EquipmentArt.slotIcon(content,EQUIPMENT[id],size-5*u,size-5*u);
+   if(worn.has(id))P.badge(ui,button,'已穿',0,-cell/2+10*u,31,'teal',16);
+   if(s.inventory[id]>1)backpackCellQuantity(ui,button,'×'+s.inventory[id],cell);
+  },
  });
- if(ids.length){
-  for(let i=ids.length;i<rows*columns;i++){
-   const node=hud.node('BackpackEmptyCell',grid,firstX+i%columns*pitch,-cell/2-Math.floor(i/columns)*pitch,cell,cell);
-   equipmentIconFrame(node,cell-4*u,cell-4*u,{scale:u,appearance:'preparation'});
-  }
- }else line(grid,v.slot?et('slot.empty',{slot:EQUIPMENT_SLOT_NAMES[v.slot]}):pt(v.scope==='all'?'inventory.emptyAll':'inventory.empty'),0,-cell/2,gridW,14,C.muted);
  const count=` · ${v.slot?EQUIPMENT_SLOT_NAMES[v.slot]:'装备'} ${ids.length}件`;
  ui.footer(`金币 ${s.player.gold}${count}`,[{label:v.scope==='all'?'仅看本职业':'显示所有职业',action:'inventory:scope-toggle',run:()=>{
   v.scope=v.scope==='all'?'current':'all';v.overviewScroll=0;redraw();
@@ -334,9 +397,9 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  const gridTop=a+hu+gap,gridH=b-gridTop-4,rows=Math.ceil(ids.length/columns);
  const grid=ui.scroll(bag,0,ui.y(gridTop+gridH/2)-ui.bodyY,width*u,gridH*u,Math.max(0,rows*rowH-gap)*u);
  grid.name='EquipmentGridContent';grid.parent!.name='EquipmentGridViewport';
- const scroll=grid.parent!.parent!.getComponent(ScrollView)!;if(v.scroll)scroll.scrollToOffset(new Vec2(0,v.scroll),0);
- ids.forEach((id,i)=>{
-  const item=EQUIPMENT[id],n=ui.button(grid,'',(-width/2+cellW/2+i%columns*(cellW+gap))*u,(-targetH/2-Math.floor(i/columns)*rowH)*u,cellW*u,'inventory:item:'+id,true,false,targetH*u,()=>{
+ const scroll=grid.parent!.parent!.getComponent(ScrollView)!;
+ mountBackpackRows(grid,scroll,ids.length,columns,rowH*u,gridH*u,v.scroll??0,i=>{
+  const id=ids[i],item=EQUIPMENT[id],n=ui.button(grid,'',(-width/2+cellW/2+i%columns*(cellW+gap))*u,(-targetH/2-Math.floor(i/columns)*rowH)*u,cellW*u,'inventory:item:'+id,true,false,targetH*u,()=>{
    v.scroll=scroll.getScrollOffset().y;v.selected=id;v.equipmentNotice='';renderEquipmentPanel(hud,game);
   },'catalog');
   const tile=equipmentTile(ui,n,item,iconSize*u,iconSize*u,v.selected===id);tile.host.setPosition(0,(targetH/2-iconSize/2-2)*u);
@@ -347,6 +410,7 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
    const count=ui.text(n,'×'+s.inventory[id],(cellW/2-17)*u,(iconSize/2+4)*u,31*u,18*u,C.ink,12*u);
    count.node.name='InventoryCount:'+id;count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;
   }
+  return n;
  });
  if(!v.selected){text(ui,v.slot?et('slot.empty',{slot:EQUIPMENT_SLOT_NAMES[v.slot]}):pt(all?'inventory.emptyAll':'inventory.empty'),706,170,250,70,18,C.muted).horizontalAlign=Label.HorizontalAlign.CENTER;ui.footer(pt('inventory.default'),[{label:pt('inventory.viewAll'),action:'inventory:show-all',enabled:!all||!!v.slot,run:()=>{v.scope='all';v.scroll=0;v.slot=undefined;v.filter='all';renderEquipmentPanel(hud,game);}},{label:et('action.select'),action:'inventory:equip',enabled:false,primary:true},overview]);return;}
  const item=EQUIPMENT[v.selected],change=game.equipmentChange(item.id,v.slot),foreign=!professionAcceptsItem(family,item.id),view=itemForgingView(s,item.id)!,iv=game.itemView(item.id),exceptional=item.quality==='传奇'||item.quality==='神器',staff=item.kind==='staff'&&!exceptional;

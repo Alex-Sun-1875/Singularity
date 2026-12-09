@@ -1,4 +1,5 @@
 import type {GameState} from '../../core/GameSession';
+import {bossDiceReservation} from '../../equipment/common/EquipmentLootPools';
 import {GEM_STATS,type GemStat,type GemTier} from '../../gems/data/Gems';
 import {REDEMPTION_WEAPONS,REDEMPTION_RECORD_LIMIT,redemptionCampaignById,redemptionGemChoices,type RedemptionReward} from '../data/RedemptionCampaigns';
 import {redemptionText} from '../locales';
@@ -10,7 +11,7 @@ export interface RedemptionRecordView extends RedemptionRecord {remaining:Record
 export const freshRedemption=():RedemptionState=>({version:1,revision:0,records:[]});
 export const freshRedemptions=freshRedemption;
 export const redemptionSource=(r:RedemptionRecord)=>`redeem:${r.campaignId}:${r.grantId}`;
-export const redemptionOwned=(s:GameState,id:string)=>!!s.inventory[id]||s.receipts[`growing-owned:${id}`]!==undefined||s.groundLoot.some(d=>d.item===id);
+export const redemptionOwned=(s:GameState,id:string)=>!!s.inventory[id]||s.receipts[`growing-owned:${id}`]!==undefined||s.receipts[bossDiceReservation(id)]!==undefined||s.groundLoot.some(d=>d.item===id);
 const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const keys=(v:object,wanted:string[])=>Object.keys(v).sort().join()===wanted.slice().sort().join();
 const positive=(v:unknown,max=1e8):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&v<=max;

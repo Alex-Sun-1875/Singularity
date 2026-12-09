@@ -9,8 +9,9 @@ const NAMED_LEGEND_POOL:Record<number,string[]>={1:['DG_L01','DG_L05','L01','L02
 export function equipmentDropBlocked(s:GameState,id:string):boolean{
  const owned=s.inventory[id]??0;
  return owned>=equipmentStackLimit(id)||owned>0&&isEpicOrHigher(EQUIPMENT[id]?.quality)||
-  s.receipts[`growing-owned:${id}`]!==undefined||s.groundLoot.some(drop=>drop.item===id);
+  s.receipts[`growing-owned:${id}`]!==undefined||s.receipts[bossDiceReservation(id)]!==undefined||!!s.groundLoot?.some(drop=>drop.item===id);
 }
+export const bossDiceReservation=(id:string)=>`boss-dice:reserved:${id}`;
 function matchesStyle(id:string,style:LootStyle){const item=EQUIPMENT[id];return !item?.weaponFamily||style==='WAR'&&item.kind==='sword'||style==='BOW'&&item.kind==='bow'||style==='FIR'&&item.weaponFamily==='双手火杖'||style==='THU'&&item.weaponFamily==='双手雷杖';}
 /** Every random Boss in a chapter uses the same content-owned candidates. */
 export function bossRandomPool(chapter:number,tier:number,style:LootStyle):string[]{

@@ -4,6 +4,8 @@ import {ITEM_STACK_LIMIT} from './Equipment';
 export type SupplyId='SUPPLY_HEALTH'|'SUPPLY_FOCUS'|'SUPPLY_STAMINA'|'SUPPLY_MANA';
 export interface SupplyDef {name:string;stock:'healthPotions'|'focusPotions'|'staminaPotions'|'manaPotions';capacity:number;icon:string;groundArt:string;groundSize:number;feedback:FeedbackRole}
 const GROUND_BOTTLE_SIZE=.56;
+/** Turn the painted ground sprite bottle-neck up when it is displayed as an item icon. */
+export const SUPPLY_ICON_ANGLE=45;
 /** Ground props and potion shortcuts share groundArt; icon remains the resource lookup key. */
 export const SUPPLIES:Record<SupplyId,SupplyDef>={
  SUPPLY_HEALTH:{name:'生命药剂',stock:'healthPotions',capacity:ITEM_STACK_LIMIT,icon:'potion-health',groundArt:'equipment/supplies-v2/health-bottle',groundSize:GROUND_BOTTLE_SIZE,feedback:'damage.heal'},

@@ -22,6 +22,7 @@ type RowView={node:Node;entry:BossEntry;selection:Node;primary:Label;secondary:L
 export class BossPanel {
  private root!:Node;private range!:Label;private count!:Label;private detail!:Label;
  private follow!:GoldMenuButton;private go!:GoldMenuButton;private rows=new Map<string,RowView>();
+ private loot?:GoldMenuButton;
  private selected='';private shape='';private readonly width:number;private readonly height:number;
  constructor(private readonly hud:Hud,private readonly game:GameSession,private readonly directory:BossDirectory,selected=''){
   this.width=hud.width;this.height=hud.height;this.selected=selected;this.update();
@@ -29,21 +30,22 @@ export class BossPanel {
  get valid(){return this.root?.isValid&&this.root.parent&&this.width===this.hud.width&&this.height===this.hud.height;}
  get selectedKey(){return this.selected;}
  update(){
-  const entries=this.directory.list(this.game),shape=entries.map(e=>e.key).sort().join('|');
+  const entries=this.directory.list(this.game),pending=this.game.bossLoot.waitingDice.length,shape=entries.map(e=>e.key).sort().join('|')+':'+Boolean(pending);
   if(!entries.some(e=>e.key===this.selected))this.selected=entries[0]?.key??'';
-  if(!this.root?.isValid||shape!==this.shape){this.shape=shape;this.build(entries);}
+  if(!this.root?.isValid||shape!==this.shape){this.shape=shape;this.build(entries,!!pending);}
   const level=this.game.state.progression.level;
   this.range.string=tr('range',{min:Math.max(1,level-BOSS_LEVEL_WINDOW),max:level+BOSS_LEVEL_WINDOW});this.count.string=tr('count',{count:entries.length});
   entries.forEach((entry,i)=>{const row=this.rows.get(entry.key)!,status=bossStatus(entry),y=-(i*60+26)*this.hud.uiUnit;if(row.node.position.y!==y)row.node.setPosition(0,y);row.entry=entry;row.primary.string=status.primary;row.secondary.string=status.secondary;F.tint(row.primary,status.role);F.tint(row.secondary,status.role);row.selection.active=entry.key===this.selected;});
   const row=entries.find(e=>e.key===this.selected),reachable=row&&availableRoutes(this.game,AREAS,row.area).has(row.area);
   this.follow.setLabel(tr(row?.followed?'followed':'follow'));this.follow.setInteractable(!!row);
   this.go.setLabel(tr(row?.state==='cooldown'?'early':'go'));this.go.setInteractable(!!reachable);
+  this.loot?.setLabel(tr('loot.button',{count:pending}));
   this.detail.string=!row?'':(!reachable?tr('blocked'):tr(row.spawn.respawnSeconds&&['waiting','cooldown'].includes(row.state)?'waitDetail':row.state==='cooldown'?'cooldown':row.state==='ready'?'entrance':'approach',{place:row.place}))+(bossRewardSummary(row.spawn)?'\n'+bossRewardSummary(row.spawn):'');
  }
  private text(parent:Node,name:string,value:string,x:number,y:number,w:number,size:number,role:'text.normal'|'text.secondary'|'text.preparation'|'text.preparationAccent',h=18):Label {
   const u=this.hud.uiUnit,l=this.hud.text(parent,value,x*u,y*u,w*u,size*u,F.color(role),h*u);l.node.name=name;applyRpgFont(l);l.enableWrapText=false;l.lineHeight=size*u*1.3;l.overflow=Label.Overflow.CLAMP;return l;
  }
- private build(entries:BossEntry[]){
+ private build(entries:BossEntry[],hasLoot:boolean){
   this.hud.clearModal();this.rows.clear();const u=this.hud.uiUnit,w=306*u,listHeight=(entries.length?Math.min(entries.length,2)*52+(Math.min(entries.length,2)-1)*8:56)*u,h=(entries.length===1?238:entries.length?298:242)*u;
   const textWidth=w/u-2*(UI_FRAME_LAYOUT.padding+UI_GOLD_PANEL_CONTENT.textInset),ruleWidth=w-2*UI_GOLD_PANEL_CONTENT.ruleInset*u,metadataWidth=96,metadataX=(textWidth-metadataWidth)/2;
   // Keep the original row skin and touch band; only its visual content follows the shared text inset.
@@ -77,7 +79,9 @@ export class BossPanel {
   const footerTop=82*u+listHeight;shell.divider(this.root,'row',h/2-footerTop-6*u,ruleWidth);
   this.detail=this.text(this.root,'BossSelectionDetail','',0,h/u/2-footerTop/u-22,textWidth,9,'text.secondary',30);this.detail.horizontalAlign=Label.HorizontalAlign.CENTER;this.detail.enableWrapText=true;
   const actionY=h/2-footerTop-72*u;
-  const action=(name:string,x:number,primary:boolean)=>{const n=this.hud.node(name,this.root,x*u,actionY,127*u,48*u),b=n.addComponent(GoldMenuButton);b.configure({label:'',width:127*u,height:48*u,unit:u,visualHeight:30*u,fontSize:12*u,primary},()=>this.hud.actions.click(name+':'+this.selected));return b;};
-  this.follow=action('boss-follow',-67.5,false);this.go=action('boss-go',67.5,true);
+  const width=hasLoot?82:127,offset=(width+8)*(hasLoot?1:.5);
+  const action=(name:string,x:number,primary:boolean)=>{const n=this.hud.node(name,this.root,x*u,actionY,width*u,48*u),b=n.addComponent(GoldMenuButton);b.configure({label:'',width:width*u,height:48*u,unit:u,visualHeight:30*u,fontSize:12*u,primary},()=>this.hud.actions.click(name==='boss-dice:list'?name:name+':'+this.selected));return b;};
+  this.follow=action('boss-follow',-offset,false);this.go=action('boss-go',hasLoot?0:offset,!hasLoot);
+  this.loot=hasLoot?action('boss-dice:list',offset,true):undefined;
  }
 }
