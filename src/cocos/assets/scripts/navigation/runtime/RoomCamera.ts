@@ -1,10 +1,8 @@
 import type {Camera} from 'cc';
 import type {AreaDef,Point} from '../../core/Contracts';
 
-/** Keep the room in view near the walls, while leaving the walker visible
- * at every threshold and corner. The camera remains orthographic. */
-export function roomCameraFrame(camera:Camera,area:AreaDef,player:Point,aspect:number,requestedHeight:number){
- const height=Math.min(requestedHeight,Math.min(area.width,area.depth)*.33);
+/** Keep the room and its thresholds in view by adjusting camera focus. */
+export function roomCameraFrame(camera:Camera,area:AreaDef,player:Point,aspect:number,height:number){
  const right=camera.node.right,up=camera.node.up,tiltSquared=up.x*up.x+up.z*up.z;
  const halfWidth=height*aspect;
  const insetX=Math.abs(right.x)*halfWidth+Math.abs(up.x)*height/tiltSquared;

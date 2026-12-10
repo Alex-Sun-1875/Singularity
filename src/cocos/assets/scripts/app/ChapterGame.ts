@@ -124,6 +124,7 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // Keep ordinary exploration comfortable; slow walking retains its own pace.
 // Both manual input and automation pass through the session's movement speed.
 const MODEL_RUN_SPEED=5.0,MODEL_WALK_SPEED=2.0;
+const EXPLORATION_CAMERA_HEIGHT=4.6;
 @ccclass('ChapterGame')
 export class ChapterGame extends Component {
  session:GameSession;store:SaveStore;platform:PlatformServices;world:SceneBuilder;actors:Actors|FlatActors|Player3DActors;effects:Effects;hud:Hud;dicePanel:DicePanel;camera:Camera;capsule:CapsuleCharacterController;
@@ -175,11 +176,12 @@ export class ChapterGame extends Component {
  private aimGesture:{id:number;start:Point;anchor:Point;right:Point;up:Point;scale:number;manual:boolean}|null=null;
  private skillPress:{id:number;control:string;start:Point;elapsed:number;dragged:boolean;inspecting:boolean;usable:boolean}|null=null;
  private combatFocus:{target:Point;skillId:string;rank:number;until:number}|null=null;
- private manualCameraHeight=4.4;private lastCombatSound=-1;
+ private manualCameraHeight=EXPLORATION_CAMERA_HEIGHT;private lastCombatSound=-1;
  private readonly roomCameraRotation=new Quat();private readonly turningCamera=new Quat();
  private readonly previousCameraForward=new Vec3();
  private readonly cameraBoom=Math.hypot(15,19.35,18);
- private roomCameraHeight=3.25;
+ private roomCameraHeight=EXPLORATION_CAMERA_HEIGHT;
+ private followCameraUpY=1;
  private readonly followCameraRotation=new Quat();private readonly followCameraPosition=new Vec3();
  private enemyFeedback:EnemyCombatFeedback|undefined;
  private impact:CombatImpactFeedback|undefined;
@@ -311,7 +313,7 @@ export class ChapterGame extends Component {
    this.applyPlaytestLevel(this.session);this.applyTemporaryMax();
    const cam=new Node('WorldCamera');scene.addChild(cam);this.camera=cam.addComponent(Camera);this.camera.projection=Camera.ProjectionType.ORTHO;this.camera.orthoHeight=4.1;this.camera.near=.1;this.camera.far=160;this.camera.clearColor=new Color(24,23,21);this.camera.visibility=Layers.Enum.DEFAULT|WALKING_VIEW_LAYER|FlatWorldPresentation.terrainLayer;
    cam.lookAt(new Vec3(-8,-16,-18));this.roomCameraRotation.set(cam.rotation);
-   cam.lookAt(new Vec3(-15,-19.35,-18));this.followCameraRotation.set(cam.rotation);
+   cam.lookAt(new Vec3(-15,-19.35,-18));this.followCameraRotation.set(cam.rotation);this.followCameraUpY=cam.up.y;
    const sun=new Node('Daylight');scene.addChild(sun);sun.setRotationFromEuler(-55,-35,0);const light=sun.addComponent(DirectionalLight);this.keyLight=light;light.color=new Color(255,240,215);light.illuminance=50000;light.shadowEnabled=true;light.shadowDistance=sys.isMobile?28:45;light.shadowNormalBias=.015;light.shadowPcf=sys.isMobile?1:2;if(sys.isMobile)light.csmLevel=1;
    const globals=scene.globals;globals.ambient.skyColor=new Vec4(.75,.79,.84,1);globals.ambient.skyIllum=25000;globals.ambient.groundAlbedo=new Vec4(.43,.43,.42,1);globals.shadows.enabled=false;globals.shadows.type=1;globals.shadows.shadowMapSize=sys.isMobile?1024:2048;globals.skybox.enabled=false;globals.fog.enabled=false;
    if(this.flatMode&&!this.modelPlayer)this.hud.setFlatPortrait(null);this.loadingScreen.show(.04,'正在准备旅途');this.audio=this.node.addComponent(AudioSource);this.combatAudio=new CombatAudio(this.node,this.platform);this.audioFamily=weaponCombatFamily(this.session.state.equipment.weapon,this.session.state.combat);void this.combatAudio.prepare(this.audioFamily);
@@ -1771,7 +1773,7 @@ export class ChapterGame extends Component {
  private configureLighting(kind:string,resetZoom=true){
   const ambient=director.getScene()!.globals.ambient,indoor=kind==='interior',underground=kind==='underground';Tween.stopAllByTarget(this.camera);
   if(resetZoom){
-   this.manualCameraHeight=indoor&&!this.inTownRoom()||underground?4.3:4.6;
+   this.manualCameraHeight=this.trainingRange&&(indoor&&!this.inTownRoom()||underground)?4.3:EXPLORATION_CAMERA_HEIGHT;
    this.camera.orthoHeight=this.inTownRoom()?this.roomCameraHeight:this.manualCameraHeight;
   }
   this.keyLight.illuminance=indoor?38000:underground?22000:50000;this.keyLight.color=indoor?new Color(255,234,203):underground?new Color(250,233,209):new Color(255,240,215);
@@ -1822,7 +1824,9 @@ export class ChapterGame extends Component {
   }
   const position=node.position;
   if(room){
-   const frame=roomCameraFrame(this.camera,this.world.area,p,this.hud.width/this.hud.height,this.roomCameraHeight);
+   // Match the projected height of a standing actor at the room's different pitch.
+   const orthoHeight=this.roomCameraHeight*node.up.y/this.followCameraUpY;
+   const frame=roomCameraFrame(this.camera,this.world.area,p,this.hud.width/this.hud.height,orthoHeight);
    const f=node.forward,desired=new Vec3(frame.focus.x-f.x*this.cameraBoom,y+.94-f.y*this.cameraBoom,frame.focus.z-f.z*this.cameraBoom);
    this.easeCamera(desired,frame.height,dt>=1?1:1-Math.exp(-dt*9));
    return;
