@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-11",
+  "tool": "Codex ImageGen (Images 2.6)",
+  "designRef": "face-direction.png",
+  "sheets": {
+    "idle": {
+      "source": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn-idle.png",
+      "runtime": "src/cocos/assets/resources/flat2d/characters/evelyn/atlas-appearance-v7-idle.png",
+      "prompt": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn-idle.prompt.txt",
+      "sha256": "df9315fba8ba49a78b20924aa7348809883022e8be61581cb575f3062a00a87a",
+      "heightsInSourcePixels": [
+        609,
+        608,
+        605,
+        610
+      ]
+    }
+  },
+  "processing": "Each original RGBA atlas is copied unchanged. Cocos manifest sets per-frame foot anchors, alpha bounds and sheet scale.",
+  "verifiedDesktopWeb": true,
+  "desktopWeb": {
+    "scene": "U1-04 early-oath",
+    "checked": "New textures, Mira and Evelyn facing changes, fixed feet, contact shadows and all action samples",
+    "uniqueIdleFrames": 4,
+    "uniqueWalkFrames": 0
+  },
+  "verifiedTapTapDevice": false
+}

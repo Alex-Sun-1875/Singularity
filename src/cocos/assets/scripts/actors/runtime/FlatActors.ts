@@ -12,7 +12,7 @@ import {campaignBattle,type CampaignBeat} from '../../cinematics/data/CampaignSc
 import {CAMPAIGN_SPEAKERS,campaignCastModels,type CampaignScene} from '../../cinematics/common/CinematicTypes';
 import {cinematicMark,type CinematicFraming} from '../../cinematics/runtime/CinematicBlocking';
 import type {GameEvent,InteractionDef,Point} from '../../core/Contracts';
-import {NpcMotion,npcTurn,type NpcConversation} from './NpcMotion';
+import {npcTurn,type NpcConversation} from './NpcMotion';
 import {impactStyle,impactKey,type ImpactStyle} from '../../combat/data/CombatImpact';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {playerActionPose,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
@@ -20,7 +20,7 @@ import {BOSS_GUARD_STEP_METRES,bossActionFraction,bossActionPose,flatBossTransit
 import {BossFlatMotion} from './BossFlatMotion';
 import type {BootAnchors} from './BossFootwork';
 import {BossPoseBlend,type BossArmPose,type BossArmSprite} from './BossPoseBlend';
-import {FlatCorpsePresentation,type CorpseFrameBounds,type FallenPose} from './FlatCorpsePresentation';
+import {FlatCorpsePresentation,type CorpseFrameBounds,type FallenPose,type StandingContact} from './FlatCorpsePresentation';
 import {playerHandOffset} from './PlayerHandAnchors';
 import {fieldNpcVisible} from '../../campaign/data/FieldQuests';
 import {chapterTwoEnemyRetired} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
@@ -130,7 +130,7 @@ export class FlatActors {
  private readonly poseBlends=new WeakMap<FlatActor,BossPoseBlend>();
  private readonly corpses:FlatCorpsePresentation;
  private readonly sceneNpcs=new Map<FlatActor,{home:number;locations:InteractionDef[];near:boolean;nextSight:number}>();
- private readonly npcMotions=new Map<FlatActor,NpcMotion>();
+ private readonly npcContacts=new WeakMap<FlatActor,StandingContact>();
  private readonly settledInVictory=new WeakSet<FlatActor>();
  private readonly corpseBounds=new WeakMap<FlatFrame,CorpseFrameBounds>();
  private disposed=false;
@@ -472,7 +472,7 @@ export class FlatActors {
   // calculation is reused, so authored frame and facing changes stay immediate.
   const gait=actor.state==='walk'||actor.state==='run';
   const distanceWalk=gait&&!!actor.asset.manifest.actions[actor.state]?.strideMetres;
-  const npc=this.sceneNpcs.has(actor)||this.npcMotions.has(actor);
+  const npc=this.npcContacts.has(actor);
   const hysteresis=actor.bossAppearance?(distanceWalk?.14:actor.asset.manifest.steadyFrames?.04:.10):npc?.10:0;
   if(actor.direction>=0&&actor.facingAngle===actor.angle&&actor.facingRevision===this.facingRevision&&actor.facingHysteresis===hysteresis)return actor.direction;
   const angle=actor.angle,directions=actor.asset.manifest.directions;
@@ -798,7 +798,7 @@ export class FlatActors {
   }
   this.updateNpcs(game,dt,false);
   for(const actor of this.active.values())if(actor.phase==='dead'&&!this.frameEnemies.has(actor.id)){actor.root.active=false;this.corpses.hide(actor.root);}
-  if(game.state.area==='H03')for(let i=0;i<3;i++){const actor=this.active.get('campaign-worker-'+i);if(!actor)continue;const key=i<2?`campaign:wave-time:workshop-defense:${i}`:'campaign:battle-time:workshop-defense',start=game.state.receipts[key],progress=typeof start==='number'?Math.min(1,Math.max(0,(game.state.time-start)/7)):game.state.flags['campaign:battle:workshop-defense:complete']?1:0;const x=(i-1)*(5+progress*3),z=-16-progress*11;actor.root.setPosition(x,this.world.height({x,z}),z);actor.angle=Math.PI;if(progress>0&&progress<1){actor.renderer.mesh=this.quad;this.show(actor,'walk',dt);}else this.presentNpc(actor,dt,Math.hypot(x-p.x,z-p.z)<13);}
+  if(game.state.area==='H03')for(let i=0;i<3;i++){const actor=this.active.get('campaign-worker-'+i);if(!actor)continue;const key=i<2?`campaign:wave-time:workshop-defense:${i}`:'campaign:battle-time:workshop-defense',start=game.state.receipts[key],progress=typeof start==='number'?Math.min(1,Math.max(0,(game.state.time-start)/7)):game.state.flags['campaign:battle:workshop-defense:complete']?1:0;const x=(i-1)*(5+progress*3),z=-16-progress*11;position(actor.root,x,this.world.height({x,z}),z);actor.angle=Math.PI;this.presentNpc(actor,dt,progress>0&&progress<1?'walk':'idle');}
   // Every point on a camera-facing image has the holder's ground depth plus
   // the same small bias. Keep the shared transparent priority at zero so the
   // native back-to-front queue also sorts correctly against other flat props
@@ -825,25 +825,15 @@ export class FlatActors {
    }
    const facing=(station.near||engaged)&&distance>.12?Math.atan2(dx,dz):station.home;
    actor.angle=npcTurn(actor.angle,facing,dt,this.reducedMotion);
-   this.presentNpc(actor,dt,distance<13||engaged,engaged&&conversation?.talking?conversation.cue:undefined);
+   this.presentNpc(actor,dt,engaged&&conversation?.talking?'talk':'idle');
   }
  }
- private presentNpc(actor:FlatActor,dt:number,animate:boolean,cue?:object){
-  this.show(actor,cue?'talk':'idle',dt);
-  if(!animate||this.reducedMotion||!actor.quadFrame||actor.sampledAction==='talk'){
-   if(actor.renderer.mesh!==this.quad)actor.renderer.mesh=this.quad;
-   return;
-  }
-  let motion=this.npcMotions.get(actor);
-  if(!motion){
-   let seed=0;for(const c of actor.id)seed=(seed*31+c.charCodeAt(0))>>>0;
-   motion=new NpcMotion(seed%31*.15);this.npcMotions.set(actor,motion);
-  }
-  const manifest=actor.asset.manifest,direction=manifest.directions[actor.direction];
-  const layout=manifest.actions[actor.sampledAction]??manifest.actions.idle;
-  const {width,height}=actor.quadFrame.rect,{position:at,scale:frame}=actor.sprite;
-  const [left,top,right]=(layout.alphaBounds??manifest.alphaBounds)?.[actor.frame]??[0,0,width];
-  motion.render(actor.renderer,dt,direction,Math.max(-.5,Math.min(.3,-at.y/frame.y)),.5-top/height,(left+right)/(2*width)-.5,(right-left)/width,cue);
+ private presentNpc(actor:FlatActor,dt:number,state:'idle'|'walk'|'talk'='idle'){
+  const contact=this.npcContacts.get(actor);
+  const placed=this.corpses.stand(actor.root,contact);
+  if(!contact)this.npcContacts.set(actor,placed);
+  // Painted NPCs keep their authored proportions and foot anchors during dialogue.
+  this.show(actor,state==='talk'&&!actor.asset.manifest.actions.talk?'idle':state,dt);
  }
  private presentCorpse(actor:FlatActor,enemy:GameSession['state']['enemies'][number],game:GameSession,dt:number,size:number,tone:readonly [number,number,number],victory=false){
   const alpha=victory?1:game.corpseOpacity(enemy);
@@ -926,7 +916,7 @@ export class FlatActors {
    }
    actor.root.setPosition(mark.x,this.world.height(mark),mark.z);
    actor.angle=Math.atan2(player.x-mark.x,player.z-mark.z);
-   this.show(actor,'idle',0);
+   this.presentNpc(actor,0);
    this.cinematicCast.set(model,actor);
    occupied.push(mark);
   }
@@ -970,9 +960,10 @@ export class FlatActors {
  clearCampaignCast(){
   if(!this.cinematicScene)return;
   for(const [actor,snapshot] of this.cinematicOriginals){
-   if(this.npcMotions.has(actor))actor.renderer.mesh=this.quad;
    actor.root.setPosition(snapshot.position);
    actor.root.active=snapshot.active;
+   const contact=this.npcContacts.get(actor);
+   if(contact)this.corpses.stand(actor.root,contact);
    actor.angle=snapshot.angle;
    actor.state=snapshot.state;actor.requestedAction=snapshot.requestedAction;actor.clock=snapshot.clock;
    this.show(actor,snapshot.state,0,snapshot.progress,false,snapshot.requestedAction);
@@ -981,7 +972,6 @@ export class FlatActors {
   for(const actor of this.cinematicCast.values()){
    if(this.cinematicOriginals.has(actor))continue;
    this.active.delete(actor.id);
-   this.npcMotions.get(actor)?.destroy();this.npcMotions.delete(actor);
    actor.root.active=false;
    actor.root.destroy();
    actor.material.destroy();
@@ -997,7 +987,7 @@ export class FlatActors {
    const target=speaker&&speaker!==actor?speaker.root.position:game.state.player;
    const at=actor.root.position,dx=target.x-at.x,dz=target.z-at.z;
    if(Math.hypot(dx,dz)>.12)actor.angle=npcTurn(actor.angle,Math.atan2(dx,dz),dt,this.reducedMotion);
-   this.presentNpc(actor,dt,true,actor===speaker?beat:undefined);
+   this.presentNpc(actor,dt,actor===speaker?'talk':'idle');
   }
  }
  presentCampaign(beat:CampaignBeat|undefined,time:number,game:GameSession){
@@ -1082,9 +1072,9 @@ export class FlatActors {
  destroy(){
   if(this.disposed)return;this.disposed=true;
   this.nativeEnemies?.destroy();this.nativeEnemies=undefined;
-  this.corpses.destroy();
   this.clearCampaignCast();
-  for(const motion of this.npcMotions.values())motion.destroy();this.npcMotions.clear();this.sceneNpcs.clear();
+  this.corpses.destroy();
+  this.sceneNpcs.clear();
   this.impacts.clear();this.hurtUntil.clear();this.electricHurt.clear();this.defeatedUntil.clear();this.frameEnemies.clear();
   for(const actor of this.active.values()){if(actor.root.isValid)actor.root.destroy();actor.edgeMaterial?.destroy();actor.equipment?.material.destroy();actor.material.destroy();}this.active.clear();
   for(const motion of this.bossMeshes.values())motion.destroy();this.bossMeshes.clear();

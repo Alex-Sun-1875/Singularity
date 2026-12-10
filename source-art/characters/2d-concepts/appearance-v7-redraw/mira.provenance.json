@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-11",
+  "tool": "Codex ImageGen (Images 2.6)",
+  "designRef": "face-direction.png",
+  "sheets": {
+    "idle": {
+      "source": "source-art/characters/2d-concepts/appearance-v7-redraw/mira-idle.png",
+      "runtime": "src/cocos/assets/resources/flat2d/characters/mira/atlas-appearance-v7-idle.png",
+      "prompt": "source-art/characters/2d-concepts/appearance-v7-redraw/mira-idle.prompt.txt",
+      "sha256": "548fde43d5473fa944a3f1e7cce89b5d4c08937bdb62b056ed412eb7da423221",
+      "heightsInSourcePixels": [
+        599,
+        597,
+        597,
+        600
+      ]
+    },
+    "walk": {
+      "source": "source-art/characters/2d-concepts/appearance-v7-redraw/mira-walk.png",
+      "runtime": "src/cocos/assets/resources/flat2d/characters/mira/atlas-appearance-v7-walk.png",
+      "prompt": "source-art/characters/2d-concepts/appearance-v7-redraw/mira-walk.prompt.txt",
+      "sha256": "e68403bd90a6d28c22570b73aa514c71aac1c3c227e7ee04595ffb43bb7ed040",
+      "heightsInSourcePixels": [
+        349,
+        345,
+        348,
+        352,
+        350,
+        351,
+        352,
+        351,
+        352,
+        350,
+        350,
+        348
+      ]
+    }
+  },
+  "processing": "Each original RGBA atlas is copied unchanged. Cocos manifest sets per-frame foot anchors, alpha bounds and sheet scale.",
+  "verifiedDesktopWeb": true,
+  "desktopWeb": {
+    "scene": "U1-04 early-oath",
+    "checked": "New textures, Mira and Evelyn facing changes, fixed feet, contact shadows and all action samples",
+    "uniqueIdleFrames": 4,
+    "uniqueWalkFrames": 12
+  },
+  "verifiedTapTapDevice": false
+}

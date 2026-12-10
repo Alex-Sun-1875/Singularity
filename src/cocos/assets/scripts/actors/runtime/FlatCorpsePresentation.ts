@@ -8,12 +8,14 @@ type PaintedBody={holder:Node;surface:Node;material:Material;tint:Vec4;model:Nod
 type Contact={node:Node;material:Material;tint:Vec4;settled?:{
  bounds:CorpseFrameBounds;position:Vec3;rotation:Quat;angle:number;size:number;
 }};
+export type StandingContact={node:Node;anchor:Vec3};
 const GROUND_CLEARANCE=.045;
 
 /** Reuse the cutout's silhouette while placing its support and shadow on the walk surface. */
 export class FlatCorpsePresentation {
  private readonly contacts=new Map<Node,Contact>();
  private mesh?:Mesh;
+ private standingMaterial?:Material;
  private readonly bodies=new Map<Node,PaintedBody>();
  private readonly pose=new Quat();
  private readonly across=new Vec3();
@@ -22,6 +24,17 @@ export class FlatCorpsePresentation {
  private readonly point=new Vec3();
 
  constructor(private readonly world:SceneBuilder,private readonly camera:Camera){}
+
+ stand(root:Node,contact?:StandingContact):StandingContact{
+  const at=root.worldPosition;
+  if(contact&&Vec3.strictEquals(contact.anchor,at))return contact;
+  if(!contact){
+   this.standingMaterial??=this.contactMaterial(new Vec4(.075,.062,.052,.72));
+   contact={node:this.contactNode(root,'NpcContactShadow',this.standingMaterial),anchor:at.clone()};
+  }else contact.anchor.set(at);
+  this.placeContact(contact.node,at,at.x,at.z,1,0,.35,.27,.026);
+  return contact;
+ }
 
  hide(root:Node){
   const body=this.bodies.get(root);
@@ -142,6 +155,10 @@ export class FlatCorpsePresentation {
   const turn=authored||lowBody?0:side*fallen*.55;
   this.along.set(right.x+turn*forward.x,0,right.z+turn*forward.z).normalize();
   const {x:axisX,z:axisZ}=this.along;
+  this.placeContact(node,at,sx,sz,axisX,axisZ,length,breadth,GROUND_CLEARANCE);
+ }
+
+ private placeContact(node:Node,at:Vec3,sx:number,sz:number,axisX:number,axisZ:number,length:number,breadth:number,clearance:number){
   const floor=this.world.height({x:sx,z:sz});
   const riseX=this.world.height({x:sx+axisX*length,z:sz+axisZ*length})-this.world.height({x:sx-axisX*length,z:sz-axisZ*length});
   const riseZ=this.world.height({x:sx-axisZ*breadth,z:sz+axisX*breadth})-this.world.height({x:sx+axisZ*breadth,z:sz-axisX*breadth});
@@ -151,11 +168,12 @@ export class FlatCorpsePresentation {
   Vec3.cross(this.along,this.across,this.normal);
   Quat.fromAxes(this.pose,this.across,this.normal,this.along);
   if(!Quat.equals(node.worldRotation,this.pose))node.setWorldRotation(this.pose);
-  if(node.position.x!==sx-x||node.position.y!==floor-y+GROUND_CLEARANCE||node.position.z!==sz-z)node.setPosition(sx-x,floor-y+GROUND_CLEARANCE,sz-z);
+  const x=sx-at.x,y=floor-at.y+clearance,z=sz-at.z;
+  if(node.position.x!==x||node.position.y!==y||node.position.z!==z)node.setPosition(x,y,z);
   if(node.scale.x!==length||node.scale.z!==breadth)node.setScale(length,1,breadth);
  }
 
- private create(root:Node):Contact{
+ private contactNode(root:Node,name:string,material:Material):Node{
   if(!this.mesh){
    const positions=[0,0,0],colors=[1,1,1,.57],indices:number[]=[];
    const segments=16,rings=[[.44,.43],[.74,.12],[1,0]];
@@ -168,16 +186,26 @@ export class FlatCorpsePresentation {
    }
    this.mesh=utils.createMesh({positions,colors,indices},undefined,{calculateBounds:true});
   }
+  const node=new Node(name);node.layer=root.layer;root.addChild(node);
+  const renderer=node.addComponent(MeshRenderer);renderer.mesh=this.mesh;renderer.setSharedMaterial(material,0);
+  renderer.priority=-2;renderer.shadowCastingMode=0;renderer.receiveShadow=0;
+  return node;
+ }
+
+ private contactMaterial(tint:Vec4):Material{
   const material=new Material();
   material.initialize({effectName:'builtin-unlit',technique:1,defines:{USE_VERTEX_COLOR:true},states:{
    rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:false},
   }});
-  const tint=new Vec4(.075,.062,.052,1);material.setProperty('mainColor',tint);
-  const node=new Node('CorpseContactShadow');node.layer=root.layer;root.addChild(node);
-  const renderer=node.addComponent(MeshRenderer);renderer.mesh=this.mesh;renderer.setSharedMaterial(material,0);
-  renderer.priority=-2;renderer.shadowCastingMode=0;renderer.receiveShadow=0;
+  material.setProperty('mainColor',tint);
+  return material;
+ }
+
+ private create(root:Node):Contact{
+  const tint=new Vec4(.075,.062,.052,1),material=this.contactMaterial(tint);
+  const node=this.contactNode(root,'CorpseContactShadow',material);
   const contact={node,material,tint};this.contacts.set(root,contact);return contact;
  }
 
- destroy(){for(const body of this.bodies.values())body.material.destroy();this.bodies.clear();for(const contact of this.contacts.values())contact.material.destroy();this.contacts.clear();this.mesh?.destroy();}
+ destroy(){for(const body of this.bodies.values())body.material.destroy();this.bodies.clear();for(const contact of this.contacts.values())contact.material.destroy();this.contacts.clear();this.standingMaterial?.destroy();this.mesh?.destroy();}
 }

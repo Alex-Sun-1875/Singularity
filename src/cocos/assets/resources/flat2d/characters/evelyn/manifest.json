@@ -1,32 +1,30 @@
 {
   "id": "evelyn",
   "name": "伊芙琳·灰",
-  "revision": "concept-image-female-appearance-v5-soft-v2",
-  "sourceDesign": "source-art/characters/2d-concepts/appearance-v5/female-direction-soft-v2.png",
-  "sourceDesignSHA256": "88ac021939c80849c037ba9ef5dc6be7b018d41874024e9164f251905c5e50e2",
-  "sourceFigure": "right woman / Evelyn, age 37",
-  "generatedSource": "source-art/characters/2d-concepts/appearance-v5/female-runtime/evelyn-atlas-appearance-v5-soft-v2.png",
-  "generatedSourceSHA256": "3da39fc1c43dd9c9fa9d6a43832fb28815134b015a5c8e89f53d713d6a63d245",
-  "atlasSHA256": "3da39fc1c43dd9c9fa9d6a43832fb28815134b015a5c8e89f53d713d6a63d245",
+  "revision": "concept-image-appearance-v7-full-redraw",
+  "sourceDesign": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn-idle.png",
+  "sourceDesignSHA256": "df9315fba8ba49a78b20924aa7348809883022e8be61581cb575f3062a00a87a",
+  "generatedSource": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn-idle.png",
+  "generatedSourceSHA256": "df9315fba8ba49a78b20924aa7348809883022e8be61581cb575f3062a00a87a",
+  "atlasSHA256": "df9315fba8ba49a78b20924aa7348809883022e8be61581cb575f3062a00a87a",
   "generation": {
     "tool": "built-in image_gen.imagegen",
-    "mode": "identity-preserve face-only fullness correction from previous appearance atlas and soft-v2 master",
-    "promptRecord": "source-art/characters/2d-concepts/appearance-v5/female-runtime/evelyn-soft-v2.prompt.txt",
-    "provenanceRecord": "source-art/characters/2d-concepts/appearance-v5/female-runtime/evelyn-soft-v2.provenance.json",
-    "date": "2026-11-06",
+    "mode": "complete full-body redrawn sheets for every action",
+    "promptRecord": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn-idle.prompt.txt",
+    "provenanceRecord": "source-art/characters/2d-concepts/appearance-v7-redraw/evelyn.provenance.json",
+    "date": "2026-12-11",
     "pixelEditsAfterGeneration": false
   },
   "loaded3DModel": false,
-  "reusedConcept": false,
-  "image": "atlas-appearance-v5-soft-v2.png",
-  "columns": 2,
+  "image": "atlas-appearance-v7-idle.png",
   "width": 1254,
   "height": 1254,
+  "columns": 2,
   "frameWidth": 627,
   "frameHeight": 627,
   "origin": [
-    353,
-    604
+    328,
+    619
   ],
   "directions": [
     "down",
@@ -36,66 +34,56 @@
   ],
   "perFrameOrigins": [
     [
-      353,
-      604
+      328,
+      619
     ],
     [
-      295,
+      312,
+      618
+    ],
+    [
+      326,
       613
     ],
     [
-      288,
-      605
-    ],
-    [
-      311,
-      614
+      308,
+      618
     ]
   ],
   "alphaBounds": [
     [
-      209,
+      224,
       10,
-      439,
-      604
+      432,
+      619
     ],
     [
-      192,
-      15,
-      399,
+      231,
+      10,
+      381,
+      618
+    ],
+    [
+      209,
+      8,
+      444,
       613
     ],
     [
-      209,
-      14,
-      447,
-      605
-    ],
-    [
-      201,
-      15,
-      418,
-      614
+      233,
+      8,
+      400,
+      618
     ]
   ],
   "alphaBoundsThreshold": 16,
+  "alphaThreshold": 0.06274509803921569,
   "camera": {
-    "worldUnitsPerPixel": 0.0024925330188488083
-  },
-  "scaleNormalization": {
-    "previousManifest": "source-art/characters/2d-concepts/appearance-v5/female-runtime/evelyn.manifest-before-soft-v2.json",
-    "previousManifestSHA256": "c2a46a92e007ed340def4c675f46ab3b330c01601b3e0511ea2b4125d1594b6d",
-    "previousWorldUnitsPerPixel": 0.002505185470721137,
-    "previousFrontFigureHeightPixels": 591,
-    "projectedFigureHeightMetres": 1.480564613196192,
-    "newFrontFigureHeightPixels": 594,
-    "referenceHeroProjectedHeightMetres": 1.5562753036437247,
-    "actorHeightRatio": 0.9513513513513513,
-    "policy": "Preserve previous front-figure projected world height exactly; adjust metadata only after native face correction. No image pixels resized or postprocessed."
+    "worldUnitsPerPixel": 0.0024311405799609066
   },
   "actions": {
     "idle": {
-      "image": "atlas-appearance-v5-soft-v2.png",
+      "image": "atlas-appearance-v7-idle.png",
       "frames": 1,
       "fps": 1,
       "loop": true,
@@ -108,22 +96,12 @@
       ]
     }
   },
+  "scaleNormalization": {
+    "frontProjectedHeightMetres": 1.480564613196192,
+    "policy": "One proportional scale per action sheet. Align each foot origin from its own painted support."
+  },
+  "signatureProp": "Small brass furnace lantern with warm glass",
   "chapterPlacements": [
     "U1-04:u104-dinner"
-  ],
-  "signatureProp": "Small brass furnace lantern with warm glass",
-  "limitations": [
-    "Four direction static idle only; existing action coverage is retained.",
-    "Side/back details are ImageGen identity-preserving edits from the previous four-direction atlas and the approved appearance master; minor small fasteners/straps can vary.",
-    "Original generated PNG bytes retained, including below-16-alpha antialiased edge haze; existing runtime shader alpha discard is set to 16/255."
-  ],
-  "previousSourceDesign": "assets/concepts/revision-v5/rivals-v5-balanced.png",
-  "alphaThreshold": 0.06274509803921569,
-  "appearanceDirection": {
-    "master": "source-art/characters/2d-concepts/appearance-v5/female-direction-soft-v2.png",
-    "face": "Soft-v2: visibly fuller cheeks and filled under-cheek hollows; round blunt chin and continuous soft jaw, especially in profile; green eyes",
-    "hair": "Unchanged raven dark bangs and braided ponytail with small plain silver fittings",
-    "age": 37
-  },
-  "alphaBoundsComparison": ">=16"
+  ]
 }

@@ -787,16 +787,16 @@ export class ChapterGame extends Component {
   if(this.loading||this.failure||this.hud.portrait||dice.active||status==='dead')return;
   if(dialogue&&this.npcInteraction){
    const id=dialogue.speakerActor??this.npcInteraction.actor??this.npcInteraction.npcId;
-   if(id)return {actorId:id.toLowerCase(),cue:dialogue,talking:true};
+   if(id)return {actorId:id.toLowerCase(),talking:true};
   }
   if(this.menu.startsWith('interaction:')){
    const object=this.world.area.objects.find(o=>o.id===this.menu.slice(12));
    const id=object?.actor??object?.npcId;
-   if(object&&id&&this.session.interactionAvailability(object).available)return {actorId:id.toLowerCase(),cue:object,talking:true};
+   if(object&&id&&this.session.interactionAvailability(object).available)return {actorId:id.toLowerCase(),talking:true};
   }
   if(this.menu==='shop'&&this.npcInteraction){
    const id=this.npcInteraction.actor??this.npcInteraction.npcId;
-   if(id)return {actorId:id.toLowerCase(),cue:this.npcInteraction,talking:false};
+   if(id)return {actorId:id.toLowerCase(),talking:false};
   }
   if(!dialogue)this.npcInteraction=undefined;
  }
