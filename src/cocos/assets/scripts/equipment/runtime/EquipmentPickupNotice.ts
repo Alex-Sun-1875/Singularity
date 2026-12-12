@@ -22,6 +22,7 @@ export class EquipmentPickupNotice {
  private current:Pickup|null=null;
  private pending:Pickup[]=[];
  private announcedDrops=new Set<string>();
+ private readonly localDropIds=new Set<string>();
  private root:Node|null=null;
  private opacity:UIOpacity|null=null;
  private width=0;
@@ -49,10 +50,15 @@ export class EquipmentPickupNotice {
   * A collected/removed pile cannot survive in the current slot or its queue. */
  syncGroundLoot(game:GameSession){
   if(this.level!==game.state.progression.level){this.level=game.state.progression.level;if(this.current)this.render();}
-  const drops=new Map(game.state.groundLoot.filter(d=>d.area===game.state.area).map(d=>[d.id,d]));
-  this.pending=this.pending.filter(n=>!n.dropId||drops.has(n.dropId));
-  if(this.current?.dropId&&!drops.has(this.current.dropId)){this.current=this.pending.shift()??null;this.render();}
-  for(const drop of drops.values()){
+  const {area,groundLoot}=game.state,ids=this.localDropIds;
+  if(this.current?.dropId||this.pending.some(n=>n.dropId)){
+   for(const drop of groundLoot)if(drop.area===area)ids.add(drop.id);
+   this.pending=this.pending.filter(n=>!n.dropId||ids.has(n.dropId));
+   if(this.current?.dropId&&!ids.has(this.current.dropId)){this.current=this.pending.shift()??null;this.render();}
+   ids.clear();
+  }
+  for(const drop of groundLoot){
+   if(drop.area!==area)continue;
    const item=EQUIPMENT[drop.item];if(!item||!highlightedEquipment(item.quality))continue;
    const available=game.canPickupLoot(drop);
    if(this.current?.dropId===drop.id&&this.current.available!==available){this.current.available=available;this.render();}

@@ -43,6 +43,18 @@ export const HUD_PANEL_ATLAS_REGIONS:Readonly<Record<string,readonly [number,num
   24,
   32
  ],
+ "ui/quiet-bronze/double-gold-quest-card-v1": [
+  264,
+  40,
+  192,
+  128
+ ],
+ "ui/quiet-bronze/hero-status-engraving-v1": [
+  264,
+  176,
+  172,
+  172
+ ],
  "ui/quiet-bronze/bar-semantic-fill": [
   324,
   8,

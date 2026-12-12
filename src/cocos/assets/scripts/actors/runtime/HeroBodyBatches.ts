@@ -1,7 +1,11 @@
-import {Asset,Material,Mesh,Node,SkinnedMeshRenderer} from 'cc';
+import {Asset,EffectAsset,Material,Mesh,Node,SkinnedMeshRenderer,sys} from 'cc';
+import {loadBundleWithDependencies} from '../../shared/assets/AssetBundles';
 
 type Piece={renderer:SkinnedMeshRenderer;slot:number;material:Material};
 type Batch={node:Node;renderer:SkinnedMeshRenderer;mesh:Mesh};
+type ClothingShadowAssets={mesh:Mesh;effect:EffectAsset};
+const SHADOW_PARTS=new Set(['arms_Male_Ranger_Arms_Bracer','body_Male_Ranger_Body','body_Male_Ranger_Body_Belt_1','body_Male_Ranger_Body_Belt_2',
+ 'feet_Male_Ranger_Feet_Boots','legs_Male_Ranger_Legs','pauldrons_Male_Ranger_Acc_Pauldron'].map(name=>'raphael_native_'+name));
 
 /** Merge only opaque, identically shaded clothing driven by the same skeleton.
  * Native Mesh.merge copies the original attributes and offsets indices. No
@@ -9,6 +13,7 @@ type Batch={node:Node;renderer:SkinnedMeshRenderer;mesh:Mesh};
 export class HeroBodyBatches {
  private sources:SkinnedMeshRenderer[]=[];
  private batches:Batch[]=[];
+ private shadow?:{node:Node;renderer:SkinnedMeshRenderer;assets:ClothingShadowAssets;material:Material};
  private disposed=false;
  private batched=false;
  private ids=new WeakMap<object,number>();private nextId=0;
@@ -25,7 +30,22 @@ export class HeroBodyBatches {
   return JSON.stringify({effect:this.id(effect),technique:material.technique,passes:material.passes.map(pass=>pass.hash),
    properties:effect.techniques[material.technique].passes.map((pass,index)=>Object.fromEntries(Object.keys(pass.properties??{}).map(key=>[key,this.value(material.getProperty(key,index))])))});
  }
- prepare(model:Node):void {
+ static async loadClothingShadow():Promise<ClothingShadowAssets|undefined>{
+  if(!sys.isMobile)return;
+  try{
+   const bundle=await loadBundleWithDependencies('actor-raphael'),path='hero-clothing-shadow';
+   const load=<T extends Asset>(name:string,type:new(...args:any[])=>T)=>new Promise<T>((resolve,reject)=>
+    bundle.load(name,type,(error,asset)=>error?reject(error):resolve(asset)));
+   const meshes=bundle.getDirWithPath(path,Mesh);
+   if(meshes.length!==1)throw new Error('Expected one hero clothing shadow mesh');
+   const [mesh,effect]=await Promise.all([load(meshes[0].path,Mesh),load(path,EffectAsset)]);
+   return {mesh,effect};
+  }catch(error){
+   console.warn('[HeroBodyBatches] Using original clothing shadows',error);
+   return undefined;
+  }
+ }
+ prepare(model:Node,shadowAssets?:ClothingShadowAssets):void {
   if(this.disposed||this.batches.length)return;
   const groups=new Map<string,Piece[]>();
   const candidates=model.getComponentsInChildren(SkinnedMeshRenderer).filter(r=>r.enabled&&r.node.activeInHierarchy&&r.skeleton&&r.skinningRoot&&r.mesh&&!r.mesh.struct.morph&&!r.mesh.struct.dynamic&&/^raphael_native_(arms|body|feet|legs|pauldrons)_/.test(r.node.name));
@@ -62,8 +82,33 @@ export class HeroBodyBatches {
    }
    this.sources=Array.from(affected);
    for(const source of this.sources)source.node.on(Node.EventType.ACTIVE_IN_HIERARCHY_CHANGED,this.sync,this);
+   if(shadowAssets)this.prepareShadow(shadowAssets);
    this.sync();
   }catch(error){this.destroy();console.warn('[HeroBodyBatches] Keeping separate clothing renderers',error);}
+ }
+ private prepareShadow(assets:ClothingShadowAssets):void {
+  const source=this.sources[0];
+  const names=new Set(this.sources.map(renderer=>renderer.node.name));
+  // A different outfit or a partially visible batch must keep its own casters.
+  if(names.size!==SHADOW_PARTS.size||!Array.from(SHADOW_PARTS).every(name=>names.has(name))
+   ||this.sources.some(r=>r.skeleton!==source.skeleton||r.skinningRoot!==source.skinningRoot||r.node.parent!==source.node.parent
+    ||!r.node.position.equals(source.node.position)||!r.node.rotation.equals(source.node.rotation)||!r.node.scale.equals(source.node.scale)
+    ||r.shadowCastingMode!==1))return;
+  const node=new Node('HeroClothingShadow'),material=new Material();
+  node.active=false;
+  try{
+   node.layer=source.node.layer;source.node.parent!.addChild(node);node.setRTS(source.node.rotation,source.node.position,source.node.scale);
+   material.initialize({effectAsset:assets.effect});
+   const renderer=node.addComponent(SkinnedMeshRenderer);
+   renderer.mesh=assets.mesh;renderer.skeleton=source.skeleton;renderer.skinningRoot=source.skinningRoot;
+   renderer.setSharedMaterial(material,0);renderer.shadowCastingMode=1;renderer.receiveShadow=0;
+   assets.mesh.addRef();assets.effect.addRef();
+   this.shadow={node,renderer,assets,material};
+   for(const batch of this.batches)batch.renderer.shadowCastingMode=0;
+  }catch(error){
+   node.destroy();material.destroy();
+   console.warn('[HeroBodyBatches] Using original clothing shadows',error);
+  }
  }
  private sync(){
   if(this.disposed)return;
@@ -71,10 +116,16 @@ export class HeroBodyBatches {
   if(visible===this.batched)return;this.batched=visible;
   for(const source of this.sources)if(source.isValid)source.enabled=!visible;
   for(const batch of this.batches)if(batch.node.isValid)batch.node.active=visible;
+  if(this.shadow)this.shadow.node.active=visible;
  }
  destroy(){
   if(this.disposed)return;this.disposed=true;
   for(const source of this.sources){if(!source.isValid)continue;source.node.off(Node.EventType.ACTIVE_IN_HIERARCHY_CHANGED,this.sync,this);source.enabled=true;}this.sources=[];
   for(const {node,renderer,mesh}of this.batches){if(node.isValid){node.active=false;renderer.mesh=null;renderer.skeleton=null;renderer.skinningRoot=null;node.destroy();}mesh.decRef(false);if(mesh.refCount===0)mesh.destroy();}this.batches=[];
+  if(this.shadow){
+   const {node,renderer,assets,material}=this.shadow;this.shadow=undefined;
+   if(node.isValid){node.active=false;renderer.mesh=null;renderer.skeleton=null;renderer.skinningRoot=null;node.destroy();}
+   material.destroy();assets.mesh.decRef();assets.effect.decRef();
+  }
  }
 }

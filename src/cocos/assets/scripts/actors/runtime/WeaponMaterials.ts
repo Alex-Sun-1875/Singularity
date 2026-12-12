@@ -1,5 +1,5 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
-import {JsonAsset,Node,Prefab} from 'cc';
+import {JsonAsset,Mesh,MeshRenderer,Node,Prefab,SkinnedMeshRenderer} from 'cc';
 import {NativeActorMaterials,type NativeActorMaterialManifest} from './NativeActorMaterials';
 import {CourtStaffMist} from './CourtStaffMist';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
@@ -39,6 +39,7 @@ type WeaponManifest={props:Record<string,NativeActorMaterialManifest&{materials:
 export class WeaponMaterials {
  readonly mist=new CourtStaffMist();
  private native=new NativeActorMaterials();
+ private readonly ferruleMeshes=new Set<Mesh>();
  private manifest:Promise<WeaponManifest>|null=null;
  private static readManifest():Promise<WeaponManifest>{return new Promise<WeaponManifest>((resolve,reject)=>resources.load('actors/props-native/manifest',JsonAsset,(error,asset)=>error?reject(error):resolve(asset.json as WeaponManifest)));}
  private load():Promise<WeaponManifest>{
@@ -53,7 +54,7 @@ export class WeaponMaterials {
    NativeActorMaterials.preload({materials:Array.from(names).flatMap(name=>manifest.props[name]?.materials??[])}),
   ]);
  }
- async apply(model:Node,resource:string,usage?:'held'):Promise<void>{
+ async apply(model:Node,resource:string,usage?:'held'|'stowed'):Promise<void>{
   const manifest=await this.load(),record=manifest.props[resource];
   if(!record)throw new Error('Missing redesigned weapon material record: '+resource);
   // The prefab's +Y axis points to the staff head. Keep the hand socket and
@@ -62,7 +63,35 @@ export class WeaponMaterials {
   const report=await this.native.apply(model,{runtimeProfile:'native-kit-v1',materials:record.materials});
   if(record.carryEffect)await this.mist.attach(model,resource,record.carryEffect,record.carryAccent,usage==='held');
   if(report.unmatched.length)throw new Error('Weapon PBR material names do not match '+resource+': '+report.unmatched.join(', '));
+  if(usage==='stowed'&&!record.carryEffect&&model.isValid)this.batchFerrules(model);
+ }
+ /** The ferrules move with the same scabbard and share the player's shadow rule.
+  * Keep their exact vertices and material in one submission per lighting pass. */
+ private batchFerrules(model:Node):void {
+  const candidates=model.getComponentsInChildren(MeshRenderer).filter(renderer=>{
+   const {node,mesh}=renderer;
+   return /(?:^|_)ScabbardFerrule(?:\.\d+)?$/.test(node.name)&&node.active&&renderer.enabled&&
+    !node.children.length&&!(renderer instanceof SkinnedMeshRenderer)&&mesh?.struct.primitives.length===1&&
+    !!mesh.struct.primitives[0].indexView&&!mesh.struct.dynamic&&!mesh.struct.morph;
+  });
+  if(candidates.length<2)return;
+  const first=candidates[0],base=first.mesh!,node=first.node,material=first.getSharedMaterial(0);
+  if(!material||material.effectName!=='builtin-standard'||material.passes[0]?.blendState.targets.some(t=>t.blend))return;
+  const group=candidates.filter(renderer=>{
+   const other=renderer.node,mesh=renderer.mesh!;
+   return other.parent===node.parent&&other.layer===node.layer&&other.position.strictEquals(node.position)&&
+    other.rotation.strictEquals(node.rotation)&&other.scale.strictEquals(node.scale)&&renderer.getSharedMaterial(0)===material&&
+    renderer.shadowCastingMode===first.shadowCastingMode&&renderer.receiveShadow===first.receiveShadow&&renderer.priority===first.priority&&
+    mesh.struct.primitives[0].primitiveMode===base.struct.primitives[0].primitiveMode&&base.validateMergingMesh(mesh);
+  });
+  if(group.length<2)return;
+  const merged=new Mesh();merged.name=node.name+'-Batch';
+  try{
+   for(const [index,renderer]of group.entries())if(!merged.merge(renderer.mesh!,undefined,index>0)){merged.destroy();return;}
+  }catch(error){merged.destroy();console.warn('[WeaponMaterials] Keeping separate scabbard ferrules',error);return;}
+  merged.addRef();this.ferruleMeshes.add(merged);first.mesh=merged;
+  for(const renderer of group.slice(1))renderer.enabled=false;
  }
  async stowedResource(resource:string):Promise<string>{return (await this.load()).props[resource]?.stowedResource??resource;}
- destroy(){this.mist.destroy();this.native.destroy();}
+ destroy(){this.mist.destroy();this.native.destroy();for(const mesh of this.ferruleMeshes){mesh.decRef(false);if(mesh.refCount===0)mesh.destroy();}this.ferruleMeshes.clear();}
 }

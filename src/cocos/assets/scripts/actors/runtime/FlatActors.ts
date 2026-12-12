@@ -1,5 +1,5 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
-import {Camera,Color,EffectAsset,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,Rect,Size,SpriteFrame,Texture2D,Vec3,Vec4,gfx,primitives,utils} from 'cc';
+import {Camera,Color,EffectAsset,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,Rect,Size,SpriteFrame,Texture2D,Vec3,Vec4,geometry,gfx,primitives,utils} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
@@ -49,9 +49,9 @@ type SurfaceMaterial={effect:EffectAsset;texture:Texture2D;regions:Map<string,Ve
 export type FlatActorManifest={relief?:SurfaceAtlas;packedAtlases?:PackedAtlases;fallen?:FallenPose;frameWidth:number;frameHeight:number;origin:Origin;directions:string[];columns?:number;image?:string;poseBlendEffect?:string;steadyFrames?:boolean;alphaThreshold?:number;edgeWidth?:number;perFrameOrigins?:FrameOrigins;perFrameFootAnchors?:[number,number][];perFrameBoots?:BootAnchors[];perFrameArmPoses?:BossArmPose[];armFrames?:ArmArtwork[];perFrameRects?:FlatAction['perFrameRects'];frameSockets?:Record<string,Array<Origin|null>>;alphaBounds?:number[][];frameScaleFactors?:Record<string,number[]>;atlasFrameAliases?:Record<string,Record<string,AtlasFrameAlias>>;camera?:{worldUnitsPerPixel?:number;projectedFootprint?:true};directionalAtlases?:Record<string,FlatDirectionalAtlas>;actions:Record<string,FlatAction>;movementEquipment?:MovementEquipment};
 type FlatFrame={frame:SpriteFrame;mesh:Mesh;texture:Texture2D;packed?:PackedSampling;reliefRegion?:Vec4;origin:[number,number];foot?:[number,number];arm?:BossArmSprite;armPose?:BossArmPose;index:number;scaleFactor:number};
 type CachedFrame={key:string;plain:FlatFrame;meshed?:FlatFrame};
-type FlatAsset={relief?:SurfaceMaterial;id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>;headHeights:number[]};
+type FlatAsset={relief?:SurfaceMaterial;id:string;manifest:FlatActorManifest;poseEffect?:EffectAsset;textures:Map<string,Texture2D>;frames:Map<string,SpriteFrame>;meshes:Map<string,Mesh>;samples:WeakMap<FlatAction,Map<number,Map<number,CachedFrame>>>;headHeights:number[];presentationRadius:number};
 type CampaignActorSnapshot={position:Vec3;active:boolean;angle:number;state:string;requestedAction:string;clock:number;progress?:number;tint?:Color|Vec4};
-export type FlatActor={ground?:{x:number;z:number;plane:Vec4};root:Node;model:Node;sprite:Node;renderer:MeshRenderer;material:Material;quadFrame?:SpriteFrame;quadTiling?:Vec4;quadRelief?:Vec4;edgeMaterial?:Material;edges?:{node:Node;renderer:MeshRenderer;x:number;y:number}[];id:string;modelId:string;asset:FlatAsset;state:string;requestedAction:string;sampledAction:string;clock:number;frame:number;ordinal:number;progress?:number;direction:number;facingAngle?:number;facingRevision?:number;facingHysteresis?:number;angle:number;speed:number;actionId?:string;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;motion?:PlayerActionSample;bossMotion?:BossActionSample;bossAppearance?:BossAppearance;reusedConcept:boolean;equipment?:{root:Node;sprite:Node;renderer:MeshRenderer;handSprite:Node;handRenderer:MeshRenderer;backRoot:Node;backSprite:Node;backRenderer:MeshRenderer;material:Material}};
+export type FlatActor={ground?:{x:number;z:number;plane:Vec4};root:Node;model:Node;sprite:Node;renderer:MeshRenderer;material:Material;quadFrame?:SpriteFrame;quadTiling?:Vec4;quadRelief?:Vec4;edgeMaterial?:Material;edges?:{node:Node;renderer:MeshRenderer;x:number;y:number}[];id:string;modelId:string;asset:FlatAsset;state:string;requestedAction:string;sampledAction:string;resolvedPose?:{requested:string;sample:[string,FlatAction]};clock:number;frame:number;ordinal:number;progress?:number;direction:number;facingAngle?:number;facingRevision?:number;facingHysteresis?:number;angle:number;speed:number;actionId?:string;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;motion?:PlayerActionSample;bossMotion?:BossActionSample;bossAppearance?:BossAppearance;reusedConcept:boolean;equipment?:{root:Node;sprite:Node;renderer:MeshRenderer;handSprite:Node;handRenderer:MeshRenderer;backRoot:Node;backSprite:Node;backRenderer:MeshRenderer;material:Material}};
 export type FlatPortrait={frame:SpriteFrame;texture:Texture2D;rect:Rect;origin:[number,number];worldUnitsPerPixel:number;conceptAsset:string;bounds?:number[]};
 
 const RESOURCE='flat2d/characters/';
@@ -99,6 +99,34 @@ const NO_SURFACE=new Vec4(0,0,0,0);
 const NEUTRAL_TONE=[1,1,1] as const;
 const weaponFamily=(id:string):'bow'|'staff'|'sword'=>EQUIPMENT[id]?.kind==='bow'?'bow':EQUIPMENT[id]?.kind==='staff'?'staff':'sword';
 const MONSTER_CONCEPTS=new Set(Object.values(MONSTER_ACTORS));
+// Cover every authored pose around the ground anchor. Rigs, authored sockets
+// and depth-offset cutouts keep their full presentation path.
+function presentationRadius(manifest:FlatActorManifest):number {
+ if(manifest.poseBlendEffect||manifest.frameSockets||manifest.armFrames||manifest.directionalAtlases||manifest.camera?.projectedFootprint)return 0;
+ let width=manifest.frameWidth,height=manifest.frameHeight,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,scaleFactor=1;
+ let units=manifest.camera?.worldUnitsPerPixel??.008;
+ const includeRect=([,,w,h]:AtlasRect)=>{width=Math.max(width,w);height=Math.max(height,h);};
+ const includeOrigins=(source:Origin|FrameOrigins|undefined):void=>{
+  if(!source)return;
+  if(Array.isArray(source)&&typeof source[0]!=='number'){for(const origin of source)includeOrigins(origin as Origin);return;}
+  if(!Array.isArray(source)&&typeof source.x!=='number'){for(const origin of Object.values(source))includeOrigins(origin as Origin|Origin[]);return;}
+  const [x,y]=xy(source as Origin,[0,0]);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+ };
+ includeOrigins(manifest.origin);includeOrigins(manifest.perFrameOrigins);
+ manifest.perFrameRects?.forEach(includeRect);
+ for(const aliases of Object.values(manifest.atlasFrameAliases??{}))for(const alias of Object.values(aliases))includeRect(alias.rect);
+ for(const factors of Object.values(manifest.frameScaleFactors??{}))for(const factor of factors)scaleFactor=Math.max(scaleFactor,factor);
+ for(const action of Object.values(manifest.actions)){
+  width=Math.max(width,action.frameWidth??0);height=Math.max(height,action.frameHeight??0);units=Math.max(units,action.worldUnitsPerPixel??0);
+  includeOrigins(action.origin);includeOrigins(action.perFrameOrigins);
+  action.perFrameRects?.forEach(includeRect);
+  for(const rects of Object.values(action.frameRectsByImage??{}))rects.forEach(includeRect);
+ }
+ const body=Math.hypot(Math.max(maxX,width-minX),Math.max(maxY,height-minY))*units*scaleFactor;
+ // Relief shadows project along a clamped sun ray in enemy-relief.effect.
+ // The extra reach also covers recoil and the head-feedback screen margin.
+ return Number.isFinite(body)?body*(manifest.relief?5:1.2)+1:0;
+}
 // Cocos transform setters invalidate descendants even if the values match.
 const position=(node:Node,x:number,y:number,z:number)=>{const p=node.position;if(p.x!==x||p.y!==y||p.z!==z)node.setPosition(x,y,z);};
 const scale=(node:Node,x:number,y:number,z:number)=>{const s=node.scale;if(s.x!==x||s.y!==y||s.z!==z)node.setScale(x,y,z);};
@@ -144,6 +172,8 @@ export class FlatActors {
  private readonly frameEnemies=new Map<string,GameSession['state']['enemies'][number]>();
  private nativeEnemies?:Actors;
  private readonly directionTargets=new WeakMap<string[],number[]>();
+ private readonly presentationBounds=new geometry.AABB();
+ private readonly deferredActors=new Set<FlatActor>();
  private facingRotation:Quat|undefined;private facingRevision=0;
  constructor(readonly scene:Node,readonly world:SceneBuilder,readonly camera:Camera,private readonly omitPlayer=false){this.quad=utils.createMesh(primitives.quad(),undefined,{calculateBounds:true});this.quad.name='FlatActorSharedQuad';this.corpses=new FlatCorpsePresentation(world,camera);}
  onCombatEvents(events:readonly GameEvent[],time:number){
@@ -233,20 +263,26 @@ export class FlatActors {
     }
     relief={texture,effect,regions};
    }
-   const asset:FlatAsset={id,manifest,poseEffect,relief,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap(),headHeights:[]};
+   const asset:FlatAsset={id,manifest,poseEffect,relief,textures,frames:new Map(),meshes:new Map(),samples:new WeakMap(),headHeights:[],presentationRadius:ENEMY_CONCEPTS.has(id)?presentationRadius(manifest):0};
    if(!this.disposed)this.assets.set(id,asset);return asset;
   })().catch(error=>{this.pending.delete(id);throw error;});
   this.pending.set(id,promise);return promise;
  }
  private action(actor:FlatActor,requested:string):[string,FlatAction]{
+  if(actor.resolvedPose?.requested===requested)return actor.resolvedPose.sample;
   const actions=actor.asset.manifest.actions;
-  if(actions[requested])return[requested,actions[requested]];
-  const primary=poseAlias(actor,requested);
-  if(primary&&actions[primary])return[primary,actions[primary]];
-  if(requested==='attack_bow'&&actions.idle_bow)return['idle_bow',actions.idle_bow];
-  if(requested==='attack_staff'&&actions.idle_staff)return['idle_staff',actions.idle_staff];
-  if((requested==='run'||requested==='dodge')&&actions.walk)return['walk',actions.walk];
-  return['idle',actions.idle];
+  let name=requested;
+  if(!actions[name]){
+   const primary=poseAlias(actor,requested);
+   if(primary&&actions[primary])name=primary;
+   else if(requested==='attack_bow'&&actions.idle_bow)name='idle_bow';
+   else if(requested==='attack_staff'&&actions.idle_staff)name='idle_staff';
+   else if((requested==='run'||requested==='dodge')&&actions.walk)name='walk';
+   else name='idle';
+  }
+  const sample:[string,FlatAction]=[name,actions[name]];
+  actor.resolvedPose={requested,sample};
+  return sample;
  }
  private movementAction(actor:FlatActor,state:string,weapon:string,weaponId:string):string{
   weaponId=EQUIPMENT[weaponId]?.artSource??weaponId;
@@ -502,14 +538,23 @@ export class FlatActors {
   plane.w=-(plane.x*x+y+plane.z*z);
   actor.material.setProperty('groundPlane',plane);
  }
- private show(actor:FlatActor,state:string,dt:number,progress?:number,restart=false,requested=state){
-  if(actor.asset.relief&&state!=='death')this.placeLivingShadow(actor);
+ private advancePose(actor:FlatActor,state:string,dt:number,progress:number|undefined,restart:boolean,requested:string){
   if(actor.state!==state||actor.requestedAction!==requested||restart){
    // Drawing or stowing a weapon must not restart an otherwise continuous stride.
    if(actor.state!==state||restart||!['walk','run'].includes(state))actor.clock=0;
    else actor.clock+=dt;
    actor.state=state;actor.requestedAction=requested;
   }else actor.clock+=dt;
+  actor.progress=progress;
+ }
+ private show(actor:FlatActor,state:string,dt:number,progress?:number,restart=false,requested=state){
+  this.advancePose(actor,state,dt,progress,restart,requested);
+  this.paintPose(actor,dt);
+ }
+ private paintPose(actor:FlatActor,dt:number){
+  const {state,requestedAction:requested,progress}=actor;
+  if(this.deferredActors.delete(actor))actor.model.active=true;
+  if(actor.asset.relief&&state!=='death')this.placeLivingShadow(actor);
   const[name,action]=this.action(actor,requested),count=action.frameIndices?.length??action.frames??1;
   const loop=action.loop??['idle','walk','run'].includes(state);
   let ordinal=loop?Math.floor(actor.clock*(action.fps??8))%count:Math.min(count-1,Math.floor(actor.clock*(action.fps??8)));
@@ -580,14 +625,41 @@ export class FlatActors {
   }
   actor.direction=direction;actor.frame=sample.index;actor.ordinal=ordinal;actor.progress=progress;
  }
+ /** The sprite bounds include the ground anchor and every authored head height.
+  * Test the four screen edges with extra room for clamped HUD captions. */
+ enemyHeadOutsideView(id:string,edgeMargin:number):boolean {
+  if(!this.deferredActors.size)return false;
+  const actor=this.active.get(id);
+  if(!actor||!this.deferredActors.has(actor)||!actor.root.activeInHierarchy)return false;
+  const position=actor.root.worldPosition,radius=actor.asset.presentationRadius+edgeMargin;
+  const planes=this.camera.camera.frustum.planes;
+  for(let i=0;i<4;i++){
+   const {n,d}=planes[i];
+   if(Vec3.dot(n,position)-d < -radius)return true;
+  }
+  return false;
+ }
+ private outsidePresentation(actor:FlatActor,frustum:geometry.Frustum):boolean {
+  const radius=actor.asset.presentationRadius;
+  if(!radius)return false;
+  const {x,y,z}=actor.root.worldPosition;
+  geometry.AABB.set(this.presentationBounds,x,y,z,radius,radius,radius);
+  return !geometry.intersect.aabbFrustum(this.presentationBounds,frustum);
+ }
  update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation){
   if(this.disposed)return;
   if(this.nativeEnemies){this.nativeEnemies.reducedMotion=this.reducedMotion;this.nativeEnemies.update(game,dt,false,paused);}
   const enemies=game.state.enemies;
-  if(this.frameEnemies.size!==enemies.length||enemies.some(enemy=>!this.frameEnemies.has(enemy.id)))this.frameEnemies.clear();
-  for(const enemy of enemies)this.frameEnemies.set(enemy.id,enemy);
+  if(this.frameEnemies.size!==enemies.length||enemies.some(enemy=>this.frameEnemies.get(enemy.id)!==enemy)){
+   this.frameEnemies.clear();
+   for(const enemy of enemies)this.frameEnemies.set(enemy.id,enemy);
+  }
   const retiredBosses=peacefulBossRetirements(game.state);for(const actor of this.active.values()){if(this.cinematicOriginals.has(actor))continue;if(chapterTwoEnemyRetired(game.state,actor.id)||retiredBosses?.has(actor.id))actor.root.active=false;else if(actor.id.includes('-npc-'))actor.root.active=npcVisible(actor.id,game.state);}
+  const view=this.camera.projection===Camera.ProjectionType.ORTHO&&(enemies.length||this.deferredActors.size)?this.camera.camera:undefined;
+  view?.update();
+  const frustum=view?.frustum;
   if(paused){this.updateNpcs(game,dt,true,conversation);this.impacts.clear();for(const actor of this.active.values())if(actor.id!=='player'&&!(this.frameEnemies.get(actor.id)?.hp<=0)){
+   if(this.deferredActors.has(actor)){if(frustum&&this.outsidePresentation(actor,frustum))continue;this.paintPose(actor,0);}
    const enemy=this.frameEnemies.get(actor.id),boss=enemy&&enemyProfile(enemy)?.bossEncounter,size=boss?.scale??1;
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;
    scale(actor.model,size,size,1);if(actor.sprite.eulerAngles.z!==0)actor.sprite.setRotationFromEuler(0,0,0);setActorTint(actor,r,g,b,1);
@@ -603,7 +675,7 @@ export class FlatActors {
     this.show(player,'idle',0,undefined,true,this.playerAction(player,'idle',weapon,equipped));
     player.renderedWeaponId=equipped;player.actionId=undefined;
    }
-   for(const actor of this.active.values())if(!(this.frameEnemies.get(actor.id)?.hp<=0))faceCamera(actor.model,this.camera);
+   for(const actor of this.active.values())if(!this.deferredActors.has(actor)&&!(this.frameEnemies.get(actor.id)?.hp<=0))faceCamera(actor.model,this.camera);
    return;
   }
   const p=game.state.player,action=game.state.action,player=this.active.get('player');
@@ -648,14 +720,16 @@ export class FlatActors {
    if(dx||dz)position(actor.root,enemy.x,this.world.height(enemy),enemy.z);
    const profile=enemyProfile(enemy),boss=profile?.bossEncounter,attack=profile?.attacks[enemy.combat?.moveId??''];
    if(enemy.hp<=0){
+    if(this.deferredActors.delete(actor))actor.model.active=true;
     this.presentCorpse(actor,enemy,game,dt,boss?.scale??1,boss?.tone??NEUTRAL_TONE);
     continue;
    }
    if(actor.phase==='dead'){this.settledInVictory.delete(actor);this.corpses.hide(actor.root);position(actor.model,0,0,0);faceCamera(actor.model,this.camera);}
    const grip=profile?.bossThrownWeapons?enemyWeaponGrip(enemy,game.state.projectiles):undefined;
-   const motion=profile?sampleBossAction(enemy,profile):undefined;
+   const attackPhase=enemy.phase==='windup'||enemy.phase==='active'||enemy.phase==='recovery';
+   const motion=profile&&attackPhase?sampleBossAction(enemy,profile):undefined;
    actor.bossMotion=motion;
-   const attacking=boss?!!motion:['windup','active','recovery'].includes(enemy.phase),genericPose=attack?.pose;
+   const attacking=boss?!!motion:attackPhase,genericPose=attack?.pose;
    const stepPose=genericPose&&`${genericPose}_step${enemy.combat?.stepIndex??0}`,pose=stepPose&&actor.asset.manifest.actions[stepPose]?stepPose:genericPose;
    // Keep the completed move's pose during recovery after core clears moveId.
    if(pose)actor.enemyPose=pose;else if(!attacking)actor.enemyPose=undefined;
@@ -713,37 +787,54 @@ export class FlatActors {
    const armorVariant=grip&&enemy.combat?.bossRage?state+'_open_'+grip:undefined;
    const variant=armorVariant&&actions[armorVariant]?armorVariant:weaponVariant&&actions[weaponVariant]?weaponVariant:
     !motion&&outbound?'idle_outbound':transition?.clip??(enemy.kind==='archer'&&(state==='idle'||state==='walk')&&actions[state+'_bow']?state+'_bow':state);
-   const[sampled,clip]=this.action(actor,variant),count=clip.frameIndices?.length??clip.frames??1;
-   const activeStart=clip.phaseStarts?.[Math.max(0,count-2)]??(sampled==='attack_bow'?.75:.28),recoveryStart=clip.phaseStarts?.[count-1]??(sampled==='attack_bow'?.875:.6);
-   const fraction=clamp(1-enemy.phaseTime/(actor.phaseDuration??1));
-   const anchors=clip.bossPhaseAnchors;
-   const castElapsed=enemy.combat?.stepElapsed??0;
-   const castFraction=clamp(castElapsed/Math.max(.001,castElapsed+enemy.phaseTime));
-   const entry=motion&&motion.stepIndex>0&&clip.bossContinuationFrame!==undefined?clip.phaseStarts![clip.bossContinuationFrame]:0;
-   const windupProgress=motion?.beat==='travel'?castFraction:motion?.progress??0;
-   const authoredProgress=anchors&&motion?(motion.beat==='handoff'?anchors[1]:
-    enemy.phase==='windup'?Math.min(anchors[0]-.000001,entry+(anchors[0]-entry)*windupProgress):
-    enemy.phase==='active'?anchors[0]+motion.strike*(anchors[1]-anchors[0]):anchors[1]+motion.progress*(1-anchors[1])):undefined;
-   let guardProgress:number|undefined;
-   if(motion?.step.guard&&clip.phaseStarts){
-    const age=enemyGuardContactAge(enemy,game.state.time);
-    if(age!==undefined&&age<GUARD_BRACE_SECONDS)guardProgress=clip.phaseStarts[age<GUARD_CONTACT_SECONDS?4:5];
-    else if(enemy.phase==='active')guardProgress=clip.phaseStarts[age===undefined?3:6];
-   }
-   // Phase timing belongs to the resolved source pose: a reused bow action
-   // still draws until its .75 release, even when the move requested interact.
+   // Idle and ordinary locomotion use the animation clock in show(). Keep
+   // phase sampling for attacks, authored transitions and steady hit poses.
    const walking=!!actor.bossAppearance&&(state==='walk'||state==='run');
-   const strideMetres=clip.strideMetres??1.25;
-   const stride=walking?(walkDistance===undefined?(this.bossStrides.get(actor)??0)+travelDistance/strideMetres:
-    Math.max(0,walkDistance-(authored?.start?BOSS_GUARD_STEP_METRES:0))/strideMetres)%1:undefined;
-   if(stride!==undefined&&walkDistance===undefined)this.bossStrides.set(actor,stride);
-   const hurtProgress=state==='hit'&&steadyFrames?hurtFrame?clamp(hurtAge/.14):Math.min(.45,fraction):undefined;
-   const progress=hurtProgress??guardProgress??authoredProgress??transition?.progress??stride??(motion?bossActionFraction(motion,clip.phaseStarts?.[Math.max(0,count-3)]??.12,activeStart,recoveryStart,
-    sampled==='walk'||sampled==='run'):
-    attacking?(enemy.phase==='windup'?fraction*Math.max(0,activeStart-.000001):enemy.phase==='active'?activeStart+fraction*Math.max(0,recoveryStart-activeStart-.000001):recoveryStart+fraction*(1-recoveryStart)):undefined);
+   const steadyHit=state==='hit'&&steadyFrames;
+   let progress=transition?.progress;
+   if(motion||attacking||walking||steadyHit){
+    const [sampled,clip]=this.action(actor,variant);
+    const count=clip.frameIndices?.length??clip.frames??1;
+    const activeStart=clip.phaseStarts?.[Math.max(0,count-2)]??(sampled==='attack_bow'?.75:.28),recoveryStart=clip.phaseStarts?.[count-1]??(sampled==='attack_bow'?.875:.6);
+    const fraction=clamp(1-enemy.phaseTime/(actor.phaseDuration??1));
+    const anchors=clip.bossPhaseAnchors;
+    const castElapsed=enemy.combat?.stepElapsed??0;
+    const castFraction=clamp(castElapsed/Math.max(.001,castElapsed+enemy.phaseTime));
+    const entry=motion&&motion.stepIndex>0&&clip.bossContinuationFrame!==undefined?clip.phaseStarts![clip.bossContinuationFrame]:0;
+    const windupProgress=motion?.beat==='travel'?castFraction:motion?.progress??0;
+    const authoredProgress=anchors&&motion?(motion.beat==='handoff'?anchors[1]:
+     enemy.phase==='windup'?Math.min(anchors[0]-.000001,entry+(anchors[0]-entry)*windupProgress):
+     enemy.phase==='active'?anchors[0]+motion.strike*(anchors[1]-anchors[0]):anchors[1]+motion.progress*(1-anchors[1])):undefined;
+    let guardProgress:number|undefined;
+    if(motion?.step.guard&&clip.phaseStarts){
+     const age=enemyGuardContactAge(enemy,game.state.time);
+     if(age!==undefined&&age<GUARD_BRACE_SECONDS)guardProgress=clip.phaseStarts[age<GUARD_CONTACT_SECONDS?4:5];
+     else if(enemy.phase==='active')guardProgress=clip.phaseStarts[age===undefined?3:6];
+    }
+    // A reused bow clip keeps its own draw and release timing.
+    const strideMetres=clip.strideMetres??1.25;
+    const stride=walking?(walkDistance===undefined?(this.bossStrides.get(actor)??0)+travelDistance/strideMetres:
+     Math.max(0,walkDistance-(authored?.start?BOSS_GUARD_STEP_METRES:0))/strideMetres)%1:undefined;
+    if(stride!==undefined&&walkDistance===undefined)this.bossStrides.set(actor,stride);
+    const hurtProgress=steadyHit?hurtFrame?clamp(hurtAge/.14):Math.min(.45,fraction):undefined;
+    progress=hurtProgress??guardProgress??authoredProgress??progress??stride??(motion?bossActionFraction(motion,clip.phaseStarts?.[Math.max(0,count-3)]??.12,activeStart,recoveryStart,
+     sampled==='walk'||sampled==='run'):
+     attacking?(enemy.phase==='windup'?fraction*Math.max(0,activeStart-.000001):enemy.phase==='active'?activeStart+fraction*Math.max(0,recoveryStart-activeStart-.000001):recoveryStart+fraction*(1-recoveryStart)):undefined);
+   }
    const nominal=state==='walk'?actor.asset.manifest.actions[variant]?.nominalSpeedMetresPerSecond:undefined;
    const impact=this.impacts.get(enemy.id),age=impact?game.state.time-impact.start:Infinity,hold=!steadyFrames&&!this.reducedMotion&&!attacking&&age<(impact?.style.hold??0);
-   if(!hold)this.show(actor,state,nominal&&!steadyFrames?dt*Math.max(.1,Math.min(2,actor.speed/nominal)):dt,progress,false,variant);
+   const poseDelta=nominal&&!steadyFrames?dt*Math.max(.1,Math.min(2,actor.speed/nominal)):dt;
+   if(age>.3)this.impacts.delete(enemy.id);
+   actor.root.active=true;
+   if((this.hurtUntil.get(enemy.id)??Infinity)<=game.state.time){this.hurtUntil.delete(enemy.id);this.electricHurt.delete(enemy.id);}
+   if((this.defeatedUntil.get(enemy.id)??Infinity)<=game.state.time)this.defeatedUntil.delete(enemy.id);
+   if(frustum&&!boss&&!actor.bossAppearance&&!enemy.bossId&&this.outsidePresentation(actor,frustum)){
+    if(!hold)this.advancePose(actor,state,poseDelta,progress,false,variant);
+    if(!this.deferredActors.has(actor)){this.deferredActors.add(actor);actor.model.active=false;}
+    continue;
+   }
+   if(!hold)this.show(actor,state,poseDelta,progress,false,variant);
+   else if(this.deferredActors.has(actor))this.paintPose(actor,0);
    const size=boss?.scale??1;
    const animatedFeet=this.poseBlends.get(actor);
    if(animatedFeet){
@@ -791,10 +882,6 @@ export class FlatActors {
     const tint=F.color(impact?.style.role??'damage.physical');
     setActorTint(actor,tint.r/255*1.9,tint.g/255*1.9,tint.b/255*1.9,1);
    }else setActorTint(actor,r,g,b,1);
-   if(age>.3)this.impacts.delete(enemy.id);
-   actor.root.active=true;
-   if((this.hurtUntil.get(enemy.id)??Infinity)<=game.state.time){this.hurtUntil.delete(enemy.id);this.electricHurt.delete(enemy.id);}
-   if((this.defeatedUntil.get(enemy.id)??Infinity)<=game.state.time)this.defeatedUntil.delete(enemy.id);
   }
   this.updateNpcs(game,dt,false);
   for(const actor of this.active.values())if(actor.phase==='dead'&&!this.frameEnemies.has(actor.id)){actor.root.active=false;this.corpses.hide(actor.root);}

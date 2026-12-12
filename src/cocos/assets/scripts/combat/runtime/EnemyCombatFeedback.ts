@@ -1,5 +1,5 @@
 import {viewportMetrics} from '../../platform/ViewportMetrics';
-import {Camera,Color,Label,Node,Sprite,SpriteFrame,Texture2D,UITransform,UIOpacity,Vec3,builtinResMgr,sys,isValid,director,Director,view} from 'cc';
+import {Camera,Color,Label,Node,Sprite,SpriteFrame,Texture2D,UITransform,UIOpacity,Vec3,gfx,builtinResMgr,sys,isValid,director,Director,view} from 'cc';
 import type {GameEvent,Point} from '../../core/Contracts';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
@@ -21,7 +21,7 @@ type FeedbackTarget=Pick<EnemyState,'id'|'x'|'z'>&Partial<Pick<EnemyState,'kind'
 const PLAYER_ID='$player';
 // Match the existing encounter limit; allocate only for enemies in the viewport.
 const BAR_LIMIT=200,TEXT_LIMIT=24,MISS_SECONDS=.72;
-const HEALTH_BAR_OFFSET=26;
+const HEALTH_BAR_OFFSET=26,HEAD_SIDE_SLACK=16;
 const HEALTH_NAME_OFFSET=sys.isMobile?19:16;
 const TEXT_OFFSETS=[[0,0],[28,6],[-28,6],[0,24],[34,24],[-34,24]] as const;
 const feedbackFont=(critical:boolean)=>critical?(sys.isMobile?25:24):(sys.isMobile?22:20);
@@ -92,7 +92,8 @@ export class EnemyCombatFeedback {
  private readonly projections=new Map<string,{epoch:number;x:number;y:number;valid:boolean;footY?:number}>();
  private fillFrame:SpriteFrame|undefined;
 
- constructor(private readonly hud:Hud,private readonly camera:Camera,private readonly world:SceneBuilder,private readonly headPoint?:(id:string,out:Vec3)=>Vec3|undefined){}
+ constructor(private readonly hud:Hud,private readonly camera:Camera,private readonly world:SceneBuilder,private readonly headPoint?:(id:string,out:Vec3)=>Vec3|undefined,
+  private readonly headOutsideView?:(id:string,edgeMargin:number)=>boolean){}
 
  private ensureRoot(){
   if(isValid(this.root,true))return;
@@ -113,6 +114,13 @@ export class EnemyCombatFeedback {
 
  private viewportWidth=1;private viewportHeight=1;
  private refreshViewport(){const pixels=viewportMetrics.windowSize;this.viewportWidth=Math.max(1,pixels.width);this.viewportHeight=Math.max(1,pixels.height);}
+ private passiveHeadMargin():number|undefined {
+  const view=this.camera.camera,rect=this.camera.rect;
+  if(!this.headOutsideView||this.camera.projection!==Camera.ProjectionType.ORTHO||!view||
+   view.surfaceTransform!==gfx.SurfaceTransform.IDENTITY||rect.x!==0||rect.y!==0||rect.width!==1||rect.height!==1||
+   view.width!==this.viewportWidth||view.height!==this.viewportHeight||!(this.hud.width>0))return;
+  return 2*this.camera.orthoHeight*view.aspect*HEAD_SIDE_SLACK/this.hud.width;
+ }
  private project(enemy:FeedbackTarget,extraY:number,point:Vec3):boolean {
   let projected=this.projections.get(enemy.id);
   const halfW=this.hud.width/2,halfH=this.hud.height/2;
@@ -120,7 +128,7 @@ export class EnemyCombatFeedback {
    this.head(enemy,this.anchor);this.camera.worldToScreen(this.anchor,this.projected);
    const x=this.projected.x/this.viewportWidth*this.hud.width-this.hud.width/2;
    const y=this.projected.y/this.viewportHeight*this.hud.height-this.hud.height/2;
-   const valid=Number.isFinite(x+y)&&!(this.projected.z<0||this.projected.z>1||Math.abs(x)>halfW+16);
+   const valid=Number.isFinite(x+y)&&!(this.projected.z<0||this.projected.z>1||Math.abs(x)>halfW+HEAD_SIDE_SLACK);
    if(projected){projected.epoch=this.projectionEpoch;projected.x=x;projected.y=y;projected.valid=valid;projected.footY=undefined;}
    else {projected={epoch:this.projectionEpoch,x,y,valid};this.projections.set(enemy.id,projected);}
   }
@@ -393,6 +401,7 @@ export class EnemyCombatFeedback {
    }
    if(!active)this.echoGroups.delete(action);
   }
+  const passiveMargin=this.passiveHeadMargin();
   // Free offscreen/dead slots before assigning bars to newly visible enemies.
   for(const bar of this.bars){
    if(!bar.id)continue;
@@ -405,7 +414,7 @@ export class EnemyCombatFeedback {
    if(enemy.hp>0){
     const bar=this.barsById.get(enemy.id);
     if(bar)this.showHealth(enemy,now,0,false,bar);
-    else if(this.project(enemy,HEALTH_BAR_OFFSET,this.anchor))this.showHealth(enemy,now).point.set(this.anchor);
+    else if((passiveMargin===undefined||!this.headOutsideView?.(enemy.id,passiveMargin))&&this.project(enemy,HEALTH_BAR_OFFSET,this.anchor))this.showHealth(enemy,now).point.set(this.anchor);
    }
    this.lastHp.set(enemy.id,enemy.hp);
   }

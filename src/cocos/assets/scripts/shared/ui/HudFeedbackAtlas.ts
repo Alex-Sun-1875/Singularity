@@ -35,4 +35,6 @@ export const HUD_FEEDBACK_ATLAS_REGIONS:Readonly<Record<string,readonly [number,
  "ui/quiet-bronze/hud-feedback/arrow":[220, 356, 24, 24],
  "ui/quiet-bronze/hud-feedback/impact-core":[252, 356, 24, 24],
  "ui/quiet-bronze/hud-feedback/solid":[284, 356, 12, 12],
+ "ui/quiet-bronze/hud-feedback/tool-reserved":[304, 356, 80, 80],
+ "ui/quiet-bronze/hud-feedback/tool-reserved-desktop":[392, 356, 80, 80],
 };

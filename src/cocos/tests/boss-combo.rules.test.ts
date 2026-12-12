@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {freshEnemyState,GameSession} from '../assets/scripts/core/GameSession';
+import {Automation,type AutomationStep} from '../assets/scripts/automation/common/Automation';
 import {bossCombatPhase,EnemyCombat,enemyActiveGeometry,enemyCompletedBossStep,enemyContains,enemyDamageMultiplier,enemyWeaponGrip,enemyProfile,validateEnemyCombat,validateEnemyProjectile,type EnemyResolvedGeometry} from '../assets/scripts/combat/common/EnemyCombat';
 import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/combat/data/BossEncounterRules';
 import {enemyDefense} from '../assets/scripts/combat/data/EnemyBalance';
@@ -14,7 +15,7 @@ import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/chapters/chapter-01/bosses/h
 import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/chapters/chapter-03/bosses/sunken-harbor-knight/data/Gareth';
 import {MORDRAN_AXE,MORDRAN_CUTOFF,MORDRAN_CLEAVE,MORDRAN_RAGE,MORDRAN_SWEEP,MORDRAN_THROW} from '../assets/scripts/chapters/chapter-01/bosses/grey-captain/data/GreyCaptain';
 import {NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../assets/scripts/chapters/chapter-03/bosses/tide-gargoyle/data/Nailos';
-import type {GameEvent,Point} from '../assets/scripts/core/Contracts';
+import type {GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
 
 function preparePlayerLevel(game:GameSession,level:number){
  const {progression,player,combat}=game.state;
@@ -1023,17 +1024,45 @@ test('bosses leave time to counter after close combos and keep final-phase press
  }
 });
 
-test('story bosses hold their landing and facing for one second when the player flanks after a cast',()=>{
+test('story bosses hold their landing and facing for at least 1.2 seconds when the player flanks after a cast',()=>{
  for(const story of Object.values(MAIN_STORY_BOSSES)){
   const fight=encounter(story.area,story.id,'',2.03);
   const {boss,state,events}=fight;
   fight.until(()=>events.some(e=>e.type==='enemy_attack_end'&&e.reason==='complete'));
   const {x,z,angle}=boss;
   Object.assign(state.player,{x:x+Math.sin(angle+2)*2,z:z+Math.cos(angle+2)*2});
-  for(let i=0;i<60;i++)fight.advance(1/60);
+  for(let i=0;i<72;i++)fight.advance(1/60);
   assert.equal(boss.phase,'recovery',story.id);
   assert.deepEqual({x:boss.x,z:boss.z,angle:boss.angle},{x,z,angle},story.id);
  }
+});
+
+test('quest automation makes one evade decision per boss attack beat',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
+ const story=MAIN_STORY_BOSSES.mordran;
+ const spawn=AREAS[story.area].enemies.find(e=>e.id===story.spawn)!;
+ const geometry:EnemyResolvedGeometry={kind:'circle',origin:'caster',x:0,z:-1,angle:0,radius:1.4,innerRadius:0,
+  angleDegrees:360,gapAngle:0,gapDirection:0,width:0,length:0};
+ let reactions=0;
+ for(let seed=1;seed<=64;seed++){
+  const game=new GameSession(seed,world),s=game.state;
+  const boss=freshEnemyState({...spawn,x:0,z:-1});
+  s.enemies=[boss];Object.assign(s.player,{x:0,z:0});
+  boss.phase='windup';boss.phaseTime=.3;
+  boss.combat={moveId:MORDRAN_SWEEP,castId:'enemyCast:1',stepIndex:0,stepElapsed:0,origin:{x:0,z:-1},target:{x:0,z:0},
+   locked:true,geometry:[geometry],hitSteps:[],cooldowns:{},halfTriggered:false};
+  const makePilot=(mode:'quest'|'idle'|'manual')=>{
+   const pilot=new Automation();pilot.setMode(mode);
+   return pilot as unknown as {evade(game:GameSession,query:WorldQuery):AutomationStep|null};
+  };
+  const quest=makePilot('quest');
+  const reacts=!!quest.evade(game,world);
+  if(reacts)reactions++;
+  for(const time of [.2,.5,1]){s.time=time;assert.equal(!!quest.evade(game,world),reacts);}
+  assert.ok(makePilot('idle').evade(game,world));
+  assert.ok(makePilot('manual').evade(game,world));
+ }
+ assert.ok(reactions>=24&&reactions<=40,`${reactions}/64 boss beats prompted an evade`);
 });
 
 test('a ranged single beat leaves the full combo cooldown running',()=>{
@@ -1080,7 +1109,7 @@ test('moving out of biting range carries the same next opening time into the ran
  assert.equal(ranged.observedAt,close.observedAt);
 });
 
-test('story bosses cap opening cadence at 25 per minute at both distances and the forge keeps its own cadence',()=>{
+test('story bosses cap opening cadence at 24 per minute at both distances and the forge keeps its own cadence',()=>{
  const arenas:[string,string][]=Object.values(MAIN_STORY_BOSSES).map(story=>[story.area,story.id]);
  arenas.push(['H05','SIDE_C2_FORGE']);
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
@@ -1102,7 +1131,7 @@ test('story bosses cap opening cadence at 25 per minute at both distances and th
     s.player.x=boss.x;s.player.z=boss.z-range;
     for(const event of game.advance(1/30,{x:0,z:0})){
      if(event.type!=='enemy_attack_begin'||event.stepIndex!==0||event.enemyId!==boss.id)continue;
-     if(story)assert.ok(s.time-lastStart>=2.4-1e-6,id);
+     if(story)assert.ok(s.time-lastStart>=2.5-1e-6,id);
      lastStart=s.time;
      starts[Math.floor(tick/900)]++;
      const move=profile.attacks[String(event.moveId)];
@@ -1110,8 +1139,8 @@ test('story bosses cap opening cadence at 25 per minute at both distances and th
     }
    }
    if(story){
-    assert.equal(profile.bossTactics!.startIntervals![phase],2.4);
-    assert.ok(starts.every(count=>count>=6&&count<=13),`${id} phase ${phase+1}, ${range} m: ${starts}`);
+    assert.equal(profile.bossTactics!.startIntervals![phase],2.5);
+    assert.ok(starts.every(count=>count>=6&&count<=12),`${id} phase ${phase+1}, ${range} m: ${starts}`);
     return starts[0];
    }
    const interval=profile.bossTactics!.startIntervals![phase];
@@ -1151,14 +1180,14 @@ test('story rematches share the first life health and opening cadence cap in eve
     s.player.x=boss.x;s.player.z=boss.z-range;
     for(const event of game.advance(1/hz,{x:0,z:0})){
      if(event.type!=='enemy_attack_begin'||event.stepIndex!==0||event.enemyId!==boss.id)continue;
-     assert.ok(s.time-lastStart>=2.4-1e-6,story.id);
+     assert.ok(s.time-lastStart>=2.5-1e-6,story.id);
      lastStart=s.time;
      starts[Math.floor(tick/ticksPerWindow)]++;
     }
    }
    assert.equal(bossCombatPhase(boss),phase);
-   assert.equal(enemyProfile(boss)!.bossTactics!.startIntervals![phase],2.4);
-   assert.ok(starts.every(count=>count>=6&&count<=13),`${story.id} phase ${phase+1}, ${range} m, ${hz} Hz: ${starts}`);
+   assert.equal(enemyProfile(boss)!.bossTactics!.startIntervals![phase],2.5);
+   assert.ok(starts.every(count=>count>=6&&count<=12),`${story.id} phase ${phase+1}, ${range} m, ${hz} Hz: ${starts}`);
   }
  }
 });
@@ -1214,7 +1243,7 @@ test('the four story bosses select a pursuit move against a player running strai
  for(const [area,id,move] of [[MAIN_STORY_BOSSES.hrag.area,HRAG_ID,HRAG_MOVES.hunt],['S10','BOSS_R1',MORDRAN_CUTOFF],
   ['H18',GARETH_ID,GARETH_CHARGE],[MAIN_STORY_BOSSES.nailos.area,NAILOS_ID,'nailos-hook']] as const){
   const fight=encounter(area,id,'',6.25);
-  for(let i=0;i<90&&!fight.events.some(event=>event.type==='enemy_attack_begin');i++){
+  for(let i=0;i<105&&!fight.events.some(event=>event.type==='enemy_attack_begin');i++){
    fight.state.player.z-=.035;
    fight.advance();
   }

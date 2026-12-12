@@ -1,0 +1,23 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: clothing-shadow-vs
+      frag: clothing-shadow-fs
+      phase: shadow-caster
+      rasterizerState:
+        cullMode: front
+}%
+
+CCProgram clothing-shadow-vs %{
+  precision highp float;
+  #include <surfaces/effect-macros/render-to-shadowmap>
+  #include <surfaces/includes/common-vs>
+  #include <shading-entries/main-functions/render-to-shadowmap/vs>
+}%
+
+CCProgram clothing-shadow-fs %{
+  precision highp float;
+  #include <surfaces/effect-macros/render-to-shadowmap>
+  #include <surfaces/includes/common-fs>
+  #include <shading-entries/main-functions/render-to-shadowmap/fs>
+}%

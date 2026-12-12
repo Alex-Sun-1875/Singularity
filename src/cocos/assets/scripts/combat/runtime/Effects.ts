@@ -59,11 +59,13 @@ export class Effects {
  private readonly pendingSpellProjectiles:ProjectileState[]=[];
  private syncSpellHand(){
   if(this.disposed)return;
-  const cast=this.handCast,lateFire=this.nativePlayer&&cast?.family==='FIR',projectiles=this.pendingSpellProjectiles.length>0;
+  const cast=this.handCast,projectiles=this.pendingSpellProjectiles.length>0;
+  if(!cast&&!projectiles)return;
+  const lateFire=this.nativePlayer&&cast?.family==='FIR';
   // Gather and release every native fire skill from this frame's final palm,
   // after animation, locomotion and camera updates, rather than moving an
   // already drawn charge from the previous pose to the new one.
-  const source=this.playerSource?.(),hand=source&&(source.castHand??source.hand);
+  const source=cast?this.playerSource?.():undefined,hand=source&&(source.castHand??source.hand);
   if(cast&&source?.actionId===cast.actionId&&hand){
    if(lateFire&&!cast.basic)this.fireMage.charge(hand,cast.facing,cast.progress,cast.releaseAge);
    else if(lateFire)drawSpellCast(this.fireSprites,this.thunderField,cast.key,cast.family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
@@ -429,6 +431,8 @@ export class Effects {
  }
 
  onEvents(events:readonly GameEvent[],game:GameSession):void{
+  // A new event can create effects while a panel is open. Clear those once too.
+  if(events.length)this.suspended=false;
   this.now=game.state.time;this.shields.onEvents(events,game);
   let skillContacts:Set<string>|undefined;
   for(const event of events)if(event.type==='skill_hit')(skillContacts??=new Set()).add(`${event.castId}:${event.targetId}`);
@@ -518,11 +522,18 @@ export class Effects {
   if(this.world.visible(point,tip,ground))this.warrior.echoCut(key,this.echoGround.set(point.x,ground,point.z),angle,move,age,opacity);
  };
 
+ private suspended=false;
+ suspend(){
+  if(this.suspended)return;
+  this.clear(true);
+  this.suspended=true;
+ }
  update(game:GameSession,preview?:SkillPreview,range?:AttackRangePreview){
   this.handCast=undefined;this.pendingSpellProjectiles.length=0;
   const s=game.state,family=weaponCombatFamily(s.equipment.weapon,s.combat);this.now=s.time;this.fireFamily=family==='FIR';this.thunderFamily=family==='THU';
   if(this.area!==s.area||s.time<this.lastTime){const levelUpPending=this.levelUpPendingArea===s.area&&s.time>=this.lastTime;this.clear();this.area=s.area;if(levelUpPending)this.levelUpPendingArea=s.area;}
-  this.lastTime=s.time;if(s.status==='dead'||s.dialogue||s.dice.active){this.clear(true);return;}
+  this.lastTime=s.time;if(s.status==='dead'||s.dialogue||s.dice.active){this.suspend();return;}
+  this.suspended=false;
   this.lineIndex=0;for(const pool of this.linePools.values())pool.used=0;this.details.length=0;this.fireMage.begin();this.blades.begin();this.warrior.begin(this.now);this.warrior.reducedMotion=this.lowMotion;this.fireSprites.begin();this.groundThunder.begin();this.thunderContacts.begin();this.thunderField.begin();for(const e of this.emitters)e.touched=false;for(const b of this.bodies)b.touched=false;
   if(this.levelUpPendingArea===s.area){this.levelUpPendingArea='';this.burst('levelRing',s.player,.06,1,this.lowMotion?.7:1);this.burst('levelUp',s.player,.25,this.lowMotion?4:18);}
   this.bossBoundaries??=new BossArenaBoundary(this.root,point=>this.world.height(point));
@@ -585,6 +596,6 @@ export class Effects {
  }
  clearAim(){this.aimIndicators?.clear();}
  /** Menus stop native simulation; retain cue history so resuming an action cannot replay its burst. */
- clear(preserveCues=false){this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireMage.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
+ clear(preserveCues=false){this.suspended=false;this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireMage.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
  destroy(){director.off(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);this.disposed=true;this.clear();this.playerEchoes?.destroy();this.shields.destroy();this.aimIndicators?.destroy();this.bossBoundaries?.destroy();this.enemies.destroy();this.blades.destroy();this.warrior.destroy();this.fireSprites.destroy();this.fireMage.destroy();this.groundThunder.destroy();this.thunderContacts.destroy();this.thunderField.destroy();this.root.destroy();this.emitters=[];this.lines=[];this.linePools.clear();this.bodies=[];}
 }

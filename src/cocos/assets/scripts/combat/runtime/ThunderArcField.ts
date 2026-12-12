@@ -3,11 +3,14 @@ import {gameResources as resources} from '../../shared/assets/GameResources';
 import type {Point} from '../../core/Contracts';
 
 const REFERENCE_WIDTHS=[0.54676,0.92337,0.88163,0.84195,1.05211,1.11289,1.03535,1.10922,1.28738,1.38448,1.37584,1.2494,1.2067,1.21707,1.28649,1.32346,1.24583,1.26919,1.27579,1.14731,0.99582,0.95044,0.89116,0.65449,0.56587,0.6553,0.79035,0.90352,0.9228,0.89244,0.87184,0.92656,0.99025,1.02286,1.0761,1.03973,1.05235,1.12736,1.19206,1.25107,1.20869,1.16581,1.04969,0.95076,0.91916,0.96121,0.98295,1.00033,1.05146,0.97546,0.94096,1.00152,1.07789,1.00714,0.89503,0.80555,0.73806,0.79419,0.83759,0.83722,0.76733,0.69634,0.79012,1.08847,1.29166] as const;
-type Geometry={positions:number[];colors:number[];uvs?:number[];indices:number[];minPos:Vec3;maxPos:Vec3;boundingRadius:number};
-type Field={key:string;root:Node;renderer:MeshRenderer;material:Material;mesh?:Mesh;positions?:Float32Array;colors?:Float32Array;uvs?:Float32Array;indices?:Uint16Array|Uint32Array;stamp:string;touched:boolean;width:number;depth:number;paths:number;vertices:number;pulse:number;alpha:number};
+type Geometry={positions:number[];colors:number[];uvs?:number[];indices:number[];minPos:Vec3;maxPos:Vec3};
+type BeamTopology={key:string;indices:number[];uvs:number[]};
+type Field={key:string;root:Node;renderer:MeshRenderer;material:Material;mesh?:Mesh;positions?:Float32Array;colors?:Float32Array;uvs?:Float32Array;indices?:Uint16Array|Uint32Array;beamTopology?:BeamTopology;stamp:string;touched:boolean;width:number;depth:number;paths:number;vertices:number;pulse:number;alpha:number};
 type Beam={points:readonly Vec3[];width:number;alpha:number;role:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent'};
+const beamCore=(beam:Beam)=>beam.role==='launch'||beam.role==='chain'||beam.role==='accent';
 const LIMIT=8,TAU=Math.PI*2;
 const bands=[-1,-.55,-.15,-.055,0,.055,.15,.55,1];
+const beamBands=[-1,-.74,-.48,-.30,-.17,0,.17,.30,.48,.74,1];
 const hash=(key:string)=>{let n=2166136261;for(let i=0;i<key.length;i++)n=Math.imul(n^key.charCodeAt(i),16777619);return n>>>0;};
 const noise=(n:number)=>{const v=Math.sin(n*127.1+91.7)*43758.5453;return v-Math.floor(v);};
 
@@ -19,12 +22,14 @@ export class ThunderArcField {
  private readonly items:Field[]=[];
  private disposed=false;
  private readonly color=new Color(255,255,255,255);
+ private readonly beamTangent=new Vec3();
+ private readonly beamSide=new Vec3();
  constructor(parent:Node,private readonly at:(point:Point,height:number)=>Vec3){this.root=new Node('ThunderArcFields');this.root.layer=parent.layer;parent.addChild(this.root);}
  begin(){this.renderedBeams.length=0;this.beamBatches.clear();for(const item of this.items)item.touched=false;}
  private geometry(center:Point,width:number,depth:number,rank:number,seeds:readonly Point[],seed:number):{data:Geometry;paths:number}{
   const count=seeds.length;
   const positions:number[]=[],colors:number[]=[],indices:number[]=[],origin=this.at(center,0);
-  const minPos=new Vec3(Infinity,Infinity,Infinity),maxPos=new Vec3(-Infinity,-Infinity,-Infinity);let paths=0,radius=0;
+  const minPos=new Vec3(Infinity,Infinity,Infinity),maxPos=new Vec3(-Infinity,-Infinity,-Infinity);let paths=0;
   const bounded=(p:Point):Point=>{const r=Math.pow(Math.pow(Math.abs(p.x)/(width*.5),4)+Math.pow(Math.abs(p.z)/(depth*.5),4),.25);return r>.97?{x:p.x*.97/r,z:p.z*.97/r}:p;};
   const random=(n:number):Point=>{const a=noise(seed+n*31)*TAU,r=Math.sqrt(noise(seed+n*47+9))*.91;return{x:Math.cos(a)*width*.5*r,z:Math.sin(a)*depth*.5*r};};
   const path=(a:Point,b:Point,key:number,height:number,fork=false)=>{
@@ -39,7 +44,7 @@ export class ThunderArcField {
      positions.push(v.x,v.y,v.z);
      const alpha=(edge>=1?0:core?.94:edge<=.15?.40:edge<=.55?.20:.025)*brightness*taper;
      colors.push(core?.48:.13,core?.61:.23,1,alpha);
-     minPos.x=Math.min(minPos.x,v.x);minPos.y=Math.min(minPos.y,v.y);minPos.z=Math.min(minPos.z,v.z);maxPos.x=Math.max(maxPos.x,v.x);maxPos.y=Math.max(maxPos.y,v.y);maxPos.z=Math.max(maxPos.z,v.z);radius=Math.max(radius,v.length());
+     minPos.x=Math.min(minPos.x,v.x);minPos.y=Math.min(minPos.y,v.y);minPos.z=Math.min(minPos.z,v.z);maxPos.x=Math.max(maxPos.x,v.x);maxPos.y=Math.max(maxPos.y,v.y);maxPos.z=Math.max(maxPos.z,v.z);
     }
    }
    for(let i=0;i<steps;i++)for(let j=0;j<bands.length-1;j++){const a=start+i*bands.length+j,b=a+1,c=a+bands.length,d=c+1;indices.push(a,c,b,b,c,d);}
@@ -56,7 +61,7 @@ export class ThunderArcField {
     path(at,end,seed+i*211+j*37,height+.06,true);
    }
   }
-  return{data:{positions,colors,indices,minPos,maxPos,boundingRadius:radius},paths};
+  return{data:{positions,colors,indices,minPos,maxPos},paths};
  }
  private readonly beamBatches=new Map<string,Beam[]>();
  private readonly renderedBeams:Beam[]=[];
@@ -107,11 +112,12 @@ export class ThunderArcField {
  }
 
  private flushBeams():void {
+  if(!this.beamBatches.size)return;
   if(!this.camera?.node.isValid){
    this.camera=this.root.scene?.getComponentsInChildren(Camera).find(camera=>(camera.visibility&this.root.layer)!==0);
   }
   const view=this.camera?.node.forward??new Vec3(0,-1,0);
-  const crossSection=[-1,-.74,-.48,-.30,-.17,0,.17,.30,.48,.74,1];
+  const crossSection=beamBands,tangent=this.beamTangent,side=this.beamSide;
   for(const [key,beams]of this.beamBatches){
    const item=this.acquire('beam:'+key,0,255);
    if(!item)continue;
@@ -164,37 +170,44 @@ export class ThunderArcField {
    const origin=new Vec3();let count=0;
    for(const beam of presented)for(const p of beam.points){origin.add(p);count++;}
    origin.multiplyScalar(1/count);
-   const positions:number[]=[],colors:number[]=[],uvs:number[]=[],indices:number[]=[];
+   const topologyKey=presented.map(beam=>beam.points.length*2+Number(beamCore(beam))).join(',');
+   const newTopology=item.beamTopology?.key!==topologyKey;
+   if(newTopology)item.beamTopology={key:topologyKey,indices:[],uvs:[]};
+   const {uvs,indices}=item.beamTopology!;
+   const positions:number[]=[],colors:number[]=[];
    const minPos=new Vec3(Infinity,Infinity,Infinity),maxPos=new Vec3(-Infinity,-Infinity,-Infinity);
-   let radius=0;
    for(const beam of presented){
-    const first=positions.length/3;
+    const strength=beam.alpha/255;
+    const core=beamCore(beam);
     for(let i=0;i<beam.points.length;i++){
      const point=beam.points[i],before=beam.points[Math.max(0,i-1)],after=beam.points[Math.min(beam.points.length-1,i+1)];
-     const tangent=after.clone().subtract(before).normalize();
-     const side=Vec3.cross(new Vec3(),tangent,view);
+     tangent.set(after).subtract(before).normalize();
+     Vec3.cross(side,tangent,view);
      if(side.lengthSqr()<.00001)Vec3.cross(side,tangent,Vec3.UNIT_Y);
      side.normalize();
      const t=i/(beam.points.length-1),tip=Math.min(1,(t+.015)*10,(1.015-t)*10);
      const address=t*(REFERENCE_WIDTHS.length-1),a=Math.floor(address),b=Math.min(REFERENCE_WIDTHS.length-1,a+1);
-     const irregular=beam.role==='launch'||beam.role==='chain'||beam.role==='accent'?Math.min(1.35,REFERENCE_WIDTHS[a]+(REFERENCE_WIDTHS[b]-REFERENCE_WIDTHS[a])*(address-a)):.70+.30*(.5+.5*Math.sin(i*.71+beam.points[0].x*3.1));
+     const irregular=core?Math.min(1.35,REFERENCE_WIDTHS[a]+(REFERENCE_WIDTHS[b]-REFERENCE_WIDTHS[a])*(address-a)):.70+.30*(.5+.5*Math.sin(i*.71+beam.points[0].x*3.1));
      const halfWidth=beam.width*.5*tip*irregular;
      for(const band of crossSection){
-      const p=point.clone().add(side.clone().multiplyScalar(band*halfWidth)).subtract(origin);
-      positions.push(p.x,p.y,p.z);
-      const strength=beam.alpha/255;
+      const offset=band*halfWidth;
+      const x=point.x+side.x*offset-origin.x,y=point.y+side.y*offset-origin.y,z=point.z+side.z*offset-origin.z;
+      positions.push(x,y,z);
       colors.push(strength,strength,strength,strength);
-      uvs.push(t,(band+1)*.25+((beam.role==='launch'||beam.role==='chain'||beam.role==='accent')?0:.5));
-      minPos.x=Math.min(minPos.x,p.x);minPos.y=Math.min(minPos.y,p.y);minPos.z=Math.min(minPos.z,p.z);
-      maxPos.x=Math.max(maxPos.x,p.x);maxPos.y=Math.max(maxPos.y,p.y);maxPos.z=Math.max(maxPos.z,p.z);radius=Math.max(radius,p.length());
+      if(newTopology)uvs.push(t,(band+1)*.25+(core?0:.5));
+      minPos.x=Math.min(minPos.x,x);minPos.y=Math.min(minPos.y,y);minPos.z=Math.min(minPos.z,z);
+      maxPos.x=Math.max(maxPos.x,x);maxPos.y=Math.max(maxPos.y,y);maxPos.z=Math.max(maxPos.z,z);
      }
     }
-    for(let i=0;i<beam.points.length-1;i++)for(let j=0;j<crossSection.length-1;j++){
-     const a=first+i*crossSection.length+j,b=a+1,c=a+crossSection.length;
-     indices.push(a,c,b,b,c,c+1);
+    if(newTopology){
+     const first=positions.length/3-beam.points.length*crossSection.length;
+     for(let i=0;i<beam.points.length-1;i++)for(let j=0;j<crossSection.length-1;j++){
+      const a=first+i*crossSection.length+j,b=a+1,c=a+crossSection.length;
+      indices.push(a,c,b,b,c,c+1);
+     }
     }
    }
-   this.upload(item,{positions,colors,uvs,indices,minPos,maxPos,boundingRadius:radius});
+   this.upload(item,{positions,colors,uvs,indices,minPos,maxPos});
    item.key='beam:'+key;item.touched=true;item.stamp='';item.paths=beams.length;item.vertices=positions.length/3;
    item.root.setWorldPosition(origin);this.color.set(255,255,255,255);item.material.setProperty('mainColor',this.color);
    item.root.active=true;

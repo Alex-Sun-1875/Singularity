@@ -7,10 +7,13 @@ Run from any directory with the project's existing Pillow installation.
 """
 from pathlib import Path
 import hashlib
+from io import BytesIO
+import argparse
 import json
 import math
 import os
 import re
+import subprocess
 import uuid
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
@@ -57,7 +60,7 @@ def meta(path):
     target.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
 
-def circle_alpha(image, inset=0):
+def circle_alpha(image, inset=0, *, already_baked=False):
     width, height = image.size
     sampling = 4
     alpha = Image.new('L', (width * sampling, height * sampling))
@@ -68,8 +71,25 @@ def circle_alpha(image, inset=0):
     ImageDraw.Draw(alpha).polygon(points, fill=255)
     alpha = alpha.resize(image.size, Image.Resampling.BOX)
     result = image.copy()
-    result.putalpha(ImageChops.multiply(image.getchannel('A'), alpha))
+    combine = ImageChops.darker if already_baked else ImageChops.multiply
+    result.putalpha(combine(image.getchannel('A'), alpha))
     return result
+
+
+def hud_portraits():
+    """Apply the HUD's ellipse to its dedicated portrait textures in place."""
+    portraits = UI.parent / 'portraits'
+    for path in [portraits / 'native-raphael.png', *sorted(portraits.glob('raphael-hair-*-v1.png'))]:
+        image = Image.open(path).convert('RGBA')
+        assert image.width == image.height, path
+        clipped = circle_alpha(image, already_baked=True)
+        if image.tobytes() != clipped.tobytes():
+            clipped.save(path, optimize=True)
+        metadata = Path(str(path) + '.meta')
+        data = json.loads(metadata.read_text(encoding='utf-8'))
+        if not data['userData'].get('hasAlpha'):
+            data['userData']['hasAlpha'] = True
+            metadata.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
 def icon_atlases():
@@ -118,6 +138,41 @@ def icon_atlases():
     meta(provenance)
 
 
+def status_engraving(source):
+    """Rasterize the project's original corner curves into a transparent nine-slice."""
+    chrome = source.read_text(encoding='utf-8')
+    paths_text = re.search(r'const FRAME_CORNER_PATHS=(.*?) as const;', chrome, re.S).group(1)
+    curves = json.loads(re.sub(r',\s*]', ']', paths_text))
+    colors = dict(re.findall(r'(light|glint|shadow):new Color\((\d+,\d+,\d+)\)', chrome))
+    # These are the three passes from UiChrome.cornerOrnaments at width 1.05.
+    passes = [('shadow', .22, -.24, 1.70, 230), ('light', 0, 0, 1.05, 238),
+              ('glint', -.08, .12, 1.05 * .42, 185)]
+    size, scale = 172, 3
+    span, k = size / scale, 29 * .68 / 28
+    paths = []
+    for color, dx, dy, line_width, alpha in passes:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                corner_x = 7 if sx == -1 else span - 7
+                corner_y = 7 if sy == 1 else span - 7
+                for curve in curves:
+                    points = [(corner_x + dx - sx * x * k, corner_y - dy + sy * y * k)
+                              for x, y in zip(curve[::2], curve[1::2])]
+                    position = lambda pt: f'{pt[0]:.6f} {pt[1]:.6f}'
+                    path = 'M ' + position(points[0])
+                    for first in range(1, len(points), 3):
+                        path += ' C ' + ' '.join(position(pt) for pt in points[first:first + 3])
+                    paths.append(f'<path d="{path}" stroke="rgb({colors[color]})" '
+                                 f'stroke-width="{line_width}" opacity="{alpha / 255}"/>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+           f'viewBox="0 0 {span} {span}" fill="none">' + ''.join(paths) + '</svg>')
+    png = subprocess.run(['node', '-e', "const {Resvg}=require('@resvg/resvg-js');"
+                          "const svg=require('node:fs').readFileSync(0);"
+                          "process.stdout.write(new Resvg(svg).render().asPng());"],
+                         input=svg.encode(), stdout=subprocess.PIPE, check=True, cwd=PROJECT).stdout
+    return Image.open(BytesIO(png)).convert('RGBA')
+
+
 def panel_atlas():
     """Original UI pixels with clamp-equivalent two-pixel edge extrusion."""
     # The 512px track spans the texture width, retaining its original horizontal
@@ -130,6 +185,7 @@ def panel_atlas():
         'bar-focus-fill': (2, 446, 488, 12),
         'bar-cap-left': (262, 2, 24, 32),
         'bar-cap-right': (290, 2, 24, 32),
+        'double-gold-quest-card-v1': (264, 40, 192, 128),
     }
     atlas = Image.new('RGBA', (512, 512))
     entries = []
@@ -150,6 +206,14 @@ def panel_atlas():
                             sha256=digest(source), rgbaUnchanged=True))
     for name, (x, y, width, height) in regions.items():
         assert atlas.crop((x, y, x + width, y + height)).tobytes() == Image.open(SKIN / (name + '.png')).convert('RGBA').tobytes()
+    # The corner art has a transparent gutter and a four-pixel stretch centre.
+    # Each 84-pixel corner stays 28 design units at every HUD layout size.
+    engraving_source = PROJECT / 'assets/scripts/shared/ui/UiChrome.ts'
+    engraving_rect = (264, 176, 172, 172)
+    atlas.paste(status_engraving(engraving_source), engraving_rect[:2])
+    regions['hero-status-engraving-v1'] = engraving_rect
+    entries.append(dict(source=engraving_source.relative_to(PROJECT).as_posix(), rect=engraving_rect,
+                        sha256=digest(engraving_source), method='Existing corner curves rasterized at 3x'))
     # One opaque neutral tile lets a tinted semantic fill batch with the track
     # and endcaps. Surround its UVs with white and align the pad to ASTC blocks.
     regions['bar-semantic-fill'] = (324, 8, 4, 4)
@@ -160,7 +224,7 @@ def panel_atlas():
     manifest = SKIN / 'hud-panel-atlas-v1.provenance.json'
     manifest.write_text(json.dumps(dict(
         recipe='src/cocos/tools/build-hud-render-assets.py',
-        method='Lossless original RGBA tiles, two-pixel edge extrusion, no mipmaps or image resampling',
+        method='Original RGBA tiles with two-pixel edge extrusion, plus 3x rasterization of existing HUD corners',
         output=output.relative_to(UI).as_posix(), size=atlas.size,
         outputSha256=digest(output), entries=entries,
         solidWhiteRect=regions['bar-semantic-fill'],
@@ -294,4 +358,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--portraits-only', action='store_true')
+    if not parser.parse_args().portraits_only:
+        main()
+    hud_portraits()

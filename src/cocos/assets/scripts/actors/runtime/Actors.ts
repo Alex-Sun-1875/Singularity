@@ -152,7 +152,7 @@ export class Actors {
   const cached=bundle.get(path,Prefab),[asset]=await Promise.all([cached?.isValid?Promise.resolve(cached):new Promise<Prefab>((resolve,reject)=>bundle.load(path,Prefab,(err,prefab)=>err?reject(err):resolve(prefab))),prepare?.(metadata.json as ActorMetadata)]);return {asset,metadata:metadata.json as ActorMetadata};
  }
  /** Warm the same Cocos-managed prefab while initial world/VFX resources load. */
- static async preload(id:string,weapon='W01'){await this.definition(id,metadata=>id==='raphael'&&metadata.runtimeProfile==='native-kit-v1'?Promise.all([this.meleeClips(),this.strafeClips(),metadata.appearanceRevision?NativeActorMaterials.preload(metadata):Promise.resolve(),WeaponMaterials.preloadPlayer(weapon,metadata.cocosBinding?.swordBackCarry?.quiver?.resource)]):Promise.resolve());}
+ static async preload(id:string,weapon='W01'){await this.definition(id,metadata=>id==='raphael'&&metadata.runtimeProfile==='native-kit-v1'?Promise.all([this.meleeClips(),this.strafeClips(),HeroBodyBatches.loadClothingShadow(),metadata.appearanceRevision?NativeActorMaterials.preload(metadata):Promise.resolve(),WeaponMaterials.preloadPlayer(weapon,metadata.cocosBinding?.swordBackCarry?.quiver?.resource)]):Promise.resolve());}
  async load(id:string){if(this.prefabs.has(id))return this.prefabs.get(id)!;if(this.pending.has(id))return this.pending.get(id)!;const promise=Actors.definition(id).then(({asset,metadata})=>{this.metadata.set(id,metadata??{});const clips=metadata?.libraryMotion?.clips;this.strideSpeeds.set(id,{walk:clips?.walk?.nominalSpeedMetresPerSecond??1.05,run:clips?.run?.nominalSpeedMetresPerSecond??5.75});this.prefabs.set(id,asset);return asset;}).catch(error=>{this.pending.delete(id);throw error;});this.pending.set(id,promise);return promise;}
  async create(id:string,modelId:string,x:number,z:number){const prefab=await this.load(modelId);if(this.disposed||!this.world.root.isValid)return;const holder=new Node(id);this.world.root.addChild(holder);holder.setPosition(x,this.world.height({x,z}),z);const model=instantiate(prefab);holder.addChild(model);const boss=BOSS_NATIVE_MODELS[modelId];const animations=model.getComponentsInChildren(SkeletalAnimation);const animation=animations[0]??null;const clips:Record<string,AnimationClip>={};if(animation){for(const clip of animation.clips)if(clip)clips[clip.name.split('|').pop()!.replace(/\.\d+$/,'')]=clip;animation.useBakedAnimation=!boss;}
   // Current FBX exports already bake the Y-up axis conversion. Their visible
@@ -168,12 +168,14 @@ export class Actors {
   this.applyParts(actor);
   // These independent resource branches share the existing Cocos loader/cache.
   // Material traversal captures the imported renderers before weapons arrive.
-  await Promise.all([
+  const [clothingShadow]=await Promise.all([
+   id==='player'&&metadata.runtimeProfile==='native-kit-v1'?HeroBodyBatches.loadClothingShadow():Promise.resolve(undefined),
    metadata.runtimeProfile==='native-kit-v1'?this.nativeMaterials.apply(model,metadata,id==='player'&&this.silverPlayer&&!metadata.appearanceRevision?{hair:'../player-aim-v1/hair-silver.png',body:'../player-aim-v1/cloth-burgundy.png',arms:'../player-aim-v1/cloth-charcoal.png',legs:'../player-aim-v1/cloth-charcoal.png',hood:'../player-aim-v1/cloth-charcoal.png'}:undefined,{excludeHair:id==='player'&&!!metadata.hairstyles?.length}):Promise.resolve(),
    id==='player'&&metadata.hairstyles?.length?this.loadPlayerHairstyle(this.hairstyleId,false):Promise.resolve(),
    animation&&(id==='player'||metadata.runtimeProfile==='native-kit-v1')?this.attachWeapons(actor):Promise.resolve(),
    id==='player'&&animation?Promise.all([this.attachMeleeClips(actor),this.attachStrafeClips(actor)]):Promise.resolve(),
   ]);
+  if(this.disposed||!holder.isValid)return;
   for(const renderer of model.getComponentsInChildren(MeshRenderer)){renderer.shadowCastingMode=id==='player'&&playerShadowDetail(renderer.node.name)?0:1;renderer.receiveShadow=1;if(boss||metadata.runtimeProfile==='native-kit-v1')continue;renderer.sharedMaterials.forEach((source,index)=>{if(!source)return;let material=this.pbrMaterials.get(source);if(!material){material=SurfaceMaterials.actor(source);this.pbrMaterials.set(source,material);}renderer.setSharedMaterial(material,index);});}
   const layer=(node:Node)=>{node.layer=1<<18;for(const child of node.children)layer(child);};layer(model);
   const makeAppearance=boss&&BOSS_MODEL_APPEARANCES[modelId];
@@ -186,7 +188,7 @@ export class Actors {
     else native.appearance=appearance;
    }catch(error){console.warn('Could not load boss appearance '+modelId,error);}
   }
-  if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1'){this.bodyBatches=new HeroBodyBatches();this.bodyBatches.prepare(model);}
+  if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1'){this.bodyBatches=new HeroBodyBatches();this.bodyBatches.prepare(model,clothingShadow);}
   if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1')this.combatLocomotion=PlayerCombatLocomotion.create(animation,clips,actor.stride);
   return actor;
  }
@@ -345,7 +347,7 @@ export class Actors {
    const variants=this.startingVariants(kind);
    await Promise.all(variants.map(async variant=>{
     const resource=await this.weaponMaterials.stowedResource(variant),prefab=await new Promise<Prefab>((resolve,reject)=>resources.load(`actors/props-native/${resource}/${resource}/${resource}`,Prefab,(error,p)=>error?reject(error):resolve(p))),hilt=instantiate(prefab);
-    hilt.name=WEAPON_VARIANT_PREFIX+variant;backModels.addChild(hilt);hilt.setScale(definition.hiltScale??.55,definition.hiltScale??.55,definition.hiltScale??.55);await this.weaponMaterials.apply(hilt,resource);
+    hilt.name=WEAPON_VARIANT_PREFIX+variant;backModels.addChild(hilt);hilt.setScale(definition.hiltScale??.55,definition.hiltScale??.55,definition.hiltScale??.55);await this.weaponMaterials.apply(hilt,resource,'stowed');
    }));
    const sheath=definition.embeddedCases?undefined:piece(backModels,'LeatherScabbard',caseMesh!,leather!),bands=definition.embeddedCases?[]:[0,1,2].map(i=>piece(backModels,'ScabbardBand'+i,bandMesh!,metal!)),base=transform(placement,backParent),items:Record<string,SwordBackTransform>={};
    for(const[id,override]of Object.entries(definition.items??{}))items[id]=transform(override,backParent);
@@ -380,7 +382,7 @@ export class Actors {
    try{
     const mount=(node:Node,host:Node)=>{node.name=WEAPON_VARIANT_PREFIX+variant;node.active=false;host.addChild(node);const layer=(n:Node)=>{n.layer=1<<18;for(const child of n.children)layer(child);};layer(node);};
     mount(held,parent);if(back){mount(back,grip!.backModels);const scale=actor.metadata.cocosBinding?.swordBackCarry?.hiltScale??.55;back.setScale(scale,scale,scale);}
-    await Promise.all([this.weaponMaterials.apply(held,variant,'held'),back?this.weaponMaterials.apply(back,stowed):Promise.resolve()]);
+    await Promise.all([this.weaponMaterials.apply(held,variant,'held'),back?this.weaponMaterials.apply(back,stowed,'stowed'):Promise.resolve()]);
     if(this.disposed)throw new Error('Player left during equipment preparation');
     if(back)for(const renderer of back.getComponentsInChildren(MeshRenderer))if(playerShadowDetail(renderer.node.name))renderer.shadowCastingMode=0;
     this.loadedWeapons.add(variant);actor.bowRenderers=undefined;actor.bowPose=undefined;

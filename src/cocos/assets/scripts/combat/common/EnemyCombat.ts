@@ -226,6 +226,7 @@ function canRepeatOpening(move:EnemyAttackDef,rangedId:string|undefined,pressure
 
 /** Executes authored move steps using the existing six enemy phases and world queries. */
 export class EnemyCombat {
+ private readonly attackRanges=new WeakMap<EnemyAttackDef,{moving?:number;stationary?:number}>();
  private paths=new Map<string,{until:number;target:Point;points:Point[]}>();
  private windupMoves=new WeakMap<EnemyMoveState,{start:number;duration:number;target:Point;speed:number}>();
  private pulls=new WeakMap<EnemyMoveState,{angle:number;speed:number;remaining:number}>();
@@ -279,7 +280,28 @@ export class EnemyCombat {
   }
   return result;
  }
- private startRange(attack:EnemyAttackDef,stationary=false){const first=attack.steps[0];if(!first||first.projectile||first.support||first.selfMove||first.geometry.some(g=>g.origin!=='caster')||first.baseDamage===0&&first.geometry.every(g=>g.kind==='none'))return attack.maxRange;const geometry=stationary?attack.steps.flatMap(step=>step.geometry):first.geometry,reach=Math.max(0,...geometry.map(g=>(g.kind==='circle'||g.kind==='ring'||g.kind==='fan'?g.radiusMetres??0:g.kind==='none'?0:g.lengthMetres??0)+(g.offsetZ??0)+.32));return Math.min(attack.maxRange,reach);}
+ private startRange(attack:EnemyAttackDef,stationary=false){
+  // Authored steps are fixed for this move. Stationary actors can reach with
+  // later beats, while moving actors decide whether to start from the first.
+  const kind=stationary?'stationary':'moving',known=this.attackRanges.get(attack);
+  const cached=known?.[kind];
+  if(cached!==undefined)return cached;
+  const first=attack.steps[0];
+  let range=attack.maxRange;
+  if(first&&!first.projectile&&!first.support&&!first.selfMove&&first.geometry.every(g=>g.origin==='caster')
+   &&!(first.baseDamage===0&&first.geometry.every(g=>g.kind==='none'))){
+   let reach=0;
+   for(const step of stationary?attack.steps:[first])for(const g of step.geometry){
+    const length=g.kind==='circle'||g.kind==='ring'||g.kind==='fan'?g.radiusMetres??0:g.kind==='none'?0:g.lengthMetres??0;
+    reach=Math.max(reach,length+(g.offsetZ??0)+.32);
+   }
+   range=Math.min(range,reach);
+  }
+  const entry=known??{};
+  entry[kind]=range;
+  if(!known)this.attackRanges.set(attack,entry);
+  return range;
+ }
  private resolve(e:EnemyState,step:EnemyAttackStep):EnemyResolvedGeometry[]{
   const c=this.ensure(e);
   return step.geometry.filter(g=>g.onlyBelowHp===undefined||e.hp/e.maxHp<=g.onlyBelowHp).map(g=>{

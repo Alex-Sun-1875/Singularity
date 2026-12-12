@@ -36,6 +36,7 @@ export class PlayerCombatLocomotion {
  private readonly braceJoints:Joint[]=[];
  private readonly staffBrace:AnimationState|undefined;
  private readonly braceRoot:Node|undefined;
+ private braceSampled=false;
  private braceWeight=0;
  private readonly pelvis:Joint;
  private readonly spine:Node;
@@ -153,7 +154,11 @@ export class PlayerCombatLocomotion {
  reset(){this.restorePose(true);this.weight=0;this.phase=0;this.heading=0;this.runWeight=0;this.leftWeight=0;this.rightWeight=0;this.smoothSpeed=0;this.backward=false;this.footwork?.reset();this.poseApplied=false;this.braceWeight=0;}
  setStaffHit(active:boolean,dt:number){
   this.braceWeight=active&&this.staffBrace?1:Math.max(0,this.braceWeight-dt/.06);
-  if(this.braceWeight>0&&this.staffBrace){this.staffBrace.time=0;this.staffBrace.sample();}
+  if(this.braceWeight>0&&this.staffBrace&&!this.braceSampled){
+   // Cocos commits the sampled pose in its animation update. The detached
+   // brace rig keeps these transforms for later hits and the exit blend.
+   this.staffBrace.sample();this.braceSampled=true;
+  }
  }
  setManualSockets(manual:boolean){
   if(this.manualSockets===manual)return;
@@ -212,8 +217,22 @@ export class PlayerCombatLocomotion {
   }
   this.samples.walk.time=this.phase*this.samples.walk.clip.duration;this.samples.walk.sample();
   this.samples.run.time=this.phase*this.samples.run.clip.duration;this.samples.run.sample();
-  this.leftStride.time=this.phase*this.leftStride.clip.duration;this.leftStride.sample();
-  this.rightStride.time=this.phase*this.rightStride.clip.duration;this.rightStride.sample();
+  // Queue samples before Cocos flushes the frame's animation blend. A supplied
+  // facing angle already determines the weights used by the late pose pass.
+  if(facingHeading!==undefined)this.updateStrafeWeights(facingHeading);
+  const strafe=Math.min(1,this.leftWeight+this.rightWeight),rightMix=strafe>.0001?this.rightWeight/strafe:0;
+  if(facingHeading===undefined||strafe>0&&rightMix!==1){this.leftStride.time=this.phase*this.leftStride.clip.duration;this.leftStride.sample();}
+  if(facingHeading===undefined||strafe>0&&rightMix!==0){this.rightStride.time=this.phase*this.rightStride.clip.duration;this.rightStride.sample();}
+ }
+
+ private updateStrafeWeights(facing:number):void {
+  const angle=this.frameHeading-facing,x=Math.sin(angle),z=Math.cos(angle);
+  const amount=Math.max(0,Math.min(1,(Math.abs(x)-.20)/.60))*(1-Math.max(0,Math.min(1,(-z-.15)/.35)));
+  const ease=1-Math.exp(-this.frameDt*14);
+  // In the imported Y-up model frame, negative X travels to the clip's left.
+  this.leftWeight+=((x<0?amount:0)-this.leftWeight)*ease;
+  this.rightWeight+=((x>0?amount:0)-this.rightWeight)*ease;
+  if(this.leftWeight<.002&&x>=0)this.leftWeight=0;if(this.rightWeight<.002&&x<=0)this.rightWeight=0;
  }
 
  private applyStride(){
@@ -228,13 +247,7 @@ export class PlayerCombatLocomotion {
   // Bow aim rotates the imported model to bind the authored upper-body pose.
   // Select directional steps in the player's facing frame, then compensate
   // that binding on the lower skeleton so both lateral directions agree.
-  this.authoredPosition.set(Math.sin(this.frameHeading-facing),0,Math.cos(this.frameHeading-facing));
-  const amount=Math.max(0,Math.min(1,(Math.abs(this.authoredPosition.x)-.20)/.60))*(1-Math.max(0,Math.min(1,(-this.authoredPosition.z-.15)/.35)));
-  const ease=1-Math.exp(-this.frameDt*14);
-  // In the imported Y-up model frame, negative X travels to the clip's left.
-  this.leftWeight+=((this.authoredPosition.x<0?amount:0)-this.leftWeight)*ease;
-  this.rightWeight+=((this.authoredPosition.x>0?amount:0)-this.rightWeight)*ease;
-  if(this.leftWeight<.002&&this.authoredPosition.x>=0)this.leftWeight=0;if(this.rightWeight<.002&&this.authoredPosition.x<=0)this.rightWeight=0;
+  if(this.frameFacing===undefined)this.updateStrafeWeights(facing);
   const strafe=Math.min(1,this.leftWeight+this.rightWeight),rightMix=strafe>.0001?this.rightWeight/strafe:0;
   // Compensate a change in the model's bow binding before easing the hips.
   // The world-space legs then turn continuously when a draw starts or ends.
@@ -247,8 +260,16 @@ export class PlayerCombatLocomotion {
    Vec3.lerp(this.blendedPosition,joint.sample.position,joint.runSample.position,this.runWeight);
    Quat.slerp(this.sampleRotation,joint.sample.rotation,joint.runSample.rotation,this.runWeight);
    if(strafe>0){
-    Vec3.lerp(this.authoredPosition,joint.leftSample.position,joint.rightSample.position,rightMix);Vec3.lerp(this.blendedPosition,this.blendedPosition,this.authoredPosition,strafe);
-    Quat.slerp(this.authoredRotation,joint.leftSample.rotation,joint.rightSample.rotation,rightMix);Quat.slerp(this.sampleRotation,this.sampleRotation,this.authoredRotation,strafe);
+    if(rightMix===0){
+     this.authoredPosition.set(joint.leftSample.position);this.authoredRotation.set(joint.leftSample.rotation);
+    }else if(rightMix===1){
+     this.authoredPosition.set(joint.rightSample.position);this.authoredRotation.set(joint.rightSample.rotation);
+    }else{
+     Vec3.lerp(this.authoredPosition,joint.leftSample.position,joint.rightSample.position,rightMix);
+     Quat.slerp(this.authoredRotation,joint.leftSample.rotation,joint.rightSample.rotation,rightMix);
+    }
+    Vec3.lerp(this.blendedPosition,this.blendedPosition,this.authoredPosition,strafe);
+    Quat.slerp(this.sampleRotation,this.sampleRotation,this.authoredRotation,strafe);
    }
    Vec3.lerp(this.blendedPosition,joint.node.position,this.blendedPosition,this.weight);
    Quat.slerp(this.rotation,joint.node.rotation,this.sampleRotation,this.weight);

@@ -153,6 +153,12 @@ def tool_glyphs():
     gear.line(points, 'white', 3.2, closed=True)
     gear.circle(radius*.36, stroke='white', width=3.2)
     glyphs['tool-settings'] = (gear.tile(), 64)
+    for key, diameter in [('tool-reserved', 18), ('tool-reserved-desktop', 20)]:
+        rim = Glyph(72)
+        rim.circle(32, DARK)
+        rim.circle(32, stroke=(165, 131, 77), width=1.25 * 64 / diameter)
+        rim.circle(64 * .32, stroke=(87, 69, 41), width=.65 * 64 / diameter)
+        glyphs[key] = (rim.tile().resize((80, 80), RESAMPLE), 40)
     return glyphs
 
 
@@ -162,7 +168,7 @@ def main():
     atlas = Image.new('RGBA', (512, 512))
     x=y=row=0
     entries={}
-    for name, (image, extent) in sorted(tiles.items(), key=lambda item: -item[1][0].height):
+    for name, (image, extent) in sorted(tiles.items(), key=lambda item: (item[0].startswith('tool-reserved'), -item[1][0].height)):
         if x+image.width+8>atlas.width:
             x=0
             y+=row

@@ -467,7 +467,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "direction",
     "offensive": true,
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "area"
   },
   {
@@ -879,7 +879,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "self",
     "offensive": true,
-    "unlockLevel": 10,
+    "unlockLevel": 6,
     "damageRole": "area"
   },
   {
@@ -1085,7 +1085,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "direction",
     "offensive": true,
-    "unlockLevel": 11,
+    "unlockLevel": 10,
     "damageRole": "area"
   },
   {
@@ -1857,7 +1857,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "missingTargetDamageRedistributed": false
     },
     "counterplay": "首箭按原方向飞行；每段路线在换目标时冻结，侧移离开瞄点或利用遮挡可中断连穿。只有真实接触才继续转向，不追着移动目标不断修正方向，也不穿墙。",
-    "unlockLevel": 4,
+    "unlockLevel": 5,
     "damageRole": "area"
   },
   {
@@ -2944,7 +2944,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "reassignAfterRelease": false,
       "missingTargetDamageRedistributed": false
     },
-    "unlockLevel": 11,
+    "unlockLevel": 10,
     "damageRole": "area"
   },
   {
@@ -3673,7 +3673,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "targetingMode": "point",
     "offensive": true,
     "counterplay": "远处火核与短压缩给出爆点提示；走出固定圆盘可避主爆，走离或用合法遮挡可避后续次爆。",
-    "unlockLevel": 11,
+    "unlockLevel": 10,
     "damageRole": "area"
   },
   {
@@ -4089,7 +4089,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "point",
     "offensive": true,
-    "unlockLevel": 4,
+    "unlockLevel": 5,
     "damageRole": "area",
     "counterplay": "横向避开前方一列地面喷焰；释放后位置固定，不随施法者移动，不穿越地形。"
   },
@@ -5092,7 +5092,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "blockedEdges": "omit; do not connect through walls",
       "edgeSelectionRevalidatedPerPulse": true
     },
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "area"
   },
   {
@@ -5542,7 +5542,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "blockedEdges": "omit; do not connect through walls",
       "edgeSelectionRevalidatedPerPulse": true
     },
-    "unlockLevel": 10,
+    "unlockLevel": 6,
     "damageRole": "area"
   },
   {
@@ -5990,7 +5990,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "blockedEdges": "omit; do not connect through walls",
       "edgeSelectionRevalidatedPerPulse": true
     },
-    "unlockLevel": 11,
+    "unlockLevel": 10,
     "damageRole": "area"
   },
   {

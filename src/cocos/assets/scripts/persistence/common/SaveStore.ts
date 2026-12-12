@@ -76,8 +76,10 @@ export class SaveStore {
    const payload=encodeJourneySnapshot(session.prepareSnapshot());
    const content=JSON.stringify(payload);
    validateSnapshot(decodeJourneySnapshot(JSON.parse(content)));
-   const revision=this.revision+1,envelope:Envelope={version:2,revision,payload,hash:checksum(content)};
-   this.pending={text:JSON.stringify(envelope),slot:revision%2?'a':'b',revision,stateRevision:payload.revision};
+   const revision=this.revision+1;
+   // Reuse the validated bytes and hash without serializing the whole snapshot again.
+   const text=`{"version":2,"revision":${revision},"payload":${content},"hash":"${checksum(content)}"}`;
+   this.pending={text,slot:revision%2?'a':'b',revision,stateRevision:payload.revision};
    const pending=this.pending;
    this.storage.setItem(this.key(pending.slot),pending.text);
    if(this.read(pending.slot)!==pending.text)return {ok:false,error:'保存未通过写后校验；进度仍在当前会话，正在等待重试。'};

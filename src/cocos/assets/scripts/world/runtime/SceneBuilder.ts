@@ -77,6 +77,9 @@ export class SceneBuilder implements WorldQuery {
  get visibilityRevision(){return this.obstacleRevision;}
  private readonly visibilityKeys=new Float64Array(128*4);
  private readonly visibilityFlags=new Uint8Array(128);
+ private heightFrame=-1;
+ private readonly heightSamples=new Float64Array(64*3);
+ private readonly heightSampleTypes=new Uint8Array(64);
  private scenePlacements=new Map<Obstacle,ScenePlacement>();
  private meetingTable?:Obstacle;
  readonly layoutObstacles:Obstacle[]=[];
@@ -260,8 +263,30 @@ export class SceneBuilder implements WorldQuery {
    if(index!==4)place(index===3?'chest':'stool',x-side*1.05,z+.12,index===3?.9:.6,index===3?.58:.46,index===3?.65:.6,-8);
   }
  }
+ beginHeightFrame():void {
+  this.heightFrame=director.getTotalFrames();
+  this.heightSampleTypes.fill(0);
+ }
  height(p:Point,groundSurface=false):number {
   if(this.vault)return dungeonElevation(this.vault,p.z);
+  // Only share exact coordinates during the active gameplay frame. Scene
+  // assembly still reads the terrain directly and does not fill this cache.
+  if(this.heightFrame<0||this.heightFrame!==director.getTotalFrames())return this.sampleHeight(p,groundSurface);
+  const type=groundSurface&&this.terrain.groundHeight?2:1;
+  const samples=this.heightSamples,types=this.heightSampleTypes;
+  let slot=((p.x*73856093)^(p.z*19349663)^(type*311))&63;
+  for(let probe=0;probe<4;probe++,slot=(slot+1)&63){
+   const offset=slot*3;
+   if(!types[slot]){
+    const height=this.sampleHeight(p,groundSurface);
+    samples[offset]=p.x;samples[offset+1]=p.z;samples[offset+2]=height;types[slot]=type;
+    return height;
+   }
+   if(types[slot]===type&&samples[offset]===p.x&&samples[offset+1]===p.z)return samples[offset+2];
+  }
+  return this.sampleHeight(p,groundSurface);
+ }
+ private sampleHeight(p:Point,groundSurface:boolean):number {
   const outside=Math.max(0,Math.abs(p.x)-this.area.width/2,Math.abs(p.z)-this.area.depth/2);
   const height=groundSurface?(this.terrain.groundHeight??this.terrain.height):this.terrain.height;
   return height(p)+(this.area.kind==='interior'?0:Math.min(6,outside*.23)*(this.area.palette==='stone'?1.2:.6));

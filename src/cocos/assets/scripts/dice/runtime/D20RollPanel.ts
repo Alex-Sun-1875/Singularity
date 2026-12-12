@@ -7,7 +7,8 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {loadTreasureDie,TREASURE_ART,TreasureDie,type TreasureDieAssets} from '../../treasure/runtime/TreasureDie';
 
 const RESULT_PAUSE_MS=160;
-type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean};
+type RollTiming={rollMs:number;settledMs:number};
+type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean;timing?:RollTiming};
 
 /** Shared native D20 presentation. The caller owns the already committed result. */
 export class D20RollPanel {
@@ -49,8 +50,8 @@ export class D20RollPanel {
   }).catch(error=>{if(!disposed)this.report(error);});
  }
 
- show(id:string,score:number,action?:string,label=''){
-  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion};this.side=-this.side;}
+ show(id:string,score:number,action?:string,label='',timing?:RollTiming){
+  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing};this.side=-this.side;}
   const motion=this.motion!,{width,height,uiUnit:u}=this.hud,safe=sys.getSafeAreaRect(false);
   const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
   const x=(left+right)/2,bottom=Math.max(-height/2,safe.y-height/2)+28*u,top=Math.min(height/2,safe.y+safe.height-height/2)-7*u;
@@ -66,6 +67,19 @@ export class D20RollPanel {
    reveal.addComponent(GoldMenuButton).configure({label,width:180*u,height:48*u,unit:u,visualHeight:38*u,fontSize:14*u,skin:'rpg-button-gold-v3',ink:C.dark},()=>this.hud.actions.click(action));
    reveal.active=false;
   }
+  this.mountRoll(root,host,w,h,u,motion,reveal);
+ }
+
+ /** An embedded stage keeps the committed throw in the scene across layout changes. */
+ rollIn(host:Node,w:number,h:number,u:number,id:string,score:number){
+  if(this.motion?.id!==id){
+   this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion};
+   this.side=-this.side;
+  }
+  this.root=host;
+  this.mountRoll(host,host,w,h,u,this.motion);
+ }
+ private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,reveal?:Node){
   const cleanup=this.disposeRoot=()=>{
    this.hud.modalDisposers.delete(cleanup);this.die?.destroy();this.die=undefined;this.reveal=undefined;this.root=undefined;this.disposeRoot=undefined;
   };
@@ -74,7 +88,8 @@ export class D20RollPanel {
   const mount=(assets:TreasureDieAssets)=>{
    if(!active())return;
    this.die=new TreasureDie(host,assets,w,h,u,motion.side);
-   this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
+   const duration=motion.timing?.rollMs??this.die.duration;
+   this.die.draw(motion.score,motion.finished?this.die.duration:Math.min(1,motion.elapsed/duration)*this.die.duration);
    if(motion.finished&&reveal)reveal.active=true;
   };
   const fallback=(error:unknown)=>{
@@ -90,9 +105,10 @@ export class D20RollPanel {
 
  update(dt:number){
   const die=this.die,motion=this.motion;if(!die||!motion||motion.finished)return;
+  const duration=motion.timing?.rollMs??die.duration,settled=motion.timing?.settledMs??RESULT_PAUSE_MS;
   const previous=motion.elapsed;motion.elapsed+=1000*dt;
-  if(previous<die.duration)die.draw(motion.score,Math.min(motion.elapsed,die.duration));
-  if(motion.elapsed>=die.duration+RESULT_PAUSE_MS){motion.finished=true;if(this.reveal)this.reveal.active=true;}
+  if(previous<duration)die.draw(motion.score,Math.min(1,motion.elapsed/duration)*die.duration);
+  if(motion.elapsed>=duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}
  }
  clear(){this.disposeRoot?.();this.motion=undefined;}
  destroy(){

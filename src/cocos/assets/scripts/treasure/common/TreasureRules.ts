@@ -78,7 +78,7 @@ export function chestReward(seed:number,d:ChestDef,r:Pick<ChestRecord,'level'|'s
  const scored=r.score!==undefined,score=r.score??Math.floor(n*20)+1,bands=CHEST_QUALITY_BANDS[d.tier];
  const quality=!scored&&d.tier===1?(n<.25?'普通':'精良'):!scored&&d.tier===2?(n<.35?'稀有':'精良'):bands.find(b=>score<=b.high)?.quality;
  const candidates=quality==='普通'?Object.values(EQUIPMENT):(REGIONAL_LOOT_POOLS[d.chapter===1?'R1':'R2']??[]).map(v=>EQUIPMENT[v.id]);
- const pool=Array.from(new Set(candidates.filter(item=>item.quality===quality&&(item.requiredLevel??item.level)<=d.chapter*10).map(item=>item.id))).sort();
+ const pool=Array.from(new Set(candidates.filter(item=>!item.id.startsWith('OPEN_')&&item.quality===quality&&(item.requiredLevel??item.level)<=d.chapter*10).map(item=>item.id))).sort();
  const pays=scored||d.tier>=3||random(seed,d.id,'equipment')<(d.tier===2?.7:.4),item=pays&&pool.length?pool[Math.min(pool.length-1,Math.floor(random(seed,d.id,'item')*pool.length))]:null;
  if((scored||d.tier>=3)&&!item)throw new Error('Missing treasure reward pool '+d.id);
  const gemTier=Math.max(1,Math.min(gemTierForLevel(r.level),gemTierForLevel(d.chapter*10),Math.ceil(d.tier/2))),bank:Record<string,number>={};

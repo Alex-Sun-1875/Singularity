@@ -32,7 +32,8 @@ function pack(g,bin,replacements=new Map()){
  header.writeUInt32LE(0x46546c67);header.writeUInt32LE(2,4);header.writeUInt32LE(28+json.length+binary.length,8);header.writeUInt32LE(json.length,12);header.writeUInt32LE(0x4e4f534a,16);binHeader.writeUInt32LE(binary.length);binHeader.writeUInt32LE(0x004e4942,4);
  return Buffer.concat([header,json,binHeader,binary]);
 }
-(async()=>{
+module.exports={unpack,accessor,data,pack};
+if(require.main===module)(async()=>{
  await MeshoptSimplifier.ready;
  const source=fs.existsSync(path.join(archive,'raphael-polish.glb'))?path.join(archive,'raphael-polish.glb'):file;
  const raw=fs.readFileSync(source);if(sha(raw)!=='e08f6fd6d73d7bcb3a72b99f90b36216f6d91672c7f454c1327b32038bc1ab56')throw Error('Unreviewed actor source revision');

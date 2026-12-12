@@ -1,3 +1,4 @@
+import {advanceOpening,openingWeapon,OPENING_SOURCE,type OpeningJourney} from '../chapters/chapter-01/data/OpeningJourney';
 import {tradingText} from '../trading/locales/TradingText';
 import {Trading} from '../trading/common/Trading';
 import {SHOP_SERVICES,shopProduct,shopChapter} from '../trading/data/Shops';
@@ -112,6 +113,7 @@ export interface FireZone extends Point { id:string; remaining:number; tick:numb
 export interface BarrelState extends Point { id:string; fuse:number; exploded:boolean }
 export interface EquipmentState { weapon:string; offhand:string|null; head:string|null; chest:string|null; hands:string|null; feet:string|null; ringLeft:string|null; ringRight:string|null; necklace:string|null; spells:[string|null,string|null] }
 export interface GameState {
+ opening:OpeningJourney;
  achievements?:import('../achievements/common/AchievementProgress').AchievementProgress;
  treasure?:TreasureState;
  redemption:RedemptionState;
@@ -170,6 +172,14 @@ export class GameSession {
  private movementSpeed=3.6;
  setMovementSpeed(metresPerSecond:number){if(Number.isFinite(metresPerSecond)&&metresPerSecond>0)this.movementSpeed=metresPerSecond;}
  basicAttackProfile(){return BASIC_ATTACK[EQUIPMENT[this.state.equipment.weapon]?.kind as keyof typeof BASIC_ATTACK]??BASIC_ATTACK.sword;}
+ /** Facing is locked during an action, except while drawing a bow or when
+  * the action can finish in this frame. */
+ needsBasicAim(dt:number,attack:boolean):boolean {
+  const s=this.state,a=s.action;
+  if(!a)return attack;
+  if(a.kind==='bowAim')return true;
+  return attack&&a.elapsed+dt>=a.duration;
+ }
  basicAutoAimTarget():Point|undefined {
   const s=this.state,p=s.player,profile=this.basicAttackProfile();let nearest:EnemyState|undefined,best=Infinity;
   for(const enemy of s.enemies){
@@ -235,7 +245,7 @@ export class GameSession {
  enemyHitReaction(id:string){return this.hitResponse.view(id);}
   constructor(seed:number, private world:WorldQuery,private calendarNow:()=>number=Date.now) {
   const n=Number.isFinite(seed)?Math.floor(Math.abs(seed))%2147483646+1:73014;
-  this.state={treasure:freshTreasure(),redemption:freshRedemptions(),pets:freshPets(),gems:freshGems(),forging:freshForging(),dice:freshDiceState(),version:3,progression:freshProgression(),combat:freshCombat(),seed:n,area:'S01',time:0,sequence:0,revision:0,status:'playing',player:{x:0,z:0,hp:120,maxHp:120,focus:100,maxFocus:100,resourceVersion:1,staminaPotions:2,manaPotions:2,healthPotions:3,focusPotions:2,gold:0,iron:0,runes:0,cores:0,angle:0,hurtTime:0,shield:0,movingTime:0},enemies:[],encounters:{},projectiles:[],fireZones:[],barrels:[],flags:{},inventory:{W01:1,W07:1,W11:1},provenance:{W01:'initial',W07:'initial',W11:'initial'},pending:{},equipment:{weapon:'W01',offhand:null,head:null,chest:null,hands:null,feet:null,ringLeft:null,ringRight:null,necklace:null,spells:[null,null]},dialogue:null,action:null,cooldowns:{},receipts:{initial:true,'lifecycle:v3':true,'waypoint:v1':true},merchantStock:Object.fromEntries(Object.entries(MERCHANTS).map(([id,m])=>[id,{...m.stock}])),discoveredMerchants:[],checkpoint:{area:'S01',x:0,z:0},dropRolls:{},movedDistance:0,effectCounters:{},enemyHazards:[],groundLoot:[]};
+  this.state={opening:{step:'appearance',hair:'dante'},treasure:freshTreasure(),redemption:freshRedemptions(),pets:freshPets(),gems:freshGems(),forging:freshForging(),dice:freshDiceState(),version:3,progression:freshProgression(),combat:freshCombat(),seed:n,area:'S01',time:0,sequence:0,revision:0,status:'playing',player:{x:0,z:0,hp:120,maxHp:120,focus:100,maxFocus:100,resourceVersion:1,staminaPotions:2,manaPotions:2,healthPotions:3,focusPotions:2,gold:0,iron:0,runes:0,cores:0,angle:0,hurtTime:0,shield:0,movingTime:0},enemies:[],encounters:{},projectiles:[],fireZones:[],barrels:[],flags:{},inventory:{W01:1,W07:1,W11:1},provenance:{W01:'initial',W07:'initial',W11:'initial'},pending:{},equipment:{weapon:'W01',offhand:null,head:null,chest:null,hands:null,feet:null,ringLeft:null,ringRight:null,necklace:null,spells:[null,null]},dialogue:null,action:null,cooldowns:{},receipts:{initial:true,[OPENING_SOURCE]:true,'lifecycle:v3':true,'waypoint:v1':true},merchantStock:Object.fromEntries(Object.entries(MERCHANTS).map(([id,m])=>[id,{...m.stock}])),discoveredMerchants:[],checkpoint:{area:'S01',x:0,z:0},dropRolls:{},movedDistance:0,effectCounters:{},enemyHazards:[],groundLoot:[]};
   for(const chapter of [1,2])this.state.receipts[campaignPacingKey(chapter)]=true;
   this.state.receipts[CAMPAIGN_PATROL_KEY]=true;
   this.state.receipts[CHAPTER_FIELD_ROUTE_KEY]=true;
@@ -268,7 +278,24 @@ export class GameSession {
   for(const id of Object.keys(next.inventory))if((next.inventory[id]??0)>(previous.inventory[id]??0)&&next.provenance[id]?.startsWith('redeem:'))this.emit('item',`获得${EQUIPMENT[id].name}`,{id,value:next.inventory[id]-(previous.inventory[id]??0)});
   return true;
  }
- private changed(){this.state.revision++;this.dirty=true;}
+ private contentVersion=0;
+ /** Changes sent by gameplay systems, excluding the automatic frame tick. */
+ get contentRevision(){return this.contentVersion;}
+ private markDirty(){this.state.revision++;this.dirty=true;}
+ advanceOpening(command:string):boolean{
+  const s=this.state;
+  if(!advanceOpening(s.opening,command,s.seed))return false;
+  this.changed();return true;
+ }
+ claimOpeningWeapon():boolean{
+  const s=this.state,o=s.opening;
+  if(o.step!=='result'||!o.family||!o.score||s.receipts[OPENING_SOURCE]!==true||!this.equipmentAvailability().available)return false;
+  const item=openingWeapon(o.family,o.score);
+  if(!s.inventory[item])this.grant(item,1,OPENING_SOURCE);
+  if(!this.applyCombatLoadout(o.family,item))return false;
+  s.receipts[OPENING_SOURCE]=item;o.step='guide';this.changed();return true;
+ }
+ private changed(){this.contentVersion++;this.markDirty();}
  setBossPreference(id:string,followed:boolean){
   if(id.length>140||!/^[A-Za-z0-9_-]+\/[A-Za-z0-9_:-]+$/.test(id))return;
   const key=`boss-ui:follow:${id}`;
@@ -868,6 +895,7 @@ export class GameSession {
   if(amount<=0)return false;
   if(remaining>0)rememberCombatLoadout(this.state.combat,p);
   const previousXp=p.totalXp,previousLevel=p.level,previousMaxHp=this.state.player.maxHp,previousAttributes=p.unspentPoints,previousSkills=p.skillPoints;
+  const previousUltimate=this.state.combat.ultimate;
   const levels=awardXp(p,source,amount,repeat,PLAYER_MAX_LEVEL),earned=p.totalXp-previousXp;
   if(repeat?!earned:p.xpReceipts[source]===undefined)return false;
   if(quote.registered)this.state.receipts['campaign:xp:v2:'+source]=true;
@@ -879,9 +907,12 @@ export class GameSession {
   if(earned===0){this.changed();return false;}
   activateCombatLoadout(this.state.combat,p);this.state.player.hp+=5*levels;this.recalculate();
   if(p.level>=6&&Object.keys(this.state.inventory).some(id=>this.state.inventory[id]>0&&gemCapacity(EQUIPMENT[id])>0))this.once('trading:gem-intro',()=>this.emit('notice',tradingText('firstGem')));
-  if(p.secondChapter&&!p.ultimateGiftClaimed){p.ultimateGiftClaimed=true;this.state.combat.charge=0;this.emit('notice',COMBAT_RULES.ultimateRequiresCharge?'终极技能已开放':'终极技能已开放，使用当前职业资源');}
+  if(p.secondChapter&&!p.ultimateGiftClaimed){p.ultimateGiftClaimed=true;this.state.combat.charge=0;}
   this.changed();this.emit('experience',p.level>=PLAYER_MAX_LEVEL?'已满级 · 任务与奖励照常结算':`经验 +${earned}`,{id:source,value:earned,level:p.level,levels,category:quote.category});
-  if(levels>0)this.emit('level_up',preparationText('level.reached',{level:p.level,health:this.state.player.maxHp-previousMaxHp,attributes:p.unspentPoints-previousAttributes,skills:p.skillPoints-previousSkills}),{fromLevel:previousLevel,level:p.level,levels,maxHp:this.state.player.maxHp,attributePoints:p.unspentPoints-previousAttributes,skillPoints:p.skillPoints-previousSkills,at:{x:this.state.player.x,z:this.state.player.z}});
+  if(levels>0){
+   const message=previousUltimate===null&&this.state.combat.ultimate!==null?'level.reachedUltimate':'level.reached';
+   this.emit('level_up',preparationText(message,{level:p.level,health:this.state.player.maxHp-previousMaxHp,attributes:p.unspentPoints-previousAttributes,skills:p.skillPoints-previousSkills}),{fromLevel:previousLevel,level:p.level,levels,maxHp:this.state.player.maxHp,attributePoints:p.unspentPoints-previousAttributes,skillPoints:p.skillPoints-previousSkills,at:{x:this.state.player.x,z:this.state.player.z}});
+  }
   if(levels>0)this.spendAutomaticSkillPoints();
   return true;
  }
@@ -919,7 +950,7 @@ export class GameSession {
   const task=this.journey.currentTask();
   if(task&&task.goal!=='observe'&&this.state.player.hp>0&&this.safe()&&this.journey.complete(task.id))this.campaign.task(task.id);
   // The active encounter already is authoritative. Detach it at snapshot/travel, not every rendered frame.
-  this.previous=clean;this.state.encounters[this.state.area]=this.state.enemies;this.changed();return this.drain();
+  this.previous=clean;this.state.encounters[this.state.area]=this.state.enemies;this.markDirty();return this.drain();
  }
  private step(dt:number,input:StepInput,first:boolean,idleHunting:boolean){
   const s=this.state,p=s.player;s.time+=dt;p.hurtTime=Math.max(0,p.hurtTime-dt);p.focus=Math.min(p.maxFocus,p.focus+petResourceRecovery(s,(s.combat.engagement?this.combatRegen:RESOURCE_RULES.restRegen)*dt));
@@ -953,7 +984,13 @@ export class GameSession {
  }
  private input(input:StepInput){
   const s=this.state,a=s.action;
-  if(input.dash&&!this.previous.dash){this.meleeChain.reset();if(a&&a.elapsed>=.3)s.action=null;if(!s.action){const angle=input.moveAngle??s.player.angle+Math.PI;this.combatRules.cast('COM_01',undefined,angle);}return;}
+  if(input.dash&&!this.previous.dash){
+   if((!a||a.elapsed>=.3)&&this.combatRules.skillStatus('COM_01')?.ready){
+    this.meleeChain.reset();s.action=null;
+    this.combatRules.cast('COM_01',undefined,input.moveAngle??s.player.angle+Math.PI);
+   }
+   return;
+  }
   if(a?.kind==='bowAim'){a.angle=s.player.angle;if(!input.attack){const held=a.elapsed;s.action={...a,kind:'bow',elapsed:0,duration:.3,charged:held>=.8,damage:held>=.8?COMBAT_BALANCE.bowChargedDamage:BASIC_ATTACK.bow.baseDamage};s.cooldowns.basicAttack=COMBAT_BALANCE.basicAttackInterval;this.captureRayFeedback(s.action,s.player,s.action.angle,BASIC_ATTACK.bow.rangeMetres,.45);}return;}
   if(a){if(a.kind==='sword'&&input.attack&&!this.previous.attack&&a.elapsed>=a.duration-MELEE_INPUT_BUFFER)this.meleeChain.buffer(s.time);else if(a.kind!=='sword')this.meleeChain.reset();return;}
   if(input.healSkill&&!this.previous.healSkill){this.meleeChain.reset();this.combatRules.cast('COM_02');return;}
@@ -970,7 +1007,16 @@ export class GameSession {
   const s=this.state,combo=kind==='sword'?this.meleeChain.begin(s.time,s.equipment.weapon,s.area):undefined,a:ActionState={id:this.id('action'),accuracy:playerCombatAttributes(s).accuracy,kind,elapsed:0,duration:combo?.duration??duration,angle:s.player.angle,hits:[],emitted:false,damage,comboStage:combo?.stage,releaseAt:combo?.release};s.action=a;if(!combo)this.meleeChain.reset();
   if(kind==='sword'){
    a.echoCount=loadoutEchoCount(s);
-   const target=s.enemies.filter(e=>e.hp>0&&dist(s.player,e)<=BASIC_ATTACK.sword.rangeMetres+Math.max(.25,enemyHurtRadius(e)-.05)&&Math.abs(deltaAngle(aim(s.player,e),a.angle))<=BASIC_ATTACK.sword.angleDegrees*Math.PI/360&&this.visible(s.player,e)).sort((x,y)=>dist(s.player,x)-dist(s.player,y)||x.id.localeCompare(y.id))[0];
+   const profile=BASIC_ATTACK.sword,p=s.player;
+   const halfAngle=profile.angleDegrees*Math.PI/360;
+   let target:EnemyState|undefined,best=Infinity;
+   for(const enemy of s.enemies){
+    if(enemy.hp<=0)continue;
+    const metres=dist(p,enemy);
+    if(metres>best||metres===best&&target&&enemy.id.localeCompare(target.id)>=0)continue;
+    if(metres>profile.rangeMetres+Math.max(.25,enemyHurtRadius(enemy)-.05)||Math.abs(deltaAngle(aim(p,enemy),a.angle))>halfAngle||!this.visible(p,enemy))continue;
+    target=enemy;best=metres;
+   }
    this.rememberFeedback(a,target);
   }else if(kind==='staff')this.captureRayFeedback(a,s.player,a.angle,BASIC_ATTACK.staff.rangeMetres,.45);
   this.emit('action',undefined,{kind,id:a.id,comboStage:a.comboStage,owner:'player',weapon:s.equipment.weapon,family:weaponCombatFamily(s.equipment.weapon,s.combat)});
@@ -979,9 +1025,15 @@ export class GameSession {
   if(!target)return;intent.feedbackTargetId=target.id;intent.feedbackTarget={x:target.x,z:target.z};intent.feedbackReported=false;
  }
  private captureRayFeedback(intent:AttackFeedbackMetadata,from:Point,angle:number,range:number,radius:number){
-  const forward=(e:Point)=>(e.x-from.x)*Math.sin(angle)+(e.z-from.z)*Math.cos(angle);
-  const end={x:from.x+Math.sin(angle)*range,z:from.z+Math.cos(angle)*range};
-  const target=this.state.enemies.filter(e=>e.hp>0&&forward(e)>=0&&forward(e)<=range&&this.segmentHits(from,end,e,radius)&&this.visible(from,e)).sort((a,b)=>forward(a)-forward(b)||a.id.localeCompare(b.id))[0];
+  const dx=Math.sin(angle),dz=Math.cos(angle),end={x:from.x+dx*range,z:from.z+dz*range};
+  let target:EnemyState|undefined,best=range;
+  for(const enemy of this.state.enemies){
+   if(enemy.hp<=0)continue;
+   const forward=(enemy.x-from.x)*dx+(enemy.z-from.z)*dz;
+   if(forward<0||forward>best||forward===best&&target&&enemy.id.localeCompare(target.id)>=0)continue;
+   if(!this.segmentHits(from,end,enemy,radius)||!this.visible(from,enemy))continue;
+   target=enemy;best=forward;
+  }
   this.rememberFeedback(intent,target);
  }
  private finishFeedback(intent:AttackFeedbackMetadata,hits:readonly string[],extra:Record<string,unknown>){

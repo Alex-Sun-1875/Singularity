@@ -1,18 +1,27 @@
 import {viewportMetrics} from '../../platform/ViewportMetrics';
-import {Button,Camera,EventTouch,Label,Node,UITransform,Vec2,Vec3,sys} from 'cc';
+import {Button,Camera,EventTouch,Label,Mat4,Node,UITransform,Vec2,Vec3,sys} from 'cc';
 import type {Point,InteractionDef} from '../../core/Contracts';
 import type {Hud} from '../../app/Hud';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {journeyText} from '../../journey/locales';
+import {currentLocale,type GameLocale} from '../../shared/i18n/Localization';
 
 export interface SceneInteractionTarget {id:string;name:string;verb:string;point:Point;height:number;blocked?:string;quality?:string;anchorHeight?:number;avoid?:{point:Point;height:number};objective?:boolean}
+const samePoint=(a:Point|undefined,b:Point|undefined)=>a?.x===b?.x&&a?.z===b?.z;
+function sameTarget(a:SceneInteractionTarget,b:SceneInteractionTarget):boolean {
+ return a.id===b.id&&a.name===b.name&&a.verb===b.verb&&a.height===b.height&&a.blocked===b.blocked&&a.quality===b.quality&&
+  a.anchorHeight===b.anchorHeight&&a.objective===b.objective&&samePoint(a.point,b.point)&&
+  a.avoid?.height===b.avoid?.height&&samePoint(a.avoid?.point,b.avoid?.point);
+}
 
 /** One text action attached to the nearby scene target, never a permanent HUD slot. */
 export class SceneInteraction {
  private root:Node|null=null;private button:Node|null=null;private label:Label|null=null;
  private target:SceneInteractionTarget|null=null;private pressedId:string|null=null;
  private width=0;private height=0;private faceWidth=0;private faceHeight=0;
+ private placement?:{target:SceneInteractionTarget;inputVersion:number;width:number;height:number;transform:number;locale:GameLocale;visible:boolean};
+ private readonly placementProjection=new Mat4();
  private approached=new Set<string>();private approachScan=0;
  constructor(private hud:Hud,private camera:Camera,private perform:(id:string)=>void){}
  rememberApproach(objects:InteractionDef[],player:Point){
@@ -33,6 +42,7 @@ export class SceneInteraction {
   return nearest;
  }
  private build(){
+  this.placement=undefined;
   this.root?.destroy();this.width=this.hud.width;this.height=this.hud.height;
   this.faceHeight=Math.max(sys.isMobile?this.hud.touchTargetSize:48,48);
   this.faceWidth=Math.max(sys.isMobile?284:208,this.faceHeight*3);
@@ -49,8 +59,15 @@ export class SceneInteraction {
  update(target:SceneInteractionTarget|null,hidden=false){
   if(!this.root?.isValid||this.width!==this.hud.width||this.height!==this.hud.height)this.build();
   if(this.target?.id!==target?.id)this.pressedId=null;
-  this.target=target;this.root!.active=!!target&&!hidden;if(!target||hidden)return;
-  const at=this.camera.worldToScreen(new Vec3(target.point.x,target.height+(target.anchorHeight??2.4),target.point.z)),pixels=viewportMetrics.windowSize;
+  this.target=target;
+  if(!target||hidden){this.root!.active=false;this.placement=undefined;return;}
+  const pixels=viewportMetrics.windowSize,view=this.camera.camera,inputVersion=this.hud.worldOverlayLayoutVersion(),locale=currentLocale(),previous=this.placement;
+  if(previous&&previous.inputVersion===inputVersion&&previous.width===pixels.width&&previous.height===pixels.height&&previous.transform===view.surfaceTransform&&previous.locale===locale&&
+   previous.visible===this.root!.active&&sameTarget(previous.target,target)&&Mat4.strictEquals(this.placementProjection,view.matViewProj))return;
+  this.placementProjection.set(view.matViewProj);
+  this.placement={target:{...target,point:{...target.point},avoid:target.avoid?{point:{...target.avoid.point},height:target.avoid.height}:undefined},
+   inputVersion,width:pixels.width,height:pixels.height,transform:view.surfaceTransform,locale,visible:false};
+  const at=this.camera.worldToScreen(new Vec3(target.point.x,target.height+(target.anchorHeight??2.4),target.point.z));
   const x=at.x/Math.max(1,pixels.width)*this.width-this.width/2,y=at.y/Math.max(1,pixels.height)*this.height-this.height/2;
   const halfW=this.faceWidth/2,halfH=this.faceHeight/2;
   const avoid=target.avoid&&this.camera.worldToScreen(new Vec3(target.avoid.point.x,target.avoid.height,target.avoid.point.z));
@@ -66,7 +83,7 @@ export class SceneInteraction {
   const place=candidates.find(q=>(!player||Math.abs(q.x-player.x)>halfW+this.faceHeight*.65||Math.abs(q.y-player.y)>halfH+this.faceHeight*1.2)&&Math.abs(q.x)+halfW<this.width/2-12&&Math.abs(q.y)+halfH<this.height/2-12&&[
    [0,0],[-halfW,-halfH],[halfW,-halfH],[-halfW,halfH],[halfW,halfH],
   ].every(([dx,dy])=>!this.hud.isOverUI(new Vec2((q.x+dx+this.width/2)/this.width*pixels.width,(q.y+dy+this.height/2)/this.height*pixels.height))));
-  this.root!.active=!!place;if(!place)return;
+  this.root!.active=!!place;this.placement.visible=!!place;if(!place)return;
   this.root!.setPosition(place.x,place.y);
   const name=target.name.length>10?target.name.slice(0,9)+'…':target.name;
   this.label!.string=`${name}\n${target.blocked??`${sys.isMobile?'点击':'F ·'}${target.verb}${target.objective?' · '+journeyText('marker.task'):''}`}`;

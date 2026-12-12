@@ -40,8 +40,11 @@ const METEOR_DESCENT=new Vec3(-3.8,-9.1,2.6);
 const FIELD_COLUMNS=12,FIELD_ROWS=14;
 const FIELD_VERTICES=(FIELD_COLUMNS+1)*(FIELD_ROWS+1);
 const JET_COLUMNS=6,JET_ROWS=24,STAMP_COLUMNS=8,STAMP_ROWS=4;
+const PLUME_COLUMNS=4,PLUME_ROWS=7,PLUME_VERTICES=(PLUME_COLUMNS+1)*(PLUME_ROWS+1);
 type GroundProjection={key:number[];samples:Float64Array};
 type GroundProjections=GroundProjection[];
+type JetVent=Point&{ground:number;visible:boolean};
+type JetProjection={version:number;x:number;z:number;angle:number;length:number;vents:JetVent[]};
 
 /** Layered painted effects for the player. Events provide every timing and footprint. */
 export class FireMageEffects {
@@ -55,6 +58,8 @@ export class FireMageEffects {
  private fieldSamples?:Float64Array;
  // Each live cue owns its projection. Expired and replaced cues can be collected.
  private groundProjections=new WeakMap<object,GroundProjections>();
+ private jetProjections=new WeakMap<object,JetProjection>();
+ private readonly plumePositions=new Float64Array(PLUME_VERTICES*3);
  private readonly active=new Set<string>();
  reducedMotion=false;
 
@@ -88,7 +93,7 @@ export class FireMageEffects {
   this.active.clear();this.ground?.begin();this.air?.begin();
  }
  end(){this.ground?.end();this.air?.end();}
- clear(){this.active.clear();this.groundProjections=new WeakMap();this.ground?.begin();this.air?.begin();this.ground?.clear();this.air?.clear();}
+ clear(){this.active.clear();this.groundProjections=new WeakMap();this.jetProjections=new WeakMap();this.ground?.begin();this.air?.begin();this.ground?.clear();this.air?.clear();}
  destroy(){this.clear();this.ground?.destroy();this.air?.destroy();this.ground=this.air=undefined;}
  inspect(){return {active:Array.from(this.active),meshes:Number(!!this.ground?.vertices)+Number(!!this.air?.vertices)};}
 
@@ -352,10 +357,11 @@ export class FireMageEffects {
   const projections=this.projections(cue);
   const fade=(1-cool)**2;
   this.jetFissure(projections,origin,angle,length,width,fade);
+  const vents=this.projectJetVents(cue,origin,angle,length);
   const ventSize=Math.min(width,length*.19);
-  for(const [i,vent] of JET_VENTS.entries()){
-   const p=off(origin,angle,0,length*vent.position);
-   if(!this.visible(origin,p))continue;
+  for(let i=0;i<vents.length;i++){
+   const p=vents[i],vent=JET_VENTS[i];
+   if(!p.visible)continue;
    const heat=this.reducedMotion?.14:.14+.025*Math.sin(age*5.3+i*1.82);
    const phase=(pulseAge??Infinity)-vent.delay;
    const pulse=phase<0?0:ease((phase+.015)/.067)*(1-clamp((phase-.036)/(vent.duration-.036)))**1.55;
@@ -372,30 +378,45 @@ export class FireMageEffects {
    this.jetPlume(p,angle,i,phase,ventSize*(.62+.52*pulse),height,fade*pulse);
   }
  }
- private jetPlume(p:Point,angle:number,index:number,age:number,width:number,height:number,alpha:number){
-  if(alpha<.005)return;
+ private projectJetVents(cue:object,origin:Point,angle:number,length:number):JetVent[]{
+  const version=this.groundProjectionVersion(),previous=this.jetProjections.get(cue);
+  if(previous&&previous.version===version&&previous.x===origin.x&&previous.z===origin.z&&previous.angle===angle&&previous.length===length)return previous.vents;
+  const originGround=this.height(origin),vents=JET_VENTS.map(vent=>{
+   const p=off(origin,angle,0,length*vent.position),ground=this.height(p);
+   return {...p,ground,visible:this.visible(origin,p,originGround,ground)};
+  });
+  this.jetProjections.set(cue,{version,x:origin.x,z:origin.z,angle,length,vents});
+  return vents;
+ }
+ private jetPlume(p:JetVent,angle:number,index:number,age:number,width:number,height:number,alpha:number){
+  const air=this.air;
+  if(alpha<.005||!air||air.vertices+PLUME_VERTICES>MAX_VERTICES)return;
   const side=this.camera?.node.right??CAMERA_RIGHT;
-  const base=this.height(p);
+  const base=p.ground;
   const forwardX=Math.sin(angle),forwardZ=Math.cos(angle);
   const clock=this.reducedMotion?index%4:(age*12+index*1.37)%4;
   const frame=Math.floor(clock),mix=clock-frame;
   const sway=this.reducedMotion?0:Math.sin(age*6.3+index*1.6)*.09;
   const roll=this.reducedMotion?.45:ease(age/.13);
-  const draw=(frameIndex:number,opacity:number)=>{
-   if(opacity<.005)return;
-   this.grid(this.air,Tile.jet,4,7,(u,v)=>{
-    const lift=clamp((.83-v)/.83),across=u-.5;
-    const root=clamp((v-.65)/.30);
-    const lateral=across*width*(1-.36*lift-.66*root)+sway*lift*lift;
-    // The root stays in the seam while the rising crest curls along the fissure.
-    const bend=width*.31*root+.05*lift+(height*.17+width*.14)*roll*lift*lift;
-    const q={x:p.x+side.x*lateral+forwardX*bend,z:p.z+side.z*lateral+forwardZ*bend};
-    const terrain=root>0?base+root*(this.height(q)-base):base;
-    return[q.x,terrain+.059+height*lift,q.z,opacity];
-   },WHITE,1,index%2!==0,frameIndex);
-  };
-  draw(frame,alpha*(1-mix));
-  draw((frame+1)%4,alpha*mix);
+  const first=alpha*(1-mix),second=alpha*mix,mirror=index%2!==0;
+  if(first<.005&&second<.005)return;
+  const samples=this.plumePositions,both=first>=.005&&second>=.005&&air.vertices+2*PLUME_VERTICES<=MAX_VERTICES;
+  let cursor=0;
+  this.grid(air,Tile.jet,PLUME_COLUMNS,PLUME_ROWS,(u,v)=>{
+   const lift=clamp((.83-v)/.83),across=u-.5;
+   const root=clamp((v-.65)/.30);
+   const lateral=across*width*(1-.36*lift-.66*root)+sway*lift*lift;
+   // The root stays in the seam while the rising crest curls along the fissure.
+   const bend=width*.31*root+.05*lift+(height*.17+width*.14)*roll*lift*lift;
+   const q={x:p.x+side.x*lateral+forwardX*bend,z:p.z+side.z*lateral+forwardZ*bend};
+   const y=(root>0?base+root*(this.height(q)-base):base)+.059+height*lift;
+   if(both){samples[cursor++]=q.x;samples[cursor++]=y;samples[cursor++]=q.z;}
+   return[q.x,y,q.z,first>=.005?first:second];
+  },WHITE,1,mirror,first>=.005?frame:(frame+1)%4);
+  if(both){
+   cursor=0;
+   this.grid(air,Tile.jet,PLUME_COLUMNS,PLUME_ROWS,()=>[samples[cursor++],samples[cursor++],samples[cursor++],second],WHITE,1,mirror,(frame+1)%4);
+  }
  }
  field(cue:object,p:Point,angle:number,width:number,depth:number,age:number,cool:number){
   this.active.add('field');

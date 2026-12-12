@@ -1,6 +1,8 @@
 import {TreasurePresentation} from '../treasure/runtime/TreasurePresentation';
 import {TreasurePanel} from '../treasure/runtime/TreasurePanel';
 import {isArtifactClue} from '../treasure/data/TreasureCatalog';
+import {OpeningPanel} from '../progression/runtime/OpeningPanel';
+import {OPENING_SOURCE,openingWeapon} from '../chapters/chapter-01/data/OpeningJourney';
 import {D20RollPanel} from '../dice/runtime/D20RollPanel';
 import {bossDiceName,showBossDice} from '../combat/runtime/BossRewardPresentation';
 import type {BossLootNotice} from '../combat/runtime/BossNotice';
@@ -26,6 +28,7 @@ import {htmlPreviewOption,isLocalHtmlDevelopment} from '../platform/html/HtmlPre
 import type {AreaDef,GameEvent,InputFrame,InteractionDef,ExitDef,Point,WorldQuery} from '../core/Contracts';
 import {UNDERGROUND_ACCESS} from '../world/data/UndergroundAccess';
 import {GameSession,type GroundLoot} from '../core/GameSession';
+import {MELEE_INPUT_BUFFER} from '../combat/common/MeleeCombo';
 import {Automation,type AutomationPause,type NavigationTarget} from '../automation/common/Automation';
 import {AutomationTimeBank} from '../automation/common/AutomationTimeBank';
 import {automationAdText} from '../automation/locales/AutomationAdText';
@@ -93,7 +96,7 @@ import {BackgroundMusic} from '../audio/runtime/BackgroundMusic';
 import {CombatAudio} from '../audio/runtime/CombatAudio';
 import {Hud} from './Hud';
 import {UiSkin} from '../shared/ui/UiSkin';
-import {DEFAULT_HAIRSTYLE_ID,HAIRSTYLE_PORTRAITS,headgearHidden,rememberHeadgearHidden} from '../actors/runtime/Hairstyles';
+import {DEFAULT_HAIRSTYLE_ID,HAIRSTYLE_PORTRAITS,headgearHidden,rememberHeadgearHidden,rememberHairstyle} from '../actors/runtime/Hairstyles';
 import {renderMenu} from './Menus';
 import {CheckpointCompass} from '../navigation/runtime/CheckpointCompass';
 import {loadBundleWithDependencies} from '../shared/assets/AssetBundles';
@@ -153,6 +156,10 @@ export class ChapterGame extends Component {
  private readonly campaignArmy=(beat:CampaignBeat|undefined,time:number)=>{if(this.actors instanceof FlatActors||this.actors instanceof Player3DActors)this.actors.presentCampaign(beat,time,this.session);};
  private readonly presentationSource=()=>this.actors.playerPresentation();
  private readonly enemyHead=(id:string,out?:Vec3)=>this.actors?.enemyHeadPoint(id,out);
+ private readonly enemyHeadOutsideView=(id:string,edgeMargin:number)=>{
+  const actors=this.actors;
+  return (actors instanceof FlatActors||actors instanceof Player3DActors)&&actors.enemyHeadOutsideView(id,edgeMargin);
+ };
  private readonly sceneInteract=(id:string)=>this.click('interact:'+id);
  private keys=new Set<number>();private touches=new TouchOwnership();private heldAttack=false;private mouseAim:number|undefined;private pulse:Partial<InputFrame>={};
  private autoSkillSession?:GameSession;private autoSkillFamily?:string;
@@ -176,6 +183,7 @@ export class ChapterGame extends Component {
  private aimGesture:{id:number;start:Point;anchor:Point;right:Point;up:Point;scale:number;manual:boolean}|null=null;
  private skillPress:{id:number;control:string;start:Point;elapsed:number;dragged:boolean;inspecting:boolean;usable:boolean}|null=null;
  private combatFocus:{target:Point;skillId:string;rank:number;until:number}|null=null;
+ private pendingSkill:{control:string;id:string;target?:Point;until:number}|null=null;
  private manualCameraHeight=EXPLORATION_CAMERA_HEIGHT;private lastCombatSound=-1;
  private readonly roomCameraRotation=new Quat();private readonly turningCamera=new Quat();
  private readonly previousCameraForward=new Vec3();
@@ -188,6 +196,7 @@ export class ChapterGame extends Component {
  private treasureView:TreasurePresentation|undefined;
  private treasurePanel!:TreasurePanel;
  private d20Panel!:D20RollPanel;
+ private opening?:OpeningPanel;
  private workshopSelection?:{merchant:string;item:string};
  private workshopRoll?:{request:string;score:number;resultMenu:string;label:string};
  private guideTime=0;private guideArea='';private trackedTaskId:string|undefined;private sceneInteraction:SceneInteraction|undefined;
@@ -205,6 +214,8 @@ export class ChapterGame extends Component {
  private redemptionSession:GameSession|undefined;
  private query:WorldQuery={move:(p,d,r)=>this.moveCharacter(p,d,r),visible:(a,b)=>this.world?this.world.visible(a,b):true,height:p=>this.world?.height(p)??0,path:(a,b)=>this.world?.path(a,b)??[],recoverPosition:(p,r,area)=>!area||this.world?.area.id===area?this.world?.recoverPosition(p,r):undefined,inView:p=>this.reinforcementInView(p)};
  private movementCapsuleNeedsSync=true;
+ private readonly movementCapsuleCenter=new Vec3();
+ private readonly movementCapsuleDelta=new Vec3();
  private reinforcementInView(point:Point){
   if(!this.camera||!this.world)return false;
   const size=viewportMetrics.windowSize,y=this.world.height(point);
@@ -223,9 +234,10 @@ export class ChapterGame extends Component {
    PhysicsSystem.instance.syncSceneToPhysics();
    this.movementCapsuleNeedsSync=false;
   }
-  const ground=this.world.height(p);
-  controller.centerWorldPosition=new Vec3(p.x,ground+.93,p.z);
-  controller.move(new Vec3(target.x-p.x,this.world.height(target)-ground-.02,target.z-p.z));
+  const ground=this.world.height(p),dx=target.x-p.x,dz=target.z-p.z;
+  const rise=dx!==0||dz!==0?this.world.height(target)-ground:0;
+  controller.centerWorldPosition=this.movementCapsuleCenter.set(p.x,ground+.93,p.z);
+  controller.move(this.movementCapsuleDelta.set(dx,rise-.02,dz));
   const actual=controller.node.position;return {x:actual.x,z:actual.z};
  }
  private previousPhysicsAutoSimulation:boolean|undefined;
@@ -439,7 +451,7 @@ export class ChapterGame extends Component {
   this.taskPresence=new TaskPresence(this.hud,this.camera,this.world);
   this.impact=new CombatImpactFeedback(this.hud,this.camera,this.world,this.enemyHead);this.impact.reducedMotion=this.hud.reducedMotion;
   this.petCompanion=new PetCompanion(this.world);
-  this.effects=new Effects(this.world,this.flatMode?this.camera:undefined,this.modelPlayer,this.camera,createBossVisuals);this.actors.reducedMotion=this.hud.reducedMotion;this.effects.reducedMotion=this.hud.reducedMotion;this.effects.setPlayerPresentationSource(this.presentationSource);this.enemyFeedback=new EnemyCombatFeedback(this.hud,this.camera,this.world,this.enemyHead);
+  this.effects=new Effects(this.world,this.flatMode?this.camera:undefined,this.modelPlayer,this.camera,createBossVisuals);this.actors.reducedMotion=this.hud.reducedMotion;this.effects.reducedMotion=this.hud.reducedMotion;this.effects.setPlayerPresentationSource(this.presentationSource);this.enemyFeedback=new EnemyCombatFeedback(this.hud,this.camera,this.world,this.enemyHead,this.enemyHeadOutsideView);
   const player=this.session.state.player,proxy=new Node('PlayerController');this.world.root.addChild(proxy);proxy.setPosition(player.x,this.world.height(player),player.z);this.capsule=proxy.addComponent(CapsuleCharacterController);this.capsule.radius=.32;this.capsule.height=1.18;this.capsule.center=new Vec3(0,.91,0);this.capsule.stepOffset=.35;this.capsule.slopeLimit=45;this.capsule.setGroup(8);this.capsule.setMask(6);
   this.movementCapsuleNeedsSync=true;
   this.effects.setBossPaintedPointSource((id,name)=>{
@@ -547,7 +559,7 @@ export class ChapterGame extends Component {
   if(!this.flatHead){const texture=await new Promise<Texture2D>((resolve,reject)=>resources.load('flat2d/hero-head-design-reference/texture',Texture2D,(e,a)=>e?reject(e):resolve(a)));this.flatHead=new SpriteFrame();this.flatHead.reset({texture,rect:new Rect(1250,0,502,502),originalSize:new Size(502,502)});this.flatHead.packable=false;}
   return this.flatHead;
  }
- private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.hud?.hideSkillDescription();this.hud?.clearAttackFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
+ private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.pendingSkill=null;this.hud?.hideSkillDescription();this.hud?.clearCombatFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
  private takeControl(){this.workshopSelection=undefined;this.hud?.collapseAutomation();if(this.automation.active){this.automation.pause('manual');this.session.cancelInput();}}
  private currentGuidance(){
   if(this.trainingRange)return null;
@@ -743,6 +755,7 @@ export class ChapterGame extends Component {
    if(e.type==='check_result')this.play(e.success?'complete':'hit');
    if(e.type==='level_up')this.play('complete');
 
+   if(e.type==='player_control')this.pendingSkill=null;
    if(e.type==='skill_release'){
     const id=String(e.skillId),def=COMBAT_SKILLS[id],rank=Number(e.rank)||1,target=e.to as Point|undefined;
     if(def?.offensive&&target)this.combatFocus={skillId:id,rank,target:{...target},until:this.session.state.time+4};
@@ -890,6 +903,10 @@ export class ChapterGame extends Component {
   if(action==='resources:retry'){void this.ensureAccess();return;}
   if(action==='auth:retry'){void this.ensureAccess();return;}
   if(this.startupFailure||this.updatePromptVisible||!this.platform?.auth.ready||!this.session||!this.world||this.loading)return;
+  if(this.menu==='opening'){
+   if(action.startsWith('opening:')&&!this.hud.portrait)this.openingAction(action.slice(8));
+   return;
+  }
   if(this.workshopRoll){
    if(action==='workshop-roll:result'&&!this.d20Panel.busy){
     const {resultMenu}=this.workshopRoll;this.workshopRoll=undefined;this.open(resultMenu);
@@ -1169,7 +1186,13 @@ export class ChapterGame extends Component {
   if(action==='begin'){
    if(this.loading||!this.hasJourney&&this.store.recoveryRequired)return;
    if(this.failure){void this.reloadJourney();return;}
-   this.hasJourney=true;this.returnToMainMenu=false;this.menu='';this.clearInput();this.hud.clearModal();this.automation.resumeAfter('menu');this.music?.start();if(this.flatMode&&!this.trainingRange)this.mapResources.prefetch(id=>AREAS[id]);
+   this.hasJourney=true;this.returnToMainMenu=false;
+   if(this.session.state.opening.step!=='complete'){
+    this.startOpening();this.music?.start();
+    if(!this.save())this.opening!.error='尚未保存，请检查存储空间';
+    this.renderModal();return;
+   }
+   this.menu='';this.clearInput();this.hud.clearModal();this.automation.resumeAfter('menu');this.music?.start();if(this.flatMode&&!this.trainingRange)this.mapResources.prefetch(id=>AREAS[id]);
    if(this.automation.mode==='manual'&&this.session.journey.canResumeNewMainStory()){
     const time=this.automationAdsEnabled?(this.automationTime??=new AutomationTimeBank(this.platform)):undefined;
     if(!time||time.ready&&time.remainingMs>0)this.click('auto:quest');
@@ -1215,7 +1238,7 @@ export class ChapterGame extends Component {
    if(!r.ok){this.restartError=r.error||'新旅程未创建，请重试。';this.modalKey='';this.renderModal();return;}
    this.hasJourney=true;this.restartError='';this.returnToMainMenu=false;this.automation.stop();this.bossTravelArea='';this.trackedTaskId=undefined;
    this.hud.clearEquipmentPickups();this.hud.setGuidance(null);this.toast='';this.toastTime=0;this.page=0;this.merchant='';this.combatAudio?.clear();
-   this.session=fresh;this.saved=this.temporaryMax?this.saved:'已保存 ✓';this.autosave.committed(true);if(!this.temporaryMax)this.syncAchievements();this.applyTemporaryMax();this.menu='';this.music?.start();
+   this.session=fresh;this.saved=this.temporaryMax?this.saved:'已保存 ✓';this.autosave.committed(true);if(!this.temporaryMax)this.syncAchievements();this.applyTemporaryMax();this.startOpening();this.music?.start();
    if(r.warning)this.say(r.warning,8);void this.reloadJourney();return;
   }
   if(action==='retry'){this.menu='';this.process(this.session.retry());this.modalKey='';return;}
@@ -1347,8 +1370,67 @@ export class ChapterGame extends Component {
   if(this.hud)suspendRedemptionInput(this.hud);
   this.redemptionView=createRedemptionViewState();this.redemptionSession=this.session;
  }
+ private startOpening(){
+  this.clearInput(true,'menu');this.hud.collapseAutomation();this.sceneInteraction?.update(null,true);
+  this.hud.clearModal();this.d20Panel.clear();
+  this.opening=new OpeningPanel(this.hud,this.d20Panel);
+  this.menu='opening';this.modalKey='';
+ }
+ private openingAction(command:string){
+  const panel=this.opening,o=this.session.state.opening;
+  if(!panel||panel.busy||panel.rolling)return;
+  if(!panel.browse(o,command)){
+   if(command==='claim'&&o.step==='result'){
+    void this.equipOpeningWeapon(panel);return;
+   }
+   const before={...o};
+   if(!this.session.advanceOpening(command))return;
+   // A roll is durable before the die starts. A failed write retries the same seeded draw.
+   if(!this.save()){
+    this.session.state.opening=before;panel.error='保存失败，请检查存储空间后重试';
+   }else{
+    panel.error='';
+    if(command==='roll'){panel.rolling=true;this.play('dice');}
+    if(command==='profession')this.d20Panel.preload();
+    if(command==='start'){
+     this.opening=undefined;this.menu='';this.clearInput(false);this.hud.clearModal();
+     this.automation.resumeAfter('menu');
+     if(this.flatMode&&!this.trainingRange)this.mapResources.prefetch(id=>AREAS[id]);
+    }
+   }
+  }
+  this.modalKey='';this.renderModal();
+ }
+ private async equipOpeningWeapon(panel:OpeningPanel){
+  const session=this.session,actors=this.actors,o=session.state.opening;
+  if(!o.family||!o.score)return;
+  const current=()=>!this.destroyed&&this.session===session&&this.actors===actors&&this.opening===panel;
+  panel.busy=true;panel.error='';this.modalKey='';this.renderModal();
+  try{
+   const id=openingWeapon(o.family,o.score);
+   if(actors instanceof Actors||actors instanceof Player3DActors){
+    await actors.preparePlayerWeapon(id);
+    if(!current())return;
+    const player=actors instanceof Player3DActors?actors.player:actors;
+    if(!await player.setPlayerHairstyle(o.hair))throw new Error('Hairstyle unavailable');
+    if(!current())return;
+    this.refreshHairstylePortrait();
+   }else rememberHairstyle(o.hair);
+   if(!session.claimOpeningWeapon())throw new Error('Opening equipment unavailable');
+   actors?.update(session,0,false,true);
+   await this.effects?.prepareEquipment(session);
+   if(!current())return;
+   if(!this.save())panel.error='保存失败，开始冒险时将再次保存';
+  }catch(error){
+   console.warn('[Opening] Failed to prepare equipment',error);panel.error='装备载入失败，请重试';
+  }finally{
+   panel.busy=false;
+   if(current()){this.modalKey='';this.renderModal();}
+  }
+ }
  private get mainMenuActive(){return this.menu==='title'||this.menu==='confirm-new'||this.returnToMainMenu;}
  private open(menu:string,equipment?:{slot?:string;id?:string}){
+  if(this.menu==='opening')return;
   if((menu==='training-range'||menu==='training-maps')&&!this.trainingRange)return;
   if(menu==='worn-equipment')menu='inventory';
   if(this.redemptionView.savePending){this.menu='redemption:pending';this.modalKey='';this.renderModal();return;}
@@ -1410,7 +1492,11 @@ export class ChapterGame extends Component {
   if(!this.session)return;
   if(this.hud.portrait){if(this.modalKey!=='portrait'){this.hud.clearModal();this.modalKey='portrait';}return;}
   // The title raises the modal above other HUD layers. Mount it after the loading cover is removed.
-  if(this.loading&&this.menu==='title')return;
+  if(this.loading&&(this.menu==='title'||this.menu==='opening'))return;
+  if(this.menu==='opening'&&this.opening){
+   if(this.modalKey!=='opening'){this.modalKey='opening';this.opening.render(this.session.state.opening);}
+   return;
+  }
   if(this.automationUnlock&&this.automationTime){
    const v=this.automationUnlock,t=this.automationTime,key=['automation-unlock',v.mode,v.busy,v.message,t.failure,t.savePending,Math.ceil(t.remainingSeconds),this.platform.rewardedVideo.availability].join('|');
    if(this.modalKey!==key){this.modalKey=key;this.dicePanel?.clear();renderAutomationUnlock(this.hud,t,this.platform.rewardedVideo,v);}return;
@@ -1427,7 +1513,7 @@ export class ChapterGame extends Component {
     this.modalKey=key;
     const dice=this.session.bossLoot.diceView(id);
     if(dice){
-     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'));
+     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'),{rollMs:2050,settledMs:420});
      else showBossDice(this.hud,this.session,this.d20Panel,dice,request.stage);
     }
    }
@@ -1550,28 +1636,53 @@ export class ChapterGame extends Component {
   return def&&rank?{id:id!,def,rank}:null;
  }
  private beginAim(control:string){
-  this.takeControl();
-  const info=this.skillForControl(control),view=this.session.combatSkillView().find(v=>v.id===info?.id);
+  this.takeControl();this.pendingSkill=null;
+  const info=this.skillForControl(control),view=info?this.session.combatSkillStatus(info.id):undefined;
   if(!info||!view?.ready){this.say(!view?.unlocked?'尚未达到技能解锁等级':!view.compatible?skillWeaponRequirement(info.def):!view.resourceEnough?`${resourceProfile(this.session.state).name}不足，需要${view.resourceCost}点；可普攻或使用药水`:'技能冷却或释放间隔中');return false;}
   this.aiming=control;this.aimGesture=null;this.manualSkillAim=this.hud.skillAimMode==='manual';
   const p=this.session.state.player,self=!info.def.offensive||info.def.targetingMode==='self'||info.rank.geometry?.kind.startsWith('self');
   if(self)this.aimTarget={x:p.x,z:p.z};
-  else if(!this.manualSkillAim)this.aimTarget=this.session.skillAutoAimTarget(info.id);
+  // The first preview or release resolves auto aim against the current world.
+  else if(!this.manualSkillAim)this.aimTarget=undefined;
   else if(this.session.state.time-this.lastAimTime>=5||!this.aimTarget){
    this.aimTarget={x:p.x+Math.sin(p.angle)*info.rank.castRangeMetres*.72,z:p.z+Math.cos(p.angle)*info.rank.castRangeMetres*.72};
   }
   return true;
  }
  private finishAim(control:string){
-  if(this.aiming!==control)return;const info=this.skillForControl(control),target=this.previewTarget();
+  if(this.aiming!==control)return;
+  const info=this.skillForControl(control),target=this.manualSkillAim&&info?.def.offensive&&info.def.targetingMode!=='self'?this.previewTarget(info):undefined;
   this.aiming=null;this.aimGesture=null;this.manualSkillAim=false;this.hud.setAimCancelVisible(false);
   if(!info)return;
-  const p=this.session.state.player,angle=distance(p,target)>.001?Math.atan2(target.x-p.x,target.z-p.z):p.angle;
-  this.mouseAim=angle;this.lastAimTime=this.session.state.time;
-  this.combatFocus={target:{...target},skillId:info.id,rank:info.rank.rank,until:this.session.state.time+1.5};
-  this.process(this.session.castSkill(info.id,target,angle));
+  const s=this.session.state,a=s.action;
+  if(!a)this.castAimedSkill(info,target);
+  else if(a.duration-a.elapsed<=MELEE_INPUT_BUFFER&&this.session.combatSkillStatus(info.id)?.ready){
+   // A short release during the preceding recovery becomes one cast at the
+   // first legal opportunity. A held bow or a long action never queues a cast.
+   this.pendingSkill={control,id:info.id,target,until:s.time+MELEE_INPUT_BUFFER+.02};
+  }
  }
- private cancelAim(){this.takeControl();this.aiming=null;this.aimGesture=null;if(this.skillPress)this.touches.end(this.skillPress.id,true);this.skillPress=null;this.hud.hideSkillDescription();this.hud.clearAttackFeedback();this.manualSkillAim=false;this.heldAttack=false;delete this.pulse.attack;this.session.cancelInput();this.hud.setAimCancelVisible(false);}
+ private castAimedSkill(info:NonNullable<ReturnType<ChapterGame['skillForControl']>>,manualTarget?:Point){
+  const s=this.session.state,p=s.player,range=info.rank.castRangeMetres;
+  const target=manualTarget??this.session.skillAutoAimTarget(info.id)??{x:p.x+Math.sin(p.angle)*range*.72,z:p.z+Math.cos(p.angle)*range*.72};
+  const angle=distance(p,target)>.001?Math.atan2(target.x-p.x,target.z-p.z):p.angle;
+  const events=this.session.castSkill(info.id,target,angle);
+  if(s.action?.skillId===info.id){
+   this.mouseAim=angle;this.lastAimTime=s.time;
+   this.combatFocus={target:{...target},skillId:info.id,rank:info.rank.rank,until:s.time+1.5};
+  }
+  this.process(events);
+ }
+ private flushPendingSkill(){
+  const pending=this.pendingSkill,s=this.session.state;
+  if(!pending)return;
+  if(s.time>pending.until||s.status==='dead'||s.dialogue||s.dice.active){this.pendingSkill=null;return;}
+  if(s.action)return;
+  this.pendingSkill=null;
+  const info=this.skillForControl(pending.control);
+  if(info?.id===pending.id)this.castAimedSkill(info,pending.target);
+ }
+ private cancelAim(){this.takeControl();this.aiming=null;this.aimGesture=null;if(this.skillPress)this.touches.end(this.skillPress.id,true);this.skillPress=null;this.pendingSkill=null;this.hud.hideSkillDescription();this.hud.clearCombatFeedback();this.manualSkillAim=false;this.heldAttack=false;delete this.pulse.attack;this.session.cancelInput();this.hud.setAimCancelVisible(false);}
  /** Creator exposes touch phases for both mouse/trackpad and fingers, but no native long-press event. */
  private updateSkillPress(dt:number,paused:boolean):void{
   const press=this.skillPress;if(!press)return;
@@ -1579,7 +1690,7 @@ export class ChapterGame extends Component {
   if(press.control==='skill-heal'&&!this.hud.supplyBeltVisible){this.touches.end(press.id,true);this.skillPress=null;this.hud.hideSkillDescription();return;}
   if(press.dragged||press.inspecting)return;
   press.elapsed+=Math.max(0,dt);if(press.elapsed<3.6)return;
-  press.inspecting=true;
+  press.inspecting=true;this.hud.clearCombatFeedback();
   if(this.aimGesture?.id===press.id){this.aiming=null;this.aimGesture=null;this.manualSkillAim=false;this.effects?.clearAim();this.hud.setAimCancelVisible(false);}
   this.hud.setAttackRangeHint('');this.hud.showSkillDescription(this.session,press.control);
  }
@@ -1589,7 +1700,7 @@ export class ChapterGame extends Component {
   this.hud.setAimCancelVisible(!paused&&this.session.state.status!=='dead'&&!!this.aimGesture?.manual&&(!!this.aiming||this.heldAttack&&this.session.state.action?.kind==='bowAim'));
  }
  private keyDown(e:EventKeyboard){
-  if(this.background)return;
+  if(this.background||this.menu==='opening')return;
   if(this.hud&&isRedemptionInputFocused(this.hud))return;
   this.music?.gesture();
   if(this.updatePromptVisible||!this.platform?.auth.ready||!this.session){if(e.keyCode===KeyCode.ENTER&&this.platform?.auth.state.status==='failed')void this.ensureAccess();return;}
@@ -1641,7 +1752,7 @@ export class ChapterGame extends Component {
   if(e.keyCode===KeyCode.KEY_B){this.click(isBackpackPage(this.menu)?'close':'inventory');return;}
   if(this.menu||this.session?.state.dialogue){if(e.keyCode===KeyCode.ENTER&&this.menu==='title')this.click('begin');return;}
   if(this.keys.has(e.keyCode))return;this.keys.add(e.keyCode);
-  if(e.keyCode===KeyCode.KEY_J)this.manualBasicAim=false;
+  if(e.keyCode===KeyCode.KEY_J){this.pendingSkill=null;this.manualBasicAim=false;this.pulse.attack=true;}
   const automatic:{[key:number]:string}={[KeyCode.KEY_P]:'navigate',[KeyCode.KEY_Y]:'quest',[KeyCode.KEY_H]:'idle'};
   if(automatic[e.keyCode]){this.click('auto:'+automatic[e.keyCode]);this.keys.add(e.keyCode);return;}
   if([KeyCode.KEY_W,KeyCode.KEY_A,KeyCode.KEY_S,KeyCode.KEY_D,KeyCode.KEY_J,KeyCode.SPACE].includes(e.keyCode))this.takeControl();
@@ -1649,7 +1760,7 @@ export class ChapterGame extends Component {
   if(e.keyCode===KeyCode.DIGIT_6){this.click('potion-resource');return;}
   if(e.keyCode===KeyCode.DIGIT_7){this.click('skill-heal');return;}
   if(e.keyCode===KeyCode.KEY_F)this.interact();
-  if(e.keyCode===KeyCode.SPACE)this.pulse.dash=true;
+  if(e.keyCode===KeyCode.SPACE){this.pendingSkill=null;this.pulse.dash=true;}
   const control=this.controlForKey(e.keyCode);if(control)this.beginAim(control);
  }
  private keyUp(e:EventKeyboard){
@@ -1665,7 +1776,7 @@ export class ChapterGame extends Component {
   // An outside click that dismissed the flyout must not also begin an attack.
   if(e.getButton()===EventMouse.BUTTON_LEFT&&this.automationDismissedTouch){this.automationDismissedTouch=false;return;}
   if(e.getButton()===EventMouse.BUTTON_LEFT&&this.hud.automationExpanded&&!this.hud.isOverAutomation(e.getLocation())){const overUI=this.isUI(e);this.hud.collapseAutomation();if(!overUI)return;}
-  if(!this.campaignView?.active&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&e.getButton()===EventMouse.BUTTON_LEFT&&!this.isUI(e)){this.takeControl();this.heldAttack=true;this.manualBasicAim=true;this.mouseMove(e);}if(e.getButton()===EventMouse.BUTTON_RIGHT)this.cancelAim();
+  if(!this.campaignView?.active&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&e.getButton()===EventMouse.BUTTON_LEFT&&!this.isUI(e)){this.takeControl();this.pendingSkill=null;this.heldAttack=true;this.pulse.attack=true;this.manualBasicAim=true;this.mouseMove(e);}if(e.getButton()===EventMouse.BUTTON_RIGHT)this.cancelAim();
  }
  private mouseUp(e:EventMouse){if(e.getButton()===EventMouse.BUTTON_LEFT)this.heldAttack=false;}
  private mouseMove(e:EventMouse){
@@ -1693,30 +1804,38 @@ export class ChapterGame extends Component {
   if(this.background)return;
   if(phase==='start')this.music?.gesture();
   if(this.updatePromptVisible||!this.platform?.auth.ready||!this.session)return;
-    if(this.campaignView?.active||this.menu||this.session.state.dialogue||this.session.state.dice.active||this.loading||this.hud.portrait||this.session.state.status==='dead')return;
+  if(this.campaignView?.active||this.menu||this.session.state.dialogue||this.session.state.dice.active||this.loading||this.failure||this.hud.portrait||this.session.state.status==='dead')return;
   const id=e.getID(),healing=control==='skill-heal';
-  if(healing&&!this.hud.supplyBeltVisible){this.touches.end(id,true);if(this.skillPress?.id===id)this.skillPress=null;this.hud.hideSkillDescription();return;}
+  if(healing&&!this.hud.supplyBeltVisible){this.touches.end(id,true);if(this.skillPress?.id===id)this.skillPress=null;this.hud.hideSkillDescription();this.hud.releaseCombatPress(control,true);return;}
   // Cocos changes node event.type to TOUCH_CANCEL for a real release outside
   // the starting button. Its original input code still distinguishes that
   // release from an OS cancellation; owned aiming drags must finish there.
   if(phase==='cancel'&&e.getEventCode()===Input.EventType.TOUCH_END&&(control==='move'||this.aimGesture?.id===id))phase='end';
   if(phase==='start'){
    if(!this.touches.begin(id,control))return;
-   if(!healing)this.takeControl();
-   if(this.hud.isDescribableSkill(control)){const p=e.getUILocation();this.skillPress={id,control,start:{x:p.x,z:p.y},elapsed:0,dragged:false,inspecting:false,usable:this.hud.isControlReady(control)};}
-   if(control==='attack'){
-    this.heldAttack=true;this.pulse.attack=true;this.manualBasicAim=false;this.hud.setAttackPressed(true,true);
-   }
    if(control==='move')this.lastAimTime=-999;
    const skill=control.startsWith('combat')||control==='ultimate';
-   if(skill&&this.skillPress?.usable&&this.beginAim(control)||control==='attack'){
-    const pos=e.getUILocation(),info=this.skillForControl(control),p=this.session.state.player,right=this.camera.node.right,up=this.camera.node.up;
-    const anchor=info?p:skill?this.previewTarget():{x:p.x+Math.sin(p.angle)*6,z:p.z+Math.cos(p.angle)*6};
-    this.aimGesture={id,start:{x:pos.x,z:pos.y},anchor:{x:anchor.x,z:anchor.z},right:{x:right.x,z:right.z},up:{x:up.x,z:up.z},scale:(info?.rank.castRangeMetres??8)/220,manual:false};
+   if(!healing&&!skill)this.takeControl();
+   if(control!=='move')this.pendingSkill=null;
+   const ready=control!=='move'&&this.hud.isControlReady(control);
+   if(skill&&!ready)this.takeControl();
+   if(control==='attack'||ready)this.hud.pressCombatControl(control);
+   if(this.hud.isDescribableSkill(control)){
+    const start=this.touchPoint(e),usable=ready&&(!skill||this.beginAim(control));
+    this.skillPress={id,control,start,elapsed:0,dragged:false,inspecting:false,usable};
+   }
+   if(control==='attack'){
+    this.heldAttack=true;this.pulse.attack=true;this.manualBasicAim=false;
+   }
+   if(control==='attack'||skill&&this.skillPress?.usable){
+    const anchor=this.session.state.player,info=this.skillForControl(control),right=this.camera.node.right,up=this.camera.node.up;
+    const start=this.skillPress?.start??this.touchPoint(e);
+    this.aimGesture={id,start,anchor:info?{x:anchor.x,z:anchor.z}:{x:anchor.x+Math.sin(anchor.angle)*6,z:anchor.z+Math.cos(anchor.angle)*6},right:{x:right.x,z:right.z},up:{x:up.x,z:up.z},scale:(info?.rank.castRangeMetres??8)/220,manual:false};
    }
   }
   if(this.touches.owner(id)!==control)return;
-  if(control==='attack'&&phase==='move')this.hud.setAttackPressed(this.hud.attackContains(e));
+  if(control!=='move'&&phase==='move')this.hud.moveCombatPress(control,e);
+  if(control!=='move'&&(phase==='end'||phase==='cancel'))this.hud.releaseCombatPress(control,phase==='cancel');
   const press=this.skillPress?.id===id?this.skillPress:null;
   if(press){
    if(press.inspecting){if(phase==='end'||phase==='cancel'){this.touches.end(id,true);this.skillPress=null;this.hud.hideSkillDescription();}return;}
@@ -1728,9 +1847,15 @@ export class ChapterGame extends Component {
    if(phase==='end')this.click(control);
    return;
   }
-  if(control==='move'&&(phase==='move'||phase==='start')){
-   const p=this.hud.touchPosition(this.hud.joystick.parent!,e),radius=this.hud.joystickRadius;this.touches.move(id,p.x/radius,p.y/radius);
-   const v=this.touches.vector();this.hud.joystick.setPosition(v.x*radius,v.z*radius,0);
+  if(control==='move'){
+   if(phase==='start'||phase==='move'){
+    const p=this.hud.touchPosition(this.hud.joystick.parent!,e),radius=this.hud.joystickRadius;
+    this.touches.move(id,p.x/radius,p.y/radius);
+    const v=this.touches.vector();this.hud.joystick.setPosition(v.x*radius,v.z*radius,0);
+   }else{
+    this.touches.end(id,phase==='cancel');this.hud.joystick.setPosition(0,0,0);
+   }
+   return;
   }
   if((phase==='move'||phase==='end')&&this.aimGesture?.id===id){
    const p=e.getUILocation(),g=this.aimGesture,dx=p.x-g.start.x,dy=p.y-g.start.z;
@@ -1743,19 +1868,18 @@ export class ChapterGame extends Component {
    }
   }
   this.updateAimCancel();
-  const pos=e.getUILocation(),cancel=this.hud.cancel,bounds=cancel.getComponent(UITransform)!;
-  const overCancel=this.aimGesture?.id===id&&cancel.active&&Math.abs(pos.x-this.hud.width/2-cancel.position.x)<bounds.width/2&&Math.abs(pos.y-this.hud.height/2-cancel.position.y)<bounds.height/2;
-  if(phase==='cancel'||phase==='end'&&overCancel){this.touches.end(id,true);if(control==='move')this.hud.joystick.setPosition(0,0,0);else this.cancelAim();return;}
+  const overCancel=phase==='end'&&this.aimGesture?.id===id&&this.hud.cancel.active&&this.hud.cancel.getComponent(UITransform)!.hitTest(e.getLocation(),e.windowId);
+  if(phase==='cancel'||overCancel){this.touches.end(id,true);this.cancelAim();return;}
   if(phase==='end'){
    const action=this.touches.end(id,false);
-   if(control==='move')this.hud.joystick.setPosition(0,0,0);
-   if(control==='attack'){this.heldAttack=false;this.aimGesture=null;this.hud.setAttackPressed(false);this.hud.setAimCancelVisible(false);}
+   if(control==='attack'){this.heldAttack=false;this.aimGesture=null;this.hud.setAimCancelVisible(false);}
    if(action==='dash')this.pulse.dash=true;
    if(action?.startsWith('combat')||action==='ultimate')this.finishAim(action);
   }
  }
- private previewTarget():Point {
-  const p=this.session.state.player,info=this.skillForControl(this.aiming);
+ private touchPoint(e:EventTouch):Point {const p=e.getUILocation();return {x:p.x,z:p.y};}
+ private previewTarget(info=this.skillForControl(this.aiming)):Point {
+  const p=this.session.state.player;
   if(info&&(!info.def.offensive||info.def.targetingMode==='self'||info.rank.geometry?.kind.startsWith('self')))return {x:p.x,z:p.z};
   if(info&&!this.manualSkillAim){this.aimTarget=this.session.skillAutoAimTarget(info.id);if(this.aimTarget)return {...this.aimTarget};}
   const range=info?.rank.castRangeMetres??8;
@@ -1801,7 +1925,7 @@ export class ChapterGame extends Component {
  private updateCampaign(dt:number){
   if(this.trainingRange)return false;
   const allowed=!this.menu&&!this.loading&&!this.failure&&!this.hud.portrait&&!this.session.state.dialogue&&!this.session.state.dice.active&&this.session.state.status!=='dead';
-  if(allowed&&!this.campaignView?.active){const scene=this.session.campaign.pending()[0];if(scene){this.clearInput(true,'story');this.effects?.clear(true);this.save();this.campaignView?.start(scene);}}
+  if(allowed&&!this.campaignView?.active){const scene=this.session.campaign.pending()[0];if(scene){this.clearInput(true,'story');this.effects?.suspend();this.save();this.campaignView?.start(scene);}}
   if(this.campaignView?.active){this.clearInput(true,'story');this.hud.setSpecialQuestNotice(this.session,false);}
   if(!this.campaignView?.update(dt,allowed))return false;
   this.actors?.update(this.session,0,false,true);this.enemyFeedback?.update(this.session,true);this.flatWorld?.update(this.camera,this.session,this.campaignView.foreground);this.nativePortals?.update(this.camera,this.session);this.portalHud?.update(this.session,true);this.taskPresence?.update(this.session,this.hud.activeGuidance,true);this.hud.refreshMiniMap(this.session,this.camera,true);this.sceneInteraction?.update(null,true);return true;
@@ -1889,9 +2013,25 @@ export class ChapterGame extends Component {
  }
  update(dt:number){if(this.background)return;if(this.resetFrameTime){dt=0;this.resetFrameTime=false;}this.impact?.beforeCamera();this.updateAudio(dt);if(this.hud?.resize()){this.clearInput(false);this.modalKey='';this.renderModal();}this.hud?.updateEquipmentPickups(Math.min(dt,.1),!!this.session&&!!this.world&&!!this.platform?.auth.ready&&!this.updatePromptVisible&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&!this.campaignView?.active&&this.session.state.status!=='dead',this.session);if(this.updatePromptVisible){this.clearInput();this.renderModal();return;}if(this.platform&&!this.platform.auth.ready){this.sceneInteraction?.update(null,true);this.campaignView?.suspend();this.clearInput(true,'auth');this.renderModal();return;}this.loadingScreen?.update(dt);
   if(this.startupFailure||!this.session||!this.world||!this.hud)return;
+  if(this.menu==='opening'&&!this.loading){
+   this.d20Panel.update(Math.min(dt,.1));
+   if(this.opening?.rolling&&this.d20Panel.finished(OPENING_SOURCE)){
+    this.d20Panel.clear();this.opening.rolling=false;this.modalKey='';
+   }
+   this.renderModal();return;
+  }
+  this.world.beginHeightFrame();
   if(!this.menu&&!this.trainingRange){this.hasJourney=true;this.returnToMainMenu=false;}if(this.updateCampaign(dt)){this.petCompanion?.update(this.session,false);this.impact?.clear();return;}this.positionCamera(Math.min(dt,.1));if(this.townBlock)this.townBlock.update(this.session,dt,!this.loading&&!this.menu);else this.world.updateHouseWalker(this.session.state.player.x,this.session.state.player.z,this.camera,dt);this.flatWorld?.update(this.camera,this.session);this.nativePortals?.update(this.camera,this.session);this.world.presentation?.update(this.session,this.camera);this.treasureView?.update(this.session);this.toastTime-=dt;if(this.toastTime<=0)this.toast='';this.autosave.advance(dt);
   this.platform.achievements.update();
-  const v=this.touches.vector(),sx=(this.keys.has(KeyCode.KEY_D)?1:0)-(this.keys.has(KeyCode.KEY_A)?1:0)+v.x,sz=(this.keys.has(KeyCode.KEY_W)?1:0)-(this.keys.has(KeyCode.KEY_S)?1:0)+v.z,right=this.camera.node.right,up=this.camera.node.up;let x=right.x*sx+up.x*sz,z=right.z*sx+up.z*sz;const length=Math.hypot(x,z),walk=this.keys.has(KeyCode.SHIFT_LEFT)||this.keys.has(KeyCode.SHIFT_RIGHT);let moveAmount=Math.min(1,Math.hypot(sx,sz))*(walk?(!this.flatMode||this.modelPlayer?MODEL_WALK_SPEED/MODEL_RUN_SPEED:.48):1);if(length>0){x=x/length*moveAmount;z=z/length*moveAmount;}
+  const v=this.touches.vector(),sx=(this.keys.has(KeyCode.KEY_D)?1:0)-(this.keys.has(KeyCode.KEY_A)?1:0)+v.x,sz=(this.keys.has(KeyCode.KEY_W)?1:0)-(this.keys.has(KeyCode.KEY_S)?1:0)+v.z;
+  let x=0,z=0,length=0,moveAmount=0;
+  if(sx||sz){
+   const right=this.camera.node.right,up=this.camera.node.up;
+   x=right.x*sx+up.x*sz;z=right.z*sx+up.z*sz;length=Math.hypot(x,z);
+   const walk=this.keys.has(KeyCode.SHIFT_LEFT)||this.keys.has(KeyCode.SHIFT_RIGHT);
+   moveAmount=Math.min(1,Math.hypot(sx,sz))*(walk?(!this.flatMode||this.modelPlayer?MODEL_WALK_SPEED/MODEL_RUN_SPEED:.48):1);
+   if(length>0){x=x/length*moveAmount;z=z/length*moveAmount;}
+  }
   if(length<=.05)this.advanceAutomaticDialogue();
   let paused=this.hud.portrait||this.menu||this.loading||this.failure||this.session.state.dialogue||this.session.state.dice.active;
   const family=this.session.state.combat.family;
@@ -1904,14 +2044,16 @@ export class ChapterGame extends Component {
    this.say(achievementText('unlockedNotice',{name:achievementText(id)}),5,'state.ready');
   }
   this.updateSkillPress(dt,!!paused);
-  if(this.session.state.status==='dead'){this.automation.stop();this.hud.clearAttackFeedback();}
+  if(this.session.state.status==='dead'){
+   this.automation.stop();this.pendingSkill=null;this.hud.clearCombatFeedback();
+  }
   const hold:AutomationPause|null=this.hud.portrait?'portrait':this.failure?'failure':this.menu&&this.menu!=='automation'?'menu':this.session.state.dialogue?'dialogue':this.session.state.dice.active?'dice':null;
   if(hold)this.automation.pause(hold);else if(['menu','dialogue','dice'].includes(this.automation.pauseReason??''))this.automation.resume();
   this.advanceAutomationTime(dt,!paused&&!this.trainingRange&&this.session.state.status!=='dead'&&length<=.05&&this.automation.active&&this.automation.mode!=='manual');
   if(!paused){const attack=this.heldAttack||this.keys.has(KeyCode.KEY_J)||this.pulse.attack===true,p=this.session.state.player,basic=(!this.automation.active||length>.05)&&(attack||this.session.state.action?.kind==='bowAim');
    // Movement and stale skill/cursor directions must not override an automatic
    // basic attack. Keep resolving through the bow's release frame as well.
-   const target=basic?(this.manualBasicAim?this.aimTarget:this.session.basicAutoAimTarget()):undefined;
+   const target=basic&&(this.pulse.dash||this.session.needsBasicAim(Math.min(dt,.1),attack))?(this.manualBasicAim?this.aimTarget:this.session.basicAutoAimTarget()):undefined;
    const aim=basic?target?Math.atan2(target.x-p.x,target.z-p.z):undefined:this.session.state.time-this.lastAimTime<5?this.mouseAim:undefined;
    let frame:InputFrame={x,z,aim,attack,...this.pulse};
    if(length>.05)this.walkingDoor=undefined;
@@ -1953,7 +2095,9 @@ export class ChapterGame extends Component {
      this.walkingDoor=undefined;if(this.automation.active)this.automation.pause('blocked',autoText('pause.blocked'));
      this.process(events);
     }
-   }this.pulse={};
+    this.flushPendingSkill();
+   }
+   if(dt>0||paused)this.pulse={};
   }
   if(!paused&&!this.trainingRange&&!this.automation.active&&!this.heldAttack&&!this.aiming&&!this.keys.has(KeyCode.KEY_J)){
    const s=this.session.state,p=s.player,target=this.sceneInteraction?.approach(this.world.area.objects,p,Math.min(dt,.1),o=>this.session.approachInteractionVisible(o)&&this.session.canApproachInteraction()&&this.world.visible(p,o)&&Math.abs(this.world.height(p)-this.world.height(o))<1.2,this.hud.activeGuidance?.targetId);
@@ -1974,7 +2118,7 @@ export class ChapterGame extends Component {
   this.hud.setSpecialQuestNotice(this.session,!paused&&!this.trainingRange&&this.session.state.status!=='dead');
   this.hud.setAutomation(this.automation.mode,!!this.automation.destination,this.automation.status,!paused&&this.session.state.status!=='dead',this.automation.paused,(this.automation.destination??this.automation.pausedDestination)?.taskId,daily,this.session.journey.isWaitingForMainStory(),this.automation.bossChallenge);
   this.enemyFeedback?.update(this.session,!!paused);
-  const target=this.aiming?this.previewTarget():null,info=this.skillForControl(this.aiming);
+  const info=paused?null:this.skillForControl(this.aiming),target=info?this.previewTarget(info):null;
   const s=this.session.state,p=s.player,a=s.action,basic=!this.aiming&&(a?!a.skillId&&['sword','bowAim','bow','staff'].includes(a.kind):this.heldAttack||this.keys.has(KeyCode.KEY_J));
   let range:AttackRangePreview|undefined,preview:SkillPreview|undefined,rangeHint='';
   if(!paused&&s.status!=='dead'&&(basic||target&&info)){
@@ -1989,7 +2133,7 @@ export class ChapterGame extends Component {
   this.hud.setAttackRangeHint(rangeHint,range?.valid);
   this.guideTime+=dt;if(this.world.area.id===s.area&&(this.guideTime>=.4||this.guideArea!==s.area)){this.guideTime=0;this.guideArea=s.area;this.hud.setGuidance(this.currentGuidance());}
   this.updateAimCancel(!!paused);
-  if(paused)this.effects?.clear(true);
+  if(paused)this.effects?.suspend();
   else this.effects?.update(this.session,preview,range);
   const hideInteraction=!!paused||s.status==='dead'||!!this.automation.destination||this.heldAttack||!!this.aiming||!!s.action||s.enemies.some(e=>e.hp>0&&distance(e,p)<3&&this.world.visible(p,e));
   this.sceneInteraction?.update(hideInteraction?null:this.interaction().prompt??null,hideInteraction);

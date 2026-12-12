@@ -1,12 +1,12 @@
 {
   "recipe": "src/cocos/tools/build-hud-render-assets.py",
-  "method": "Lossless original RGBA tiles, two-pixel edge extrusion, no mipmaps or image resampling",
+  "method": "Original RGBA tiles with two-pixel edge extrusion, plus 3x rasterization of existing HUD corners",
   "output": "quiet-bronze/hud-panel-atlas-v1.png",
   "size": [
     512,
     512
   ],
-  "outputSha256": "5b04cb1112bbaf6c0bde0eeb7abfdbc4de35e0bb13bf12f62131e5b66d8605c7",
+  "outputSha256": "16cebbcab3ba6ed36d7edc1788d493e53322ae6aaab10699e04b8db846029cdd",
   "entries": [
     {
       "source": "quiet-bronze/leather-inset-v8.png",
@@ -84,6 +84,28 @@
       ],
       "sha256": "c1f02707bc9f69ca5abedaf6d475a853adbf179d018783a88d60f33f85d0051d",
       "rgbaUnchanged": true
+    },
+    {
+      "source": "quiet-bronze/double-gold-quest-card-v1.png",
+      "rect": [
+        264,
+        40,
+        192,
+        128
+      ],
+      "sha256": "11d70609e9a80da940bea9ba124267250c7a6daed696cdb3abe37cac2b3e3c0c",
+      "rgbaUnchanged": true
+    },
+    {
+      "source": "assets/scripts/shared/ui/UiChrome.ts",
+      "rect": [
+        264,
+        176,
+        172,
+        172
+      ],
+      "sha256": "541870b3c128dc79be8c70c0e402a20bf7007bcad8304e26c068b7e6111cb76d",
+      "method": "Existing corner curves rasterized at 3x"
     }
   ],
   "solidWhiteRect": [

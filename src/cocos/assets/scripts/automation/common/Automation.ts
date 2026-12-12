@@ -7,6 +7,7 @@ import {bossText} from '../../combat/locales/bosses';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import {EQUIPMENT,type EquipmentSlot} from '../../equipment/data/Equipment';
 import {recommendedEquipmentChange} from '../../equipment/common/EquipmentRecommendation';
+import {equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
 import {bossArena,bossDisengaged,enemyHurtRadius,enemyContains,enemyProfile,type BossArena} from '../../combat/common/EnemyCombat';
 import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
 import {ellipseTouches} from '../../combat/common/CombatGeometry';
@@ -32,6 +33,7 @@ const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const still=():InputFrame=>({x:0,z:0});
 const arenaLanding=(arena:BossArena|undefined,p:Point)=>!arena||distance(arena.center,p)<=arena.radius-BOSS_EDGE_INSET;
 const HEALTH_POTION_THRESHOLD=.5;
+const QUEST_BOSS_EVADE_CHANCE=.5;
 function healthPotionReady(game:GameSession):boolean {
  const {player,cooldowns}=game.state;
  return player.hp>0&&player.hp<=player.maxHp*HEALTH_POTION_THRESHOLD&&player.healthPotions>0&&(cooldowns.consumable??0)<=1e-6;
@@ -344,18 +346,27 @@ export class Automation {
     if(e.hp<=0||distance(p,e)>=18||!this.visible(world,p,e))return false;
     return e.phase==='active'||e.phase==='windup'&&(e.phaseTime<=.35||!!profile?.bossEncounter&&c?.locked===true);
    });
-   const geometry=enemies.flatMap(e=>{const c=e.combat,step=c&&enemyProfile(e)?.attacks[c.moveId]?.steps[c.stepIndex];return step&&(step.baseDamage>0||step.projectile||step.zone)?c?.telegraphGeometry??c?.geometry??[]:[];});
-   const waves=game.enemyWaves.filter(wave=>!wave.hit&&wave.elapsed<wave.duration);
-   const waveDanger=(q:Point)=>waves.some(wave=>enemyContains(wave.geometry,q)&&
-    distance(wave.front,q)+.32>=wave.front.innerRadius&&this.visible(world,wave.geometry,q));
-   const travelingThreat=waveDanger(p)||enemies.some(e=>{
-    const c=e.combat,step=c&&enemyProfile(e)?.attacks[c.moveId]?.steps[c.stepIndex];
-    return !!step?.waveTravel&&(c?.telegraphGeometry??c?.geometry)?.some(g=>enemyContains(g,p));
+   // One decision per beat, shared by the tell, traveling wave and lingering
+   // zone. A skipped beat can't get another roll on a later scan.
+   const reactsToBeat=(owner:EnemyState|undefined,castId:string,stepIndex:number)=>
+    this.mode!=='quest'||!owner?.bossId||equipmentRandomWord(s.seed,`quest-boss-evade:${owner.id}:${castId}:${stepIndex}`)<QUEST_BOSS_EVADE_CHANCE*0x100000000;
+   const attacks=enemies.flatMap(enemy=>{
+    const c=enemy.combat,step=c&&enemyProfile(enemy)?.attacks[c.moveId]?.steps[c.stepIndex];
+    return c&&step&&(step.baseDamage>0||step.projectile||step.zone)?[{enemy,c,step,geometry:c.telegraphGeometry??c.geometry}]:[];
    });
-   const hazards=s.enemyHazards.filter(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status)).flatMap(h=>h.geometry);
+   const waves=game.enemyWaves.filter(wave=>!wave.hit&&wave.elapsed<wave.duration);
+   const waveDanger=(q:Point,reactOnly=false)=>waves.some(wave=>enemyContains(wave.geometry,q)&&
+    distance(wave.front,q)+.32>=wave.front.innerRadius&&this.visible(world,wave.geometry,q)&&
+    (!reactOnly||reactsToBeat(s.enemies.find(e=>e.id===wave.ownerId),wave.castId,wave.stepIndex)));
+   const hazards=s.enemyHazards.filter(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status));
    const legacy=enemies.filter(e=>!e.combat&&distance(p,e)<4);
-   const danger=(q:Point)=>geometry.some(g=>enemyContains(g,q))||waveDanger(q)||hazards.some(g=>enemyContains(g,q))||s.fireZones.some(f=>distance(f,q)<f.radius+.4)||legacy.some(e=>distance(q,e)<(e.attackKind==='charge'?4:2.4)&&Math.cos(Math.atan2(q.x-e.x,q.z-e.z)-e.targetAngle)>.1);
-   if(danger(p)){
+   const danger=(q:Point,reactOnly=false)=>attacks.some(({enemy,c,geometry})=>geometry.some(g=>enemyContains(g,q))&&
+    (!reactOnly||reactsToBeat(enemy,c.castId,c.stepIndex)))||waveDanger(q,reactOnly)||
+    hazards.some(h=>h.geometry.some(g=>enemyContains(g,q))&&(!reactOnly||reactsToBeat(s.enemies.find(e=>e.id===h.ownerId),h.castId,h.stepIndex)))||
+    s.fireZones.some(f=>distance(f,q)<f.radius+.4)||legacy.some(e=>distance(q,e)<(e.attackKind==='charge'?4:2.4)&&
+    Math.cos(Math.atan2(q.x-e.x,q.z-e.z)-e.targetAngle)>.1&&(!reactOnly||reactsToBeat(e,`legacy:${e.attackCount}`,0)));
+   if(danger(p,true)){
+    const travelingThreat=waveDanger(p)||attacks.some(({step,geometry})=>step.waveTravel&&geometry.some(g=>enemyContains(g,p)));
     const profile=game.basicAttackProfile(),melee=profile.angleDegrees>0;
     const target=boss??s.enemies.find(e=>e.id===this.enemyId&&e.hp>0)??s.enemies.filter(e=>e.hp>0&&this.visible(world,p,e)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
     const preferred=melee?1.55:profile.rangeMetres*.65;

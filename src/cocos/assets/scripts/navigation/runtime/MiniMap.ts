@@ -9,7 +9,7 @@ import type {JourneyGuidance} from '../../journey/common/JourneyGuide';
 import {objectiveTarget,type ObjectiveTarget} from '../../journey/common/ObjectiveTarget';
 import {AREAS} from '../../world/data/WorldData';
 import {playableExits} from '../../journey/data/ChapterJourney';
-import {LocalCartography as Chart} from './LocalCartography';
+import {LocalCartography as Chart,type MiniMapFogState} from './LocalCartography';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {HUD_FEEDBACK_PREFIX,UiSkin} from '../../shared/ui/UiSkin';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
@@ -46,6 +46,7 @@ export class MiniMap {
  private fogTexture:Texture2D|null=null;
  private fogFrame:SpriteFrame|null=null;
  private fogPixels=new Uint8Array(0);
+ private fogState?:MiniMapFogState;
  private surveySource:LocalMapCapture|null=null;
  private roadInk:Graphics;
  private surveySprite:Sprite|null=null;
@@ -97,8 +98,8 @@ export class MiniMap {
   for(const [i,title]of ['N','E','S','W'].entries()){
    const angle=i*Math.PI/2,cx=Math.sin(angle)*(r-10),cy=Math.cos(angle)*(r-10);
    const label=this.hud.text(engraving,title,cx,cy,18,14,i===0?new Color(255,220,141):UI_FRAME_GOLD.light,14);label.node.name='CompassDirection:'+title;label.fontFamily='Georgia';label.isBold=true;label.horizontalAlign=1;label.enableOutline=true;label.outlineWidth=1.6;label.outlineColor=C.dark;
-   // Fixed glyphs can share the native dynamic atlas; SHRINK and styling stay intact.
-   label.cacheMode=Label.CacheMode.BITMAP;label.node.addComponent(Sorting2D).sortingOrder=MINIMAP_RENDER_ORDER.frame;
+   // Four fixed letters share one glyph texture when the dynamic image atlas is disabled.
+   label.cacheMode=Label.CacheMode.CHAR;label.node.addComponent(Sorting2D).sortingOrder=MINIMAP_RENDER_ORDER.frame;
    this.directions.push({node:label.node,x:Math.sin(angle),z:Math.cos(angle)});
   }
  }
@@ -163,12 +164,14 @@ export class MiniMap {
     this.fogTexture=texture;this.fogFrame=frame;this.fog.spriteFrame=frame;
     previousFrame?.destroy();previous?.destroy();
     this.fogPixels=new Uint8Array(fog.width*fog.height*4);
+    this.fogState=undefined;
    }
   }
-  if(areaChanged)Chart.paintMiniMapFog(this.fogPixels,area);
-  if(explored||areaChanged){
-   const hasFog=Chart.rasterizeMiniMapFog(this.fogPixels,area,game);
-   if(hasFog)this.fogTexture?.uploadData(this.fogPixels);
+  const repaintFog=areaChanged||!this.fogState;
+  if(repaintFog)this.fogState=Chart.paintMiniMapFog(this.fogPixels,area);
+  if(explored||repaintFog){
+   const hasFog=Chart.rasterizeMiniMapFog(this.fogPixels,area,game,this.fogState);
+   if(hasFog&&(repaintFog||this.fogState?.changed))this.fogTexture?.uploadData(this.fogPixels);
    this.fog.enabled=hasFog;
   }
   const playerPoint=this.project(p.x-this.center.x,p.z-this.center.z),playerLength=Math.hypot(playerPoint.x,playerPoint.y)*this.scale,playerLimit=this.chartRadius-12;

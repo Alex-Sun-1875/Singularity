@@ -26,6 +26,8 @@ const VAULT_CHART={rock:hex('#312e2b'),chasm:hex('#1a1b1a'),passage:hex('#7c756c
 // Natural terrain stays distinct from the UI: green canopy, warm earth and neutral grey masonry.
 const COLORS={floor:hex('#7c858e'),forest:hex('#3e6852'),earth:hex('#786e65'),wood:hex('#746a63'),stone:hex('#78858c'),wall:hex('#b0bec6'),roof:hex('#4b5964'),line:hex('#263440'),water:hex('#2c6174'),bridge:hex('#a0a7ab'),fog:new Color(C.dark.r,C.dark.g,C.dark.b,250)};
 const FOG_SUBDIVISIONS=4;
+const UNEXPLORED_MASK=1<<9;
+export type MiniMapFogState={masks:Uint16Array;changed:boolean};
 const REGIONAL_FOG=.24;
 const SURVEY_GROUND:Record<MapArtTexture,Color>={
  meadow:hex('#9b986e'),forest:hex('#81775d'),'wet-earth':hex('#918c89'),bedrock:hex('#908b88'),
@@ -68,7 +70,18 @@ function fogGrid(minX:number,minZ:number,maxX:number,maxZ:number,cells:ReadonlyS
  const padding=1;
  // Include neighbours just outside the region so they can feather the edge.
  const stride=maxX-minX+padding*2,rows=maxZ-minZ+padding*2,grid=new Uint8Array(stride*rows);
- if(cells?.size)for(let z=minZ-padding;z<maxZ+padding;z++)for(let x=minX-padding;x<maxX+padding;x++)grid[(z-minZ+padding)*stride+x-minX+padding]=Number(cells.has(x+','+z));
+ if(cells?.size){
+  const left=minX-padding,bottom=minZ-padding;
+  if(cells.size<grid.length){
+   for(const key of cells){
+    const comma=key.indexOf(','),x=Number(key.slice(0,comma)),z=Number(key.slice(comma+1));
+    if(x<left||x>=left+stride||z<bottom||z>=bottom+rows||key!==x+','+z)continue;
+    grid[(z-bottom)*stride+x-left]=1;
+   }
+  }else{
+   for(let row=0;row<rows;row++)for(let col=0;col<stride;col++)grid[row*stride+col]=Number(cells.has((col+left)+','+(row+bottom)));
+  }
+ }
  // A discovered doorway identifies its whole roof in the drawing grid.
  for(const roof of surveyedRoofs){
   const radius=Math.hypot(roof.width,roof.depth)/2,angle=(roof.rotation??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
@@ -236,7 +249,7 @@ export class LocalCartography {
   };
  }
  /** Paint the cover once per area. Exploration updates only the alpha channel. */
- static paintMiniMapFog(pixels:Uint8Array,area:AreaDef):void{
+ static paintMiniMapFog(pixels:Uint8Array,area:AreaDef):MiniMapFogState{
   const {x,z,width,height,worldWidth,worldDepth}=this.miniMapFogLayout(area);
   const [red,green,blue]=MINIMAP_FOG_PAPER[getMapArt(area).family];
   for(let row=0;row<height;row++){
@@ -249,23 +262,34 @@ export class LocalCartography {
     pixels[index]=Math.round(red+shade);
     pixels[index+1]=Math.round(green+shade);
     pixels[index+2]=Math.round(blue+shade);
+    pixels[index+3]=255;
    }
   }
+  const sub=FOG_SUBDIVISIONS;
+  return {masks:new Uint16Array(width*height/(sub*sub)).fill(UNEXPLORED_MASK),changed:false};
  }
  /** Unexplored ground is fully covered. Feather inward across explored ground. */
- static rasterizeMiniMapFog(pixels:Uint8Array,area:AreaDef,game:GameSession):boolean{
+ static rasterizeMiniMapFog(pixels:Uint8Array,area:AreaDef,game:GameSession,previous?:MiniMapFogState):boolean{
   const {x0,z0,nx,nz}=chartGrid(area.width,area.depth),sub=FOG_SUBDIVISIONS;
   const {grid,stride}=fogGrid(x0,z0,x0+nx,z0+nz,this.memory(game).cells.get(area.id),this.surveyedRoofs(area,game));
   const width=nx*sub,height=nz*sub;
   grid.fill(1,0,stride);grid.fill(1,(nz+1)*stride);
   for(let z=1;z<=nz;z++){grid[z*stride]=1;grid[(z+1)*stride-1]=1;}
+  if(previous)previous.changed=false;
   let hasFog=false;
   for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
    const index=(z+1)*stride+x+1,explored=grid[index]!==0;
-   const nearby=explored?fogMask(grid,index,stride,0):0;
-   const feather=nearby?minimapFeather(nearby):undefined;
-   const alpha=explored?0:255;
+   const mask=explored?fogMask(grid,index,stride,0):UNEXPLORED_MASK;
    hasFog ||= !explored;
+   // Only the revealed tile and its neighbours can have a different feather.
+   if(previous){
+    const cell=z*nx+x;
+    if(previous.masks[cell]===mask)continue;
+    previous.masks[cell]=mask;
+    previous.changed=true;
+   }
+   const feather=explored&&mask?minimapFeather(mask):undefined;
+   const alpha=explored?0:255;
    // The top row of the sprite is +Z in chart space.
    for(let sz=0;sz<sub;sz++){
     const row=((height-1-(z*sub+sz))*width+x*sub)*4+3;

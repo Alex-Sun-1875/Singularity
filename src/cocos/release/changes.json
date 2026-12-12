@@ -3545,6 +3545,91 @@
     "summary": "小地图追踪出口时直接高亮出口符文，清理同一个目标的重复图标，保留贴边方向与受阻反馈。"
   },
   {
+    "id": "20261208-responsive-manual-combat-and-frame-work",
+    "category": "性能",
+    "summary": "战斗按钮按下即显示反馈，收招前的短窗口可缓存一次技能松手输入。减少重复选敌、停战后的特效清理、HUD布局和存档序列化。"
+  },
+  {
+    "id": "20261208-minimap-fog-dirty-cells-and-hover-hud",
+    "category": "性能",
+    "summary": "小地图迷雾仅重算透明度发生变化的格子，手机战斗 HUD 省去鼠标悬停提示的逐帧构造。"
+  },
+  {
+    "id": "20261208-reuse-painted-actor-poses",
+    "category": "性能",
+    "summary": "复用平面角色最近解析的动画片段和怪物索引，普通待机与行走沿用动画时钟，减少每帧重复的攻击阶段计算。"
+  },
+  {
+    "id": "20261208-reuse-enemy-attack-range-and-objective-elevation",
+    "category": "性能",
+    "summary": "怪物出招距离按招式和移动方式复用已有结果，任务标记共用遮挡检测与投影所需的地形高度。"
+  },
+  {
+    "id": "20261208-batch-combat-skill-badges",
+    "category": "性能",
+    "summary": "合并战斗 HUD 的技能等级牌、升级标记和字形绘制批次，减少移动端每帧绘制提交。"
+  },
+  {
+    "id": "20261208-mobile-hero-clothing-shadow-mesh",
+    "category": "性能",
+    "summary": "移动端以共用骨骼的轻量衣甲网格绘制主角投影，减少阴影绘制次数与三角形。主画面继续使用原衣甲模型和材质。"
+  },
+  {
+    "id": "20261208-hero-textures-and-realtime-stride",
+    "category": "性能",
+    "summary": "减小主角衣甲法线、ORM 和默认发型的贴图数据。实时动作按侧步混合权重采样，复用法杖受击的固定姿势。"
+  },
+  {
+    "id": "20261208-reuse-hud-and-combat-frame-work",
+    "category": "性能",
+    "summary": "常驻头像使用原画的圆形透明轮廓，小地图空置装饰并入按钮图集。主角移动复用胶囊坐标，火柱复用固定落点的遮挡和两张动画帧的顶点位置。"
+  },
+  {
+    "id": "20261208-opaque-minimap-reserved-rim",
+    "category": "界面",
+    "summary": "小地图空置装饰改用不透明深色底与铜金描边，继续使用现有按钮图集。"
+  },
+  {
+    "id": "20261208-offscreen-cast-and-frame-reuse",
+    "category": "性能",
+    "summary": "画外普通怪继续推进战斗与动作，接近镜头时才更新图集和材质。雷法复用光束拓扑，同帧共享精确地形高度，场景交互与任务提示按相关状态变化刷新。"
+  },
+  {
+    "id": "20261208-reuse-combat-caption-and-scabbard-work",
+    "category": "性能",
+    "summary": "画外普通怪按保守屏幕边界减少常驻血条投影，驻足任务标记复用可见性与定位，空闲帧跳过法术挂点读取。同材质的剑鞘金属箍合用一个网格，减少主画面和点光的绘制提交。"
+  },
+  {
+    "id": "20261208-batch-hero-status-artwork",
+    "category": "性能",
+    "summary": "左上角色状态区的底板、角花和两根资源条共用原 HUD 图集并连续提交，减少常驻界面绘制次数。"
+  },
+  {
+    "id": "20261209-batch-minimap-compass-glyphs",
+    "category": "性能",
+    "summary": "小地图四个方位字母共用字形纹理，减少常驻 HUD 绘制提交。"
+  },
+  {
+    "id": "20261209-main-story-boss-thirty-pace-and-impact",
+    "category": "战斗",
+    "summary": "四位主线首领的首战、重试和复战每分钟最多起手 30 套，近战和远程命中伤害在 0.3.123 基础上提高 10%。收招下限缩短至 1.12 秒，小幅加快锁向前的转身。"
+  },
+  {
+    "id": "20261210-unify-class-skill-unlocks",
+    "category": "修复",
+    "summary": "统一战士、弓手、火法和雷法的普通技能槽解锁等级。第三槽的自保技能在角色 4 级开放，第二槽的进阶技能在 5 级开放，第四槽的群攻或控制技能在 6 级开放。"
+  },
+  {
+    "id": "20261210-boss-d20-settle-timing",
+    "category": "界面",
+    "summary": "首领战利品骰翻滚和回落延长到 2.05 秒，停稳展示点数约 0.42 秒后出现查看结果按钮。减弱动态效果时直接展示静止点数。"
+  },
+  {
+    "id": "20261210-ultimate-unlock-level-ten",
+    "category": "成长",
+    "summary": "四个职业的终极技能统一在角色 10 级解锁并自动装入终极槽，升级提示同步显示终极技能已解锁。"
+  },
+  {
     "id": "20261210-unify-exploration-camera-scale",
     "category": "修复",
     "summary": "统一城镇街道、室内、野外和地下地图的默认主角画面尺寸，以石桥镇街道为基准。"
@@ -3558,5 +3643,15 @@
     "id": "20261211-mira-evelyn-full-redraw",
     "category": "优化",
     "summary": "完整重绘弥菈和伊芙琳的二维人物外观，更新两人的四向站姿和弥菈的四向行走图集。"
+  },
+  {
+    "id": "20261211-story-boss-counter-windows-and-quest-evasion",
+    "category": "战斗",
+    "summary": "四位主线首领每分钟最多起手 24 套，降低锁向前的转身速度，整套收招至少 1.40 秒。自动任务遭遇首领时，每个攻击段有 50% 的概率触发主动躲避判断。"
+  },
+  {
+    "id": "20261212-opening-journey-first-weapon",
+    "category": "新增",
+    "summary": "新旅程选好外观和职业后，亲手掷一次二十面骰，领取并装备对应职业的武器，最高为蓝色稀有。随后查看六项玩法，从寻宝页可放大查看重绘的厄兰图斯之戒。点击「开始冒险」进入主线。新引导中途可续玩，旧版镇门首掷和缺少引导记录的存档不再支持。"
   }
 ]

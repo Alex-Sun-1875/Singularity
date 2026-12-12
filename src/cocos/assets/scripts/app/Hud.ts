@@ -2,12 +2,13 @@ import {UI_METRICS} from '../shared/ui/UiMetrics';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {viewportMetrics} from '../platform/ViewportMetrics';
 import {platformStorage} from '../platform/PlatformStorage';
+import {currentLocale,type GameLocale} from '../shared/i18n/Localization';
 import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
 import {CompactMask as Mask} from '../shared/ui/CompactMask';
 import type {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
 import {LabelVariants} from '../shared/ui/LabelVariants';
-import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
+import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Mat4,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
 import type {GameSession} from '../core/GameSession';
 import type {AutomationMode,NavigationTarget} from '../automation/common/Automation';
 import type {JourneyGuidance} from '../journey/common/JourneyGuide';
@@ -47,19 +48,23 @@ const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单�
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
 const COOLDOWN_SWEEP_STEPS=96;
-const MOBILE_SKILL_HIT=60,MOBILE_COMBAT_CLEARANCE=4.1,SKILL_UPGRADE_FEEDBACK_SECONDS=1.5,ATTACK_PRESS_SECONDS=.12;
+const MOBILE_SKILL_HIT=60,MOBILE_COMBAT_CLEARANCE=4.1,SKILL_UPGRADE_FEEDBACK_SECONDS=1.5,COMBAT_PRESS_SECONDS=.12;
 // Cocos design units. Keep the portrait, metal rim and experience arc concentric.
 const PORTRAIT_DIAMETER=68,PORTRAIT_RIM_RADIUS=PORTRAIT_DIAMETER/2+3,PORTRAIT_XP_RADIUS=PORTRAIT_RIM_RADIUS+2,PORTRAIT_XP_STROKE=2;
 const KEYS:Record<string,string>={attack:'J',dash:'空格',combat0:'Q',combat1:'E',combat2:'R',combat3:'T',ultimate:'G',interact:'F',map:'M',inventory:'B',checks:'C',pause:'Esc','potion-health':'5','potion-resource':'6','skill-heal':'7'};
 
 export class Hud {
+ private promptHitVersion=0;
+ private readonly promptHitTargets:Node[]=[];
+ private readonly promptHitGeometry:{node:Node;matrix:Mat4;width:number;height:number;anchorX:number;anchorY:number;layer:number}[]=[];
+ private readonly promptHitCamera=new Mat4();
  trainingRange:TrainingRange|undefined;private trainingButton:Node|null=null;
  private trainingStats:TrainingStatsHud|undefined;
  private equipmentNotice=new EquipmentPickupNotice(this);
  private readonly bossNotice=new BossNotice(this);
  private bossMessage:{entry:BossEntry;ready:boolean}|null=null;
  private bossLootMessage:BossLootNotice|null=null;
- setBossAwareness(notice:{entry:BossEntry;ready:boolean}|null,count:number,loot:BossLootNotice|null=null){this.bossMessage=notice;this.bossLootMessage=loot;const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}this.layoutTopMessages();}
+ setBossAwareness(notice:{entry:BossEntry;ready:boolean}|null,count:number,loot:BossLootNotice|null=null){this.bossMessage=notice;this.bossLootMessage=loot;const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}}
  get uiUnit(){return this.touchMode?this.height/Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)):1.25;}
  private equipmentPickupsAvailable=false;
  showEquipmentPickup(item:ItemDef,count=1,level?:number){this.equipmentNotice.enqueue(item,count,level);this.layoutTopMessages();}
@@ -75,6 +80,7 @@ export class Hud {
  skillAimMode:'auto'|'manual'='auto';
  flatMode=false;flatPortrait:SpriteFrame|null=null;
  private flatHead:SpriteFrame|null=null;private defaultHead:SpriteFrame|null=null;private portraitImage:Sprite|null=null;
+ private headHasCircularAlpha=false;private portraitMask:Mask|null=null;
  readonly modalDisposers=new Set<()=>void>();
  private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastExperience=-1;private lastExperienceLevel=-1;
  readonly mapTravel={busy:false,error:''};
@@ -85,11 +91,12 @@ export class Hud {
  private characterCacheEnabled=true;
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
- private skillRanks=new Map<string,{label:Label;upgrade:Node}>();
- private attackControl?:Node;
+ private skillRanks=new Map<string,{tag:Node;label:Label;upgrade:Node;scale:number}>();
+ private skillBadgeInk!:CompactGraphics;
+ private skillBadgesDirty=false;
  private attackSkillClearances:{x:number;y:number;radiusSquared:number}[]=[];
- private attackHighlight?:Node;
- private attackHeld=false;private attackPressTime=0;
+ private combatHighlights=new Map<string,Node>();
+ private combatPress?:{control:string;highlight:Node;held:boolean;remaining:number};
  private actionIcons=new Map<string,Sprite>();private cooldownShades=new Map<string,Node>();private iconPaths=new Map<string,string>();
  private actionDiameters=new Map<string,number>();private showSkillNames=false;
  private skillIconGroup='';private iconGroups=new Map<string,string>();
@@ -102,7 +109,7 @@ export class Hud {
  private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number;interactive:boolean}[]=[];
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
- private specialQuestSession?:GameSession;private specialQuestRevision=-1;
+ private specialQuestSession?:GameSession;private specialQuestRevision=-1;private specialQuestLocale?:GameLocale;
  private automationState:AutomationHudState&{taskId?:string}={mode:'manual',navigating:false,paused:false,status:''};
  private tooltips=new Map<string,string>();private touchMode=false;private disabledShades=new Map<string,Node>();
  private skillDescription:Node|null=null;
@@ -125,7 +132,7 @@ export class Hud {
  get automationExpanded(){return !!this.automationHud?.expanded;}
  isOverAutomation(point:Vec2){return !!this.automationHud?.contains(point);}
  toggleAutomation(){this.automationHud?.toggle();this.layoutTopMessages();}
- collapseAutomation(){this.automationHud?.setExpanded(false);this.layoutTopMessages();}
+ collapseAutomation(){if(!this.automationHud?.expanded)return;this.automationHud.setExpanded(false);this.layoutTopMessages();}
  get touchTargetSize():number{return this.touchMode?Math.max(80,UI_METRICS.touch.minimum*viewportMetrics.logicalPixel(this.height)):44;}
  setSkillNamesVisible(show:boolean):void{
   this.showSkillNames=show;
@@ -191,10 +198,17 @@ export class Hud {
  }
  private actionIconPath(action:string,path:string):string{if(action.startsWith('potion-')&&POTION_ART[path])return POTION_ART[path];return action==='bosses'?'ui/boss-awareness/boss-entry':`ui/${this.isSkillControl(action)?'combat-relief':'icons'}/${path}`;}
  /** Borrow concept-art frames from the actor presenter; no UI rebuild or asset ownership transfer. */
- setFlatPortrait(frame:SpriteFrame|null,headFrame?:SpriteFrame){this.flatMode=true;this.flatPortrait=frame;this.flatHead=headFrame??frame;this.refreshPortrait();}
+ setFlatPortrait(frame:SpriteFrame|null,headFrame?:SpriteFrame){this.flatMode=true;this.flatPortrait=frame;this.flatHead=headFrame??frame;this.headHasCircularAlpha=false;this.refreshPortrait();}
  /** Borrow the painted portrait corresponding to the selected hairstyle. */
- setHeadPortrait(frame:SpriteFrame|null){this.flatHead=frame;this.refreshPortrait();}
- private refreshPortrait(){const image=this.portraitImage;if(!image?.isValid)return;const frame=[this.flatHead,this.flatPortrait,this.defaultHead].find(frame=>frame?.isValid);image.node.active=!!frame;image.spriteFrame=frame??null;if(frame){const rect=frame.rect,scale=PORTRAIT_DIAMETER/Math.max(1,Math.min(rect.width,rect.height));image.node.getComponent(UITransform)!.setContentSize(rect.width*scale,rect.height*scale);}}
+ setHeadPortrait(frame:SpriteFrame|null){this.flatHead=frame;this.headHasCircularAlpha=!!frame;this.refreshPortrait();}
+ private refreshPortrait(){
+  const image=this.portraitImage;if(!image?.isValid)return;
+  const frame=[this.flatHead,this.flatPortrait,this.defaultHead].find(frame=>frame?.isValid)??null;
+  // Authored HUD portraits contain their crop. Only borrowed actor frames need a stencil.
+  if(this.portraitMask)this.portraitMask.enabled=!!frame&&frame!==this.defaultHead&&!(frame===this.flatHead&&this.headHasCircularAlpha);
+  image.node.active=!!frame;image.spriteFrame=frame;
+  if(frame){const rect=frame.rect,scale=PORTRAIT_DIAMETER/Math.max(1,Math.min(rect.width,rect.height));image.node.getComponent(UITransform)!.setContentSize(rect.width*scale,rect.height*scale);}
+ }
  /** Use the UI camera for screen coordinates, including the native viewport and Canvas transform. */
  touchPosition(node:Node,event:EventTouch):Vec3 {const p=event.getLocation(),world=this.camera.screenToWorld(new Vec3(p.x,p.y,0));return node.getComponent(UITransform)!.convertToNodeSpaceAR(world);}
  isJoystickTouch(point:Vec2):boolean {const base=this.joystick?.parent;return !!base?.activeInHierarchy&&!!base.getComponent(UITransform)?.hitTest(point);}
@@ -233,6 +247,7 @@ export class Hud {
   const clip=this.node('RoundButtonClip',face,0,0,clipDiameter,clipDiameter);clip.active=false;
   const button=n.addComponent(Button);button.target=face;button.transition=Button.Transition.SCALE;button.zoomScale=.94;button.duration=.1;
   const label=this.text(n,TITLES[action]??action,0,-diameter*(skill ? .24 : .29),skill?diameter*.6:diameter-12,this.touchMode?22:12,C.ink,this.touchMode?30:18);label.horizontalAlign=Label.HorizontalAlign.CENTER;label.lineHeight=label.fontSize*1.2;
+  if(combatFace&&parent===this.root)this.controlOrder(label,-4);
   label.node.active=!iconOnly&&!action.startsWith('potion-')&&(!this.isSkillControl(action)||this.showSkillNames);
   if(touch){this.buttonLabels.set(action,label);for(const [event,phase]of [[Node.EventType.TOUCH_START,'start'],[Node.EventType.TOUCH_MOVE,'move'],[Node.EventType.TOUCH_END,'end'],[Node.EventType.TOUCH_CANCEL,'cancel']]as const)n.on(event,(e:EventTouch)=>{e.propagationStopped=true;if(button.interactable||this.isDescribableSkill(action)||phase==='end'||phase==='cancel')this.actions.touch(action,phase,e);});}
   else n.on(Button.EventType.CLICK,()=>this.actions.click(action));
@@ -292,39 +307,73 @@ export class Hud {
    return this.attackSkillClearances.every(skill=>(x-skill.x)**2+(y-skill.y)**2>=skill.radiusSquared);
   });
  }
- setAttackPressed(pressed:boolean,start=false):void {
-  this.attackHeld=pressed;
-  if(start)this.attackPressTime=ATTACK_PRESS_SECONDS;
-  if(this.attackHighlight)this.attackHighlight.active=pressed||this.attackPressTime>0;
+ pressCombatControl(control:string):void {
+  const highlight=this.combatHighlights.get(control);
+  if(!highlight)return;
+  this.clearCombatFeedback();
+  this.combatPress={control,highlight,held:true,remaining:COMBAT_PRESS_SECONDS};
+  highlight.active=true;
  }
- clearAttackFeedback():void {this.attackPressTime=0;this.setAttackPressed(false);}
- attackContains(event:EventTouch):boolean {
-  return this.attackControl?.getComponent(UITransform)?.hitTest(event.getLocation(),event.windowId)??false;
+ moveCombatPress(control:string,event:EventTouch):void {
+  const press=this.combatPress;
+  if(press?.control!==control||!press.held)return;
+  const target=press.highlight.parent?.parent?.getComponent(UITransform);
+  press.highlight.active=target?.hitTest(event.getLocation(),event.windowId)??false;
+ }
+ releaseCombatPress(control:string,cancelled:boolean):void {
+  const press=this.combatPress;
+  if(press?.control!==control)return;
+  press.held=false;
+  if(cancelled||press.remaining<=0||!press.highlight.active)this.clearCombatFeedback();
+ }
+ clearCombatFeedback():void {
+  if(this.combatPress)this.combatPress.highlight.active=false;
+  this.combatPress=undefined;
  }
  private addSkillRank(n:Node,diameter:number):void {
   const scale=diameter/52,w=28*scale,h=14*scale,tag=this.node('SkillRank',n,0,-diameter*.42,w,h);
-  const frame=tag.addComponent(CompactGraphics);frame.fillColor=C.dark;frame.strokeColor=C.gold;frame.lineWidth=.8*scale;
-  frame.roundRect(-w/2,-h/2,w,h,3*scale);frame.fill();frame.stroke();
   const label=this.text(tag,'',0,0,w,10*scale,C.ink,h);
   label.horizontalAlign=Label.HorizontalAlign.CENTER;this.fixedHudText(label);tag.active=false;
-  const size=15*scale,half=size/2,upgrade=this.node('SkillUpgrade',n,diameter*.36,diameter*.36,size,size),g=upgrade.addComponent(CompactGraphics);
-  g.fillColor=C.dark;g.strokeColor=C.gold;g.lineWidth=scale;
-  g.roundRect(-half,-half,size,size,3*scale);g.fill();g.stroke();
-  g.lineWidth=1.4*scale;g.moveTo(-3.4*scale,0);g.lineTo(3.4*scale,0);
-  g.moveTo(0,-3.4*scale);g.lineTo(0,3.4*scale);g.stroke();
-  upgrade.active=false;this.skillRanks.set(n.name,{label,upgrade});
+  this.controlOrder(label,-2);
+  const size=15*scale,upgrade=this.node('SkillUpgrade',n,diameter*.36,diameter*.36,size,size);
+  upgrade.active=false;this.skillRanks.set(n.name,{tag,label,upgrade,scale});
+ }
+ private redrawSkillBadges():void {
+  if(!this.skillBadgesDirty)return;
+  this.skillBadgesDirty=false;
+  const ink=this.skillBadgeInk;
+  ink.clear();ink.fillColor=C.dark;ink.strokeColor=C.gold;
+  // These six controls are direct children of the HUD, like the shared ink.
+  // Use their final layout positions so the badges stay aligned after resize.
+  for(const {tag,upgrade,scale} of this.skillRanks.values()){
+   const position=tag.parent!.position;
+   if(tag.active){
+    const x=position.x+tag.position.x,y=position.y+tag.position.y;
+    ink.lineWidth=.8*scale;
+    ink.roundRect(x-14*scale,y-7*scale,28*scale,14*scale,3*scale);ink.fill();ink.stroke();
+   }
+   if(upgrade.active){
+    const x=position.x+upgrade.position.x,y=position.y+upgrade.position.y,half=7.5*scale,arm=3.4*scale;
+    ink.lineWidth=scale;
+    ink.roundRect(x-half,y-half,2*half,2*half,3*scale);ink.fill();ink.stroke();
+    ink.lineWidth=1.4*scale;
+    ink.moveTo(x-arm,y);ink.lineTo(x+arm,y);ink.moveTo(x,y-arm);ink.lineTo(x,y+arm);ink.stroke();
+   }
+  }
  }
  // Negative orders group skill layers behind ordinary HUD/popups, without moving touch nodes.
- private controlOrder(renderer:Sprite|Graphics,order:number){renderer.node.addComponent(Sorting2D).sortingOrder=order;}
+ private controlOrder(renderer:Sprite|Graphics|Label,order:number){renderer.node.addComponent(Sorting2D).sortingOrder=order;}
  private iconButton(action:string,x:number,y:number,hit:number,diameter:number,touch=true,iconPath=action,parent=this.root):Node {
   const n=this.roundButton(action,x,y,hit,diameter,touch,iconPath,parent),iconSize=this.actionIconSize(action,diameter),iconY=this.actionIconY(action,diameter);
-  if(parent===this.root&&action==='attack'){
-   this.attackControl=n;
-   const highlight=this.attackHighlight=this.node('AttackPressed',n.getChildByName('ButtonFace')!);
-   const g=highlight.addComponent(CompactGraphics);this.controlOrder(g,-21);
+  if(this.isSkillControl(action)){
+   const highlight=this.node(action==='attack'?'AttackPressed':'SkillPressed',n.getChildByName('ButtonFace')!);
+   const g=highlight.addComponent(CompactGraphics);
+   if(parent===this.root)this.controlOrder(g,-21);
    F.ink(g,'control.hover','fill',72);F.ink(g,'control.hover','stroke');g.lineWidth=diameter*.026;
    g.circle(0,0,diameter*.43);g.fill();g.stroke();highlight.active=false;
-  }else if(parent===this.root&&this.isDescribableSkill(action))this.addSkillRank(n,diameter);
+   this.combatHighlights.set(action,highlight);
+   if(parent===this.root&&action!=='attack')this.addSkillRank(n,diameter);
+  }
   const icon=(n.getChildByName('SkillIconClip')??n).getChildByName('ControlIcon')!.getComponent(Sprite)!;
   this.actionIcons.set(action,icon);this.iconPaths.set(action,this.isSkillControl(action)||action.startsWith('potion-')?'':iconPath);this.actionDiameters.set(action,diameter);
   if(this.isSkillControl(action)||action.startsWith('potion-'))this.setActionIcon(action,iconPath);
@@ -348,7 +397,7 @@ export class Hud {
   this.hideSkillDescription();
   const size=view.getVisibleSize();this.width=size.width;this.height=size.height;this.root.getComponent(UITransform)!.setContentSize(this.width,this.height);this.camera.orthoHeight=this.height/2;
   this.touchMode=sys.isMobile;this.pointerTargets.clear();this.cooldownLabels.clear();this.counts.clear();this.buttonLabels.clear();this.actionIcons.clear();this.actionDiameters.clear();this.cooldownShades.clear();this.disabledShades.clear();this.iconPaths.clear();this.iconGroups.clear();this.tooltips.clear();
-  this.skillRanks.clear();this.attackHeld=false;this.attackPressTime=0;
+  this.skillRanks.clear();this.combatHighlights.clear();this.combatPress=undefined;
   this.combatControls.clear();this.attackSkillClearances=[];
   // Enlarge only the seven phone combat controls. Map, quest, joystick and
   // supply targets keep their existing baseline instead of inheriting this size.
@@ -367,18 +416,21 @@ export class Hud {
   // A compact portrait and two bars anchor the left column; the world stays visible below.
   const statsW=this.touchMode?328:280,statsH=116,stats=this.node('HeroStatus',this.root,left+statsW/2,top-statsH/2,statsW,statsH);
   UiSkin.hudCard(stats,statsW,statsH,pixelScale);this.pointerTargets.add(stats);
-  UiChrome.cornerOrnaments(this.node('HeroCornerEngraving',stats,0,0,statsW,statsH),statsW,statsH,.68);
+  // Keep the panel skin and bars adjacent so Cocos can submit the shared atlas once.
+  const infoLeft=-statsW/2+102,infoRight=statsW/2-22,barWidth=infoRight-infoLeft,bx=(infoLeft+infoRight)/2;
+  this.health=UiSkin.bar(this.node('Health',stats,bx,-2,barWidth,16),barWidth,'health');
+  this.focus=UiSkin.bar(this.node('Focus',stats,bx,-39,barWidth,16),barWidth,'focus');
   const outerRadius=PORTRAIT_XP_RADIUS+PORTRAIT_XP_STROKE/2,portraitHit=Math.max(2*outerRadius,this.touchMode?touchMin:0);
-  const portrait=this.node('HeroPortrait',stats,-statsW/2+6+outerRadius,0,portraitHit,portraitHit),crop=this.node('PortraitClip',portrait,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER);crop.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
+  const portrait=this.node('HeroPortrait',stats,-statsW/2+6+outerRadius,0,portraitHit,portraitHit),crop=this.node('PortraitClip',portrait,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER);
+  this.portraitMask=crop.addComponent(Mask);this.portraitMask.type=Mask.Type.GRAPHICS_ELLIPSE;
   const art=this.node('ConceptPortrait',crop,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER),image=this.portraitImage=art.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;image.trim=false;this.refreshPortrait();
   // One owner assigns the image. A late default load must not replace a selected hairstyle.
   void UiSkin.frame('portraits/native-raphael',0,image.node).then(frame=>{this.defaultHead=frame;if(this.portraitImage===image&&image.isValid)this.refreshPortrait();}).catch(error=>console.warn('[HUD] Default portrait unavailable:',error));
   this.portraitRing=UiChrome.circle(portrait,PORTRAIT_RIM_RADIUS);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('checks'));
   // Keep the original text baseline and left edge; reserve the right corners for the engraving.
-  const infoLeft=-statsW/2+102,infoRight=statsW/2-22,barWidth=infoRight-infoLeft,bx=(infoLeft+infoRight)/2;
   this.labels.set('name',this.text(stats,'拉斐尔',bx-20,39,barWidth-40,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
-  this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));this.health=UiSkin.bar(this.node('Health',stats,bx,-2,barWidth,16),barWidth,'health');
-  this.labels.set('focus',this.text(stats,'',bx,-22,barWidth,this.touchMode?20:13,C.muted,28));this.focus=UiSkin.bar(this.node('Focus',stats,bx,-39,barWidth,16),barWidth,'focus');
+  this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));
+  this.labels.set('focus',this.text(stats,'',bx,-22,barWidth,this.touchMode?20:13,C.muted,28));
   this.labels.set('save',this.text(stats,'',infoRight-16,40,32,this.touchMode?18:12,C.muted,24));this.labels.get('save')!.horizontalAlign=Label.HorizontalAlign.RIGHT;
   this.fixedHudText(this.labels.get('save')!);
   // The name and experience can outgrow their column and use native SHRINK.
@@ -414,7 +466,6 @@ export class Hud {
   const miniHost=this.node('MiniMapHost',this.root,miniX,miniY,miniSize,miniSize);this.circularHitArea(miniHost,miniSize);this.pointerTargets.add(miniHost);this.miniMap=new MiniMap(this,miniHost,0,0,miniSize);
   this.mapDock=miniHost;this.mapDockHome={x:miniX,y:miniY};this.mapDockSlots=[];
   const tools=this.node('MapTools',miniHost,0,0,0,0);
-  let reservedRims:Graphics|undefined;
   for(let i=0;i<6;i++){
    const {x,y}=mountPoints[i],action=toolActions[i],face=action?toolFace:reserveFace;
    if(action){
@@ -427,7 +478,10 @@ export class Hud {
     n.on(Node.EventType.MOUSE_ENTER,()=>{const hint=this.labels.get('hint');if(hint&&!this.touchMode)hint.string=action==='supplies'?`药品 · 点击${this.supplyBeltExpanded?'收起':'展开'}药品栏`:TITLES[action];});
     if(action==='checks'){const count=this.text(n,'',toolFace*.42,toolFace*.42,28,this.touchMode?16:11,C.gold,24);count.horizontalAlign=Label.HorizontalAlign.CENTER;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;this.labels.set('checks',count);}
    }else{
-    const n=this.node('MapToolReserved:'+(i-2),tools,x,y,face,face),g=reservedRims??(reservedRims=this.node('ReservedRims',tools,0,0,0,0).addComponent(CompactGraphics));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,160);g.circle(x,y,face/2);g.fill();g.strokeColor=new Color(C.gold.r,C.gold.g,C.gold.b,190);g.lineWidth=this.touchMode?1.25*pixelScale:1.25;g.circle(x,y,face/2);g.stroke();g.strokeColor=new Color(C.gold.r,C.gold.g,C.gold.b,95);g.lineWidth=this.touchMode?.65*pixelScale:.65;g.circle(x,y,face*.32);g.stroke();this.mapDockSlots.push({node:n,radius:face/2,interactive:false});
+    const n=this.node('MapToolReserved:'+(i-2),tools,x,y,face,face),artSize=face*72/64;
+    const rim=UiSkin.sprite(n,HUD_FEEDBACK_PREFIX+(this.touchMode?'tool-reserved':'tool-reserved-desktop'),artSize,artSize);
+    this.controlOrder(rim,MINIMAP_RENDER_ORDER.toolBezel);
+    this.mapDockSlots.push({node:n,radius:face/2,interactive:false});
    }
   }
   const joyRoom=this.questTracker.noticeBottom-gap-bottom,joySize=Math.min(312,Math.max(280,touchMin*3),joyRoom),joyRadius=joySize*3/7,knobRadius=joyRadius*7/24;
@@ -445,8 +499,10 @@ export class Hud {
   this.dashControl=this.iconButton('dash',ax,ay,unit,skillFace);
   for(const action of ['combat0','combat1','combat2','combat3','ultimate']){
    const n=this.iconButton(action,ax,ay,unit,skillFace,true,'');this.combatControls.set(action,n);
-   if(action!=='ultimate'){const index=this.text(n,String(Number(action.slice(6))+1),-skillFace*.32,skillFace*.32,24*this.combatTextScale,this.touchMode?17*this.combatTextScale:11,C.muted,24*this.combatTextScale);index.node.name='SkillSlotIndex';index.horizontalAlign=Label.HorizontalAlign.CENTER;this.fixedHudText(index);}
+   if(action!=='ultimate'){const index=this.text(n,String(Number(action.slice(6))+1),-skillFace*.32,skillFace*.32,24*this.combatTextScale,this.touchMode?17*this.combatTextScale:11,C.muted,24*this.combatTextScale);index.node.name='SkillSlotIndex';index.horizontalAlign=Label.HorizontalAlign.CENTER;this.fixedHudText(index);this.controlOrder(index,-2);}
   }
+  // Masks flush Cocos' sorting queue. Keep the ink in the controls' subtree order.
+  this.skillBadgeInk=this.node('SkillBadgeInk',this.root).addComponent(CompactGraphics);this.controlOrder(this.skillBadgeInk,-3);
   const supplySlots=['potion-health','potion-resource','skill-heal',null] as const;
   const supplyHit=this.touchMode?touchMin:52,supplyFace=this.touchMode?Math.min(72,supplyHit):48,supplyStep=supplyHit+gap,padding=4*pixelScale;
   const supplies=this.supplyBelt=this.panel(this.root,0,bottom+supplyHit/2+padding,supplySlots.length*supplyHit+(supplySlots.length-1)*gap+2*padding,supplyHit+2*padding,new Color(19,15,11,226));supplies.name='SupplyBelt';this.pointerTargets.add(supplies);
@@ -506,9 +562,11 @@ export class Hud {
   // to the character panel, rather than a full equipment scan every frame.
   const s=game.state,p=s.player,weapon=EQUIPMENT[s.equipment.weapon],growth=s.progression,combat=s.combat;
   const dt=director.getDeltaTime();
-  if(this.attackPressTime>0){
-   this.attackPressTime=Math.max(0,this.attackPressTime-dt);
-   this.setAttackPressed(this.attackHeld);
+  const press=this.combatPress;
+  if(press){
+   // Even at the end of a long frame, a quick tap gets a visible draw.
+   press.remaining-=Math.min(dt,.05);
+   if(!press.held&&press.remaining<=0)this.clearCombatFeedback();
   }
   // setAutomation owns final bar visibility; avoid disabling and re-enabling its labels within every training frame.
   const practice=this.trainingRange,showTraining=!!practice&&!this.portrait&&!this.modal.children.length;
@@ -548,7 +606,7 @@ export class Hud {
   this.buttonLabels.get('attack')!.string=weapon?.kind==='bow'?(this.touchMode?'蓄箭':'蓄力箭'):weapon?.kind==='staff'?'杖弹':'攻击';
   this.skillIconGroup=combat.family??'';
   this.setActionIcon('attack',weapon?.kind==='bow'?'bow':weapon?.kind==='staff'?'staff':'attack');
-  this.tooltips.set('attack',`${weapon?.name??'基础攻击'} · 射程${game.basicAttackProfile().rangeMetres}米 · J / 鼠标左键`);
+  if(!this.touchMode)this.tooltips.set('attack',`${weapon?.name??'基础攻击'} · 射程${game.basicAttackProfile().rangeMetres}米 · J / 鼠标左键`);
   for(const [action,label]of this.cooldownLabels){
    if(action==='potion-health'||action==='potion-resource'){
     const health=action==='potion-health',stock=health?p.healthPotions:p[resource.stock],remaining=s.cooldowns.consumable??0,full=health?p.hp>=p.maxHp:p.focus>=p.maxFocus,busy=!!s.action||!!s.dialogue||!!s.dice.active||s.status==='dead';
@@ -556,9 +614,9 @@ export class Hud {
     this.updateCooldownDisplay(action,label,remaining>1e-6?remaining:0,5);
     const icon=this.actionIcons.get(action)!;icon.node.parent!.getComponent(Button)!.interactable=stock>0&&!full&&!busy&&remaining<=1e-6;icon.color=Color.WHITE;this.setDisabledShade(action,stock<=0||full);
     if(action==='potion-resource')this.setActionIcon(action,resource.icon);
-    this.tooltips.set(action,stock<=0?'补给已用尽 · 在安全检查点补满':full?`${health?'生命':resource.name}已满 · 无需使用药水`:health?'5 · 恢复40%生命（至少40点）· 共享5秒药水冷却':`6 · ${resource.potion} · 恢复45%${resource.name}上限 · 共享5秒药水冷却`);continue;
+    if(!this.touchMode)this.tooltips.set(action,stock<=0?'补给已用尽 · 在安全检查点补满':full?`${health?'生命':resource.name}已满 · 无需使用药水`:health?'5 · 恢复40%生命（至少40点）· 共享5秒药水冷却':`6 · ${resource.potion} · 恢复45%${resource.name}上限 · 共享5秒药水冷却`);continue;
    }
-   if(action==='attack'){const volleyReady=combat.family==='BOW'&&(combat.buffs.bowVolleyReadyUntil??0)>s.time;this.cooldownShades.get(action)!.active=false;this.setDisabledShade(action,false);this.counts.get(action)!.string=volleyReady?'连射':'';F.tint(this.counts.get(action)!,'state.ready');if(volleyReady)this.tooltips.set(action,'连射就绪 · 下一次成功弓普攻释放疾风连射');label.node.active=false;continue;}
+   if(action==='attack'){const volleyReady=combat.family==='BOW'&&(combat.buffs.bowVolleyReadyUntil??0)>s.time;this.cooldownShades.get(action)!.active=false;this.setDisabledShade(action,false);this.counts.get(action)!.string=volleyReady?'连射':'';F.tint(this.counts.get(action)!,'state.ready');if(volleyReady&&!this.touchMode)this.tooltips.set(action,'连射就绪 · 下一次成功弓普攻释放疾风连射');label.node.active=false;continue;}
    const slot=Number(action.slice(6));
    const equipped=action==='dash'?'COM_01':action==='skill-heal'?'COM_02':action==='ultimate'?combat.ultimate:combat.activeSlots[slot];
    const id=equipped??(action==='ultimate'?loadout?.ultimate:loadout?.activeSlots[slot]),def=COMBAT_SKILLS[id??''],v=id?game.combatSkillStatus(id):undefined;
@@ -566,10 +624,13 @@ export class Hud {
    const readout=this.skillRanks.get(action);
    if(readout){
     const skillRank=ghost?0:v?.rank??0;
-    readout.label.node.parent!.active=skillRank>0;
-    if(skillRank>0)readout.label.string='Lv.'+skillRank;
+    const ranked=skillRank>0;
+    if(ranked)readout.label.string='Lv.'+skillRank;
     const upgradeTime=id?game.automaticSkillUpgradeTime(id):undefined;
-    readout.upgrade.active=skillRank>0&&upgradeTime!==undefined&&s.time-upgradeTime<SKILL_UPGRADE_FEEDBACK_SECONDS&&s.status!=='dead'&&!this.portrait&&!this.modal.children.length;
+    const upgraded=ranked&&upgradeTime!==undefined&&s.time-upgradeTime<SKILL_UPGRADE_FEEDBACK_SECONDS&&s.status!=='dead'&&!this.portrait&&!this.modal.children.length;
+    if(readout.tag.active!==ranked||readout.upgrade.active!==upgraded){
+     readout.tag.active=ranked;readout.upgrade.active=upgraded;this.skillBadgesDirty=true;
+    }
    }
    const rank=def?.ranks[Math.max(0,(v?.rank??1)-1)],remaining=ghost?0:v?.cooldown??0;
    const healBlocked=action==='skill-heal'&&(p.hp>=p.maxHp||(combat.buffs.healCount??0)>0||!!s.action||!!s.dialogue||!!s.dice.active);
@@ -580,9 +641,11 @@ export class Hud {
    const icon=this.actionIcons.get(action)!;icon.node.active=!ghost;name.node.parent!.getComponent(Button)!.interactable=!blocked&&!!v?.ready&&s.status!=='dead';
    this.setDisabledShade(action,blocked&&(action!=='skill-heal'||!ghost));F.tint(icon,blocked?'text.disabled':s.action?.skillId===id?'state.running':'icon.normal');
    this.setActionIcon(action,ghost?'':COMBAT_SKILL_ICONS[id??'']??'');
+   if(this.touchMode)continue;
    const reason=!v?.unlocked?`角色Lv${v?.requiredLevel??1}解锁`:!v.compatible?def?skillWeaponRequirement(def):'需要装备对应武器':!v.resourceEnough?`${resource.name}不足，需${v.resourceCost}点；可普攻或使用药水`:remaining>0?'技能冷却中':action==='skill-heal'?p.hp>=p.maxHp?'生命已满':(combat.buffs.healCount??0)>0?'恢复效果持续中':`恢复生命 · 消耗${v.resourceCost}${resource.name}`:`${v.resourceCost?`消耗${v.resourceCost}${resource.name} · `:''}${rank?.castRangeMetres??0}米 · ${this.skillAimMode==='auto'?'轻点锁定最近怪物，拖动手动瞄准':'手动瞄准，松开释放'}`;
    this.tooltips.set(action,`${KEYS[action]} · ${def?.name??'空技能位'} · ${reason}`);
   }
+  this.redrawSkillBadges();
  }
  private updateCooldownDisplay(action:string,label:Label,remaining:number,duration:number):void {
   const shade=this.cooldownShades.get(action)!,active=remaining>1e-6,whole=remaining>=1;
@@ -617,6 +680,8 @@ export class Hud {
   const utilityX=arcLeft-gap-unit/2,utilityY=bottom+unit/2;
   this.dashControl!.setPosition(utilityX,utilityY);
   this.combatControls.get('combat2')!.setPosition(utilityX,utilityY+step);
+  this.skillBadgesDirty=true;
+  this.redrawSkillBadges();
   this.fitMobileCombatTouchAreas(x,y);
   // Centre the four supply slots as one group. On short screens clamp
   // the complete belt into the free bottom lane between the two thumb controls.
@@ -628,6 +693,7 @@ export class Hud {
  private fitMobileCombatTouchAreas(attackX:number,attackY:number):void {
   const touch=this.mobileCombatTouch;
   if(!touch)return;
+  this.promptHitVersion++;
   const skills=Array.from(this.combatControls.values()).concat(this.dashControl!);
   this.attackSkillClearances=skills.map(skill=>{
    const {x,y}=skill.position;
@@ -654,9 +720,10 @@ export class Hud {
  }
  private setQuestLine(key:QuestTrackerLine,value:string){this.questTracker?.setLine(key,value);}
  setSpecialQuestNotice(game:GameSession,visible:boolean){
-  if(!visible){this.specialQuestRevision=-1;this.questTracker?.setSpecialNotice();return;}
-  if(this.specialQuestSession===game&&this.specialQuestRevision===game.state.revision)return;
-  this.specialQuestSession=game;this.specialQuestRevision=game.state.revision;
+  if(!visible){if(this.specialQuestRevision!==-1)this.questTracker?.setSpecialNotice();this.specialQuestRevision=-1;return;}
+  const locale=currentLocale();
+  if(this.specialQuestSession===game&&this.specialQuestRevision===game.contentRevision&&this.specialQuestLocale===locale)return;
+  this.specialQuestSession=game;this.specialQuestRevision=game.contentRevision;this.specialQuestLocale=locale;
   const notices=specialQuestNotices(game);this.questTracker?.setSpecialNotice(notices[0],notices.length);
  }
  setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false,bossChallenge=false){
@@ -670,9 +737,9 @@ export class Hud {
   if(this.automationLabel)this.automationLabel.string=bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
   this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
   this.questTracker?.setNavigationInteractable(taskMode||bossChallenge||!!this.guidance);
-  this.layoutTopMessages();
  }
  setAimCancelVisible(visible:boolean):void {
+  if(this.cancel.active===visible)return;
   this.cancel.active=visible;
   const hint=this.labels.get('hint');if(hint)hint.node.active=!visible;
   const range=this.attackRangeRoot;if(range){const y=visible?Math.max(this.attackRangeY,this.cancel.position.y+this.cancel.getComponent(UITransform)!.height/2+this.aimCancelGap+range.getComponent(UITransform)!.height/2):this.attackRangeY;if(range.position.y!==y)range.setPosition(0,y);}
@@ -705,6 +772,29 @@ export class Hud {
   void UiSkin.hudSkillFrame(this.actionIconPath(action,path),icon.node,group).then(frame=>{if(icon.isValid&&this.iconPaths.get(action)===path&&this.iconGroups.get(action)===group){if(action.startsWith('potion-'))frame.packable=false;icon.spriteFrame=frame;}}).catch(()=>{});
  }
  isOverUI(screenPoint:Vec2):boolean {if(this.automationHud?.contains(screenPoint)||this.bossNotice.contains(screenPoint))return true;for(const node of this.pointerTargets)if(node.isValid&&node.activeInHierarchy&&node.getComponent(UITransform)?.hitTest(screenPoint))return true;return false;}
+ /** Track the active HUD hit geometry used by camera-anchored overlays. */
+ worldOverlayLayoutVersion():number {
+  const targets=this.promptHitTargets,layout=this.promptHitGeometry;
+  targets.length=0;
+  for(const node of this.pointerTargets)targets.push(node);
+  for(const node of this.automationHud?.hitTargets??[])targets.push(node);
+  const boss=this.bossNotice.hitTarget;if(boss)targets.push(boss);
+  const projection=this.camera.camera.matViewProjInv;
+  let changed=!Mat4.strictEquals(this.promptHitCamera,projection),count=0;
+  if(changed)this.promptHitCamera.set(projection);
+  for(const node of targets){
+   if(!node.isValid||!node.activeInHierarchy)continue;
+   const transform=node.getComponent(UITransform);if(!transform)continue;
+   const index=count++,prior=layout[index],matrix=node.worldMatrix;
+   const {width,height,anchorX,anchorY}=transform,layer=node.layer;
+   if(prior?.node===node&&prior.width===width&&prior.height===height&&prior.anchorX===anchorX&&prior.anchorY===anchorY&&prior.layer===layer&&Mat4.strictEquals(prior.matrix,matrix))continue;
+   const copy=prior?.matrix??new Mat4();
+   layout[index]={node,matrix:copy.set(matrix),width,height,anchorX,anchorY,layer};changed=true;
+  }
+  if(layout.length!==count){layout.length=count;changed=true;}
+  if(changed)this.promptHitVersion++;
+  return this.promptHitVersion;
+ }
  clearModal(){for(const dispose of Array.from(this.modalDisposers))dispose();this.modalDisposers.clear();this.journalPanel?.hide();this.mapPanel.hide();for(const child of [...this.modal.children])child.destroy();this.modal.removeAllChildren();}
  show(title:string,body:string,buttons:MenuChoice[],wide=false,presentation:MenuPresentation={}){
   new MenuPanel(this,{width:wide?1000:undefined,...presentation}).show(title,body,buttons);

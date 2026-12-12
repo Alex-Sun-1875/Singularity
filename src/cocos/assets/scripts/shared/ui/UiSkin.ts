@@ -14,11 +14,13 @@ import {HUD_FEEDBACK_ATLAS_PATH,HUD_FEEDBACK_ATLAS_REGIONS} from './HudFeedbackA
 import {GOLD_FRAME_ATLAS_PATHS,GOLD_FRAME_ATLAS_REGIONS} from './GoldFrameAtlas';
 
 const ROOT='ui/quiet-bronze/';
+const STATUS_ENGRAVING='hero-status-engraving-v1',statusEngravingSlice=84;
 export const HUD_FEEDBACK_PREFIX=ROOT+'hud-feedback/';
 const cardSlice=UI_HUD_CARD_FRAME.slice,questSlice=UI_QUEST_ROW_FRAME.slice;
 const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
  [UI_HUD_CARD_FRAME.skin]:[cardSlice,cardSlice,cardSlice,cardSlice],
+ [STATUS_ENGRAVING]:[statusEngravingSlice,statusEngravingSlice,statusEngravingSlice,statusEngravingSlice],
  [UI_QUEST_ROW_FRAME.skin]:[questSlice,questSlice,questSlice,questSlice],
  'loot-drop-panel-v1':[38,38,24,24],
  'rpg-equipment-quality-frame-v5':[21,21,21,21],
@@ -58,7 +60,8 @@ export class UiSkin {
  }
  private static panelRegion(path:string){
   const feedback=HUD_FEEDBACK_ATLAS_REGIONS[path];if(feedback)return feedback;
-  // Keep each bar's track, fill and caps together on the authored atlas.
+  // Keep the status panel, engraving and bars together on the authored atlas.
+  if(path===ROOT+UI_HUD_CARD_FRAME.skin||path===ROOT+STATUS_ENGRAVING)return HUD_PANEL_ATLAS_REGIONS[path];
   if(dynamicAtlasManager.enabled&&!path.startsWith(ROOT+'bar-'))return undefined;
   return HUD_PANEL_ATLAS_REGIONS[path]??GOLD_FRAME_ATLAS_REGIONS[path];
  }
@@ -110,6 +113,7 @@ export class UiSkin {
  static hudCard(parent:Node,w:number,h:number,logicalPixel:number,kind:'status'|'quest'='status'):void {
   const f=kind==='quest'?UI_QUEST_ROW_FRAME:UI_HUD_CARD_FRAME;
   this.panel(parent,w,h,C.inset,'panel',false,f.radius*logicalPixel/f.sourceRadius,f.skin,true);
+  if(kind==='status')this.asset(parent,STATUS_ENGRAVING,w,h,true,1/3);
  }
  /** One component owns menu metal, material, shadow and optional crest. */
  static goldFrame(parent:Node,w:number,h:number,options:DoubleGoldFrameOptions):void {

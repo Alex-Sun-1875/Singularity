@@ -45,6 +45,13 @@ export const UI_MENU_BUTTON={width:434,height:82,fontSize:38,visualHeight:34,pri
 /** Approved centered title-menu art; native source pixels and input units differ. */
 export const UI_START_MENU={width:1844,height:853,titleWidth:272,titleHeight:97,titleY:125.5,subtitleWidth:200,subtitleHeight:54,subtitleY:205,ruleWidth:276,ruleHeight:23,ruleY:260.5,buttonWidth:UI_MENU_BUTTON.width,buttonHeight:UI_MENU_BUTTON.height,buttonFirstY:335,buttonStep:109,labelSize:UI_MENU_BUTTON.fontSize,hit:48,gap:8,maxWidth:220,footerY:809,footerClearance:18,primary:UI_MENU_BUTTON.primary,secondary:UI_MENU_BUTTON.secondary,title:'start-menu-title-v8',subtitle:'start-menu-subtitle-v8',rule:'start-menu-rule-v8'} as const;
 
+// Shared with the HUD panel atlas generator. Each path starts at a point and follows cubic segments.
+const FRAME_CORNER_PATHS=[
+ [28,1,13,2,3,10,1,28],
+ [21,3,8,1,6,16,15,14,23,12,14,6,13,11],
+ [5,19,2,9,13,2,17,7,20,12,10,15,11,9],
+] as const;
+
 /** Project-original scroll/leaf engraving, shared by rectangular and round frames. */
 export class UiChrome {
  private static passes(width:number){return [
@@ -59,9 +66,11 @@ export class UiChrome {
    const point=(t:number,d:number)=>({x:x-sx*t*k,y:y-sy*d*k});
    const move=(t:number,d:number)=>{const p=point(t,d);g.moveTo(p.x,p.y);};
    const curve=(a:number,b:number,c:number,d:number,e:number,f:number)=>{const p=point(a,b),q=point(c,d),r=point(e,f);g.bezierCurveTo(p.x,p.y,q.x,q.y,r.x,r.y);};
-   move(28,1);curve(13,2,3,10,1,28);g.stroke();
-   move(21,3);curve(8,1,6,16,15,14);curve(23,12,14,6,13,11);g.stroke();
-   move(5,19);curve(2,9,13,2,17,7);curve(20,12,10,15,11,9);g.stroke();
+   for(const [startX,startY,...segments] of FRAME_CORNER_PATHS){
+    move(startX,startY);
+    for(let i=0;i<segments.length;i+=6)curve(segments[i],segments[i+1],segments[i+2],segments[i+3],segments[i+4],segments[i+5]);
+    g.stroke();
+   }
   }
  }
  /** The original panel corner engraving, without its centered border vines. */

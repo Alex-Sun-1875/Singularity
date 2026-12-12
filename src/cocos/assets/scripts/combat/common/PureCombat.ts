@@ -143,10 +143,12 @@ export class PureCombat {
   if(!d.offensive||d.targetingMode==='self'||r.geometry?.kind.startsWith('self'))return at(p);
   let nearest:EnemyState|undefined,best=Infinity;
   for(const enemy of this.s.enemies){
+   if(enemy.hp<=0)continue;
    const metres=distance(p,enemy);
-   const range=id==='WAR_05'?warriorUltimateContactRange(WARRIOR_ULTIMATE_CONTACT.bodyHeight+enemyHurtRadius(enemy))+enemyHurtRadius(enemy):r.castRangeMetres;
-   if(enemy.hp<=0||metres>range+.001||metres>best||!this.host.visible(p,enemy))continue;
-   if(metres===best&&nearest&&enemy.id.localeCompare(nearest.id)>=0)continue;
+   if(metres>best||metres===best&&nearest&&enemy.id.localeCompare(nearest.id)>=0)continue;
+   const radius=id==='WAR_05'?enemyHurtRadius(enemy):0;
+   const range=id==='WAR_05'?warriorUltimateContactRange(WARRIOR_ULTIMATE_CONTACT.bodyHeight+radius)+radius:r.castRangeMetres;
+   if(metres>range+.001||!this.host.visible(p,enemy))continue;
    nearest=enemy;best=metres;
   }
   return nearest?at(nearest):add(p,dir(p.angle,r.castRangeMetres*.72));

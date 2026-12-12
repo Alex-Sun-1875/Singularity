@@ -131,12 +131,52 @@ test('V2 and V3 saves restore the skill library once while preserving invested p
  const forged=structuredClone(old);forged.progression.skillPoints++;assert.throws(()=>GameSession.restore(forged,world));
 });
 test('fixed profession slots and passives unlock in place and reject all replacement actions',()=>{
- const g=fresh(4);assert.deepEqual(g.state.combat.activeSlots,['WAR_01',null,'WAR_03',null]);assert.deepEqual(g.state.combat.passiveSlots,[null,null]);
- level(g,6);assert.deepEqual(g.state.combat.activeSlots,['WAR_01','WAR_02','WAR_03',null]);assert.deepEqual(g.state.combat.passiveSlots,['WAR_P1',null]);
+ const unlocks=[[2,4],[1,5],[3,6]] as const;
+ for(const family of Object.keys(COMBAT_LOADOUTS) as CombatFamily[]){
+  const g=fresh(3),kit=COMBAT_LOADOUTS[family];
+  assert.ok(g.applyCombatLoadout(family),family);
+  for(const [slot,unlockLevel] of unlocks){
+   const id=kit.activeSlots[slot]!;
+   assert.equal(g.state.combat.activeSlots[slot],null,id);
+   assert.equal(g.combatSkillStatus(id)?.requiredLevel,unlockLevel,id);
+   assert.equal(g.combatSkillStatus(id)?.ready,false,id);
+   assert.deepEqual(g.state.combat.passiveSlots,[null,null]);
+   level(g,unlockLevel);
+   assert.equal(g.state.combat.activeSlots[slot],id,family);
+   assert.equal(g.combatSkillStatus(id)?.rank,1,id);
+   assert.equal(g.combatSkillStatus(id)?.ready,true,id);
+   assert.ok(completedSkill(g,id,.8).events.some(event=>event.type==='skill_release'&&event.skillId===id),id);
+  }
+ }
+ const g=fresh(6);
+ assert.deepEqual(g.state.combat.activeSlots,['WAR_01','WAR_02','WAR_03','WAR_04']);
+ assert.deepEqual(g.state.combat.passiveSlots,['WAR_P1',null]);
  level(g,11);const before=JSON.stringify(g.state.combat);assert.equal(g.assignActiveSkill(0,'COM_02'),false);assert.equal(g.assignPassive(0,'BOW_P1'),false);assert.equal(g.assignUltimate(null),false);assert.equal(JSON.stringify(g.state.combat),before);
  assert.ok(g.applyCombatLoadout('BOW'));assert.deepEqual(g.state.combat.activeSlots,['BOW_01','BOW_02','BOW_07','BOW_06']);assert.deepEqual(g.state.combat.passiveSlots,['BOW_P1','BOW_P2']);assert.equal(g.state.combat.ultimate,'BOW_05');
  assert.ok(g.applyCombatLoadout('THU'));assert.deepEqual(g.state.combat.activeSlots,['THU_01','THU_02','THU_06','THU_04']);assert.deepEqual(g.state.combat.passiveSlots,['THU_P1','THU_P2']);assert.equal(g.state.combat.ultimate,'THU_05');
  validateSnapshot(g.snapshot());
+});
+
+test('all four professions unlock and cast their ultimate at Lv10 before the second passive',()=>{
+ for(const family of Object.keys(COMBAT_LOADOUTS) as CombatFamily[]){
+  const g=fresh(9),id=COMBAT_LOADOUTS[family].ultimate;
+  assert.ok(g.applyCombatLoadout(family),family);
+  assert.equal(g.state.combat.ultimate,null,id);
+  assert.equal(g.combatSkillStatus(id)?.requiredLevel,10,id);
+  assert.equal(g.combatSkillStatus(id)?.ready,false,id);
+  assert.ok(g['gainExperience']('fixture:10',cumulativeXp(10)-g.state.progression.totalXp));
+  assert.equal(g.state.progression.level,10);
+  assert.equal(g.state.progression.secondChapter,false);
+  assert.equal(g.state.combat.ultimate,id);
+  assert.deepEqual(g.state.combat.passiveSlots,[family+'_P1',null]);
+  assert.equal(g.combatSkillStatus(id)?.ready,true,id);
+  assert.match(g['drain']().find(event=>event.type==='level_up')?.text??'',/终极技能已解锁/);
+  validateSnapshot(g.snapshot());
+  assert.ok(completedSkill(g,id,1.6).events.some(event=>event.type==='skill_release'&&event.skillId===id),id);
+  assert.ok(g['gainExperience']('fixture:11',cumulativeXp(11)-g.state.progression.totalXp));
+  assert.deepEqual(g.state.combat.passiveSlots,[family+'_P1',family+'_P2']);
+  assert.doesNotMatch(g['drain']().find(event=>event.type==='level_up')?.text??'',/终极技能已解锁/);
+ }
 });
 
 test('V4 custom slots migrate to fixed roles once without changing investments, resources or cooldown debt',()=>{

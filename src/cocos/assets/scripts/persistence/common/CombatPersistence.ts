@@ -1,3 +1,4 @@
+import {validOpening,OPENING_SOURCE} from '../../chapters/chapter-01/data/OpeningJourney';
 import {validateTreasure,validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {validateEconomyRewards} from '../../economy/common/EconomyRewards';
@@ -59,8 +60,10 @@ export function migrateRemovedOil(s:GameState):boolean {
 /** Validate only the current save format, including complete gameplay records. */
 export function validateCurrentSnapshot(value:unknown):asserts value is GameState {
  const fail=()=>{throw new Error('无效的四系技能存档');};if(!record(value))return fail();const s=value as unknown as GameState;
- const keys=['version','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters'];
+ const keys=['version','opening','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters'];
  if(Object.keys(s).some(k=>!keys.includes(k)&&k!=='forging'&&k!=='groundLoot'&&k!=='gems'&&k!=='pets'&&k!=='redemption'&&k!=='treasure'&&k!=='achievements')||keys.some(k=>!(k in s))||s.version!==3||!integer(s.seed,1,2147483646)||!area(s.area)||!number(s.time)||!integer(s.sequence)||!integer(s.revision)||!['playing','dead','complete'].includes(s.status))return fail();
+ if(!validOpening(s.opening,s.seed,s.receipts?.[OPENING_SOURCE]))return fail();
+ if(s.opening.step==='guide'&&(s.equipment?.weapon!==s.receipts[OPENING_SOURCE]||s.combat?.family!==s.opening.family))return fail();
  validateAchievementProgress(s.achievements);
  const legacy=s.combat?.version===2,skills=combatSkillCatalog(s.combat?.version);validateProgression(s.progression,s.combat?.version);validateDiceSnapshot(s.dice,s.seed,s.flags,s.receipts,s.area);validateForging(s);validateTreasure(s);validateGems(s);validatePets(s);
  const gearStats=Object.fromEntries(Object.keys(s.inventory).map(id=>{const bonus=itemForgingBonus(s,id),gems=itemGemBonus(s,id);for(const key of Object.keys(bonus) as (keyof typeof bonus)[])if(key!=='power')bonus[key]+=gems[key];return [id,bonus] as const;}));
@@ -109,7 +112,8 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
   }
  }
  for(const [id,n]of Object.entries(s.inventory)){if(!EQUIPMENT[id]||!integer(n,1,equipmentStackLimit(id))||typeof s.provenance[id]!=='string')return fail();const source=s.provenance[id];if(['W01','W07','W11'].includes(id)){if(source!=='initial')return fail();}else {if(!s.receipts[`grant:${source}:${id}`])return fail();let valid=false;
- if(GROWING_EQUIPMENT[id])valid=validGrowingSource(s,id,source);
+ if(id.startsWith('OPEN_'))valid=n===1&&source===OPENING_SOURCE&&s.receipts[source]===id;
+ else if(GROWING_EQUIPMENT[id])valid=validGrowingSource(s,id,source);
  else if(source.startsWith('treasure:'))valid=validTreasureEquipmentSource(s,id,source);
  else if(source.startsWith('redeem:'))valid=validRedemptionEquipmentSource(s,id,source);
  else if(source.startsWith('boss:v3:'))valid=validBossEquipmentSource(s,id,source);

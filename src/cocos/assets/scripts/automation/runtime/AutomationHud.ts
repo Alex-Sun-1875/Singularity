@@ -53,6 +53,7 @@ export class AutomationHud {
   this.render();
  }
  contains(point:Vec2):boolean{return this.targets.some(n=>n.isValid&&n.activeInHierarchy&&!!n.getComponent(UITransform)?.hitTest(point));}
+ get hitTargets():readonly Node[]{return this.targets;}
  private label(parent:Node,text:string,x:number,y:number,w:number,h:number,size=13){
   const label=this.hud.text(parent,text,x,y,w,size*this.scale,C.ink,h);applyRpgFont(label);
   label.lineHeight=size*this.scale*1.25;label.horizontalAlign=Label.HorizontalAlign.CENTER;

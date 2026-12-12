@@ -1,3 +1,4 @@
+import {OPENING_ITEMS} from '../../chapters/chapter-01/data/OpeningJourney';
 import {EQUIPMENT_CATALOG} from './EquipmentCatalog';
 import {EQUIPMENT_EFFECTS} from '../../combat/data/PureSkills';
 import {GROWING_ITEMS,GROWING_EQUIPMENT,itemGrowthStats,legendaryWeaponGrowth} from './GrowingEquipment';
@@ -21,8 +22,9 @@ export interface ItemDef {
  passive?:WeaponDamagePassive|'oath-guard'|'hunt-renewal';
 }
 /** Permanent equipment catalog plus eight unique growing items. T01–08 are migration aliases only. */
-export const EQUIPMENT:Record<string,ItemDef> = Object.fromEntries([...EQUIPMENT_CATALOG,...GROWING_ITEMS,...CHAPTER_WEAPONS,...LIFECYCLE_ITEMS,...FIELD_QUEST_ITEMS].map(item=>[item.id,{...item,description:EQUIPMENT_EFFECTS[item.id]??item.description}]));
+export const EQUIPMENT:Record<string,ItemDef> = Object.fromEntries([...EQUIPMENT_CATALOG,...GROWING_ITEMS,...CHAPTER_WEAPONS,...LIFECYCLE_ITEMS,...FIELD_QUEST_ITEMS,...OPENING_ITEMS].map(item=>[item.id,{...item,description:EQUIPMENT_EFFECTS[item.id]??item.description}]));
 export function isRegularEquipmentLoot(id:string):boolean {
+ if(id.startsWith('OPEN_'))return false;
  const quality=EQUIPMENT[id]?.quality;
  return quality==='普通'||quality==='精良'||quality==='稀有';
 }
