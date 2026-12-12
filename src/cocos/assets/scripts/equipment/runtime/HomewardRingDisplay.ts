@@ -12,6 +12,6 @@ export function mountHomewardRing(parent:Node,item:ItemDef,x:number,y:number,wid
  g.strokeColor=new Color(112,87,54,180);
  g.rect(-w+.5*unit,-h+.5*unit,width-unit,height-unit);g.stroke();
  const size=Math.min(width*.94,height*1.06);
- EquipmentArt.rawIcon(well,item,size,size,true);
+ EquipmentArt.rawIcon(well,item,size,size);
  return well;
 }

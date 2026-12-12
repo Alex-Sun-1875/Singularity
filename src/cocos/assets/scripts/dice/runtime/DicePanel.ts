@@ -94,7 +94,7 @@ export class DicePanel {
   };
   text('EquipmentNoticeTitle','获得装备',left,22,textRight-left,12,T.gold,20);
   const art=this.hud.node('EquipmentHero:'+item.id,panel,x(portrait?W/2:GEAR_NOTICE.artInset+artSize/2),y(portrait?98:92),artSize*u,artSize*u),frame=equipmentIconFrame(art,artSize*u,artSize*u,{quality:item.quality,scale:u,ornamentScale:1.75});
-  EquipmentArt.rawIcon(frame.content,item,(artSize-6)*u,(artSize-6)*u,true);
+  EquipmentArt.rawIcon(frame.content,item,(artSize-6)*u,(artSize-6)*u);
   text('OwnedEquipmentName',item.name,bodyLeft,portrait?176:56,bodyW,20,T.text,30);
   text('OwnedEquipmentType',`${item.quality} · ${equipmentTypeName(item)} · ${base.stats[0].value}`,bodyLeft,portrait?202:82,bodyW,12,F.color(qualityFeedbackRole(item.quality)),22);
   base.stats.slice(1).forEach((stat,i)=>{const top=(portrait?231:109)+i*22;

@@ -34,15 +34,16 @@ def apply_bow_carry_calibration(actor,root):
  staff_applied=apply_staff_carry_calibration(actor,root)
  path=Path(root)/'source-art/weapons/3d-bow-carry-v2/calibration.json'
  if not path.exists():return sword_applied or staff_applied
- data=json.loads(path.read_text(encoding='utf-8'));carry=actor['cocosBinding']['swordBackCarry']
+ return apply_bow_placements(actor,json.loads(path.read_text(encoding='utf-8')))
+
+def apply_bow_placements(actor,data):
+ carry=actor['cocosBinding']['swordBackCarry']
  assert carry['bone']==data['bone']
  carry['bowBone']=data['bowBone']
  for id,placement in data['items'].items():
   assert id in carry['items']
   carry['items'][id]=deepcopy(placement)
  carry['placements']['bow']=deepcopy(data['items']['W07'])
- for id,placement in data['quiverPlacements'].items():
-  assert id in carry['quiver']['placements']
-  carry['quiver']['placements'][id]=deepcopy(placement)
+ carry['quiver']={'resource':carry['quiver']['resource'],**deepcopy(data['quiver'])}
  actor['bowCarryRevision']=data['revision'];actor['bowCarryReview']='source-art/weapons/3d-bow-carry-v2/README.md'
  return True

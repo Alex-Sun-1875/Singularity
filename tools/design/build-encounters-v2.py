@@ -283,7 +283,7 @@ for line in (ROOT/'docs/interactions/equipment-and-crafting.md').read_text(encod
     (CONSUMABLES if key.startswith('T') else LEGACY).append(entry)
 LEGENDS=[
     dict(id='L01',name='风暴王的遗嘱',tierAndSlot='单手剑 / 传奇',effect='直接近战22%留下7s雷痕；R引爆近处雷痕并连锁最多两敌',source='S08旧隐匣18% / 原隘口监守25%传奇池；结果写档'),
-    dict(id='L02',name='阿斯特拉的回信',tierAndSlot='双手弓 / 传奇',effect='箭矢折返，每航段同一目标至多命中一次；走位改变回程',source='S08旧隐匣18% / 原隘口监守25%传奇池；结果写档'),
+    dict(id='L02',name='阿斯特拉的叹息',tierAndSlot='双手弓 / 传奇',effect='箭矢折返，每航段同一目标至多命中一次；走位改变回程',source='S08旧隐匣18% / 原隘口监守25%传奇池；结果写档'),
 ]
 
 EXTRA_RULES = {

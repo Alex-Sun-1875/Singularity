@@ -1,8 +1,8 @@
 {
   "version": 3,
   "coordinateSystem": "top-left image pixels; rect/slotRects absolute; grip relative to item rect",
-  "generator": "built-in image_gen",
-  "pixelPolicy": "Generated PNG bytes copied without pixel modification. PIL reads alpha only to measure metadata.",
+  "generator": "built-in image_gen; named bow entries rendered from native 3D models",
+  "pixelPolicy": "Original paintings retained. ART_BOW_3 and 5 use cropped transparent model renders.",
   "grades": [
     {
       "grade": 1,
@@ -70,9 +70,9 @@
     },
     "ART_BOW_3": {
       "resource": "equipment/v3/runtime-icons/art_bow_3",
-      "width": 196,
-      "height": 783,
-      "sha256": "86ff3ac626773effde45dcdc2ca8090e3088b7c53dd95088ff56f8981564653d"
+      "width": 184,
+      "height": 732,
+      "sha256": "cac32f405db7fe2a55840bc173f4de987fc0e2d0de3e44070ef2931e3b442ea3"
     },
     "ART_BOW_4": {
       "resource": "equipment/v3/runtime-icons/art_bow_4",
@@ -82,9 +82,9 @@
     },
     "ART_BOW_5": {
       "resource": "equipment/v3/runtime-icons/art_bow_5",
-      "width": 244,
-      "height": 776,
-      "sha256": "8edf8df509965ae910cac438fb57e53adae435099373702c860ae86b3fcbfa0e"
+      "width": 162,
+      "height": 704,
+      "sha256": "d3dd6fdcf738c31fd4e0c6167d13ed5ad442d4bc287bce741b0ac5dcb7cf6ff0"
     },
     "ART_STAFF_1": {
       "resource": "equipment/v3/runtime-icons/art_staff_1",
@@ -469,8 +469,8 @@
       "rect": [
         2,
         2,
-        192,
-        779
+        180,
+        728
       ],
       "family": "bow",
       "grade": 3,
@@ -481,20 +481,20 @@
         "绿晶"
       ],
       "features": [
-        "独立宝石",
-        "主题雕刻或符纹"
+        "鹿角形弓梢",
+        "叶纹与绿晶"
       ],
       "existingIds": [
         "W08"
       ],
       "availability": "existing-art",
       "grip": [
-        52,
-        402
+        138,
+        364
       ],
       "normalizedGrip": [
-        0.27083,
-        0.51605
+        0.76667,
+        0.5
       ]
     },
     "ART_BOW_4": {
@@ -533,33 +533,32 @@
       "rect": [
         2,
         2,
-        240,
-        772
+        158,
+        700
       ],
       "family": "bow",
       "grade": 5,
-      "name": "阿斯特拉的回信",
+      "name": "阿斯特拉的叹息",
       "materials": [
-        "深蓝木",
-        "星蓝宝石",
-        "轨道银架"
+        "墨蓝珐琅",
+        "金丝",
+        "皮革"
       ],
       "features": [
-        "完整魔法结构",
-        "大切面主宝石",
-        "华丽且主轮廓可读"
+        "双星刻纹",
+        "细金边"
       ],
       "existingIds": [
         "L02"
       ],
       "availability": "existing-art",
       "grip": [
-        65,
-        417
+        134,
+        350
       ],
       "normalizedGrip": [
-        0.27083,
-        0.54016
+        0.8481,
+        0.5
       ]
     },
     "ART_STAFF_1": {

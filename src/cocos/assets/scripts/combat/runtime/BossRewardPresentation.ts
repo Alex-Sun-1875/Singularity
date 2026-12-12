@@ -162,7 +162,7 @@ function mountEquipmentArt(hud:Hud,ui:RewardPanel,item:ItemDef){
   corners.setScale(.8*u,.8*u,1);
   UiChrome.cornerOrnaments(corners,leftW/(.8*u)-34,height/(.8*u)-34);
  }
- EquipmentArt.rawIcon(art,item,leftW-32*u,height-25*u,true);
+ EquipmentArt.rawIcon(art,item,leftW-32*u,height-25*u);
 }
 
 function showEquipmentLoot(hud:Hud,game:GameSession,view:BossDiceView,item:ItemDef){

@@ -886,7 +886,7 @@ export const EQUIPMENT_CATALOG:ItemDef[] = [
   },
   {
     "id": "L02",
-    "name": "阿斯特拉的回信",
+    "name": "阿斯特拉的叹息",
     "kind": "bow",
     "slot": "weapon",
     "level": 3,

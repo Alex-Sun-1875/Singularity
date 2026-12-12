@@ -2008,7 +2008,7 @@ export const CAMPAIGN_EQUIPMENT:CampaignEquipmentDef[] = [
   },
   {
     "id": "L02",
-    "name": "阿斯特拉的回信",
+    "name": "阿斯特拉的叹息",
     "tierAndSlot": "双手弓 / 传奇",
     "effect": "仅穿云箭BOW_01第二个及以后目标的穿透伤害下限由60%提高到70%，每敌每cast一次，受统一上限；不回射、不改变方向、不增加弹体，不作用于分裂箭。",
     "source": "S08旧隐匣18% / 原隘口监守25%传奇池；结果写档",

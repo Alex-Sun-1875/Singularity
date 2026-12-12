@@ -9,6 +9,8 @@ export const EQUIPMENT_WEAPON_RESOURCES:Readonly<Record<string,string>>={
  W01:'design-w01',W02:'design-w02',W03:'design-w03',W04:'design-w04',W05:'design-w05',W06:'design-w06',
  W07:'design-w07',W08:'design-w08',W09:'design-w09',W10:'design-w10',
  W11:'design-w11',W12:'design-w12',W13:'design-w13',W14:'design-w14',
+ DG_L01:'heirloom-dg-l01',DG_L02:'heirloom-dg-l02',
+ DG_L03:'heirloom-dg-l03',DG_L04:'heirloom-dg-l04',
  'DR2-03':'design-dr2-03','DR3-03':'design-dr3-03','DR4-03':'design-dr4-03','DU1-04':'design-du1-04','DU2-04':'design-du2-04',
  DE02:'design-de02',DE05:'design-de05',DE06:'design-de06',L01:'veil-l01',DG_A01:'design-l01',DG_A03:'veil-dg-a03',DG_A04:'veil-dg-a04',DG_A05:'veil-dg-a05',L02:'design-l02',
 };
@@ -27,7 +29,11 @@ export function playerWeaponVariants(kind:string):string[]{return Object.entries
 export function selectEquipmentWeaponVariants(root:Node,weapon:string):void {
  const resource=playerWeaponResource(weapon);
  const visit=(node:Node)=>{
-  if(node.name.startsWith(WEAPON_VARIANT_PREFIX))node.active=node.name===WEAPON_VARIANT_PREFIX+resource;
+  if(node.name.startsWith(WEAPON_VARIANT_PREFIX)){
+   node.active=node.name===WEAPON_VARIANT_PREFIX+resource;
+   // Only shorten the local span. The grip, Draw displacement and arrow stay aligned.
+   if(node.active&&weaponAttachmentKind(weapon)==='bow')node.setScale(1,resource==='design-du2-04'?.95:.92,1);
+  }
   for(const child of node.children)visit(child);
  };
  visit(root);

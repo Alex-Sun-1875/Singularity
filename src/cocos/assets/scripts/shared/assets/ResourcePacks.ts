@@ -1257,11 +1257,11 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   },
   "actors/props-native/design-quiver/design-quiver/design-quiver": {
     "bundle": "starter-weapons",
-    "uuid": "3886f762-115a-4371-a712-7141ae9322df@a74d2"
+    "uuid": "f92fc75f-04fd-51c3-9a72-6cf3b7288617@a74d2"
   },
   "actors/props-native/design-stowed-w01/design-stowed-w01/design-stowed-w01": {
     "bundle": "starter-weapons",
-    "uuid": "4c1f0f5f-c768-4483-801d-b6a25421b03d@0afa0"
+    "uuid": "3d787c71-e326-5e33-b2f4-626d0b5f9635@0afa0"
   },
   "actors/props-native/design-w01/design-w01/design-w01": {
     "bundle": "starter-weapons",
@@ -1294,30 +1294,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "actors/props-native/textures/arrow_orm/texture": {
     "bundle": "starter-weapons",
     "uuid": "40ef78e3-9951-4535-b6f2-9a03ea103924@6c48a"
-  },
-  "actors/props-native/textures/design-edge-bronze-albedo": {
-    "bundle": "starter-weapons",
-    "uuid": "1f534ee6-9b90-433a-b8ec-9096f55166c8"
-  },
-  "actors/props-native/textures/design-edge-bronze-albedo/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "1f534ee6-9b90-433a-b8ec-9096f55166c8@6c48a"
-  },
-  "actors/props-native/textures/design-edge-bronze-normal": {
-    "bundle": "starter-weapons",
-    "uuid": "e1bb3825-8a2f-4bab-97a2-d2ac645b0209"
-  },
-  "actors/props-native/textures/design-edge-bronze-normal/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "e1bb3825-8a2f-4bab-97a2-d2ac645b0209@6c48a"
-  },
-  "actors/props-native/textures/design-edge-bronze-orm": {
-    "bundle": "starter-weapons",
-    "uuid": "cd935bdd-349b-4fd5-a042-c75cbd898ea4"
-  },
-  "actors/props-native/textures/design-edge-bronze-orm/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "cd935bdd-349b-4fd5-a042-c75cbd898ea4@6c48a"
   },
   "actors/props-native/textures/design-edge-leather-albedo": {
     "bundle": "starter-weapons",
@@ -1367,54 +1343,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "starter-weapons",
     "uuid": "1531a2c6-3cd1-43d5-aa56-18a84a56f566@6c48a"
   },
-  "actors/props-native/textures/design-edge-string-albedo": {
-    "bundle": "starter-weapons",
-    "uuid": "5b793f5e-e09e-42e8-9999-bca57ebf962b"
-  },
-  "actors/props-native/textures/design-edge-string-albedo/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "5b793f5e-e09e-42e8-9999-bca57ebf962b@6c48a"
-  },
-  "actors/props-native/textures/design-edge-string-normal": {
-    "bundle": "starter-weapons",
-    "uuid": "8cab6da7-3fca-4209-856e-0a05ad2c0b11"
-  },
-  "actors/props-native/textures/design-edge-string-normal/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "8cab6da7-3fca-4209-856e-0a05ad2c0b11@6c48a"
-  },
-  "actors/props-native/textures/design-edge-string-orm": {
-    "bundle": "starter-weapons",
-    "uuid": "109b00bc-4ed2-430a-8c55-d4fcba5490eb"
-  },
-  "actors/props-native/textures/design-edge-string-orm/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "109b00bc-4ed2-430a-8c55-d4fcba5490eb@6c48a"
-  },
-  "actors/props-native/textures/design-edge-wood-albedo": {
-    "bundle": "starter-weapons",
-    "uuid": "cca013de-6d4e-4528-8fe9-24a671114680"
-  },
-  "actors/props-native/textures/design-edge-wood-albedo/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "cca013de-6d4e-4528-8fe9-24a671114680@6c48a"
-  },
-  "actors/props-native/textures/design-edge-wood-normal": {
-    "bundle": "starter-weapons",
-    "uuid": "7c3e4c16-4110-42d3-879b-5b9abd31c60c"
-  },
-  "actors/props-native/textures/design-edge-wood-normal/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "7c3e4c16-4110-42d3-879b-5b9abd31c60c@6c48a"
-  },
-  "actors/props-native/textures/design-edge-wood-orm": {
-    "bundle": "starter-weapons",
-    "uuid": "ab2d02a8-4e06-49f3-885e-41f5054e1b54"
-  },
-  "actors/props-native/textures/design-edge-wood-orm/texture": {
-    "bundle": "starter-weapons",
-    "uuid": "ab2d02a8-4e06-49f3-885e-41f5054e1b54@6c48a"
-  },
   "actors/props-native/textures/design-w01-albedo": {
     "bundle": "starter-weapons",
     "uuid": "68635849-5d6c-479c-915b-20fd6ca9f44d"
@@ -1438,6 +1366,22 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "actors/props-native/textures/design-w01-orm/texture": {
     "bundle": "starter-weapons",
     "uuid": "cf341461-b8b4-4698-bd45-062da47da92a@6c48a"
+  },
+  "actors/props-native/textures/scabbard-w01-albedo": {
+    "bundle": "starter-weapons",
+    "uuid": "f0d001de-b833-5a4f-96db-7b517df40e46"
+  },
+  "actors/props-native/textures/scabbard-w01-albedo/texture": {
+    "bundle": "starter-weapons",
+    "uuid": "f0d001de-b833-5a4f-96db-7b517df40e46@6c48a"
+  },
+  "actors/props-native/textures/scabbard-w04-albedo": {
+    "bundle": "starter-weapons",
+    "uuid": "61479fe7-4c9e-59c7-ae36-f07ab5c03d88"
+  },
+  "actors/props-native/textures/scabbard-w04-albedo/texture": {
+    "bundle": "starter-weapons",
+    "uuid": "61479fe7-4c9e-59c7-ae36-f07ab5c03d88@6c48a"
   },
   "actors/hairstyles-v3/textures/redesigned-curly-color": {
     "bundle": "hair-map-curly",

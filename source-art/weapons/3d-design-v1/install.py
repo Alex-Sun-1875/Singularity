@@ -38,7 +38,10 @@ for role,color in colors.items():
 manifest_path=DEST/'manifest.json';manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
 if not (BASE/'before-native-manifest.json').exists():write(BASE/'before-native-manifest.json',manifest)
 records=[]
-for row in rows+[{'id':'quiver'}]:
+# The quiver and mirrored bows have dedicated GLB exporters in src/cocos/tools.
+bow_ids={'W08','W09','W10','DU2-04','DE02','L02'}
+for row in rows:
+    if row['id'] in bow_ids:continue
     record=json.loads((BASE/'models'/(row['id']+'.json')).read_text(encoding='utf-8'))
     for entry in [record]+([record['stowedModel']]if record.get('stowedModel')else[]):
         name=entry['id'];source=ROOT/entry['fbx'];folder=DEST/name;folder.mkdir(exist_ok=True);target=folder/(name+'.fbx');shutil.copyfile(source,target)
@@ -49,14 +52,20 @@ for row in rows+[{'id':'quiver'}]:
         manifest['props'][name]={'id':name,'resource':f'actors/props-native/{name}/{name}/{name}','source':record['source'],'sourceSHA256':digest(ROOT/record['source']),'exportSHA256':digest(target),'license':'Project-authored 3D geometry using existing project-owned 2D artwork; original CC0 Bow Draw/string retained for bows','materials':mats,'triangles':entry['triangles'],'design2D':row.get('source'),'design2DSHA256':row.get('sourceSHA256'),'review':'source-art/weapons/3d-design-v1/README.md','morph':{'shapeName':'Draw','string':'Original native topology/Draw nock; original serving pinned, tips adapted to new body with native BVH; physical length adapted','body':'Blender native Surface Deform transfer'}if row.get('kind')=='bow'else None}
         if entry is record and record.get('stowedModel'):manifest['props'][name]['stowedResource']=record['stowedModel']['id']
         records.append({'equipment':row['id'],'resource':name,'fbx':target.relative_to(ROOT).as_posix(),'sha256':digest(target),'triangles':entry['triangles']})
-for source in (BASE/'textures').glob('*.png'):shutil.copyfile(source,DEST/'textures'/source.name)
-manifest.update({'version':'native-props+2d-design-v1','status':'installed-local-review','equipmentResources':{r['id']:'design-'+r['id'].lower()for r in rows},'weaponDesignReview':'source-art/weapons/3d-design-v1/README.md'})
+for source in (BASE/'textures').glob('*.png'):
+    if any(source.name.startswith('design-'+key+'-') for key in ['du2-04','de02','l02']):continue
+    shutil.copyfile(source,DEST/'textures'/source.name)
+manifest.update({'version':'native-props+2d-design-v1','status':'installed-local-review','weaponDesignReview':'source-art/weapons/3d-design-v1/README.md'})
+# Keep the newer named variants when refreshing the original equipment set.
+resources=manifest.setdefault('equipmentResources',{})
+for row in rows:
+    resources.setdefault(row['id'],'design-'+row['id'].lower())
 write(manifest_path,manifest)
 
 actor_path=ROOT/'src/cocos/assets/resources/actors/raphael/manifest.json';actor=json.loads(actor_path.read_text(encoding='utf-8'))
 if not (BASE/'before-actor-manifest.json').exists():write(BASE/'before-actor-manifest.json',actor)
 def placement(position,blade):return {'position':position,'blade':blade,'normal':[0,0,-1]}
-items={};quivers={}
+items={}
 for row in rows:
     id=row['id'];kind=row['modelKind']
     if kind=='sword':
@@ -66,11 +75,9 @@ for row in rows:
     else:
         right=id in ['W08','DU2-04'];x=-.22 if right else .22
         items[id]=placement([x,1.20,-.34],[.06 if right else -.06,.9982,0])
-        quivers[id]=placement([.13 if right else -.13,1.27,-.32],[.17 if right else -.17,.9854,0])
-actor['cocosBinding']['swordBackCarry']={'bone':'spine_03','hiltScale':1,'embeddedCases':True,'placements':{'sword':items['W01'],'greatsword':items['L01'],'bow':items['W07'],'staff':items['W11']},'items':items,'quiver':{'resource':'design-quiver','placements':quivers}}
-actor['cocosBinding']['bowDrawWeightByItem']={r['id']:json.loads((BASE/'models'/(r['id']+'-draw-calibration.json')).read_text()) for r in rows if r['kind']=='bow'}
+actor['cocosBinding']['swordBackCarry']={'bone':'spine_03','hiltScale':1,'embeddedCases':True,'placements':{'sword':items['W01'],'greatsword':items['L01'],'bow':items['W07'],'staff':items['W11']},'items':items,'quiver':{'resource':'design-quiver'}}
 actor['weaponDesignReview']='source-art/weapons/3d-design-v1/README.md'
 apply_bow_carry_calibration(actor,ROOT)
 write(actor_path,actor)
 write(BASE/'install-record.json',{'weapons':len(rows),'records':records,'textures':len(list((BASE/'textures').glob('*.png'))),'bodySHA256':digest(ROOT/'src/cocos/assets/resources/actors/raphael/raphael.fbx'),'method':'Local Blender authoring / native FBX, existing artwork deterministic PBR maps; no generated images, downloads or body pose changes'})
-print('INSTALLED',len(rows),'weapons;',len(records),'held/stowed/quiver resources')
+print('INSTALLED',len(rows),'weapons;',len(records),'held/stowed resources')
