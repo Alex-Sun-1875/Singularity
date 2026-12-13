@@ -20,13 +20,14 @@ export function createNailosProfile(){
  });
  profile.recoveryDamageMultiplier=1.40;
  profile.bossAppearance={flatAsset:NAILOS_ASSET,skeletalAsset:'captain',flatLowBody:true,
-  flatMotion:{reach:.071,brace:.070,twist:.096}};
+  flatHeadroom:{topMetres:4.7,captionLiftMetres:1.17,nearMetres:6,fadeMetres:4},
+  flatMotion:{reach:.034,brace:.018,twist:.036}};
 
  const wingRange=5.55,wingArc=126;
  const wing=step(NAILOS_WING,.58,.34,20,{...fan(wingRange,wingArc),innerRadiusMetres:.72},'sweep',{
-  active:.19,sweepArc:'clockwise',bossFlatPose:'attack_sword',extendOffscreenWindup:false,
+  active:.32,sweepArc:'clockwise',bossFlatPose:'attack_sword',extendOffscreenWindup:false,
  });
- const backWing={...followWith(wing,.29),baseDamage:5,active:.21,
+ const backWing={...followWith(wing,.20),baseDamage:5,
   sweepArc:'counterclockwise' as const,bossFlatPose:'wing_return',
   bossFollowUp:{minPhase:1 as const,maxRange:4.65,maxAngleDegrees:94,maxTurnDegrees:46,allowHitDuringPreviousStepProtection:true as const},
  };

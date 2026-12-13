@@ -220,7 +220,9 @@ export class FlatActors {
     }
     if(starts&&(starts.length!==count||starts[0]!==0||starts.some((value,index)=>!Number.isFinite(value)||value<0||value>1||(index>0&&value<starts[index-1]))))throw new Error(`Invalid normalized phaseStarts: ${id}/${name}`);
     const anchors=action.bossPhaseAnchors;
-    if(anchors&&(!starts||anchors.length!==2||!(anchors[0]>0&&anchors[1]>anchors[0]&&anchors[1]<1)||anchors.some(anchor=>!starts.includes(anchor))))throw new Error(`Invalid boss phase anchors: ${id}/${name}`);
+    // Release needs a painted key. A follow-through can hold across the
+    // recovery boundary without a second identical frame at that instant.
+    if(anchors&&(!starts||anchors.length!==2||!(anchors[0]>0&&anchors[1]>anchors[0]&&anchors[1]<1)||!starts.includes(anchors[0])))throw new Error(`Invalid boss phase anchors: ${id}/${name}`);
     const link=action.bossContinuationFrame;
     if(link!==undefined&&(!anchors||!starts||!Number.isInteger(link)||link<0||link>=count||starts[link]>=anchors[0]))throw new Error(`Invalid boss continuation frame: ${id}/${name}`);
     if(action.worldUnitsPerPixel!==undefined&&(!Number.isFinite(action.worldUnitsPerPixel)||action.worldUnitsPerPixel<=0))throw new Error(`Invalid flat worldUnitsPerPixel: ${id}/${name}`);

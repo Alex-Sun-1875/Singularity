@@ -992,7 +992,12 @@ test('bosses leave time to counter after close combos and keep final-phase press
     if(id===HRAG_ID){
      assert.ok(Number(tells[0].duration)>=.55,id);
     }else{
-     if(tells.length>=2)assert.ok(Number(tells[1].duration)>=(closeCombos?.includes(String(end.moveId))?.23:.36),id);
+     if(tells.length>=2&&id===NAILOS_ID&&end.moveId===NAILOS_WING){
+      const pair=releases.filter(e=>e.castId===end.castId);
+      assert.equal(tells[1].duration,.20);
+      assert.deepEqual(pair.map(e=>e.duration),[.32,.32]);
+      assert.ok(Math.abs(Number(end.observedAt)-Number(pair[0].observedAt)-.84)<.001,id);
+     }else if(tells.length>=2)assert.ok(Number(tells[1].duration)>=(closeCombos?.includes(String(end.moveId))?.23:.36),id);
      if(tells.length>=3)assert.ok(Number(tells[2].duration)>=(id==='BOSS_R1'?.36:.46),id);
     }
     const next=events.find(e=>e.type==='enemy_attack_begin'&&e.stepIndex===0&&Number(e.observedAt)>Number(end.observedAt));

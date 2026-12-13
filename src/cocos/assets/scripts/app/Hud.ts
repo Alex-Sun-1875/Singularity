@@ -112,6 +112,7 @@ export class Hud {
  private attackRangeY=0;private aimCancelGap=12;
  private attackRangeRoot:Node|undefined;private attackRangeText:LabelVariants|undefined;
  private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number;interactive:boolean}[]=[];
+ private captionLane=0;private captionLaneBottom=0;
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
  private specialQuestSession?:GameSession;private specialQuestRevision=-1;private specialQuestLocale?:GameLocale;
@@ -135,6 +136,24 @@ export class Hud {
  get automationView(){return this.automationState;}
  settingsTab:'audio'|'controls'|'journey'='audio';
  get automationExpanded(){return !!this.automationHud?.expanded;}
+ placeBossCaption(point:Vec3,halfWidth:number,topOffset:number,previousX:number){
+  const header=this.automationHud;
+  if(!header?.visible)return;
+  const top=point.y+topOffset+8,outer=Math.max(0,this.captionLane-halfWidth);
+  // Keep the full name inside the gap between the quest tracker and map tools.
+  if(top>this.captionLaneBottom-32&&Math.abs(point.x)>outer){
+   const limit=Math.sign(point.x)*outer;
+   point.x+=(limit-point.x)*Math.min(1,1+(top-this.captionLaneBottom)/32);
+  }
+  const overlap=top-header.bottom;
+  if(overlap<=-32)return;
+  const edge=header.root.getComponent(UITransform)!.width/2+8+halfWidth;
+  if(Math.abs(point.x)>=edge)return;
+  if(edge>outer){point.y-=Math.max(0,overlap);return;}
+  // Ease around the touch area and keep the same side through small camera movements.
+  const side=Math.abs(point.x)<32&&Math.abs(previousX)>32?previousX:point.x;
+  point.x+=((side>0?edge:-edge)-point.x)*Math.min(1,1+overlap/32);
+ }
  isOverAutomation(point:Vec2){return !!this.automationHud?.contains(point);}
  toggleAutomation(){this.automationHud?.toggle();this.layoutTopMessages();}
  collapseAutomation(){if(!this.automationHud?.expanded)return;this.automationHud.setExpanded(false);this.layoutTopMessages();}
@@ -543,6 +562,8 @@ export class Hud {
   for(const label of this.counts.values())this.fixedHudText(label);
   for(const key of ['toast','compass','weapon']){const label=this.labels.get(key)!;label.color=key==='compass'?C.route:C.ink;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=new Color(9,7,5,240);}
   const lane=Math.min(-(left+statsW)-gap,miniX-orbitRadius-toolHit/2-gap);
+  this.captionLane=lane;
+  this.captionLaneBottom=Math.min(this.questTracker.noticeBottom,miniY-orbitRadius-toolHit/2);
   this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,Math.max(0,2*lane));
   this.bossNotice.mount(this.touchMode?pixelScale:1.25);
   if(BUILD_PROFILE.trainingRange){

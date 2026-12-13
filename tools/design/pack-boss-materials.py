@@ -119,16 +119,29 @@ def place_mordran_axe_wave(texture, placements, gareth_root):
 
 
 def place_mordran_axes(texture, placements):
-    source = ROOT / 'source-art/chapters/chapter-01/bosses/grey-captain/mordran-reforge-v2/runtime/approved-costume/axes-strip.png'
-    axes = Image.open(source).convert('RGBA')
-    if axes.size != (268, 214):
-        raise ValueError('Unexpected Mordran axe cells')
+    source = ROOT / 'source-art/chapters/chapter-01/bosses/grey-captain/mordran-reforge-v2/field-v4/axe.png'
+    image = Image.open(source).convert('RGBA')
+    bounds = image.getchannel('A').point(lambda a: 255 if a > 60 else 0).getbbox()
+    # Same proportions as the 38 by 74 px held sprite.
+    axe = image.crop(bounds).resize((101, 196), Image.Resampling.LANCZOS)
     top = texture.height + 4
-    atlas = Image.new('RGBA', (texture.width, top + axes.height + 2))
+    atlas = Image.new('RGBA', (texture.width, top + 214 + 2))
     atlas.paste(texture, (0, 0))
-    atlas.paste(axes, (4, top))
+    atlas.paste(axe, (4 + 16, top + 9))
+    atlas.paste(axe, (138 + 16, top + 9))
     placements['mordranAxeLeft'] = (4, top, 134, 214)
     placements['mordranAxeRight'] = (138, top, 134, 214)
+    # The final combo's two strips share the spare space beside the axes.
+    # The bright edge leads at u=1. The lighter dust is revealed on the floor.
+    left, width = 280, 716
+    for key, file, height in [('mordranRend', 'rend-edge.png', 124), ('mordranRendDust', 'rend.png', 80)]:
+        stroke = Image.open(source.with_name(file)).convert('RGBA')
+        bounds = stroke.getchannel('A').point(lambda a: 255 if a >= 8 else 0).getbbox()
+        assert left + width + 4 <= atlas.width and top + height + 4 <= atlas.height
+        stroke = stroke.crop(bounds).resize((width - 4, height - 4), Image.Resampling.LANCZOS)
+        atlas.paste(stroke, (left + 2, top + 2))
+        placements[key] = (left, top, width, height)
+        top += height + 4
     return atlas
 
 
@@ -183,7 +196,7 @@ def main(selected=None):
         cells['garethGuardSparks']=['garethGuard',0,0,256,256]
         cells['garethGuardGlint']=['garethGuard',256,0,256,256]
         catalog['nailosEffects']={'path':roots['BOSS_NAILOS']+'/vfx/atlas/texture','size':[1020,1020],'bossId':'BOSS_NAILOS'}
-        nailos_cells=('Sweep','Slab','Impact','Hook','Chain',None,'Shards','Dust','Contact')
+        nailos_cells=('Sweep','Slab','Impact','Hook','Chain',None,'Shards','Dust','WingWake')
         cells.update({'nailos'+name:['nailosEffects',4+340*(index%3),4+340*(index//3),332,332]
                       for index,name in enumerate(nailos_cells) if name})
         for index,name in enumerate(('Pillar','PillarBroken','PillarSplit')):

@@ -1,0 +1,24 @@
+{
+  "source": "OpenAI image_gen",
+  "images": [
+    {
+      "artwork": "axe-turn.png",
+      "generation": "exec-c642b2f1-4b7e-4808-b70e-ee67c88a7c6e",
+      "reference": [
+        "axe.png 斧顶局部"
+      ],
+      "prompt": "Create a GAME SPRITE view rotation sheet of this exact illustrated fantasy double crescent emblem on the dark pole, as viewed from TWO NEW directions around the vertical pole axis. The reference is the SIDE view where one can see the entire width, and MUST NOT be copied as a flat side view. Z-axis turnaround. Orthographic camera at the height of the gold diamond. Paint two separate pictures on transparent background LEFT and RIGHT side by side. Render ONLY the upper head and a little of the dark rod exactly as cropped in reference. Same height of both, with good transparent margins and a wide gap between.\nLEFT image most important: absolute EDGE-ON VIEW. Rotate the object 86 degrees about the vertical straight handle. Look directly head-on along the thin curved silver cutting edge nearest the camera. One blade directly IN FRONT OF the other, completely occluding the other crescent. It reads as a slim tall single vertical ridge of pale luminous silver with dark steel bevels just visible on either side, slightly curved lower and upper tips. Almost no crescent face visible. A thick dark iron hub with gold accents can peek out to each side from behind the slim vertical silver edge at center height. The large broad gold diamond plaque is on the SIDE so only a slim side sliver of gold is visible. Vertical bright edge from top to bottom, brightest in middle. Extremely narrow silhouette, at the widest point about a third as wide as tall. Dark rod emerging below lower edge. NO sideways wings. NOT a shrunken flat front view with two visible blades!\nRIGHT image: three-quarter view. Same object turned 45 degrees, the cutting edge on the LEFT is closer to us, has a substantial silver facet, the other crescent on the right is partly concealed by perspective; the raised gold diamond seen obliquely offset slightly to the right. Dark antiqued metal thickness along the top and around the hub, light catches on the silver ridges. This view is wider than left image. Do not tip the handle: both rod centerlines vertical and perfectly straight. \nBoth are hand painted game art with the same realistically worn charcoal steel, polished silver bevel, ochre gold diamond plaque and collar, charcoal handle as reference. No labels or text, no scenery, no codes, no arrows or grid lines, no cast shadows. Transparent.",
+      "selection": "右图用于四个斜向。左图的正面银线缩小后形似尖杆，保留作对照。"
+    },
+    {
+      "artwork": "axe-front.png",
+      "generation": "exec-5fc9201a-2d77-448f-a2c7-0d21a7fe4bbb",
+      "reference": [
+        "axe-turn.png 缩略图",
+        "axe.png 斧顶局部"
+      ],
+      "prompt": "Original dark fantasy RPG item sprite, single large view for a turnaround sheet, transparent, high detail. Picture 1 contains TWO projections of the same pole-top, first straight down the edge and second at 45 degrees. Picture 2 shows its complete side profile. I need ONE NEW drawing, almost very like the FIRST (left) picture in image 1, but JUST A LITTLE turned, 12 degrees off of edge-on, looking almost straight down the closest metal ridge. It must look like the massive crescent blade turned toward us, NOT the flat wide side view, NOT the thin straight spear.\nThe most prominent feature is a very bright, THICK, rounded C-shaped silver crescent curving along the full vertical height of the foreground on the LEFT, going from a point very near the middle at the top, curving out left toward camera and back in at bottom. The silver should read as a thick luminous white metal, broadest part at center, occupying the left THIRD of the entire object. Behind that we see a heavy, chunky, short dark iron central core, a hint of the foreshortened gold diamond peeking out on its right side, and only a sliver of charcoal and silver crescent blade on the FAR RIGHT behind it. The rear crescent should appear MUCH SMALLER and more occluded than the nearest one. A little antique gold ring at the base, then a VERTICAL black leather wrapped handle continuing a little past the bottom point. It is a CLOSE TO EDGE-ON almost frontal orthographic view. Head only about half as WIDE as it is tall. Full object centered vertically with some margin. The vertical axis of the dark pole is straight up. Maintain the materials of the reference, warm weathered charcoal steel, gold stud and a pale glint on near silver edge with strong silhouette. Just ONE item, show only head and short length of upper shaft like image 2. No labels, text, floor, arrows, cards, effects or shadows.",
+      "selection": "采用近侧弧刃朝向镜头的版本。正背投影宽 12 像素，保留远端暗面。斜向用上图右侧的 27 像素宽轮廓，纯侧面仍用 axe.png。"
+    }
+  ]
+}

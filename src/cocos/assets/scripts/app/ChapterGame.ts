@@ -2285,8 +2285,21 @@ export class ChapterGame extends Component {
   let steady:BossAppearance['steadyCamera'];
   if(this.flatMode)for(const opponent of s.enemies){
    if(!opponent.bossId||opponent.hp<=0||opponent.bossReturning)continue;
-   const camera=enemyProfile(opponent)?.bossAppearance?.steadyCamera;
-   if(camera&&distance(opponent,p)<=camera.nearMetres){steady=camera;break;}
+   const appearance=enemyProfile(opponent)?.bossAppearance;
+   const camera=appearance?.steadyCamera,roomAbove=appearance?.flatHeadroom;
+   if(!camera&&!roomAbove)continue;
+   const range=distance(opponent,p);
+   if(roomAbove&&!this.trainingRange&&range<roomAbove.nearMetres+roomAbove.fadeMetres){
+    // Reserve the raised silhouette throughout close combat, independently
+    // of the current pose. Pan only along the ground and keep manual zoom.
+    const up=node.up;
+    const projected=(opponent.x-desired.x)*up.x+(height(opponent)-desired.y)*up.y+(opponent.z-desired.z)*up.z;
+    const excess=Math.max(0,projected+roomAbove.topMetres-viewHeight);
+    const fade=Math.min(1,(roomAbove.nearMetres+roomAbove.fadeMetres-range)/roomAbove.fadeMetres);
+    const pan=Math.min(excess,viewHeight*.55)*fade/Math.max(.01,up.x*up.x+up.z*up.z);
+    desired.x+=up.x*pan;desired.z+=up.z*pan;
+   }
+   if(camera&&range<=camera.nearMetres){steady=camera;break;}
   }
   if(this.impact)this.impact.steadyCamera=!!steady;
   if(steady&&dt<1){

@@ -75,6 +75,7 @@ export interface BossAppearance {
  flatAsset:string;skeletalAsset:string;flatPoseAliases?:Readonly<Record<string,string>>;
  flatMotion?:{reach:number;brace:number;twist:number;lift?:number};
  flatAirborne?:number;flatLandingAt?:number;
+ flatHeadroom?:{topMetres:number;captionLiftMetres:number;nearMetres:number;fadeMetres:number};
  steadyCamera?:{nearMetres:number;deadZoneMetres:number};
  flatTransitions?:{start?:string;charge:string;chargeFollow?:string;chargeRecover?:string;sweep?:string;volley?:string};
  flatGlide?:boolean;flatFaceTarget?:boolean;flatLowBody?:boolean;fireField?:true;fireSprites?:true;

@@ -21,7 +21,7 @@ type FeedbackTarget=Pick<EnemyState,'id'|'x'|'z'>&Partial<Pick<EnemyState,'kind'
 const PLAYER_ID='$player';
 // Match the existing encounter limit; allocate only for enemies in the viewport.
 const BAR_LIMIT=200,TEXT_LIMIT=24,MISS_SECONDS=.72;
-const HEALTH_BAR_OFFSET=26,HEAD_SIDE_SLACK=16;
+const HEALTH_BAR_OFFSET=26,HEALTH_CAPTION_WIDTH=230,HEAD_SIDE_SLACK=16;
 const HEALTH_NAME_OFFSET=sys.isMobile?19:16;
 const HEALTH_NAME_FONT=sys.isMobile?22:16;
 const HEALTH_NAME_TOP=HEALTH_BAR_OFFSET+HEALTH_NAME_OFFSET+HEALTH_NAME_FONT*.57+4;
@@ -158,8 +158,8 @@ export class EnemyCombatFeedback {
   if(!this.fillFrame){this.fillFrame=new SpriteFrame();this.fillFrame.packable=false;this.fillFrame.texture=builtinResMgr.get<Texture2D>('white-texture');}
   const layer=(name:string,color:Color)=>{const n=this.hud.node(name,node,-31,0,62,5);n.getComponent(UITransform)!.setAnchorPoint(0,.5);const sprite=n.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=this.fillFrame!;sprite.color=color;return n;};
   const lag=layer('RecentHealthLoss',F.color('health.loss')),fill=layer('CurrentHealth',F.color('health.enemy'));
-  const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,230,HEALTH_NAME_FONT,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
-  const readout=this.hud.text(node,'',0,sys.isMobile?-16:-13,230,sys.isMobile?20:15,F.color('text.normal'),28,EnemyHeadLabel) as EnemyHeadLabel;
+  const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,HEALTH_CAPTION_WIDTH,HEALTH_NAME_FONT,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
+  const readout=this.hud.text(node,'',0,sys.isMobile?-16:-13,HEALTH_CAPTION_WIDTH,sys.isMobile?20:15,F.color('text.normal'),28,EnemyHeadLabel) as EnemyHeadLabel;
   readout.enableWrapText=false;
   for(const label of [name,readout]){label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=DARK;}
   node.active=false;const bar={id:'',node,fill,lag,skin,drawnFraction:-1,drawnLag:-1,drawnOpaque:true,name,nameHalfWidth:captionHalfWidth(name),readout,readoutHalfWidth:captionHalfWidth(readout),opacity,until:0,deathUntil:0,fraction:1,lagFraction:1,width:68,lastHp:0,point:new Vec3()};this.bars.push(bar);this.barsByNode.set(node,bar);return bar;
@@ -445,6 +445,15 @@ export class EnemyCombatFeedback {
    if(!bar.id)continue;const enemy=enemies.get(bar.id),finishing=bar.deathUntil>now&&enemy?.hp===0;
    if(!enemy||enemy.hp<=0&&!finishing){this.releaseBar(bar);continue;}
    const p=bar.node.position,point=bar.point;
+   if(enemy.bossId){
+    // Reserve space above the idle head without bouncing the bar on every flap.
+    const room=enemyProfile(enemy)?.bossAppearance?.flatHeadroom;
+    if(room&&this.camera.projection===Camera.ProjectionType.ORTHO){
+     const halfHeight=this.hud.height/2;
+     point.y=Math.min(halfHeight-42,point.y+room.captionLiftMetres*halfHeight/this.camera.orthoHeight);
+    }
+    this.hud.placeBossCaption(point,HEALTH_CAPTION_WIDTH/2,HEALTH_NAME_TOP-HEALTH_BAR_OFFSET,p.x);
+   }
    if(p.x!==point.x||p.y!==point.y||p.z!==point.z)bar.node.setPosition(point);
    bar.fraction=clamp(enemy.hp/Math.max(1,enemy.maxHp));
    bar.lagFraction=Math.max(bar.fraction,bar.lagFraction-dt*(finishing?1/.22:.65));

@@ -1,5 +1,7 @@
 # 裂隘铁侯·莫德兰重设计
 
+2026-12-14 的游戏动作、图集重建入口和验收记录见[长柄双斧与单手动作](field-v4/README.md)。[上一版八向动作](field-v3/README.md)和下文保留早期设计与当时的实装记录。
+
 莫德兰越接近败局，越主动切断退路。玩家先读脚步和武器方向，再用横移、掩体或短暂反击打断他的进攻。灵感来自奥拉夫的残血攻速、追取投掷物和命中续战。这里把追取的收益放在下一次切入的站位上，把末段的收益放在有限的连击时间上。[Riot 英雄资料](https://www.leagueoflegends.com/en-us/champions/olaf/) · [Riot 12.9 设计改动](https://www.leagueoflegends.com/en-us/news/game-updates/patch-12-9-notes/#patch-champions)
 
 ## 形象与剧情

@@ -19,7 +19,11 @@ export function prepareGreyCaptainTemplate(captain:EnemyCombatProfile){
 }
 
 export function configureGreyCaptain(captain:EnemyCombatProfile){
- captain.bossAppearance={flatAsset:'captain/grey-full',skeletalAsset:'captain',flatMotion:{reach:.066,brace:.059,twist:.096}};
+ // The weight transfer is painted into each pose. Keep boot registration
+ // active without bending the helmets, metal hafts and blades with the torso.
+ captain.bossAppearance={flatAsset:'captain/grey-full',skeletalAsset:'captain',
+  flatHeadroom:{topMetres:4.78,captionLiftMetres:.85,nearMetres:5.5,fadeMetres:4},
+  flatMotion:{reach:0,brace:0,twist:0}};
  captain.bossTactics={signatureGap:4.2,startIntervals:BOSS_START_INTERVALS.standard};
  captain.bossThrownWeapons=true;
  captain.movement.speed=2.86;
@@ -37,7 +41,7 @@ export function configureGreyCaptain(captain:EnemyCombatProfile){
    extendOffscreenWindup:false,
   }),
   step('axe-return',.36,.205,7,fan(2.56,112),'sweep',{
-   active:.13,sweepArc:'clockwise',bossFlatPose:'axe_return',bossRequiredWeapons:'both',
+   active:.13,sweepArc:'clockwise',bossFlatPose:'axe_low',bossRequiredWeapons:'both',
    bossFollowUp:{...closeFollowUp(2.68),minPhase:2,maxAngleDegrees:76,allowHitDuringPreviousStepProtection:true},extendOffscreenWindup:false,
   }),
  ],3.02,1.04,{cooldown:.68,interruptible:true,bossRecoveryByPhase:[1.04,.98,1.02]});
@@ -65,7 +69,7 @@ export function configureGreyCaptain(captain:EnemyCombatProfile){
    bossContactWidth:1.76,bossSweptContact:true,
    selfMove:{mode:'charge',distance:15.8,duration:.47,collisionStops:true,easeTravel:true,stopShortOfTarget:.68},
   }),
-  {...cleaveLeft,windup:.33,lock:.19,baseDamage:8,bossWindupMove:undefined,bossFlatPose:'axe_wide_follow',
+  {...cleaveLeft,windup:.33,lock:.19,baseDamage:8,bossWindupMove:undefined,
    bossFollowUp:{...closeFollowUp(3.5,42),minPhase:1,maxAngleDegrees:82,otherwise:'skip',allowHitDuringPreviousStepProtection:true}},
   {...cleaveRight,baseDamage:8,bossEndsChain:true,bossFollowUp:{...closeFollowUp(3.5,42),minPhase:1,maxAngleDegrees:82,otherwise:'skip',allowHitDuringPreviousStepProtection:true}},
   // Only a runner still in front of his planted foot gets the parting throw.

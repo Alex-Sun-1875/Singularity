@@ -23,7 +23,15 @@ export class BossFootwork {
   const {anchors,direction}=frame;
   const moving=this.age<this.duration;
   if(this.anchors!==anchors||this.direction!==direction){
-   for(let i=0;i<4;i++)this.start[i]=this.position[i];
+   // A profile can project both boots onto almost the same point. Only
+   // carry a small residual step across cels, never stretch a narrow stance
+   // to match the full width of the preceding lunge.
+   const horizontal=Math.min(frame.width*.03,Math.abs(anchors[2]-anchors[0])*.05);
+   const vertical=frame.height*.025;
+   for(let i=0;i<4;i++){
+    const limit=i%2?vertical:horizontal;
+    this.start[i]=anchors[i]+Math.max(-limit,Math.min(limit,this.position[i]-anchors[i]));
+   }
    const left=Math.hypot(anchors[0]-this.start[0],anchors[1]-this.start[1]);
    const right=Math.hypot(anchors[2]-this.start[2],anchors[3]-this.start[3]);
    const stride=Math.max(left,right);
@@ -31,7 +39,7 @@ export class BossFootwork {
    this.duration=this.anchors&&direction===this.direction&&stroke&&stride>1?
     Math.min(.17,.078+stride*.0018):0;
    this.age=0;
-   this.lift=Math.min(7.5,stride*.13);
+   this.lift=Math.min(frame.height*.02,stride*.42);
    this.direction=direction;this.anchors=anchors;
   }else this.age+=dt;
   const t=this.duration?clamp(this.age/this.duration):1;

@@ -7,7 +7,21 @@ import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../..
 import {NAILOS_BARRIERS,NAILOS_BURST,NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../data/Nailos';
 
 type StoneMark={key:string;shape:EnemyResolvedGeometry;at:number};
+type WingWake={enemy:EnemyState;shape:EnemyResolvedGeometry;step:EnemyAttackStep;at:number};
 type Chain={origin:Point;head:Point;seenAt:number};
+const WING_GRIT_DELAY=.06,WING_GRIT_LIFE=.185;
+const RIDGE_SEGMENTS=20;
+const ridgeColumns=Array.from({length:RIDGE_SEGMENTS+1},(_,i)=>{
+ const u=i/RIDGE_SEGMENTS;
+ return {along:Math.sin(Math.PI*u*.56),root:1-ease((u-.08)/.57),bend:u**2.6,
+  spread:39*Math.cos(1.33*u),depth:2.6*Math.sin(Math.PI*u*.5)};
+});
+const gritBursts=[
+ {along:.10,size:.17,reach:.56},{along:.19,size:.21,reach:.82},{along:.28,size:.14,reach:.75},
+ {along:.36,size:.11,reach:.56},{along:.43,size:.24,reach:.85},{along:.51,size:.16,reach:.60},
+ {along:.61,size:.20,reach:.96},{along:.69,size:.13,reach:.65},{along:.76,size:.27,reach:.81},
+ {along:.83,size:.18,reach:.57},{along:.89,size:.13,reach:.81},
+];
 const pillars=['nailosPillar','nailosPillarBroken','nailosPillarSplit'] as const;
 const radians=Math.PI/180;
 const position=(p:Point):Point=>({x:p.x,z:p.z});
@@ -15,6 +29,7 @@ const between=(a:Point,b:Point,t:number):Point=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a
 
 export class NailosEffects implements BossVisuals {
  private impacts:StoneMark[]=[];
+ private readonly wakes=new Map<EnemyResolvedGeometry,WingWake>();
  private chains=new Map<string,Chain>();
  private readonly surfacePoint:Point={x:0,z:0};
 
@@ -30,7 +45,7 @@ export class NailosEffects implements BossVisuals {
 
  release(enemy:EnemyState,step:EnemyAttackStep){
   const {host}=this.ctx;
-  if(step.id===NAILOS_WING||step.id===NAILOS_BURST){
+  if(step.id===NAILOS_BURST){
    const count=this.ctx.reducedMotion()?3:7;
    host.burst('dust',local(enemy,enemy.targetAngle,0,1),.09,count,.57,'#c6b39a');
   }
@@ -41,29 +56,69 @@ export class NailosEffects implements BossVisuals {
  active(enemy:EnemyState,step:EnemyAttackStep,progress:number){
   const combat=enemy.combat!,shape=combat.geometry[0];
   if(!shape)return true;
-  if(step.id===NAILOS_WING)this.wing(shape,step,progress);
+  // A return stroke can begin while the first stroke's grit is still falling.
+  if(step.id===NAILOS_WING&&!this.wakes.has(shape)){
+   this.wakes.set(shape,{enemy,shape,step,at:this.ctx.now()-combat.stepElapsed});
+  }
   if(step.id===NAILOS_STONE)this.stone(enemy,shape,step);
   if(step.id===NAILOS_BURST)this.burst(combat.geometry,step,progress);
   return true;
  }
 
- private wing(shape:EnemyResolvedGeometry,step:EnemyAttackStep,progress:number){
-  const current=enemyActiveGeometry(shape,step,progress*step.active);
-  const {ground,height}=this.ctx,visible=this.ctx.groundVisibility(shape);
-  const sideSign=step.sweepArc==='clockwise'?1:-1;
-  const halfArc=shape.angleDegrees/2;
-  const to=(current.angle-shape.angle)/radians+current.angleDegrees/2*sideSign;
-  const from=sideSign*Math.max(-halfArc,to*sideSign-55);
-  const stroke=Math.sin(Math.PI*unit(progress));
+ private wing({shape,step}:WingWake,elapsed:number){
+  const {ground}=this.ctx,visible=this.ctx.groundVisibility(shape);
+  const direction=step.sweepArc==='clockwise'?1:-1;
+  const progress=unit(elapsed/step.active),half=shape.angleDegrees/2;
+  const front=enemyActiveGeometry(shape,step,elapsed);
+  const centre=direction*(front.angle-shape.angle)/radians;
+  const angleAt=(degrees:number)=>shape.angle+direction*degrees*radians;
+  const radius=shape.radius;
   let vertexFloor=0;
-  // The grid checks each vertex immediately after projecting it.
-  ground.grid('nailosSweep',14,4,.84+.16*stroke,sideSign<0,(u,v,p)=>{
-   const angle=shape.angle+(from+(to-from)*u)*radians;
-   const radius=shape.innerRadius+v*(shape.radius-shape.innerRadius);
-   vertexFloor=this.projectSurface(shape,angle,0,radius,.07+(1-v)*.08+stroke*u*.20,p);
-  },undefined,p=>visible(p,vertexFloor),{coverage:(_p,u,v)=>ease(u/.23)*ease(v/.36)*ease((1-v)/.09)});
-  const tip=local(shape,current.angle,0,shape.radius-.38);
-  if(visible(tip,height(tip)))ground.stamp('nailosContact',tip,current.angle,1.45,1.07,.78+.18*stroke,sideSign<0);
+  const visibleVertex=(p:Point)=>visible(p,vertexFloor);
+
+  // Attach a short, curved ridge to the moving hit slice. The inside starts
+  // at the raised wing, while the crest skims the original outer contact.
+  const pressure=1-ease((elapsed-step.active)/.11);
+  if(pressure>0){
+   const release=1-ease((progress-.17)/.24),curl=10+32*ease((progress+.16)/.45);
+   const strength=.34+.66*ease(progress/.23);
+   ground.grid('nailosWingWake',RIDGE_SEGMENTS,5,pressure*strength,false,(u,v,p)=>{
+    const {along,root,bend,spread,depth}=ridgeColumns[Math.round(u*RIDGE_SEGMENTS)];
+    const grip=release*root;
+    const degrees=(1-grip)*(centre+8-curl*bend)-grip*(half-4)+(v-.53)*spread;
+    const angle=angleAt(Math.max(-half,Math.min(half,degrees)));
+    const reach=1.11+(radius-1.53)*along+grip*.75*(1-along)+(v-.53)*depth;
+    vertexFloor=this.projectSurface(shape,angle,0,Math.min(radius,reach),.075+.42*along*(1-v),p);
+   },undefined,visibleVertex,{coverage:(_p,u)=>ease(u/.145)});
+  }
+
+  // Only the grit lags. Once kicked up, each patch remains on the ground
+  // where the leading edge passed, even as the next shoulder takes over.
+  const slice=front.angleDegrees/shape.angleDegrees;
+  if(elapsed<=WING_GRIT_DELAY)return;
+  const ageAt=(u:number)=>elapsed-WING_GRIT_DELAY-(slice>=1?0:step.active*unit((u-slice)/(1-slice)));
+  ground.grid('nailosWingWake',24,4,.58,false,(u,v,p)=>{
+   const age=ageAt(u),angle=angleAt((u-.5)*shape.angleDegrees);
+   const reach=radius-1.93+2.17*(v-.35)+.73*ease(age/.2);
+   const lift=.07+.21*Math.sin(Math.PI*unit(age/.25))*(1-v);
+   vertexFloor=this.projectSurface(shape,angle,0,Math.min(radius,reach),lift,p);
+  },undefined,visibleVertex,{coverage:(_p,u)=>{
+   const age=ageAt(u);
+   return ease(age/.05)*(1-ease((age-.04)/.145));
+  }});
+  if(this.ctx.reducedMotion())return;
+  for(const {along,size,reach} of gritBursts){
+   const flight=ageAt(along)/WING_GRIT_LIFE;
+   if(flight<=0||flight>=1)continue;
+   const angle=angleAt((along-.5)*shape.angleDegrees+5*flight);
+   const height=.08+4*flight*(1-flight)*(.21+size);
+   const alpha=ease(flight/.12)*(1-ease((flight-.5)/.5));
+   const chip=local(shape,angle,0,radius-1.32+reach*flight);
+   const spin=angle+direction*(along*16+flight*3);
+   ground.grid('nailosSlab',1,1,alpha,along>.5,(u,v,p)=>{
+    vertexFloor=this.projectSurface(chip,spin,(u-.5)*size,(v-.5)*size*.76,height,p);
+   },undefined,visibleVertex);
+  }
  }
 
  private billboard(kind:typeof pillars[number],at:Point,width:number,height:number,lift:number,opacity:number){
@@ -154,6 +209,12 @@ export class NailosEffects implements BossVisuals {
 
  update(game:GameSession){
   const s=game.state,now=s.time,{ground,height,visible}=this.ctx;
+  for(const [shape,wake] of this.wakes){
+   const {enemy}=wake,elapsed=now-wake.at;
+   if(elapsed>=wake.step.active+WING_GRIT_DELAY+WING_GRIT_LIFE||enemy.hp<=0||enemy.bossReturning||enemy.phase==='stagger'||!s.enemies.includes(enemy)){
+    this.wakes.delete(shape);
+   }else if(elapsed>=0)this.wing(wake,elapsed);
+  }
   let liveImpacts=0;
   for(const mark of this.impacts){
    const elapsed=now-mark.at;
@@ -188,6 +249,7 @@ export class NailosEffects implements BossVisuals {
 
  clear(){
   this.impacts=[];
+  this.wakes.clear();
   this.chains.clear();
  }
 }

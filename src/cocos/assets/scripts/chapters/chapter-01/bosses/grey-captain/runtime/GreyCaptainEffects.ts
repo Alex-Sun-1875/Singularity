@@ -9,19 +9,24 @@ import {MORDRAN_AXE} from '../data/GreyCaptain';
 
 const axes={left:'mordranAxeLeft',right:'mordranAxeRight'} as const;
 const throwingHands={left:'axeThrowLeft',right:'axeThrowRight'} as const;
-const axeLength=1.28;
+// The 74 px held item and its grip are registered to the 196 px painted
+// portion of the projectile cell. Both use field-v4/axe.png.
+const axeLength=74*.0138*1.37*214/196;
 const axeCellAspect=134/214;
 const axePivotV=90/214;
-const axeGripV=169/214;
+const axeGripV=(9+196*60/74)/214;
 const axeArcLift=.72;
 const axeHitHeight=1.10;
 const axeLaunchBlendSeconds=.14;
 const axeSpinRate=12.2;
 const waveFadeSeconds=.18;
 const waveCrestV=.115;
+const chips=['captainChipA','captainChipB','captainChipC'] as const;
 type AxeFlight={origin:Point;launch:Vec3;aimDistance:number;hitY:number;spinStart:number;turn:number};
 type AxeWave={
  shape:EnemyResolvedGeometry;
+ finalSweep:boolean;
+ fade:number;
  at:number;
  ownerId:string;
  castId?:string;
@@ -48,7 +53,9 @@ export class GreyCaptainEffects implements BossVisuals {
  release(e:EnemyState,step:EnemyAttackStep,event:GameEvent,g:EnemyResolvedGeometry|undefined){
   const {host}=this.context;
   if(step.bossCue==='sweep'&&g?.kind==='fan'){
-   this.waves.push({ownerId:e.id,shape:{...g},at:this.context.now(),step,
+   const finalSweep=!!step.sweepArc&&e.combat?.bossCastPhase===2;
+   const fade=finalSweep?(step.id==='axe-return'?.24:.19):waveFadeSeconds;
+   this.waves.push({ownerId:e.id,shape:{...g},at:this.context.now(),step,finalSweep,fade,
     castId:typeof event.castId==='string'?event.castId:e.combat?.castId,
     stepIndex:typeof event.stepIndex==='number'?event.stepIndex:e.combat?.stepIndex});
   }else if(step.id==='axe-break-harness'){
@@ -142,7 +149,7 @@ export class GreyCaptainEffects implements BossVisuals {
   // trails the blade, including when the opposite hand reverses direction.
   const leading=front.angle+sign*span/2;
   const ribbon=span+Math.min(.55,progress*(sweep-span));
-  const fade=.98*(1-ease((age-step.active)/waveFadeSeconds));
+  const fade=.98*(1-ease((age-step.active)/wave.fade));
   const handBlend=1-ease(progress/.36);
   ground.grid('mordranAxeWave',12,4,fade,sign<0,(u,v,p)=>{
    const angle=leading-sign*(1-u)*ribbon;
@@ -151,6 +158,65 @@ export class GreyCaptainEffects implements BossVisuals {
    const y=height({x,z})+1.10+(waveCrestV-v)*.60;
    p.set(x+(launch.x-x)*handBlend,y+(launch.y-y)*handBlend,z+(launch.z-z)*handBlend);
   },'#ffffff',p=>visible(shape,p));
+ }
+
+ // During the final chain, unwrap the stroke behind the live damage slice.
+ // u=1 is the painted point even on the return cut. Reverse the arc, not its UVs.
+ private drawRend(wave:AxeWave,launch:Vec3,age:number){
+  const {ground,height}=this.context,{shape,step}=wave;
+  const end=step.id==='axe-return';
+  const sign=step.sweepArc==='counterclockwise'?-1:1;
+  const front=enemyActiveGeometry(shape,step,age);
+  const span=shape.angleDegrees*Math.PI/180,slice=front.angleDegrees*Math.PI/180;
+  const leading=front.angle+sign*slice/2;
+  const swept=slice+Math.min(1,age/step.active)*(span-slice);
+  const release=1-ease(age/.065),settle=ease((age-step.active)/wave.fade);
+  const reduced=this.context.reducedMotion();
+  const opacity=(1-settle)*(reduced?.6:end?1:.93);
+  const visible=this.context.groundVisibility(shape);
+  let floor=0;
+  // Lift off the actual painted edge. The trailing wisps sink and narrow
+  // inside the area already reached, leaving the next hand readable.
+  ground.grid('mordranRend',22,6,opacity,false,(u,v,p)=>{
+   const angle=leading-sign*(1-u)*swept*(1-.18*settle);
+   const spread=(end?1.22:.97)*(.70+.30*Math.sin(u*Math.PI))*(1-.3*settle);
+   const radius=shape.radius-spread*(v-.36)*(v<.36?.4:1)-.26*(1-u)**2;
+   const x=shape.x+Math.sin(angle)*radius,z=shape.z+Math.cos(angle)*radius;
+   floor=height({x,z});
+   const y=floor+.16+(1-settle)*(.35+.38*(1-u)+.18*(1-v)+.16*Math.sin(Math.PI*u));
+   const grip=release*(1-.25*u);
+   p.set(x+(launch.x-x)*grip,y+(launch.y-y)*grip,z+(launch.z-z)*grip);
+  },end?'#ffedc1':'#ffffff',p=>visible(p,floor),{
+   coverage:(_p,u)=>ease(u/.32)*(.58+.42*ease(u/.7))*(1-settle*(1-u)),
+  });
+  if(reduced)return;
+
+  // Reveal one continuous dust wake where the hit slice has already passed.
+  const ageAt=(u:number)=>{
+   const delay=step.active*Math.max(0,span*u-slice)/Math.max(.001,span-slice);
+   return (age-delay-.025)/wave.fade;
+  };
+  const dustAlpha=(t:number)=>ease(t/.22)*(1-ease((t-.28)/.72));
+  ground.grid('mordranRendDust',20,4,end?.65:.46,false,(u,v,p)=>{
+   const angle=shape.angle+sign*(u-.5)*span;
+   const radius=shape.radius-.34-v*.82+.29*ease(ageAt(u));
+   const x=shape.x+Math.sin(angle)*radius,z=shape.z+Math.cos(angle)*radius;
+   floor=height({x,z});
+   p.set(x,floor+.06+.13*(1-v),z);
+  },'#dac4ad',p=>visible(p,floor),{coverage:(_p,u)=>dustAlpha(ageAt(u))});
+  const count=end?7:5;
+  for(let i=0;i<count;i++){
+   const along=(i+.5)/count;
+   const t=ageAt(along);
+   if(t<=0||t>=1)continue;
+   const angle=shape.angle+sign*(along-.5)*span;
+   const radius=shape.radius-.54+.27*t;
+   const at=local(shape,angle,0,radius);
+   if(!visible(at,height(at)))continue;
+   const lift=4*t*(1-t)*(.22+.12*(i%3))+.05;
+   const chipSize=(i%2?.20:.14)*(end?1.35:1);
+   ground.releaseFlight(chips[i%3],at,angle+sign*(.8+3*t+i),lift,chipSize,chipSize,dustAlpha(t),.5);
+  }
  }
 
  private drawGatebreaker(front:EnemyResolvedGeometry,step:EnemyAttackStep,launch:Vec3,age:number){
@@ -187,14 +253,15 @@ export class GreyCaptainEffects implements BossVisuals {
   }
   this.waves=this.waves.filter(wave=>{
    const age=time-wave.at;
-   if(age>=(wave.step.waveTravel?.duration??wave.step.active+waveFadeSeconds))return false;
+   if(age>=(wave.step.waveTravel?.duration??wave.step.active+wave.fade))return false;
    const owner=enemies.find(enemy=>enemy.id===wave.ownerId);
    if(!owner||owner.hp<=0||owner.bossReturning)return false;
    wave.launch??=this.launchPoint(wave,owner);
    if(wave.step.waveTravel){
     const active=game.enemyWaves.find(front=>front.castId===wave.castId&&front.stepIndex===wave.stepIndex);
     if(active)this.drawGatebreaker(active.front,wave.step,wave.launch,active.elapsed);
-   }else this.drawWave(wave,wave.launch,Math.max(0,age));
+   }else if(wave.finalSweep)this.drawRend(wave,wave.launch,Math.max(0,age));
+   else this.drawWave(wave,wave.launch,Math.max(0,age));
    return true;
   });
  }

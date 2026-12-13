@@ -201,8 +201,13 @@ def prepare_effects(effects, stone_effects, metal_effects, thrown_stone):
         atlas.paste(art, (left + 4, top + 4))
 
     previous = cells(effects, 3, 3)
-    for index in (0, 6, 7, 8):
+    for index in (0, 6, 7):
         paste(previous[index], index % 3 * 340 + 4, index // 3 * 340 + 4)
+
+    # The wing mesh wraps the unrolled grit strip around the locked fan.
+    # The four-way bell burst retains its original crescent in cell zero.
+    with Image.open(SOURCE.parent / 'field-remaster-v1/wing-grit.png') as wake:
+        atlas.paste(wake.convert('RGBA').resize((324, 324), RESAMPLE), (688, 688))
 
     _, impact, footing, *pillars = cells(stone_effects, 3, 2)
     hook, link = cells(metal_effects, 2, 1)

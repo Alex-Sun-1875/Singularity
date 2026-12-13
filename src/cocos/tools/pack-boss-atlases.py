@@ -3,6 +3,7 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
+import runpy
 from pathlib import Path
 import uuid
 
@@ -12,10 +13,10 @@ PROJECT = Path(__file__).resolve().parents[1]
 RESOURCES = PROJECT / 'assets/resources/chapters'
 ORIGINALS = PROJECT.parents[1] / 'source-art/characters/boss-atlas-sources-v1'
 BOSSES = (
-    ('chapter-03/bosses/tide-gargoyle', False, False),
+    ('chapter-03/bosses/tide-gargoyle', True, True),
     ('chapter-03/bosses/sunken-harbor-knight', True, False),
     ('chapter-01/bosses/hrag', True, True),
-    ('chapter-01/bosses/grey-captain', True, False),
+    ('chapter-01/bosses/grey-captain', True, True),
 )
 PAD = 2
 MAX_SIDE = 2048
@@ -105,7 +106,18 @@ def pack(folder, use_astc, allow_mirror, write):
     names.update(png_name(view['image']) for view in manifest.get('directionalAtlases', {}).values())
     names.update(png_name(alias['image']) for aliases in manifest.get('atlasFrameAliases', {}).values() for alias in aliases.values())
     sources = {}
+    if manifest.get('revision') in ('mordran-field-v3', 'mordran-field-v4'):
+        art = PROJECT.parents[1] / 'source-art/chapters/chapter-01/bosses/grey-captain/mordran-reforge-v2'
+        art /= manifest['revision'].removeprefix('mordran-')
+        sources, _ = runpy.run_path(str(art/'prepare.py'))['build']()
     for name in sorted(names):
+        if name in sources:
+            continue
+        if name == 'nailos' and manifest.get('revision') == 'nailos-field-v1':
+            # Regenerate the uncompressed logical page from the original poses.
+            art = PROJECT.parents[1] / 'source-art/chapters/chapter-03/bosses/tide-gargoyle/field-remaster-v1'
+            sources[name] = runpy.run_path(str(art/'prepare.py'))['sheet']()[0]
+            continue
         source = ORIGINALS / folder.parent.name / (name + '.png')
         if not source.is_file():
             source = folder / (name + '.png')

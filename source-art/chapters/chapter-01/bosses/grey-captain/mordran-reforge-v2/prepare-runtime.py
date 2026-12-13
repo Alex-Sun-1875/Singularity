@@ -110,7 +110,7 @@ def boot_landmarks(frame, origin):
     return points
 
 
-def pack_body(artwork, actions, sockets):
+def pack_body(artwork, actions, sockets, sheets=None):
     used = list(dict.fromkeys(pose for clip in actions.values() for pose in clip['sequence']))
     downstrokes = [pose for pose in used if '_downstroke' in pose]
     base = [pose for pose in used if pose not in downstrokes]
@@ -174,7 +174,11 @@ def pack_body(artwork, actions, sockets):
             packed_rects[key] = rects[index]
             x += frame.width+2
             shelf = max(shelf, frame.height)
-        page.crop((0, 0, page.width, y+shelf+1)).save(RUNTIME/filename, optimize=True)
+        page = page.crop((0, 0, page.width, y+shelf+1))
+        if sheets is None:
+            page.save(RUNTIME/filename, optimize=True)
+        else:
+            sheets[Path(filename).stem] = page
     packed = {}
     for name, clip in actions.items():
         sequence = clip['sequence']
