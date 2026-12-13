@@ -6,17 +6,15 @@ import {mainStoryBossExperience,MAIN_STORY_BOSSES} from '../../chapters/data/Mai
  */
 export const CAMPAIGN_MAX_LEVEL=80;
 export const campaignPacingKey=(chapter:number)=>`campaign:pacing:v3:${chapter}`;
-export const usesCampaignFights=(receipts:Record<string,string|number|boolean>,chapter:number)=>receipts[campaignPacingKey(chapter)]===true;
 export const CAMPAIGN_PATROL_KEY='campaign:pacing:v4:2';
-export const usesCampaignPatrols=(receipts:Record<string,string|number|boolean>)=>receipts[CAMPAIGN_PATROL_KEY]===true&&usesCampaignFights(receipts,2);
 export const CHAPTER_FIELD_ROUTE_KEY='campaign:pacing:v5:2';
-export const usesChapterFieldRoute=(receipts:Record<string,string|number|boolean>)=>receipts[CHAPTER_FIELD_ROUTE_KEY]===true&&usesCampaignPatrols(receipts);
 export const CHAPTER_EXPEDITION_KEY='campaign:pacing:v6:2';
-export const usesChapterExpeditions=(receipts:Record<string,string|number|boolean>)=>receipts[CHAPTER_EXPEDITION_KEY]===true&&usesChapterFieldRoute(receipts);
 export const CHAPTER_DAILY_BALANCE_KEY='campaign:pacing:v7:2';
-export const usesChapterDailyBalance=(receipts:Record<string,string|number|boolean>)=>receipts[CHAPTER_DAILY_BALANCE_KEY]===true&&usesChapterExpeditions(receipts);
 export const CHAPTER_STORY_BALANCE_KEY='campaign:pacing:v8:2';
-export const usesChapterStoryBalance=(receipts:Record<string,string|number|boolean>)=>receipts[CHAPTER_STORY_BALANCE_KEY]===true&&usesChapterDailyBalance(receipts);
+export const CAMPAIGN_RULE_RECEIPTS=[
+ campaignPacingKey(1),campaignPacingKey(2),CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,
+ CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,
+] as const;
 export const secondChapterMainExperience=(amount:number)=>amount-Math.round(amount*.075);
 export const reducedStoryExperience=(amount:number)=>Math.floor(amount/2);
 // Sum of the per-source story cuts in the current chapter-two route.
@@ -36,8 +34,6 @@ export const CAMPAIGN_PACING={calendarDays:90,activeDays:77,minutesPerActiveDay:
 export const CAMPAIGN_CONTENT_MINUTES=[[360,480],[600,840],[720,960],[780,1020],[840,1080],[900,1140],[960,1200],[960,1200]] as const;
 const boundedLevel=(level:number)=>Math.min(CAMPAIGN_MAX_LEVEL,Math.max(1,Math.floor(level)));
 export const attributePointBudget=(level:number)=>4*(boundedLevel(level)-1);
-/** Discretionary budget used only to authenticate existing saves. */
-export const previousAttributeBudget=(level:number)=>3*Math.min(19,boundedLevel(level)-1)+2*Math.max(0,boundedLevel(level)-20);
 export const skillPointBudget=(level:number,secondChapter:boolean)=>Math.min(19,boundedLevel(level)-1)+Math.floor(Math.max(0,boundedLevel(level)-20)/2)+(secondChapter?2:0);
 /** Player-facing levels describe the eight-chapter journey. Combat keeps the
  * established level-40 endgame scale, with gradual growth between checkpoints. */

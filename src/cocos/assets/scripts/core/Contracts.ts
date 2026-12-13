@@ -48,6 +48,6 @@ export interface AttackFeedbackMetadata {
 }
 export interface SkillProjectileMetadata extends AttackFeedbackMetadata {
  skillId?:string; rank?:number; castId?:string; segment?:number; targetId?:string; child?:boolean;
- from?:Point; previousPosition?:Point; frozenPath?:Point[]; pathProgress?:number; pathLength?:number; width?:number;
+ from?:Point; previousPosition?:Point; frozenPath?:Point[]; pathProgress?:number; pathLength?:number; width?:number; falconTurnLeft?:number;
  chainOrigin?:Point;
 }

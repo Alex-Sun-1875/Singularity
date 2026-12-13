@@ -3,8 +3,7 @@ import type {EnemyState,GameState,ProjectileState} from '../../core/GameSession'
 import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWeaponHand,type EnemyCombatProfile,type EnemyAttackDef,type EnemyAttackStep,type EnemyGeometry,type EnemyDamageElement,type EnemyStatusDef,type EnemyAttackableAnchor,type EnemySelfMove} from '../data/EnemyCombat';
 import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../data/BossEncounterRules';
 import {campaignFighter,combatGroup} from '../../campaign/data/CampaignBattles';
-import {SIDE_BOSS_FORGE} from '../../chapters/chapter-02/data/SideBosses';
-import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_BOSS_TIMING,mainStoryBoss} from '../../chapters/data/MainStoryBosses';
+import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_BOSS_TIMING} from '../../chapters/data/MainStoryBosses';
 
 export interface EnemyResolvedGeometry extends Point {kind:EnemyGeometry['kind'];angle:number;radius:number;innerRadius:number;angleDegrees:number;gapAngle:number;gapDirection:number;width:number;startWidth?:number;length:number;origin:EnemyGeometry['origin']}
 export interface EnemyMoveState {
@@ -357,8 +356,13 @@ export class EnemyCombat {
   if((this.host.speed?.(e)??1)<=0)return;
   const side=e.attackCount%2?1:-1;
   const offsets=move.mode==='forward'?[0]:move.mode==='back'?[Math.PI]:[side*Math.PI/2,-side*Math.PI/2];
+  let travel=move.distance;
+  if(move.mode==='forward'&&move.stopDistance!==undefined){
+   travel=Math.min(travel,distance(e,this.s.player)-move.stopDistance);
+   if(travel<.01)return point(e);
+  }
   for(const offset of offsets){
-   const vector=direction(e.targetAngle+offset,move.distance),destination=point(e);
+   const vector=direction(e.targetAngle+offset,travel),destination=point(e);
    this.host.move(destination,vector,Math.max(.4,enemyHurtRadius(e)));
    if(Math.hypot(destination.x-e.x-vector.x,destination.z-e.z-vector.z)<.08&&this.host.visible(e,destination))return destination;
   }
@@ -559,7 +563,7 @@ export class EnemyCombat {
   e.bossReturning=true;e.combat=undefined;e.phase='approach';e.phaseTime=18;e.struck=false;
   e.markedUntil=0;e.lightningUntil=0;e.pushImmuneUntil=0;e.staggerProtectedUntil=0;
   delete s.combat.statuses[e.id];
-  for(const buff of ['aggro','rootUntil','poise','poiseProtected','controlProtected'])delete s.combat.buffs[`${buff}:${e.id}`];
+  for(const buff of ['aggro','poise','poiseProtected','controlProtected'])delete s.combat.buffs[`${buff}:${e.id}`];
   delete s.effectCounters[`poise:${s.area}:${e.id}`];delete s.cooldowns[`poise:${s.area}:${e.id}`];
   s.enemyHazards=this.hazards().filter(h=>h.ownerId!==e.id);
   s.projectiles=s.projectiles.filter(p=>p.enemyId!==e.id);
@@ -757,7 +761,7 @@ export class EnemyCombat {
  if(!p.movement.stationary&&(c.rallyUntil??0)>this.s.time&&d>p.movement.preferredRange){e.phase='approach';this.moveToward(e,player,dt,p.movement.speed);return true;}
  if(!e.packId&&combatGroup(e)&&e.kind==='archer'&&!p.movement.stationary&&d>p.movement.preferredRange+.15){e.phase='approach';this.moveToward(e,player,dt,Math.min(p.movement.speed,(d-p.movement.preferredRange)/dt));return true;}
  const held=p.bossThrownWeapons?enemyWeaponGrip(e,this.s.projectiles):'both';
- const available=(a:EnemyAttackDef)=>!a.saveOnly&&weaponRequirement(held,a.steps[0]?.bossRequiredWeapons)&&(!p.bossTactics||bossMayUse(c,a))&&!((this.host.speed?.(e)??1)===0&&a.steps.some(step=>(a.id!==pressureId||!step.bossFollowUp)&&(step.selfMove||step.bossWindupMove)))&&(!a.requiresLivingAllies||this.hasSupportTarget(e,a));
+ const available=(a:EnemyAttackDef)=>weaponRequirement(held,a.steps[0]?.bossRequiredWeapons)&&(!p.bossTactics||bossMayUse(c,a))&&!((this.host.speed?.(e)??1)===0&&a.steps.some(step=>(a.id!==pressureId||!step.bossFollowUp)&&(step.selfMove||step.bossWindupMove)))&&(!a.requiresLivingAllies||this.hasSupportTarget(e,a));
  const eligible=(a:EnemyAttackDef)=>!(c.cooldowns[a.id]>0)&&available(a);
  const health=e.hp/e.maxHp;
  const latest=startIntervals?c.finalTriggered:health<=BOSS_PHASE_THRESHOLDS[1];
@@ -1011,14 +1015,8 @@ export class EnemyCombat {
    this.hazards().some(h=>h.remaining>0&&h.maxTicks>0&&(h.damage>0||h.status)&&h.geometry.some(g=>enemyContains(g,p)));
  }
  reset(){this.s.enemyHazards=[];this.travelingWaves=[];this.paths.clear();this.nextPackAlert=0;this.playerVelocity.x=0;this.playerVelocity.z=0;}
- static restoreHazards(hazards:EnemyHazardState[]){
-  // Old saves may contain a fire field whose move no longer defines a zone.
-  return hazards.filter(h=>h.maxHp>0||!!ENEMY_COMBAT_PROFILES[h.profileId]?.attacks[h.moveId]?.steps[h.stepIndex]?.zone);
- }
  static restore(e:EnemyState){
   const p=enemyProfile(e),c=e.combat;
-  if(c?.queuedMoveId&&p?.attacks[c.queuedMoveId]?.saveOnly)delete c.queuedMoveId;
-  if(p?.id===SIDE_BOSS_FORGE&&c?.queuedMoveId==='pressure-ring')c.queuedMoveId=undefined;
   if(p?.route==='profile'&&c&&(e.phase==='windup'||e.phase==='active')){
    completedBossSteps.delete(c);
    if(e.phase==='windup'&&c.windupHp!==undefined)c.queuedMoveId=c.moveId;
@@ -1032,7 +1030,7 @@ export class EnemyCombat {
  }
 }
 
-/** Missing V2 additions are valid; present move state must reference the actual authored profile. */
+/** Persisted moves must reference the current authored profile. */
 const enemyNumber=(n:unknown,a=0,b=1e10):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
 const enemyPoint=(p:Point)=>!!p&&enemyNumber(p.x,-5000,5000)&&enemyNumber(p.z,-5000,5000);
 function validEnemyStatus(status:EnemyStatusDef|undefined){return status===undefined||!!status&&enemyNumber(status.seconds,0,30)&&(status.kind==='slow'?enemyNumber(status.percent,0,1)&&Object.keys(status).every(k=>['kind','percent','seconds'].includes(k)):status.kind==='burn'&&enemyNumber(status.baseDamagePerSecond,0,1000)&&Object.keys(status).every(k=>['kind','baseDamagePerSecond','seconds'].includes(k)));}
@@ -1056,27 +1054,19 @@ export function validateEnemyCombat(e:EnemyState,time=1e10){const p=enemyProfile
   !enemyNumber(c.bossRage.until,0,c.bossRage.maximumAt)))return fail();
  if(c?.windupHp!==undefined&&(!enemyNumber(c.windupHp,1,e.maxHp)||!p?.attacks[c.moveId]?.steps[c.stepIndex]?.selfHealFraction))return fail();
  if(!p||!c||typeof c.moveId!=='string'||c.moveId!==''&&!p.attacks[c.moveId]||typeof c.castId!=='string'||c.castId.length>200||!Number.isInteger(c.stepIndex)||c.stepIndex<0||c.stepIndex>20||!enemyNumber(c.stepElapsed,0,30)||!enemyPoint(c.origin)||!enemyPoint(c.target)||typeof c.locked!=='boolean'||typeof c.halfTriggered!=='boolean'||!Array.isArray(c.hitSteps)||c.hitSteps.length>20||c.hitSteps.some(n=>!Number.isInteger(n)||n<0||n>20)||!Array.isArray(c.geometry)||c.geometry.length>12||!c.cooldowns||Object.entries(c.cooldowns).some(([id,v])=>!p.attacks[id]||!enemyNumber(v,0,120))||c.queuedMoveId!==undefined&&(typeof c.queuedMoveId!=='string'||!p.attacks[c.queuedMoveId]))return fail();
- if(c.telegraphGeometry!==undefined&&(!Array.isArray(c.telegraphGeometry)||c.telegraphGeometry.length>12))return fail();for(const g of [...c.geometry,...c.telegraphGeometry??[]])if(!validEnemyGeometry(g))return fail();for(const v of [c.hasteUntil,c.rallyUntil,c.guardOpenUntil])if(v!==undefined&&!enemyNumber(v,0,Math.min(1e10,time+60)))return fail();if(c.hasteSeconds!==undefined&&!enemyNumber(c.hasteSeconds,0,1)||c.minWindup!==undefined&&!enemyNumber(c.minWindup,0,5)||!p.bossTactics&&c.moveId&&c.stepIndex>=p.attacks[c.moveId].steps.length)return fail();
+ if(c.telegraphGeometry!==undefined&&(!Array.isArray(c.telegraphGeometry)||c.telegraphGeometry.length>12))return fail();for(const g of [...c.geometry,...c.telegraphGeometry??[]])if(!validEnemyGeometry(g))return fail();for(const v of [c.hasteUntil,c.rallyUntil,c.guardOpenUntil])if(v!==undefined&&!enemyNumber(v,0,Math.min(1e10,time+60)))return fail();if(c.hasteSeconds!==undefined&&!enemyNumber(c.hasteSeconds,0,1)||c.minWindup!==undefined&&!enemyNumber(c.minWindup,0,5)||c.moveId&&c.stepIndex>=p.attacks[c.moveId].steps.length)return fail();
 }
 export function validEnemyGeometry(g:EnemyResolvedGeometry){return !!g&&['fan','rectangle','circle','ring','line','none'].includes(g.kind)&&['caster','lockedTarget','arenaPoint'].includes(g.origin)&&enemyPoint(g)&&enemyNumber(g.angle,-16,16)&&enemyNumber(g.radius,0,100)&&enemyNumber(g.innerRadius,0,g.radius)&&enemyNumber(g.width,0,100)&&(g.startWidth===undefined||((g.kind==='rectangle'||g.kind==='line')&&enemyNumber(g.startWidth,0,g.width)))&&enemyNumber(g.length,0,100)&&enemyNumber(g.angleDegrees,0,360)&&enemyNumber(g.gapAngle,0,360)&&enemyNumber(g.gapDirection,-360,360);}
-export function validateEnemyHazards(value:unknown,enemies?:EnemyState[]){if(value===undefined)return;const fail=()=>{throw new Error('无效的敌人区域存档');};if(!Array.isArray(value)||value.length>200)return fail();for(const h of value as EnemyHazardState[]){const attack=ENEMY_COMBAT_PROFILES[h?.profileId]?.attacks[h?.moveId],step=attack?.steps[h?.stepIndex],anchor=h?.expiresWithStep?step?.attackableAnchor:step?.zone?.attackableAnchor,owner=enemies?.find(e=>e.id===h?.ownerId);if(!h||typeof h.id!=='string'||h.id.length>200||typeof h.ownerId!=='string'||h.ownerId.length>200||typeof h.castId!=='string'||h.castId.length>200||!Number.isInteger(h.stepIndex)||!step||!enemyPoint(h)||!Array.isArray(h.geometry)||h.geometry.length>12||!h.geometry.every(validEnemyGeometry)||!enemyNumber(h.remaining,0,30)||!enemyNumber(h.maxHp,0,1000)||!enemyNumber(h.hp,0,h.maxHp)||h.maxHp!==(anchor?.hp??0)||!enemyNumber(h.radius,0,5)||h.radius!==(anchor?.radius??0)||h.anchorKind!==anchor?.kind||!enemyNumber(h.damage,0,10000)||!enemyNumber(h.tick,-30,30)||!enemyNumber(h.interval,.01,30)||!Number.isInteger(h.ticks)||!Number.isInteger(h.maxTicks)||h.ticks<0||h.maxTicks<0||h.maxTicks>100||h.ticks>h.maxTicks||typeof h.hit!=='boolean'||typeof h.hitOnce!=='boolean'||typeof h.interruptOwner!=='boolean'||typeof h.expiresWithStep!=='boolean'||!['physical','fire','lightning','arcane'].includes(h.element)||!validEnemyStatus(h.status)||enemies&&(!owner||enemyProfile(owner)?.id!==h.profileId))return fail();}}
+export function validateEnemyHazards(value:unknown,enemies?:EnemyState[]){const fail=()=>{throw new Error('无效的敌人区域存档');};if(!Array.isArray(value)||value.length>200)return fail();for(const h of value as EnemyHazardState[]){const attack=ENEMY_COMBAT_PROFILES[h?.profileId]?.attacks[h?.moveId],step=attack?.steps[h?.stepIndex],anchor=h?.expiresWithStep?step?.attackableAnchor:step?.zone?.attackableAnchor,owner=enemies?.find(e=>e.id===h?.ownerId);if(!h||typeof h.id!=='string'||h.id.length>200||typeof h.ownerId!=='string'||h.ownerId.length>200||typeof h.castId!=='string'||h.castId.length>200||!Number.isInteger(h.stepIndex)||!step||!step.zone&&!anchor||!enemyPoint(h)||!Array.isArray(h.geometry)||h.geometry.length>12||!h.geometry.every(validEnemyGeometry)||!enemyNumber(h.remaining,0,30)||!enemyNumber(h.maxHp,0,1000)||!enemyNumber(h.hp,0,h.maxHp)||h.maxHp!==(anchor?.hp??0)||!enemyNumber(h.radius,0,5)||h.radius!==(anchor?.radius??0)||h.anchorKind!==anchor?.kind||!enemyNumber(h.damage,0,10000)||!enemyNumber(h.tick,-30,30)||!enemyNumber(h.interval,.01,30)||!Number.isInteger(h.ticks)||!Number.isInteger(h.maxTicks)||h.ticks<0||h.maxTicks<0||h.maxTicks>100||h.ticks>h.maxTicks||typeof h.hit!=='boolean'||typeof h.hitOnce!=='boolean'||typeof h.interruptOwner!=='boolean'||typeof h.expiresWithStep!=='boolean'||!['physical','fire','lightning','arcane'].includes(h.element)||!validEnemyStatus(h.status)||enemies&&(!owner||enemyProfile(owner)?.id!==h.profileId))return fail();}}
 export function validateEnemyProjectile(q:ProjectileState,enemies:EnemyState[]){
  if(q.enemyId===undefined)return;
  const e=enemies.find(e=>e.id===q.enemyId),p=e&&enemyProfile(e),attack=p?.attacks[q.enemyMoveId??''];
  const step=attack?.steps[q.enemyStepIndex??-1],def=step?.projectile;
- const previous=def?.previousSpeed;
- const validSpeed=!!def&&(q.speed===def.speed||(typeof previous==='number'?q.speed===previous:previous?.includes(q.speed)));
  if(!e||p?.route!=='profile'||!step||!def||q.owner!=='enemy'||typeof q.enemyCastId!=='string'||!q.enemyCastId||
-  q.enemyCastId.length>200||!Number.isInteger(q.enemyStepIndex)||!validSpeed||q.enemyRadius!==def.radius||
+  q.enemyCastId.length>200||!Number.isInteger(q.enemyStepIndex)||q.speed!==def.speed||q.enemyRadius!==def.radius||
   !enemyNumber(q.damage,0,10000)||q.remaining>def.range+.001||q.enemyElement!==def.element||
   q.enemyWeaponHand!==step.bossThrowWeapon||
   q.kind!==(def.kind==='crossbow'?'crossbow':'flame')||
   JSON.stringify(q.enemyStatus)!==JSON.stringify(def.status)||!validEnemyStatus(q.enemyStatus))throw new Error('无效的敌人弹体存档');
- if(Math.abs(q.damage-scale(e,step.baseDamage))<=.001)return;
- if(def.previousBaseDamage!==undefined&&Math.abs(q.damage-scale(e,def.previousBaseDamage))<=.001)return;
- // Story bosses previously shared one damage scale. An already released projectile keeps its damage.
- const story=mainStoryBoss(e.bossId);
- const previousDamage=story?scale(e,def.legacyStoryBaseDamage??def.previousBaseDamage??step.baseDamage)*1.15/story.damage:NaN;
- if(Math.abs(q.damage-previousDamage)<=.001)return;
- throw new Error('无效的敌人弹体存档');
+ if(Math.abs(q.damage-scale(e,step.baseDamage))>.001)throw new Error('无效的敌人弹体存档');
 }

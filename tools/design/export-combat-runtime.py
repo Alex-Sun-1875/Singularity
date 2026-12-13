@@ -7,9 +7,7 @@ metadata. Historical ARC/FRO records are intentionally never exported as skills.
 from __future__ import annotations
 
 import json
-import copy
 import argparse
-import math
 import re
 import xml.etree.ElementTree as ET
 from itertools import groupby
@@ -93,17 +91,14 @@ def apply_runtime_revisions(skills: dict) -> None:
     chain_arrow["mechanic"] = re.sub(r"^保留[^。]+。", "施放时序采用当前战斗节奏修订。", chain_arrow["mechanic"])
 
 
-def apply_ranged_reach(skills: dict) -> dict:
+def apply_ranged_reach(skills: dict) -> None:
     revision = json.loads(Path(__file__).with_name("ranged-reach-revision-v1.json").read_text(encoding="utf-8"))
-    previous = {}
     for skill in skills["skills"]:
         update = revision["skills"].get(skill["id"])
         if update is None:
             continue
-        previous[skill["id"]] = []
         radii = update.get("radiusMetres", [None] * len(skill["ranks"]))
         for rank, reach, radius in zip(skill["ranks"], update["castRangeMetres"], radii, strict=True):
-            old = copy.deepcopy(rank)
             rank["rangeMetres"] = rank["castRangeMetres"] = reach
             geometry = rank.get("geometry", {})
             if geometry.get("origin") == "caster" and "lengthMetres" in geometry:
@@ -113,8 +108,6 @@ def apply_ranged_reach(skills: dict) -> dict:
                 for field in ("evolution", "upgradeEffect", "effect"):
                     if field in rank:
                         rank[field] = re.sub(r"半径[0-9.]+米", f"半径{radius:g}米", rank[field])
-            previous[skill["id"]].append({key: value for key, value in old.items() if value != rank[key]})
-    return previous
 
 
 def export(skills_only: bool = False) -> None:
@@ -128,7 +121,6 @@ def export(skills_only: bool = False) -> None:
     assert len(campaign["levels"]) == 97
     assert len(campaign["enemies"]) == 24 and len(campaign["bosses"]) == 12
     assert len(skills["equipmentEffects"]) == 74
-    legacy = copy.deepcopy(skills["skills"])
     revision = json.loads(Path(__file__).with_name("four-skill-kit-revision-v1.json").read_text(encoding="utf-8"))
     skills["skills"] = [revision["skills"].get(s["id"], s) for s in skills["skills"] if s["id"] not in revision["retired"]] + revision["added"]
     order = "WAR_01 WAR_02 WAR_03 WAR_05 WAR_P1 WAR_P2 BOW_01 BOW_06 BOW_07 BOW_05 BOW_P1 BOW_P2 FIR_01 FIR_04 FIR_03 FIR_02 FIR_P1 FIR_P2 THU_01 THU_02 THU_03 THU_05 THU_P1 THU_P2 COM_01".split()
@@ -157,7 +149,7 @@ def export(skills_only: bool = False) -> None:
     assert len(ids) == len(set(ids)) == 25
     for style in ["WAR", "BOW", "FIR", "THU"]:
         assert sum(s["style"] == style and s["type"] in ["active", "ultimate"] for s in skills["skills"]) == 4
-    for skill in skills["skills"] + legacy:
+    for skill in skills["skills"]:
         skill.setdefault("compatibleWeapons", "any")
         skill.setdefault("targetingMode", "self")
         skill.setdefault("offensive", False)
@@ -168,7 +160,6 @@ def export(skills_only: bool = False) -> None:
                 rank.setdefault(field, 0)
     # V3 had the compact 25-skill catalog. Freeze it before restoring the pool,
     # so both V2 and V3 saves are validated against their own exact definitions.
-    four = copy.deepcopy(skills["skills"])
     restored = json.loads(Path(__file__).with_name("restored-skill-library-v1.json").read_text(encoding="utf-8"))
     current = {s["id"]: s for s in skills["skills"]}
     current.update(restored["skills"])
@@ -180,9 +171,6 @@ def export(skills_only: bool = False) -> None:
             skill["resourceCost"] = restored["resourceCosts"][skill["id"]]
     skills["rules"].update(restored["rules"])
     skills["loadout"].update(restored["loadout"])
-    # V4 saves retain the restored catalog's exact cast snapshots. Only the
-    # playable V5 catalog receives the fixed-bar balance and activation rules.
-    restored_skills = copy.deepcopy(skills["skills"])
     apply_runtime_revision(skills, "fixed-skill-kit-v1.json")
     by_id = {skill["id"]: skill for skill in skills["skills"]}
     for family in ["WAR", "BOW", "FIR", "THU"]:
@@ -202,22 +190,15 @@ def export(skills_only: bool = False) -> None:
     apply_runtime_revision(skills, "fire-kit-revision-v2.json")
     apply_runtime_revision(skills, "warrior-whirlwind-revision-v1.json")
     apply_runtime_revision(skills, "warrior-crescent-revision-v2.json")
-    # Preserve exact previous transient rank payloads for validation only.
-    # Restore already discards casts/projectiles; old damage is never replayed.
-    before_balance = copy.deepcopy(skills["skills"])
     apply_runtime_revision(skills, "class-damage-balance-v1.json")
     apply_runtime_revision(skills, "encounter-balance-v1.json")
     apply_runtime_revision(skills, "level80-progression-v1.json")
-    prior_balance_ranks = {}
-    for previous, skill in zip(before_balance, skills["skills"], strict=True):
-        patches = [{key: old[key] for key, value in rank.items() if old.get(key) != value}
-                   for old, rank in zip(previous["ranks"], skill["ranks"], strict=True)]
-        if any(patches):
-            prior_balance_ranks[skill["id"]] = patches
-    # Preserve exact pre-wave transient casts for validation; restore discards them.
-    pre_moving_warrior_ranks = copy.deepcopy(next(s for s in skills["skills"] if s["id"] == "WAR_05")["ranks"])
     apply_runtime_revision(skills, "warrior-ultimate-moving-hits-v1.json")
-    prior_ranged_ranks = apply_ranged_reach(skills)
+    apply_ranged_reach(skills)
+    apply_runtime_revision(skills, "returning-falcon-v1.json")
+    for rank in next(s for s in skills["skills"] if s["id"] == "BOW_06")["ranks"]:
+        for field in ("armSeconds", "rootSeconds", "zoneDurationSeconds", "markedDirectSkillBonusPercent"):
+            rank.pop(field, None)
     for family in ["WAR", "BOW", "FIR", "THU"]:
         family_skills = [s for s in skills["skills"] if s["style"] == family]
         single = next(s for s in family_skills if s["damageRole"] == "single")
@@ -229,25 +210,7 @@ def export(skills_only: bool = False) -> None:
                        if s["type"] == "active" and s.get("damageRole") in ["area", "control"])
     # With echoes, warrior skill roles are compared on actual full casts (including
     # follow-ups). Keep the preceding check on the historical direct-only catalog.
-    prior_wave_damage = [r["maxDamagePerTargetS"] for r in by_id["WAR_05"]["ranks"]]
     apply_runtime_revision(skills, "warrior-ultimate-echo-balance-v1.json")
-    # Keep both former field payloads for validation of saved transient casts.
-    field = by_id["FIR_05"]
-    field["targetShape"] = "圆形贴地火域"
-    prior_fire_field = []
-    prior_oval_field = []
-    field_rank_keys = ("geometry", "vfxAnchor", "vfxDirection")
-    for rank in field["ranks"]:
-        prior_fire_field.append({key: copy.deepcopy(rank[key]) for key in field_rank_keys})
-        geometry = rank["geometry"]
-        geometry["kind"] = "filledWaveEllipse"
-        rank["vfxAnchor"] = "authoredEllipse"
-        rank["vfxDirection"] = "贴地火锋穿过椭圆火域，深金橙低火在轮廓内连续流动。"
-        prior_oval_field.append({key: copy.deepcopy(rank[key]) for key in field_rank_keys})
-        diameter = round(math.sqrt(geometry["widthMetres"] * geometry["depthMetres"]), 2)
-        geometry.update(widthMetres=diameter, depthMetres=diameter)
-        rank["vfxAnchor"] = "authoredCircle"
-        rank["vfxDirection"] = "贴地火锋穿过圆形火域，深金橙低火在轮廓内连续流动。"
     original = json.loads((SOURCE / "skill-catalog.json").read_text(encoding="utf-8"))
     skills["retiredSpellToSkill"] = original["retiredSpellToSkill"]
     for key, value in original["equipmentEffects"].items():
@@ -283,7 +246,7 @@ export interface CombatSkillRank {
   primaryValue?:number; effect?:string; burnDurationBonusSeconds?:number; markedDirectSkillBonusPercent?:number;
   chainTargetLimit?:number; connectionRadiusMetres?:number; damagePerSecondaryTargetS?:number;
   totalCastDamageBudgetS?:number; followUpDamageFraction?:number;
-  zoneDurationSeconds?:number; armSeconds?:number; slowPercent?:number; slowLingerSeconds?:number; rootSeconds?:number;
+  zoneDurationSeconds?:number; slowPercent?:number; slowLingerSeconds?:number;
   moveMetres?:number; moveSeconds?:number; speedPercent?:number; reductionPercent?:number; interruptSeconds?:number;
 }
 export interface CombatSkillDef {
@@ -306,21 +269,7 @@ export type PureSkillRank = CombatSkillRank;
     write("PureSkills.ts", header + types
           + "export const COMBAT_SKILL_LIST:CombatSkillDef[] = " + literal(skills["skills"]) + ";\n"
           + "export const COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(COMBAT_SKILL_LIST.map(skill=>[skill.id,skill]));\n"
-          + "export const PRE_BALANCE_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_balance_ranks) + ";\n"
-          + "export const PRE_MOVING_WARRIOR_ULTIMATE_RANKS:CombatSkillRank[] = " + literal(pre_moving_warrior_ranks) + ";\n"
-          + "export const PRE_ECHO_BALANCE_WAVE_DAMAGE:readonly number[] = " + json.dumps(prior_wave_damage) + ";\n"
-          + "export const PRE_SHORTER_RANGED_SKILL_RANK_PATCHES:Record<string,Partial<CombatSkillRank>[]> = " + literal(prior_ranged_ranks) + ";\n"
-          + "export const PRE_OVAL_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = " + literal(prior_fire_field) + ";\n"
-          + "export const PRE_CIRCULAR_FIRE_FIELD_PATCHES:Partial<CombatSkillRank>[] = " + literal(prior_oval_field) + ";\n"
           + "export const PURE_SKILLS = COMBAT_SKILLS;\n"
-          + "// Frozen V2 definitions are read only by save validation, never by the playable skill catalog.\n"
-          + "const LEGACY_SKILL_OVERRIDES:Record<string,CombatSkillDef> = " + literal({s["id"]: s for s in legacy if s not in skills["skills"]}) + ";\n"
-          + "export const LEGACY_COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(" + literal([s["id"] for s in legacy]) + ".map(id=>[id,LEGACY_SKILL_OVERRIDES[id]??COMBAT_SKILLS[id]]));\n"
-          + "const FOUR_SKILL_OVERRIDES:Record<string,CombatSkillDef> = " + literal({s["id"]: s for s in four if s not in skills["skills"]}) + ";\n"
-          + "export const FOUR_SKILL_COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(" + literal([s["id"] for s in four]) + ".map(id=>[id,FOUR_SKILL_OVERRIDES[id]??COMBAT_SKILLS[id]]));\n"
-          + "const RESTORED_SKILL_OVERRIDES:Record<string,CombatSkillDef> = " + literal({s["id"]: s for s in restored_skills if s not in skills["skills"]}) + ";\n"
-          + "export const RESTORED_COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(" + literal([s["id"] for s in restored_skills]) + ".map(id=>[id,RESTORED_SKILL_OVERRIDES[id]??COMBAT_SKILLS[id]]));\n"
-          + "export function combatSkillCatalog(version=5):Record<string,CombatSkillDef>{return version===2?LEGACY_COMBAT_SKILLS:version===3?FOUR_SKILL_COMBAT_SKILLS:version===4?RESTORED_COMBAT_SKILLS:COMBAT_SKILLS;}\n"
           + "export const PROGRESSION = " + literal(skills["progression"]) + ";\n"
           + "export const COMBAT_STYLES = " + literal(skills["styles"]) + ";\n"
           + "export const SKILL_LOADOUT = " + literal(skills["loadout"]) + ";\n"
@@ -329,7 +278,7 @@ export type PureSkillRank = CombatSkillRank;
           + "export const COMBAT_RULES = " + literal(skills["rules"]) + ";\n"
           )
     if skills_only:
-        print(f"Exported {len(order)} playable skills / {len(order)*5} ranks; fixed active slots plus one ultimate; frozen V2/V3/V4 definitions retained")
+        print(f"Exported {len(order)} playable skills / {len(order)*5} ranks; fixed active slots plus one ultimate")
         return
     campaign_types = '''export interface CampaignRegionDef {id:string; old:string; name:string; act:number; plate:string; theme:string; pool:string; recommendedLevels:number[]}
 export interface CampaignLevelDef {id:string;region:string;name:string;kind:string;encounter:string;objective:string;reward:string;route:string;recommendedLevel:number[];encounterLevel:number;rangedLayoutReview?:string}

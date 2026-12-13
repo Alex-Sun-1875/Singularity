@@ -21,7 +21,7 @@ export interface ItemDef {
  chapter?:number;growthMode?:'fixed'|'level';lifecycleGroup?:string;
  passive?:WeaponDamagePassive|'oath-guard'|'hunt-renewal';
 }
-/** Permanent equipment catalog plus eight unique growing items. T01–08 are migration aliases only. */
+/** Permanent equipment catalog. Authored scroll discoveries use separate skill receipts. */
 export const EQUIPMENT:Record<string,ItemDef> = Object.fromEntries([...EQUIPMENT_CATALOG,...GROWING_ITEMS,...CHAPTER_WEAPONS,...LIFECYCLE_ITEMS,...FIELD_QUEST_ITEMS,...OPENING_ITEMS].map(item=>[item.id,{...item,description:EQUIPMENT_EFFECTS[item.id]??item.description}]));
 export function isRegularEquipmentLoot(id:string):boolean {
  if(id.startsWith('OPEN_'))return false;
@@ -73,6 +73,7 @@ export const MERCHANTS:Record<string,{name:string;stock:Record<string,number>;pr
 export function canonicalItem(id:string):string{return id.startsWith('design_eq_')?id.slice(10).toUpperCase():id.toUpperCase();}
 export function canonicalMerchant(id:string):string{return ({'弥菈':'mira','洛恩':'lorn','夜祈':'nightqi','瑟维恩':'severin','艾莉丝':'elise',Mira:'mira',Lorn:'lorn',NightQi:'nightqi',reysa:'nightqi'} as Record<string,string>)[id]??id;}
 
-/** Existing receipts keep their paid price; these values are never offered by a new shop. */
-export const MERCHANT_RECORDED_PRICES:Record<string,Record<string,number>>={mira:{J03:28},lorn:{A13:32,W15:64},nightqi:{A10:40},severin:{J06:56},elise:{A07:80}};
-export const merchantTradeProof=(receipts:Record<string,string|number|boolean>,merchant:string,item:string)=>[MERCHANTS[merchant]?.prices[item],MERCHANT_RECORDED_PRICES[merchant]?.[item]].filter(price=>price!==undefined).some(price=>Object.values(receipts).includes(`${merchant}:${item}:${price}`));
+export function merchantTradeProof(receipts:Record<string,string|number|boolean>,merchant:string,item:string):boolean{
+ const price=MERCHANTS[merchant]?.prices[item];
+ return price!==undefined&&Object.values(receipts).includes(`${merchant}:${item}:${price}`);
+}

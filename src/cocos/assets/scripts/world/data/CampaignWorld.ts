@@ -6,6 +6,7 @@ import {CAMPAIGN_ATLAS,CAMPAIGN_ROADS} from './CampaignGeography';
 import {CAMPAIGN_EVENT_LIST} from '../../campaign/data/CampaignEvents';
 import {building as mapBuilding} from './AreaDefinitions';
 import {PALACE_SITES,palaceFootprint} from './PalaceSites';
+import {highlandSites} from './HighlandSites';
 
 const p=(x:number,z:number):Point=>({x,z});
 /** Landmarks are authored by location; collision/roads reuse the existing scene loader. */
@@ -53,14 +54,26 @@ function createArea(def:CampaignLevelDef):AreaDef {
  const underground=def.region[0]==='U',safe=def.encounter==='无';
  const kind:AreaDef['kind']=underground?'underground':/镇|街|市集|外集|旅店|农庄|工匠院/.test(def.name)?'town':/营|堡|公署|文书/.test(def.name)?'camp':/廊|堂|墓|旧|档案/.test(def.name)?'ruin':'wild';
  const palette:AreaDef['palette']=underground?def.id==='U1-08'?'warm':'cave':def.region==='R2'?'stone':def.region==='R3'?'marsh':def.region==='R4'?'stone':'forest';
- const buildings=(LANDMARKS[def.id]??[`${def.name}值房`,`${def.name}侧屋`]).map(landmark);
+ const sites=highlandSites[def.id];
+ const buildings=(LANDMARKS[def.id]??[`${def.name}值房`,`${def.name}侧屋`]).map((name,i)=>{
+  if(!sites)return landmark(name,i);
+  const [x,z,width,depth,height,style]=sites[i];
+  return {name,x,z,width,depth,height,style};
+ });
  const palace=PALACE_SITES[def.id];
  if(palace){
   const hall=buildings.find(b=>b.name===palace.landmark)!;
   hall.width=palace.width;hall.depth=palace.depth;hall.height=palace.height;
  }
  const objects:InteractionDef[]=def.id==='H18'||def.id==='H19'?[]:[{id:`campaign-clue-${def.id}`,label:`观察 · ${def.name}的现场`,action:'inspect',evidence:`campaign-clue-${def.id}`,x:-38,z:17,radius:2.5,description:`${def.objective}。现场的${buildings[0].name}与${buildings[1].name}由能原路折返的道路相连；记录只根据实际观察保存。`}];
- if(palace)objects[0].description+=' '+palace.observation;
+ if(sites&&objects.length){
+  const b=buildings[0];
+  objects[0].x=b.x;objects[0].z=b.z-b.depth/2-3;
+ }
+ if(palace){
+  objects[0].description+=' '+palace.observation;
+  objects[0].z=buildings[0].z-palace.depth/2-4;
+ }
  if(safe)objects.push({id:`campaign-cp-${def.id}`,label:'安全整备与保存',action:'checkpoint',x:0,z:-40,radius:2.5,description:`${def.name}的来路留有安全整备面，可以保存与整理装备；已经领取的物资、敌人和机关保持原来的世界记录。`});
  return {id:def.id,name:def.name,subtitle:def.objective,kind,palette,width:144,depth:128,spawn:p(0,-40),atlas:CAMPAIGN_ATLAS[def.id]??p(50,50),exits:[],objects,buildings,enemies:[],obstacles:buildings.flatMap(b=>palaceFootprint(b,palace)),checkpoint:safe,recommendedLevel:def.encounterLevel,campaignRegion:def.region};
 }

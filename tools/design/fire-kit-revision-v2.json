@@ -11,7 +11,7 @@
       "windupSeconds": 0.85,
       "releaseCommitSeconds": 0.85,
       "recoverySeconds": 0.32,
-      "mechanic": "法阵预告落点，陨石从上方坠落造成范围伤害并点燃目标；爆燃后的地面余焰逐渐消散。",
+      "mechanic": "铜橙符文阵和热光预告落点，随后陨石坠落造成圆形范围伤害，触地冲击和贴地余焰逐渐消散。",
       "targetShape": "落点圆形陨石范围",
       "ranks": [
         {
@@ -203,7 +203,7 @@
       "releaseCommitSeconds": 0.4,
       "recoverySeconds": 0.28,
       "mechanic": "火浪在落点铺开固定火域，持续燃烧并减速；同一时间只保留一处火域。",
-      "targetShape": "具有纵深的矩形火域",
+      "targetShape": "矩形贴地火域",
       "ranks": [
         {
           "rank": 1,
@@ -220,7 +220,9 @@
             "depthMetres": 3
           },
           "evolution": "焚焰火域，燃烧并减速4秒；每目标合计1.9S",
-          "upgradeEffect": "提高火域伤害与纵深。"
+          "upgradeEffect": "提高火域伤害与纵深。",
+          "vfxAnchor": "authoredRectangle",
+          "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。"
         },
         {
           "rank": 2,
@@ -237,7 +239,9 @@
             "depthMetres": 3.25
           },
           "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.15S",
-          "upgradeEffect": "提高火域伤害与纵深。"
+          "upgradeEffect": "提高火域伤害与纵深。",
+          "vfxAnchor": "authoredRectangle",
+          "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。"
         },
         {
           "rank": 3,
@@ -254,7 +258,9 @@
             "depthMetres": 3.5
           },
           "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.45S",
-          "upgradeEffect": "提高火域伤害与纵深。"
+          "upgradeEffect": "提高火域伤害与纵深。",
+          "vfxAnchor": "authoredRectangle",
+          "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。"
         },
         {
           "rank": 4,
@@ -271,7 +277,9 @@
             "depthMetres": 3.75
           },
           "evolution": "焚焰火域，燃烧并减速4秒；每目标合计2.85S",
-          "upgradeEffect": "提高火域伤害与纵深。"
+          "upgradeEffect": "提高火域伤害与纵深。",
+          "vfxAnchor": "authoredRectangle",
+          "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。"
         },
         {
           "rank": 5,
@@ -288,7 +296,9 @@
             "depthMetres": 4
           },
           "evolution": "焚焰火域，燃烧并减速4秒；每目标合计3.3S",
-          "upgradeEffect": "提高火域伤害与纵深。"
+          "upgradeEffect": "提高火域伤害与纵深。",
+          "vfxAnchor": "authoredRectangle",
+          "vfxDirection": "火锋扫过铺开的矩形，铜橙余火沿地面连续流动。"
         }
       ],
       "damageRole": "control",

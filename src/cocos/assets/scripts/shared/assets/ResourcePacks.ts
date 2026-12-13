@@ -363,6 +363,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "regional-terrain",
     "uuid": "61926d64-0b5b-5bf8-822d-19016d807f29@6c48a"
   },
+  "flat2d/terrain-v1/crown-buildings": {
+    "bundle": "regional-terrain",
+    "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae"
+  },
+  "flat2d/terrain-v1/crown-buildings/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae@6c48a"
+  },
   "flat2d/terrain-v1/earth-v3": {
     "bundle": "regional-terrain",
     "uuid": "7518aaca-622a-5fe4-accc-1618b185f789"
@@ -379,6 +387,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "regional-terrain",
     "uuid": "dd270611-7c72-5dc1-b814-e84e6ab1ff63@6c48a"
   },
+  "flat2d/terrain-v1/gothic-landmarks": {
+    "bundle": "regional-terrain",
+    "uuid": "9003201b-5d8f-5981-8776-23bc4a052203"
+  },
+  "flat2d/terrain-v1/gothic-landmarks/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "9003201b-5d8f-5981-8776-23bc4a052203@6c48a"
+  },
   "flat2d/terrain-v1/highland-quarry-hoist-v1": {
     "bundle": "regional-terrain",
     "uuid": "886d40df-d447-425d-8073-84ed875292d2"
@@ -386,6 +402,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/highland-quarry-hoist-v1/texture": {
     "bundle": "regional-terrain",
     "uuid": "886d40df-d447-425d-8073-84ed875292d2@6c48a"
+  },
+  "flat2d/terrain-v1/highland-trades": {
+    "bundle": "regional-terrain",
+    "uuid": "48b89018-3d64-4ad0-bf08-a4976514fcfa"
+  },
+  "flat2d/terrain-v1/highland-trades/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "48b89018-3d64-4ad0-bf08-a4976514fcfa@6c48a"
   },
   "flat2d/terrain-v1/highland-workshop-switch-v1": {
     "bundle": "regional-terrain",
@@ -410,6 +434,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/mountain-grit-v3/texture": {
     "bundle": "regional-terrain",
     "uuid": "9a1aab15-ae94-5670-9b71-ef48313186a6@6c48a"
+  },
+  "flat2d/terrain-v1/river-buildings": {
+    "bundle": "regional-terrain",
+    "uuid": "3a29b17e-bc39-566e-b269-243ea9b744d1"
+  },
+  "flat2d/terrain-v1/river-buildings/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "3a29b17e-bc39-566e-b269-243ea9b744d1@6c48a"
   },
   "flat2d/terrain-v1/schist-scree": {
     "bundle": "regional-terrain",
@@ -590,6 +622,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/palace-finishes/texture": {
     "bundle": "dungeon-terrain",
     "uuid": "b8be470c-2bd9-48ba-9f9c-a0e85d921068@6c48a"
+  },
+  "flat2d/terrain-v1/vault-buildings": {
+    "bundle": "dungeon-terrain",
+    "uuid": "73522301-dd3d-56c5-a0e8-1c8a5890897e"
+  },
+  "flat2d/terrain-v1/vault-buildings/texture": {
+    "bundle": "dungeon-terrain",
+    "uuid": "73522301-dd3d-56c5-a0e8-1c8a5890897e@6c48a"
   },
   "chapters/chapter-01/bosses/grey-captain/portrait": {
     "bundle": "boss-portraits",

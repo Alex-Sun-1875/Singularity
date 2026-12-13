@@ -9,6 +9,7 @@ export type CampaignGorgeSpec=[string,number,number,number,number,number,'gorge'
 export interface CampaignTerrainSpec {
  ramp?:CampaignRampSpec;waters?:CampaignWaterSpec[];bridges?:CampaignBridgeSpec[];gorges?:CampaignGorgeSpec[];
  lift?:{bridge:CampaignBridgeSpec;requires:string;exit:string};
+ mineCrossing?:'fort'|'armory';
  note:string;
 }
 const rise=(id:string,height:number,x1=0,z1=-50,x2=0,z2=50):CampaignRampSpec=>[id,x1,z1,x2,z2,height];
@@ -21,11 +22,13 @@ export const CAMPAIGN_TERRAIN:Readonly<Record<string,CampaignTerrainSpec>>={
  H05:{ramp:rise('h05-mine-approach',3),note:'井架在高台，广坡提供地面与井口间的可走高差。'},
  H06:{ramp:rise('h06-shelter-street',2),note:'棚街顺山缓升，居住院面保持干净。'},
  H07:{ramp:rise('h07-stonebeam-ascent',3.2,-18,-50,-18,50),gorges:[['h07-dry-gorge',6,0,8,128,2.3,'gorge',false]],bridges:[['h07-natural-stonebeam',6,0,32,7,'x','stone']],note:'跨南北干峡谷的静态天然石梁，与H08剧情升降桥分开；桥头和各来路均可折返。'},
- H08:{ramp:rise('h08-front-fort-terrace',2.8),gorges:[['h08-mine-bridge-cut',60,-20,24,24,2.6,'gorge',false]],
-  lift:{bridge:['h08-mine-lift-bridge',55.5,-20,33,7,'x','wood'],requires:'m4_bridge_open',exit:'campaign-road-H08-H09'},
-  note:'矿桥落在东侧矿沟，放桥前岸上道路止于绞盘，石梁与泄洪闸方向留有独立干路。'},
- H09:{ramp:rise('h09-armory-bank',2.2),gorges:[['h09-mine-bridge-cut',-65,0,14,24,2.25,'gorge',false]],
-  bridges:[['h09-armory-receiving-span',-61,0,22,7,'x','wood']],note:'回前堡的木桥接到军械岸，矿沟终止于桥台；北侧干路继续通往巨岩矿门。'},
+ // Both exits are on the same midspan joint. The opposite half is visible
+ // beyond the local border, while the arrival point is four metres inland.
+ H08:{ramp:rise('h08-front-fort-terrace',2.8),mineCrossing:'fort',
+  lift:{bridge:['h08-mine-lift-bridge',70,-20,14,5,'x','wood'],requires:'m4_bridge_open',exit:'campaign-road-H08-H09'},
+  note:'东侧矿桥越过山涧，近岸绞盘放桥。河道向东北折出堡外，石梁与泄洪闸仍走独立干路。'},
+ H09:{ramp:rise('h09-armory-bank',2.2),mineCrossing:'armory',
+  bridges:[['h09-armory-receiving-span',-70,0,14,5,'x','wood']],note:'西侧桥台隔着山涧望见前堡绞架，沿装卸道进军械岸，北路通往巨岩矿门。'},
  H10:{ramp:rise('h10-ancient-mine-gate',3.4),note:'矿门与采掘设施沿宽岩坡展开。'},
  H11:{ramp:rise('h11-deed-court',2),note:'公署院落缓升，文书与交涉点保持完整干地。'},
  H12:{ramp:rise('h12-north-camp-terrace',2.6),note:'军寨高台有连续实体坡面。'},
@@ -34,7 +37,7 @@ export const CAMPAIGN_TERRAIN:Readonly<Record<string,CampaignTerrainSpec>>={
  H15:{ramp:rise('h15-loading-cliff-approach',3.6),gorges:[['h15-dry-loading-cut',52,-27,20,32,2.8,'gorge',false]],note:'固定吊料台侧面是干崖切口；靠内侧的现有通路不被截断。'},
  H16:{ramp:rise('h16-southbound-descent',2.8,0,50,0,-50),note:'从来路沿宽缓坡下降到古道出口，保留折返。'},
  H17:{ramp:rise('h17-kiln-road',2.2),gorges:[['h17-dry-kiln-gully',44,-24,22,26,1.2,'quarry',true]],note:'窑沟是可走的浅干沟，沿干路通过。'},
- H18:{waters:[['h18-crossing-water',57,-25,23,30,'harbor']],bridges:[['h18-old-landing',51,-19,33,7,'x','wood']],note:'撤离船泊在东侧水面，旧栈桥接干岸；中部留作骑兵战场。'},
+ H18:{waters:[['h18-crossing-water',72,-54,52,90,'harbor']],bridges:[['h18-old-landing',51,-19,33,7,'x','wood']],note:'东南河湾向画外延伸，撤离船泊在旧栈桥边；中部留作骑兵战场。'},
  H19:{waters:[['h19-sluice-channel',56,2,12,48,'canal']],bridges:[['h19-sluice-walkway',56,1,24,7,'x','stone']],note:'泄洪渠位于东侧，检修干阶、沉钟支架和中部战场保持连通。'},
 
  B01:{ramp:rise('b01-daylight-valley',2),gorges:[['b01-dry-valley-floor',35,-20,18,32,1.8,'dry-moat',true]],note:'见日出口接干旱谷地；这里不因属于河湾地区而加水。'},

@@ -1,0 +1,17 @@
+// Shared opaque water. dist is measured from the bank, not from a bridge
+// or boat. The caller clips to its own shoreline and applies bridge shade.
+vec3 highlandWater(sampler2D ripples, vec4 waves, vec2 swells, float dist,
+                   vec3 deep, vec3 shallow, out float displacement) {
+  float swell = texture(ripples, swells).r - .31;
+  float wind = texture(ripples, waves.zw).r - .31;
+  float wave = texture(ripples, waves.xy + vec2(wind, swell)*.37).r - .31;
+  displacement = clamp(5.5*wave + 3.8*wind + 3.0*swell, -.32, .52);
+  float shore = dist + displacement;
+  float aqua = smoothstep(.0, 1.0, .24 + 6.0*swell + .62*(1.0-smoothstep(1.0, 5.3, shore)));
+  vec3 water = mix(deep, shallow, aqua);
+  float slope = 13.0*wave + 10.0*wind;
+  float glint = smoothstep(.47, 1.36, slope);
+  float sky = .26*smoothstep(-.16, .62, slope) + .55*glint;
+  water *= 1.0 + .18*clamp(slope, -.86, .4);
+  return mix(water, vec3(.94, .99, 1.0), sky);
+}

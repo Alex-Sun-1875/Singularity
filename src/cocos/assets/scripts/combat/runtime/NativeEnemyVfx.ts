@@ -464,9 +464,10 @@ export class NativeEnemyVfx {
   if(cached)return cached;
   const enemy=this.enemies.find(e=>e.id===id);
   const source:ProjectileSource={};
-  if(enemy?.bossId){
-   const visuals=this.bossVisuals[enemy.bossId];
-   source.material=enemyProfile(enemy)?.bossReleaseMaterial;
+  if(enemy){
+   const profile=enemyProfile(enemy);
+   const visuals=this.bossVisuals[enemy.bossId??''];
+   if(enemy.bossId||profile?.bossEncounter)source.material=profile?.bossReleaseMaterial;
    if(visuals?.projectile)source.visuals=visuals;
   }
   this.bossSources.set(id,source);
@@ -484,7 +485,7 @@ export class NativeEnemyVfx {
    if((!releasing&&!healing)||dist(e,player)>18)continue;
    if(healing&&this.visible(e,player))this.host.loop(`enemy:boss-heal:${e.id}`,'charge',e,.72,1.15,FEEDBACK_PALETTE['state.success']);
    if(!releasing||!c?.moveId)continue;
-   const profile=enemyProfile(e),material=e.bossId?profile?.bossReleaseMaterial:undefined,visuals=this.bossVisuals[e.bossId??''];
+   const profile=enemyProfile(e),material=e.bossId||profile?.bossEncounter?profile?.bossReleaseMaterial:undefined,visuals=this.bossVisuals[e.bossId??''];
    const step=profile?.attacks[c.moveId]?.steps[c.stepIndex];
    if(!step||!this.visible(e,s.player)&&!(c.locked&&c.geometry.some(g=>g.origin!=='caster'&&this.visible(g,s.player))))continue;
    if(visuals?.active?.(e,step,Math.min(1,c.stepElapsed/step.active)))continue;

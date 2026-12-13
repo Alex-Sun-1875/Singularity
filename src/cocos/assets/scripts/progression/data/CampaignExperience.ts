@@ -1,5 +1,5 @@
 import type {AreaDef,EnemySpawn} from '../../core/Contracts';
-import {CAMPAIGN_CHAPTER_BUDGETS,RELEASED_CHAPTER_XP_SOURCES,CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,campaignPacingKey,usesCampaignFights,usesCampaignPatrols,usesChapterFieldRoute,usesChapterExpeditions,usesChapterDailyBalance,usesChapterStoryBalance,reducedStoryExperience,secondChapterMainExperience} from './CampaignProgression';
+import {CAMPAIGN_CHAPTER_BUDGETS,RELEASED_CHAPTER_XP_SOURCES,reducedStoryExperience,secondChapterMainExperience} from './CampaignProgression';
 import {JOURNEY_TASKS,chapterForArea,playableArea} from '../../journey/data/ChapterJourney';
 import {MAIN_XP_EVENTS,CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
 import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../../campaign/data/CampaignEvents';
@@ -9,9 +9,8 @@ import {FIELD_DISCOVERIES} from '../../campaign/data/FieldQuests';
 import {RIDGE_FIXED_IDS,OATH_FIXED_IDS} from '../../chapters/chapter-02/data/ChapterTwoEncounters';
 import {peacefulBossTarget} from '../../campaign/common/PeacefulBosses';
 import {CAMPAIGN_STAGES,campaignStageBudget,campaignStageKey} from '../../journey/data/CampaignStages';
-import {CAMPAIGN_CHAPTER_TWO_EXPERIENCE_V3,CAMPAIGN_MAIN_EXPERIENCE_V2,LEGACY_CAMPAIGN_EXPERIENCE} from './LegacyCampaignExperience';
 import {pacingFightEnemies} from '../../campaign/data/EarlyChapterContent';
-import {campaignPatrolTargets,patrolMemberDefeated} from '../../chapters/chapter-02/data/ChapterPatrols';
+import {campaignPatrolMembers,patrolMemberDefeated} from '../../chapters/chapter-02/data/ChapterPatrols';
 import {isExpeditionEvent,isExpeditionGuard} from '../../chapters/chapter-02/data/ChapterExpeditions';
 import {mainStoryBoss,mainStoryBossExperience,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../../chapters/data/MainStoryBosses';
 
@@ -25,9 +24,6 @@ export interface CampaignExperienceExtra {source:string;chapter:number;area:stri
 type WeightedSource=Omit<CampaignExperienceSource,'amount'|'pool'>&{xpWeight?:number};
 type Receipts=Record<string,string|number|boolean>;
 const sources=new Map<string,CampaignExperienceSource>();
-const priorPatrolSources=new Map<string,CampaignExperienceSource>();
-const priorFieldSources=new Map<string,CampaignExperienceSource>();
-const priorDailySources=new Map<string,CampaignExperienceSource>();
 const totalXp=(rows:Iterable<CampaignExperienceSource>)=>Array.from(rows).reduce((n,entry)=>n+entry.amount,0);
 let unallocatedExtra:CampaignExperienceExtra[]=[],blockedFutureDependencies:{source:string;area:string;missingAll:string[];missingAny:string[]}[]=[];
 let installed=false;
@@ -43,12 +39,12 @@ function distribute(entries:WeightedSource[],budget:number,registry=sources):voi
  for(const {i}of remainders)if(remaining>0){amounts[i]++;remaining--;}
  ordered.forEach((entry,i)=>registry.set(entry.source,{...entry,amount:amounts[i],pool:entry.category}));
 }
-function installMainSources(registry:Map<string,CampaignExperienceSource>,fieldRoute:boolean,dailyBalance=false):void {
+function installMainSources():void {
  const bossSources=new Set(Object.values(MAIN_STORY_BOSSES).map(mainStoryBossExperience));
  let previousTarget=0;
  const owned=new Set<string>();
  for(const stage of CAMPAIGN_STAGES){
-  const {target,completion}=campaignStageBudget(stage,fieldRoute,dailyBalance);
+  const {target,completion}=campaignStageBudget(stage);
   const chapter=stage.chapter,budget=target-previousTarget,entries:WeightedSource[]=[];previousTarget=target;
   const add=(entry:Omit<WeightedSource,'chapter'|'category'|'stageId'>)=>{
    if(entries.some(value=>value.source===entry.source))return;
@@ -58,11 +54,11 @@ function installMainSources(registry:Map<string,CampaignExperienceSource>,fieldR
   const fixed=(source:string,weight=1,xpWeight=weight)=>{const [,area,...id]=source.split(':'),enemyId=id.join(':');add({source,area,enemyId,label:enemyId,proofKey:`kill:${area}:${enemyId}`,weight,xpWeight});};
   const fight=(eventId:string,area:string)=>{
    for(const enemy of pacingFightEnemies(eventId))add({source:`enemy:${area}:${enemy.id}`,area,enemyId:enemy.id,label:CAMPAIGN_ENEMY_TEMPLATES[enemy.templateId??'']?.name??enemy.id,proofKey:`kill:${area}:${enemy.id}`,weight:1,xpWeight:10,experienceOnly:true});
-   for(const member of campaignPatrolTargets(eventId,fieldRoute))add({source:member.source,area:member.area,enemyId:member.enemyId,label:member.enemyId,proofKey:member.proofKey,huntCycle:member.cycle,weight:1,xpWeight:8,experienceOnly:true});
+   for(const member of campaignPatrolMembers(eventId))add({source:member.source,area:member.area,enemyId:member.enemyId,label:member.enemyId,proofKey:member.proofKey,huntCycle:member.cycle,weight:1,xpWeight:8,experienceOnly:true});
   };
   const fixedFirstClear=RELEASED_CHAPTER_XP_SOURCES[chapter].fixedFirstClear;
   for(const action of stage.actions){
-   if(action.expedition||action.field&&!fieldRoute)continue;
+   if(action.expedition)continue;
    if(action.kind==='task'){
     const task=JOURNEY_TASKS.find(value=>value.id===action.taskId);if(!task)throw new Error('Missing main task: '+action.taskId);
     add({source:'journey:task:'+task.id,area:task.area,label:task.name,proofKey:'journey:task:'+task.id,weight:task.goal==='observe'?4:8});
@@ -88,20 +84,17 @@ function installMainSources(registry:Map<string,CampaignExperienceSource>,fieldR
   }
   const nodeBudget=budget-completion;
   if(budget<=0||nodeBudget<0||!entries.length&&nodeBudget!==0)throw new Error('Invalid main stage XP budget: '+stage.id);
-  distribute(entries,nodeBudget,registry);
-  const source=campaignStageKey(stage.id);registry.set(source,{source,chapter,category:'main',pool:'main',area:stage.area,label:stage.name,proofKey:source,weight:1,amount:completion,stageId:stage.id});
+  distribute(entries,nodeBudget);
+  const source=campaignStageKey(stage.id);sources.set(source,{source,chapter,category:'main',pool:'main',area:stage.area,label:stage.name,proofKey:source,weight:1,amount:completion,stageId:stage.id});
  }
  for(const chapter of [1,2]){
-  const budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1].experience,expected=chapter===2&&dailyBalance?secondChapterMainExperience(budget.requiredXp):budget.requiredXp;
-  if(Array.from(registry.values()).filter(entry=>entry.chapter===chapter&&entry.category==='main').reduce((n,entry)=>n+entry.amount,0)!==expected)throw new Error('Main chapter XP differs from its budget');
+  const budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1].experience,expected=chapter===2?secondChapterMainExperience(budget.requiredXp):budget.requiredXp;
+  if(Array.from(sources.values()).filter(entry=>entry.chapter===chapter&&entry.category==='main').reduce((n,entry)=>n+entry.amount,0)!==expected)throw new Error('Main chapter XP differs from its budget');
  }
 }
-installMainSources(priorPatrolSources,false);
-installMainSources(priorFieldSources,true);
-installMainSources(priorDailySources,true,true);
-for(const entry of priorDailySources.values()){
- const amount=entry.chapter===2&&!entry.enemyId?reducedStoryExperience(entry.amount):entry.amount;
- sources.set(entry.source,{...entry,amount});
+installMainSources();
+for(const entry of sources.values()){
+ if(entry.chapter===2&&!entry.enemyId)entry.amount=reducedStoryExperience(entry.amount);
 }
 if(totalXp(Array.from(sources.values()).filter(entry=>entry.chapter===2))!==CAMPAIGN_CHAPTER_BUDGETS[1].experience.mainXp)throw new Error('Chapter two story XP cut differs from its budget: '+totalXp(Array.from(sources.values()).filter(entry=>entry.chapter===2)));
 
@@ -220,37 +213,9 @@ export function installCampaignExperience(areas:Record<string,AreaDef>):void {
 
 /** Unknown sources retain their explicitly supplied base reward. An unregistered
  * zero-XP/future event therefore never acquires a new award from this policy. */
-export function campaignExperienceQuote(source:string,baseAmount=0,receipts?:Receipts):CampaignExperienceQuote {
- const entry=sources.get(source)??priorPatrolSources.get(source);
- if(!entry)return {source,amount:baseAmount,category:'other',registered:false};
- let amount=entry.amount;
- if(receipts&&entry.category==='main'){
-  if(!usesCampaignFights(receipts,entry.chapter))amount=CAMPAIGN_MAIN_EXPERIENCE_V2[source]??0;
-  else if(entry.chapter===2&&!usesCampaignPatrols(receipts))amount=CAMPAIGN_CHAPTER_TWO_EXPERIENCE_V3[source]??0;
-  else if(entry.chapter===2&&!usesChapterFieldRoute(receipts))amount=priorPatrolSources.get(source)?.amount??0;
-  else if(entry.chapter===2&&!usesChapterDailyBalance(receipts))amount=priorFieldSources.get(source)?.amount??0;
-  else if(entry.chapter===2&&!usesChapterStoryBalance(receipts))amount=priorDailySources.get(source)?.amount??0;
-  else if(!sources.has(source))amount=0;
- }else if(!sources.has(source)){
-  amount=0;
- }
- return {...entry,amount,registered:true};
-}
-/** Keep the budget of a chapter that already paid a main reward. */
-export function enableFightsForUnstartedChapters(receipts:Receipts,xpReceipts:Record<string,number>):boolean {
- let changed=false;
- for(const chapter of [1,2]){
-  // The survey can be recorded before the first paid chapter-two task.
-  if(chapter===2&&receipts['chapter2:quarry-rescue:survey']===true)continue;
-  if([...sources.values(),...priorPatrolSources.values()].some(entry=>entry.chapter===chapter&&entry.category==='main'&&xpReceipts[entry.source]!==undefined))continue;
-  if(!usesCampaignFights(receipts,chapter)){receipts[campaignPacingKey(chapter)]=true;changed=true;}
-  if(chapter===2&&!usesCampaignPatrols(receipts)){receipts[CAMPAIGN_PATROL_KEY]=true;changed=true;}
-  if(chapter===2&&!usesChapterFieldRoute(receipts)){receipts[CHAPTER_FIELD_ROUTE_KEY]=true;changed=true;}
-  if(chapter===2&&!usesChapterExpeditions(receipts)){receipts[CHAPTER_EXPEDITION_KEY]=true;changed=true;}
-  if(chapter===2&&!usesChapterDailyBalance(receipts)){receipts[CHAPTER_DAILY_BALANCE_KEY]=true;changed=true;}
-  if(chapter===2&&!usesChapterStoryBalance(receipts)){receipts[CHAPTER_STORY_BALANCE_KEY]=true;changed=true;}
- }
- return changed;
+export function campaignExperienceQuote(source:string,baseAmount=0):CampaignExperienceQuote {
+ const entry=sources.get(source);
+ return entry?{...entry,registered:true}:{source,amount:baseAmount,category:'other',registered:false};
 }
 export function campaignExperienceSources(chapter?:number):CampaignExperienceSource[]{return Array.from(sources.values()).filter(entry=>chapter===undefined||entry.chapter===chapter).map(entry=>({...entry}));}
 export function campaignStageExperienceView(stageId:string){
@@ -260,41 +225,28 @@ export function campaignStageExperienceView(stageId:string){
  const targetTotalXp=totalXp(Array.from(sources.values()).filter(entry=>entry.category==='main'&&entry.stageId&&preceding.has(entry.stageId)));
  return {stageId,chapter:stage.chapter,targetTotalXp,budgetXp:totalXp(entries),completionXp:completion?.amount??0,nodeXp:totalXp(entries.filter(entry=>entry!==completion)),sources:entries};
 }
-export function campaignExperienceView(chapter:number,xpReceipts:Record<string,number>={},receipts?:Receipts){
+export function campaignExperienceView(chapter:number,xpReceipts:Record<string,number>={}){
  const budget=CAMPAIGN_CHAPTER_BUDGETS.find(entry=>entry.chapter===chapter);if(!budget)return null;
  const entries=campaignExperienceSources(chapter),main=entries.filter(entry=>entry.category==='main'),exploration=entries.filter(entry=>entry.category==='exploration');
- if(receipts&&chapter===2&&!usesChapterStoryBalance(receipts)){
-  const prior=usesChapterDailyBalance(receipts)?priorDailySources:usesChapterFieldRoute(receipts)?priorFieldSources:priorPatrolSources;
-  main.splice(0,main.length,...Array.from(prior.values()).filter(entry=>entry.chapter===2).map(entry=>({...entry,amount:campaignExperienceQuote(entry.source,0,receipts).amount})));
- }
  const earned=(rows:CampaignExperienceSource[])=>rows.reduce((n,entry)=>n+(xpReceipts[entry.source]??0),0),extras=unallocatedExtra.filter(entry=>entry.chapter===chapter);
- const targetXp=receipts&&chapter===2&&!usesChapterStoryBalance(receipts)?usesChapterDailyBalance(receipts)?secondChapterMainExperience(budget.experience.requiredXp):budget.experience.requiredXp:budget.experience.mainXp;
  return {chapter,released:budget.released,installed,status:budget.released?'source-budget-not-duration-proof':'unallocated-future-content',pacing:budget.pacing,
-  requiredXp:budget.experience.requiredXp,main:{targetXp,availableXp:totalXp(main),earnedXp:earned(main),sourceCount:main.length},
+  requiredXp:budget.experience.requiredXp,main:{targetXp:budget.experience.mainXp,availableXp:totalXp(main),earnedXp:earned(main),sourceCount:main.length},
   exploration:{typicalTargetXp:budget.experience.typicalExplorationXp,targetXp:budget.experience.uniqueExplorationXp,availableXp:totalXp(exploration),earnedXp:earned(exploration),sourceCount:exploration.length},
   freeCombat:{targetXp:budget.experience.freeCombatXp,requiredXp:0},unallocatedExtra:extras.map(entry=>({...entry})),unallocatedExtraMaximumXp:extras.reduce((n,entry)=>n+entry.amount,0),
   blockedFutureDependencies:blockedFutureDependencies.filter(entry=>chapterForArea(entry.area)===chapter).map(entry=>({...entry})),
   contentMinutesMeasured:false};
 }
 export function validateCampaignExperienceReceipts(xpReceipts:Record<string,number>,completionReceipts:Record<string,string|number|boolean>,proof?:(entry:CampaignExperienceSource)=>boolean,monsterMultiplier=1):void {
- for(const chapter of [1,2])if(completionReceipts[campaignPacingKey(chapter)]!==undefined&&!usesCampaignFights(completionReceipts,chapter))throw new Error('无效的章节成长版本');
- if(completionReceipts[CAMPAIGN_PATROL_KEY]!==undefined&&!usesCampaignPatrols(completionReceipts))throw new Error('无效的章节成长版本');
- if(completionReceipts[CHAPTER_FIELD_ROUTE_KEY]!==undefined&&!usesChapterFieldRoute(completionReceipts))throw new Error('无效的章节成长版本');
- if(completionReceipts[CHAPTER_EXPEDITION_KEY]!==undefined&&!usesChapterExpeditions(completionReceipts))throw new Error('无效的章节成长版本');
- if(completionReceipts[CHAPTER_DAILY_BALANCE_KEY]!==undefined&&!usesChapterDailyBalance(completionReceipts))throw new Error('无效的章节成长版本');
- if(completionReceipts[CHAPTER_STORY_BALANCE_KEY]!==undefined&&!usesChapterStoryBalance(completionReceipts))throw new Error('无效的章节成长版本');
  for(const [source,earned] of Object.entries(xpReceipts)){
-  const entry=sources.get(source)??priorPatrolSources.get(source);
+  const entry=sources.get(source);
   if(!entry){
    if(source.startsWith('explore:'))throw new Error('无效的探索经验来源');
    if(source.startsWith('patrol:'))throw new Error('无效的章节巡猎经验来源');
    continue;
   }
-  const current=campaignExperienceQuote(entry.source,0,completionReceipts).amount;
-  const newMain=entry.category==='main'&&usesCampaignFights(completionReceipts,entry.chapter);
-  const expected=(newMain||completionReceipts['campaign:xp:v2:'+entry.source]===true?current:LEGACY_CAMPAIGN_EXPERIENCE[entry.source]??current)*(entry.source.startsWith('enemy:')?monsterMultiplier:1);
+  const expected=entry.amount*(entry.source.startsWith('enemy:')?monsterMultiplier:1);
   const hasProof=!entry.proofKey||(entry.huntCycle?patrolMemberDefeated(completionReceipts,{proofKey:entry.proofKey,cycle:entry.huntCycle}):completionReceipts[entry.proofKey]===true);
-  if(expected<=0||entry.experienceOnly&&(!newMain||entry.huntCycle&&!usesCampaignPatrols(completionReceipts))||earned!==expected||!hasProof||proof&&!proof(entry))throw new Error('无效的章节经验奖励凭证');
+  if(expected<=0||earned!==expected||!hasProof||proof&&!proof(entry))throw new Error('无效的章节经验奖励凭证');
  }
  for(const entry of unallocatedExtra){
   const earned=xpReceipts[entry.source];if(earned===undefined)continue;

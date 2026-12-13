@@ -112,9 +112,9 @@ function showRollOffer(hud:Hud,d20:D20RollPanel,view:BossDiceView){
  const die=hud.node('BossLootDiePreview',art,0,9*u,leftW,bodyH-20*u);
  d20.preview(die,leftW,bodyH-20*u,1.45*u);
  text(art,'BossLootBossName',bossDiceName(view),0,-bodyH/2+20*u,leftW-8*u,16,C.goldLight,Label.HorizontalAlign.CENTER);
- const tableLeft=bodyX-rightW/2,pointsW=48*u,pointsX=tableLeft+pointsW/2;
- const rewardLeft=tableLeft+pointsW+8*u,rewardW=rightW-(rewardLeft-tableLeft)-20*u,rewardX=rewardLeft+rewardW/2;
- text(panel,'BossLootPointsHeading',tr('loot.points'),pointsX,bodyTop-11*u,pointsW,12,C.muted,Label.HorizontalAlign.RIGHT);
+ const tableLeft=bodyX-rightW/2,pointsW=52*u,pointsX=tableLeft+pointsW/2;
+ const rewardLeft=tableLeft+pointsW+24*u,rewardW=rightW-(rewardLeft-tableLeft)-20*u,rewardX=rewardLeft+rewardW/2;
+ text(panel,'BossLootPointsHeading',tr('loot.points'),pointsX,bodyTop-11*u,pointsW,12,C.muted);
  text(panel,'BossLootRewardHeading',tr('loot.rewards'),rewardX,bodyTop-11*u,rewardW,12,C.muted);
  shell.divider(panel,'title',bodyTop-23*u,rightW,bodyX);
  const rows=[
@@ -126,7 +126,7 @@ function showRollOffer(hud:Hud,d20:D20RollPanel,view:BossDiceView){
  const pitch=Math.min(29*u,(bodyH-56*u)/rows.length);
  rows.forEach(([range,reward,tone],index)=>{
   const y=bodyTop-26*u-(index+.5)*pitch;
-  text(panel,'BossLootPointBand',range,pointsX,y,pointsW,15,tone,Label.HorizontalAlign.RIGHT);
+  text(panel,'BossLootPointBand',range,pointsX,y,pointsW,15,tone);
   text(panel,'BossLootRewardBand',reward,rewardX,y,rewardW,14,tone);
   shell.divider(panel,'row',y-pitch/2,rightW,bodyX);
  });

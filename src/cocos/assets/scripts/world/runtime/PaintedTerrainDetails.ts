@@ -1,5 +1,6 @@
-import {Color,Material,Mesh,MeshRenderer,Node,Texture2D,Vec4,gfx,primitives,utils} from 'cc';
-import {MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../data/MapArt';
+import {Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Texture2D,Vec4,gfx,primitives,utils} from 'cc';
+import {ironwood,MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../data/MapArt';
+import {bridgeHeads,industrialDetails,timberSpan,worksMesh} from './HighlandWorks';
 import {gorgeEdge,waterInset,waterX} from './Terrain';
 import {marketPaving,townGround,townPlots,type TownGround} from '../data/StonebridgeTown';
 import type {SceneBuilder,FlatEnvironmentPatch} from './SceneBuilder';
@@ -31,7 +32,7 @@ export class PaintedTerrainDetails {
  private gorgePatches=0;
  private canalRims=0;
 
- constructor(private readonly world:SceneBuilder,parent:Node,private readonly style:MapArtProfile,private readonly textures:ReadonlyMap<string,Texture2D>){
+ constructor(private readonly world:SceneBuilder,parent:Node,private readonly style:MapArtProfile,private readonly textures:ReadonlyMap<string,Texture2D>,private readonly waterEffect?:EffectAsset){
   this.root=new Node('PaintedTerrainDetails');this.root.layer=world.root.layer;parent.addChild(this.root);
  }
 
@@ -44,6 +45,21 @@ export class PaintedTerrainDetails {
  private material(surface:MapArtSurface,tint:string,blend=false):Material{
   const key=surface.resource+':'+tint+':'+blend,cached=this.materials.get(key);if(cached)return cached;
   const material=new Material();material.name=blend?'PaintedWaterEdge':'PaintedBridgeStructure';
+  if(surface.key==='water'){
+   if(!this.waterEffect)throw new Error('Missing water effect for '+this.world.area.id);
+   material.name='PaintedWater';material.initialize({effectAsset:this.waterEffect});
+   // Vary the ambient colour for vaults and sheltered marshes without
+   // projecting blue-black shapes from boats or quays onto the ripples.
+   if(this.world.area.kind==='underground'){
+    material.setProperty('sunlit',new Vec4(.115,.46,.50,1));
+    material.setProperty('shallows',new Vec4(.35,.64,.61,1));
+   }else if(this.style.family==='reed-marsh'&&!this.world.area.id.startsWith('H')){
+    material.setProperty('sunlit',new Vec4(.085,.535,.59,1));
+    material.setProperty('shallows',new Vec4(.43,.78,.72,1));
+   }
+   material.setProperty('mainTexture',this.texture(surface));
+   this.materials.set(key,material);return material;
+  }
   material.initialize({effectName:'builtin-unlit',technique:blend?1:0,
    defines:{USE_TEXTURE:true,USE_VERTEX_COLOR:true,USE_INSTANCING:false},
    states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:!blend}}});
@@ -56,8 +72,8 @@ export class PaintedTerrainDetails {
   const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(material,0);renderer.shadowCastingMode=0;renderer.receiveShadow=0;return renderer;
  }
 
- /** Sample the narrow fade at sub-metre spacing; the interior needs only a
-  * coarse grid because the water height and full-opacity color are constant. */
+ /** Sample the narrow fade at sub-metre spacing and the softer depth gradient
+  * on a coarser grid through the middle of the water. */
  private waterAxis(length:number):number[]{
   const half=length/2,distances=new Set<number>([0,length]);
   for(const distance of [.12,.25,.4,.6,.85])if(distance<half){distances.add(distance);distances.add(length-distance);}
@@ -69,25 +85,35 @@ export class PaintedTerrainDetails {
   if(this.disposed||!this.root.isValid||patch.kind!=='water'||!patch.node.isValid||this.waterNodes.has(patch.node))return;
   const source=patch.node,size=source.worldScale,position=source.worldPosition,width=Math.abs(size.x),depth=Math.abs(size.z);
   if(width<.02||depth<.02)return;
-  const xs=this.waterAxis(width),zs=this.waterAxis(depth),positions:number[]=[],normals:number[]=[],uvs:number[]=[],colors:number[]=[],indices:number[]=[],tile=this.style.water.tileMetres;
-  const channel=this.world.terrain.waters.find(w=>w.banks&&w.x===position.x&&w.z===position.z);
+  const water=this.style.water,terrain=this.world.terrain;
+  const channel=terrain.waters.find(w=>w.x===position.x&&w.z===position.z);
+  const decks=terrain.mineCrossing?[terrain.mineCrossing.deck]:terrain.bridges.filter(b=>
+   channel&&Math.abs(b.z-channel.z)<(channel.depth+b.depth)/2&&waterInset(channel,b.x,b.z)>-b.width/2);
+  const natural=channel&&!channel.banks&&(channel.kind==='pool'||channel.kind==='river'||terrain.id==='B14');
+  const xs=this.waterAxis(width),zs=this.waterAxis(depth),positions:number[]=[],normals:number[]=[],uvs:number[]=[],colors:number[]=[],indices:number[]=[],tile=water.tileMetres;
   for(const z of zs)for(const x of xs){
-   const wz=position.z+z,wx=channel?waterX(channel,wz,x/width+.5):position.x+x,distance=Math.min(width/2-Math.abs(x),depth/2-Math.abs(z));
-   // Both frequencies stay within the requested fade envelope. All vertices
-   // remain inside the old rectangle and at its original water elevation.
-   const wave=Math.sin(wx*2.17+wz*.83)*.32+Math.sin(wx*.71-wz*2.63)*.18;
-   const fadeWidth=.5+.3*wave,inset=.035+.045*(.5+.5*Math.sin(wx*3.1+wz*2.3));
-   const alpha=smooth((distance-inset)/Math.max(.1,fadeWidth-inset));
-   positions.push(wx-position.x,0,z);normals.push(0,1,0);uvs.push(wx/tile,wz/tile);
-   const shallows=1-smooth(distance/2.25),light=.95+.04*Math.sin(wz*.31+wx*.67)*Math.cos(wz*.13);
-   colors.push((.83+.17*shallows)*light,(.94+.06*shallows)*light,light,alpha);
+   const wz=position.z+z,wx=channel?.banks?waterX(channel,wz,x/width+.5):position.x+x;
+   const dx=width/2-Math.abs(x),dz=depth/2-Math.abs(z);
+   let distance=Math.min(dx,dz);
+   if(natural){
+    // Round just the corners of the blocked pool and scallop its margins.
+    const r=Math.min(width*.32,depth*.32,3.8);
+    distance=Math.min(distance,r-Math.hypot(Math.max(0,r-dx),Math.max(0,r-dz)))
+     -.24-.16*Math.sin(wx*.89+wz*.73)-.08*Math.cos(wx*2.2-wz*1.45);
+   }
+   positions.push(wx-position.x,0,z);normals.push(0,1,0);
+   // Both views of the lift share coordinates measured from its centre.
+   uvs.push((wx-position.x)/tile,z/tile);
+   let shadow=8;
+   for(const deck of decks)shadow=Math.min(shadow,Math.max(Math.abs(wz-deck.z+.48)-deck.depth/2,Math.abs(wx-deck.x)-deck.width/2));
+   colors.push(distance,shadow,0,1);
   }
   const stride=xs.length;
   for(let z=0;z<zs.length-1;z++)for(let x=0;x<xs.length-1;x++){const i=z*stride+x;indices.push(i,i+stride,i+1,i+1,i+stride,i+stride+1);}
   const mesh=utils.createMesh({positions,normals,uvs,colors,indices},undefined,{calculateBounds:true});this.meshes.add(mesh);
   const node=new Node('PaintedWater:'+source.name);this.root.addChild(node);node.layer=source.layer;
   node.setWorldPosition(position.x,position.y+Math.abs(size.y)/2+.003,position.z);node.setWorldRotation(source.worldRotation);
-  const renderer=this.renderer(node,mesh,this.material(this.style.water,this.style.water.tint,true));renderer.priority=-99;
+  const renderer=this.renderer(node,mesh,this.material(water,water.tint));renderer.priority=-99;
   this.waterNodes.add(source);this.waterPatches++;this.waterVertices+=positions.length/3;
  }
 
@@ -101,7 +127,10 @@ export class PaintedTerrainDetails {
    const start=g.positions.length/3,market=key==='market';
    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
     const [x,z,tu,tv,alpha]=sample(i/cols,j/rows),n=start+j*(cols+1)+i;
-    const dry=key==='shore'?1:smooth(-Math.max(...rivers.map(w=>waterInset(w,x,z))));
+    // Stop the shore and lane paint at the abutments, including the
+    // triangles that straddle the first row of stones on each side.
+    const overDeck=this.world.terrain.bridges.some(b=>Math.abs(x-b.x)<=b.width/2+.65&&Math.abs(z-b.z)<=b.depth/2+.65);
+    const dry=overDeck?0:key==='shore'?1:smooth(-Math.max(...rivers.map(w=>waterInset(w,x,z))));
     g.positions.push(x,this.world.height({x,z},market)+(market?.048:.023),z);g.uvs.push(tu,tv);g.normals.push(0,1,0);g.colors.push(1,1,1,alpha*dry);
     if(i<cols&&j<rows)g.indices.push(n,n+cols+1,n+1,n+1,n+cols+1,n+cols+2);
    }
@@ -174,24 +203,22 @@ export class PaintedTerrainDetails {
   for(const index of primitive.indices!)g.indices.push(start+index);
  }
 
- private bridge(deck:BridgeDef,gapWidth=0,withSupports=true):void{
+ private bridge(deck:BridgeDef,works:ReturnType<typeof worksMesh>,gapWidth=0):void{
   const axisX=deck.axis==='x',length=axisX?deck.width:deck.depth,span=axisX?deck.depth:deck.width,stone=deck.material==='stone';
   const gap=Math.max(0,Math.min(length,gapWidth));
   const intervals:readonly [number,number][]=gap>0?[[-length/2,-gap/2],[gap/2,length/2]]:[[-length/2,length/2]];
   const offset=Math.max(0,span/2-.22),postWidth=stone?.4:.18;
   const place=(along:number,cross:number,y:number,run:number,height:number,thickness:number)=>this.box(stone,
    deck.x+(axisX?along:cross),y,deck.z+(axisX?cross:along),axisX?run:thickness,height,axisX?thickness:run);
-  for(const [start,end]of intervals){
+  if(!stone){
+   const {posts,runs}=timberSpan(works,deck);
+   this.bridgePosts+=posts;this.bridgeRailingRuns+=runs;this.bridgeBeams+=runs*2;
+  }else for(const [start,end]of intervals){
    const run=end-start;if(run<postWidth)continue;
    for(const side of [-1,1]){
     const cross=side*offset,center=(start+end)/2;
-    if(stone){
-     place(center,cross,deck.deckHeight+.28,run,.56,.32);
-     place(center,cross,deck.deckHeight+.60,run,.08,.4);
-    }else{
-     place(center,cross,deck.deckHeight+.43,run,.13,.12);
-     place(center,cross,deck.deckHeight+.77,run,.14,.14);
-    }
+    place(center,cross,deck.deckHeight+.28,run,.56,.32);
+    place(center,cross,deck.deckHeight+.61,run,.10,.4);
     this.bridgeRailingRuns++;this.bridgeBeams+=2;
     // Include both endpoints of every intact run. Post widths stay strictly
     // within those intervals, so a broken span never gains a rail or pillar.
@@ -199,10 +226,16 @@ export class PaintedTerrainDetails {
     for(let index=0;index<=steps;index++){
      const along=first+(last-first)*index/steps,height=stone?.79:.94;
      place(along,cross,deck.deckHeight+height/2,postWidth,height,postWidth);this.bridgePosts++;
+     if((index===0||index===steps)&&!gap){
+      const endInset=index===0?.13:-.13;
+      place(along+endInset,cross,deck.deckHeight+.825,.64,.13,.55);
+      place(along+endInset,cross,deck.deckHeight+.97,.43,.16,.41);
+     }
     }
    }
   }
-  for(const support of withSupports?deck.supports:[]){
+  if(this.world.terrain.mineCrossing?.deck===deck)return;
+  for(const support of deck.supports){
    const along=axisX?support.x-deck.x:support.z-deck.z,pierWidth=stone?.76:.24;
    if(gap>0&&Math.abs(along)<gap/2+pierWidth/2)continue;
    const water=this.world.terrain.waters.find(w=>Math.abs(support.x-w.x)<=w.width/2+2&&Math.abs(support.z-w.z)<=w.depth/2+2);
@@ -240,7 +273,8 @@ export class PaintedTerrainDetails {
     }
     g.positions.push(x,p[i*3+1]+.025+rise,z);g.normals.push(0,1,0);
     g.uvs.push(x/surface.tileMetres,(z+rise*.83)/surface.tileMetres);
-    g.colors.push(shade,banks.rock&&!cave?shade*.985:shade,banks.rock&&!cave?shade*.95:shade,smooth((d+1)/1.6));
+    if(!banks.rock)g.colors.push(d,8,0,1);
+    else g.colors.push(shade,banks.rock&&!cave?shade*.985:shade,banks.rock&&!cave?shade*.95:shade,smooth((d+1)/1.6));
     return mapped[i];
    };
    for(let i=0;i<indices.length;i+=3){
@@ -251,45 +285,63 @@ export class PaintedTerrainDetails {
   if(!g.indices.length)return;
   const mesh=utils.createMesh(g,undefined,{calculateBounds:true});this.meshes.add(mesh);
   const node=new Node(banks.rock?'SurveyedCaveWall':'SurveyedShore');this.root.addChild(node);node.layer=this.world.root.layer;
-  this.renderer(node,mesh,this.material(surface,firstCave?'#BBBAB3':cave?'#A09C94':banks.rock?'#8C887D':'#9EC4C9',true)).priority=-98;
+  const tint=firstCave?'#BBBAB3':cave?'#A09C94':banks.rock?'#8C887D':surface.tint;
+  this.renderer(node,mesh,this.material(surface,tint,banks.rock)).priority=-98;
  }
 
  /** The east furnace has a circular working floor and six radial conduits.
   * The collar and flues use local metres around the actual interaction stations. */
- furnaceFloor():void{
+ furnaceFloor(ground:Material):void{
   if(this.world.area.id!=='U1-08')return;
-  const g:Geometry={positions:[],normals:[],uvs:[],colors:[],indices:[]},surface=this.style.paving;
-  const bands:[number,number,number[]][]=[
-   [0,5.4,[.88,.78,.66]],[5.4,6.2,[.49,.46,.41]],[6.2,7.3,[.99,.80,.57]],
-   [7.3,12.6,[.50,.50,.49]],[12.6,13.3,[.65,.65,.63]],[13.3,15,[.39,.39,.39]],
-   [15,16.1,[.79,.75,.71]],[17.4,18.2,[.56,.55,.53]],[29.4,30.8,[.49,.48,.47]],
-   [41.2,42.5,[.53,.52,.50]],
+  const g={positions:[] as number[],colors:[] as number[],indices:[] as number[]};
+  // Keep the opaque inlays apart at every crossing, below road wear (.035)
+  // and ground targeting (.045). Neither layer changes the walking surface.
+  const ringY=.012,conduitY=.024;
+  type Tint=readonly [number,number,number];
+  const slate:Tint=[.56,.58,.60],rim:Tint=[.92,.91,.84],lightStone:Tint=[.93,1.06,1.15];
+  const bands:[number,number,Tint,Tint?][]=[
+   [0,5.4,[1.24,1.41,1.5],lightStone],[5.4,6.2,slate],[6.2,7.3,rim],
+   [7.3,12.6,[.66,.69,.72]],[12.6,13.3,lightStone],[13.3,15,slate],
+   [15,16.1,rim],[17.4,18.2,slate],[29.4,30.8,slate],[41.2,42.5,slate],
   ];
-  const vertex=(x:number,z:number,tint:number[],light:number)=>{
-   g.positions.push(x,this.world.height({x,z})+.078,z);g.normals.push(0,1,0);
-   g.uvs.push(x/surface.tileMetres,z/surface.tileMetres);
-   g.colors.push(tint[0]*light,tint[1]*light,tint[2]*light,1);
+  const vertex=(x:number,z:number,lift:number,tint:Tint,light=1)=>{
+   g.positions.push(x,this.world.height({x,z})+lift,z);
+   // PaintedGroundV3 samples stone in world metres. Alpha selects the
+   // exposed rock blend, so keep it at zero for dressed flagstone.
+   g.colors.push(tint[0]*light,tint[1]*light,tint[2]*light,0);
   };
-  for(const [inner,outer,tint] of bands)for(let i=0;i<96;i++){
-   const angle=i*Math.PI/48,end=angle+Math.PI/48-.002;
-   const k=g.positions.length/3,light=.97+.03*Math.sin(i*17);
-   for(const [a,r] of [[angle,inner],[angle,outer],[end,inner],[end,outer]])vertex(Math.cos(a)*r*.43,Math.sin(a)*r*.43,tint,light);
-   g.indices.push(k,k+2,k+1,k+1,k+2,k+3);
+  for(const [inner,outer,tint,edge=tint] of bands)for(let i=0;i<96;i++){
+   const k=g.positions.length/3,light=inner===0?1:.98+.04*Math.sin(i*17);
+   for(const a of [i*Math.PI/48,(i+1)*Math.PI/48]){
+    const x=Math.cos(a)*.43,z=Math.sin(a)*.43;
+    vertex(x*inner,z*inner,ringY,tint,light);
+    vertex(x*outer,z*outer,ringY,edge,light);
+   }
+   if(inner>0)g.indices.push(k,k+2,k+1);
+   g.indices.push(k+1,k+2,k+3);
   }
+  // Taper the cool reflection across the shoulders and back to worn stone
+  // over the final two metres of each conduit.
+  const worn:Tint=[.74,.75,.75],edgeLight:Tint=[.77,.87,.94],conduitEnd=22;
+  const channel:[number,Tint][]=[
+   [-1.8,slate],[-1.65,worn],[-.8,slate],[-.68,edgeLight],[0,[.98,1.14,1.24]],
+   [.68,edgeLight],[.8,slate],[1.65,worn],[1.8,slate],
+  ];
   for(const angle of [0,72,139,205,248,313]){
    const a=angle*Math.PI/180,dx=Math.cos(a),dz=Math.sin(a);
-   for(const [left,right,tint] of [[-1.8,-.8,[.39,.38,.37]],[-.8,.8,[.76,.70,.65]],[.8,1.8,[.39,.38,.37]]] as [number,number,number[]][]){
-    for(let r=8;r<22;r+=2){
-     if((this.world.terrain.atlasBanks?.distance(dx*(r+1),dz*(r+1))??-10)>-.8)continue;
+   for(let r=8;r<conduitEnd;r+=2){
+    if((this.world.terrain.atlasBanks?.distance(dx*(r+1),dz*(r+1))??-10)>-.8)continue;
+    const start=g.positions.length/3;
+    for(const [side,tint] of channel){
      const k=g.positions.length/3;
-     for(const [along,side] of [[r,left],[r,right],[r+2,left],[r+2,right]])vertex(dx*along-dz*side,dz*along+dx*side,tint,1);
-     g.indices.push(k,k+2,k+1,k+1,k+2,k+3);
+     for(const along of [r,r+2])vertex(dx*along-dz*side,dz*along+dx*side,conduitY,along===conduitEnd?worn:tint);
+     if(k>start)g.indices.push(k-2,k-1,k,k,k-1,k+1);
     }
    }
   }
   const mesh=utils.createMesh(g,undefined,{calculateBounds:true});this.meshes.add(mesh);
   const node=new Node('SkyfireFurnaceFloor');this.root.addChild(node);node.layer=this.world.root.layer;
-  this.renderer(node,mesh,this.material(surface,'#D0CFCA'));
+  this.renderer(node,mesh,ground);
  }
 
  gorges():void{
@@ -326,44 +378,78 @@ export class PaintedTerrainDetails {
   }
  }
 
+ // Reuse the existing masonry batch for short wing walls and doorsteps.
+ // All raised pieces stay inside a building's blocked rectangle.
+ private thresholds():void{
+  for(const {key,node,dimensions:d,kind} of this.world.flatMapObjects){
+   if(kind!=='building'||!d||!key.startsWith('crown-')&&!key.startsWith('vault-'))continue;
+   const base=node.worldPosition,front=base.z+d.z/2,span=Math.min(4.5,d.x*.45);
+   const grand=['crown-hall','crown-gate','crown-arcade','crown-treasury'].includes(key);
+   if(grand||key==='vault-library'||key==='vault-stairs'||key==='vault-shrine'){
+    for(let i=0;i<3;i++){
+     const x=base.x,z=front-.27-i*.48,y=this.world.height({x,z});
+     this.box(true,x,y-.06+i*.06,z,span+.9-i*.33,.35+i*.12,.46);
+    }
+   }
+   if(!grand)continue;
+   for(const side of [-1,1]){
+    const x=base.x+side*(d.x/2-.54);
+    for(let i=0;i<4;i++){
+     const z=front-1.51-i*1.29,y=this.world.height({x,z}),h=.87+(3-i)*.18;
+     this.box(true,x,y+(h-.55)/2,z,.71,h+.55,1.27);
+     this.box(true,x,y+h+.08,z,.86,.16,1.28);
+    }
+   }
+  }
+ }
  private canalEdges():void{
   for(const water of this.world.terrain.waters){if(water.kind!=='canal')continue;
    const alongZ=water.depth>=water.width,length=(alongZ?water.depth:water.width)-.3;
    for(const side of [-1,1]){
     const x=water.x+(alongZ?side*(water.width/2-.2):0),z=water.z+(alongZ?0:side*(water.depth/2-.2));
-    // The whole stone rim stays in blocked water, leaving the dry approaches
-    // untouched. Tide staining and the water fade meet this narrow masonry lip.
-    this.box(true,x,water.y+.12,z,alongZ?.32:length,.72,alongZ?length:.32);this.canalRims++;
+    // Overlap the waterline slightly so there is no bright seam behind
+    // the wall, including on the sloping approach to a bridge.
+    const rim=this.world.terrain.id==='H19'?.32:.54;
+    this.box(true,x,water.y-.1,z,alongZ?rim:length,1.16,alongZ?length:rim);this.canalRims++;
+    if(this.world.terrain.id==='H19')continue;
+    const count=Math.ceil(length/3.2);
+    for(let i=0;i<count;i++){
+     const t=length*((i+.5)/count-.5),px=alongZ?x:x+t,pz=alongZ?z+t:z;
+     if(this.world.terrain.bridges.some(b=>Math.abs(px-b.x)<b.width/2+1.7&&Math.abs(pz-b.z)<b.depth/2+1.7))continue;
+     this.box(true,px,water.y+.57,pz,alongZ?.62:length/count-.04,.18,alongZ?length/count-.04:.62);
+     if(i%3===0)this.box(true,px,water.y+.42,pz,.67,1.26,.67);
+    }
    }
   }
  }
 
- bridges():void{
+ bridges(bridgeCutaway?:Material):void{
   if(this.disposed||!this.root.isValid||this.bridgesBuilt)return;this.bridgesBuilt=true;
-  for(const bridge of this.world.terrain.bridges)this.bridge(bridge);
-  for(const bridge of this.world.terrain.brokenBridges)this.bridge(bridge,bridge.gapWidth);
+  const fixed=worksMesh();
+  for(const bridge of this.world.terrain.bridges)this.bridge(bridge,fixed);
+  for(const bridge of this.world.terrain.brokenBridges)this.bridge(bridge,fixed,bridge.gapWidth);
   this.canalEdges();
+  this.thresholds();
   const lift=this.world.terrain.liftBridge,pivot=this.world.liftBridgeNode;
-  if(lift&&pivot){
-   const {deck}=lift,{x,z,width,depth,deckHeight:y}=deck;
-   for(const side of [-1,1])for(const xx of [x-width/2+.55,x+width/2-.55]){
-    const zz=z+side*(depth/2-.22);
-    this.box(true,xx,y+.18,zz,1.18,.36,1.16);
-    this.box(false,xx,y+2.85,zz,.48,5.7,.48);
-   }
-  }
+  const crossing=this.world.terrain.mineCrossing;
+  if(crossing)bridgeHeads(fixed,crossing.deck);
+  industrialDetails(fixed,this.world.terrain);
+  this.mountWorks(fixed,this.root,bridgeCutaway);
   this.flushBridgeBatches(this.root);
   if(lift&&pivot){
    pivot.setParent(this.root);
-   const {deck}=lift;
-   this.box(false,deck.x,deck.deckHeight-.18,deck.z,deck.width,.36,deck.depth);
-   for(let x=deck.x-deck.width/2+.35;x<deck.x+deck.width/2;x+=1.05){
-    this.box(false,x,deck.deckHeight+.008,deck.z,.035,.017,deck.depth-.38);
-   }
-   this.bridge(deck,0,false);
-   this.flushBridgeBatches(pivot);
+   const movable=worksMesh();
+   this.bridge(lift.deck,movable);
+   this.mountWorks(movable,pivot,bridgeCutaway);
   }
   this.boxes.clear();
+ }
+
+ private mountWorks(works:ReturnType<typeof worksMesh>,parent:Node,material?:Material){
+  if(!works.data.indices.length)return;
+  const mesh=utils.createMesh(works.data,undefined,{calculateBounds:true});this.meshes.add(mesh);
+  const node=new Node('PaintedIronwood');parent.addChild(node);node.layer=this.world.root.layer;
+  this.renderer(node,mesh,material??this.material(ironwood,ironwood.tint));this.bridgeBatchCount++;
  }
 
  private flushBridgeBatches(parent:Node):void{

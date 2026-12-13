@@ -20,6 +20,12 @@ export function skillRankFacts(skill:CombatSkillDef,rank:CombatSkillRank,damage?
  }
  if(skill.damageRole==='single')facts.push('每次施放仅命中同一个敌人');
  else if(skill.offensive&&rank.targetLimit)facts.push(`最多 ${rank.targetLimit} 个目标`);
+ if(skill.id==='BOW_06'){
+  const {outboundDamagePercent:out,returnWidthMetres:width,windBlades:blades}=rank.upgradeEffects!;
+  facts.push('去程 '+out+'% · 回程 '+(Math.round(rank.maxDamagePerTargetS*100)-out)+'%');
+  facts.push('翼展 '+width+' 米'+(blades?' · 风刃 '+blades+' 道':''));
+  facts.push('回程减速 '+Math.round(rank.slowPercent!*100)+'%（首领 '+FIRE_SLOW.bossPercent*100+'%），持续 '+rank.slowLingerSeconds+' 秒');
+ }
  if(skill.id==='FIR_01')facts.push('燃烧伤害另计，不重复计算直接伤害段数');
  if(skill.style==='FIR'&&(skill.offensive||skill.id==='FIR_03')&&skill.type!=='passive'){
   const field=skill.id==='FIR_05',trigger=field?'区域内':skill.id==='FIR_03'?'护盾吸收直接攻击后，使攻击者':'命中后使目标';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS, R1_ROADS, getArea } from '../assets/scripts/world/data/WorldData';
 import type { AreaDef, Point, WorldQuery } from '../assets/scripts/core/Contracts';
-import {PALACE_SITES} from '../assets/scripts/world/data/PalaceSites';
+import {PALACE_SITES,PALACE_SCALE} from '../assets/scripts/world/data/PalaceSites';
 import {PALACE_DUNGEONS,dungeonPlan} from '../assets/scripts/world/data/PalaceDungeons';
 import { Navigation } from '../assets/scripts/navigation/runtime/Navigation';
 import { GameSession } from '../assets/scripts/core/GameSession';
@@ -141,9 +141,9 @@ test('all local points and return entries are collision free and physically reac
         }
       }else if(PALACE_SITES[area.id]?.landmark===building.name&&['armory','reflector'].includes(PALACE_SITES[area.id]!.kind)){
         const nav=new Navigation(area.width,area.depth,area.obstacles),{x,z}=building;
-        for(let offset=-7;offset<=0;offset++)assert.ok(!nav.blocked({x,z:z+offset},.32)&&cells.has(`${x},${z+offset}`),`${area.id} has an accessible central aisle`);
-        assert.ok(nav.blocked({x,z:z+4.4},.32),`${area.id} rear dais is solid`);
-        for(const side of [-1,1])assert.ok(nav.blocked({x:x+side*(area.id==='U1-06'?8:7.25),z:z-4.25},.32),`${area.id} stone pier is solid`);
+        for(let offset=-Math.ceil(building.depth/2);offset<=0;offset++)assert.ok(!nav.blocked({x,z:z+offset},.32)&&cells.has(`${x},${z+offset}`),`${area.id} has an accessible central aisle`);
+        assert.ok(nav.blocked({x,z:z+4.4*PALACE_SCALE},.32),`${area.id} rear dais is solid`);
+        for(const side of [-1,1])assert.ok(nav.blocked({x:x+side*(area.id==='U1-06'?8:7.25)*PALACE_SCALE,z:z-4.25*PALACE_SCALE},.32),`${area.id} stone pier is solid`);
       }else assert.ok(area.obstacles.some(obstacle => obstacle.kind === 'building' && obstacle.x === building.x && obstacle.z === building.z && obstacle.width === building.width && obstacle.depth === building.depth), `${area.id}/${building.name} has matching collision`);
     }
     for (const obstacle of area.obstacles) assert.ok(Math.abs(obstacle.x) + obstacle.width / 2 <= area.width / 2 && Math.abs(obstacle.z) + obstacle.depth / 2 <= area.depth / 2, `${area.id} collider remains inside bounds`);
@@ -195,16 +195,20 @@ test('rendered movement navigation can approach actual content and every return 
 
 test('encounters leave safe entrances, NPC positions and checkpoints and keep the captain solo', () => {
   for (const area of Object.values(AREAS)) {
-    const ordinary=area.enemies.filter(enemy=>earlyEnemyActive(enemy.id,{},{}));
-    assert.ok(ordinary.filter(enemy=>!enemy.respawnSeconds).length <= 8 && ordinary.length <= 29, `${area.id} keeps the original fixed encounter and hunting budgets before any optional trigger`);
-    const latent=area.enemies.filter(enemy=>!earlyEnemyActive(enemy.id,{},{}));
+    const ordinary=area.enemies.filter(enemy=>earlyEnemyActive(enemy.id,{}));
+    const authoredStart=new Set(EARLY_CONTENT_PACKS.filter(pack=>pack.area===area.id&&!pack.requires.length).flatMap(pack=>pack.enemies.map(enemy=>enemy.id)));
+    const base=ordinary.filter(enemy=>!authoredStart.has(enemy.id));
+    assert.equal(ordinary.length-base.length,authoredStart.size,`${area.id} starts authored packs without prerequisites`);
+    assert.ok(base.filter(enemy=>!enemy.respawnSeconds).length<=8&&base.length<=29,`${area.id} keeps its base fixed and hunting budgets`);
+    const fixedLimit=Math.max(8,ordinary.filter(enemy=>!enemy.respawnSeconds).length);
+    const latent=area.enemies.filter(enemy=>!earlyEnemyActive(enemy.id,{}));
     assert.ok(latent.every(enemy=>EARLY_CONTENT_PACKS.some(pack=>pack.area===area.id&&pack.enemies.some(def=>def.id===enemy.id))),`${area.id} only adds declared, dormant optional packs`);
     const triggers=Object.fromEntries(EARLY_CONTENT_PACKS.filter(pack=>pack.area===area.id).flatMap(pack=>pack.requires.map(key=>[key,true])));
     let present=ordinary.map(enemy=>({...enemy,hp:1}));
     for(let pass=0;pass<4;pass++){
       const spawned=earlyPendingSpawns(area,triggers,{},present);
       present.push(...spawned.map(enemy=>({...enemy,hp:1})));
-      assert.ok(present.filter(enemy=>!enemy.respawnSeconds&&enemy.hp>0).length<=8,`${area.id} defers latent squads above the simultaneous fixed-combat budget`);
+      assert.ok(present.filter(enemy=>!enemy.respawnSeconds&&enemy.hp>0).length<=fixedLimit,`${area.id} defers latent squads above the simultaneous fixed-combat budget`);
     }
     const safePoints = [...area.exits, ...area.objects.filter(object => object.actor || object.action === 'checkpoint')];
     for (const enemy of area.enemies) {

@@ -24,7 +24,7 @@ export function chapterTwoActionAvailability(s:GameState,id:string):{available:b
  if(!action)return no('reason.unavailable');if(chapterTwoEncounterResolved(s,action.encounter))return no('reason.resolved',true);
  if(id==='quarry-survey'&&s.receipts[key('quarry-rescue','survey')])return no('reason.resolved',true);
  if(id==='quarry-survey'){
-  const fixed=pacingFightEnemies('c2-quarry-survey',s.receipts).some(enemy=>s.receipts[`kill:${action.area}:${enemy.id}`]!==true);
+  const fixed=pacingFightEnemies('c2-quarry-survey').some(enemy=>s.receipts[`kill:${action.area}:${enemy.id}`]!==true);
   if(fixed)return {available:false,completed:false,reason:campaignText('event.clearEncounter')};
   const count=remainingPatrol('c2-quarry-survey',s.receipts).length;
   if(count)return {available:false,completed:false,reason:campaignText('event.patrolRemaining',{count})};

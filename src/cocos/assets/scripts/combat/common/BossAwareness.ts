@@ -3,6 +3,8 @@ import {CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
 import {enemyProfile} from './EnemyCombat';
 import {trainingText} from '../../debug/locales';
 import {HUNT_VARIANTS} from '../../world/data/MonsterEcology';
+import {sideBossText} from '../../chapters/chapter-02/locales/SideBossText';
+import {SIDE_BOSS_ORDERS} from '../../chapters/chapter-02/data/SideBosses';
 import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export const BOSS_NOTICE_RANGE=48;
@@ -13,7 +15,7 @@ export function bossKind(enemy:Pick<EnemyState,'bossId'|'templateId'|'kind'>):Bo
  return enemy.bossId||enemy.kind==='captain'||id.startsWith('ELITE_')||HUNT_VARIANTS.some(v=>v.id===id&&v.elite)?'elite':null;
 }
 // All world labels resolve the same authored identity, including training targets.
-export const enemyDisplayName=(enemy:EnemyState)=>enemy.trainingDummy?trainingText('target'):enemy.trainingEnemy?trainingText('monster.'+enemy.kind):CAMPAIGN_ENEMY_TEMPLATES[enemy.bossId??enemy.templateId??enemy.contentId??'']?.name??enemyProfile(enemy)?.name??(bossKind(enemy)==='elite'?'精英守卫':enemy.kind==='captain'?'灰披队长':'游荡敌人');
+export const enemyDisplayName=(enemy:EnemyState)=>enemy.bossId===SIDE_BOSS_ORDERS?sideBossText('orders.warrior'):enemy.trainingDummy?trainingText('target'):enemy.trainingEnemy?trainingText('monster.'+enemy.kind):CAMPAIGN_ENEMY_TEMPLATES[enemy.bossId??enemy.templateId??enemy.contentId??'']?.name??enemyProfile(enemy)?.name??(bossKind(enemy)==='elite'?'精英守卫':enemy.kind==='captain'?'灰披队长':'游荡敌人');
 export const bossName=enemyDisplayName;
 /** A presentation-only radar contact. Never wakes enemies or reveals terrain. */
 export function nearestBoss(game:GameSession,range=BOSS_NOTICE_RANGE):EnemyState|undefined {

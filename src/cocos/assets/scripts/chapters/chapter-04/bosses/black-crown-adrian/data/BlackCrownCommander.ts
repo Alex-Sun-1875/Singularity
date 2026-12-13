@@ -46,7 +46,7 @@ export function configureBlackCrownCommander(commander:EnemyCombatProfile){
  innerBolts.steps[0].windup=.86;
  for(const port of innerBolts.steps.slice(1)){
   Object.assign(port,{windup:.76,lock:.76});
-  if(port.projectile)port.projectile={...port.projectile,previousSpeed:port.projectile.speed,speed:14};
+  if(port.projectile)port.projectile={...port.projectile,speed:14};
  }
  stageBossCombo(commander.attacks['shield-twin-cuts']);
  useBossKit(commander,'crown-suppression');

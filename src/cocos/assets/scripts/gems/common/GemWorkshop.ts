@@ -16,13 +16,13 @@ export interface SocketGem {stat:GemStat;tier:GemTier;units:number}
 export interface ItemGems {opened:number;sockets:(SocketGem|null)[]}
 export interface GemBonus {power:number;maxHp:number;armor:number;criticalChance:number;criticalDamage:number;strength:number;dexterity:number;intellect:number;vitality:number}
 /** Per spawn slot only: ordinary farming never appends one entry per kill/reward. */
-interface HuntRecord {cycle:number;count:number;rewards:number;shardRewards?:number}
+interface HuntRecord {cycle:number;count:number;rewards:number;shardRewards:0}
 export interface GemGrant {source:string;shards:number;drills:number}
 export interface GemPending {gold:number;drills:number;bank:Record<string,number>}
 export type GemActionKind='open'|'inlay'|'extract'|'synthesis'|'exchange'|'transfer'|'recycle'|'claim'|'redeem'|'purchase'|'loot';
-export interface GemTransaction {request:string;kind:GemActionKind;stage:number;gold:number;rules:3|4|5|6;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
-/** V3 preserves the V2 ledger and attributes every pending crystal to its original event. */
-export interface GemState {version:2|3;revision:number;shards:number;drills:number;bank:Record<string,number>;items:Record<string,ItemGems>;hunts:Record<string,HuntRecord>;grants:GemGrant[];transactions:GemTransaction[];pending:GemPending;pendingSources?:Record<string,Record<string,number>>}
+export interface GemTransaction {request:string;kind:GemActionKind;stage:number;gold:number;rules:4|5|6;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
+/** Pending crystals carry the source of the reward or refund. */
+export interface GemState {version:3;revision:number;shards:number;drills:number;bank:Record<string,number>;items:Record<string,ItemGems>;hunts:Record<string,HuntRecord>;grants:GemGrant[];transactions:GemTransaction[];pending:GemPending;pendingSources:Record<string,Record<string,number>>}
 export interface GemQuote {allowed:boolean;reason:string;reasonKey:string;token:string;gold:number;refundGold:number;drills:number;shards:number;units:number;stock:number;result:number;bank?:Record<string,number>;claim?:GemPending;item?:string;hole?:number;opened?:number;gem?:SocketGem|null;previous?:SocketGem|null;stat?:GemStat;tier?:number;fromUnits?:number;toUnits?:number;from?:string;to?:string;source?:ItemGems;target?:ItemGems;returned?:number;investment?:number}
 type GemHostState=GameState;
 interface Host {state():GemHostState;availability():{available:boolean;reason:string};shopAvailability?(merchant:string):{available:boolean;reason:string};id(prefix:string):string;changed():void;recalculate():void;emit(type:string,text:string):void}
@@ -31,8 +31,6 @@ const itemAtLevel=(stored:ItemGems|undefined,item:ItemDef|undefined,level:number
 const emptyPending=():GemPending=>({gold:0,drills:0,bank:{}});
 const zeroBonus=():GemBonus=>({power:0,maxHp:0,armor:0,criticalChance:0,criticalDamage:0,strength:0,dexterity:0,intellect:0,vitality:0});
 export const freshGems=():GemState=>({version:3,revision:0,shards:0,drills:0,bank:{},items:{},hunts:{},grants:[],transactions:[],pending:emptyPending(),pendingSources:{}});
-/** Restore calls this only after validating the unmodified legacy snapshot. */
-export function migrateGems(s:GemHostState){if(s.gems.version!==2)return false;const replay=validateGems(s);s.gems.version=3;s.gems.pendingSources=copy(replay.pendingSources??{});return true;}
 const own=(s:GemHostState,id:string)=>!!EQUIPMENT[id]&&EQUIPMENT[id].kind!=='spell'&&(s.inventory[id]??0)>0&&!!s.provenance[id];
 const validStat=(s:unknown):s is GemStat=>GEM_STATS.includes(s as GemStat);
 const integer=(n:unknown,max:number=GEM_POLICY.capacity,min=0):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -40,24 +38,24 @@ const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Arr
 const keys=(v:object,wanted:string[])=>Object.keys(v).sort().join()===wanted.slice().sort().join();
 const copy=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
 const slot=(d:ItemDef)=>d.kind==='ring'?'ring':d.slot;
-const bonusFor=(g:ItemGems|undefined,capacity:number,tierCap:number,previousHealth=false):GemBonus=>{const b=zeroBonus();for(const gem of(g?.sockets??[]).slice(0,Math.min(g?.opened??0,capacity)))if(gem&&gem.tier<=tierCap)b[gem.stat]+=previousHealth&&gem.stat==='maxHp'?2*Math.pow(1.5,gem.tier-1)*gem.units/5:gemAmount(gem.stat,gem.tier,gem.units);return b;};
-export function itemGemBonus(s:GemHostState,id:string,previousHealth=false):GemBonus {const item=EQUIPMENT[id],bonus=bonusFor(itemAtLevel(s.gems?.items[id],item,s.progression.level),Math.min(gemCapacity(item),gemSocketCapForLevel(s.progression.level)),gemTierCap(s),previousHealth);if(item?.slot!=='weapon')bonus.power=0;return bonus;}
+const bonusFor=(g:ItemGems|undefined,capacity:number,tierCap:number):GemBonus=>{const b=zeroBonus();for(const gem of(g?.sockets??[]).slice(0,Math.min(g?.opened??0,capacity)))if(gem&&gem.tier<=tierCap)b[gem.stat]+=gemAmount(gem.stat,gem.tier,gem.units);return b;};
+export function itemGemBonus(s:GemHostState,id:string):GemBonus {const item=EQUIPMENT[id],bonus=bonusFor(itemAtLevel(s.gems?.items[id],item,s.progression.level),Math.min(gemCapacity(item),gemSocketCapForLevel(s.progression.level)),gemTierCap(s));if(item?.slot!=='weapon')bonus.power=0;return bonus;}
 /** One item-ID owns one cultivation set; wearing its second copy cannot clone it. */
-export function equippedGemBonus(s:GemHostState,previousHealth=false):GemBonus {const b=zeroBonus(),seen=new Set<string>();for(const [key,id]of Object.entries(s.equipment)){if(key==='spells'||typeof id!=='string'||seen.has(id)||key==='offhand'&&EQUIPMENT[s.equipment.weapon]?.twoHanded)continue;seen.add(id);const q=itemGemBonus(s,id,previousHealth);for(const stat of Object.keys(b) as (keyof GemBonus)[])b[stat]+=q[stat];}for(const stat of Object.keys(b) as (keyof GemBonus)[])b[stat]=Math.round(b[stat]*1e6)/1e6;b.maxHp=Math.round(b.maxHp);return b;}
+export function equippedGemBonus(s:GemHostState):GemBonus {const b=zeroBonus(),seen=new Set<string>();for(const [key,id]of Object.entries(s.equipment)){if(key==='spells'||typeof id!=='string'||seen.has(id)||key==='offhand'&&EQUIPMENT[s.equipment.weapon]?.twoHanded)continue;seen.add(id);const q=itemGemBonus(s,id);for(const stat of Object.keys(b) as (keyof GemBonus)[])b[stat]+=q[stat];}for(const stat of Object.keys(b) as (keyof GemBonus)[])b[stat]=Math.round(b[stat]*1e6)/1e6;b.maxHp=Math.round(b.maxHp);return b;}
 export function itemGemView(s:GemHostState,item:string){const id=canonicalItem(item),d=EQUIPMENT[id],g=itemAtLevel(s.gems?.items[id],d,s.progression.level),cap=gemTierCap(s),capacity=gemCapacity(d),socketCap=Math.min(capacity,gemSocketCapForLevel(s.progression.level)),copies=Object.values(s.equipment).filter(value=>value===id).length;return {id,item:d,opened:Math.min(g.opened,socketCap),sockets:copy(g.sockets),units:d?gemUnits(d):5,capacity,socketCap,eligible:capacity>0,tierCap:cap,maxTier:cap,bonus:itemGemBonus(s,id),duplicate:copies>1,owned:own(s,id)};}
-export function pendingGemView(s:GemHostState){const p=s.gems?.pending??emptyPending(),totalUnits=Object.values(p.bank).reduce((n,v)=>n+v,0);return {...copy(p),sources:copy(s.gems.pendingSources??{}),totalUnits,available:p.gold>0||p.drills>0||totalUnits>0};}
+export function pendingGemView(s:GemHostState){const p=s.gems?.pending??emptyPending(),totalUnits=Object.values(p.bank).reduce((n,v)=>n+v,0);return {...copy(p),sources:copy(s.gems.pendingSources),totalUnits,available:p.gold>0||p.drills>0||totalUnits>0};}
 const put=(bank:Record<string,number>,key:string,delta:number)=>{const n=(bank[key]??0)+delta;if(!integer(n))throw new Error('reason.full');if(n)bank[key]=n;else delete bank[key];};
 const charge=(g:GemState,key:'shards'|'drills',amount:number)=>{const n=g[key]-amount;if(!integer(n))throw new Error(amount>g[key]?key==='shards'?'reason.noShards':'reason.noDrills':'reason.full');g[key]=n;};
 const pending=(g:GemState)=>g.pending;
 const hold=(g:GemState,key:'gold'|'drills',amount:number)=>{const p=pending(g),next=p[key]+amount;if(!integer(next,1e8))throw new Error('reason.full');p[key]=next;};
-const holdCrystal=(g:GemState,key:string,amount:number,source:string)=>{if(!amount)return;const next=(g.pending.bank[key]??0)+amount;if(!integer(next,1e8))throw new Error('reason.full');g.pending.bank[key]=next;g.pendingSources??={};const bank=g.pendingSources[source]??={};bank[key]=(bank[key]??0)+amount;};
+const holdCrystal=(g:GemState,key:string,amount:number,source:string)=>{if(!amount)return;const next=(g.pending.bank[key]??0)+amount;if(!integer(next,1e8))throw new Error('reason.full');g.pending.bank[key]=next;const bank=g.pendingSources[source]??={};bank[key]=(bank[key]??0)+amount;};
 const returnGem=(g:GemState,gem:SocketGem|null,source:string)=>{if(!gem)return;const key=gemBankKey(gem.stat,gem.tier),free=GEM_POLICY.capacity-(g.bank[key]??0),taken=Math.min(free,gem.units);if(taken)put(g.bank,key,taken);holdCrystal(g,key,gem.units-taken,source);};
 const stableBank=(bank:Record<string,number>)=>JSON.stringify(Object.keys(bank).sort().map(k=>[k,bank[k]]));
 const pendingSequence=(source:string)=>Number(/:(\d+)$/.exec(source)?.[1]);
 export const gemSynthesisScore=(seed:number,stat:GemStat,tier:number,attempt:number)=>equipmentD20(seed,`gem-synthesis:${gemBankKey(stat,tier)}:${attempt}`);
 /** Cultivation refunds and redeemed gifts share the original event sequence, without category priority. */
 function consumePendingSources(g:GemState,key:string,amount:number){
- const sources=g.pendingSources??{};let remaining=amount;
+ const sources=g.pendingSources;let remaining=amount;
  for(const id of Object.keys(sources).sort((a,b)=>pendingSequence(a)-pendingSequence(b))){const bank=sources[id],take=Math.min(remaining,bank[key]??0);if(take){bank[key]-=take;remaining-=take;if(!bank[key])delete bank[key];}if(!Object.keys(bank).length)delete sources[id];if(!remaining)break;}
  if(remaining)throw new Error('reason.invalid');
 }
@@ -68,14 +66,14 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
  if(t.kind!=='redeem'&&(!integer(level,s.progression.level,1)||stage!==gemTierForLevel(level)||t.rules>=5&&!integer(t.chapter,shopChapter(s),1)))throw new Error('reason.invalid');
  if(t.kind==='redeem'){
   const record=typeof t.source==='string'?redemptionRecordBySource(s,t.source):undefined;
-  if(g.version!==3||t.rules!==4||!record||record.gemRequest!==t.request||!object(t.bank)||stableBank(t.bank)!==stableBank(redemptionGemBank(record.gems)))throw new Error('reason.invalid');
+  if(t.rules!==4||!record||record.gemRequest!==t.request||!object(t.bank)||stableBank(t.bank)!==stableBank(redemptionGemBank(record.gems)))throw new Error('reason.invalid');
   const drillGift=(record.rewards??[]).reduce((n,r)=>n+(r.kind==='drills'?r.amount:0),0);if(drillGift)charge(g,'drills',-drillGift);
   const received:Record<string,number>={},overflow:Record<string,number>={};
   for(const[key,amount]of Object.entries(t.bank)){const take=Math.min(amount,GEM_POLICY.capacity-(g.bank[key]??0)),left=amount-take;if(take){put(g.bank,key,take);received[key]=take;}if(left){holdCrystal(g,key,left,record.grantId);overflow[key]=left;}}
   if(stableBank(received)!==stableBank(record.received)||stableBank(overflow)!==stableBank(record.pending))throw new Error('reason.invalid');
  }else if(t.kind==='loot'){
   const gift=typeof t.source==='string'?treasureGemGift(s,t.source):null;
-  if(g.version!==3||t.rules!==5||!gift||t.level!==gift.level||t.stage!==gift.stage||!object(t.bank)||!Object.keys(t.bank).length||stableBank(t.bank)!==stableBank(gift.bank))throw new Error('reason.invalid');
+  if(t.rules!==5||!gift||t.level!==gift.level||t.stage!==gift.stage||!object(t.bank)||!Object.keys(t.bank).length||stableBank(t.bank)!==stableBank(gift.bank))throw new Error('reason.invalid');
   for(const[key,amount]of Object.entries(t.bank)){const take=Math.min(amount,GEM_POLICY.capacity-(g.bank[key]??0));if(take)put(g.bank,key,take);holdCrystal(g,key,amount-take,t.request);}
  }else if(t.kind==='purchase'){
   const product=typeof t.merchant==='string'&&typeof t.product==='string'?shopProduct(t.merchant,t.product):undefined,quantity=t.quantity;
@@ -94,20 +92,18 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
    }
    g.items[t.item]=q;
   }
- }else if(t.kind==='exchange'){if(t.rules===5)throw new Error('reason.shopOnly');if(!validStat(t.stat))throw new Error('reason.invalid');charge(g,'shards',5);put(g.bank,gemBankKey(t.stat,1),5);}
+ }else if(t.kind==='exchange'){throw new Error('reason.shopOnly');}
  else if(t.kind==='synthesis'){
-  if(!validStat(t.stat)||!integer(t.tier,4,1)||t.rules===6&&!integer(t.score,20,1))throw new Error('reason.invalid');
+  if(!validStat(t.stat)||!integer(t.tier,4,1)||!integer(t.score,20,1))throw new Error('reason.invalid');
   if(t.tier>=stage)throw new Error('reason.maxTier');
-  if(t.rules>=5&&(t.chapter??0)<([0,1,2,4,5,7][t.tier+1]??99))throw new Error('reason.shopLocked');
+  if((t.chapter??0)<([0,1,2,4,5,7][t.tier+1]??99))throw new Error('reason.shopLocked');
   const input=gemBankKey(t.stat,t.tier),output=gemBankKey(t.stat,t.tier+1),base=GEM_POLICY.synthesisUnits;
   if((g.bank[input]??0)<3*base)throw new Error('reason.noCrystals');
   put(g.bank,input,-3*base);put(g.bank,output,base);
-  if(t.rules===6){
-   const extra=gemSynthesisUnits(t.score!)-base,stored=Math.min(extra,GEM_POLICY.capacity-g.bank[output]);
-   if(stored)put(g.bank,output,stored);
-   holdCrystal(g,output,extra-stored,t.request);
-  }
-  gold=t.rules===3?5*Math.pow(3,t.tier-1):GEM_SYNTHESIS_FEES[t.tier];
+  const extra=gemSynthesisUnits(t.score!)-base,stored=Math.min(extra,GEM_POLICY.capacity-g.bank[output]);
+  if(stored)put(g.bank,output,stored);
+  holdCrystal(g,output,extra-stored,t.request);
+  gold=GEM_SYNTHESIS_FEES[t.tier];
  }
  else if(t.kind==='transfer'){
   if(!t.from||!t.to||!own(s,t.from)||!own(s,t.to))throw new Error('reason.unowned');if(t.from===t.to)throw new Error('reason.sameItem');const a=EQUIPMENT[t.from],b=EQUIPMENT[t.to];if(slot(a)!==slot(b))throw new Error('reason.differentSlot');const source=itemAtLevel(g.items[t.from],a,level),target=itemAtLevel(g.items[t.to],b,level),targetCapacity=Math.min(gemCapacity(b),gemSocketCapForLevel(level));if(!gemCapacity(b))throw new Error('reason.quality');if(!targetCapacity)throw new Error('reason.socketLocked');if(source.opened<2&&!source.sockets.some(Boolean))throw new Error('reason.noProgress');if(target.opened!==1||target.sockets.some(Boolean))throw new Error('reason.targetOccupied');
@@ -128,15 +124,15 @@ function validHunt(s:GemHostState,source:string,live=false){const m=huntSource(s
 function validGrant(s:GemHostState,r:GemGrant){
  if(!object(r)||!keys(r,['source','shards','drills'])||typeof r.source!=='string'||!integer(r.shards)||!integer(r.drills)||huntSource(r.source))return false;
  if(r.source.startsWith('boss:v3:'))return r.shards===0&&r.drills>0&&r.drills===bossDiceDrills(s,r.source);
- if(r.source.startsWith('journey:task:'))return JOURNEY_TASKS.some(t=>journeyTaskKey(t.id)===r.source)&&s.receipts[r.source]===true&&(r.shards===0||r.shards===10)&&r.drills===2;
- const m=bossSource(r.source);if(!m||!playableArea(m[1]))return false;const e=enemyIn(s,m[1],m[2]),cycle=Number(m[3]),chapter=cycle>0?Math.min(2,e?.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]);return !!e?.bossId&&!e.trainingEnemy&&integer(cycle,1e7)&&s.receipts[`kill:${m[1]}:${m[2]}`]===true&&Number(s.receipts[`boss:v3:${m[1]}:${m[2]}:life`]??-1)>=cycle&&integer(chapter,2,1)&&chapter===(cycle>0?Math.min(2,e.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]))&&(r.shards===0||r.shards===chapter*10)&&r.drills===2*chapter;
+ if(r.source.startsWith('journey:task:'))return JOURNEY_TASKS.some(t=>journeyTaskKey(t.id)===r.source)&&s.receipts[r.source]===true&&r.shards===0&&r.drills===2;
+ const m=bossSource(r.source);if(!m||!playableArea(m[1]))return false;const e=enemyIn(s,m[1],m[2]),cycle=Number(m[3]),chapter=cycle>0?Math.min(2,e?.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]);return !!e?.bossId&&!e.trainingEnemy&&integer(cycle,1e7)&&s.receipts[`kill:${m[1]}:${m[2]}`]===true&&Number(s.receipts[`boss:v3:${m[1]}:${m[2]}:life`]??-1)>=cycle&&integer(chapter,2,1)&&chapter===(cycle>0?Math.min(2,e.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]))&&r.shards===0&&r.drills===2*chapter;
 }
 export const gemSignature=(t:GemTransaction)=>JSON.stringify(t);
 
 /** One whole gift is prepared on a disposable session snapshot before atomic install. */
 export function grantRedemptionGems(s:GemHostState,record:RedemptionRecord):boolean {
  if(s.gems.transactions.length>=GEM_POLICY.ledgerLimit||s.gems.transactions.some(t=>t.kind==='redeem'&&t.source===redemptionSource(record)))return false;
- migrateGems(s);const bank=redemptionGemBank(record.gems),received:Record<string,number>={},overflow:Record<string,number>={};
+ const bank=redemptionGemBank(record.gems),received:Record<string,number>={},overflow:Record<string,number>={};
  for(const[key,amount]of Object.entries(bank)){const take=Math.min(amount,GEM_POLICY.capacity-(s.gems.bank[key]??0)),left=amount-take;if(take)received[key]=take;if(left)overflow[key]=left;}
  record.received=received;record.pending=overflow;
  const transaction:GemTransaction={request:record.gemRequest,kind:'redeem',stage:gemTierCap(s),gold:0,rules:4,source:redemptionSource(record),bank};
@@ -200,7 +196,7 @@ export class GemWorkshop {
  recycle(item:string,token:string){return this.commit('recycle',{item:canonicalItem(item)},token);}
  claimPendingReward(token:string){return this.commit('claim',{claim:this.pendingClaim()},token);}
  /** Called after the normal life receipt exists, before XP can change the level. */
- recordHunt(source:string,enemyLevel:number){const s=this.s,event=validHunt(s,source,true);if(!event||enemyLevel!==(event.e.level??1)||enemyLevel<s.progression.level-3)return false;const g=this.g,old=g.hunts[event.key];if(old&&old.cycle>=event.cycle)return false;const total=Object.values(g.hunts).reduce((n,r)=>n+r.count,0)+1,pays=total%10===0;if(pays&&(g.drills+event.chapter>GEM_POLICY.capacity))return false;g.hunts[event.key]={cycle:event.cycle,count:(old?.count??0)+1,rewards:(old?.rewards??0)+(pays?1:0),shardRewards:old?.shardRewards??old?.rewards??0};if(pays){g.drills+=event.chapter;this.host.emit('gems',gemText('event.reward',{shards:0,drills:event.chapter}));}g.revision++;this.host.changed();return true;}
+ recordHunt(source:string,enemyLevel:number){const s=this.s,event=validHunt(s,source,true);if(!event||enemyLevel!==(event.e.level??1)||enemyLevel<s.progression.level-3)return false;const g=this.g,old=g.hunts[event.key];if(old&&old.cycle>=event.cycle)return false;const total=Object.values(g.hunts).reduce((n,r)=>n+r.count,0)+1,pays=total%10===0;if(pays&&(g.drills+event.chapter>GEM_POLICY.capacity))return false;g.hunts[event.key]={cycle:event.cycle,count:(old?.count??0)+1,rewards:(old?.rewards??0)+(pays?1:0),shardRewards:0};if(pays){g.drills+=event.chapter;this.host.emit('gems',gemText('event.reward',{shards:0,drills:event.chapter}));}g.revision++;this.host.changed();return true;}
  /** Only existing, verified free journey/Boss receipts are accepted; never a payment callback. */
  treasureReward(source:string):boolean {
   const s=this.s,gift=treasureGemGift(s,source);if(!gift||!Object.keys(gift.bank).length||this.g.transactions.length>=GEM_POLICY.ledgerLimit||this.g.transactions.some(t=>t.kind==='loot'&&t.source===source))return false;
@@ -213,23 +209,23 @@ export class GemWorkshop {
 /** Source and transaction replay prevent duplicate grants, minted cuts and hidden socket edits. */
 export function validateGems(s:GemHostState){
  const fail=():never=>{throw new Error('无效的宝石材料、镶嵌或培养记录');};const g=s.gems;
- if(!object(g)||!keys(g,['version','revision','shards','drills','bank','items','hunts','grants','transactions','pending',...(g.version===3?['pendingSources']:[])])||![2,3].includes(g.version)||!integer(g.revision,1e8)||!integer(g.shards)||!integer(g.drills)||!object(g.bank)||!object(g.items)||!object(g.hunts)||!Array.isArray(g.grants)||!Array.isArray(g.transactions)||g.grants.length>GEM_POLICY.ledgerLimit||g.transactions.length>GEM_POLICY.ledgerLimit||g.version===3&&!object(g.pendingSources))return fail();
+ if(!object(g)||!keys(g,['version','revision','shards','drills','bank','items','hunts','grants','transactions','pending','pendingSources'])||g.version!==3||!integer(g.revision,1e8)||!integer(g.shards)||!integer(g.drills)||!object(g.bank)||!object(g.items)||!object(g.hunts)||!Array.isArray(g.grants)||!Array.isArray(g.transactions)||g.grants.length>GEM_POLICY.ledgerLimit||g.transactions.length>GEM_POLICY.ledgerLimit||!object(g.pendingSources))return fail();
  if(!object(g.pending)||!keys(g.pending,['gold','drills','bank'])||!integer(g.pending.gold,1e8)||!integer(g.pending.drills,1e8)||!object(g.pending.bank)||Object.values(g.pending.bank).some(v=>!integer(v,1e8,1)))return fail();
  const replay=freshGems(),sources=new Set<string>();let hunts=0,rewardCount=0;
- for(const [key,r]of Object.entries(g.hunts)){if(!object(r)||!keys(r,['cycle','count','rewards',...(r.shardRewards===undefined?[]:['shardRewards'])])||!integer(r.cycle,1e7,1)||!integer(r.count,1e7,1)||r.count>r.cycle||!integer(r.rewards,r.count)||r.shardRewards!==undefined&&!integer(r.shardRewards,r.rewards)||!validHunt(s,`hunt:${key}:${r.cycle}`))return fail();hunts+=r.count;rewardCount+=r.rewards;const chapter=chapterForArea(key.split(':')[0]);replay.shards+=(r.shardRewards??r.rewards)*chapter*5;replay.drills+=r.rewards*chapter;}
+ for(const [key,r]of Object.entries(g.hunts)){if(!object(r)||!keys(r,['cycle','count','rewards','shardRewards'])||!integer(r.cycle,1e7,1)||!integer(r.count,1e7,1)||r.count>r.cycle||!integer(r.rewards,r.count)||r.shardRewards!==0||!validHunt(s,`hunt:${key}:${r.cycle}`))return fail();hunts+=r.count;rewardCount+=r.rewards;const chapter=chapterForArea(key.split(':')[0]);replay.drills+=r.rewards*chapter;}
  for(const grant of g.grants){if(!validGrant(s,grant)||sources.has(grant.source))return fail();sources.add(grant.source);replay.shards+=grant.shards;replay.drills+=grant.drills;if(!integer(replay.shards)||!integer(replay.drills))return fail();}
  const creditCultivation=(index:number)=>{for(const batch of s.forging.cultivation?.gemBatches??[])if(batch.after===index)for(const [key,units]of Object.entries(batch.bank)){const take=Math.min(units,GEM_POLICY.capacity-(replay.bank[key]??0));if(take)put(replay.bank,key,take);const rest=units-take;if(rest)holdCrystal(replay,key,rest,'cultivation:overflow:0');}};
  if(rewardCount!==Math.floor(hunts/10)||g.revision!==hunts+g.grants.length+g.transactions.length+cultivationRevision(s))return fail();
  const requests=new Set<string>(),synthesisCounts=new Map<string,number>();let sequence=0;
  for(const [transactionIndex,t]of g.transactions.entries()){
   creditCultivation(transactionIndex);
-  if(!object(t)||!['open','inlay','extract','synthesis','exchange','transfer','recycle','claim','redeem','purchase','loot'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||(t.kind==='redeem'?t.rules!==4||g.version!==3:t.rules===6?t.kind!=='synthesis':![3,5].includes(t.rules)))return fail();
-  const expected=['request','kind','stage','gold','rules',...(t.kind==='redeem'?['source','bank']:['level',...(t.rules>=5?['chapter']:[]),...(t.kind==='loot'?['source','bank']:t.kind==='purchase'?['merchant','product','quantity']:t.kind==='claim'?['claim']:t.kind==='transfer'?['from','to']:t.kind==='synthesis'?['stat','tier',...(t.rules===6?['score']:[])]:t.kind==='exchange'?['stat']:t.kind==='recycle'?['item']:t.kind==='inlay'?['item','hole','stat','tier']:['item','hole'])])];if(!keys(t,expected)||t.kind!=='redeem'&&(!integer(t.level,s.progression.level,1)||t.stage!==gemTierForLevel(t.level)))return fail();
+  if(!object(t)||!['open','inlay','extract','synthesis','transfer','recycle','claim','redeem','purchase','loot'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||t.rules!==(t.kind==='redeem'?4:t.kind==='synthesis'?6:5))return fail();
+  const expected=['request','kind','stage','gold','rules',...(t.kind==='redeem'?['source','bank']:['level','chapter',...(t.kind==='loot'?['source','bank']:t.kind==='purchase'?['merchant','product','quantity']:t.kind==='claim'?['claim']:t.kind==='transfer'?['from','to']:t.kind==='synthesis'?['stat','tier','score']:t.kind==='recycle'?['item']:t.kind==='inlay'?['item','hole','stat','tier']:['item','hole'])])];if(!keys(t,expected)||t.kind!=='redeem'&&(!integer(t.level,s.progression.level,1)||t.stage!==gemTierForLevel(t.level)))return fail();
   const m=new RegExp(`^gem-${t.kind}:(\\d+)$`).exec(t.request),n=Number(m?.[1]);if(!m||!integer(n,s.sequence,1)||n<=sequence||requests.has(t.request)||s.receipts[t.request]!==gemSignature(t))return fail();requests.add(t.request);sequence=n;
   if(t.kind==='synthesis'){
    if(!validStat(t.stat)||!integer(t.tier,4,1))return fail();
    const key=gemBankKey(t.stat,t.tier),attempt=(synthesisCounts.get(key)??0)+1;
-   if(t.rules===6&&t.score!==gemSynthesisScore(s.seed,t.stat,t.tier,attempt))return fail();
+   if(t.score!==gemSynthesisScore(s.seed,t.stat,t.tier,attempt))return fail();
    synthesisCounts.set(key,attempt);
   }
   try {if(apply(replay,t,s)!==t.gold)return fail();}catch{return fail();}
@@ -238,6 +234,6 @@ export function validateGems(s:GemHostState){
  const receiptKeys=Object.keys(s.receipts).filter(k=>k.startsWith('gem-'));if(receiptKeys.length!==requests.size||receiptKeys.some(k=>!requests.has(k)))return fail();
  const canonical=(v:any):any=>Array.isArray(v)?v.map(canonical):object(v)?Object.keys(v).sort().map(k=>[k,canonical(v[k])]):v;
  const stable=(v:unknown)=>JSON.stringify(canonical(v));
- if(g.shards!==replay.shards||g.drills!==replay.drills||stable(g.bank)!==stable(replay.bank)||stable(g.items)!==stable(replay.items)||stable(g.pending)!==stable(replay.pending)||g.version===3&&stable(g.pendingSources??{})!==stable(replay.pendingSources??{}))return fail();
+ if(g.shards!==replay.shards||g.drills!==replay.drills||stable(g.bank)!==stable(replay.bank)||stable(g.items)!==stable(replay.items)||stable(g.pending)!==stable(replay.pending)||stable(g.pendingSources)!==stable(replay.pendingSources))return fail();
  return replay;
 }

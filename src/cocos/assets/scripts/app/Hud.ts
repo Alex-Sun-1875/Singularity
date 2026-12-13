@@ -1,3 +1,4 @@
+import {riverArea} from '../world/data/ExpeditionAreas';
 import {UI_METRICS} from '../shared/ui/UiMetrics';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {viewportMetrics} from '../platform/ViewportMetrics';
@@ -35,8 +36,8 @@ import {progressionView} from '../progression/common/Progression';
 import {MenuPanel,type MenuChoice,type MenuRow,type MenuPresentation} from '../shared/ui/MenuPanel';
 import {AutomationHud,type AutomationExperience,type AutomationHudState} from '../automation/runtime/AutomationHud';
 import {EquipmentPickupNotice} from '../equipment/runtime/EquipmentPickupNotice';
-import {BossNotice,type BossLootNotice} from '../combat/runtime/BossNotice';
-import type {BossEntry} from '../combat/common/BossDirectory';
+import {BossNotice} from '../combat/runtime/BossNotice';
+import type {BossFieldNotice} from '../combat/common/BossDirectory';
 import type {TrainingRange} from '../debug/common/TrainingRange';
 import {trainingText} from '../debug/locales';
 import {TrainingStatsHud} from '../debug/runtime/TrainingRangeView';
@@ -62,9 +63,13 @@ export class Hud {
  private trainingStats:TrainingStatsHud|undefined;
  private equipmentNotice=new EquipmentPickupNotice(this);
  private readonly bossNotice=new BossNotice(this);
- private bossMessage:{entry:BossEntry;ready:boolean}|null=null;
- private bossLootMessage:BossLootNotice|null=null;
- setBossAwareness(notice:{entry:BossEntry;ready:boolean}|null,count:number,loot:BossLootNotice|null=null){this.bossMessage=notice;this.bossLootMessage=loot;const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}}
+ private bossMessage:BossFieldNotice|null=null;
+ setBossAwareness(notice:BossFieldNotice|null,count:number){
+  const cleared=notice===null&&this.bossMessage!==null;
+  this.bossMessage=notice;
+  const label=this.labels.get('bosses');if(label){label.string=count?String(count):'';label.node.parent!.active=count>0;}
+  if(cleared)this.layoutTopMessages();
+ }
  get uiUnit(){return this.touchMode?this.height/Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)):1.25;}
  private equipmentPickupsAvailable=false;
  showEquipmentPickup(item:ItemDef,count=1,level?:number){this.equipmentNotice.enqueue(item,count,level);this.layoutTopMessages();}
@@ -187,6 +192,7 @@ export class Hud {
  private actionIconY(action:string,diameter:number):number{return action.startsWith('potion-')||this.isSkillControl(action)&&!this.showSkillNames?0:diameter*.14;}
  private actionIconSize(action:string,diameter:number):number{
   if(action.startsWith('potion-')||action==='skill-heal'&&!this.showSkillNames)return diameter*.78;
+  if(action==='attack'&&!this.showSkillNames&&this.iconPaths.get(action)?.startsWith('bow'))return diameter*.67;
   return diameter*(this.isSkillControl(action) ? this.showSkillNames ? .44 : this.iconPaths.get(action)?.startsWith('rpg-') ? .75 : .56 : .43);
  }
  private layoutActionIcon(action:string,diameter:number):void {
@@ -426,7 +432,7 @@ export class Hud {
   const art=this.node('ConceptPortrait',crop,0,0,PORTRAIT_DIAMETER,PORTRAIT_DIAMETER),image=this.portraitImage=art.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;image.trim=false;this.refreshPortrait();
   // One owner assigns the image. A late default load must not replace a selected hairstyle.
   void UiSkin.frame('portraits/native-raphael',0,image.node).then(frame=>{this.defaultHead=frame;if(this.portraitImage===image&&image.isValid)this.refreshPortrait();}).catch(error=>console.warn('[HUD] Default portrait unavailable:',error));
-  this.portraitRing=UiChrome.circle(portrait,PORTRAIT_RIM_RADIUS);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('checks'));
+  this.portraitRing=UiChrome.circle(portrait,PORTRAIT_RIM_RADIUS);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('attributes'));
   // Keep the original text baseline and left edge; reserve the right corners for the engraving.
   this.labels.set('name',this.text(stats,'拉斐尔',bx-20,39,barWidth-40,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
   this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));
@@ -605,7 +611,8 @@ export class Hud {
   const loadout=assignedLoadout(combat);
   this.buttonLabels.get('attack')!.string=weapon?.kind==='bow'?(this.touchMode?'蓄箭':'蓄力箭'):weapon?.kind==='staff'?'杖弹':'攻击';
   this.skillIconGroup=combat.family??'';
-  this.setActionIcon('attack',weapon?.kind==='bow'?'bow':weapon?.kind==='staff'?'staff':'attack');
+  const volleyReady=combat.family==='BOW'&&(combat.buffs.bowVolleyReadyUntil??0)>s.time;
+  this.setActionIcon('attack',weapon?.kind==='bow'?(volleyReady?'bow-volley':'bow'):weapon?.kind==='staff'?'staff':'attack');
   if(!this.touchMode)this.tooltips.set('attack',`${weapon?.name??'基础攻击'} · 射程${game.basicAttackProfile().rangeMetres}米 · J / 鼠标左键`);
   for(const [action,label]of this.cooldownLabels){
    if(action==='potion-health'||action==='potion-resource'){
@@ -616,7 +623,7 @@ export class Hud {
     if(action==='potion-resource')this.setActionIcon(action,resource.icon);
     if(!this.touchMode)this.tooltips.set(action,stock<=0?'补给已用尽 · 在安全检查点补满':full?`${health?'生命':resource.name}已满 · 无需使用药水`:health?'5 · 恢复40%生命（至少40点）· 共享5秒药水冷却':`6 · ${resource.potion} · 恢复45%${resource.name}上限 · 共享5秒药水冷却`);continue;
    }
-   if(action==='attack'){const volleyReady=combat.family==='BOW'&&(combat.buffs.bowVolleyReadyUntil??0)>s.time;this.cooldownShades.get(action)!.active=false;this.setDisabledShade(action,false);this.counts.get(action)!.string=volleyReady?'连射':'';F.tint(this.counts.get(action)!,'state.ready');if(volleyReady&&!this.touchMode)this.tooltips.set(action,'连射就绪 · 下一次成功弓普攻释放疾风连射');label.node.active=false;continue;}
+   if(action==='attack'){this.cooldownShades.get(action)!.active=false;this.setDisabledShade(action,false);label.node.active=false;continue;}
    const slot=Number(action.slice(6));
    const equipped=action==='dash'?'COM_01':action==='skill-heal'?'COM_02':action==='ultimate'?combat.ultimate:combat.activeSlots[slot];
    const id=equipped??(action==='ultimate'?loadout?.ultimate:loadout?.activeSlots[slot]),def=COMBAT_SKILLS[id??''],v=id?game.combatSkillStatus(id):undefined;
@@ -734,8 +741,9 @@ export class Hud {
   const navigationPaused=paused&&mode==='manual';
   const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
   const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
-  if(this.automationLabel)this.automationLabel.string=bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
-  this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
+  const riverRoute=navigating&&!!this.guidance&&riverArea(this.guidance.destination.area);
+  if(this.automationLabel)this.automationLabel.string=riverRoute?'停止':bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
+  this.questTracker?.setFeedback(navigationFeedback({navigating:riverRoute||taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
   this.questTracker?.setNavigationInteractable(taskMode||bossChallenge||!!this.guidance);
  }
  setAimCancelVisible(visible:boolean):void {
@@ -749,7 +757,7 @@ export class Hud {
   const u=this.uiUnit,passiveVisible=!this.automationExpanded&&!this.modal.children.length&&!this.trainingRange;
   const base=this.trainingButton?.active?this.trainingButton.position.y-this.trainingButton.getComponent(UITransform)!.height/2-12:this.automationHud?.visible?this.automationHud.bottom-12:this.height/2-22;
   const noticeTop=(this.automationHud?.visible?this.automationHud.visualBottom:base)-8*u;
-  this.bossNotice.layout(noticeTop,this.bossMessage,passiveVisible&&!this.portrait,this.bossLootMessage);
+  this.bossNotice.layout(noticeTop,this.bossMessage,passiveVisible&&!this.portrait);
   const stacked=this.bossNotice.visible,top=stacked?noticeTop-this.bossNotice.height-8*u:base,compass=this.labels.get('compass'),toast=this.labels.get('toast');
   if(compass){compass.node.active=passiveVisible&&!(this.equipmentNotice.dropVisible&&this.equipmentPickupsAvailable);if(compass.node.position.y!==top-18)compass.node.setPosition(0,top-18);}
   if(toast){

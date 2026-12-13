@@ -67,7 +67,7 @@ export function createHragProfile(){
  ],4.85,.85,{minRange:.85,cooldown:4.4});
  const shot=step('fireball',.90,.40,20,{...lane(17,.88),offsetZ:1.28},'volley',{
   active:.10,element:'fire',bossPoseVariant:2,bossLeadSeconds:.53,bossImpactMultiplier:.52,
-  projectile:{kind:'spell',speed:16,previousSpeed:13.5,range:17,radius:.44,count:1,spreadDegrees:0,element:'fire',
+  projectile:{kind:'spell',speed:16,range:17,radius:.44,count:1,spreadDegrees:0,element:'fire',
    collidesWithWalls:true,homing:{turnRadiansPerSecond:.48}},
  });
  // Closing inside the muzzle or crossing behind a shoulder breaks the next breath.
@@ -76,9 +76,9 @@ export function createHragProfile(){
  add(wolf,fireball,'boss.hragFireball',[
   shot,
   {...shot,id:'second-fireball',windup:.30,lock:.18,baseDamage:25,bossLeadSeconds:.64,bossImpactMultiplier:.13,
-   bossFollowUp:breathFollow,projectile:{...followBall,previousBaseDamage:16},extendOffscreenWindup:false},
+   bossFollowUp:breathFollow,projectile:{...followBall},extendOffscreenWindup:false},
   {...shot,id:'third-fireball',windup:.31,lock:.186,baseDamage:28,bossLeadSeconds:.70,bossImpactMultiplier:.09,
-   bossFollowUp:{...breathFollow,minPhase:1},projectile:{...followBall,previousBaseDamage:18},extendOffscreenWindup:false},
+   bossFollowUp:{...breathFollow,minPhase:1},projectile:{...followBall},extendOffscreenWindup:false},
   {...shot,id:'fourth-fireball',windup:.25,lock:.155,bossImpactMultiplier:.09,
    bossFollowUp:{...breathFollow,minPhase:1},projectile:followBall,extendOffscreenWindup:false},
   {...shot,id:'fifth-fireball',windup:.25,lock:.155,baseDamage:25,bossLeadSeconds:.64,bossImpactMultiplier:.09,

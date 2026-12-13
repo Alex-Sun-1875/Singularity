@@ -1,23 +1,20 @@
-import {GOLD_CAPACITY} from '../../economy/data/Economy';
 import type {GameState,EnemyState} from '../../core/GameSession';
 import {playableArea} from '../../journey/data/ChapterJourney';
 import {PET_POLICY,PET_SPECIES,PET_SKILLS,PET_QUALITIES,PET_PROMOTIONS,PET_RESEARCH_COSTS,PET_RESEARCH_VALUES,petSpecies,petSkill,petSignatureGrowth,type PetSpeciesId,type PetRole,type PetSkillId,type PetQuality,type PetBranch} from '../data/Pets';
-import {validateLegacyPets,legacyPetBonuses,type LegacyPetState} from './PetLegacy';
 import {petAcquisitionReady,petManualUnlocked,petJournal,petSpeciesProofs,petProgressReward} from './PetJourneys';
 import {petAccess,petAvailable} from './PetAccess';
 
 export type {PetSpeciesId,PetRole,PetSkillId,PetQuality,PetBranch} from '../data/Pets';
 export interface Pet {id:string;species:PetSpeciesId;quality:PetQuality;xp:number;bond:number;evolution:number;skills:PetSkillId[];signatureRank:1|2|3;branch:PetBranch|null;traitSlots:[PetSkillId|null,PetSkillId|null];catchupLevel:number}
-export type PetAction={kind:'adopt';species:PetSpeciesId}|{kind:'deploy'|'rest'|'train'|'bond'|'promote';pet:string}|{kind:'research';skill:PetSkillId}|{kind:'assign';pet:string;slot:0|1;skill:PetSkillId|null}|{kind:'study';pet:string;branch?:PetBranch}|{kind:'branch';pet:string;branch:PetBranch}|{kind:'claim'};
+export type PetAction={kind:'adopt';species:PetSpeciesId}|{kind:'deploy'|'rest'|'train'|'bond'|'promote';pet:string}|{kind:'research';skill:PetSkillId}|{kind:'assign';pet:string;slot:0|1;skill:PetSkillId|null}|{kind:'study';pet:string;branch?:PetBranch}|{kind:'branch';pet:string;branch:PetBranch};
 interface DefeatRecord {cycle:number;count:number;boss:boolean;experience:Record<string,number>;discarded:number}
 interface ProgressRecord {pet:string|null;xp:number;essence:number;bond:number;discarded:number}
 interface Transaction {request:string;action:PetAction;gold:number;essence:number;xp:number;level:number;bond:number;count?:number;catchupLevel?:number}
 interface Deployment {request:string;active:string|null;count:number}
 interface Configuration {request:string;slots:[PetSkillId|null,PetSkillId|null];count:number}
 interface BranchConfiguration {request:string;branch:PetBranch;count:number}
-interface LegacyAudit {state:LegacyPetState;receipts:Record<string,string|number|boolean>}
-export interface PetState {version:2;revision:number;essence:number;active:string|null;roster:Record<string,Pet>;defeats:Record<string,DefeatRecord>;progress:Record<string,ProgressRecord>;transactions:Transaction[];research:Partial<Record<PetSkillId,number>>;configurations:Record<string,Configuration>;branches:Record<string,BranchConfiguration>;pending:{gold:number;essence:number};deployment?:Deployment;legacy?:LegacyAudit}
-export interface PetQuote {allowed:boolean;reason:string;token:string;gold:number;essence:number;description:string;refundGold:number;refundEssence:number}
+export interface PetState {version:2;revision:number;essence:number;active:string|null;roster:Record<string,Pet>;defeats:Record<string,DefeatRecord>;progress:Record<string,ProgressRecord>;transactions:Transaction[];research:Partial<Record<PetSkillId,number>>;configurations:Record<string,Configuration>;branches:Record<string,BranchConfiguration>;pending:{gold:0;essence:0};deployment?:Deployment}
+export interface PetQuote {allowed:boolean;reason:string;token:string;gold:number;essence:number;description:string}
 export interface PetBonuses {damagePercent:number;maxHpPercent:number;damageReductionPercent:number;healingReceivedPercent:number;resourceRegenPercent:number}
 export interface PetCombatProfile extends PetBonuses {id:string;species:PetSpeciesId;quality:PetQuality;role:PetRole}
 export interface PetSignatureView {name:string;rank:1|2|3;branch:PetBranch|null;description:string;trigger:string;effect:'echo'|'damage'|'reduction'|'resource'|'healing';percent:number;duration:number;cooldown:number;healthThreshold:number;resourceThreshold:number;branches:readonly {id:PetBranch;name:string;description:string}[]}
@@ -34,22 +31,6 @@ export function petLevel(pet:Pick<Pet,'xp'>):number {const level=Math.max(1,Math
 const knownBranch=(value:unknown):value is PetBranch=>value==='A'||value==='B';
 const traitSlots=(pet:Pet)=>pet.traitSlots.filter((id):id is PetSkillId=>id!==null);
 function newPet(species:PetSpeciesId,catchupLevel=1):Pet {return {id:species,species,quality:petSpecies(species)!.nativeQuality,xp:0,bond:0,evolution:0,skills:[],signatureRank:1,branch:null,traitSlots:[null,null],catchupLevel};}
-function foundation(legacy?:LegacyAudit):PetState {
- const g=freshPets();if(!legacy)return g;g.legacy=copy(legacy);g.essence=legacy.state.essence;g.active=legacy.state.active;
- const copies:Partial<Record<PetSkillId,number>>={};
- for(const old of Object.values(legacy.state.roster)){
-  const pet={...newPet(old.species),...copy(old),signatureRank:(old.evolution+1) as 1|2|3,branch:old.evolution?'A' as const:null,traitSlots:[old.skills[0]??null,old.skills[1]??null] as [PetSkillId|null,PetSkillId|null]};
-  g.roster[pet.id]=pet;g.pending.gold+=old.evolution===1?20:old.evolution===2?80:0;
-  for(const id of old.skills){g.research[id]=2;copies[id]=(copies[id]??0)+1;}
- }
- for(const count of Object.values(copies)){g.pending.gold+=Math.max(0,count!-1)*50;g.pending.essence+=Math.max(0,count!-1)*10;}
- return g;
-}
-/** Called after the save has passed its original validator. Paid v1 progress is retained. */
-export function migratePets(s:GameState):boolean {
- const raw=s.pets as unknown;if(raw===undefined){s.pets=freshPets();return true;}
- if(object(raw)&&raw.version===1){validateLegacyPets(s,raw as LegacyPetState);const receipts=Object.fromEntries(Object.entries(s.receipts).filter(([key])=>key.startsWith('pet-')));s.pets=foundation({state:raw as LegacyPetState,receipts});return true;}return false;
-}
 const researchRank=(s:GameState,g:PetState,id:PetSkillId)=>Math.max(g.research[id]??0,petManualUnlocked(s,id)?1:0);
 export const petResearchRank=(s:GameState,id:PetSkillId)=>researchRank(s,s.pets,id);
 export function petSignatureView(pet:Pet):PetSignatureView {
@@ -121,15 +102,11 @@ function bonuses(s:GameState,pet:Pet,target?:EnemyState):PetBonuses {
  if(s.flags['pet:reverseWind']||ratio<=.35){const extra=rank('headwind')*u;b.damageReductionPercent=100*(1-(1-b.damageReductionPercent/100)*(1-extra/100));}
  return b;
 }
-export function petBonuses(s:GameState,target?:EnemyState):Readonly<PetBonuses> {if(!petAvailable(s))return ZERO_BONUSES;if((s.pets as unknown as {version:number})?.version===1)return legacyPetBonuses(s);const pet=s.pets?.active?s.pets.roster[s.pets.active]:undefined;return pet?bonuses(s,pet,target):ZERO_BONUSES;}
-/** Save validation only: recognize exact active-pet HP in an older enabled save
- * before the closed runtime removes its effects and clamps current health. */
-export function petSnapshotMaxHealth(s:GameState,base:number):number {const raw=s.pets as unknown as {version:number}|undefined;if(!raw)return base;const pet=s.pets.active?s.pets.roster[s.pets.active]:undefined;if(!pet)return base;const bonus=raw.version===1?legacyPetBonuses(s):bonuses(s,pet);return Math.round(base*(1+bonus.maxHpPercent/100));}
+export function petBonuses(s:GameState,target?:EnemyState):Readonly<PetBonuses> {if(!petAvailable(s))return ZERO_BONUSES;const pet=s.pets?.active?s.pets.roster[s.pets.active]:undefined;return pet?bonuses(s,pet,target):ZERO_BONUSES;}
 export function petCombatProfile(s:GameState):PetCombatProfile|null {if(!petAvailable(s)||s.status==='dead'||s.player.hp<=0)return null;const pet=s.pets.active?s.pets.roster[s.pets.active]:undefined;return pet?{id:pet.id,species:pet.species,quality:pet.quality,role:petSpecies(pet.species)!.role,...bonuses(s,pet)}:null;}
 function validAction(action:unknown):action is PetAction {
  if(!object(action)||typeof action.kind!=='string')return false;
  if(action.kind==='adopt')return keys(action,['kind','species'])&&!!petSpecies(action.species);
- if(action.kind==='claim')return keys(action,['kind']);
  if(action.kind==='research')return keys(action,['kind','skill'])&&!!petSkill(action.skill);
  if(typeof action.pet!=='string'||!petSpecies(action.pet))return false;
  if(action.kind==='assign')return keys(action,['kind','pet','slot','skill'])&&(action.slot===0||action.slot===1)&&(action.skill===null||!!petSkill(action.skill));
@@ -146,8 +123,6 @@ function cost(s:GameState,g:PetState,action:PetAction,historical?:{level:number;
   q.catchupLevel=historical?.catchupLevel??Math.max(1,...Object.values(g.roster).map(petLevel));q.description=`与${petSpecies(action.species)!.name}结伴，加入时1级；追赶基准为${q.catchupLevel}级。`;
  }else if(action.kind==='research'){
   const rank=researchRank(s,g,action.skill);if(!rank)reject('请先通过实际探索、救助或试炼发现这本手册。');if(rank>=5)reject('本手册已研究至V阶，伙伴等级仍可继续成长。');const next=PET_RESEARCH_COSTS[rank+1];q.gold=next.gold;q.essence=next.essence;q.description=`${petSkill(action.skill)!.name}研究至${rank+1}阶，所有伙伴共享研究成果。`;
- }else if(action.kind==='claim'){
-  const gold=Math.min(g.pending.gold,Math.max(0,GOLD_CAPACITY-s.player.gold)),essence=Math.min(g.pending.essence,PET_POLICY.maxEssence-g.essence);if(!gold&&!essence)reject(g.pending.gold||g.pending.essence?'请先腾出金币或灵蕴容量。':'没有待领取的旧版投入返还。');q.gold=-gold;q.essence=-essence;q.description=`领取旧版重复投入返还：金币${gold}，灵蕴${essence}。`;
  }else if(pet){
   switch(action.kind){
    case 'deploy':if(g.active===pet.id)reject('伙伴已经出战。');q.description=`让${name}出战，仅这一位伙伴提供战力。`;break;
@@ -192,12 +167,12 @@ export class PetSystem {
  constructor(private host:Host){}
  view(){
   const s=this.host.state(),g=s.pets,access=this.host.availability(),feature=petAccess(s),roster:PetView[]=Object.values(g.roster).map(pet=>{const level=petLevel(pet),species=petSpecies(pet.species)!;return {...copy(pet),id:pet.id,role:species.role,...bonuses(s,pet),name:species.name,level,xp:pet.xp-petXpForLevel(level),nextXp:petXpForLevel(level+1)-petXpForLevel(level),nativeSkill:species.nativeSkill,bonuses:bonuses(s,pet),signature:petSignatureView(pet),journal:petJournal(s,pet.species),proof:petSpeciesProofs(s,pet.species),evolutionSkills:petMetamorphosisTraits(pet)};});
-  return {enabled:feature.available,available:feature.available&&access.available,reason:feature.available?access.reason:feature.reason,essence:g.essence,active:g.active,roster,pending:{...g.pending},species:PET_SPECIES.map(species=>({...species,owned:!!g.roster[species.id],acquirable:feature.available&&petAcquisitionReady(s,species.id)})),research:PET_SKILLS.map(skill=>{const rank=researchRank(s,g,skill.id),next=PET_RESEARCH_COSTS[Math.min(5,rank+1)];return {...skill,rank,unlocked:rank>0,nextGold:rank<5?next.gold:0,nextEssence:rank<5?next.essence:0};})};
+  return {enabled:feature.available,available:feature.available&&access.available,reason:feature.available?access.reason:feature.reason,essence:g.essence,active:g.active,roster,species:PET_SPECIES.map(species=>({...species,owned:!!g.roster[species.id],acquirable:feature.available&&petAcquisitionReady(s,species.id)})),research:PET_SKILLS.map(skill=>{const rank=researchRank(s,g,skill.id),next=PET_RESEARCH_COSTS[Math.min(5,rank+1)];return {...skill,rank,unlocked:rank>0,nextGold:rank<5?next.gold:0,nextEssence:rank<5?next.essence:0};})};
  }
  quote(action:PetAction):PetQuote {
-  const s=this.host.state(),g=s.pets,q:PetQuote={allowed:false,reason:'',token:JSON.stringify([g.revision,s.revision,s.sequence,s.player.gold,action]),gold:0,essence:0,description:'',refundGold:0,refundEssence:0};
+  const s=this.host.state(),g=s.pets,q:PetQuote={allowed:false,reason:'',token:JSON.stringify([g.revision,s.revision,s.sequence,s.player.gold,action]),gold:0,essence:0,description:''};
   try{
-   if(!validAction(action))reject('无效的宠物操作。');const feature=petAccess(s);if(!feature.available)reject(feature.reason);const c=cost(s,g,action);q.gold=Math.max(0,c.gold);q.essence=Math.max(0,c.essence);q.refundGold=Math.max(0,-c.gold);q.refundEssence=Math.max(0,-c.essence);q.description=c.description;
+   if(!validAction(action))reject('无效的宠物操作。');const feature=petAccess(s);if(!feature.available)reject(feature.reason);const c=cost(s,g,action);q.gold=c.gold;q.essence=c.essence;q.description=c.description;
    const access=this.host.availability();if(!access.available)reject(access.reason);
    if(!integer(g.revision+1))reject('操作次数接近存档数值安全精度。');if(s.player.gold<c.gold)reject('金币不足。');if(g.essence<c.essence)reject('灵蕴不足。');q.allowed=true;
   }catch(error){q.reason=error instanceof Error?error.message:'无效的宠物操作。';}return q;
@@ -211,16 +186,16 @@ export class PetSystem {
   }else if(action.kind==='branch'){
    const pet=g.roster[action.pet];pet.branch=action.branch;const previous=g.branches[pet.id],d={request:previous?.request??this.host.id('pet3-branch'),branch:action.branch,count:(previous?.count??0)+1};g.branches[pet.id]=d;request=d.request;s.receipts[request]=JSON.stringify(d);
   }else{
-   const prior=action.kind==='train'?g.transactions.find(t=>t.action.kind==='train'&&t.action.pet===action.pet):action.kind==='claim'?g.transactions.find(t=>t.action.kind==='claim'):undefined;
-   applyPaid(g,action,c.xp,c.catchupLevel);g.essence-=c.essence;s.player.gold-=c.gold;if(action.kind==='claim'){g.pending.gold+=c.gold;g.pending.essence+=c.essence;}
-   let t:Transaction;if(prior){t=prior;t.count=(t.count??1)+1;t.gold+=c.gold;t.essence+=c.essence;t.xp+=c.xp;t.level=c.level;t.bond=c.bond;}else{t={request:this.host.id(`pet3-${action.kind}`),action:copy(action),gold:c.gold,essence:c.essence,xp:c.xp,level:c.level,bond:c.bond,...(['train','claim'].includes(action.kind)?{count:1}:{}),...(c.catchupLevel!==undefined?{catchupLevel:c.catchupLevel}:{})};g.transactions.push(t);}request=t.request;s.receipts[request]=JSON.stringify(t);
+   const prior=action.kind==='train'?g.transactions.find(t=>t.action.kind==='train'&&t.action.pet===action.pet):undefined;
+   applyPaid(g,action,c.xp,c.catchupLevel);g.essence-=c.essence;s.player.gold-=c.gold;
+   let t:Transaction;if(prior){t=prior;t.count=(t.count??1)+1;t.gold+=c.gold;t.essence+=c.essence;t.xp+=c.xp;t.level=c.level;t.bond=c.bond;}else{t={request:this.host.id(`pet3-${action.kind}`),action:copy(action),gold:c.gold,essence:c.essence,xp:c.xp,level:c.level,bond:c.bond,...(action.kind==='train'?{count:1}:{}),...(c.catchupLevel!==undefined?{catchupLevel:c.catchupLevel}:{})};g.transactions.push(t);}request=t.request;s.receipts[request]=JSON.stringify(t);
   }
   g.revision++;this.host.recalculate?.();this.host.changed();this.host.emit('pets',c.description);return true;
  }
  recordDefeat(enemy:EnemyState):boolean {
   const s=this.host.state(),g=s.pets;if(!petAvailable(s)||s.status==='dead'||s.player.hp<=0||enemy.hp>0||enemy.phase!=='dead'||enemy.diedAt!==s.time||!s.enemies.includes(enemy)||enemy.trainingEnemy||enemy.trainingDummy||!Object.keys(g.roster).length)return false;
-  const cycle=enemy.respawnSeconds?(enemy.respawnCount??0)+1:enemy.respawnCount??0,key=`${s.area}/${enemy.id}`,old=g.defeats[key],legacy=g.legacy?.state.defeats[key];
-  if(!killEvidence(s,key,cycle)||cycle<=Math.max(old?.cycle??-1,legacy?.cycle??-1)||!old&&Object.keys(g.defeats).length>=PET_POLICY.maxSources)return false;
+  const cycle=enemy.respawnSeconds?(enemy.respawnCount??0)+1:enemy.respawnCount??0,key=`${s.area}/${enemy.id}`,old=g.defeats[key];
+  if(!killEvidence(s,key,cycle)||cycle<=(old?.cycle??-1)||!old&&Object.keys(g.defeats).length>=PET_POLICY.maxSources)return false;
   const record=old??{cycle,count:0,boss:!!enemy.bossId,experience:{},discarded:0},essence=enemy.bossId?5:1,received=Math.min(essence,PET_POLICY.maxEssence-g.essence),pet=g.active?g.roster[g.active]:undefined;
   if(pet){const xp=earnedExperience(pet,enemy.bossId?12:4);pet.xp+=xp;record.experience[pet.id]=(record.experience[pet.id]??0)+xp;}
   record.cycle=cycle;record.count++;record.discarded+=essence-received;g.defeats[key]=record;g.essence+=received;g.revision++;this.host.recalculate?.();this.host.changed();this.host.emit('pets',`灵蕴 +${received}`);return true;
@@ -231,20 +206,18 @@ export class PetSystem {
   if(pet){pet.xp+=xp;pet.bond+=bond;}g.progress[source]={pet:reward.pet,xp,essence:reward.essence,bond,discarded:reward.essence-received};g.essence+=received;g.revision++;this.host.recalculate?.();this.host.changed();this.host.emit('pets',`同行经验 +${xp} · 灵蕴 +${received}`);return true;
  }
 }
-/** Rebuild all v3 paid progress and rewards; v1 remains a separately verified audit. */
+/** Rebuild paid progress and rewards from their current receipts. */
 export function validatePets(s:GameState):void {
  function invalid():never {throw new Error('无效的宠物获取、研究或培养记录');}
- const raw=s.pets as unknown;if(raw===undefined){if(Object.keys(s.receipts).some(key=>key.startsWith('pet-')||key.startsWith('pet3-')))invalid();return;}
- if(object(raw)&&raw.version===1){validateLegacyPets(s,raw as LegacyPetState);return;}
+ const raw=s.pets as unknown;
  if(!object(raw)||raw.version!==2)invalid();const g=raw as unknown as PetState;
- if(!keys(g,['version','revision','essence','active','roster','defeats','progress','transactions','research','configurations','branches','pending',...('deployment' in g?['deployment']:[]),...('legacy' in g?['legacy']:[])])||!integer(g.revision)||!integer(g.essence,PET_POLICY.maxEssence)||!object(g.roster)||Object.keys(g.roster).length>12||!object(g.defeats)||Object.keys(g.defeats).length>PET_POLICY.maxSources||!object(g.progress)||Object.keys(g.progress).length>PET_POLICY.maxSources||!Array.isArray(g.transactions)||g.transactions.length>PET_POLICY.maxTransactions||!object(g.research)||!object(g.configurations)||!object(g.branches)||!object(g.pending)||!keys(g.pending,['gold','essence'])||!integer(g.pending.gold)||!integer(g.pending.essence)||g.active!==null&&(typeof g.active!=='string'||!g.roster[g.active]))invalid();
+ if(!keys(g,['version','revision','essence','active','roster','defeats','progress','transactions','research','configurations','branches','pending',...('deployment' in g?['deployment']:[])])||!integer(g.revision)||!integer(g.essence,PET_POLICY.maxEssence)||!object(g.roster)||Object.keys(g.roster).length>12||!object(g.defeats)||Object.keys(g.defeats).length>PET_POLICY.maxSources||!object(g.progress)||Object.keys(g.progress).length>PET_POLICY.maxSources||!Array.isArray(g.transactions)||g.transactions.length>PET_POLICY.maxTransactions||!object(g.research)||!object(g.configurations)||!object(g.branches)||!object(g.pending)||!keys(g.pending,['gold','essence'])||g.pending.gold!==0||g.pending.essence!==0||g.active!==null&&(typeof g.active!=='string'||!g.roster[g.active]))invalid();
  const requests=new Set<string>();
- if(g.legacy){if(!object(g.legacy)||!keys(g.legacy,['state','receipts'])||!object(g.legacy.receipts))invalid();validateLegacyPets(s,g.legacy.state,g.legacy.receipts);for(const[key,value]of Object.entries(g.legacy.receipts)){if(!key.startsWith('pet-')||s.receipts[key]!==value)invalid();requests.add(key);}}
- const replay=foundation(g.legacy),baseEssence=replay.essence,basePending={...replay.pending};let earnedEssence=0,killOperations=0,paidOperations=0,freeOperations=0;
+ const replay=freshPets();let earnedEssence=0,killOperations=0,paidOperations=0,freeOperations=0;
  const experience:Record<string,number>={},bonds:Record<string,number>={};
  for(const[key,record]of Object.entries(g.defeats)){
   if(!object(record)||!keys(record,['cycle','count','boss','experience','discarded'])||!integer(record.cycle)||!integer(record.count,Number.MAX_SAFE_INTEGER,1)||typeof record.boss!=='boolean'||!object(record.experience)||!integer(record.discarded))invalid();
-  const enemy=killEvidence(s,key,record.cycle),old=g.legacy?.state.defeats[key],prior=old?.cycle??-1;if(!enemy||record.boss!==!!enemy.bossId||record.cycle<=prior||record.count>record.cycle-prior)invalid();
+  const enemy=killEvidence(s,key,record.cycle);if(!enemy||record.boss!==!!enemy.bossId||record.count>record.cycle+1)invalid();
   let sum=0;for(const[id,xp]of Object.entries(record.experience)){if(!g.roster[id]||!integer(xp))invalid();experience[id]=(experience[id]??0)+xp;sum+=xp;if(!integer(experience[id])||!integer(sum))invalid();}
   const earned=record.count*(record.boss?5:1);if(sum>record.count*(record.boss?36:12)||record.discarded>earned)invalid();earnedEssence+=earned-record.discarded;killOperations+=record.count;
  }
@@ -254,23 +227,23 @@ export function validatePets(s:GameState):void {
   if(record.pet){experience[record.pet]=(experience[record.pet]??0)+record.xp;bonds[record.pet]=(bonds[record.pet]??0)+record.bond;if(!integer(experience[record.pet]))invalid();}earnedEssence+=record.essence-record.discarded;
  }
  const prove=(request:unknown,value:object,kind:string)=>{if(typeof request!=='string')invalid();const match=new RegExp(`^pet3-${kind}:(\\d+)$`).exec(request);if(!match||!integer(Number(match[1]),s.sequence,1)||requests.has(request)||s.receipts[request]!==JSON.stringify(value))invalid();requests.add(request);return Number(match[1]);};
- let sequence=0,spentEssence=0,claimedGold=0,claimedEssence=0;
+ let sequence=0,spentEssence=0;
  for(const t of g.transactions){
-  if(!object(t)||!keys(t,['request','action','gold','essence','xp','level','bond',...('count' in t?['count']:[]),...('catchupLevel' in t?['catchupLevel']:[])])||!validAction(t.action)||!integer(Math.abs(t.gold))||!integer(Math.abs(t.essence))||!integer(t.xp)||!integer(t.level,Number.MAX_SAFE_INTEGER,1)||!integer(t.bond,100)||t.count!==undefined&&(!integer(t.count,Math.floor(Number.MAX_SAFE_INTEGER/25),1)||!['train','claim'].includes(t.action.kind)))invalid();
+  if(!object(t)||!keys(t,['request','action','gold','essence','xp','level','bond',...('count' in t?['count']:[]),...('catchupLevel' in t?['catchupLevel']:[])])||!validAction(t.action)||!integer(Math.abs(t.gold))||!integer(Math.abs(t.essence))||!integer(t.xp)||!integer(t.level,Number.MAX_SAFE_INTEGER,1)||!integer(t.bond,100)||t.count!==undefined&&(!integer(t.count,Math.floor(Number.MAX_SAFE_INTEGER/25),1)||t.action.kind!=='train'))invalid();
   if(['deploy','rest','assign','branch'].includes(t.action.kind))invalid();const n=prove(t.request,t,t.action.kind);if(n<=sequence)invalid();sequence=n;
   const action=t.action,pet='pet' in action?replay.roster[action.pet]:undefined;
   if('pet' in action&&(!pet||!g.roster[action.pet]||t.level>petLevel(g.roster[action.pet])||t.bond>g.roster[action.pet].bond))invalid();
-  let gold=0,essence=0,xp=0;
-  if(action.kind==='claim'){
-   if(t.gold>0||t.essence>0||t.xp!==0)invalid();claimedGold-=t.gold;claimedEssence-=t.essence;if(claimedGold>basePending.gold||claimedEssence>basePending.essence)invalid();gold=t.gold;essence=t.essence;
-  }else{
-   let expected:Cost;try{expected=cost(s,replay,action,{level:t.level,bond:t.bond,catchupLevel:t.catchupLevel});}catch{invalid();}
-   gold=expected!.gold;essence=expected!.essence;xp=expected!.xp;
-   if(action.kind==='train'){const count=t.count??1;gold*=count;essence*=count;xp*=count;if(!t.count)invalid();}
-   if(action.kind==='adopt'){
-    if(!integer(t.catchupLevel,Number.MAX_SAFE_INTEGER,1)||t.level!==1||t.bond!==0)invalid();const highest=Math.max(1,...Object.keys(replay.roster).map(id=>petLevel(g.roster[id])));if(t.catchupLevel>highest)invalid();
-   }else if(t.catchupLevel!==undefined)invalid();
+  let expected:Cost;try{expected=cost(s,replay,action,{level:t.level,bond:t.bond,catchupLevel:t.catchupLevel});}catch{invalid();}
+  let {gold,essence,xp}=expected;
+  if(action.kind==='train'){
+   if(!t.count)invalid();
+   gold*=t.count;essence*=t.count;xp*=t.count;
   }
+  if(action.kind==='adopt'){
+   if(!integer(t.catchupLevel,Number.MAX_SAFE_INTEGER,1)||t.level!==1||t.bond!==0)invalid();
+   const highest=Math.max(1,...Object.keys(replay.roster).map(id=>petLevel(g.roster[id])));
+   if(t.catchupLevel>highest)invalid();
+  }else if(t.catchupLevel!==undefined)invalid();
   if(t.gold!==gold||t.essence!==essence||t.xp!==xp)invalid();spentEssence+=t.essence;paidOperations+=t.count??1;applyPaid(replay,action,t.xp,t.catchupLevel);
  }
  if(Object.keys(g.roster).sort().join()!==Object.keys(replay.roster).sort().join())invalid();
@@ -290,5 +263,5 @@ export function validatePets(s:GameState):void {
   const expected=replay.roster[id];if(pet.xp!==expected.xp+(experience[id]??0)||pet.bond!==Math.min(100,expected.bond+(bonds[id]??0))||pet.quality!==expected.quality||pet.signatureRank!==expected.signatureRank||pet.branch!==expected.branch||pet.catchupLevel!==expected.catchupLevel||JSON.stringify(pet.traitSlots)!==JSON.stringify(expected.traitSlots)||JSON.stringify(pet.skills)!==JSON.stringify(expected.skills))invalid();
  }
  const allKeys=Object.keys(s.receipts).filter(key=>key.startsWith('pet-')||key.startsWith('pet3-'));
- if(allKeys.length!==requests.size||allKeys.some(key=>!requests.has(key))||g.active!==active||g.essence!==baseEssence+earnedEssence-spentEssence||g.pending.gold!==basePending.gold-claimedGold||g.pending.essence!==basePending.essence-claimedEssence||g.revision!==killOperations+Object.keys(g.progress).length+paidOperations+freeOperations)invalid();
+ if(allKeys.length!==requests.size||allKeys.some(key=>!requests.has(key))||g.active!==active||g.essence!==earnedEssence-spentEssence||g.revision!==killOperations+Object.keys(g.progress).length+paidOperations+freeOperations)invalid();
 }

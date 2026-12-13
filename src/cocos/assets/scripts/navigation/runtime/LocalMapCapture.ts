@@ -1,4 +1,4 @@
-import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,SpriteFrame,UITransform,Vec3,director} from 'cc';
+import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,Texture2D,SpriteFrame,UITransform,Vec3,director} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
 
 /** One surveyed frame per visit. The chart and minimap borrow the same frame
@@ -14,8 +14,12 @@ export class LocalMapCapture {
  ready=false;
  get frame(){return this.ready?this.image:null;}
 
- constructor(area:AreaDef,terrainLayer:number,drawLandmarks?:()=>void|(()=>void)){
+ constructor(area:AreaDef,terrainLayer:number,drawLandmarks?:()=>void|(()=>void),chart?:Texture2D){
   this.areaId=area.id;
+  if(chart){
+   // Borrow the map-owned survey. Only the wrapper belongs to this capture.
+   const frame=this.image=new SpriteFrame();frame.texture=chart;frame.packable=false;this.ready=true;return;
+  }
   const scene=director.getScene();if(!scene)return;
   try{
    const texture=this.texture=new RenderTexture(),scale=Math.min(768/area.width,768/area.depth);

@@ -107,23 +107,18 @@ const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Arr
 const keys=(v:object,k:string[])=>Object.keys(v).sort().join()===k.slice().sort().join();
 const integer=(n:unknown,max:number,min=0):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min&&n<=max;
 
-export class OldTreasureProgressError extends Error {
- constructor(){super('旧档的高阶寻宝进度不符合当前规则');}
-}
-
-/** New feature state is optional in earlier saves; all new grants need replayable proofs. */
+/** Authenticate treasure progress against current rules and receipts. */
 export function validateTreasure(s:GameState):void {
  const fail=():never=>{throw new Error('无效的宝箱、掷骰或寻宝记录');},t=s.treasure;
- if(!t){if(Object.keys(s.receipts??{}).some(k=>k.startsWith('treasure:'))||Object.keys(s.dice?.records??{}).some(k=>k.startsWith('treasure:')))fail();return;}
  if(!object(t)||!keys(t,['version','tools','kits','purchases','chests'])||t.version!==1||!integer(t.tools,9999)||!integer(t.kits,9999)||!object(t.purchases)||!keys(t.purchases,['tools','kits'])||!integer(t.purchases.tools,100000)||!integer(t.purchases.kits,100000)||!object(t.chests)||Object.keys(t.chests).length>CHESTS.length)fail();
  for(const trail of TREASURE_TRAILS){
   for(const [i,clue]of trail.clues.entries())if(hasClue(s,clue.id)&&(!s.flags['visited:'+clue.area]||!clueSiteUnlocked(s,clue)||trail.clues.slice(0,i).some(c=>!hasClue(s,c.id))||trail.blueprint&&!trailDiscovered(s,trail)))fail();
-  if(trail.lead&&s.receipts[leadKey(trail.id)]===undefined&&trail.clues.some(clue=>hasClue(s,clue.id)))throw new OldTreasureProgressError();
+  if(trail.lead&&s.receipts[leadKey(trail.id)]===undefined&&trail.clues.some(clue=>hasClue(s,clue.id)))fail();
  }
  let tools=TREASURE_POLICY.initialTools+t.purchases.tools*3,kits=t.purchases.kits;
  for(const [id,r]of Object.entries(t.chests)){
   const d=chestById(id);if(!d)return fail();if(!object(r)||!keys(r,['level','style','foundBy','opened','method','duplicate','left',...(r.method==='roll'?['score']:[])])||!integer(r.level,s.progression.level,1)||!['WAR','BOW','FIR','THU'].includes(r.style)||![null,'visible','spot','search','clues'].includes(r.foundBy)||typeof r.opened!=='boolean'||typeof r.duplicate!=='boolean'||![null,'roll','lock','force','key','kit'].includes(r.method)||!object(r.left)||!keys(r.left,['iron','runes','cores','healthPotions'])||!s.flags['visited:'+d.area])fail();
-  if(r.foundBy&&!chestSiteRevealed(s,d)){if(d.blueprint)fail();throw new OldTreasureProgressError();}
+  if(r.foundBy&&!chestSiteRevealed(s,d))fail();
   if(d.blueprint&&((r.foundBy!==null&&r.foundBy!=='clues')||r.duplicate||r.opened&&r.method!=='key'))fail();
   if(r.method==='roll'&&(!r.opened||r.score!==chestScore(s.seed,id)))fail();
   if(r.foundBy==='visible'&&d.hidden||r.foundBy==='spot'&&(d.sealed||!checkPassed(s,d,'spot'))||r.foundBy==='search'&&s.receipts[`${chestSource(id)}:searched`]!==true||r.foundBy==='clues'&&!trailComplete(s,d.chain))fail();

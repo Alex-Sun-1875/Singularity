@@ -18,7 +18,6 @@ const mechanismKey=(step:PetJourneyStep)=>'petj:mechanism:'+step.species+':'+ste
 const changedFlag=(step:PetJourneyStep)=>'petj:changed:'+step.species+':'+step.index;
 const escortKey=(step:PetJourneyStep)=>'petj:escort:'+step.species+':'+step.index;
 const waveKey=(step:PetJourneyStep)=>'petj:wave:'+step.species+':'+step.index;
-const suspendedKey=(step:PetJourneyStep)=>'petj:suspended:'+step.species+':'+step.index;
 const defeatedKey=(step:PetJourneyStep,index:number)=>'petj:defeat:'+step.species+':'+step.index+':'+index;
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -122,7 +121,7 @@ export class PetJourneys {
   if(!existing)s.receipts[waveKey(step)]=JSON.stringify(wave);
   const spawns=petTrialSpawns(step,wave.level).map(e=>({...e,hp:Math.round(petTrialBaseHp(e.kind)*(1+.14*(combatBudgetLevel(wave.level)-1)))})).filter((_,index)=>!s.receipts[defeatedKey(step,index)]&&!enemyFor(s,step,index));
   if(!spawns.length||!this.host.spawn(spawns)){if(!existing)delete s.receipts[waveKey(step)];this.notify(t('trialFailed'));return false;}
-  delete s.receipts[suspendedKey(step)];this.host.changed();this.notify(t('trialStart'));return true;
+  this.host.changed();this.notify(t('trialStart'));return true;
  }
  observeCombat(){
   if(!petAvailable(this.s))return;const s=this.s;
@@ -146,22 +145,14 @@ export class PetJourneys {
    if(step.kind==='invite'&&step.phase==='acquisition'&&distance(this.s.player,step.point)<24)return {species:step.species,at:{...step.point},walking:false};
   }return null;
  }
- enter(){
-  if(petAvailable(this.s))return;
-  // A previously enabled controlled save must not keep fighting while closed.
-  const s=this.s,isTrial=(enemy:EnemyState)=>enemy.id.startsWith('petj-trial-');let removed=false;
-  for(const step of PET_JOURNEY_STEPS)if(step.kind==='combat'&&s.receipts[waveKey(step)]&&!completed(s,step)&&!trialDone(s,step)&&petTrialKinds(step).some((_,index)=>!!enemyFor(s,step,index)))s.receipts[suspendedKey(step)]=JSON.stringify({v:1,at:s.time});
-  if(s.enemies.some(isTrial)){s.enemies=s.enemies.filter(enemy=>!isTrial(enemy));removed=true;}
-  for(const [area,enemies] of Object.entries(s.encounters))if(enemies.some(isTrial)){s.encounters[area]=enemies.filter(enemy=>!isTrial(enemy));removed=true;}
-  if(removed){if(s.combat.engagement){s.combat.engagement.enemyIds=s.combat.engagement.enemyIds.filter(id=>!id.startsWith('petj-trial-'));if(!s.combat.engagement.enemyIds.length)delete s.combat.engagement;}s.projectiles=s.projectiles.filter(projectile=>!projectile.enemyId?.startsWith('petj-trial-'));this.host.changed();}
- }
+
 }
 
 /** Bounded authored receipts validate physical mechanism changes, actual escort
  * travel, trial waves and ordered prerequisites; naked progress booleans fail. */
 export function validatePetJourneys(s:GameState):void {
  const fail=():never=>{throw new Error('无效的伙伴相遇、护送或试炼凭证');},allowed=new Set<string>(),flagNames=new Set<string>();
- for(const step of PET_JOURNEY_STEPS){allowed.add(doneKey(step));if(step.kind==='mechanism'){allowed.add(mechanismKey(step));flagNames.add(changedFlag(step));}if(step.kind==='escort')allowed.add(escortKey(step));if(step.kind==='combat'){allowed.add(waveKey(step));allowed.add(suspendedKey(step));petTrialKinds(step).forEach((_,index)=>allowed.add(defeatedKey(step,index)));}}
+ for(const step of PET_JOURNEY_STEPS){allowed.add(doneKey(step));if(step.kind==='mechanism'){allowed.add(mechanismKey(step));flagNames.add(changedFlag(step));}if(step.kind==='escort')allowed.add(escortKey(step));if(step.kind==='combat'){allowed.add(waveKey(step));petTrialKinds(step).forEach((_,index)=>allowed.add(defeatedKey(step,index)));}}
  for(const key of Object.keys(s.receipts))if(key.startsWith('petj:')&&!allowed.has(key))fail();for(const key of Object.keys(s.flags))if(key.startsWith('petj:')&&!flagNames.has(key))fail();
  for(const step of PET_JOURNEY_STEPS){
   const raw=s.receipts[doneKey(step)],proof=completion(s,step),hasData=raw!==undefined||s.receipts[mechanismKey(step)]!==undefined||s.receipts[escortKey(step)]!==undefined||s.receipts[waveKey(step)]!==undefined;
@@ -177,10 +168,9 @@ export function validatePetJourneys(s:GameState):void {
   }
   if(step.kind==='combat'){
    const rawWave=s.receipts[waveKey(step)],wave=parse<Wave>(rawWave);if(rawWave!==undefined&&(!object(wave)||!keys(wave,['v','level','at'])||wave.v!==2||!integer(wave.level,1,CAMPAIGN_MAX_LEVEL)||!number(wave.at,previousTime,s.time)))fail();
-   const rawSuspended=s.receipts[suspendedKey(step)],suspended=parse<{v:1;at:number}>(rawSuspended);if(rawSuspended!==undefined&&(!wave||!object(suspended)||!keys(suspended,['v','at'])||suspended.v!==1||!number(suspended.at,wave.at,s.time)))fail();
-   petTrialKinds(step).forEach((_,index)=>{const killed=s.receipts[defeatedKey(step,index)],enemy=enemyFor(s,step,index);if(killed!==undefined&&(!defeated(s,step,index)||!wave)||enemy&&!validPetJourneyEnemy(s,enemy)||killed&&enemy&&(enemy.hp!==0||enemy.phase!=='dead'||enemy.diedAt===undefined)||petAvailable(s)&&wave&&!killed&&!enemy&&!suspended)fail();});
+   petTrialKinds(step).forEach((_,index)=>{const killed=s.receipts[defeatedKey(step,index)],enemy=enemyFor(s,step,index);if(killed!==undefined&&(!defeated(s,step,index)||!wave)||enemy&&!validPetJourneyEnemy(s,enemy)||killed&&enemy&&(enemy.hp!==0||enemy.phase!=='dead'||enemy.diedAt===undefined)||wave&&!killed&&!enemy)fail();});
    if(proof&&(!wave||!trialDone(s,step)))fail();
   }
  }
- for(const enemies of [s.enemies,...Object.values(s.encounters)])for(const enemy of enemies)if(enemy.id.startsWith('petj-trial-')&&!validPetJourneyEnemy(s,enemy))fail();
+ for(const enemies of [s.enemies,...Object.values(s.encounters)])for(const enemy of enemies)if(enemy.id.startsWith('petj-trial-')&&(!petAvailable(s)||!validPetJourneyEnemy(s,enemy)))fail();
 }

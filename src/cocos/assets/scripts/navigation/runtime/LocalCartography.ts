@@ -1,7 +1,9 @@
 import {Color,Graphics} from 'cc';
 import {platformStorage} from '../../platform/PlatformStorage';
+import {HISTORY_LIMIT} from '../../persistence/common/SaveStore';
 import type {AreaDef,Building,ExitDef,Obstacle,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
+import {riverArea} from '../../world/data/ExpeditionAreas';
 import {AREAS} from '../../world/data/WorldData';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
@@ -137,7 +139,11 @@ export class LocalCartography {
   this.memories.set(game,memory);return memory;
  }
  static track(game:GameSession):boolean{
-  this.current=game;const memory=this.memory(game),s=game.state,area=AREAS[s.area];if(!area)return false;
+  this.current=game;
+  // The supplied chapter survey is already complete. Keep both its cells and
+  // the player's permanent chart history out of the temporary map session.
+  if(riverArea(game.state.area))return false;
+  const memory=this.memory(game),s=game.state,area=AREAS[s.area];if(!area)return false;
   if(memory.lastArea===area.id&&Math.hypot(s.player.x-memory.last.x,s.player.z-memory.last.z)<1.2)return false;
   memory.lastArea=area.id;memory.last={x:s.player.x,z:s.player.z};
   let visible=this.vision.get(area);if(!visible){visible=new Navigation(area.width,area.depth,this.obstacles(area).filter(o=>o.height>=1.5),true);this.vision.set(area,visible);}
@@ -151,11 +157,12 @@ export class LocalCartography {
   memory.dirty ||= changed;if(memory.dirty&&Date.now()-memory.lastWrite>4500)this.flush(game);return changed;
  }
  static flush(game=this.current):void{
-  if(!game)return;const memory=this.memory(game);if(!memory.dirty)return;
+  if(!game||riverArea(game.state.area))return;const memory=this.memory(game);if(!memory.dirty)return;
   try{
    const data:Record<string,number[]>={};for(const [id,cells]of memory.cells){const a=AREAS[id],grid=chartGrid(a.width,a.depth),{x0,z0,nx,nz}=grid,words=new Array(grid.words).fill(0);for(const key of cells){const[x,z]=key.split(',').map(Number),ix=x-x0,iz=z-z0;if(ix<0||ix>=nx||iz<0||iz>=nz)continue;const i=iz*nx+ix;words[Math.floor(i/32)]|=1<<(i%32);}data[id]=words;}
    const key='sword-fire-chart:'+game.state.seed,old=JSON.parse(platformStorage.getItem('sword-fire-chart-index')||'[]'),index=Array.isArray(old)?old.filter(k=>typeof k==='string'&&/^sword-fire-chart:\d+$/.test(k)&&k!==key):[];
-   platformStorage.setItem(key,JSON.stringify(data));for(const stale of index.slice(0,-2))platformStorage.removeItem(stale);platformStorage.setItem('sword-fire-chart-index',JSON.stringify(index.slice(-2).concat(key)));memory.dirty=false;memory.lastWrite=Date.now();
+   // One chart per journey, including the current journey and all three backups.
+   platformStorage.setItem(key,JSON.stringify(data));for(const stale of index.slice(0,-HISTORY_LIMIT))platformStorage.removeItem(stale);platformStorage.setItem('sword-fire-chart-index',JSON.stringify(index.slice(-HISTORY_LIMIT).concat(key)));memory.dirty=false;memory.lastWrite=Date.now();
   }catch{/* Keep the in-memory chart when browser storage is unavailable. */}
  }
  static exitRevealed(area:string,exit:ExitDef,game=this.current):boolean{
@@ -163,7 +170,7 @@ export class LocalCartography {
   return !!(hint&&game?.state.flags[hint])||this.revealed(area,exit,game);
  }
  static revealed(area:string,p:Point,game=this.current):boolean{
-  if(!game)return false;const cells=this.memory(game).cells.get(area);return !!cells?.has(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
+  if(!game)return false;if(riverArea(area)&&game.state.area===area)return true;const cells=this.memory(game).cells.get(area);return !!cells?.has(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
  }
  static canSee(area:string,from:Point,to:Point):boolean{return this.vision.get(AREAS[area])?.visible(from,to)??false;}
  static drawTerrain(g:Graphics,area:AreaDef,scale:number,ox:number,oy:number):void{

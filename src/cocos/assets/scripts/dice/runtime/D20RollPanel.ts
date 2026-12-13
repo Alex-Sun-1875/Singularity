@@ -6,7 +6,7 @@ import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {loadTreasureDie,TREASURE_ART,TreasureDie,type TreasureDieAssets} from '../../treasure/runtime/TreasureDie';
 
-const RESULT_PAUSE_MS=160;
+const ROLL_TIME_MS=2500,RESULT_PAUSE_MS=100,ROLL_MOTION_MS=ROLL_TIME_MS-RESULT_PAUSE_MS;
 type RollTiming={rollMs:number;settledMs:number};
 type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean;timing?:RollTiming};
 
@@ -45,7 +45,7 @@ export class D20RollPanel {
   this.hud.modalDisposers.add(cleanup);
   void this.prepare().then(assets=>{
    if(disposed||!isValid(host,true))return;
-   preview=new TreasureDie(host,assets,width,height,unit,1);
+   preview=new TreasureDie(host,assets,width,height,unit,1,ROLL_MOTION_MS);
    preview.draw(16,preview.duration);
   }).catch(error=>{if(!disposed)this.report(error);});
  }
@@ -87,9 +87,8 @@ export class D20RollPanel {
   const active=()=>this.root===root&&isValid(root,true);
   const mount=(assets:TreasureDieAssets)=>{
    if(!active())return;
-   this.die=new TreasureDie(host,assets,w,h,u,motion.side);
-   const duration=motion.timing?.rollMs??this.die.duration;
-   this.die.draw(motion.score,motion.finished?this.die.duration:Math.min(1,motion.elapsed/duration)*this.die.duration);
+   this.die=new TreasureDie(host,assets,w,h,u,motion.side,motion.timing?.rollMs??ROLL_MOTION_MS);
+   this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
    if(motion.finished&&reveal)reveal.active=true;
   };
   const fallback=(error:unknown)=>{
@@ -105,10 +104,10 @@ export class D20RollPanel {
 
  update(dt:number){
   const die=this.die,motion=this.motion;if(!die||!motion||motion.finished)return;
-  const duration=motion.timing?.rollMs??die.duration,settled=motion.timing?.settledMs??RESULT_PAUSE_MS;
+  const settled=motion.timing?.settledMs??RESULT_PAUSE_MS;
   const previous=motion.elapsed;motion.elapsed+=1000*dt;
-  if(previous<duration)die.draw(motion.score,Math.min(1,motion.elapsed/duration)*die.duration);
-  if(motion.elapsed>=duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}
+  if(previous<die.duration)die.draw(motion.score,Math.min(motion.elapsed,die.duration));
+  if(motion.elapsed>=die.duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}
  }
  clear(){this.disposeRoot?.();this.motion=undefined;}
  destroy(){

@@ -1,3 +1,4 @@
+import {CHAINWELL_ARCHER,CHAINWELL_MAGE} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
 import type {EnemySpawn} from '../../core/Contracts';
 import {CAMPAIGN_PHASES,CAMPAIGN_MAX_LEVEL,combatBudgetLevel} from '../../progression/data/CampaignProgression';
 import type {DefenseRatings} from './CombatBalance';
@@ -13,6 +14,8 @@ const BOSS_DEFENSE:Readonly<Record<string,DefenseRatings>>={
  BOSS_NAILOS:{armor:32,fire:13,lightning:12,arcane:14},
  BOSS_R2:{armor:68,fire:37,lightning:41,arcane:35},
  SIDE_C2_FORGE:{armor:63,fire:40,lightning:24,arcane:29},
+ [CHAINWELL_ARCHER]:{armor:28,fire:16,lightning:21,arcane:24},
+ [CHAINWELL_MAGE]:{armor:19,fire:35,lightning:32,arcane:44},
  SIDE_C2_ORDERS:{armor:59,fire:31,lightning:29,arcane:44},
  SIDE_C2_BRIDGE:{armor:70,fire:30,lightning:31,arcane:32},
  BEAST_RIDGEBREAKER:{armor:62,fire:36,lightning:32,arcane:26},
@@ -49,7 +52,11 @@ export function ordinaryEnemyHealth(level=1):number {const n=combatBudgetLevel(c
 function enemyHealthMultiplier(e:EnemyBudget):number {
  const id=e.bossId??e.templateId??'';
  if(id===BRIDGE_WARDEN_ID)return 5;
- if(id.startsWith('SIDE_C2_'))return Math.max(ENEMY_DURABILITY.beastBoss,(11000+300*Math.max(0,combatBudgetLevel(contentLevel(e.level))-12))/ordinaryEnemyHealth(e.level));
+ if(id.startsWith('SIDE_C2_')||id===CHAINWELL_ARCHER||id===CHAINWELL_MAGE){
+  const budget=Math.max(ENEMY_DURABILITY.beastBoss,(11000+300*Math.max(0,combatBudgetLevel(contentLevel(e.level))-12))/ordinaryEnemyHealth(e.level));
+  const share=id==='SIDE_C2_ORDERS'?.44:id===CHAINWELL_ARCHER?.29:id===CHAINWELL_MAGE?.27:1;
+  return budget*share;
+ }
  if(/^BOSS_R[1-8]$/.test(id))return CAMPAIGN_PHASES[Number(id.slice(6))-1].bossDurabilityMultiplier;
  if(id.startsWith('ELITE_')||id.includes('ALPHA'))return ENEMY_DURABILITY.elite;
  if(e.bossId)return id==='BEAST_RIDGEBREAKER'?ENEMY_DURABILITY.beastBoss:ENEMY_DURABILITY.mainBoss;
@@ -69,10 +76,4 @@ export function campaignWaveHealth(fullHp:number,_level:number,_kind:EnemySpawn[
 export function enemyDamageMultiplier(e:Pick<EnemySpawn,'bossId'|'level'>):number {
  const n=combatBudgetLevel(contentLevel(e.level))-1,boss=mainStoryBoss(e.bossId);
  return (14+.75*n)/12*(boss?.damage??1);
-}
-/** Idempotent content refresh: preserve wounds and deaths, never grant a life. */
-export function synchronizeEnemyHealth(e:{hp:number;maxHp:number},maxHp:number):boolean {
- if(e.maxHp===maxHp)return false;
- const fraction=e.maxHp>0?Math.max(0,Math.min(1,e.hp/e.maxHp)):0;
- e.hp=e.hp>0?Math.max(1,Math.min(maxHp,Math.round(fraction*maxHp))):0;e.maxHp=maxHp;return true;
 }

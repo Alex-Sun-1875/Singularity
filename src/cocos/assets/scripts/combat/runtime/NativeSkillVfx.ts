@@ -49,8 +49,8 @@ export interface SkillVfxHost {
  thunderContact?(key:string,center:Vec3,rank:number,alpha:number,time:number):void;
  thunderField?(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number):void;
 }
-type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;pulseAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'trap'|'snare'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'fireSlow'};
-type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean};ended?:boolean};
+type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;pulseAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'falconHit'|'falconSlow'|'fireSlow'};
+type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean;falcon:boolean};ended?:boolean};
 type ArrowLeg={points:Point[];visual:Vec3[];time:number;rank:number;color:string};
 type ThunderPattern={castId:string;skillId:string;rank:number;segment:number;start:number;caster?:Point;aim?:Point;angle?:number;depths:Map<string,number>;edges:Map<string,{event:SkillEvent;sourceAnchor?:Vec3}>;nodes:Map<string,Point>;ground:Map<string,{p:Point;time:number}>};
 const SILVER='#e5f2ee',GOLD='#d5b46a',ARROW='#dce5d3',FIRE=FIRE_MAGE_PALETTE.flame,LIGHTNING=THUNDER_COLORS.body,VIOLET=THUNDER_COLORS.halo;
@@ -130,7 +130,11 @@ export class NativeSkillVfx {
     if(distance(path.points[0]??p,p)>.02){path.points.unshift({...p});path.visual?.unshift(this.host.at(p,1.05));}
     path.time=this.now;path.ended=true;
    }
-   drawArrowContact(this.host,p,a,r,e.skillId==='BOW_02');
+   if(e.skillId==='BOW_06'&&e.segment===1){
+    if(!this.reducedMotion)this.add(e,'falconHit',.17);
+    this.host.burst('flash',p,.86,1,this.reducedMotion ? .72 : 1.12,'#fff3cc');
+    this.host.burst('spark',p,.86,this.reducedMotion?2:6,.64,'#ffe0a0',-a);
+   }else drawArrowContact(this.host,p,a,r,e.skillId==='BOW_02');
   }else if(family==='FIR'){
    if(e.skillId==='FIR_01')return; // The resolved projectile impact supplies its own flash.
    if(e.skillId==='FIR_P2'&&e.to){this.add(e,'bolt',.18);this.host.burst('ember',p,.20,3,.43);}
@@ -162,7 +166,7 @@ export class NativeSkillVfx {
   if((c.kind==='wall'||c.kind==='field')&&c.event.skillId.startsWith('FIR')){
    if(c.coolingAt===undefined){c.coolingAt=this.now;c.duration=this.now-c.start+1.8;}return true;
   }return false;
- });if(e.phase==='triggered')this.add(e,'snare',.4);return true;
+ });return true;
 }
   // The core may publish multiple notifications for a contact, but a consumed
   // event batch or resumed menu must never manufacture a second visual strike.
@@ -177,6 +181,7 @@ export class NativeSkillVfx {
   }
   if(e.type==='skill_hit'){this.contact(e);return true;}
   if(e.type==='skill_status'){
+   if(e.status==='falconSlow'){this.add(e,'falconSlow',.62);return true;}
    if(e.status==='fireSlow'){this.add(e,'fireSlow',.42);return true;}
    if(e.status==='shieldHit')return true;
    else if(id==='COM_02'){
@@ -194,13 +199,12 @@ export class NativeSkillVfx {
    else if(id==='FIR_P1')this.host.burst('ember',p,.18,2+r,.3);
    else if(id==='FIR_P2'){this.add(e,'bolt',.22);this.host.burst('ember',p,.16,2+r,.4);}
    else if(e.status==='burn')this.add(e,'burn',e.duration??3,true);
-   else if(e.status==='root')this.add(e,'snare',e.duration??.8,true);
    else if(id==='THU_P2')this.add(e,'ward',3,true);
    else if(id==='WAR_P1'||id==='WAR_P2'||id==='THU_P1'&&e.status!=='thunderWeapon')this.add(e,'metal',.22);
    return true;
   }
   if(e.type==='skill_zone'){
-   if(id==='FIR_04')this.add(e,'wall',e.duration??4,true);else if(id==='BOW_06')this.add(e,'trap',e.duration??8,true);else if(id==='FIR_05')this.add(e,'field',e.duration??3.3,true);
+   if(id==='FIR_04')this.add(e,'wall',e.duration??4,true);else if(id==='FIR_05')this.add(e,'field',e.duration??3.3,true);
    return true;
   }
   if(e.type==='skill_segment'){
@@ -265,7 +269,8 @@ export class NativeSkillVfx {
   trail.time=time;if(!trail.points.length||distance(trail.points[0],p)>.035){trail.points.unshift({x:p.x,z:p.z});trail.visual?.unshift(this.host.projectileAt?.(p,family==='BOW'?1.05:height)??this.host.at(p,family==='BOW'?1.05:height));}
   // A redirect is a new leg of this same physical arrow, never a child fan.
   const split=false;
-  const limit=family==='BOW'?(meta.skillId==='BOW_02'?2.8:1.05):family==='WAR'?1.55:1.05;
+  const falcon=meta.skillId==='BOW_06';
+  const limit=family==='BOW'?(meta.skillId==='BOW_02'||falcon?2.8:1.05):family==='WAR'?1.55:1.05;
   let length=0;for(let i=1;i<trail.points.length;i++){
    const step=distance(trail.points[i-1],trail.points[i]);
    if(length+step>limit){trail.points[i]=mix(trail.points[i-1],trail.points[i],(limit-length)/Math.max(.0001,step));trail.points.length=i+1;break;}
@@ -274,8 +279,8 @@ export class NativeSkillVfx {
   if(trail.visual)trail.visual.length=Math.min(trail.visual.length,trail.points.length);
   if(family==='BOW'){
    this.host.body(p);
-   const color=ARROW_COLORS.body;trail.bow={split,rank:r,color,chaining:meta.skillId==='BOW_02'};trail.ended=false;
-   drawArrowWake(this.host,trail.points,color,split,r,trail.visual,1,trail.bow.chaining);
+   const color=falcon?'#d5fff6':ARROW_COLORS.body;trail.bow={split,rank:r,color,chaining:meta.skillId==='BOW_02',falcon};trail.ended=false;
+   drawArrowWake(this.host,trail.points,color,split,r,trail.visual,1,trail.bow.chaining||falcon);
   }else if(family==='WAR'){
    const span=meta.width??values(r,meta.skillId==='WAR_05'?[2.4,2.8,3.2,3.8,4.4]:[.8,1,1.15,1.35,1.6]);
    this.arc(p,a,span,SILVER,240);
@@ -417,21 +422,31 @@ export class NativeSkillVfx {
    const e=c.event,rank=tier(e),age=this.now-c.start,t=Math.max(0,Math.min(1,age/c.duration)),p=this.point(e),a=e.angle??heading(e.from,p);
    const sweep=c.kind==='meleeSweep',pressureWave=c.kind==='cross'||sweep&&(e.skillId==='WAR_01'||e.skillId==='WAR_05');
    const alpha=pressureWave?245:sweep?Math.round(245*(t<.65?1:Math.pow((1-t)/.35,1.1))):Math.round(225*Math.pow(1-t,1.7));
-   if(c.kind==='trap'){
-    if(!game.state.combat.casts.some(cast=>cast.id===e.castId&&(cast.zoneUntil??0)>this.now))continue;
-    const radius=e.geometry.radiusMetres??1.8,armed=age>=.3,opacity=armed?155:75;
-    const loop:Vec3[]=[];for(let i=0;i<=24;i++){const angle=i*TAU/24;loop.push(this.host.at(offset(p,0,Math.cos(angle)*.48,Math.sin(angle)*.32),.07));}this.host.line(loop,GOLD,.024,opacity);
-    for(let i=0;i<4;i++){const angle=i*TAU/4,q=offset(p,angle,0,.62);this.stroke(q,offset(q,angle,0,.16),SILVER,.034,opacity,.09);const edge=offset(p,angle,0,radius);this.stroke(offset(edge,angle,-.11,0),offset(edge,angle,.11,0),ARROW,.014,55,.035);}
-    this.stroke(offset(p,0,-.45,-.25),offset(p,0,.45,.25),ARROW,.018,opacity,.06);this.stroke(offset(p,0,.45,-.25),offset(p,0,-.45,.25),ARROW,.018,opacity,.06);continue;
+   if(c.kind==='falconHit'){
+    const reach=.34+.21*Math.sin(Math.PI*t),strength=Math.round(250*(1-t*t));
+    const front=this.host.at(offset(p,a,0,-reach*.55),.75);
+    const back=this.host.at(offset(p,a,0,reach),1.06);
+    this.host.line([front,back],'#ffb957',.14,strength*.58,true,'glow');
+    this.host.line([front,back],'#fff2ce',.043,strength,true,'core');
+    this.host.line([this.host.at(offset(p,a,-.14,0),.62),this.host.at(offset(p,a,.14,0),1.1)],'#ffdc91',.033,strength,true,'core');
+    continue;
+   }
+   if(c.kind==='falconSlow'){
+    const target=game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0);
+    if(target&&(game.state.combat.statuses[target.id]?.slowUntil??0)>this.now){
+     const wind:Vec3[]=[];
+     for(let i=0;i<=14;i++){
+      const u=i/14,theta=u*4.7+(this.reducedMotion?0:t*4),r=.45-.17*t;
+      wind.push(this.host.at(offset(target,theta,0,r),.08+.23*u));
+     }
+     this.host.line(wind,'#b2f1e7',.025,Math.round(110*(1-t)),true,'core');
+    }
+    continue;
    }
    if(c.kind==='fireSlow'){
     const target=game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0);
     if(target&&(game.state.combat.statuses[target.id]?.slowUntil??0)>this.now)this.host.fireMage?.slow(target,a,age);
     continue;
-   }
-   if(c.kind==='snare'){
-    const target=e.targetId?game.state.enemies.find(enemy=>enemy.id===e.targetId&&enemy.hp>0):undefined,q=target??p;
-    for(let i=0;i<3;i++){const side=(i-1)*.13;this.host.line([this.host.at(offset(q,a,-.36,side),.08),this.host.at(offset(q,a,0,side+.12),.24),this.host.at(offset(q,a,.36,side),.08)],GOLD,.024,alpha);}continue;
    }
    if(c.kind==='thunderThird'){
     const enemy=game.state.enemies.find(n=>n.id===e.targetId&&n.hp>0);
@@ -538,9 +553,9 @@ export class NativeSkillVfx {
    }
   }
   for(const [id,path]of this.trails){
-   const age=this.now-path.time,ttl=path.bow?.chaining ? .38 : .24;
+   const age=this.now-path.time,ttl=path.bow?.falcon ? .11 : path.bow?.chaining ? .38 : .24;
    if(path.bow&&(path.ended||age>.0001)&&age<ttl){
-    drawArrowWake(this.host,path.points,path.bow.color,path.bow.split,path.bow.rank,path.visual,Math.pow(1-age/ttl,1.5),path.bow.chaining);
+    drawArrowWake(this.host,path.points,path.bow.color,path.bow.split,path.bow.rank,path.visual,Math.pow(1-age/ttl,1.5),path.bow.chaining||path.bow.falcon);
    }
    if(age>(path.bow?ttl:.4))this.trails.delete(id);
   }

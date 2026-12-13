@@ -1,0 +1,181 @@
+{
+  "skills": {
+    "BOW_06": {
+      "name": "回风隼",
+      "targetShape": "直线穿行，化隼折返",
+      "targetingMode": "direction",
+      "mechanic": "风箭化隼，折返时锁定你的位置。提前侧移可改变回程路线，去回各可命中一次。",
+      "ranks": [
+        {
+          "rank": 1,
+          "requiredCharacterLevel": 6,
+          "maxDamagePerTargetS": 1.3,
+          "authoredDamageHits": 2,
+          "rangeMetres": 8,
+          "castRangeMetres": 8,
+          "radiusMetres": 0,
+          "geometry": {
+            "kind": "projectileCorridor",
+            "origin": "caster",
+            "lengthMetres": 8,
+            "widthMetres": 0.38,
+            "primaryProjectileCount": 1
+          },
+          "slowPercent": 0.15,
+          "slowLingerSeconds": 2,
+          "upgradeEffects": {
+            "outboundDamagePercent": 40,
+            "returnWidthMetres": 1,
+            "windBlades": 0
+          },
+          "evolution": "去程40%，回程90%，减速15%持续2秒。银隼折返。",
+          "upgradeEffect": "银隼折返。",
+          "vfxAnchor": "projectile",
+          "vfxDirection": "去程羽箭，悬停展翼后化为银隼，沿锁定的回程飞行。",
+          "vfxLayers": {
+            "growth": "翼展与风刃随回程判定加宽。",
+            "material": "银白飞羽、青碧风痕，翼尖点金。",
+            "contact": "每程每个目标仅命中一次。"
+          }
+        },
+        {
+          "rank": 2,
+          "requiredCharacterLevel": 6,
+          "maxDamagePerTargetS": 1.5,
+          "authoredDamageHits": 2,
+          "rangeMetres": 8,
+          "castRangeMetres": 8,
+          "radiusMetres": 0,
+          "geometry": {
+            "kind": "projectileCorridor",
+            "origin": "caster",
+            "lengthMetres": 8,
+            "widthMetres": 0.38,
+            "primaryProjectileCount": 1
+          },
+          "slowPercent": 0.2,
+          "slowLingerSeconds": 2,
+          "upgradeEffects": {
+            "outboundDamagePercent": 45,
+            "returnWidthMetres": 1.3,
+            "windBlades": 0
+          },
+          "evolution": "去程45%，回程105%，减速20%持续2秒。翼展加宽。",
+          "upgradeEffect": "银隼展翼，回程范围加宽。",
+          "vfxAnchor": "projectile",
+          "vfxDirection": "去程羽箭，悬停展翼后化为银隼，沿锁定的回程飞行。",
+          "vfxLayers": {
+            "growth": "翼展与风刃随回程判定加宽。",
+            "material": "银白飞羽、青碧风痕，翼尖点金。",
+            "contact": "每程每个目标仅命中一次。"
+          }
+        },
+        {
+          "rank": 3,
+          "requiredCharacterLevel": 6,
+          "maxDamagePerTargetS": 1.75,
+          "authoredDamageHits": 2,
+          "rangeMetres": 8,
+          "castRangeMetres": 8,
+          "radiusMetres": 0,
+          "geometry": {
+            "kind": "projectileCorridor",
+            "origin": "caster",
+            "lengthMetres": 8,
+            "widthMetres": 0.38,
+            "primaryProjectileCount": 1
+          },
+          "slowPercent": 0.25,
+          "slowLingerSeconds": 2,
+          "upgradeEffects": {
+            "outboundDamagePercent": 50,
+            "returnWidthMetres": 1.8,
+            "windBlades": 1
+          },
+          "evolution": "去程50%，回程125%，减速25%持续2秒。展开一道风刃。",
+          "upgradeEffect": "展开一道风刃。",
+          "vfxAnchor": "projectile",
+          "vfxDirection": "去程羽箭，悬停展翼后化为银隼，沿锁定的回程飞行。",
+          "vfxLayers": {
+            "growth": "翼展与风刃随回程判定加宽。",
+            "material": "银白飞羽、青碧风痕，翼尖点金。",
+            "contact": "每程每个目标仅命中一次。"
+          }
+        },
+        {
+          "rank": 4,
+          "requiredCharacterLevel": 6,
+          "maxDamagePerTargetS": 2.15,
+          "authoredDamageHits": 2,
+          "rangeMetres": 8,
+          "castRangeMetres": 8,
+          "radiusMetres": 0,
+          "geometry": {
+            "kind": "projectileCorridor",
+            "origin": "caster",
+            "lengthMetres": 8,
+            "widthMetres": 0.38,
+            "primaryProjectileCount": 1
+          },
+          "slowPercent": 0.3,
+          "slowLingerSeconds": 2,
+          "upgradeEffects": {
+            "outboundDamagePercent": 50,
+            "returnWidthMetres": 1.8,
+            "windBlades": 1
+          },
+          "evolution": "去程50%，回程165%，减速30%持续2秒。回程伤害提高。",
+          "upgradeEffect": "回程伤害提高。",
+          "vfxAnchor": "projectile",
+          "vfxDirection": "去程羽箭，悬停展翼后化为银隼，沿锁定的回程飞行。",
+          "vfxLayers": {
+            "growth": "翼展与风刃随回程判定加宽。",
+            "material": "银白飞羽、青碧风痕，翼尖点金。",
+            "contact": "每程每个目标仅命中一次。"
+          }
+        },
+        {
+          "rank": 5,
+          "requiredCharacterLevel": 6,
+          "maxDamagePerTargetS": 2.5,
+          "authoredDamageHits": 2,
+          "rangeMetres": 8,
+          "castRangeMetres": 8,
+          "radiusMetres": 0,
+          "geometry": {
+            "kind": "projectileCorridor",
+            "origin": "caster",
+            "lengthMetres": 8,
+            "widthMetres": 0.38,
+            "primaryProjectileCount": 1
+          },
+          "slowPercent": 0.35,
+          "slowLingerSeconds": 2,
+          "upgradeEffects": {
+            "outboundDamagePercent": 55,
+            "returnWidthMetres": 2.6,
+            "windBlades": 2
+          },
+          "evolution": "去程55%，回程195%，减速35%持续2秒。双翼各展开一道风刃。",
+          "upgradeEffect": "双翼各展开一道风刃。",
+          "vfxAnchor": "projectile",
+          "vfxDirection": "去程羽箭，悬停展翼后化为银隼，沿锁定的回程飞行。",
+          "vfxLayers": {
+            "growth": "翼展与风刃随回程判定加宽。",
+            "material": "银白飞羽、青碧风痕，翼尖点金。",
+            "contact": "每程每个目标仅命中一次。"
+          }
+        }
+      ]
+    }
+  },
+  "styles": {
+    "BOW": {
+      "color": "银羽、青碧风痕与暗金箭尖",
+      "shape": "重箭、折返银隼、后撤射击与限额箭列",
+      "timing": "射出回风隼→侧移调整回程→减速追兵→重箭追击",
+      "silhouette": "arrowFalconRetreat",
+      "spectacle": "羽箭在远端化隼，朝折返时的弓手位置飞回。风刃随翼展开。"
+    }
+  }
+}

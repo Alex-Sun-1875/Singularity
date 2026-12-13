@@ -17,7 +17,7 @@ in vec3 a_position;
 in vec3 a_normal;
 in vec2 a_texCoord;
 uniform TreasureDieUniforms { vec4 pose; vec4 framing; };
-#define focus framing.x
+#define parallax framing.y
 out vec3 position;
 out vec3 rest;
 out vec3 direction;
@@ -28,7 +28,7 @@ vec3 turn(vec3 v) {
 }
 vec4 vert(){
   position=turn(a_position); rest=a_position; direction=turn(a_normal); marking=a_texCoord;
-  return vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*(1.0-focus)/5.8);
+  return vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*parallax);
 }
 }%
 
@@ -37,6 +37,7 @@ precision highp float;
 uniform sampler2D carving;
 uniform TreasureDieUniforms { vec4 pose; vec4 framing; };
 #define focus framing.x
+#define parallax framing.y
 in vec3 position;
 in vec3 rest;
 in vec3 direction;
@@ -59,7 +60,7 @@ float ribbon(vec3 r,vec3 light){
 }
 vec4 frag(){
  vec3 n=normalize(direction);
- vec3 eye=normalize(vec3(0,0,1)-position*(1.0-focus)/5.8);
+ vec3 eye=normalize(vec3(0,0,1)-position*parallax);
  vec3 r=reflect(-eye,n);
  vec3 vertical=vec3(1,-1,1);
  vec3 broadLight=normalize(vec3(-0.6,0.65,1.0));

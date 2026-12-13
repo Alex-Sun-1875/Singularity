@@ -24,7 +24,7 @@ export class ChapterJourney {
  progress(task:JourneyTask){return task.goal==='hunt'?Math.min(task.kills!,Number(this.s.receipts[`journey:hunt:${task.area}`]??0)):0;}
  ready(task:JourneyTask){if(this.currentTask(task.chapter)?.id!==task.id||this.s.area!==task.area)return false;if(task.goal==='encounter')return chapterTwoEncounterResolved(this.s,task.encounterId??task.id);if(task.goal==='hunt')return this.progress(task)>=task.kills!;if(task.goal==='clear'){const fixed=this.s.enemies.filter(e=>countsForCampaignClear(e)&&!e.id.startsWith('early-')),battle=campaignBattle(task.area);return fixed.length>0&&fixed.every(e=>e.hp<=0)&&(!battle||!!this.s.flags[`campaign:battle:${battle.id}:complete`]);}return true;}
  taskMaterialReward(task:JourneyTask){const reward=campaignSourceMaterials(journeyTaskKey(task.id));return reward.registered?reward:{gold:task.gold,iron:task.iron,runes:0,cores:0,registered:false};}
- rewardView(task:JourneyTask){const p=this.s.progression,done=this.taskDone(task),key=journeyTaskKey(task.id),experience=done?(creditedXp(p,key)??0):Math.min(remainingPlayerXp(p),campaignExperienceQuote(key,task.experience,this.s.receipts).amount);return {experience,level:p.level,afterLevel:levelForXp(p.totalXp+(done?0:experience)),oneTime:true,done,...this.taskMaterialReward(task)};}
+ rewardView(task:JourneyTask){const p=this.s.progression,done=this.taskDone(task),key=journeyTaskKey(task.id),experience=done?(creditedXp(p,key)??0):Math.min(remainingPlayerXp(p),campaignExperienceQuote(key,task.experience).amount);return {experience,level:p.level,afterLevel:levelForXp(p.totalXp+(done?0:experience)),oneTime:true,done,...this.taskMaterialReward(task)};}
  complete(id:string){const task=JOURNEY_TASKS.find(t=>t.id===id);if(!task||!this.ready(task))return false;
   const key=journeyTaskKey(id);this.s.receipts[key]=true;this.s.flags[key]=true;this.host.experience(key,task.experience);
   for(const reward of chapterTaskEquipment(task.id,this.s.combat.family??'WAR')){const source=chapterTaskEquipmentSource(task.id,reward.group);if(this.s.receipts[source]!==undefined)continue;this.s.receipts[source]=reward.item;this.s.receipts[source+':meta']=JSON.stringify([1,this.s.combat.family??'WAR']);this.host.grant(reward.item,source);}
@@ -77,7 +77,7 @@ export function validateJourneyProgress(s:GameState){
  for(const key of Object.keys(s.receipts))if(key.startsWith('lifecycle:task:')||key.startsWith('lifecycle:mapped:')||key.startsWith('journey:legacy-eligible:')||key.startsWith('journey:reward:'))return fail();
  for(const c of PLAYABLE_CHAPTERS){
   let gap=false;for(const task of JOURNEY_TASKS.filter(t=>t.chapter===c.id)){
-   const key=journeyTaskKey(task.id),earned=s.progression.xpReceipts[key],earnedValid=earned===campaignExperienceQuote(key,task.experience,s.receipts).amount;
+   const key=journeyTaskKey(task.id),earned=s.progression.xpReceipts[key],earnedValid=earned===campaignExperienceQuote(key,task.experience).amount;
    if(earned!==undefined&&s.receipts[key]!==true)return fail();
    if(s.receipts[key]!==undefined){if(s.receipts[key]!==true||gap||!earnedValid||s.flags[key]!==true||task.goal==='encounter'&&!chapterTwoEncounterResolved(s,task.encounterId??task.id))return fail();}else gap=true;
   }

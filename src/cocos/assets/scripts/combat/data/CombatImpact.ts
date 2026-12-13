@@ -1,4 +1,5 @@
 import type {GameEvent} from '../../core/Contracts';
+import type {EnemyState} from '../../core/GameSession';
 import {damageFeedbackRole,type FeedbackRole} from '../../shared/ui/FeedbackPalette';
 
 export type ImpactKind='light'|'heavy'|'critical'|'armor'|'fire'|'lightning'|'kill'|'burn'|'evade'|'break'|'interrupt'|'stagger'|'counter'|'hurt'|'absorbed';
@@ -23,6 +24,18 @@ export const COMBAT_IMPACTS:Readonly<Record<ImpactKind,ImpactStyle>>={
 };
 const HEAVY=new Set(['WAR_01','WAR_04','WAR_05','BOW_01','FIR_02','FIR_05']);
 export const impactKey=(event:GameEvent)=>`${event.id??''}:${event.action??''}`;
+export interface EnemyContact {start:number;style:ImpactStyle;angle:number;falcon:boolean}
+
+/** Visual response only. Both legs use confirmed damage, including two contacts
+ * close to the turn where the physical recoil is still on cooldown. */
+export function falconLean(contact:EnemyContact|undefined,age:number,enemy:EnemyState):number {
+ if(!contact?.falcon||age<0||age>=.26||enemy.hp<=0||enemy.bossId||enemy.kind==='captain')return 0;
+ const braced=enemy.phase==='active'||enemy.phase==='windup';
+ const degrees=braced?4:enemy.kind==='shield'?10:18;
+ // Catch the blow quickly, hold the pose briefly, then ease back onto the feet.
+ const recovery=Math.max(0,(age-.095)/.165);
+ return degrees*(age<.065?1-(1-age/.065)**2:1-recovery*recovery*(3-2*recovery));
+}
 /** Outcome cues never manufacture a stun, flinch or actor contact hold. */
 export function combatOutcomeStyle(event:GameEvent):ImpactStyle|undefined {
  if(event.type==='evade'&&event.timing===true)return COMBAT_IMPACTS.evade;

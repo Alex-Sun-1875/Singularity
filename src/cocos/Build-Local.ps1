@@ -35,6 +35,22 @@ New-Item -ItemType Directory -Force -Path $temp | Out-Null
 & node (Join-Path $project 'tools/prepare-navigation-wasm.cjs') --prepare
 if($LASTEXITCODE -ne 0){throw 'Navigation WASM source verification failed.'}
 $config=@{platform=$Platform;name=$release.projectName;outputName=$OutputName;buildPath='project://build';debug=$false;useSplashScreen=$false;startScene='e0158e35-9bac-42ca-a8e1-16cdd7e71953';scenes=@(@{url='db://assets/FirstChapter.scene';uuid='e0158e35-9bac-42ca-a8e1-16cdd7e71953'});md5Cache=$true;mainBundleCompressionType='merge_dep';packages=@{}}
+# Creator empties its output before exporting. Keep serving the last complete
+# preview while the next one is built, checked and patched under the build lock.
+$live=Join-Path $project ('build/'+$OutputName)
+$output=$live
+$stagePreview=!$ResourceBundles -and $OutputName -cin @('concept-2d','concept-2d-dev')
+if($stagePreview){
+ $config.buildPath='project://build/.web-preview-next'
+ $output=Join-Path $project ('build/.web-preview-next/'+$OutputName)
+ $previous=Join-Path $temp ('web-preview-previous/'+$OutputName)
+ foreach($dir in @('build','temp','build/.web-preview-next','temp/web-preview-previous',$live,$output,$previous)){
+  $path=[IO.Path]::GetFullPath($dir,$project)
+  if(!$path.StartsWith($project+[IO.Path]::DirectorySeparatorChar) -or ((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path -Force).LinkType)){
+   throw "Unexpected preview path: $path"
+  }
+ }
+}
 $configPath=Join-Path $temp ('build-'+$OutputName+'.json')
 if($ResourceBundles){
  & python (Join-Path $project 'tools/taptap/prepare.py') --platform web-mobile --output-name $OutputName --mode preview --profile $Profile
@@ -73,13 +89,13 @@ for($attempt=1;$attempt -le 2;$attempt++){
  }
  throw ('Cocos exited before completing '+$OutputName+' (exit '+$run.ExitCode+'). Inspect '+$buildLog)
 }
-& node (Join-Path $project 'tools/render-policy.cjs') --build (Join-Path $project ('build/'+$OutputName))
+& node (Join-Path $project 'tools/render-policy.cjs') --build $output
 if($LASTEXITCODE -ne 0){throw 'Generated rendering configuration violated the performance policy.'}
-& node (Join-Path $project 'tools/build-profile.cjs') --verify-build (Join-Path $project ('build/'+$OutputName)) --profile $Profile
+& node (Join-Path $project 'tools/build-profile.cjs') --verify-build $output --profile $Profile
 if($LASTEXITCODE -ne 0){throw 'Exported Web gameplay profile does not match the requested profile.'}
-& node (Join-Path $project 'tools/prepare-navigation-wasm.cjs') --build (Join-Path $project ('build/'+$OutputName))
+& node (Join-Path $project 'tools/prepare-navigation-wasm.cjs') --build $output
 if($LASTEXITCODE -ne 0){throw 'Navigation WASM export failed.'}
-$entry=Join-Path $project ('build/'+$OutputName+'/index.html')
+$entry=Join-Path $output 'index.html'
 if($Platform -ne 'wechatgame' -and !(Test-Path -LiteralPath $entry)){throw 'Cocos exited without producing the expected HTML build.'}
 if($ResourceBundles){
  # This existing HTML-only flag selects the bundle graph, never TapTap identity.
@@ -95,13 +111,26 @@ if($OutputName -eq 'concept-2d' -or $OutputName.StartsWith('concept-2d-')){
  $html=$html.Replace('<head>',('<head>'+[Environment]::NewLine+'  '+$boot))
  [System.IO.File]::WriteAllText($entry,$html,[System.Text.UTF8Encoding]::new($false))
 }
-& node (Join-Path $project 'tools/fix-webgl-mip.cjs') (Join-Path $project ('build/'+$OutputName))
+& node (Join-Path $project 'tools/fix-webgl-mip.cjs') $output
 if($LASTEXITCODE -ne 0){throw 'WebGL engine upload corrections failed.'}
 $notices=Join-Path $project 'build-templates/web-desktop/THIRD_PARTY_NOTICES.txt'
-& node (Join-Path $project 'tools/copy-branding.cjs') (Join-Path $project ('build/'+$OutputName))
+& node (Join-Path $project 'tools/copy-branding.cjs') $output
 if($LASTEXITCODE -ne 0){throw 'Web game icon export failed.'}
-if(Test-Path -LiteralPath $notices){Copy-Item -LiteralPath $notices -Destination (Join-Path $project ('build/'+$OutputName+'/THIRD_PARTY_NOTICES.txt')) -Force}
-Write-Output ('Built '+$Platform+' at '+(Join-Path $project ('build/'+$OutputName)))
+if(Test-Path -LiteralPath $notices){Copy-Item -LiteralPath $notices -Destination (Join-Path $output 'THIRD_PARTY_NOTICES.txt') -Force}
+if($stagePreview){
+ [IO.Directory]::CreateDirectory((Split-Path -Parent $previous)) | Out-Null
+ $hadLive=Test-Path -LiteralPath $live -PathType Container
+ if($hadLive){
+  if(Test-Path -LiteralPath $previous){Remove-Item -LiteralPath $previous -Recurse -Force}
+  [IO.Directory]::Move($live,$previous)
+ }
+ try{[IO.Directory]::Move($output,$live)}
+ catch{
+  if($hadLive){[IO.Directory]::Move($previous,$live)}
+  throw
+ }
+}
+Write-Output ('Built '+$Platform+' at '+$live)
 }finally{
  try{
   if($Profile -eq 'dev'){

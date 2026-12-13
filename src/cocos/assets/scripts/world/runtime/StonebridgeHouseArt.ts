@@ -29,7 +29,8 @@ function entryWall(g:HouseGeometry,style:Style,top:number){
  for(const sign of [-1,1]){
   const x=sign*2.01;
   g.box(x,0,0,1.18,.62,.29,F.Stone,0xc8b89d);
-  g.box(x,.62,0,1.18,top-.62,.25,style.wall,style.plaster);
+  // Leave the lintel and corner posts 2 cm proud of the wall to avoid coplanar top faces.
+  g.box(x,.62,0,1.18,top-.02-.62,.25,style.wall,style.plaster);
   for(const face of [-1,1]){
    g.box(sign*2.58,.60,face*.12,.15,top-.60,.08,style.wall===F.Stone?F.Stone:F.Oak,style.accent);
    g.box(x,top-.17,face*.12,1.16,.12,.071,style.wall===F.Stone?F.Stone:F.Oak,style.accent);

@@ -316,7 +316,7 @@ test('natural first chapter combines tasks and physical exploration before its b
   const def=CAMPAIGN_EVENTS[id];assert.ok(def,id);p.go(def.area);p.step({x:0,z:0});
   // Domain pilot chooses the authored safe option explicitly; automation never solves it.
   const object=p.current.objects.find(object=>object.action==='campaign_event'&&object.eventId===id)!;assert.ok(object,id);
-  const fightIds=[...def.defeatIds??[],...pacingFightEnemies(id,p.game.state.receipts).map(enemy=>enemy.id)];
+  const fightIds=[...def.defeatIds??[],...pacingFightEnemies(id).map(enemy=>enemy.id)];
   for(const enemyId of fightIds){const enemy=p.game.state.enemies.find(enemy=>enemy.id===enemyId);if(enemy&&enemy.hp>0)p.fight(enemy);}
   p.walk(object);assert.ok(p.game.interactionAvailability(object).available,p.game.interactionAvailability(object).reason);p.game.interact(object);
   if(expectedDialogue)assert.match(p.game.state.dialogue?.text??'',expectedDialogue,id);

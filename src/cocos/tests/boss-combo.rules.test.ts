@@ -71,13 +71,12 @@ test('Gareth’s first spear flies straight, hits once and has no damaging retur
   assert.deepEqual(spear.target,{x:0,z:10});
   assert.ok(!spear.returning&&spear.leg==='out');
   validateEnemyProjectile(spear,state.enemies);
-  validateEnemyProjectile({...spear,speed:17},state.enemies);
-  validateEnemyProjectile({...spear,speed:22},state.enemies);
+  assert.throws(()=>validateEnemyProjectile({...spear,speed:17},state.enemies));
+  assert.throws(()=>validateEnemyProjectile({...spear,speed:22},state.enemies));
   const currentDamage=enemyProfile(boss)!.attacks[GARETH_JAVELIN].steps[0].baseDamage;
-  validateEnemyProjectile({...spear,damage:spear.damage*26/currentDamage},state.enemies);
+  assert.throws(()=>validateEnemyProjectile({...spear,damage:spear.damage*26/currentDamage},state.enemies));
   const legacyDamage=spear.damage*23/currentDamage*1.15/MAIN_STORY_BOSSES.gareth.damage;
-  validateEnemyProjectile({...spear,damage:legacyDamage},state.enemies);
-  assert.throws(()=>validateEnemyProjectile({...spear,damage:legacyDamage+.1},state.enemies));
+  assert.throws(()=>validateEnemyProjectile({...spear,damage:legacyDamage},state.enemies));
   assert.throws(()=>validateEnemyProjectile({...spear,speed:23},state.enemies));
   if(defense==='wall')wall=true;
   if(defense==='out-of-range')state.player.z=GARETH_SPEAR.tipOffset+enemyProfile(boss)!.attacks[GARETH_JAVELIN].steps[0].projectile!.range+2;
@@ -855,7 +854,7 @@ test('a blocked charge starts movement cooldown and a broken chain starts signat
  assert.equal(crown.events.filter(event=>event.type==='enemy_attack_begin').length,0);
 });
 
-test('restoring an interrupted combo preserves its group cooldown and safely accepts older step indices',()=>{
+test('restoring an interrupted combo preserves its group cooldown and rejects obsolete step indices',()=>{
  const crown=encounter('F13','BOSS_R4','take-the-line',2.4);
  crown.until(()=>crown.events.some(event=>event.type==='enemy_attack_release'&&event.stepIndex===1));
  const restored=JSON.parse(JSON.stringify(crown.boss)) as typeof crown.boss;
@@ -870,13 +869,7 @@ test('restoring an interrupted combo preserves its group cooldown and safely acc
  warden.until(()=>warden.events.some(event=>event.type==='enemy_attack_release'));
  const legacy=JSON.parse(JSON.stringify(warden.boss)) as typeof warden.boss;
  legacy.combat!.stepIndex=2;
- delete legacy.combat!.consecutiveMoves;
- delete legacy.combat!.bossReleasedGroups;
- delete legacy.combat!.bossGroupCooldowns;
- validateEnemyCombat(legacy,warden.state.time);
- EnemyCombat.restore(legacy);
- assert.equal(legacy.combat?.moveId,'');
- assert.equal(legacy.phase,'recovery');
+ assert.throws(()=>validateEnemyCombat(legacy,warden.state.time));
 });
 
 test('crossing both boss thresholds preserves the current attack and its cooldown',()=>{
@@ -903,30 +896,19 @@ test('crossing both boss thresholds preserves the current attack and its cooldow
  assert.ok(combat.cooldowns['shield-return']>0);
 });
 
-test('the Bridge Warden uses five moves and accepts retired casts and projectiles from saves',()=>{
+test('the Bridge Warden uses five moves and rejects retired casts and projectiles from saves',()=>{
  const fight=encounter('H08','BOSS_R2','bridge-arc-crossfire',7);
  const {boss,combat,profile,state,events}=fight;
  const active=['bridge-arc-crossfire','bridge-quake','last-stand','shield-return','shield-rush'];
- assert.deepEqual(Object.values(profile.attacks).filter(attack=>!attack.saveOnly).map(attack=>attack.id).sort(),active);
+ assert.deepEqual(Object.values(profile.attacks).map(attack=>attack.id).sort(),active);
  fight.until(()=>state.projectiles.length>0);
- const previous={...state.projectiles[0],enemyMoveId:'split-volley',speed:14,enemyRadius:.25,
-  damage:11*enemyDamageMultiplier(boss)};
- assert.doesNotThrow(()=>validateEnemyProjectile(previous,state.enemies));
- assert.doesNotThrow(()=>validateEnemyProjectile({...previous,speed:8,remaining:8},state.enemies));
-
- Object.assign(combat,{moveId:'split-volley',lastMoveId:'split-volley',queuedMoveId:'final-combo'});
- combat.cooldowns['shield-volley']=2;
- validateEnemyCombat(boss,state.time);
- EnemyCombat.restore(boss);
- assert.equal(boss.phase,'recovery');
- assert.equal(combat.moveId,'');
- assert.equal(combat.queuedMoveId,undefined);
- validateEnemyCombat(boss,state.time);
-
- combat.queuedMoveId='final-combo';
- events.length=0;
- fight.until(()=>events.some(event=>event.type==='enemy_attack_begin'));
- assert.ok(active.includes(String(events.find(event=>event.type==='enemy_attack_begin')?.moveId)));
+ const projectile=state.projectiles[0];
+ validateEnemyProjectile(projectile,state.enemies);
+ assert.throws(()=>validateEnemyProjectile({...projectile,enemyMoveId:'split-volley'},state.enemies));
+ const saved=structuredClone(boss);
+ saved.combat!.moveId='split-volley';assert.throws(()=>validateEnemyCombat(saved,state.time));
+ saved.combat!.moveId=combat.moveId;saved.combat!.queuedMoveId='final-combo';
+ assert.throws(()=>validateEnemyCombat(saved,state.time));
 });
 
 test('each authored boss has exactly five selectable moves across rotations, phase openers and ranged attacks',()=>{
@@ -941,7 +923,7 @@ test('each authored boss has exactly five selectable moves across rotations, pha
   for(const opener of [profile.halfHealth?.queuedAttackId,boss?.finalPhase?.opener,tactics.rangedAttackId,tactics.rangedPressureId]){
    if(opener)configured.add(opener);
   }
-  const selectable=Object.values(profile.attacks).filter(move=>!move.saveOnly).map(move=>move.id);
+  const selectable=Object.values(profile.attacks).map(move=>move.id);
   assert.equal(configured.size,5,id);
   assert.deepEqual(new Set(selectable),configured,id);
  }
@@ -1218,11 +1200,7 @@ test('every authored boss answers a distant player with a telegraphed ranged att
    const launchAngle=projectile.enemyWeaponHand?Math.atan2(projectile.target!.x-projectile.origin!.x,projectile.target!.z-projectile.origin!.z):firedAngle;
    assert.ok(Math.abs(Math.atan2(Math.sin(projectile.angle-launchAngle),Math.cos(projectile.angle-launchAngle)))<1e-6,id);
    validateEnemyProjectile(projectile,state.enemies);
-   if(typeof shot.previousSpeed==='number'){
-    const previousSpeed=shot.previousSpeed;
-    validateEnemyProjectile({...projectile,speed:previousSpeed,remaining:8},state.enemies);
-    assert.throws(()=>validateEnemyProjectile({...projectile,speed:previousSpeed+1},state.enemies));
-   }
+   assert.throws(()=>validateEnemyProjectile({...projectile,speed:projectile.speed-1},state.enemies));
   }
  }
 });

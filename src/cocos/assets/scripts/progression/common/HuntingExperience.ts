@@ -7,14 +7,14 @@ const DAY='hunt:daily:day',EARNED='hunt:daily:earned',CARRY='hunt:daily:carry';
 const BDAY='battle:daily:day',LEVEL='battle:daily:level',TOTAL='battle:daily:earned';
 const calendarDay=(now:number)=>Math.max(0,Math.min(1000000,Math.floor((now+POLICY.utcOffsetHours*3600000)/86400000)));
 function allowanceDay(receipts:Receipts,now:number):number {
- const stored=Math.max(Number(receipts[BDAY]??0),Number(receipts[DAY]??0));
+ const stored=Number(receipts[BDAY]??0);
  return Math.max(stored,Number.isFinite(now)?calendarDay(now):stored);
 }
 export function huntingExperienceView(receipts:Receipts,now:number,level=1){
  const day=allowanceDay(receipts,now);
  const startingLevel=Number(receipts[BDAY])===day?Number(receipts[LEVEL]):Math.max(1,Math.min(CAMPAIGN_MAX_LEVEL,Math.floor(level)));
  const cap=dailyCombatExperienceCap(startingLevel),oldIdle=Number(receipts[DAY])===day?Number(receipts[EARNED]??0):0;
- const actualEarned=Number(receipts[BDAY])===day?Number(receipts[TOTAL]??0):oldIdle;
+ const actualEarned=Number(receipts[BDAY])===day?Number(receipts[TOTAL]??0):0;
  const earned=Math.min(cap,actualEarned),idleEarned=Math.min(POLICY.dailyCap,oldIdle);
  const remaining=Math.max(0,cap-actualEarned),idleRemaining=Math.max(0,POLICY.dailyCap-oldIdle);
  const rate=!remaining||!idleRemaining?0:POLICY.rates[Math.min(POLICY.rates.length-1,Math.floor(idleEarned/POLICY.dailyCap*POLICY.rates.length))];
@@ -44,8 +44,10 @@ export function takeCombatExperience(receipts:Receipts,now:number,level:number,b
 export function takeHuntingExperience(receipts:Receipts,now:number,base:number,levelRemaining:number){return takeCombatExperience(receipts,now,Number(receipts[LEVEL]??1),base,levelRemaining,true);}
 export function validateHuntingExperience(receipts:Receipts){
  const valid=(key:string,max:number,min=0)=>typeof receipts[key]==='number'&&Number.isInteger(receipts[key])&&Number(receipts[key])>=min&&Number(receipts[key])<=max;
- const idle=[DAY,EARNED,CARRY],present=idle.filter(k=>receipts[k]!==undefined);
- if(present.length&&(present.length!==3||!valid(DAY,1000000)||!valid(EARNED,5000)||!valid(CARRY,99)||Number(receipts[EARNED])>=5000&&receipts[CARRY]!==0))throw new Error('无效的每日挂机经验记录');
- const battle=[BDAY,LEVEL,TOTAL],count=battle.filter(k=>receipts[k]!==undefined).length;
- if(count&&(count!==3||!valid(BDAY,1000000)||!valid(LEVEL,CAMPAIGN_MAX_LEVEL,1)||!valid(TOTAL,Math.max(5000,dailyCombatExperienceCap(Number(receipts[LEVEL]))))||!present.length||Number(receipts[DAY])!==Number(receipts[BDAY])||Number(receipts[TOTAL])<Number(receipts[EARNED])))throw new Error('无效的每日战斗经验记录');
+ const fields=[BDAY,LEVEL,TOTAL,DAY,EARNED,CARRY];
+ if(fields.every(key=>receipts[key]===undefined))return;
+ if(!valid(BDAY,1000000)||!valid(LEVEL,CAMPAIGN_MAX_LEVEL,1)||!valid(TOTAL,dailyCombatExperienceCap(Number(receipts[LEVEL])))||
+  receipts[DAY]!==receipts[BDAY]||!valid(EARNED,POLICY.dailyCap)||!valid(CARRY,99)||
+  Number(receipts[TOTAL])<Number(receipts[EARNED])||receipts[EARNED]===POLICY.dailyCap&&receipts[CARRY]!==0)
+  throw new Error('无效的每日战斗经验记录');
 }

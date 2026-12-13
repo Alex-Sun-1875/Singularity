@@ -156,10 +156,31 @@ function pointedGate(g:Mason,r:number,spring:number,rise:number){
  g.box(0,spring+rise-.28,-.13,.50,.76,1.11,Stone.Frieze,0x9b9698);
 }
 
-function bridgeSteps(g:Mason,plan:DungeonPlan){
- const span=plan.span;
- if(!span)return;
+// The furnace above the gallery opens onto a dressed, sixteen-sided
+// shaft. Keep every course on the surveyed rim, even in the oblique view.
+function wellRim(g:Mason,plan:DungeonPlan,lights:Lamp[]){
+ const rim=plan.contours[1];
+ for(const [i,p] of rim.entries()){
+  const q=rim[(i+1)%rim.length],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);
+  const x=(p.x+q.x)/2,z=(p.z+q.z)/2,nx=-dz/len,nz=dx/len;
+  const face=g.frame(x,0,z,nx,nz);
+  face.box(0,-.42,0,len+.05,.52,.38,Stone.Ashlar);
+  face.floor(0,0,len+.12,.57,.115,Stone.Coping);
+  face.floor(0,.35,len+.16,.09,.025,Stone.Metal,0xdcb478);
+  face.frame(0,0,-.17,0,-1).panel(0,-1.65,0,len,1.1,Stone.Frieze,0xb2c6d2);
+  if(i%4===1){
+   oilLamp(face.frame(0,1.48,.24),true);
+   lights.push({x,z,nx,nz,height:1.65,reach:6.1});
+  }
+ }
+ for(const [x,z] of [[0,-7.78],[0,13.45],[-11.6,3],[11.6,3]]){
+  g.floor(x,z,2.45,2.45,.022,Stone.Medallion,0xe3c68d);
+ }
+}
+
+function stairTreads(g:Mason,plan:DungeonPlan){
  for(const [foot,landing,rise] of plan.stairs??[]){
+  const span=plan.span??{x:0,width:foot<0?6:11.5};
   const count=Math.ceil(rise/.225),stride=(landing-foot)/count,w=span.width-.63;
   for(let i=0;i<count;i++){
    const z0=foot+i*stride,z1=z0+stride,top=dungeonElevation(plan,z1)+.015;
@@ -298,10 +319,14 @@ function litGeometry(g:Mason,lights:Lamp[],blocked?:Blocked,plan?:DungeonPlan){
   const fill=plan?.kind==='armory'&&height>=-.12?.063*Math.min(1,(height+.12)*3):0;
   const shade=(.925+.032*Math.sin(x*.41+z*.32)+.026*Math.cos(z*.61-x*.15))*crest+key+fill;
   const command=plan?.kind==='command';
-  const red=plan?.stairs?Math.min(1,Math.max(0,-height*.255))*(command?1:.50):0;
+  const red=plan?.stairs&&plan.id!=='U1-08-D'?Math.min(1,Math.max(0,-height*.255))*(command?1:.50):0;
   colors[j]*=Math.min(1.23,shade*(command?.87:1.06)+.40*warm+red*.56);
   colors[j+1]*=Math.min(1.19,shade*(command?.92:1.06)+.26*warm+red*.08);
   colors[j+2]*=Math.min(1.15,shade*(command?1.09:1.04)+.105*warm+red*.012);
+  if(plan?.id==='U1-08-D'&&height<0){
+   const glow=Math.min(1,-height*.32);
+   colors[j+1]+=glow*.17;colors[j+2]+=glow*.26;
+  }
   if(red>0){
    colors[j]+=red*(command?.22:.086);
    colors[j+1]*=1-red*.36;
@@ -323,6 +348,7 @@ export function dungeonGeometry(plan:DungeonPlan){
   edge.floor(0,.31,wall.length,.58,.012,Stone.Basalt,0x9b9397);
   edge.floor(0,.63,wall.length,.10,.018,Stone.Coping,0xafa194);
  }
+ if(plan.id==='U1-08-D')wellRim(g,plan,lights);
  if(plan.span)bridgeStonework(g,plan.span,plan.kind==='command');
  if(plan.kind==='command')for(const [x,z] of [[-1.4,-2],[11.19,-3.6],[-3.3,5.7],[11.0,5.1]])chasmPylon(g,x,z);
  for(const [i,door] of plan.arches.entries()){
@@ -375,7 +401,7 @@ export function dungeonGeometry(plan:DungeonPlan){
  // The first quad is the absolute bottom under the whole cutaway. Everything
  // built on the rim moves up with the sampled grade; separate treads cap it.
  for(let i=12;i<g.data.positions.length;i+=3)g.data.positions[i+1]+=dungeonElevation(plan,g.data.positions[i+2]);
- bridgeSteps(g,plan);
+ stairTreads(g,plan);
  litGeometry(g,lights,blocked,plan);
  return {masonry:g.data,floor,sanctuaryTint:sanctuaryTints[plan.kind],lampAt:(x:number,y:number,z:number)=>lampStrength(lights,x,z,y,blocked)};
 }

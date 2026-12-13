@@ -10,7 +10,7 @@
 
 换图入口已改为青紫符文阵，显示目的地、屏外方向距离与未开启状态，并修正六地区地图定位。见[符文素材、提示词与实现](../../source-art/maps/waypoints-v1/README.md)、[最终运行验收](../../source-art/maps/waypoints-v1/runtime-review.json)及[游戏内画面对照](../../source-art/maps/waypoints-v1/runtime-portal-review.jpg)。
 
-地图采用自然手绘材质。先在所属区域原画定位主要地标与当地用色，行走实景按角色尺度安排道路、地形和材质，再用同一份实景底图绘制地点图与小地图。[地图美术与跨视图设计规范](../maps/map-art-style-v1.md) · [实景与地点图对照](../../source-art/maps/campaign-daylight-v1/field-comparison.jpg)
+地图采用自然手绘材质。先画区域原画，已有合适原画可沿用，缺失时先补画。再参照原画的地形、地标、道路与光色，按角色尺度另绘可玩地图。地点图与小地图共用实景底图。[地图制作流程](../maps/map-art-style-v1.md#地图制作流程) · [实景与地点图对照](../../source-art/maps/campaign-daylight-v1/field-comparison.jpg)
 
 2026-11-08 的九类材质与地形制作覆盖当时的 97 个地点。原 32 区保留地形，扩展 65 区包括 52 区广坡、16 区水体、15 区完整桥栈、7 区干沟采坑与 13 区平整干地。该批次记录了 97 区生产渲染、76 组桌面及手机尺寸画面，以及桥坡行走、输入和存档检查。[分区清单](../maps/map-art-area-catalog-v1.md) · [素材记录](../../source-art/maps/terrain-production-v1/README.md) · [源码覆盖](../../source-art/maps/terrain-production-v1/current-area-coverage.json) · [运行验收](../../source-art/maps/terrain-production-v1/runtime-review.json) · [实景总览](../../source-art/maps/terrain-production-v1/runtime-style-review.jpg)
 

@@ -1,3 +1,4 @@
+import {chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
 import type {AreaDef,EnemySpawn,Point,WorldQuery} from '../../core/Contracts';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
@@ -7,8 +8,10 @@ import {bossKind,BOSS_NOTICE_RANGE} from './BossAwareness';
 import {CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
 import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
 import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
+import type {BossDiceView} from '../../equipment/common/BossLoot';
 
 export const BOSS_LEVEL_WINDOW=5,BOSS_NOTICE_SECONDS=10;
+const BOSS_LOOT_NOTICE_SECONDS=12,BOSS_NOTICE_GAP_SECONDS=3;
 export type BossAvailability='unseen'|'alive'|'cooldown'|'ready'|'waiting';
 export interface BossEntry {
  key:string;area:string;spawn:EnemySpawn;name:string;kind:'boss'|'elite';level:number;
@@ -17,7 +20,10 @@ export interface BossEntry {
 }
 /** Type first, actual refresh time second, level third; identity breaks exact ties. */
 export const compareBossEntries=(a:BossEntry,b:BossEntry)=>Number(b.kind==='boss')-Number(a.kind==='boss')||b.refreshedAt-a.refreshedAt||b.level-a.level||(a.key<b.key?-1:a.key>b.key?1:0);
-export interface BossNotice {key:string;token:string;ready:boolean;elapsed:number}
+type LootNotice={kind:'loot';dice:BossDiceView};
+type BossAvailabilityNotice={kind:'boss';key:string;token:string;cycle:number;ready:boolean};
+type QueuedNotice=BossAvailabilityNotice|LootNotice;
+export type BossFieldNotice={kind:'boss';entry:BossEntry;ready:boolean}|LootNotice;
 const metres=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const bossClock=(seconds:number)=>{const whole=Math.max(0,Math.ceil(seconds));return `${String(Math.floor(whole/60)).padStart(2,'0')}:${String(whole%60).padStart(2,'0')}`;};
 
@@ -26,18 +32,23 @@ export class BossDirectory {
  readonly roster:{key:string;area:string;spawn:EnemySpawn}[];
  private session:GameSession|undefined;
  private scanIn=0;
- private pending:BossNotice[]=[];
- private current:BossNotice|null=null;
+ private pending:QueuedNotice[]=[];
+ private current:QueuedNotice|null=null;
+ private noticeElapsed=0;
+ private noticeGap=0;
+ private noticedLoot=new Set<string>();
+ private waitingLoot:readonly string[]=[];
  private entries:BossEntry[]=[];
  constructor(private readonly areas:Record<string,AreaDef>){
   this.roster=Object.values(areas).filter(a=>playableArea(a.id)).flatMap(a=>a.enemies.filter(e=>bossKind(e)).map(spawn=>({key:`${a.id}/${spawn.id}`,area:a.id,spawn})));
  }
  get count(){return this.entries.length;}
+ get lootNoticeSource(){return this.current?.kind==='loot'?this.current.dice.source:undefined;}
  list(game:GameSession):BossEntry[]{
   const s=game.state;
   return this.roster.flatMap(({key,area,spawn})=>{
    if(peacefulBossRetired(s,spawn.id))return [];
-   const enemy=(s.area===area?s.enemies:s.encounters[area]??[]).find(e=>e.id===spawn.id),level=enemy?.level??spawn.level??1;
+   const enemy=chainwellTarget(s.area===area?s.enemies:s.encounters[area]??[],spawn.id),level=enemy?.level??spawn.level??1;
    // A visit, first sighting or suppressed hunting spawn is not a previous defeat.
    const cleared=s.receipts[`kill:${area}:${spawn.id}`]===true||(spawn.respawnSeconds?Number(s.receipts[`hunt-cycle:${area}:${spawn.id}`]??0)>0:!!spawn.bossId&&s.flags[`boss_defeated:${spawn.bossId}`]===true);
    if(!cleared||Math.abs(level-s.progression.level)>BOSS_LEVEL_WINDOW)return [];
@@ -78,30 +89,88 @@ export class BossDirectory {
   }
   return null;
  }
- /** Only visible gameplay time counts toward the ten-second notice lifetime. */
- update(game:GameSession,dt:number,visible:boolean):{entry:BossEntry;ready:boolean}|null {
-  if(this.session!==game){this.session=game;this.scanIn=0;this.pending=[];this.current=null;this.entries=[];}
-  this.scanIn-=Math.max(0,dt);
+ update(game:GameSession,dt:number,visible:boolean):BossFieldNotice|null {
+  if(this.session!==game){
+   this.session=game;this.scanIn=0;this.pending=[];this.current=null;this.entries=[];
+   this.noticeElapsed=0;this.noticeGap=0;this.noticedLoot.clear();this.waitingLoot=[];
+  }
+  this.syncLootNotices(game);
+  dt=Math.max(0,dt);
+  this.scanIn-=dt;
   if(this.scanIn<=0){
    this.scanIn=.5;this.entries=this.list(game);
    for(const row of this.entries){
     const ready=row.state==='ready',actual=row.state==='alive'&&row.area===game.state.area&&!!row.enemy&&(row.followed||metres(row.enemy,game.state.player)<=BOSS_NOTICE_RANGE);
     if(!ready&&!actual)continue;
     const token=`${ready?'ready':'alive'}:${row.cycle}`;
-    if(game.state.receipts[`boss-ui:noticed:${row.key}`]===token||this.current?.key===row.key&&this.current.token===token||this.pending.some(n=>n.key===row.key&&n.token===token))continue;
-    this.pending.push({key:row.key,token,ready,elapsed:0});
+    if(game.state.receipts[`boss-ui:noticed:${row.key}`]===token)continue;
+    if(this.current?.kind==='boss'&&this.current.key===row.key&&this.current.token===token)continue;
+    if(this.pending.some(n=>n.kind==='boss'&&n.key===row.key&&n.token===token))continue;
+    this.pending.push({kind:'boss',key:row.key,token,cycle:row.cycle,ready});
    }
-   this.pending=this.pending.filter(n=>this.valid(n)).slice(0,this.roster.length);
-   this.pending.sort((a,b)=>compareBossEntries(this.entries.find(e=>e.key===a.key)!,this.entries.find(e=>e.key===b.key)!));
+   this.pending=this.pending.filter(n=>n.kind==='loot'||!!this.bossEntryForNotice(n));
   }
-  if(this.current&&(!this.valid(this.current)||(visible&&(this.current.elapsed+=Math.max(0,dt))>=BOSS_NOTICE_SECONDS)))this.current=null;
-  if(!this.current&&visible){
-   this.current=this.pending.shift()??null;
-   if(this.current)game.rememberBossNotice(this.current.key,this.current.token);
+  if(!visible)return null;
+  // Time spent in dialogs, in the background or unable to interact does not consume the gap.
+  if(this.noticeGap>0){
+   if(!game.canApproachInteraction())return null;
+   this.noticeGap=Math.max(0,this.noticeGap-dt);
+   if(this.noticeGap>0)return null;
   }
-  const entry=this.current&&this.entries.find(e=>e.key===this.current!.key);
-  return visible&&entry?{entry,ready:this.current!.ready}:null;
+  if(this.current){
+   const view=this.noticeView(this.current);
+   if(view){
+    if(view.kind==='loot'&&!game.canApproachInteraction())return null;
+    this.noticeElapsed+=dt;
+    if(this.noticeElapsed<(view.kind==='loot'?BOSS_LOOT_NOTICE_SECONDS:BOSS_NOTICE_SECONDS))return view;
+   }
+   this.current=null;
+  }
+  while(this.pending.length){
+   const next=this.pending[0],view=this.noticeView(next);
+   if(view?.kind==='loot'&&!game.canApproachInteraction())return null;
+   this.pending.shift();
+   if(!view)continue;
+   this.current=next;this.noticeElapsed=0;
+   if(next.kind==='boss')game.rememberBossNotice(next.key,next.token);
+   return view;
+  }
+  return null;
  }
- private valid(notice:BossNotice){const row=this.entries.find(e=>e.key===notice.key);return !!row&&row.cycle===Number(notice.token.split(':')[1])&&(notice.ready?row.state==='ready':row.state==='alive'&&row.area===this.session?.state.area);}
- dismiss(){this.current=null;}
+ private syncLootNotices(game:GameSession){
+  const waiting=game.bossLoot.waitingDice;
+  if(this.waitingLoot!==waiting){
+   // Claims replace the list. Drop stale entries so they cannot resurface after the gap.
+   this.waitingLoot=waiting;
+   for(const source of this.noticedLoot)if(!waiting.includes(source))this.noticedLoot.delete(source);
+   this.pending=this.pending.filter(n=>n.kind==='boss'||waiting.includes(n.dice.source));
+  }
+  for(const source of waiting){
+   if(this.noticedLoot.has(source))continue;
+   this.noticedLoot.add(source);
+   const dice=game.bossLoot.diceView(source);
+   if(dice&&!dice.claimed)this.pending.push({kind:'loot',dice});
+  }
+ }
+ private bossEntryForNotice(notice:BossAvailabilityNotice){
+  const row=this.entries.find(e=>e.key===notice.key);
+  if(row&&row.cycle===notice.cycle&&(notice.ready?row.state==='ready':row.state==='alive'&&row.area===this.session?.state.area))return row;
+ }
+ private noticeView(notice:QueuedNotice):BossFieldNotice|null {
+  if(notice.kind==='loot')return this.waitingLoot.includes(notice.dice.source)?notice:null;
+  const entry=this.bossEntryForNotice(notice);
+  return entry?{kind:'boss',entry,ready:notice.ready}:null;
+ }
+ dismiss(key:string){
+  const current=this.current;
+  if(!current||(current.kind==='loot'?current.dice.source:current.key)!==key)return false;
+  this.current=null;this.noticeGap=BOSS_NOTICE_GAP_SECONDS;return true;
+ }
+ deferLoot(game:GameSession,source:string){
+  if(this.session!==game)return;
+  const dice=game.bossLoot.diceView(source);
+  if(!dice||dice.claimed)return;
+  this.pending=this.pending.filter(n=>n.kind==='boss'||n.dice.source!==source);
+  this.noticedLoot.add(source);this.pending.push({kind:'loot',dice});
+ }
 }

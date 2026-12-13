@@ -10,6 +10,8 @@
     "__original-animation-11.bin",
     "__original-animation-12.bin",
     "__original-animation-13.bin",
+    "__original-animation-14.bin",
+    "__original-animation-15.bin",
     "__original-animation-2.bin",
     "__original-animation-3.bin",
     "__original-animation-4.bin",
@@ -558,6 +560,52 @@
       ],
       "subMetas": {}
     },
+    "70ec0": {
+      "importer": "gltf-animation",
+      "uuid": "4c20edfe-18b8-43a9-ac1e-8cfb2e6cced9@70ec0",
+      "displayName": "",
+      "id": "70ec0",
+      "name": "walk_bow.animation",
+      "userData": {
+        "gltfIndex": 14,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 1.3333333730697632
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
+    "36eb1": {
+      "importer": "gltf-animation",
+      "uuid": "4c20edfe-18b8-43a9-ac1e-8cfb2e6cced9@36eb1",
+      "displayName": "",
+      "id": "36eb1",
+      "name": "run_bow.animation",
+      "userData": {
+        "gltfIndex": 15,
+        "wrapMode": 2,
+        "sample": 30,
+        "span": {
+          "from": 0,
+          "to": 0.6666666865348816
+        },
+        "events": []
+      },
+      "ver": "1.0.18",
+      "imported": true,
+      "files": [
+        ".bin"
+      ],
+      "subMetas": {}
+    },
     "8536b": {
       "importer": "gltf-skeleton",
       "uuid": "4c20edfe-18b8-43a9-ac1e-8cfb2e6cced9@8536b",
@@ -996,6 +1044,34 @@
             "to": 1.3333333730697632,
             "wrapMode": 2,
             "previousId": "39669"
+          }
+        ]
+      },
+      {
+        "name": "walk_bow",
+        "duration": 1.3333333730697632,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "walk_bow",
+            "from": 0,
+            "to": 1.3333333730697632,
+            "wrapMode": 2,
+            "previousId": "70ec0"
+          }
+        ]
+      },
+      {
+        "name": "run_bow",
+        "duration": 0.6666666865348816,
+        "fps": 30,
+        "splits": [
+          {
+            "name": "run_bow",
+            "from": 0,
+            "to": 0.6666666865348816,
+            "wrapMode": 2,
+            "previousId": "36eb1"
           }
         ]
       }

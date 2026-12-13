@@ -57,11 +57,13 @@ export function groundVariation(area:AreaDef,terrain:TerrainDef,art:MapArtProfil
  };
  const courtyard=area.id==='S10'?(area.enemies.find(enemy=>enemy.bossId==='BOSS_R1')??{x:0,z:5}):undefined;
  const stone=art.ground.key==='cobble'||art.ground.key==='flagstone';
+ const highland=/^H\d\d$/.test(area.id);
+ const upland=highland&&(art.groundVariation?.key==='meadow'||art.groundVariation?.key==='forest');
  const naturalCave=area.kind==='underground'&&!stone;
  const crypt=area.id==='S17'||/^U[12]-\d\d$/.test(area.id);
  // Flagstone survives at inhabited thresholds and the faces of old workshops.
  // Beyond these aprons the same bedding breaks through the travelling surface.
- const aprons=crypt?[...area.exits,...area.objects.filter(p=>p.actor||p.action==='meeting'||p.action==='checkpoint')]:[];
+ const aprons=crypt?[...area.buildings,...area.exits,...area.objects.filter(p=>p.actor||p.action==='meeting'||p.action==='checkpoint')]:[];
  const seed=area.id.split('').reduce((n,c)=>(n*17+c.charCodeAt(0))%157,0);
  return (x:number,z:number)=>{
   const grain=groundNoise(x/3.8+seed,z/3.8-seed);
@@ -69,6 +71,16 @@ export function groundVariation(area:AreaDef,terrain:TerrainDef,art:MapArtProfil
   const patches=groundNoise((x*.9+z*.44+driftX)/11+seed,(z*.9-x*.44+driftZ)/12);
   const patch=smooth((.72*patches+.28*grain-.23)/.56);
   const shoulder=nearRoad(x,z);
+  if(upland){
+   let worn=shoulder;
+   for(const b of area.buildings){
+    const edge=Math.max(Math.abs(x-b.x)-b.width/2,Math.abs(z-b.z)-b.depth/2);
+    worn=Math.max(worn,1-smooth((edge+grain*.85)/4.2));
+   }
+   // Moss and pine litter survive between outcrops, away from cart traffic.
+   const cover=smooth((patch+.12*grain-.21)/.58);
+   return (.14+.83*cover)*(1-.9*worn);
+  }
   if(courtyard){
    const distance=watchPavingDistance(x-courtyard.x,z-courtyard.z);
    const edge=distance+(grain-.5)*3.8+(patches-.5)*2;
@@ -105,6 +117,18 @@ export function groundVariation(area:AreaDef,terrain:TerrainDef,art:MapArtProfil
   // in sheltered woodland, while the actual ribbon keeps its earth surface.
   if(art.ground.key==='meadow')return clamp(.15+.55*patch+.26*shoulder-.22*bank);
   if(art.ground.key==='forest')return clamp(.22+.55*patch+.15*shoulder-.22*bank);
+  if(stone&&(area.campaignRegion==='R3'||area.campaignRegion==='R4')){
+   // Worn flagstones by the river give way to silt at the waterline.
+   // In the capital, inset setts wrap the raised plinths and street edges.
+   let yard=0;
+   for(const b of area.buildings){
+    const edge=Math.max(Math.abs(x-b.x)-b.width/2,Math.abs(z-b.z)-b.depth/2);
+    yard=Math.max(yard,1-smooth((edge-1+grain)/3));
+   }
+   return area.campaignRegion==='R4'
+    ?clamp(.12*patch+.72*yard+.52*shoulder*(1-yard))
+    :Math.max(.73*patch*(1-.78*Math.max(yard,shoulder)),.8*bank);
+  }
   if(stone)return Math.max(.67*patch*(1-.55*shoulder),.63*bank);
   if(art.ground.key==='bedrock'){
    let cut=0;

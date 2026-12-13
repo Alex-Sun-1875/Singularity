@@ -55,7 +55,7 @@ export function configureGreyCaptain(captain:EnemyCombatProfile){
   {...lane(MORDRAN_AXE.range,.74),offsetX:hand==='left'?-.49:.49,offsetZ:.51,aimFromOffset:true},'volley',{
    active:.13,bossThrowWeapon:hand,bossRequiredWeapons:hand,bossFlatPose:'axe_throw_'+hand,bossLeadSeconds:hand==='left'?.69:.62,
    bossImpactMultiplier:hand==='left'?.37:.45,
-   extendOffscreenWindup:false,projectile:{kind:'spell',speed:MORDRAN_AXE.speed,previousSpeed:23,range:MORDRAN_AXE.range,radius:MORDRAN_AXE.radius,previousBaseDamage:16,
+   extendOffscreenWindup:false,projectile:{kind:'spell',speed:MORDRAN_AXE.speed,range:MORDRAN_AXE.range,radius:MORDRAN_AXE.radius,
     count:1,spreadDegrees:0,element:'physical',collidesWithWalls:true,homing:false,trackLaunch:true},
   });
  add(captain,MORDRAN_CUTOFF,'boss.mordranCutoff',[

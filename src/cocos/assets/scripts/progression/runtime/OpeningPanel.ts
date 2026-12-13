@@ -1,6 +1,7 @@
 import {BlockInputEvents,Button,Color,Label,Node,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,OPENING_SOURCE,openingGrade,openingWeapon,type OpeningJourney} from '../../chapters/chapter-01/data/OpeningJourney';
+import {hasAttackEchoes} from '../../combat/common/CombatEchoes';
 import {COMBAT_SKILL_LIST} from '../../combat/data/PureSkills';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import type {D20RollPanel} from '../../dice/runtime/D20RollPanel';
@@ -14,7 +15,7 @@ import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {COMBAT_LOADOUTS} from '../common/CombatLoadouts';
-import {descriptions,hairDescriptions,hairNames,roles,topics} from './OpeningCopy';
+import {hairDescriptions,hairNames,openingSkillPreview,roles,topics} from './OpeningCopy';
 
 const bronze='ui/quiet-bronze/';
 const base=new Color(34,33,30),line=new Color(108,93,70),soft=new Color(219,210,193);
@@ -99,6 +100,12 @@ export class OpeningPanel {
   this.root=hud.node('OpeningContent',cover,safe.x+(safe.width-width)/2,safe.y+(safe.height-height)/2,844*u,390*u);
   const page=o.step==='appearance'?0:o.step==='profession'?1:o.step==='weapon'||o.step==='result'?2:3;
   if(page===0)this.art('opening-hall',0,0,844,390);
+  if(page===3){
+   const topic=topics[this.topic];
+   // The pass spans the header and footer, with extra scenery outside the safe frame.
+   if(topic.id==='hunt')this.art('opening-hunt',-58,-45,960,480);
+   else this.art('opening-'+(this.topic?topic.id:'ford'),37,111,770,215);
+  }
   this.header(page);
   if(page===0)this.appearance(o);
   if(page===1)this.profession(o);
@@ -149,21 +156,35 @@ export class OpeningPanel {
   });
   const family=o.family??'WAR',skills=skillsFor(o),focus=skills[this.skill]??skills[0];
   this.box(386,64,.55,258,line);
-  this.text(COMBAT_LOADOUTS[family].name,402,89,390,23,C.ink,'left',true);
-  this.text(roles[family].style,402,116,405,13,soft);
+  this.text(COMBAT_LOADOUTS[family].name,402,77,98,22,C.ink,'left',true);
+  this.text(roles[family].style,508,79,299,13,soft);
+  const pitch=Math.max(62,this.minHit+this.gap),top=100-Math.min(6,pitch-62);
   skills.forEach((s,i)=>{
-   const x=402+(i%5)*82.5,y=134+Math.floor(i/5)*Math.max(62,this.minHit+this.gap);
+   const x=402+(i%5)*82.5,y=top+Math.floor(i/5)*pitch;
    if(s===focus)this.box(x,y,74,54,selected,active,5);
    this.art('ui/combat-relief/'+COMBAT_SKILL_ICONS[s.id],x+20,y+1,34,34);
    this.text(s.name,x+1,y+44,72,12,s===focus?C.ink:soft,'center');
    this.hit('skill:'+s.id,x+this.gap/2-4,y+this.gap/2-4,82-this.gap,62-this.gap);
   });
-  this.box(402,259,405,.55,line);
-  const type=['BOW_03','BOW_04','THU_03'].includes(focus.id)?'自动强化':['WAR_03','BOW_07','FIR_03','THU_06'].includes(focus.id)?'自保':focus.type==='passive'?'被动':focus.type==='ultimate'?'终极':'主动';
+  const divider=Math.max(224,top+pitch+60),step=(319-divider-15)/4;
+  this.box(402,divider,405,.55,line);
+  const type=focus.activation==='automatic'?'自动强化':['WAR_03','BOW_07','FIR_03','THU_06'].includes(focus.id)?'自保':focus.type==='passive'?'被动':focus.type==='ultimate'?'终极':'主动';
   const offset=focus.name.length*18+12;
-  this.text(focus.name,402,279,offset-5,18,C.goldLight,'left',true);
-  this.text((focus.unlockLevel===1?'开局可用':'Lv.'+focus.unlockLevel+' 解锁')+'　·　'+type,402+offset,281,190,12,soft);
-  this.text(descriptions[focus.id],402,303,405,13);
+  const title=divider+15,preview=openingSkillPreview(focus);
+  this.text(focus.name,402,title,offset-5,18,C.goldLight,'left',true);
+  this.text((focus.unlockLevel===1?'开局可用':'角色'+focus.unlockLevel+'级解锁')+' · '+type,402+offset,title+1,120,12,soft);
+  if(family==='WAR'&&hasAttackEchoes(focus.id))this.text('分身按已解锁分身技能的最低等级计算',610,title+1,197,12,soft,'right');
+  this.text(preview.description,402,title+step,405,13);
+
+  const header=title+2*step,left=492,column=(807-left)/focus.ranks.length;
+  this.box(402,header-step*.45,405,step*.9,C.inset,undefined,3);
+  this.text('技能等级',406,header,83,12,C.goldLight);
+  focus.ranks.forEach((r,i)=>this.text(r.rank+'级',left+column*i,header,column,12,C.goldLight,'center'));
+  preview.rows.forEach(([label,value],index)=>{
+   const y=header+(index+1)*step;
+   this.text(label,406,y,83,12,soft);
+   focus.ranks.forEach((r,i)=>this.text(value(r),left+column*i,y,column,13,C.ink,'center'));
+  });
  }
  private guide(){
   topics.forEach((t,i)=>{
@@ -173,8 +194,7 @@ export class OpeningPanel {
    if(on)this.text('◆',x,101,122,9,C.goldLight,'center');
    this.hit('topic:'+t.id,x+this.gap/2-4,54,129.5-this.gap,48);
   });
-  const t=topics[this.topic];
-  this.art('opening-'+(this.topic?t.id:'ford'),37,111,770,215);
+  const t=topics[this.topic],hunt=t.id==='hunt';
   if(!this.topic){
    this.text('第一章 · 兽潮之夜  —  南渡码头',59,135,301,12,C.goldLight);
    this.text('狼与鹿同渡',58,168,286,31,C.ink,'left',true);
@@ -188,16 +208,21 @@ export class OpeningPanel {
    const top=Math.max(111,78+this.minHit/2+this.gap);
    this.hit('inspect',616,top,191,358-this.minHit/2-this.gap-top);
   }else{
-   this.box(37,111,770,215,undefined,line,4);
-   this.text(t.title!,57,139,440,22,C.ink,'left',true);
-   this.text(t.intro!,57,189,439,14,soft,'left',false,64);
-   this.box(57,228,437,.6,line);
+   if(!hunt)this.box(37,111,770,215,undefined,line,4);
+   this.text(t.title!,57,139,440,hunt?26:22,C.ink,'left',true);
+   const textWidth=hunt?410:439;
+   this.text(t.intro!,57,189,textWidth,14,soft,'left',false,64);
+   this.box(57,228,textWidth-2,.6,line);
    t.facts!.forEach(([title,body],i)=>{
     const y=252+42*i;
     this.text(title,57,y,65,13,C.goldLight);
     this.text(body,128,y,365,13,soft,'left',false,40);
    });
-   this.text(t.caption!,531,306,260,14,C.ink,'right');
+   if(hunt){
+    this.box(563,305,29,.6,C.gold);
+    this.box(740,305,29,.6,C.gold);
+    this.text(t.caption!,592,305,148,16,C.goldLight,'center',true);
+   }else this.text(t.caption!,531,306,260,14,C.ink,'right');
   }
  }
  private ring(){
@@ -253,7 +278,7 @@ export class OpeningPanel {
   const claim=o.step==='result',back=page===1||o.step==='weapon';
   const disabled=page===1&&!o.family||this.rolling||this.busy;
   const action=['profession','weapon',claim?'claim':'roll','start'][page];
-  const label=['选择职业','第一把武器',this.rolling?'掷骰中…':this.busy?'装备中…':claim?'领取并装备':'投掷 D20','开始冒险'][page];
+  const label=['选择职业','第一把武器',this.rolling?'掷骰中…':this.busy?'装备中…':claim?'领取并装备':'投掷','开始冒险'][page];
   const note=['发型可在人物页更换',o.family?'下一步掷骰领取职业武器':'请选择一个职业',this.rolling?'骰子已掷出':claim?'领取并装备后查看玩法介绍':'仅可掷一次，最高蓝色稀有',''][page];
   this.box(page?37:453,332,page?770:354,.55,line);
   if(back){

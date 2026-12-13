@@ -4,7 +4,7 @@ import {MAIN_STORY_BOSSES,mainStoryBossExperience} from '../assets/scripts/chapt
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,WorldQuery} from '../assets/scripts/core/Contracts';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
-import {CAMPAIGN_CHAPTER_BUDGETS,CAMPAIGN_PACING,CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,campaignPacingKey} from '../assets/scripts/progression/data/CampaignProgression';
+import {CAMPAIGN_CHAPTER_BUDGETS,CAMPAIGN_PACING,CAMPAIGN_RULE_RECEIPTS} from '../assets/scripts/progression/data/CampaignProgression';
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,campaignStageExperienceView,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
 import {CAMPAIGN_STAGES,campaignStageActions} from '../assets/scripts/journey/data/CampaignStages';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
@@ -18,7 +18,7 @@ import {campaignPrerequisiteTargets} from '../assets/scripts/campaign/common/Cam
 import {chestById,chestObjectId,clueObjectId,trailById} from '../assets/scripts/treasure/data/TreasureCatalog';
 import {HIGHLAND_ERRAND_BOARD,HIGHLAND_ERRAND_XP} from '../assets/scripts/chapters/chapter-02/common/HighlandErrands';
 import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_PATROL_RECORD} from '../assets/scripts/chapters/chapter-02/data/HighlandBlueprints';
-import {HIGHLAND_PATROL_BLUEPRINT_FORGE,HIGHLAND_PATROL_RECIPE_ROUNDS} from '../assets/scripts/chapters/chapter-02/common/HighlandPatrol';
+import {HIGHLAND_PATROL_RECIPE_ROUNDS} from '../assets/scripts/chapters/chapter-02/common/HighlandPatrol';
 import {blueprintCollected,chestReward,highlandBlueprintCount} from '../assets/scripts/treasure/common/TreasureRules';
 import {journalEntry,specialQuestNotices} from '../assets/scripts/journey/common/AdventureJournal';
 import {CLOCK_QUEST} from '../assets/scripts/equipment/data/GrowingEquipment';
@@ -51,24 +51,17 @@ test('special quest notices follow journal discovery and remove completed object
  assert.ok(journalEntry(game,'side:highland-patrol-forge'));
 });
 
-test('a started chapter keeps its quoted rewards while the next chapter gains the new fights',()=>{
- const game=new GameSession(73014,world),state=game.state;
- for(const chapter of [1,2])delete state.receipts[campaignPacingKey(chapter)];
- delete state.receipts[CAMPAIGN_PATROL_KEY];delete state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete state.receipts[CHAPTER_EXPEDITION_KEY];delete state.receipts[CHAPTER_DAILY_BALANCE_KEY];
- delete state.receipts[CHAPTER_STORY_BALANCE_KEY];
+test('current saves retain chapter rewards and its authored encounters',()=>{
+ const game=new GameSession(73014,world);
  game.enter(AREAS.S02);assert.ok(game.journey.complete('border-traces'));
- assert.equal(state.progression.totalXp,102);
  const restored=GameSession.restore(game.snapshot(),world);
- assert.equal(restored.state.progression.totalXp,102);
- assert.equal(restored.state.receipts[campaignPacingKey(1)],undefined);
- assert.equal(restored.state.receipts[campaignPacingKey(2)],true);
- assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],true);
- assert.equal(restored.state.receipts[CHAPTER_FIELD_ROUTE_KEY],true);
- assert.equal(restored.state.receipts[CHAPTER_EXPEDITION_KEY],true);
- assert.equal(restored.state.receipts[CHAPTER_DAILY_BALANCE_KEY],true);
- assert.equal(restored.state.receipts[CHAPTER_STORY_BALANCE_KEY],true);
+ assert.equal(restored.state.progression.totalXp,game.state.progression.totalXp);
+ for(const key of CAMPAIGN_RULE_RECEIPTS){
+  const obsolete=game.snapshot();delete obsolete.receipts[key];
+  assert.throws(()=>GameSession.restore(obsolete,world));
+ }
  restored.enter(AREAS.H04);
- const fight=pacingFightEnemies('c2-quarry-survey',restored.state.receipts);
+ const fight=pacingFightEnemies('c2-quarry-survey');
  assert.equal(fight.length,4);
  assert.ok(fight.every(({id})=>restored.state.enemies.some(enemy=>enemy.id===id&&enemy.hp>0)));
  assert.equal(restored.campaignEventAvailability('c2-quarry-survey',true).available,false);
@@ -82,43 +75,6 @@ test('leaving the cells to prepare before the exit check does not award the esco
  assert.ok(game.travel(exit).some(event=>event.type==='travel'));
  assert.equal(game.state.flags.workers_departed,undefined);
  assert.equal(game.state.progression.xpReceipts.M2_XP_1,undefined);
-});
-
-test('a chapter already paying fixed-fight rewards keeps them when patrols are introduced',()=>{
- const game=new GameSession(73014,world);
- delete game.state.receipts[CAMPAIGN_PATROL_KEY];delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
- delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
- game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
- const restored=GameSession.restore(game.snapshot(),world);
- assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],undefined);
- assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],302);
- assert.equal(campaignExperienceQuote('journey:stage:v2:c2-evidence',0,restored.state.receipts).amount,1400);
- assert.equal(campaignPatrolMembers('c2-stop-east',restored.state.receipts).length,0);
-});
-
-test('a legacy quarry survey can be saved and restored before any chapter-two XP is paid',()=>{
- const game=new GameSession(73014,world);
- delete game.state.receipts[campaignPacingKey(2)];delete game.state.receipts[CAMPAIGN_PATROL_KEY];delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
- delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
- game.enter(AREAS.H04);
- assert.ok(game.chapterTwo.perform('quarry-survey'));
- assert.equal(game.state.progression.totalXp,0);
- const restored=GameSession.restore(game.snapshot(),world);
- assert.equal(restored.state.receipts[CAMPAIGN_PATROL_KEY],undefined);
- assert.equal(restored.state.receipts[campaignPacingKey(2)],undefined);
- GameSession.restore(restored.snapshot(),world);
-});
-
-test('a patrol chapter already in progress preserves the previous route and XP',()=>{
- const game=new GameSession(73014,world);
- delete game.state.receipts[CHAPTER_FIELD_ROUTE_KEY];delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
- delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
- game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
- const restored=GameSession.restore(game.snapshot(),world);
- assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],190);
- assert.equal(restored.state.receipts[CHAPTER_FIELD_ROUTE_KEY],undefined);
- assert.equal(restored.campaignEventAvailability('c2-field-cargo',true).available,false);
- assert.equal(campaignPatrolMembers('c2-pressure-return',restored.state.receipts).filter(member=>member.cycle===2).length,16);
 });
 
 test('the new treasure clues stay sealed until the physical mechanism and guards are resolved',()=>{
@@ -181,7 +137,7 @@ test('hidden cases guarantee the blueprint and keep a seeded bonus until claimed
  assert.equal(highlandBlueprintCount(game.state),1);
 });
 
-test('the smithy checks all three blueprint pages, grants the ring once and recognizes former highland claims',()=>{
+test('the smithy checks all three blueprint pages, grants the ring once and verifies its current receipt',()=>{
  const game=new GameSession(73014,world);
  awardXp(game.state.progression,'unit:forge-entry',cumulativeXp(11));
  game.enter(AREAS.H03);
@@ -210,28 +166,15 @@ test('the smithy checks all three blueprint pages, grants the ring once and reco
  assert.equal(loaded.highlandErrands.patrol.forgeView()!.done,true);
  visit(forge.area,forge.object.id);assert.ok(!game.state.dialogue?.options.some(option=>option.id==='craft'));
  assert.equal(game.state.inventory[item],1);
- // A pre-move blueprint receipt only required a visit to H03.
- game.choose('leave');game.enter(AREAS.H03);
- const former=game.snapshot(),source=former.provenance[item];
- delete former.flags['visited:S01-T3'];former.provenance[item]=HIGHLAND_PATROL_BLUEPRINT_FORGE;
- former.dice.gear![item].source=HIGHLAND_PATROL_BLUEPRINT_FORGE;
- for(const key of [source,`grant:${source}:${item}`]){
-  former.receipts[key.replace(source,HIGHLAND_PATROL_BLUEPRINT_FORGE)]=former.receipts[key];delete former.receipts[key];
- }
- delete former.encounters['S01-T3'];
- const legacy=GameSession.restore(former,world);assert.ok(legacy.highlandErrands.patrol.forgeView()!.done);
 });
 
-test('an active field-route save preserves its main objectives and can discover new treasure',()=>{
+test('a current chapter-two save retains its expedition objectives',()=>{
  const game=new GameSession(73014,world);
- delete game.state.receipts[CHAPTER_EXPEDITION_KEY];delete game.state.receipts[CHAPTER_DAILY_BALANCE_KEY];
- delete game.state.receipts[CHAPTER_STORY_BALANCE_KEY];
  game.enter(AREAS.H01);assert.ok(game.journey.complete('highland-front'));
  const restored=GameSession.restore(game.snapshot(),world);
  const stage=CAMPAIGN_STAGES.find(stage=>stage.id==='c2-quarry')!;
- assert.equal(campaignStageActions(restored.state,stage).some(action=>action.kind==='treasure'),false);
- assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],150);
- assert.ok(CAMPAIGN_EVENTS['c2-expedition-balance-brief']);
+ assert.ok(campaignStageActions(restored.state,stage).some(action=>action.kind==='treasure'));
+ assert.equal(restored.state.progression.xpReceipts['journey:task:highland-front'],campaignExperienceQuote('journey:task:highland-front').amount);
 });
 
 test('the inn errand carries progress into the next day and settles once after reload or clock rollback',()=>{
@@ -321,13 +264,13 @@ test('registered main stages cover chapter growth while exploration adds an opti
  const patrol=campaignExperienceSources(2).filter(source=>source.huntCycle);
  assert.equal(patrol.length,192);
  assert.ok(patrol.every(source=>source.huntCycle===1&&AREAS[source.area!].enemies.some(enemy=>enemy.id===source.enemyId&&enemy.respawnSeconds)));
- const prior={[campaignPacingKey(2)]:true,[CAMPAIGN_PATROL_KEY]:true};
- const returnKill=campaignPatrolMembers('c2-pressure-return',prior).find(member=>member.cycle===2)!;
- const amount=campaignExperienceQuote(returnKill.source,0,prior).amount;
+ const member=campaignPatrolMembers('c2-pressure-return')[0];
+ const amount=campaignExperienceQuote(member.source).amount;
  assert.ok(amount>0);
- assert.throws(()=>validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[returnKill.proofKey]:1}),/章节经验/);
- validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[returnKill.proofKey]:2});
- assert.throws(()=>validateCampaignExperienceReceipts({[returnKill.source]:amount},{...prior,[CHAPTER_FIELD_ROUTE_KEY]:true,[returnKill.proofKey]:2}),/章节经验/);
+ assert.throws(()=>validateCampaignExperienceReceipts({[member.source]:amount},{}),/章节经验/);
+ validateCampaignExperienceReceipts({[member.source]:amount},{[member.proofKey]:1});
+ const retiredSource='patrol:H07:hunt-H07-0-0:2';
+ assert.throws(()=>validateCampaignExperienceReceipts({[retiredSource]:amount},{'hunt-cycle:H07:hunt-H07-0-0':2}),/巡猎经验/);
  for(const id of ['c2-witness-safe','c2-ledger-safe'])assert.equal(campaignExperienceQuote('campaign:'+id).amount,0);
  for(const source of ['M8_XP_1','campaign:u108-exit-check','campaign:dg-dawn-return','campaign:field-bell-return'])assert.equal(campaignExperienceQuote(source).registered,false,source);
  for(const chapter of [3,4,5,6,7,8])assert.equal(campaignExperienceSources(chapter).length,0);

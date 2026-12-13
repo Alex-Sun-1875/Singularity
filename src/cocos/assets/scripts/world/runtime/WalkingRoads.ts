@@ -139,14 +139,22 @@ export function planWalkingRoads(area:AreaDef,terrain:TerrainDef,nav:Navigation)
   for(const deck of terrain.bridges){
    const x=deck.axis==='x',half=(x?deck.width:deck.depth)/2+1.6;
    const ends=[-1,1].map(side=>({x:deck.x+(x?side*half:0),z:deck.z+(x?0:side*half)}));
+   if(deck.id==='h18-old-landing'){
+    connect(ends[0],mainWidth);add([ends[0],deck],mainWidth);
+    continue;
+   }
    if(!nav.visible(ends[0],ends[1],.4))continue;
    ends.sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z));
    connect(ends[0],mainWidth);add(ends,mainWidth);
   }
   // Exterior through routes take precedence over short door lanes and yards.
   for(const e of area.exits.filter(e=>!e.to.startsWith('S01-T'))){
-   const lift=terrain.liftBridge;
-   connect(lift?.exit===e.id?{x:lift.deck.x-lift.deck.width/2,z:lift.deck.z}:e,mainWidth);
+   const crossing=terrain.mineCrossing;
+   if(crossing&&distance(e,crossing.deck)<.1){
+    const approach={x:e.x-crossing.outward*(crossing.deck.width/2+2),z:e.z};
+    connect(approach,mainWidth);
+    add([approach,e],mainWidth);
+   }else connect(e,mainWidth);
   }
   for(const e of area.exits.filter(e=>e.to.startsWith('S01-T')))connect(e,1.9);
   const quay=terrain.bridges.find(b=>b.id==='s01-south-quay');

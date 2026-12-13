@@ -5,6 +5,7 @@ import {AutoSizeType,Event as FUIEvent,GComponent,GGraph,GRoot,GTextField} from 
 import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
 import {AREAS,R1_ROADS} from '../../world/data/WorldData';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
+import {expeditionNames,riverArea,riverPassages} from '../../world/data/ExpeditionAreas';
 import {playableArea,playableExits} from '../../journey/data/ChapterJourney';
 import type {GameSession} from '../../core/GameSession';
 import {authoredWaypoint,waypointUnlocked,type Waypoint} from '../common/FastTravel';
@@ -36,7 +37,7 @@ type XY={x:number;y:number};
 type Poi={id:string;label:string;detail:string;point:Point;kind:'player'|'exit'|'npc'|'quest'|'merchant'|'checkpoint';destination?:string;locked?:boolean;doorway?:boolean};
 export interface MapTaskMarker {id:string;entryId:string;area:string;point?:Point;label:string}
 export interface MapFocus {area:string;point?:Point;entryId?:string;markerId?:string;custom?:boolean;regionOnly?:true}
-export interface MapPointSelection {area:string;point:Point;label:string}
+export interface MapPointSelection {area:string;point:Point;label:string;objectId?:string}
 export interface MapSelection {
  label:string;detail?:string;actionLabel?:string;enabled?:boolean;onAction?:()=>void;onDetail?:()=>void;
  action?:string;detailAction?:string;
@@ -71,7 +72,7 @@ export class MapPanel {
  private prepare(game:GameSession,visited:Record<string,boolean>):void{
   const replaced=this.game!==game;if(replaced){this.current='';this.selected='';this.waypoint='';this.marked='';this.focused=undefined;this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;}
   this.game=game;const current=game.state.area;
-  if(current!==this.current){this.localMode=!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
+  if(current!==this.current){this.localMode=riverArea(current)||!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
   this.current=current;this.visited=visited;
  }
  show(game:GameSession,visited:Record<string,boolean>,selected?:string):void{
@@ -89,7 +90,7 @@ export class MapPanel {
   if(changedHost)this.unmount();this.prepare(game,visited);this.embedded=options;this.root=options.root;this.ownsRoot=false;
   const resized=!previous||previous.width!==options.width||previous.height!==options.height||previous.unit!==options.unit||previous.minTouch!==options.minTouch||previous.x!==options.x||previous.y!==options.y;
   const request=options.focus?this.focusKey(options.focus):'',newFocus=!!options.focus&&request!==this.focusRequest;let changedMode=false;
-  if(newFocus){this.focusRequest=request;changedMode=this.applyFocus(options.focus!);}
+  if(newFocus&&!riverArea(this.current)){this.focusRequest=request;changedMode=this.applyFocus(options.focus!);}
   if(this.needsFit||changedHost||resized||oldGame!==game||oldCurrent!==this.current||changedMode||!this.surface||this.surface.isDisposed||!UI.ready){this.build();return;}
   this.updateTaskMarkers();this.updateLocalMark();this.renderSelection();this.renderWaypointRail();if(this.focusPending)this.centerFocus();this.transform();
  }
@@ -158,8 +159,12 @@ export class MapPanel {
    void UI.load().then(()=>{if(this.embedded===options&&!options.host.isDisposed&&!options.root.isDisposed)this.build();}).catch(()=>{if(this.surface===surface&&!surface.isDisposed)this.text(surface,T('map.failed'),8*this.unit,0,this.mapW-16*this.unit,this.mapH,this.font,RED,true);});return;
   }
   const frame=UI.place(surface,new AtlasViewport(),'MapFrame',legendW+gap,0,this.mapW,this.mapH);this.mapFrame=frame;
-  UI.fill(frame,'MapBacking',0,0,this.mapW,this.mapH,C.dark);
-  const viewport=UI.place(frame,new AtlasViewport(),'MapViewport',0,0,this.mapW,this.mapH);this.viewport=viewport;this.createField(viewport);this.updateTaskMarkers();this.embeddedLegend(surface,legendW);this.embeddedControls(frame);this.renderWaypointRail();this.updateLocalMark();this.renderSelection();
+  if(riverArea(this.current)){
+   // Keep the survey at its true aspect. Wide journal pages expose the binding
+   // on either side, outside the pan/zoom and point-selection coordinates.
+   UI.image(frame,'MapBacking','leather-inset-v8',0,0,this.mapW,this.mapH,Color.WHITE).touchable=false;
+  }else UI.fill(frame,'MapBacking',0,0,this.mapW,this.mapH,C.dark);
+  const viewport=UI.place(frame,new AtlasViewport(),'MapViewport',0,0,this.mapW,this.fieldHeight);this.viewport=viewport;this.createField(viewport);this.updateTaskMarkers();this.embeddedLegend(surface,legendW);this.embeddedControls(frame);this.renderWaypointRail();this.updateLocalMark();this.renderSelection();
   if(this.focusPending)this.centerFocus();this.transform();
   if(this.modeMenuOpen)this.modeMenu(surface,legendW+gap+8*u,8*u);
   if(this.regionMenuOpen)this.regionMenu(frame,8*u,8*u,160*u);
@@ -170,6 +175,12 @@ export class MapPanel {
  }
  private embeddedLegend(parent:GComponent,w:number):void{
   const u=this.unit,ink=F.color('text.preparation'),accent=F.color('text.preparationAccent');
+  if(riverArea(this.current)){
+   const area=AREAS[this.current];
+   this.text(parent,area.name,0,0,w,23*u,14*u,accent);
+   this.riverList(parent,w,area.objects.map(o=>({id:o.id,name:o.label})),id=>this.selectRiverSite(id));
+   return;
+  }
   this.text(parent,LAYERS[this.layer].name,0,0,w-4*u,21*u,15*u,accent);
   UI.image(parent,'MapLegendRule',PREPARATION_SKINS.rule.asset,0,20*u,w-6*u,5*u,Color.WHITE);
   const rows:[string,Color,string][]=[['player',CYAN,T('legend.player')],['quest',GOLD,T('legend.quest')],['person',GREEN,T('legend.people')],['merchant',accent,T('legend.merchant')],['rest',accent,T('legend.rest')],['exit',CYAN,T('legend.exit')],['rune',C.purple,T('map.compactWaypoints')],['mark',GOLD,T('legend.mark')]];
@@ -224,10 +235,52 @@ export class MapPanel {
   if(details){const detail=this.compactAction(view,selection.detailAction??'map:selection-detail',T('map.details'),width-actionsW,0,detailW,()=>selection.onDetail?.());detail.getTextField().fontSize=12*u;}
   if(action){const button=this.compactAction(view,selection.action??'map:selection-action',selection.actionLabel!,width-actionW,0,actionW,()=>{if(selection.enabled!==false&&!this.hud.mapTravel.busy)selection.onAction?.();},28*u);button.enabled=selection.enabled!==false&&!busy;button.alpha=button.enabled?1:.55;button.getTextField().fontSize=12*u;}
  }
+ private riverList(parent:GComponent,w:number,points:{id:string;name:string}[],choose:(id:string)=>void){
+  const u=this.unit,h=this.mapH-28*u,rowH=Math.max(this.controlH,h/points.length);
+  UI.image(parent,'MapListRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
+  const host=this.hud.node('MapList',parent.node,w/2,-28*u-h/2,w,h);
+  const viewport=this.hud.node('Viewport',host,0,0,w,h);
+  viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
+  const content=this.hud.node('Rows',viewport,0,h/2,w,rowH*points.length);
+  content.getComponent(UITransform)!.setAnchorPoint(.5,1);
+  const scroll=host.addComponent(ScrollView);
+  scroll.content=content;scroll.horizontal=false;scroll.cancelInnerEvents=true;scroll.elastic=false;
+  points.forEach(({id,name},i)=>{
+   const row=this.hud.node((parent===this.waypointRail?'map:river:':'map:site:')+id,content,0,-(i+.5)*rowH,w,rowH);
+   const button=row.addComponent(Button);button.transition=Button.Transition.NONE;
+   const label=this.hud.text(row,fitRpgLine(name,w-10*u,13*u),0,0,w-10*u,13*u,F.color('text.preparation'),rowH);
+   applyRpgFont(label);
+   row.on(Button.EventType.CLICK,()=>{if(!scroll.isScrolling()&&!scroll.isAutoScrolling())choose(id);});
+  });
+ }
+ private selectRiverSite(id:string){
+  const site=AREAS[this.current].objects.find(o=>o.id===id);if(!site)return;
+  this.selectedPoi=id;this.localMark=null;this.updateLocalMark();
+  this.pan={x:-site.x*this.mapScale*this.zoom,y:-site.z*this.mapScale*this.zoom};
+  this.transform();
+  this.embedded?.onSelectPoint?.({area:this.current,point:{x:site.x,z:site.z},objectId:id,label:site.label});
+ }
  private renderWaypointRail():void{
   const options=this.embedded,surface=this.surface;if(!options||!surface)return;this.waypointRail?.dispose();
   const u=this.unit,w=100*u,h=this.mapH,side=UI.place(surface,new GComponent(),'MapWaypointRail',options.width-w,0,w,h);this.waypointRail=side;
   UI.fill(side,'WaypointDivider',-4*u,0,u,h,new Color(C.line.r,C.line.g,C.line.b,100));
+  if(riverArea(this.current)){
+   const gates=riverPassages(this.current);
+   this.text(side,gates.length?'传送阵':'出入口',4*u,0,w-4*u,23*u,15*u,GOLD);
+   // Keep distinct landings to the same district independently selectable.
+   const rows=gates.map(({site,region})=>{
+    const same=gates.filter(g=>g.region===region);
+    const suffix=same.length>1?' '+(same.findIndex(g=>g.site===site)+1):'';
+    return {id:site,name:expeditionNames[region]+suffix};
+   });
+   if(!rows.length){
+    for(const door of AREAS[this.current].objects){
+     if(door.id==='out'||door.id==='down')rows.push({id:door.id,name:door.label});
+    }
+   }
+   this.riverList(side,w,rows,id=>this.selectRiverSite(id));
+   return;
+  }
   const rune=UI.place(side,new AtlasGraph(),'WaypointHeadingRune',0,3*u,16*u,16*u);rune.touchable=false;this.exitRune(rune);this.text(side,T('map.compactWaypoints'),22*u,0,w-22*u,23*u,15*u,GOLD);UI.image(side,'WaypointHeadingRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
   const points=this.destinations().filter(point=>this.worldMode||this.layerFor(point.area)===this.layer);
   if(!points.some(point=>point.id===this.waypoint))this.waypoint=points.find(point=>point.area===this.current)?.id??points[0]?.id??'';
@@ -262,7 +315,7 @@ export class MapPanel {
  private destinations():Waypoint[]{return this.game?Object.values(AREAS).filter(area=>waypointUnlocked(this.game.state.flags,area)).map(area=>authoredWaypoint(area)!).sort((a,b)=>this.layerFor(a.area)-this.layerFor(b.area)||a.id.localeCompare(b.id)):[];}
  private selectWaypoint(id:string):void{this.waypoint=id;this.selected=id;this.localMode=false;this.worldMode=false;this.layer=this.layerFor(id);this.hud.mapTravel.error='';this.reset();this.build();this.zoom=Math.max(this.zoom,1.5);const p=this.position(id);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}
  openRegion(area:string):void{
-  this.layer=this.layerFor(area);this.worldMode=false;this.localMode=false;
+  this.layer=this.layerFor(area);this.worldMode=false;this.localMode=riverArea(area);
   this.selected=area.startsWith('S01-T')?'S01':area;this.marked='';this.focused=undefined;
   this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;this.regionMenuOpen=false;this.modeMenuOpen=false;
   this.reset();
@@ -280,9 +333,10 @@ export class MapPanel {
   const line=(h-16*u)/rows.length;
   rows.forEach(([symbol,color,text],i)=>{if(symbol==='rune'){const icon=UI.place(panel,new AtlasGraph(),'WaypointLegend',12*u,8*u+i*line+(line-18*u)/2,18*u,18*u);icon.touchable=false;this.exitRune(icon);}else this.text(panel,symbol,8*u,8*u+i*line,28*u,line,this.font,color,true);this.text(panel,text,38*u,8*u+i*line,w-44*u,line,12*u,C.ink);});
  }
+ private get fieldHeight(){return this.embedded&&riverArea(this.current)?this.mapH-this.controlH-3*this.unit:this.mapH;}
  private createField(viewport:GComponent):void{
   const area=AREAS[this.current];
-  if(this.localMode){this.mapScale=Math.min(this.mapW/area.width,this.mapH/area.depth);this.fieldW=area.width*this.mapScale;this.fieldH=area.depth*this.mapScale;}
+  if(this.localMode){this.mapScale=Math.min(this.mapW/area.width,this.fieldHeight/area.depth);this.fieldW=area.width*this.mapScale;this.fieldH=area.depth*this.mapScale;}
   else{const fit=Math.min(this.mapW/1536,this.mapH/1024);this.fieldW=1536*fit;this.fieldH=1024*fit;}
   if(this.needsFit){this.zoom=this.minimumZoom();this.needsFit=false;}
   const field=UI.place(viewport,new GComponent(),'MapField',0,0,this.fieldW,this.fieldH);this.field=field;field.opaque=true;field.draggable=true;
@@ -295,13 +349,30 @@ export class MapPanel {
    if(survey){
     const snapshot=UI.place(field,new GComponent(),'TerrainSnapshot',0,0,this.fieldW,this.fieldH);snapshot.touchable=false;
     survey.attach(snapshot.node,this.fieldW,this.fieldH,this.fieldW/2,-this.fieldH/2);
+    if(riverArea(area.id)&&this.embedded){
+     const edge=Math.max(1,this.unit),ink=new Color(159,126,72,211);
+     UI.fill(field,'SurveyTop',0,0,this.fieldW,edge,ink).touchable=false;
+     UI.fill(field,'SurveyBase',0,this.fieldH-edge,this.fieldW,edge,ink).touchable=false;
+     UI.fill(field,'SurveyLeft',0,0,edge,this.fieldH,ink).touchable=false;
+     UI.fill(field,'SurveyRight',this.fieldW-edge,0,edge,this.fieldH,ink).touchable=false;
+    }
     if(survey!==this.lastSurvey){this.lastSurvey=survey;this.captureCount++;}
    }
-   const roofs=Chart.surveyedRoofs(area,this.game);
-   const fog=UI.place(field,new AtlasGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2,this.game,regionalSite(area.id)?Chart.regionalFog:1,roofs);
+   if(!riverArea(area.id)){
+    const roofs=Chart.surveyedRoofs(area,this.game);
+    const fog=UI.place(field,new AtlasGraph(),'UnexploredFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;Chart.drawFog(fog._content,area,this.mapScale,this.fieldW/2,-this.fieldH/2,this.game,regionalSite(area.id)?Chart.regionalFog:1,roofs);
+   }
    for(const poi of this.pois())this.localPin(field,poi);
    if(this.localMark)this.localPin(field,{id:'custom',label:'自定标记',detail:'探索用标记',point:this.localMark,kind:'quest'},true);
-   field.onClick((event:FUIEvent)=>{if(this.dragged)return;const p=field.globalToLocal(event.pos.x,event.pos.y),point={x:(p.x-this.fieldW/2)/this.mapScale,z:(this.fieldH/2-p.y)/this.mapScale};if(Math.abs(point.x)>area.width/2||Math.abs(point.z)>area.depth/2)return;this.localMark=point;this.selectedPoi='custom';this.waypoint='';if(this.embedded){this.closeMarkerPicker();this.updateLocalMark();this.transform();this.embedded.onSelectPoint?.({area:this.current,point:{...point},label:'自定标记'});return;}this.later(()=>this.build());});
+   field.onClick((event:FUIEvent)=>{if(this.dragged)return;const p=field.globalToLocal(event.pos.x,event.pos.y),point={x:(p.x-this.fieldW/2)/this.mapScale,z:(this.fieldH/2-p.y)/this.mapScale*this.localZ};if(Math.abs(point.x)>area.width/2||Math.abs(point.z)>area.depth/2)return;
+    if(riverArea(area.id)){
+     const site=area.objects.reduce<AreaDef['objects'][number]|undefined>((best,o)=>{
+      const d=Math.hypot(o.x-point.x,o.z-point.z);
+      return d*this.mapScale*this.zoom<=this.controlH/2&&(!best||d<Math.hypot(best.x-point.x,best.z-point.z))?o:best;
+     },undefined);
+     if(site){this.selectRiverSite(site.id);return;}
+    }
+    this.localMark=point;this.selectedPoi='custom';this.waypoint='';if(this.embedded){this.closeMarkerPicker();this.updateLocalMark();this.transform();this.embedded.onSelectPoint?.({area:this.current,point:{...point},label:'自定标记'});return;}this.later(()=>this.build());});
   }else{
    UI.image(field,'TerrainIllustration','atlas/'+LAYERS[this.layer].image,0,0,this.fieldW,this.fieldH,Color.WHITE);
    const fog=UI.place(field,new AtlasGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16,fogAlpha=regionalSite(this.areas()[0]?.id)?135:248;
@@ -314,8 +385,15 @@ export class MapPanel {
   }
   field.on(FUIEvent.TOUCH_BEGIN,()=>{this.dragged=false;});field.on(FUIEvent.DRAG_START,()=>{this.dragged=true;});field.on(FUIEvent.DRAG_MOVE,()=>{this.pan={x:field.x-(this.mapW-this.fieldW*this.zoom)/2,y:field.y-(this.mapH-this.fieldH*this.zoom)/2};});viewport.on(FUIEvent.MOUSE_WHEEL,(event:FUIEvent)=>{event.propagationStopped=true;if(event.mouseWheelDelta)this.scale(event.mouseWheelDelta>0?1.15:1/1.15);});
  }
+ // River plan images are authored with -Z at the top, including the rooms.
+ private get localZ(){return riverArea(this.current)?-1:1;}
  private pois():Poi[]{
   const area=AREAS[this.current],game=this.game,p=game?.state.area===area.id?game.state.player:area.spawn;const result:Poi[]=[{id:'player',label:'拉斐尔',detail:'队伍当前位置',point:p,kind:'player'}];
+  if(riverArea(area.id)){
+   const gates=riverPassages(area.id);
+   for(const o of area.objects)result.push({id:o.id,label:o.label,point:o,detail:o.description,kind:gates.some(g=>g.site===o.id)?'exit':'quest'});
+   return result;
+  }
   const markedHouses=new Set<string>();
   for(const e of playableExits(area)){
    if(!Chart.exitRevealed(area.id,e,game))continue;
@@ -343,8 +421,16 @@ export class MapPanel {
   }return result;
  }
  private localPin(parent:GComponent,poi:Poi,custom=false):void{
-  const x=this.fieldW/2+poi.point.x*this.mapScale,y=this.fieldH/2-poi.point.z*this.mapScale,size=poi.doorway?this.controlH:sys.isMobile?Math.max(84,this.controlH):48,color=poi.doorway?GOLD:F.color(poi.kind==='exit'?'map.exit':poi.kind==='player'?'map.player':poi.kind==='npc'||poi.kind==='checkpoint'?'map.ally':'map.task');
+  const x=this.fieldW/2+poi.point.x*this.mapScale,y=this.fieldH/2-poi.point.z*this.mapScale*this.localZ,size=poi.doorway?this.controlH:sys.isMobile?Math.max(84,this.controlH):48,color=poi.doorway?GOLD:F.color(poi.kind==='exit'?'map.exit':poi.kind==='player'?'map.player':poi.kind==='npc'||poi.kind==='checkpoint'?'map.ally':'map.task');
   const marker=UI.place(parent,new GComponent(),'map:place:'+poi.id,x,y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'MarkerIcon',size/2-7,size/2-7,14,14);icon.touchable=false;
+  if(riverArea(this.current)){
+   marker.touchable=false;const r=(poi.kind==='exit'?9:poi.kind==='player'?7:4)*this.unit;
+   icon.setSize(2*r,2*r);icon.setPosition(size/2-r,size/2-r);
+   if(poi.kind==='exit')this.exitRune(icon);
+   else icon.drawRegularPolygon(this.unit,C.dark,poi.kind==='player'?CYAN:GOLD,4,0);
+   if(custom)this.text(marker,'⚑',size/2-12,size/2-18,24,32,this.font,GOLD,true);
+   return;
+  }
   if(poi.doorway){icon.visible=false;this.legendGlyph(marker,'exit',size/2-10,size/2-10,20,color);}
   else if(poi.kind==='exit'){icon.name='ExitRuneIcon';icon.node.name=icon.name;icon.setPosition(size/2-15,size/2-15);icon.setSize(30,30);this.exitRune(icon,poi.locked);}
   else if(poi.kind==='merchant'){icon.visible=false;this.legendGlyph(marker,'merchant',size/2-12,size/2-12,24,color);}
@@ -497,6 +583,14 @@ export class MapPanel {
   const field=this.field,old=Array.from({length:field.numChildren},(_,i)=>field.getChildAt(i)).filter(n=>n.name.startsWith('map:cluster:'));for(const node of old)node.dispose();
   const player=this.localMode?field.getChild('map:place:player'):null;
   if(player){player.visible=true;player.touchable=false;}
+  if(player&&riverArea(this.current)){
+   field.setChildIndex(player,field.numChildren-1);
+   for(const o of AREAS[this.current].objects){
+    const pin=field.getChild('map:place:'+o.id);
+    if(pin){const scale=(this.selectedPoi===o.id?1.6:1)/this.zoom;pin.setScale(scale,scale);}
+   }
+   return;
+  }
   const pins=Array.from({length:field.numChildren},(_,i)=>field.getChildAt(i)).filter(n=>n!==player&&(n.name.startsWith('map:place:')||n.name.startsWith('map:task:'))) as GComponent[];
   for(const pin of pins){pin.visible=true;pin.touchable=true;}
   const remaining=new Set(pins),gap=(this.controlH+8*this.unit)/this.zoom;
@@ -511,10 +605,12 @@ export class MapPanel {
   if(player)field.setChildIndex(player,field.numChildren-1);
  }
  private transform():void{
-  if(!this.field||this.field.isDisposed)return;this.zoom=Math.max(this.minimumZoom(),Math.min(3,this.zoom));const limitX=Math.max(0,(this.fieldW*this.zoom-this.mapW)/2),limitY=Math.max(0,(this.fieldH*this.zoom-this.mapH)/2);this.pan.x=Math.max(-limitX,Math.min(limitX,this.pan.x));this.pan.y=Math.max(-limitY,Math.min(limitY,this.pan.y));this.field.setScale(this.zoom,this.zoom);this.field.setPosition((this.mapW-this.fieldW*this.zoom)/2+this.pan.x,(this.mapH-this.fieldH*this.zoom)/2+this.pan.y);
-  if(this.viewport&&this.root){const global=this.viewport.localToGlobal(),origin=this.root.globalToLocal(global.x,global.y),width=this.fieldW*this.zoom,height=this.fieldH*this.zoom,extraX=Math.max(0,width-this.mapW),extraY=Math.max(0,height-this.mapH);this.field.dragBounds=new Rect(origin.x+(extraX?-extraX:(this.mapW-width)/2),origin.y+(extraY?-extraY:(this.mapH-height)/2),width+extraX,height+extraY);}
+  if(!this.field||this.field.isDisposed)return;
+  const heightLimit=this.fieldHeight;
+  this.zoom=Math.max(this.minimumZoom(),Math.min(3,this.zoom));const limitX=Math.max(0,(this.fieldW*this.zoom-this.mapW)/2),limitY=Math.max(0,(this.fieldH*this.zoom-heightLimit)/2);this.pan.x=Math.max(-limitX,Math.min(limitX,this.pan.x));this.pan.y=Math.max(-limitY,Math.min(limitY,this.pan.y));this.field.setScale(this.zoom,this.zoom);this.field.setPosition((this.mapW-this.fieldW*this.zoom)/2+this.pan.x,(heightLimit-this.fieldH*this.zoom)/2+this.pan.y);
+  if(this.viewport&&this.root){const global=this.viewport.localToGlobal(),origin=this.root.globalToLocal(global.x,global.y),width=this.fieldW*this.zoom,height=this.fieldH*this.zoom,extraX=Math.max(0,width-this.mapW),extraY=Math.max(0,height-heightLimit);this.field.dragBounds=new Rect(origin.x+(extraX?-extraX:(this.mapW-width)/2),origin.y+(extraY?-extraY:(heightLimit-height)/2),width+extraX,height+extraY);}
   for(let i=0;i<this.field.numChildren;i++){const child=this.field.getChildAt(i);if(child.name.startsWith('map:place:')||child.name.startsWith('map:task:'))child.setScale(1/this.zoom,1/this.zoom);}this.clusterMarkers();if(this.zoomLabel)this.zoomLabel.text=Math.round(this.zoom*100)+'%';
  }
- private locate():void{if(this.worldMode){this.worldMode=false;this.localMode=false;this.layer=this.layerFor(this.current);this.reset();this.build();}if(this.localMode){const p=Chart.current?.state.player??AREAS[this.current].spawn;this.zoom=1.2;this.pan={x:-p.x*this.mapScale*this.zoom,y:p.z*this.mapScale*this.zoom};this.transform();}else{this.layer=this.layerFor(this.current);this.selected=this.currentId();this.reset();this.build();const p=this.position(this.currentId());this.zoom=1.4;this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}}
+ private locate():void{if(this.worldMode){this.worldMode=false;this.localMode=false;this.layer=this.layerFor(this.current);this.reset();this.build();}if(this.localMode){const p=Chart.current?.state.player??AREAS[this.current].spawn;this.zoom=1.2;this.pan={x:-p.x*this.mapScale*this.zoom,y:p.z*this.mapScale*this.zoom*this.localZ};this.transform();}else{this.layer=this.layerFor(this.current);this.selected=this.currentId();this.reset();this.build();const p=this.position(this.currentId());this.zoom=1.4;this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}}
  inspect(){return{open:!!this.root&&!this.root.isDisposed,embedded:!!this.embedded,ownsRoot:this.ownsRoot,mode:this.worldMode?'world':this.localMode?'local':'region',zoom:this.zoom,pan:{...this.pan},captures:this.captureCount,taskMarkers:Array.from(this.taskPins.values()).flat().map(marker=>({id:marker.id,entryId:marker.entryId,area:marker.area})),selectedEntry:this.focused?.entryId??'',selectedMarker:this.focused?.markerId??'',waypoints:this.destinations().map(p=>p.id),selectedWaypoint:this.waypoint,travelBusy:this.hud.mapTravel.busy,region:LAYERS[this.layer].id,regionPickerOpen:this.regionMenuOpen,regionCount:LAYERS.length,regionAreaCount:this.areas().length,selectedPoi:this.selectedPoi,revealedExits:this.localMode?this.pois().filter(p=>p.kind==='exit').map(p=>({id:p.id,name:p.destination,locked:!!p.locked,x:p.point.x,z:p.point.z})):[],worldPositions:this.localMode?[]:this.areas().map(area=>({id:area.id,...this.position(area.id)}))};}
 }

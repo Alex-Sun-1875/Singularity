@@ -17,7 +17,7 @@ export class EnemyHitResponse {
   const s=this.host.state(),previous=this.impacts.get(enemy.id);if(previous?.enemy===enemy&&s.time<previous.start+.32)return;
   const cast=s.combat.casts.find(c=>c.id===action);
   const basic=!cast,committed=enemy.phase==='active'||enemy.phase==='windup'&&enemy.combat?.locked===true;
-  const profile=enemyProfile(enemy),boss=!!enemy.bossId||enemy.kind==='captain',fixed=profile?.movement.stationary||profile?.solidBody||profile?.policy.hitReactionMovesEnemy===false||cast?.skillId==='BOW_06'||cast?.skillId==='FIR_04'||cast?.skillId==='FIR_05'||(s.combat.buffs[`rootUntil:${enemy.id}`]??0)>s.time;
+  const profile=enemyProfile(enemy),boss=!!enemy.bossId||enemy.kind==='captain',fixed=profile?.movement.stationary||profile?.solidBody||profile?.policy.hitReactionMovesEnemy===false||cast?.skillId==='FIR_04'||cast?.skillId==='FIR_05';
   const armored=enemy.kind==='shield'||profile?.body==='machine'||!!profile?.defense,braced=!enemyCanInterrupt(enemy)&&['windup','active'].includes(enemy.phase);
   const projectile=s.projectiles.find(q=>q.id===action),heavy=['WAR_01','WAR_04','WAR_05','BOW_01','FIR_02','FIR_05'].includes(cast?.skillId??'')||!!projectile?.charged;
   const base=heavy?.52:source==='spell'?.24:.32,scale=fixed?0:boss?.16:armored?.48:1;
@@ -36,7 +36,6 @@ export class EnemyHitResponse {
   const impact=this.impacts.get(enemy.id);if(!impact)return false;
   if(impact.enemy!==enemy){this.impacts.delete(enemy.id);return false;}
   const age=this.host.state().time-impact.start;if(age>=.32){this.impacts.delete(enemy.id);return false;}
-  if((this.host.state().combat.buffs[`rootUntil:${enemy.id}`]??0)>this.host.state().time)impact.applied=impact.distance;
   const t=Math.max(0,Math.min(1,age/impact.duration)),desired=impact.distance*(1-(1-t)*(1-t)),length=Math.max(0,desired-impact.applied);
   if(length>0){const before={x:enemy.x,z:enemy.z};this.host.move(enemy,{x:Math.sin(impact.angle)*length,z:Math.cos(impact.angle)*length},Math.max(.35,enemyHurtRadius(enemy)));
    if(Math.abs(this.host.height(enemy)-this.host.height(before))>.6){enemy.x=before.x;enemy.z=before.z;}

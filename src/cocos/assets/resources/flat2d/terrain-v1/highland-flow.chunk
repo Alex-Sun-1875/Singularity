@@ -1,0 +1,7 @@
+// p is measured in water texture periods. A continuous frame of reference
+// keeps the reflection moving across adjacent meshes and bridge openings.
+void highlandFlow(vec2 p, float t, out vec4 waves, out vec2 swells) {
+  waves.xy = p * vec2(1.04, 1.27) + vec2(.009, -.026) * t;
+  waves.zw = mat2(1.8, 1.3, -1.3, 1.8) * p + vec2(-.023, -.018) * t;
+  swells = p * vec2(.56, .43) + vec2(-.003, .007) * t;
+}

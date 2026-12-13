@@ -23,13 +23,12 @@ export const supplySource=(area:string,enemy:string,cycle:number)=>`supply:${are
 function random(seed:number,key:string){let n=seed;for(let i=0;i<key.length;i++)n=(n*131+key.charCodeAt(i))%2147483647;return ((n+1)*48271)%2147483647;}
 export interface SupplyEnemy {id:string;kind:string;bossId?:string;templateId?:string;packId?:string}
 /** Independent of equipment RNG/pity, keyed to one actual enemy life. */
-export function supplyDrop(seed:number,area:string,enemy:SupplyEnemy,cycle:number):{item:SupplyId;count:number}|null;
-export function supplyDrop(seed:number,area:string,enemy:SupplyEnemy,cycle:number,version:1|2|3):{item:SupplyId|'SUPPLY_OIL';count:number}|null;
-export function supplyDrop(seed:number,area:string,enemy:SupplyEnemy,cycle:number,version:1|2|3=3):{item:SupplyId|'SUPPLY_OIL';count:number}|null {
+export function supplyDrop(seed:number,area:string,enemy:SupplyEnemy,cycle:number):{item:SupplyId;count:number}|null {
  const source=supplySource(area,enemy.id,cycle),elite=!!enemy.bossId||enemy.kind==='captain'||!!enemy.templateId?.includes('ALPHA');
  const guaranteed=elite||!!enemy.packId&&enemy.id===`${enemy.packId}-${SUPPLY_LOOT_POLICY.guaranteedPackSlot}`;
  if(!guaranteed&&random(seed,source)/2147483647>=SUPPLY_LOOT_POLICY.chance)return null;
- // V1/V2 are read-only proofs for existing ground drops; current rolls only grant potions.
- const choice=random(seed,source+':item')/2147483647,item=choice<SUPPLY_LOOT_POLICY.healthWeight?'SUPPLY_HEALTH':version<3&&choice>=.8?'SUPPLY_OIL':'SUPPLY_FOCUS';
- return {item:version>=2&&item==='SUPPLY_FOCUS'?(['SUPPLY_FOCUS','SUPPLY_STAMINA','SUPPLY_MANA'] as const)[random(seed,source+':resource')%3]:item,count:elite?2:1};
+ const choice=random(seed,source+':item')/2147483647;
+ const item=choice<SUPPLY_LOOT_POLICY.healthWeight?'SUPPLY_HEALTH':
+  (['SUPPLY_FOCUS','SUPPLY_STAMINA','SUPPLY_MANA'] as const)[random(seed,source+':resource')%3];
+ return {item,count:elite?2:1};
 }

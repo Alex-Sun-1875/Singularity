@@ -52,7 +52,7 @@ export function createNailosProfile(){
  const hook=step(NAILOS_HOOK,.68,.28,22,{...lane(hookFlightRange,.86),offsetX:.52,offsetZ:.75},'volley',{
   active:.81,bossLeadSeconds:.76,bossFlatPose:'hook_cast',extendOffscreenWindup:false,bossImpactMultiplier:.60,
   projectile:{kind:'spell',speed:24,range:hookFlightRange,radius:.43,count:1,spreadDegrees:0,element:'physical',
-   collidesWithWalls:true,homing:false,trackLaunch:true,pullMetres:3.25,previousBaseDamage:15},
+   collidesWithWalls:true,homing:false,trackLaunch:true,pullMetres:3.25},
  });
  const catchWing={...followWith(wing,.37),baseDamage:16,bossFlatPose:'wing_from_hook',
   bossFollowUp:{minPhase:1 as const,maxRange:wingRange,maxAngleDegrees:90,maxTurnDegrees:55,

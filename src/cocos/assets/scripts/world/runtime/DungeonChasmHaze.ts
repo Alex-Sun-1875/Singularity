@@ -35,7 +35,8 @@ export function chasmHaze(plan:DungeonPlan){
      for(let j=0;j<=cols;j++)for(const [l,r,z] of [[l0,r0,lo],[l1,r1,hi]]){
       const x=l+(r-l)*j/cols;
       data.positions.push(x,dungeonElevation(plan,z)-fraction*depth,z);
-      data.colors.push(1,1,1,opacity*fade(x,z)*(plan.kind==='command'?1:.31));
+      const cool=plan.id==='U1-08-D';
+      data.colors.push(cool?.48:1,cool?.86:1,1,opacity*fade(x,z)*(plan.kind==='command'?1:cool?.62:.31));
      }
      for(let j=0;j<cols;j++){
       const n=first+j*2;

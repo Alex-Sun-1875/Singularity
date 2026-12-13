@@ -38,7 +38,7 @@ export const CAMPAIGN_EVENT_LIST:CampaignEventDef[]=[
  event('m3-heat-test','H03','转开散热叶片，完成回退试验','在停稳的镜架旁实际转动散热叶片，读取升温与回落的两组刻线。试验可以安全中止；完成后从工匠整理的现有武备中自选一件，其余款式可在高地战利品中寻找。',{requires:['h03_workers_safe','workers_released','gate_raised'],sets:['m3_heat_test'],gold:180,iron:10,runes:8,choiceItems:[...H03_EQUIPMENT_OPTIONS],experienceEvent:'M3_XP_1',clearEncounter:true}),
  event('h05-stop-hoist','H05','停下采掘机，打开井架安全锁','把采掘机停在标定的地面安全位，再打开上方机械锁。井下的人不能隔墙操作，未开井仍可从山路返回。',{clearEncounter:true,sets:['e05_open'],iron:3,gold:30}),
  event('h07-skill-archive','H07','查阅石柜中的永久技能档案','旧石柜保存的是军中练习记录。按自己的角色等级学习，档案只结算一次经验，不再补充任何战斗符咒。',{experience:450}),
- event('h08-lower-bridge','H08','接回手柄，放下矿桥','布伦已解开联锁。清理绞盘边的桥哨，接回近侧手柄，把矿桥放到军械岸。',{at:{x:36,z:-22.4},requires:['m3_heat_test',NAILOS_KEY,INTERLOCK_CONFIRMED],clearEncounter:true,sets:['m4_bridge_open']}),
+ event('h08-lower-bridge','H08','接回手柄，放下矿桥','布伦已解开联锁。清理绞盘边的桥哨，接回近侧手柄，把矿桥放到军械岸。',{at:{x:59.4,z:-22.4},requires:['m3_heat_test',NAILOS_KEY,INTERLOCK_CONFIRMED],clearEncounter:true,sets:['m4_bridge_open']}),
  event('m4-bridge-reward','H09','打开桥后武备台','站在已放下的桥同岸，解开武备台的封扣；固定装备与工艺自选属于同一个主线奖包。',{requires:['m4_bridge_open'],sets:['m4_bridge_reward'],gold:180,iron:12,runes:4,items:['W03','A05'],choiceItems:['DR2-01','DR2-02','DR2-03','DR2-04'],experienceEvent:'M4_XP_1'}),
  event('u106-stop-array','U1-06',encounterText('action.oath-read.label'),encounterText('action.oath-read.description'),{chapterTwoAction:'oath-read'}),
  event('u107-pressure','U1-07','先护住工位，再泄压停炉','沿检修侧路逐段放开泄压轮，工位后的退路始终保留。停机后巨像失去驱动，不要求用某个职业或稀有物品解锁。',{sets:['u107_furnace_stopped'],peacefulResolution:true}),

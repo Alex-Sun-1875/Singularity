@@ -7,7 +7,7 @@ import {meleeCombo} from '../../combat/common/MeleeCombo';
 import {combatSegmentInterval} from '../../combat/common/CombatActionTiming';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
 import type {GameEvent} from '../../core/Contracts';
-import {impactStyle,impactKey,type ImpactStyle} from '../../combat/data/CombatImpact';
+import {impactStyle,impactKey,falconLean,type EnemyContact} from '../../combat/data/CombatImpact';
 import {enemyProfile} from '../../combat/common/EnemyCombat';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
@@ -39,29 +39,29 @@ type Motion={nominalSpeedMetresPerSecond?:number;holdFraction?:number;relaxFract
 // Keep this offset on the visible prop, independent of its length and rotation.
 const BOW_PALM=new Vec3(.011,0,-.017);
 const BOW_IDLE=Quat.fromEuler(new Quat(),-20,-153,-8);
-const BOW_WALK=Quat.fromEuler(new Quat(),0,176,-14);
-const BOW_RUN=Quat.fromEuler(new Quat(),-9,144,-39);
+// Keep the string above the grip, between the left forearm and the torso.
+const BOW_TRAVEL=Quat.fromEuler(new Quat(),7,-153,-12);
 type SwordBackPlacement={position:number[];blade:number[];normal:number[];sheathLength?:number};
 type SwordBackTransform={position:Vec3;rotation:Quat;length:number};
 type SwordCarryGrip={node:Node;handParent:Node;handPosition:Vec3;handRotation:Quat;backParent:Node;backPosition:Vec3;backRotation:Quat;items:Record<string,SwordBackTransform>;heldModels:Node;backModels:Node;sheath?:Node;bands:Node[];stowed:boolean;item?:string};
 type ActorMetadata=NativeActorMaterialManifest&{appearanceRevision?:string;hairstyles?:HairstyleDefinition[];cocosBinding?:{bowEuler:number[];arrowEuler:number[];arrowPosition:number[];bowAimYawCorrectionDegrees?:number;bowDrawWeightByItem?:Record<string,{scale:number;offset:number}>;swordBackCarry?:{bone:string;bowBone?:string;placements:Record<string,SwordBackPlacement>;items?:Record<string,SwordBackPlacement>;hiltScale?:number;embeddedCases?:boolean;quiver?:{resource:string;placement:SwordBackPlacement;scale:number[]}}};skinJointCount?:number;skeletonJointCount?:number;modelYaw?:number;libraryMotion?:{clips?:Record<string,Motion>};parts?:Record<string,{nodes:string[];defaultVisible:boolean}>;profile?:{weapon?:string}};
 const MELEE_TRANSITION_SECONDS=.06;
 type Actor={castWrist?:Node;meleeBeat?:number;paused?:boolean;weaponStowed?:boolean;bowPose?:string;bowRenderers?:MeshRenderer[];root:Node;model:Node;animation:SkeletalAnimation|null;clips:Record<string,AnimationClip>;state:string;clock:number;id:string;actionId?:string;rangedAimUntil?:number;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;weapons:Record<string,Node>;metadata:ActorMetadata;yaw?:number;speed?:number;hood?:boolean;bowHeldDraw?:number;stride:{walk:number;run:number};motion?:PlayerActionSample;swordCarry?:{socket:Node;grips:Record<string,SwordCarryGrip>;quiver?:Node}};
-type NativeContact={start:number;style:ImpactStyle;angle:number};
 type NativeBossActor={headHeight:number;travel:number;motion?:ReturnType<NonNullable<(typeof BOSS_MODEL_MOTIONS)[string]>>;
  appearance?:Awaited<ReturnType<NonNullable<(typeof BOSS_MODEL_APPEARANCES)[string]>>>};
 type NativeTint={material:Material;base:Color;flash:Color;emission?:Color|Vec4;emissionFlash:Color;flashing:boolean};
 const weaponFamily=(id:string):'bow'|'staff'|'sword'=>EQUIPMENT[id]?.kind==='bow'?'bow':EQUIPMENT[id]?.kind==='staff'?'staff':'sword';
 function pureActionPose(action:ActionState):string|undefined {
  const id=action.skillId??(action.kind.startsWith('pure:')?action.kind.slice(5):''),skill=COMBAT_SKILLS[id];if(!skill)return;
- if(id==='COM_01')return 'dodge';if(id==='BOW_06')return 'interact';if(!skill.offensive)return 'spell';
+ if(id==='COM_01')return 'dodge';if(!skill.offensive)return 'spell';
  return skill.style==='BOW'?'attack_bow':skill.style==='WAR'?'attack_sword':'spell';
 }
 export class Actors {
  private motionReduced=false;
  get reducedMotion(){return this.motionReduced;}
  set reducedMotion(value:boolean){this.motionReduced=value;this.weaponMaterials.mist.setReduced(value);}
- private enemyImpacts=new Map<string,NativeContact>();
+ private enemyImpacts=new Map<string,EnemyContact>();
+ private readonly hitRotation=new Quat();
  private enemyTints=new Map<string,NativeTint[]>();
  private enemyBaseScale=new Map<string,Vec3>();
  private contactHoldUntil=0;private nextContactHold=0;private heldClip='';private heldPose:number|undefined;
@@ -70,7 +70,14 @@ export class Actors {
   const current=this.active.get('player')?.renderedWeaponId;
   if(current&&events.some(e=>e.type==='growing_proc'&&e.kind==='shadow'&&e.weaponId===current))this.weaponMaterials.mist.pulse(current);
   const blocked=new Set(events.filter(e=>e.type==='block').map(impactKey));
-  for(const e of events){if(!e.id||e.id==='player'||!this.active.has(e.id))continue;const style=impactStyle(e,blocked.has(impactKey(e)));if(!style||style.kind==='burn')continue;const previous=this.enemyImpacts.get(e.id);if(!previous||time-previous.start>.07||style.priority>previous.style.priority)this.enemyImpacts.set(e.id,{start:time,style,angle:Number(e.angle??0)});}
+  for(const e of events){
+   if(!e.id||e.id==='player'||!this.active.has(e.id))continue;
+   const style=impactStyle(e,blocked.has(impactKey(e)));if(!style||style.kind==='burn')continue;
+   const previous=this.enemyImpacts.get(e.id);
+   if(!previous||time-previous.start>.07||style.priority>previous.style.priority){
+    this.enemyImpacts.set(e.id,{start:time,style,angle:Number(e.angle??0),falcon:e.skillId==='BOW_06'&&style.kind!=='armor'});
+   }
+  }
   if(this.reducedMotion||time<this.nextContactHold)return;
   const holds=events.map(e=>{if(e.skillId==='WAR_04')return 0;const style=impactStyle(e,blocked.has(impactKey(e)));if(!style)return 0;const melee=typeof e.comboStage==='number'||String(e.skillId??'').startsWith('WAR_'),heavy=e.comboStage===3||['heavy','critical','kill'].includes(style.kind);return melee?Math.min(style.hold,heavy?.04:.018):style.hold;});
   const hold=Math.max(0,...holds);if(hold>0){this.contactHoldUntil=time+hold;this.nextContactHold=time+.1;this.heldPose=undefined;}
@@ -92,10 +99,15 @@ export class Actors {
    if(flash){const color=F.color(impact!.style.role);tint.flash.set(Math.min(255,tint.base.r*.6+color.r*.6),Math.min(255,tint.base.g*.6+color.g*.6),Math.min(255,tint.base.b*.6+color.b*.6),tint.base.a);tint.emissionFlash.set(color.r*(heavy?.62:.48),color.g*(heavy?.62:.48),color.b*(heavy?.62:.48),255);}
    if(flash||tint.flashing){tint.material.setProperty('mainColor',flash?tint.flash:tint.base);if(tint.emission)tint.material.setProperty('emissive',flash?tint.emissionFlash:tint.emission);}tint.flashing=flash;
   }
-  const base=this.enemyBaseScale.get(e.id),pulse=!this.reducedMotion&&e.hp>0&&age<.18?Math.sin(age/.18*Math.PI):0;
+  const profile=impact?.falcon?enemyProfile(e):undefined;
+  const lean=this.reducedMotion||profile?.movement.stationary||profile?.solidBody?0:falconLean(impact,age,e);
+  const base=this.enemyBaseScale.get(e.id),pulse=!lean&&!this.reducedMotion&&e.hp>0&&age<.18?Math.sin(age/.18*Math.PI):0;
   if(base){const strength=(impact?.style.recoil??0)/.2*(game.enemyHitReaction(e.id)?.resisted?.65:1);actor.model.setScale(base.x*(1+pulse*.035*strength),base.y*(1-pulse*.04*strength),base.z);}
-  if(e.hp>0)actor.model.setRotationFromEuler(0,actor.metadata.modelYaw??0,pulse*(impact?.style.kind==='armor'?1:3));
-  if(age>.25)this.enemyImpacts.delete(e.id);
+  if(lean){
+   Quat.fromEuler(this.hitRotation,-lean,0,0);
+   actor.model.setRotation(Quat.rotateY(this.hitRotation,this.hitRotation,(actor.metadata.modelYaw??0)*Math.PI/180));
+  }else if(e.hp>0)actor.model.setRotationFromEuler(0,actor.metadata.modelYaw??0,pulse*(impact?.style.kind==='armor'?1:3));
+  if(age>.26)this.enemyImpacts.delete(e.id);
  }
  private resetEnemyContacts(){
   for(const [id,tints]of this.enemyTints){
@@ -469,9 +481,9 @@ export class Actors {
  private drawBow(actor:Actor,weight:number,arrowVisible:boolean,dt=0){
   const held=actor.swordCarry?.grips.bow;
   if(held?.node.active){
-   // The wrist swings farther in the run clip. Blend only travel poses and
+   // Blend the carry angle between idle and travel, and
    // always restore the authored transform before sampling the draw.
-   const target=actor.state==='attack_bow'?Quat.IDENTITY:actor.state.startsWith('run')?BOW_RUN:actor.state.startsWith('walk')?BOW_WALK:BOW_IDLE;
+   const target=actor.state==='attack_bow'?Quat.IDENTITY:actor.state==='walk_bow'||actor.state==='run_bow'?BOW_TRAVEL:BOW_IDLE;
    const models=held.heldModels,centre=target===Quat.IDENTITY?Vec3.ZERO:BOW_PALM;
    if(!models.position.equals(centre))models.setPosition(centre);
    if(!models.rotation.equals(target)){
@@ -511,6 +523,7 @@ export class Actors {
    const combatTravel=travelling&&!['death','hit','dodge'].includes(state)&&this.carryReadiness.ready&&weaponFamily(game.state.equipment.weapon)!=='sword';
    const retreating=combatTravel&&Math.cos(Math.atan2(dx,dz)-p.angle)<-.5;
    if(!a&&retreating)state=weaponFamily(game.state.equipment.weapon)==='staff'&&player.clips.walk_staff?'walk_staff':'walk';
+   if((state==='walk'||state==='run')&&weaponFamily(game.state.equipment.weapon)==='bow')state+='_bow';
    if(state==='attack_bow')player.rangedAimUntil=game.state.time+.28;
    const bowFacing=state==='attack_bow'||weaponFamily(game.state.equipment.weapon)==='bow'&&(this.carryReadiness.ready&&!travelling||game.state.time<(player.rangedAimUntil??0));
    const locomotion=this.combatLocomotion,previousState=player.state,previousClip=player.clips[previousState],previousAnim=previousClip&&player.animation?.getState(previousClip.name);

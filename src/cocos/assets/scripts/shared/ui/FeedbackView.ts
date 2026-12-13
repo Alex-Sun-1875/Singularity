@@ -1,6 +1,6 @@
 import {CompactGraphics} from './CompactGraphics';
 import {builtinResMgr,Color,Graphics,Label,Node,Sprite,SpriteFrame,Texture2D,UIOpacity,UIRenderer,UITransform,view} from 'cc';
-import {FEEDBACK_PALETTE,type FeedbackRole} from './FeedbackPalette';
+import {ENEMY_HIT_TEXT,FEEDBACK_PALETTE,type FeedbackRole} from './FeedbackPalette';
 
 /** Common presentation adapter. Callers pass meaning; only the palette owns RGB.
  * @example FeedbackView.tint(label,'state.paused');
@@ -22,8 +22,18 @@ export class FeedbackView {
  static tint(target:Label|Sprite,role:FeedbackRole){target.color=this.color(role);}
  /** Use before drawing a Graphics path; existing geometry keeps its own color. */
  static ink(target:Graphics,role:FeedbackRole,kind:'fill'|'stroke'='fill',alpha?:number){if(kind==='stroke')target.strokeColor=this.color(role,alpha);else target.fillColor=this.color(role,alpha);}
- static combatText(label:Label,role:FeedbackRole,critical=false){
-  this.tint(label,role);label.enableOutline=true;label.outlineColor=this.color(critical?'damage.critical':'text.outline');label.outlineWidth=critical?2.5:2;label.isBold=true;
+ private static readonly combatOutline=FeedbackView.color('text.outline',238);
+ static combatText(label:Label,role:FeedbackRole){
+  const number=ENEMY_HIT_TEXT[role];
+  this.tint(label,number??role);
+  label.enableOutline=true;label.isBold=true;
+  if(role==='hitText.critical'){
+   label.outlineColor=this.color('hitText.criticalOutline');
+   label.outlineWidth=2.4;
+   return;
+  }
+  label.outlineColor=number?this.color('hitText.outline'):this.combatOutline;
+  label.outlineWidth=number?3:2;
  }
  /** Player health keeps the original skin; other fills use semantic colors. */
  static bar(parent:Sprite,value:number,max:number,role:FeedbackRole){

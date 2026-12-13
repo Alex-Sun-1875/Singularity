@@ -28,7 +28,11 @@ export class FlatWorldPresentation {
 
  /** Background coordinates do not follow the camera; the original orthographic
   * camera may pan/zoom/aim exactly as before. No per-frame geometry is rebuilt. */
- update(camera?:Camera,game?:GameSession,subjects?:readonly Point[]):void {if(camera)this.camera=camera;this.layers?.update(camera,subjects);this.portals?.update(camera,game);}
+ update(camera?:Camera,game?:GameSession,subjects?:readonly Point[]):void {
+  if(camera)this.camera=camera;
+  if(game&&this.world.terrain.mineCrossing)this.roomWalker(game.state.player.x,game.state.player.z);
+  this.layers?.update(camera,subjects);this.portals?.update(camera,game);
+ }
 
  roomWalker(x:number,z:number){this.layers?.roomWalker(x,z);}
  relocate(){this.layers?.relocate();}

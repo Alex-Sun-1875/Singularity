@@ -7,14 +7,14 @@ import {freshCultivation,materialTierForRank,materialTierForLevel,materialStock,
 type EnhanceRecord={request:string;kind:'enhance';item:string;experience:number;gold:number;iron:number;runes:number;cores:number;rank:number;stage:number;random:2;materialTier:number;materialCount:number};
 type TransferRecord={request:string;kind:'transfer';from:string;to:string;experience:number;creditedExperience:number;rank:number;stage:number;gold:number;random:2};
 export type ForgingRecord=EnhanceRecord|TransferRecord;
-export interface ForgingState {version:1|2;experience:Record<string,number>;transactions:ForgingRecord[];rolls?:Record<string,ForgingRoll[]>;cultivation?:CultivationState}
+export interface ForgingState {version:2;experience:Record<string,number>;transactions:ForgingRecord[];rolls:Record<string,ForgingRoll[]>;cultivation:CultivationState}
 export const freshForging=():ForgingState=>({version:2,experience:{},transactions:[],rolls:{},cultivation:freshCultivation()});
 export const forgingStage=(s:GameState)=>forgingLevelCap(s.progression.level);
 export function itemForgingView(s:GameState,id:string){const d=EQUIPMENT[id];if(!d)return null;const experience=s.forging?.experience[id]??0,stage=forgingStage(s),maximum=d.maxEnhance??3,cap=Math.min(stage,maximum),rank=forgingRank(d,experience,cap),used=forgingThreshold(d,rank),rolls=s.forging?.rolls?.[id]??[],affixes=forgingAffixes(rolls,rank),bonus=randomForgingBonus(rolls,rank);return {experience,stage,maximum,cap,rank,reserve:experience-used,bonus,affixes,capacity:forgingCapacity(d),lastRoll:rolls.find(r=>r.rank===rank)};}
 export function itemForgingBonus(s:GameState,id:string){return itemForgingView(s,id)?.bonus??freshForgingBonus();}
 export function forgingSignature(t:ForgingRecord){return (t.kind==='enhance'?`${t.item}:${t.experience}:${t.gold}:${t.iron}:${t.runes}:${t.cores}:${t.rank}:${t.stage}`:`${t.from}:${t.to}:${t.experience}:${t.creditedExperience}:${t.rank}:${t.stage}:${t.gold}`)+':campaign-random-v2'+(t.kind==='enhance'?`:stone:${t.materialTier}:${t.materialCount}`:'');}
 /** Append deterministic history; transferring out never deletes old rolls. */
-export function syncRandomForging(s:GameState):boolean{const f=s.forging;if(f.version!==2)throw new Error('无效的装备强化版本');let changed=false;f.rolls??={};for(const [id,experience]of Object.entries(f.experience)){const item=EQUIPMENT[id];if(!item)continue;const rank=forgingRank(item,experience,Math.min(item.maxEnhance??3,forgingStage(s)));if((f.rolls[id]?.length??0)<rank){f.rolls[id]=forgingRolls(s.seed,item,rank);changed=true;}}return changed;}
+export function syncRandomForging(s:GameState):boolean{const f=s.forging;if(f.version!==2)throw new Error('无效的装备强化版本');let changed=false;for(const [id,experience]of Object.entries(f.experience)){const item=EQUIPMENT[id];if(!item)continue;const rank=forgingRank(item,experience,Math.min(item.maxEnhance??3,forgingStage(s)));if((f.rolls[id]?.length??0)<rank){f.rolls[id]=forgingRolls(s.seed,item,rank);changed=true;}}return changed;}
 interface Host {state():GameState;availability():{available:boolean;reason:string};id(prefix:string):string;changed():void;recalculate():void;emit(type:string,text:string):void}
 export class EquipmentForging {
  constructor(private host:Host){}

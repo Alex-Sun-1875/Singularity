@@ -27,7 +27,7 @@ export function configureBridgeWarden(warden:EnemyCombatProfile){
  push.selfMove!.easeTravel=true;
  add(warden,'bridge-quake','boss.wardenQuake',[push,quake],5.3,1.0,{cooldown:8.4,bossSignature:true});
  const volley=step('volley',.58,.43,14,lane(15,.65),'volley',{element:'lightning',active:.18,
-  projectile:{kind:'spell',speed:14,previousSpeed:8,range:15,radius:.25,count:3,spreadDegrees:42,element:'lightning',collidesWithWalls:true,homing:false},
+  projectile:{kind:'spell',speed:14,range:15,radius:.25,count:3,spreadDegrees:42,element:'lightning',collidesWithWalls:true,homing:false},
  });
  add(warden,'arc-volley','boss.wardenVolley',[volley],13.5,.92,{minRange:1.8,cooldown:3.7,legacyKind:'shot',interruptible:true,bossMaxConsecutive:2});
  setBossRangedAttack(warden,warden.attacks['arc-volley']);

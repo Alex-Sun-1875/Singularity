@@ -5,10 +5,10 @@ import {availableRoutes} from '../../automation/common/AutomationRoute';
 import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../data/CampaignEvents';
 import {CAMPAIGN_ENEMY_TEMPLATES} from '../data/Campaign';
 import {campaignText} from '../locales';
+import {CHAINWELL_LEADER,chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
 import {chapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {pacingFightEnemies} from '../data/EarlyChapterContent';
 import {remainingPatrol} from '../../chapters/chapter-02/data/ChapterPatrols';
-import {usesCampaignFights} from '../../progression/data/CampaignProgression';
 import {clueObjectId} from '../../treasure/data/TreasureCatalog';
 
 export interface CampaignPrerequisiteTarget {id:string;destination:NavigationTarget;blocked:boolean}
@@ -22,7 +22,7 @@ export function campaignPrerequisiteTargets(game:GameSession,areas:Record<string
  const missing=(d:CampaignEventDef)=>{
   const extra=d as CampaignEventDef&{defeatIds?:string[];requiresReceipts?:Record<string,string|number|boolean>};
   return [...(d.requires??[]).filter(flag=>!flags[flag]),...(d.requiresAny?.some(flag=>flags[flag])?[]:d.requiresAny??[]),
-   ...[...extra.defeatIds??[],...pacingFightEnemies(d.id,receipts).map(enemy=>enemy.id)].filter(enemy=>receipts['kill:'+d.area+':'+enemy]!==true).map(enemy=>'kill:'+d.area+':'+enemy),
+   ...[...extra.defeatIds??[],...pacingFightEnemies(d.id).map(enemy=>enemy.id)].filter(enemy=>receipts['kill:'+d.area+':'+enemy]!==true).map(enemy=>'kill:'+d.area+':'+enemy),
    ...Object.entries(extra.requiresReceipts??{}).filter(([key,value])=>receipts[key]!==value).map(([key])=>'receipt:'+key),
    ...(remainingPatrol(d.id,receipts).length?['patrol:'+d.id]:[])];
  };
@@ -64,7 +64,7 @@ export function campaignPrerequisiteTargets(game:GameSession,areas:Record<string
   if(flag==='final_ready'){for(const key of ['m7_prepared','west_tower_down','east_tower_down'])resolve(key,next);return;}
   if(flag==='workers_returned'){
    if(!flags.workers_released){resolve('workers_released',next);return;}
-   if(usesCampaignFights(receipts,1)&&!receipts['campaign:c1-exit-test']){resolve('early:c1-exit-test',next);return;}
+   if(!receipts['campaign:c1-exit-test']){resolve('early:c1-exit-test',next);return;}
    const area=areas['U1-05'],exit=area?.exits.find(e=>!game.exitRequirement(e));
    if(exit)add(exit.id,{area:area.id,point:exit,label:exit.label,exitId:exit.id});
    return;
@@ -86,7 +86,8 @@ export function campaignPrerequisiteTargets(game:GameSession,areas:Record<string
   if(boss||flag==='captain_defeated')for(const area of Object.values(areas)){
    if(flag==='captain_defeated'&&area.id!=='S10')continue;
    const enemy=area.enemies.find(e=>boss?e.bossId===boss:e.kind==='captain');
-   if(enemy)add(enemy.id,{area:area.id,point:enemy,enemyId:enemy.id,label:campaignText('event.defeatPrerequisite',{name:boss?CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??area.name:campaignText('event.captain')})});
+   const target=enemy?.id===CHAINWELL_LEADER&&game.state.area===area.id?chainwellTarget(game.state.enemies,enemy.id)??enemy:enemy;
+   if(enemy&&target)add(enemy.id,{area:area.id,point:target,enemyId:target.id,label:campaignText('event.defeatPrerequisite',{name:boss?CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??area.name:campaignText('event.captain')})});
   }
  };
  const prerequisites=missing(event),required=prerequisites.filter(flag=>!flag.startsWith('patrol:'));

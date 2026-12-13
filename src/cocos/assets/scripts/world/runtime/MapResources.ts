@@ -20,7 +20,7 @@ export class MapResources {
   for(const asset of region.assets)asset.decRef();
   region.assets.clear();region.pending.clear();
  }
- select(area:AreaDef,lookup:(id:string)=>AreaDef|undefined){
+ select(area:Pick<AreaDef,'id'|'exits'>,lookup:(id:string)=>AreaDef|undefined){
   if(this.disposed)return;
   const previous=this.current;
   this.current=area.id;this.revision++;

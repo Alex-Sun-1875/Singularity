@@ -16,15 +16,19 @@ import {EnemyHeadSkin} from './EnemyHeadSkin';
 
 type HealthBar={id:string;node:Node;fill:Node;lag:Node;skin:EnemyHeadSkin;drawnFraction:number;drawnLag:number;drawnOpaque:boolean;name:EnemyHeadLabel;nameRole?:FeedbackRole;nameWithReadout?:boolean;nameScale?:number;nameHalfWidth:number;readout:EnemyHeadLabel;readoutHalfWidth:number;opacity:UIOpacity;until:number;deathUntil:number;fraction:number;lagFraction:number;width:number;lastHp:number;readoutHp?:number;readoutMaxHp?:number;readoutPhase?:number;readoutPhaseName?:string;point:Vec3;batchItem?:EnemyHeadBatchItem};
 type TextKind='miss'|'echo'|'damage'|'taken'|'heal'|'absorbed'|'status';
-type CombatText={id:string;kind:TextKind;fallback?:FeedbackTarget;role:FeedbackRole;value:number;critical:boolean;lane:number;node:Node;label:Label;opacity:UIOpacity;start:number;until:number;point:Vec3};
+type CombatText={id:string;kind:TextKind;fallback?:FeedbackTarget;role:FeedbackRole;value:number;critical:boolean;criticalWidth:number;lane:number;node:Node;label:Label;opacity:UIOpacity;start:number;until:number;point:Vec3};
 type FeedbackTarget=Pick<EnemyState,'id'|'x'|'z'>&Partial<Pick<EnemyState,'kind'|'bossId'>>;
 const PLAYER_ID='$player';
 // Match the existing encounter limit; allocate only for enemies in the viewport.
 const BAR_LIMIT=200,TEXT_LIMIT=24,MISS_SECONDS=.72;
 const HEALTH_BAR_OFFSET=26,HEAD_SIDE_SLACK=16;
 const HEALTH_NAME_OFFSET=sys.isMobile?19:16;
+const HEALTH_NAME_FONT=sys.isMobile?22:16;
+const HEALTH_NAME_TOP=HEALTH_BAR_OFFSET+HEALTH_NAME_OFFSET+HEALTH_NAME_FONT*.57+4;
 const TEXT_OFFSETS=[[0,0],[28,6],[-28,6],[0,24],[34,24],[-34,24]] as const;
-const feedbackFont=(critical:boolean)=>critical?(sys.isMobile?25:24):(sys.isMobile?22:20);
+const feedbackFont=(critical:boolean)=>critical?32:22;
+const CRITICAL_TILT=4,CRITICAL_POP=.14,CRITICAL_SETTLE=.14;
+const CRITICAL_RISE=Math.sin(CRITICAL_TILT*Math.PI/180);
 type FeedbackBounds={x:number;y:number;w:number;h:number};
 const intersects=(a:FeedbackBounds,b:FeedbackBounds)=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.y-b.y)<a.h+b.h;
 function captionHalfWidth(label:Label){
@@ -51,7 +55,7 @@ export class EnemyCombatFeedback {
   const batchReady=this.headBatches.prepare();
   this.ensureRoot();while(this.texts.length<TEXT_LIMIT)this.createText();
   const scene=this.hud.root.scene;if(!scene||EnemyCombatFeedback.glyphScenes.has(scene)||!this.hud.characterCacheAvailable)return batchReady;
-  const node=this.hud.node('CombatGlyphWarmup',this.hud.root,0,0,900,80),label=this.hud.text(node,'0123456789暴击 吸收 +-',0,0,900,25,F.color('damage.physical'),80);
+  const node=this.hud.node('CombatGlyphWarmup',this.hud.root,0,0,900,80),label=this.hud.text(node,'0123456789',0,0,900,25,F.color('damage.physical'),80);
   label.overflow=Label.Overflow.CLAMP;label.cacheMode=Label.CacheMode.CHAR;
   try{
    for(const critical of [false,true]){
@@ -59,9 +63,9 @@ export class EnemyCombatFeedback {
     label.fontSize=feedbackFont(critical);label.lineHeight=label.fontSize*1.2;
     // Warm only common bow/received-hit text, leaving the shared 1024px atlas
     // available for other styles and the HUD on larger phone viewports.
-    for(const role of (critical?['damage.physical']:['damage.physical','damage.taken','damage.miss','state.success']) as readonly FeedbackRole[]){
-     label.string=role==='damage.miss'?'MISS':role==='state.success'?'闪避':critical?'0123456789暴击 ':'-0123456789';
-     F.combatText(label,role,critical);label.outlineColor=DARK;label.outlineWidth=2;label.updateRenderData(true);
+    for(const role of (critical?['hitText.critical']:['damage.physical','damage.taken','damage.miss','state.success']) as readonly FeedbackRole[]){
+     label.string=role==='damage.miss'?'MISS':role==='state.success'?'闪避':critical?'0123456789':'-0123456789';
+     F.combatText(label,role);label.updateRenderData(true);
     }
     node.active=false;await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
    }
@@ -75,6 +79,7 @@ export class EnemyCombatFeedback {
  private readonly barsByNode=new WeakMap<Node,HealthBar>();
  private readonly headBatches=new EnemyHeadBatches();
  private readonly texts:CombatText[]=[];
+ private readonly criticalTops=new Map<string,number>();
  // A null entry keeps detailed training feedback for this attack, even if the setting changes mid-cast.
  private readonly echoGroups=new Map<string,Map<string,{value:number;anchor:FeedbackTarget}>|null>();
  private playerHp:number|undefined;private playerMaxHp=0;
@@ -153,7 +158,7 @@ export class EnemyCombatFeedback {
   if(!this.fillFrame){this.fillFrame=new SpriteFrame();this.fillFrame.packable=false;this.fillFrame.texture=builtinResMgr.get<Texture2D>('white-texture');}
   const layer=(name:string,color:Color)=>{const n=this.hud.node(name,node,-31,0,62,5);n.getComponent(UITransform)!.setAnchorPoint(0,.5);const sprite=n.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=this.fillFrame!;sprite.color=color;return n;};
   const lag=layer('RecentHealthLoss',F.color('health.loss')),fill=layer('CurrentHealth',F.color('health.enemy'));
-  const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,230,sys.isMobile?22:16,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
+  const name=this.hud.text(node,'',0,HEALTH_NAME_OFFSET,230,HEALTH_NAME_FONT,F.color('text.normal'),30,EnemyHeadLabel) as EnemyHeadLabel;
   const readout=this.hud.text(node,'',0,sys.isMobile?-16:-13,230,sys.isMobile?20:15,F.color('text.normal'),28,EnemyHeadLabel) as EnemyHeadLabel;
   readout.enableWrapText=false;
   for(const label of [name,readout]){label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=DARK;}
@@ -297,24 +302,40 @@ export class EnemyCombatFeedback {
   }
   item.fallback=fallback;
   if(kind==='miss')item.start=now;
+  if(item.critical&&!critical){
+   item.node.angle=0;item.node.setScale(1,1,1);
+   item.label.spacingX=0;item.label.enableWrapText=true;
+  }
   item.id=id;item.kind=kind;item.role=role;item.critical=critical;item.value+=Math.max(0,value);item.until=now+MISS_SECONDS;
   item.label.fontSize=feedbackFont(critical);item.label.lineHeight=item.label.fontSize*1.2;
   item.node.getComponent(UITransform)!.setContentSize(kind==='status'?260:170,46);item.label.node.getComponent(UITransform)!.setContentSize(kind==='status'?260:170,46);
-  item.label.string=kind==='echo'&&caption?`${caption} ${Math.round(item.value)}`:kind==='miss'||kind==='status'?(caption??'MISS'):`${critical?combatText('feedback.critical')+' ':''}${kind==='heal'?'+':kind==='taken'?'-':kind==='absorbed'?combatText('feedback.absorbed')+' ':''}${Math.round(item.value)}`;
-  F.combatText(item.label,role,critical);
-  item.label.outlineColor=DARK;item.label.outlineWidth=2;
+  item.label.string=kind==='echo'&&caption?`${caption} ${Math.round(item.value)}`:kind==='miss'||kind==='status'?(caption??'MISS'):`${kind==='heal'?'+':kind==='taken'?'-':kind==='absorbed'?combatText('feedback.absorbed')+' ':''}${Math.round(item.value)}`;
+  F.combatText(item.label,critical?'hitText.critical':role);
   // A bounded numeric alphabet reuses native glyphs across simultaneous hits.
   // Long values/captions keep SHRINK, which CHAR does not support in 3.8.8.
   const shortReadout=kind==='echo'?item.label.string.length<=11:kind==='status'?false:kind==='miss'?item.label.string==='MISS'||item.label.string==='闪避':Math.round(item.value)<100000;
   const cached=this.hud.characterCacheAvailable&&shortReadout;
-  item.label.overflow=cached?Label.Overflow.CLAMP:Label.Overflow.SHRINK;
+  item.label.overflow=critical?Label.Overflow.NONE:cached?Label.Overflow.CLAMP:Label.Overflow.SHRINK;
   item.label.cacheMode=cached?Label.CacheMode.CHAR:Label.CacheMode.NONE;
   item.opacity.opacity=255;item.node.active=true;
+  if(critical)this.layoutCritical(item,cached);
+ }
+ private layoutCritical(item:CombatText,cached:boolean){
+  // Measure once per hit, removing the per-glyph outline padding in CHAR mode.
+  const {node,label}=item;
+  label.enableWrapText=false;
+  label.spacingX=cached?-2*label.outlineWidth/Math.max(1,view.getScaleX()):0;
+  label.updateRenderData(true);
+  const size=label.node.getComponent(UITransform)!,width=Math.min(size.width,170);
+  if(size.width>width){
+   label.cacheMode=Label.CacheMode.NONE;label.spacingX=0;label.overflow=Label.Overflow.SHRINK;size.setContentSize(width,46);
+  }
+  node.angle=CRITICAL_TILT;item.criticalWidth=width;
  }
  private createText():CombatText {
   const node=this.hud.node('CombatText',this.root!,0,0,170,46),label=this.hud.text(node,'',0,0,170,25,F.color('damage.physical'),46);
   label.horizontalAlign=Label.HorizontalAlign.CENTER;node.active=false;
-  const item:CombatText={id:'',kind:'damage',role:'damage.physical',value:0,critical:false,lane:0,node,label,opacity:node.addComponent(UIOpacity),start:0,until:0,point:new Vec3()};this.texts.push(item);return item;
+  const item:CombatText={id:'',kind:'damage',role:'damage.physical',value:0,critical:false,criticalWidth:0,lane:0,node,label,opacity:node.addComponent(UIOpacity),start:0,until:0,point:new Vec3()};this.texts.push(item);return item;
  }
 
  onEvents(events:readonly GameEvent[],game:GameSession):void {
@@ -446,9 +467,14 @@ export class EnemyCombatFeedback {
   // outcomes take precedence when several events need the same screen space.
   const priority=(item:CombatText)=>item.id===PLAYER_ID?3:item.kind==='status'?2:item.critical?1:0;
   pending.sort((a,b)=>priority(b)-priority(a)||a.start-b.start);
+  this.criticalTops.clear();
   for(const item of pending){const enemy=enemies.get(item.id),target:FeedbackTarget|undefined=item.id===PLAYER_ID?this.playerTarget:enemy??item.fallback,progress=clamp((now-item.start)/MISS_SECONDS);
    // Transient attack text stays above the single permanent name/health band.
-   const isEcho=item.kind==='echo',baseY=item.id===PLAYER_ID?40:69;
+   // Reserve the peak footprint throughout the pop to keep rows from jumping.
+   const pop=item.critical&&!this.hud.reducedMotion?CRITICAL_POP:0;
+   const halfW=item.critical?item.criticalWidth*.5*(1+pop)+3:captionHalfWidth(item.label);
+   const halfH=item.label.fontSize*.57*(1+pop)+2+(item.critical?halfW*CRITICAL_RISE:0);
+   const isEcho=item.kind==='echo',baseY=item.id===PLAYER_ID?40:item.critical?HEALTH_NAME_TOP+halfH:69;
    if(!target||item.kind==='miss'&&enemy?.hp===0||now>=item.until||!this.project(target,isEcho?baseY:baseY+item.lane*18+(this.hud.reducedMotion?0:progress*20),item.point)){item.id='';item.node.active=false;continue;}
    let x=item.point.x,y=item.point.y;
    if(isEcho){
@@ -456,7 +482,10 @@ export class EnemyCombatFeedback {
     x=Math.max(-edge,Math.min(edge,x+(x+98<=edge?98:-98)));
     y=Math.min(y,this.hud.height/2-110)+item.lane*32+(this.hud.reducedMotion?0:progress*14);
    }else x+=item.lane===1?-14:item.lane===2?14:0;
-   const halfW=captionHalfWidth(item.label),halfH=item.label.fontSize*.57+2;
+   // The standard lane spacing is smaller than a tilted critical. Keep later
+   // hits on the same target clear of its actual top edge.
+   const top=item.kind==='damage'?this.criticalTops.get(item.id):undefined;
+   if(top!==undefined)y=Math.max(y,top+halfH+2);
    const edgeX=Math.max(0,this.hud.width/2-halfW-6),edgeY=this.hud.height/2-halfH-9;
    let position:FeedbackBounds|undefined;
    for(const [dx,dy] of TEXT_OFFSETS){
@@ -465,6 +494,12 @@ export class EnemyCombatFeedback {
    }
    if(!position){item.node.active=false;continue;}
    occupied.push(position);
+   if(item.critical||top!==undefined)this.criticalTops.set(item.id,position.y+halfH);
+   if(item.critical){
+    const remaining=1-clamp((now-item.start)/CRITICAL_SETTLE);
+    const scale=1+pop*remaining*remaining;
+    if(item.node.scale.x!==scale)item.node.setScale(scale,scale,1);
+   }
    const p=item.node.position;
    if(p.x!==position.x||p.y!==position.y||p.z!==0)item.node.setPosition(position.x,position.y,0);
    item.opacity.opacity=Math.round(255*clamp((1-progress)/.55));item.node.active=true;

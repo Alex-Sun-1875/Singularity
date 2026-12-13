@@ -139,7 +139,7 @@ export function setBossRotations(profile:EnemyCombatProfile,timing:keyof typeof 
 /** Tune landed attacks without changing their tells, travel or cooldowns. */
 export function setBossImpact(profile:EnemyCombatProfile,ordinary:number,overrides:Readonly<Record<string,number>>){
  for(const move of Object.values(profile.attacks)){
-  if(!move.saveOnly)move.bossImpactMultiplier=overrides[move.id]??ordinary;
+  move.bossImpactMultiplier=overrides[move.id]??ordinary;
  }
 }
 
@@ -159,7 +159,7 @@ export function useBossKit(profile:EnemyCombatProfile,rangedId:string,pressureId
  if(profile.halfHealth?.queuedAttackId)active.add(profile.halfHealth.queuedAttackId);
  if(final?.opener)active.add(final.opener);
  for(const attack of Object.values(profile.attacks)){
-  if(!active.has(attack.id))attack.saveOnly=true;
+  if(!active.has(attack.id))delete profile.attacks[attack.id];
  }
 }
 
@@ -181,10 +181,9 @@ export function addCloseMove(profile:EnemyCombatProfile,id:string,label:Paramete
 export function encounter(profile:EnemyCombatProfile,arenaRadius:number,scale:number,accent:string,cycle:string[],secondPhaseCycle:string[],opener:string){
  profile.bossEncounter={arenaRadius,scale,accent,secondPhaseCycle};
  profile.cycle=cycle;
- // Keep legacy queued move IDs valid for saves. New phases use their own rotation.
  profile.halfHealth={threshold:BOSS_PHASE_THRESHOLDS[0],once:true,queuedAttackId:opener};
  setBossTurnTiming(profile);
- profile.source.adapterTuning.push('Three encounter rotations with independent windups, final locks and punish windows. Existing move IDs remain valid for saved encounters.');
+ profile.source.adapterTuning.push('Three encounter rotations with independent windups, final locks and punish windows.');
 }
 
 export function rush(attack:EnemyAttackDef,timing:{windup:number;lock:number;travel:number;recovery:number;cooldown:number},distance?:number){

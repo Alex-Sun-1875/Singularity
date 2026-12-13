@@ -59,7 +59,7 @@ export function validateGrowingProgress(s:GameState){
  for(const flag of ['dg:clock-found','dg:dawn-found','field:bell-found'])if(s.flags[flag]){
   const field=FIELD_DISCOVERIES.find(d=>d.flag===flag),key=field?`growing:field:${field.chapter}`:'',r=s.dropRolls[key],cycle=s.receipts[key+':cycle'];
   const validField=!!field&&typeof cycle==='number'&&Number.isSafeInteger(cycle)&&cycle>0&&r?.result===`flag:${flag}`&&r.roll===equipmentRandomWord(s.seed,`${key}:${cycle}`)&&r.roll/4294967296<.05&&s.receipts[`roll:${key}`]===r.result;
-  const legacy=GROWING_SCENES.some(d=>{const k=`growing:scene:${d.id}`,r=s.dropRolls[k];return d.flag===flag&&r?.result===`flag:${flag}`&&r.roll===growingRandom(s.seed,k)&&r.roll/2147483647<d.chance&&s.receipts[`roll:${k}`]===r.result;});
-  if(!validField&&!legacy)throw new Error('无效的隐藏任务发现凭证');
+  const sceneProof=GROWING_SCENES.some(d=>{const k=`growing:scene:${d.id}`,r=s.dropRolls[k];return d.flag===flag&&r?.result===`flag:${flag}`&&r.roll===growingRandom(s.seed,k)&&r.roll/2147483647<d.chance&&s.receipts[`roll:${k}`]===r.result;});
+  if(!validField&&!sceneProof)throw new Error('无效的隐藏任务发现凭证');
  }
 }

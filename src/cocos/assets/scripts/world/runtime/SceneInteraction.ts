@@ -74,7 +74,7 @@ export class SceneInteraction {
   const player=avoid?{x:avoid.x/Math.max(1,pixels.width)*this.width-this.width/2,y:avoid.y/Math.max(1,pixels.height)*this.height-this.height/2}:undefined;
   // If the target is offscreen or hidden by existing edge controls, do not pin
   // a detached action somewhere else on the screen.
-  const candidates=target.quality||target.objective?[
+  const candidates=target.quality||target.objective||target.avoid?[
    {x:Math.max(x+halfW+24,(player?.x??x)+halfW+this.faceHeight*.65+16),y},
    {x:Math.min(x-halfW-24,(player?.x??x)-halfW-this.faceHeight*.65-16),y},
    {x,y:Math.max(y+halfH+24,(player?.y??y)+halfH+this.faceHeight*1.2+16)},

@@ -1,0 +1,53 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: lagoon-vs:vert
+      frag: lagoon-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: true }
+      properties:
+        mainTexture: { value: white }
+        sunlit: { value: [0.065, 0.52, 0.63, 1.0] }
+        shallows: { value: [0.39, 0.78, 0.78, 1.0] }
+}%
+
+CCProgram lagoon-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  #include <./highland-flow>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  out vec2 distances;
+  out vec4 waves;
+  out vec2 swells;
+  vec4 vert () {
+    // Metres to the surveyed bank and the projected bridge edge.
+    distances = a_color.xy;
+    highlandFlow(a_texCoord, cc_time.x, waves, swells);
+    return cc_matViewProj * cc_matWorld * vec4(a_position, 1.0);
+  }
+}%
+
+CCProgram lagoon-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  #include <./highland-waves>
+  uniform sampler2D mainTexture;
+  uniform LagoonParams {
+    vec4 sunlit;
+    vec4 shallows;
+  };
+  in vec2 distances;
+  in vec4 waves;
+  in vec2 swells;
+  vec4 frag () {
+    float displacement;
+    vec3 water = highlandWater(mainTexture, waves, swells, distances.x, sunlit.rgb, shallows.rgb, displacement);
+    if (distances.x + displacement < 0.0) discard;
+    float shade = 1.0-smoothstep(-.28, .80, distances.y + displacement);
+    water *= 1.0-.08*shade;
+    return CCFragOutput(vec4(SRGBToLinear(water), 1.0));
+  }
+}%

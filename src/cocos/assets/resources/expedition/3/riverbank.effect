@@ -1,0 +1,100 @@
+CCEffect %{
+  techniques:
+  - name: riverbed
+    passes:
+    - vert: riverbank-vs:vert
+      frag: riverbank-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: true }
+      properties:
+        coverMap: { value: white }
+        lightMap: { value: white }
+        meadow: { value: white }
+        gravel: { value: white }
+        paving: { value: white }
+        shore: { value: white }
+        currentMap: { value: white }
+        barley: { value: white }
+        playerXZ: { value: [0, 0, 0, 0] }
+  - name: scenery
+    passes:
+    - vert: riverbank-vs:vert
+      frag: scenery-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+      properties:
+        sceneryMap: { value: white }
+        playerXZ: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram riverbank-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec4 v_ground;
+  vec4 vert () {
+    vec4 world = cc_matWorld * vec4(a_position, 1.0);
+    v_ground = vec4(a_texCoord, world.xz);
+    return cc_matViewProj * world;
+  }
+}%
+
+CCProgram river-contact %{
+  in vec4 v_ground;
+  uniform ActorPosition { vec4 playerXZ; };
+  float contactLight () {
+    vec2 d = (v_ground.zw - playerXZ.xy) * playerXZ.z;
+    float foot = 1.0 - smoothstep(0.05, 0.68, length(d * vec2(1.0, 1.48)));
+    float shade = 1.0 - smoothstep(0.16, 0.88, length((d + vec2(.26, .18)) * vec2(.87, 1.3)));
+    return 1.0 - foot*.41 - shade*.25;
+  }
+}%
+
+CCProgram riverbank-fs %{
+  precision highp float;
+  #include <river-contact>
+  uniform sampler2D coverMap;
+  uniform sampler2D lightMap;
+  uniform sampler2D meadow;
+  uniform sampler2D gravel;
+  uniform sampler2D paving;
+  uniform sampler2D shore;
+  uniform sampler2D currentMap;
+  uniform sampler2D barley;
+  vec4 frag () {
+    // Map-space weights only. Colour is always sampled at world scale.
+    vec3 cover = texture(coverMap, v_ground.xy).rgb;
+    vec3 light = texture(lightMap, v_ground.xy).rgb;
+    vec2 p = v_ground.zw;
+    vec3 grass = texture(meadow, p/6.4).rgb * vec3(.95,.965,1.02);
+    vec3 rock = texture(shore, p/4.6).rgb * vec3(.92,.95,1.);
+    vec3 wheat = texture(barley, p/5.).rgb * vec3(.95,.93,.88);
+    vec3 soil = texture(gravel, p/4.2).rgb * vec3(1.16,1.20,1.26);
+    vec3 court = texture(paving, p/3.85).rgb * vec3(1.26,1.30,1.31);
+    vec3 flow = texture(currentMap, p/5.8).rgb * vec3(.75,.89,.85);
+    flow *= 1. - clamp((cover.r-.5)*2.,0.,1.)*.32;
+    float grain = (soil.g - grass.g) * .6;
+    vec3 land = mix(mix(grass,rock,light.b),wheat,light.g);
+    vec3 road = mix(soil,court,cover.b);
+    land = mix(land,road,clamp(cover.g+grain*cover.g*(1.-cover.g)*4.,0.,1.));
+    vec3 ground = mix(land,flow,smoothstep(.37,.513,cover.r));
+    return vec4(ground * (light.r * 1.25 * contactLight()), 1.);
+  }
+}%
+
+CCProgram scenery-fs %{
+  precision highp float;
+  #include <river-contact>
+  uniform sampler2D sceneryMap;
+  vec4 frag () {
+    vec4 color = texture(sceneryMap, v_ground.xy);
+    return vec4(color.rgb * contactLight(), color.a);
+  }
+}%

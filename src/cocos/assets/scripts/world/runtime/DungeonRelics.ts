@@ -12,7 +12,10 @@ export async function mountDungeonRelic(world:SceneBuilder,id:string,lampAt:(x:n
  if(!plan)return;
  const load=(name:string)=>new Promise<Texture2D>((resolve,reject)=>
   world.loadAsset('flat2d/terrain-v1/'+name+'/texture',Texture2D,(err,texture)=>err?reject(err):resolve(texture)));
- const [stone,relic,furniture]=await Promise.all([load('dungeon-masonry'),load('dungeon-relic-'+plan.kind),load('dungeon-furnishings-'+plan.kind)]);
+ const [stone,relic,furniture,desk]=await Promise.all([
+  load('dungeon-masonry'),load('dungeon-relic-'+plan.kind),load('dungeon-furnishings-'+plan.kind),
+  plan.id==='U1-08-D'?load('dungeon-furnishings-command'):undefined
+ ]);
  if(!world.root.isValid)return;
  const material=(name:string,texture:Texture2D,cutout:boolean)=>{
   const m=new Material();
@@ -56,9 +59,10 @@ export async function mountDungeonRelic(world:SceneBuilder,id:string,lampAt:(x:n
  for(const [i,detail] of plan.details.entries()){
   const location=detail.furnishing;
   if(!location)continue;
-  const y=world.height(location),surface=plan.kind==='mirror'?6:plan.kind==='armory'&&i===0?1:12;
+  const ledger=i===1&&desk?material('DungeonLedger',desk,true):undefined;
+  const y=world.height(location),surface=ledger?12:plan.kind==='mirror'?6:plan.kind==='armory'&&i===0?1:12;
   chart.box(location.x,y+.06,location.z,location.width,.56,location.depth,surface);
-  painted('DungeonFurniture:'+i,location.x,y+.03,location.z,location.width*1.20,i/2,(i+1)/2,furnitureFinish);
+  painted('DungeonFurniture:'+i,location.x,y+.03,location.z,location.width*1.20,i/2,(i+1)/2,ledger??furnitureFinish);
  }
  mount('SurveyFurnishings',LocalMapCapture.landmarkLayer,chart.data,stoneFinish);
 }

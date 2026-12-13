@@ -294,6 +294,9 @@ def prepare(platform, output_name, mode, gameplay_profile, target_directory, con
         hero = json.loads((RESOURCE_ROOT / 'actors/raphael/manifest.json').read_text(encoding='utf-8'))
         if hero.get('runtimeProfile') != 'native-kit-v1' or not hero.get('cocosBinding', {}).get('swordBackCarry', {}).get('embeddedCases'):
             raise SystemExit('This hero requires the surface-materials bundle; restore it before packaging.')
+    if gameplay_profile != 'test':
+        profile['excludedResourceTrees'].extend(p['path'] for p in profile['packs'] if p.get('testOnly'))
+        profile['packs'] = [p for p in profile['packs'] if not p.get('testOnly')]
     packs = prepare_resource_routes(profile)
     names = [pack['name'] for pack in packs]
     excluded_assets = []

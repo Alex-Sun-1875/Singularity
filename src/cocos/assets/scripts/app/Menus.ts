@@ -13,7 +13,6 @@ import {getArea,AREAS} from '../world/data/WorldData';
 import {campaignPrerequisiteTargets} from '../campaign/common/CampaignNavigation';
 import {Hud} from './Hud';
 import {ACTION_NAMES,SKILLS,type SkillId} from '../progression/common/SkillChecks';
-import {equipmentOutcome,bonusText} from '../equipment/common/EquipmentDice';
 import {SKILL_CHECKS} from '../progression/data/SkillChecks';
 import {COMBAT_RULES} from '../combat/data/PureSkills';
 import {renderAppearancePanel} from '../equipment/runtime/CharacterPanel';
@@ -29,6 +28,7 @@ import {taskPanelText} from '../journey/locales/TaskPanelText';
 import {SHOP_SERVICES} from '../trading/data/Shops';
 import {renderForging} from '../crafting/runtime/ForgingPanel';
 import {renderGemPanel} from '../gems/runtime/GemPanel';
+import {riverArea} from '../world/data/ExpeditionAreas';
 import {redemptionText} from '../redemption/locales';
 import {renderPetPanel} from '../pets/runtime/PetPanel';
 import {petUiText} from '../pets/locales/PetUiText';
@@ -158,10 +158,10 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(menu==='check-history'){
   const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。核对信件或拆解铜簧匣时，可以通过掷骰检定推进探索。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{back:true,label:'探索手段',action:'exploration-skills'}]);return;}
   const rows=entries.map(([id,r])=>{const d=SKILL_CHECKS[id],roll=r.rolls[r.rolls.length-1];return {label:`${roll.success?'达成':'转机'} · ${d.title}`,detail:`掷骰 ${roll.faces.join(' / ')} → ${roll.kept} +准备${roll.bonus}${roll.assist?' +线索'+roll.assist:''} = ${roll.total} / 目标${d.dc}${r.committed?' · 已记录':' · 待确认'}`,action:'check-log:'+id};});
-  rows.push(...gears.map(([id,r])=>{const outcome=r.claimed?equipmentOutcome(s.seed,r):null;return {label:`${outcome?'历史锻印':'获得装备'} · ${EQUIPMENT[id].name}`,detail:outcome?`${outcome.name} · ${bonusText(outcome.bonus)||'保留原装'} · 已记录`:`${EQUIPMENT[id].quality} · 已入袋 · 已记录`,action:'check-log:gear:'+id};}));
+  rows.push(...gears.map(([id])=>({label:`获得装备 · ${EQUIPMENT[id].name}`,detail:`${EQUIPMENT[id].quality} · 已入袋 · 已记录`,action:'check-log:gear:'+id})));
   hud.showList('机遇记录',`余烬 ${s.dice.inspiration}/4 · 探索行动与装备获得记录`,rows,[{back:true,label:'探索手段',action:'exploration-skills'}]);return;
  }
- if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const o=r.claimed?equipmentOutcome(s.seed,r):null,body=o?`历史锻印 · ${o.name}\n${bonusText(o.bonus)||o.description}${o.upgrade?'\n历史额外发现：'+EQUIPMENT[o.upgrade].name:''}\n\n历史结果已记录，当前获得装备不再追加随机属性。`:`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}]);return;}}
+ if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const body=`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}]);return;}}
  if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,`${ACTION_NAMES[d.skill]} · 目标 ${d.dc}\n${r.context.mode==='advantage'?'线索充分：两骰择高':r.context.mode==='disadvantage'?'局势不利：两骰取低':'行动掷骰'}\n\n${r.rolls.map(v=>`第${v.attempt}次：${v.faces.join(' / ')} → ${v.kept} +${v.bonus}${v.assist?' +'+v.assist:''} = ${v.total} · ${v.success?'成功':'失败'}`).join('\n')}\n\n${roll.success?d.successText:d.failureText}`,[{back:true,label:'返回记录',action:'check-history'},{back:true,label:'返回旅途',action:'close'}]);return;}}
  if(menu==='inventory'||menu==='equipment'){renderEquipmentPanel(hud,game);return;}
  if(menu==='inventory-materials'||menu==='inventory-supplies'){renderBackpackStock(hud,game,menu==='inventory-materials');return;}
@@ -169,7 +169,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙与陷阱用于延缓追击，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
+ if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索行动中Enter/空格掷骰，R消耗余烬重掷，G采用线索。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
  if(menu==='settings'){
   const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;
@@ -183,16 +183,16 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    names,{label:'操作说明',detail:'移动、瞄准与取消',action:'help'},{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
   ]:[
    {label:encounterText('ui.taskPanel'),detail:getArea(s.area).name,action:'journey'},
-   {label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'},
+   ...(!riverArea(s.area)?[{label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'}]:[]),
    {label:tradingText('title'),detail:tradingText('hint'),action:'services'},
    ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
    {label:ct('ui.language'),detail:'',action:'toggle-story-locale',value:currentLocale()==='en'?'EN':'中文'},
    {label:'暂停与旅途',detail:`${saved} · v${BUILD_INFO.version}`,action:'pause'},
    ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
-   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
+   ...(BUILD_PROFILE.trainingRange&&!riverArea(s.area)?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   ];
-  hud.showList('设置','',rows,[{label:startText('menu'),action:'title'},{label:'检查点补给',action:'rest'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{
+  hud.showList('设置','',rows,[{label:riverArea(s.area)?'离开河湾':startText('menu'),action:'title'},{label:'检查点补给',action:'rest'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{
    placement:'right',width:sys.isMobile?UI_SETTINGS_REFERENCE.mobileWidth*hud.touchTargetSize/48:400,rightInset:sys.isMobile?144*hud.touchTargetSize/48:120,keepCenterClear:true,centeredTitle:true,quiet:false,crest:true,variant:'settings',
    tabs:[{label:'音画',action:'settings-tab:audio',selected:tab==='audio'},{label:'操作',action:'settings-tab:controls',selected:tab==='controls'},{label:'旅途',action:'settings-tab:journey',selected:tab==='journey'}],
   });return;
@@ -200,16 +200,16 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(menu==='complete'){hud.show('破晓之战 · 终局','黑冠之战已结束，你在终局留下的选择与同伴的去向已记录。\n\n可以继续回访各地，寻找尚未发现的隐匣，完成支线并收集装备。',[{label:'继续探索',action:'close'},{label:'旅途地图',action:'map'}]);return;}
  hud.showList('旅途暂停',`${getArea(s.area).name}\n${saved} · v${BUILD_INFO.version}${guestTest?'\n游客测试 · 仅本机存档，无云端同步':''}`,[
   ...(updateReady?[{label:'安装已下载更新',detail:'',action:'update:show'}]:[]),
-  {label:startText('menu'),detail:startText('menu.detail'),action:'title'},
-  {label:encounterText('ui.taskPanel'),detail:game.objective(),action:'journey'},
+  riverArea(s.area)?{label:'离开河湾',detail:'返回出发处，保留原存档',action:'river:return'}:{label:startText('menu'),detail:startText('menu.detail'),action:'title'},
+  {label:encounterText('ui.taskPanel'),detail:riverArea(s.area)?getArea(s.area).name:game.objective(),action:'journey'},
   ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
   {label:tradingText('title'),detail:'装备、补给、宝石与培养',action:'services'},
   {label:'检查点休整',detail:'',action:'rest'},
   {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
   ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
   {label:'操作与帮助',detail:'',action:'help'},
-  ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
+  ...(BUILD_PROFILE.trainingRange&&!riverArea(s.area)?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
-  {label:startText('restart'),detail:startText('restart.detail'),action:'new'},
+  ...(!riverArea(s.area)?[{label:startText('restart'),detail:startText('restart.detail'),action:'new'}]:[]),
  ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:500});
 }

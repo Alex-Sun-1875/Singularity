@@ -1,3 +1,4 @@
+import {isChainwellGuard} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
 import {freshEnemyState,type EnemyState,type GameState} from '../../core/GameSession';
 import type {EnemySpawn} from '../../core/Contracts';
 import {AREAS} from '../../world/data/WorldData';
@@ -11,6 +12,7 @@ interface OrdinaryEnemyRecord {
  respawnCount?:number;
 }
 
+const durableEnemy=(enemy:EnemyState)=>!!enemy.bossId||isChainwellGuard(enemy.id);
 const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&Object.getPrototypeOf(value)===Object.prototype;
 const definition=(area:string,id:string)=>AREAS[area]?.enemies.find(enemy=>enemy.id===id)??HUNT_ENCOUNTERS[area]?.find(enemy=>enemy.id===id);
 const spawnFields=['kind','contentId','templateId','level','respawnSeconds','packId','trainingDummy','trainingAttacks','trainingEnemy'] as const;
@@ -29,7 +31,7 @@ function ordinaryRecord(area:string,enemy:EnemyState):OrdinaryEnemyRecord{
 
 function restoreEnemy(area:string,value:unknown):EnemyState{
  if(!object(value))throw new Error('Invalid saved encounter');
- if(typeof value.bossId==='string'&&value.bossId)return value as unknown as EnemyState;
+ if(typeof value.bossId==='string'&&value.bossId||typeof value.id==='string'&&isChainwellGuard(value.id))return value as unknown as EnemyState;
  if(typeof value.id!=='string'||value.defeated!==undefined&&value.defeated!==true)throw new Error('Invalid saved enemy');
  const {id,defeated,diedAt,respawnCount,spawn}=value as unknown as OrdinaryEnemyRecord;
  const base=spawn??definition(area,id);
@@ -45,7 +47,7 @@ function restoreEnemy(area:string,value:unknown):EnemyState{
 export function encodeJourneySnapshot(state:Readonly<GameState>){
  const {enemies,encounters,action,dialogue,projectiles,fireZones,barrels,enemyHazards,combat,...journey}=state;
  const {casts,engagement,statuses,buffs,...equipmentCombat}=combat;
- const bossIds=new Set(enemies.filter(enemy=>enemy.bossId).map(enemy=>enemy.id));
+ const bossIds=new Set(enemies.filter(durableEnemy).map(enemy=>enemy.id));
  return {
   ...journey,
   combat:{
@@ -55,7 +57,7 @@ export function encodeJourneySnapshot(state:Readonly<GameState>){
   },
   enemyHazards:enemyHazards.filter(hazard=>bossIds.has(hazard.ownerId)),
   encounters:Object.fromEntries(Object.entries(encounters).map(([area,roster])=>[
-   area,roster.map(enemy=>enemy.bossId?enemy:ordinaryRecord(area,enemy)),
+   area,roster.map(enemy=>durableEnemy(enemy)?enemy:ordinaryRecord(area,enemy)),
   ])),
  };
 }
@@ -81,7 +83,7 @@ export function refreshReloadedEncounters(state:GameState):void{
  }
  for(const [id,roster] of Object.entries({...state.encounters,[area]:active})){
   const refreshed=roster.map(enemy=>{
-   if(enemy.bossId)return enemy;
+   if(durableEnemy(enemy))return enemy;
    const reset=restoreEnemy(id,ordinaryRecord(id,enemy));
    if(reset.hp>0||!reset.respawnSeconds)return reset;
    if(id===area&&reset.packId&&deferred.has(reset.packId)){
@@ -96,9 +98,9 @@ export function refreshReloadedEncounters(state:GameState):void{
   if(id===area)state.enemies=refreshed;
   if(id in state.encounters)state.encounters[id]=refreshed;
  }
- const bossIds=new Set(state.enemies.filter(enemy=>enemy.bossId).map(enemy=>enemy.id));
+ const bossIds=new Set(state.enemies.filter(durableEnemy).map(enemy=>enemy.id));
  state.enemyHazards=state.enemyHazards.filter(hazard=>bossIds.has(hazard.ownerId));
- for(const enemy of state.enemies)if(!enemy.bossId){
+ for(const enemy of state.enemies)if(!durableEnemy(enemy)){
   delete state.combat.statuses[enemy.id];
   delete state.combat.buffs['aggro:'+enemy.id];
  }

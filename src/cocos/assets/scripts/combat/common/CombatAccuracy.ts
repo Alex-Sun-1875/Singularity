@@ -11,11 +11,11 @@ const ENEMY_EVASION={raider:3,shield:1,archer:8,captain:5} as const;
 export function playerCombatAttributes(s:GameState,attributes:Record<Attribute,number>=s.progression.attributes,storyRematch=false){
  const extraDex=attributes.dexterity-s.progression.attributes.dexterity,dex=effectiveAttribute(s,'dexterity')+extraDex;
  // Use permanent capacity, never the current (spendable) resource value.
- const modern=s.progression.attributeRules===2,focusCapacity=extraDex?Math.round(RESOURCE_RULES.base+(modern?attributeBenefit(dex):2*Math.max(0,dex-10))):resourceMaximum(s,'BOW');
+ const focusCapacity=extraDex?Math.round(RESOURCE_RULES.base+attributeBenefit(dex)):resourceMaximum(s,'BOW');
  const perDexterity=s.combat.family==='BOW'?(storyRematch?ACCURACY_RULES.bowRematchPerDexterity:ACCURACY_RULES.bowPerDexterity):ACCURACY_RULES.perDexterity;
  return {
   accuracy:ACCURACY_RULES.baseAccuracy+(s.combat.family==='BOW'?Math.max(0,focusCapacity-RESOURCE_RULES.base)*ACCURACY_RULES.perFocusCapacity:0),
-  evasion:Math.min(ACCURACY_RULES.maxEvasion,ACCURACY_RULES.baseEvasion+(modern?attributeBenefit(dex)*perDexterity:Math.max(0,dex-10)*.2)),
+  evasion:Math.min(ACCURACY_RULES.maxEvasion,ACCURACY_RULES.baseEvasion+attributeBenefit(dex)*perDexterity),
  };
 }
 export function enemyCombatAttributes(e:Pick<EnemyState,'kind'|'level'|'bossId'>){

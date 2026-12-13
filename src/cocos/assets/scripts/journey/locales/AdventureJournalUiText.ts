@@ -1,5 +1,8 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
+ riverBack:'离开河湾',riverShortcut:'第三章',riverChapter:'第3章 · 风暴河湾',riverTrial:'可探索',riverEnter:'进入河湾',
+ riverGuide:'从引魂岬出发，过礁桥去旧雾灯，或沿河往南穿过听骨湿地。万丧钟堂和潮闸船坞都能通往沉钟禁域。\n\n靠近地标可调查、进屋或前往相邻区域。在地图或暂停菜单选择「离开河湾」回到出发处。本次探索不会写入原存档。',
+ riverNotice:'区域探索 · 本章主线与敌群尚未开放',
  title:'冒险日志',journal:'日志',tasks:'任务',taskLog:'任务日志',map:'地图',current:'当前',completed:'已完成',locations:'地点',hideCompleted:'隐藏已完成',
  main:'主线',side:'支线',treasure:'寻宝',replay:'回看',chapter:'章节',place:'地点',later:'后续章节',
  specialQuests:'已发现的特殊任务',secretQuest:'隐藏任务',artifactQuest:'神秘任务',secretShort:'隐藏',artifactShort:'神秘任务',specialView:'查看',specialBack:'返回旅途',
@@ -11,6 +14,9 @@ const zh={
  readOnly:'敬请期待',currentStep:'当前目标',doneStep:'已完成',lockedStep:'待进行',walkMark:'前往标记',travelBusy:'正在准备传送…',
 };
 const en:Record<keyof typeof zh,string>={
+ riverBack:'Leave',riverShortcut:'Ch. 3',riverChapter:'Ch. 3 · Storm Bend',riverTrial:'Explore',riverEnter:'Enter bend',
+ riverGuide:'Cross the reef bridge to the old lighthouse or follow the river south through the marsh. Both the bell hall and the shipyard lead underground.\n\nApproach landmarks to inspect, enter or travel. Select Leave on the map or pause menu to return. Exploration does not overwrite your save.',
+ riverNotice:'Exploration · Story and encounters not yet available',
  title:'Adventure journal',journal:'Journal',tasks:'Tasks',taskLog:'Quest log',map:'Map',current:'Current',completed:'Completed',locations:'Places',hideCompleted:'Hide completed',
  main:'Main',side:'Side',treasure:'Treasure',replay:'Replay',chapter:'Chapter',place:'Place',later:'Later chapters',
  specialQuests:'Discovered special quests',secretQuest:'Hidden quest',artifactQuest:'Mystery quest',secretShort:'Hidden',artifactShort:'Mystery',specialView:'View',specialBack:'Return to journey',

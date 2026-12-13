@@ -9,7 +9,7 @@ type Geometry={positions:number[];colors:number[];indices:number[];minPos:Vec3;m
 type Surface={node:Node;renderer:MeshRenderer;mesh?:Mesh;positions?:Float32Array;colors?:Float32Array;indices?:Uint16Array;stamp:string;radius:number;uploads:number};
 type Outline='disk'|'plainDisk'|'rectangle';
 const TAU=Math.PI*2;
-const DISKS=new Set(['groundTrap','projectileWithImpactDisk','filledImpactDisk','boundedArcGraph','boundedPulseGraph']);
+const DISKS=new Set(['projectileWithImpactDisk','filledImpactDisk','boundedArcGraph','boundedPulseGraph']);
 
 /** The accepted narrow, translucent range halo and champagne engraved disk.
  * Native vertex-alpha bands replace blur/postprocessing and dozens of Lines.

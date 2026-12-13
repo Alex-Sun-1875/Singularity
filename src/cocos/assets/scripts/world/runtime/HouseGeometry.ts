@@ -6,10 +6,14 @@ type MeshData={positions:number[];indices:number[];uvs:number[];colors:number[]}
 const mix=(a:P,b:P,t:number):P=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const length=(a:P,b:P)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 const tiles=[2.8,3.7,2.2,2.3,2.15];
+interface AtlasLayout {
+ tiles:number[];splitAt:number;rows:number;
+ regions?:readonly (readonly [number,number,number,number])[];
+}
 
 export class HouseGeometry<F extends number = Finish> {
  constructor(readonly data:MeshData={positions:[],indices:[],uvs:[],colors:[]},
-  private x=0,private y=0,private z=0,private nx=0,private nz=1,private readonly layout={tiles,splitAt:14,rows:4}){}
+  private x=0,private y=0,private z=0,private nx=0,private nz=1,private readonly layout:AtlasLayout={tiles,splitAt:14,rows:4}){}
  private point(p:P):P{return [this.x+p[0]*this.nz+p[2]*this.nx,this.y+p[1],this.z-p[0]*this.nx+p[2]*this.nz];}
  frame(x:number,y:number,z:number,nx=0,nz=1){
   const p=this.point([x,y,z]);return new HouseGeometry<F>(this.data,...p,nx*this.nz+nz*this.nx,nz*this.nz-nx*this.nx,this.layout);
@@ -21,9 +25,9 @@ export class HouseGeometry<F extends number = Finish> {
   const nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,mag=Math.hypot(nx,ny,nz)||1;
   const light=.92+(.10*ny-.065*nx+.04*nz)/mag,packed=finish>=this.layout.splitAt;
   const cell=packed?this.layout.splitAt+Math.floor((finish-this.layout.splitAt)/2):finish;
-  const left=(cell%4+(packed?(finish%2)*.5:0))/4,top=Math.floor(cell/4)/this.layout.rows,uw=packed?.125:.25;
+  const [left,top,uw,vh]=this.layout.regions?.[finish]??[(cell%4+(packed?(finish%2)*.5:0))/4,Math.floor(cell/4)/this.layout.rows,packed?.125:.25,1/this.layout.rows];
   const vertex=(p:P,u:number,v:number)=>{
-   this.data.positions.push(...this.point(p));this.data.uvs.push(left+.002+(uw-.004)*(mirror?1-u:u),top+.002+(1/this.layout.rows-.004)*v);
+   this.data.positions.push(...this.point(p));this.data.uvs.push(left+.002+(uw-.004)*(mirror?1-u:u),top+.002+(vh-.004)*v);
    this.data.colors.push(Math.min(1,((tint>>16)&255)/255*light),Math.min(1,((tint>>8)&255)/255*light),Math.min(1,(tint&255)/255*light),1);
   };
   // Trim small faces out of the material instead of squeezing a wall's

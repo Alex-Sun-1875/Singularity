@@ -38,9 +38,10 @@ export const MAP_ART_SURFACES:Readonly<Record<MapArtTexture,MapArtSurface>>={
  bedrock:surface('bedrock',7.6,'#FFFFFF','bedrock-v4'),
  flagstone:surface('flagstone',6.8,'#FFFFFF','flagstone-v4'),
  wood:surface('wood',4.8),
- water:surface('water',6.5,'#FFFFFF','water-v2'),
+ water:surface('water',5.8,'#FFFFFF','water-v2'),
 };
 const s=MAP_ART_SURFACES;
+export const ironwood=surface('wood',4.8,'#FFFFFF','highland-ironwood');
 const oatTurf=surface('meadow',4.6,'#F4F1E3','oat-turf');
 const birchLitter=surface('forest',3.1,'#E4E9E5','birch-litter');
 const tidalSilt=surface('wet-earth',4.8,'#E7EBEB','tidal-silt');
@@ -114,7 +115,6 @@ const OVERRIDES:Readonly<Record<string,Partial<MapArtProfile>>>={
   ground:{...s.meadow,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-green',tileMetres:6.4},
   road:{...s.cobble,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-setts',tileMetres:3.8},
   paving:{...s.flagstone,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-limestone',tint:'#FFF2D8'},
-  water:{...s.water,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-flow',tileMetres:7.4},
   propTints:{stone:'#FCF7E7',foliage:'#FFFBED',timber:'#FFF4DE'},
   square:{...s.cobble,resource:MAP_ART_TEXTURE_ROOT+'stonebridge-square',tileMetres:12},
  },
@@ -141,18 +141,20 @@ const OVERRIDES:Readonly<Record<string,Partial<MapArtProfile>>>={
  // R2: stone streets and working courts are distinct from the natural rock
  // cuts. The injured workers' street and army camp remain compacted earth;
  // their grey timber benches/tents do not turn the entire outdoor area to wood.
- H01:{ground:s.bedrock,road:s.cobble},
+ H01:{ground:s.bedrock,groundVariation:oatTurf,road:s.cobble},
  H02:{ground:s.cobble,road:s.cobble},
  H03:{ground:s.flagstone,road:s.flagstone},
  H05:{ground:s.bedrock,road:s.flagstone},
- H06:{ground:s.earth,road:s.cobble},
+ H06:{ground:s.earth,groundVariation:oatTurf,road:s.cobble},
  H07:{ground:s.bedrock,road:s.flagstone},
- H08:{ground:s.flagstone,road:s.cobble},
- H09:{ground:s.flagstone,road:s.flagstone},
+ H08:{ground:s.flagstone,groundVariation:schistScree,road:s.cobble},
+ H09:{ground:s.flagstone,groundVariation:{...s.cobble,tileMetres:4.7,tint:'#C7BAA5'},road:s.flagstone},
  H11:{ground:s.cobble,road:s.flagstone},
  H12:{ground:s.earth,road:s.earth},
  H13:{ground:s.flagstone,road:s.flagstone},
+ H14:{ground:s.bedrock,groundVariation:birchLitter,road:s.earth},
  H15:{ground:s.bedrock,road:s.flagstone},
+ H16:{ground:s.bedrock,groundVariation:oatTurf,road:s.earth},
  H17:{ground:s.earth,road:s.flagstone},
  H18:{ground:s['wet-earth'],road:s.earth},
  H19:{ground:s.bedrock,road:s.flagstone},
@@ -219,12 +221,10 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
  if(/^S\d{2}$/.test(area.id)){
   art.ground={...art.ground,tint:area.palette==='forest'?'#D5DBC6':'#E6E5D1'};
   art.road={...art.road,tint:'#ECE0CB'};
-  art.water={...art.water,tint:'#A4C6C8'};
   if(area.id!=='S01')art.propTints={stone:'#EAE5D9',foliage:'#D8DFBC',timber:'#EBD7B9'};
  }else if(/^H\d{2}$/.test(area.id)){
   art.ground={...art.ground,tint:'#C1BEB6'};
   art.road={...art.road,tint:'#E0D2BB'};
-  art.water={...art.water,tint:'#9BBCC3'};
   art.propTints={stone:'#D5D1C6',foliage:'#C2C9A9',timber:'#D2BEA4'};
  }
  if(area.kind==='underground'||area.id==='S17'){
@@ -239,7 +239,6 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
   art.groundVariation={...(natural?salvagedFlags:caveBed),tint:vaulted?'#BDB8AA':stone.seam};
   art.road={...salvagedFlags,tint:vaulted?'#DCD4C4':stone.road};
   art.paving=vaulted?salvagedFlags:art.road;
-  art.water={...art.water,tint:area.id==='U1-11'?'#8BA6A5':'#807E6D'};
   art.propTints={stone:'#B8B3A6',foliage:'#918A70',timber:'#BDA98B'};
  }else if(area.kind!=='interior'){
   const ground=art.ground.key;
@@ -262,8 +261,54 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
    else art.groundVariation=area.palette==='marsh'?tidalSilt:mountainGrit;
   }
   if(art.road.key==='cobble'&&area.id!=='S01')art.road=streetSetts;
+  // The river towns use warm, silted setts. The imperial streets alternate
+  // frost-grey paving with smaller dressed stones at thresholds and walls.
+  if(area.id.startsWith('B')){
+   art.ground={...art.ground,tint:ground==='wet-earth'?'#E0D3BF':'#E5D6BF'};
+   if(ground==='cobble'||ground==='flagstone')art.groundVariation={...tidalSilt,tint:'#DFCDB4'};
+   art.road={...art.road,tint:'#F7E5CD'};
+  }else if(/^F\d{2}$/.test(area.id)){
+   if(ground==='flagstone'||ground==='cobble'){
+    art.ground={...art.ground,tint:'#C2C6C9',tileMetres:5.6};
+    art.groundVariation={...(ground==='flagstone'?streetSetts:s.flagstone),tint:'#B7B5B1'};
+   }
+   art.road={...art.road,tint:'#EADBC5'};
+  }
+ }
+ // Reserve the coolest slate for the inner citadel. Keep the outside
+ // streets in daylight and the weathered limestone of the old abbeys.
+ if(['F06','F11','F13','F14','F15','F17'].includes(area.id)){
+  const inner=area.id==='F13'||area.id==='F15';
+  art.ground={...art.ground,tint:inner?'#757C8B':'#90969E'};
+  if(art.groundVariation)art.groundVariation={...art.groundVariation,tint:inner?'#87848B':'#999695'};
+  art.road={...art.road,tint:inner?'#B9A995':'#CEBDA8'};
+  art.paving={...art.paving,tint:'#ACA8A0'};
+  art.propTints={stone:'#BDBCC3',foliage:'#AABD9B',timber:'#DDC9AA'};
+ }else if(area.id==='S12'||area.id==='B17'){
+  art.ground={...art.ground,tint:'#969A93'};
+  if(art.groundVariation)art.groundVariation={...art.groundVariation,tint:'#9A947E'};
+  art.road={...art.road,tint:'#C7BCA4'};
  }
  return art;
+}
+
+/** The field and the offline chart use the same pigments, lighting and UV drift. */
+export function riverGroundStyle(key:string){
+ const town=key==='3',dock=key==='33',marsh=key==='32',vault=key==='34';
+ // Cold reflected skylight on the ground, open-water colour and lighter silty shallows.
+ const palette:Record<string,string[]>={
+  '3':['#CBDAAD','#DCE0CF','#F4EDD9','#12576C','#56ABA5'],
+  '31':['#E2E6ED','#EEF3FF','#EFE8D8','#193F61','#53A4AB'],
+  '32':['#CCDBB7','#D9E4B3','#FFF0D7','#20565B','#68A997'],
+  '33':['#CDD5D1','#B6CBB4','#DDD2C1','#145268','#57ABAB'],
+  '34':['#DAE4EF','#829C9A','#C8D7E1','#090D12','#0E1B1D']
+ };
+ const [soil,variation,road,deep,shallow]=palette[key];
+ return {
+  soil,variation,road,deep,shallow,
+  light:[town?1.06:dock?1.01:1.04,.018,town?1:0,marsh ? .3 : dock ? .50 : .78],
+  drift:[dock ? .09 : 1.15,dock?0:1,dock||vault?0:.38,marsh||key==='31' ? .36 : 0]
+ };
 }
 
 /** Names of the already constructed walk surfaces. Other surfaces such as

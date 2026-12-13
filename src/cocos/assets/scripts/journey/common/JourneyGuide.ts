@@ -52,7 +52,7 @@ function explorationDormantOrResolved(game:GameSession,areas:Record<string,AreaD
  const s=game.state,area=entry.area?areas[entry.area]:undefined,object=entry.objectId?area?.objects.find(object=>object.id===entry.objectId):undefined;
  if(object?.evidence&&s.flags[object.evidence])return true;
  if(object?.action==='campaign_event'&&game.campaignEventAvailability(object.eventId??'',true).completed)return true;
- return !!entry.enemyId&&(!earlyEnemyActive(entry.enemyId,s.flags,s.receipts)||chapterTwoEnemyRetired(s,entry.enemyId)||peacefulBossRetired(s,entry.enemyId));
+ return !!entry.enemyId&&(!earlyEnemyActive(entry.enemyId,s.flags)||chapterTwoEnemyRetired(s,entry.enemyId)||peacefulBossRetired(s,entry.enemyId));
 }
 /** Completion uses authored task receipts, never XP remaining. Hidden quests
  * and unexplored sites do not become known by running the controller. */
@@ -70,7 +70,7 @@ function objectiveReminder(game:GameSession,areas:Record<string,AreaDef>,target:
  const s=game.state,local=target.area===s.area,task=JOURNEY_TASKS.find(task=>task.id===target.taskId);
  const hint=(progress:string,reminder:string)=>({progress,reminder});
  if(target.patrolEventId){
-  const pending=remainingPatrol(target.patrolEventId,s.receipts),total=campaignPatrolMembers(target.patrolEventId,s.receipts).length;
+  const pending=remainingPatrol(target.patrolEventId,s.receipts),total=campaignPatrolMembers(target.patrolEventId).length;
   const waiting=local&&!s.enemies.some(enemy=>enemy.hp>0&&pending.some(member=>member.area===s.area&&member.enemyId===enemy.id));
   const count=total-pending.length;
   return hint(tr('tracker.kills',{count,total}),waiting?tr('tracker.waitHunt',{count,total}):tr('tracker.patrol',{area:areas[target.area].name}));
@@ -89,7 +89,7 @@ function objectiveReminder(game:GameSession,areas:Record<string,AreaDef>,target:
  const object=target.objectId?areas[target.area]?.objects.find(object=>object.id===target.objectId):undefined;
  const stage=CAMPAIGN_STAGES.find(stage=>stage.id===target.stageId),action=stage&&nextCampaignStageAction(s,stage);
  const eventId=object?.action==='campaign_event'?object.eventId:action?.kind==='event'&&action.area===target.area?action.eventId:view?.id==='quarry-rescue'?'c2-quarry-survey':undefined,event=CAMPAIGN_EVENTS[eventId??''];
- const defeatIds=[...event?.defeatIds??[],...pacingFightEnemies(eventId??'',s.receipts).map(enemy=>enemy.id)];
+ const defeatIds=[...event?.defeatIds??[],...pacingFightEnemies(eventId??'').map(enemy=>enemy.id)];
  if(target.enemyId&&defeatIds.includes(target.enemyId)){
   const count=defeatIds.filter(id=>s.receipts[`kill:${target.area}:${id}`]===true).length;
   return hint(tr('tracker.kills',{count,total:defeatIds.length}),tr('tracker.prerequisite'));

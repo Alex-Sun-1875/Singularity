@@ -10,7 +10,6 @@ export interface DiceView {
  id:string;title:string;prompt:string;skillLabel:string;abilityLabel:string;dc:number;mode:DiceMode;modifiers:CheckModifier[];
  help:{label:string;enabled:boolean}|null;roll:DiceRoll|null;attempt:number;inspiration:number;canReroll:boolean;canCancel:boolean;
  successText:string;failureText:string;chance:number;
- gear?:import('../../equipment/common/EquipmentDice').EquipmentDiceView;
 }
 export const ACTION_NAMES:Record<SkillId,string>={insight:'察迹',persuasion:'对证',investigation:'寻痕',sleight:'拆械',athletics:'破障'};
 export const SKILLS:Record<SkillId,{name:string;ability:string;modifier:number;proficiency:number}>={

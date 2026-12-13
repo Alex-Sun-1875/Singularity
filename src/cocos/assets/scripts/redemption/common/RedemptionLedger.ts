@@ -36,7 +36,6 @@ export function redemptionStoneBalance(s:GameState,tier:number):number {return (
 export function redemptionEquipmentSourceLabel(s:GameState,id:string):string|undefined {const source=s.provenance[id];if(typeof source!=='string'||!validRedemptionEquipmentSource(s,id,source))return;const r=redemptionRecordBySource(s,source)!;return redemptionText('source',{name:redemptionText(redemptionCampaignById(r.campaignId)!.nameKey)});}
 export function validateRedemption(s:GameState){
  const fail=():never=>{throw new Error('无效的兑换礼包记录');},r=s.redemption,receiptKeys=Object.keys(s.receipts).filter(k=>k.startsWith('redemption:'));
- if(r===undefined){if(receiptKeys.length||Object.values(s.provenance).some(v=>v.startsWith('redeem:'))||s.gems.transactions.some(t=>t.kind==='redeem'))fail();return;}
  if(!object(r)||!keys(r,['version','revision','records'])||r.version!==1||!Array.isArray(r.records)||r.records.length>REDEMPTION_RECORD_LIMIT||r.revision!==r.records.length)return fail();
  const campaigns=new Set<string>(),requests=new Set<string>();let sequence=0;
  for(const record of r.records){

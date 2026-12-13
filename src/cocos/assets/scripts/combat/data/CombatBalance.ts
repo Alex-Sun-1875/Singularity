@@ -11,7 +11,7 @@ export const COMBAT_BALANCE={
  defenseReference:42,playerDefenseReference:30,elementalArmorFraction:.25,
  warriorHpPerVitality:3,hpPerVitality:2.5,fireBaseHealth:26,
  warriorRematchDamageScale:.90,
- critPerDexterity:.0006,bowHitFocus:2,bowChargedFocus:6,bowDamageAdjustment:-9,chargedArrowPoise:8,chargedPoisePerStrength:.003,
+ critPerDexterity:.0006,bowHitFocus:2,bowChargedFocus:6,chargedArrowPoise:8,chargedPoisePerStrength:.003,
  fireRegenPerIntellect:.01,fireRegenBonusCap:1,wardPerIntellect:.0005,wardBonusCap:.04,wardFocus:8,
  penetrationReference:36,maximumPenetration:.65,
  armorPerVitality:.20,resistancePerIntellect:.12,thunderResistancePerIntellect:.065,

@@ -32,6 +32,8 @@ export const BOSS_FLAT_ASSETS:Readonly<Record<string,string>>={
  "elite-02": "chapters/chapter-02/bosses/riftwind-hunter/appearance",
  "captain/roadblock-full": "chapters/chapter-02/bosses/roadblock-warlord/appearance",
  "elite-05/reclaimer-full": "chapters/chapter-02/bosses/cargo-reclaimer/appearance",
+ "chainwell/archer": "chapters/chapter-02/bosses/chainwell-warden/archer",
+ "chainwell/mage": "chapters/chapter-02/bosses/chainwell-warden/mage",
  "elite-06/chainwell-full": "chapters/chapter-02/bosses/chainwell-warden/appearance",
  "ridgebreaker/ridge-full": "chapters/chapter-02/bosses/ridgebreaker/appearance",
  "elite-05": "chapters/chapter-02/bosses/furnace-colossus/appearance",

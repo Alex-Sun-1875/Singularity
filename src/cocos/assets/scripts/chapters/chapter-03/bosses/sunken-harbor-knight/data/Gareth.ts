@@ -48,7 +48,7 @@ export function createGarethProfile(){
  const javelinMinRange=4.35,javelinRange=14,javelinFlightRange=19.2,javelinSpeed=28;
  const projectile=step(GARETH_JAVELIN,.74,.40,32,{...lane(javelinFlightRange,.64),offsetZ:GARETH_SPEAR.tipOffset},'volley',{
   active:.29,bossLeadSeconds:.54,extendOffscreenWindup:false,bossImpactMultiplier:.64,
-  projectile:{kind:'spell',speed:javelinSpeed,previousSpeed:[17,22],previousBaseDamage:26,legacyStoryBaseDamage:23,range:javelinFlightRange,radius:.32,count:1,spreadDegrees:0,element:'physical',
+  projectile:{kind:'spell',speed:javelinSpeed,range:javelinFlightRange,radius:.32,count:1,spreadDegrees:0,element:'physical',
    collidesWithWalls:true,homing:false,trackLaunch:true},
  });
  const javelinWindow={minRange:javelinMinRange,maxRange:javelinRange,maxAngleDegrees:76,maxTurnDegrees:62};

@@ -11,6 +11,5 @@ export function authoredWaypoint(area:AreaDef):Waypoint|undefined {
  return {id:area.id,name:area.name,area:area.id,point:{x:point.x,z:point.z}};
 }
 export function waypointUnlocked(flags:Record<string,boolean>,area:AreaDef):boolean {
- // Old checkpoint proofs are migrated once by GameSession.restore.
  return !!authoredWaypoint(area)&&!!flags[`visited:${area.id}`]&&!!flags[`waypoint:${area.id}`];
 }

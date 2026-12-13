@@ -5,7 +5,7 @@
 - 当前 Cocos / TapTap 小游戏开发、修复、构建与交付使用 [`singularity-development`](.agents/skills/singularity-development/SKILL.md)。
 - 章节开放、主线阶段、成长上限和版本更新后的自动任务续接使用 [`singularity-chapter-design`](.agents/skills/singularity-chapter-design/SKILL.md)。
 - UI、HUD、交互的新增、调整和验收使用 [`singularity-ui-design`](.agents/skills/singularity-ui-design/SKILL.md)，完整长期规范维护在其[参考规范](.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)。通用前端技能不能替代已确认的项目规则。
-- 新增或调整地图时，先从所属区域原画确定地标、地形轮廓与主路关系，再按角色尺度安排道路、街坊或作业区，用当地材质和受光表现疏密。石桥镇是明亮手绘城镇的参考。地点图和小地图共用实景底图，按[地图美术与跨视图设计规范](docs/maps/map-art-style-v1.md)对照原画并实际走查。
+- **新增或重制地图一律先画区域原画，再以原画为视觉参考，按角色尺度另绘实际可玩地图。** 已有合适的原画就沿用，缺少的先补画。调整现有地图也要对照原画，保留地形轮廓、地标方位、主路关系与当地光色。石桥镇是明亮手绘城镇的参考。地点图和小地图共用实景底图，按[地图制作流程](docs/maps/map-art-style-v1.md#地图制作流程)对照验收并实际走查。
 - 普通怪、循环精英、猎群编成、击杀经验及刷怪节奏使用 [`singularity-monster-design`](.agents/skills/singularity-monster-design/SKILL.md)。
 - Boss 的三阶段、出招频率、连招、外观动作与特效判定接入使用 [`singularity-boss-design`](.agents/skills/singularity-boss-design/SKILL.md)。
 - **Boss 连招要把上一拍的落点、重心和持武器姿势直接接到下一拍起手。** 连段间禁止插入待机或整套收招。续招条件满足时由动作带出下一拍，整套结束或条件失效后留出反击窗口。按正常速度实战验收，检查整身动作、实际位移、方向、特效和判定是否连贯。

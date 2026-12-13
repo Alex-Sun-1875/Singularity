@@ -13,7 +13,7 @@ export interface EnemyGeometry {
 }
 export type EnemyStatusDef={kind:'slow';percent:number;seconds:number}|{kind:'burn';baseDamagePerSecond:number;seconds:number};
 export interface EnemyAttackableAnchor {kind:'stake'|'mirrorFrame'|'chainLock';placement:'casterFront'|'zoneEnd'|'zoneCenter';offsetMetres?:number;hp:number;radius:number;directHitsOnly:true;reward:false;expiresWithZone?:true;expiresWithStep?:true;interruptOwner?:true;interruptSeconds?:number}
-export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;previousSpeed?:number|readonly number[];previousBaseDamage?:number;legacyStoryBaseDamage?:number;range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false|{turnRadiansPerSecond:number};trackLaunch?:true;pullMetres?:number}
+export interface EnemyProjectileDef {kind:'crossbow'|'spell';speed:number;range:number;radius:number;count:number;spreadDegrees:number;element:EnemyDamageElement;status?:EnemyStatusDef;collidesWithWalls:true;homing:false|{turnRadiansPerSecond:number};trackLaunch?:true;pullMetres?:number}
 export interface EnemyZoneDef {duration:number;tickInterval:number;tickBaseDamage:number;element:EnemyDamageElement;maxTicks:number;maxActivePerOwner:number;status?:EnemyStatusDef;attackableAnchor?:EnemyAttackableAnchor;hitOncePerTarget?:boolean;blocksMovement:boolean;escapeWidthMetres?:number}
 export interface EnemySelfMove {mode:'charge'|'visibleReposition';distance:number;duration:number;collisionStops:true;collisionStaggerSeconds?:number;easeTravel?:true;stopShortOfTarget?:number;allowStationary?:true}
 export interface EnemySupportDef {effect:'nextWindupReduction'|'rallyApproach';radius:number;maxAffected:number;hasteSeconds?:number;minWindup?:number;duration:number;excludeSelf:true;affectsExistingOnly:true}
@@ -45,7 +45,7 @@ export interface EnemyAttackStep {
  bossPoseVariant?:0|1|2|3;
  bossFlatPose?:string;
  bossFollowUp?:BossFollowUp;
- bossWindupMove?:{mode:'side'|'back'|'forward';distance:number;start?:number;duration?:number};
+ bossWindupMove?:{mode:'side'|'back'|'forward';distance:number;stopDistance?:number;start?:number;duration?:number};
  bossContactWidth?:number;
  bossSweptContact?:true;
  bossFacingOffsetDegrees?:number;
@@ -70,7 +70,6 @@ export interface EnemyAttackDef {
  /** Applied on contact so already-flying projectiles remain valid across balance updates. */
  bossImpactMultiplier?:number;
  bossRecoveryByPhase?:readonly [number,number,number];
- saveOnly?:true;
 }
 export interface BossAppearance {
  flatAsset:string;skeletalAsset:string;flatPoseAliases?:Readonly<Record<string,string>>;
@@ -78,7 +77,7 @@ export interface BossAppearance {
  flatAirborne?:number;flatLandingAt?:number;
  steadyCamera?:{nearMetres:number;deadZoneMetres:number};
  flatTransitions?:{start?:string;charge:string;chargeFollow?:string;chargeRecover?:string;sweep?:string;volley?:string};
- flatGlide?:boolean;flatLowBody?:boolean;fireField?:true;fireSprites?:true;
+ flatGlide?:boolean;flatFaceTarget?:boolean;flatLowBody?:boolean;fireField?:true;fireSprites?:true;
 }
 export interface EnemyCombatProfile {
  id:string;name:string;route:'legacy'|'profile';body:'human'|'machine'|'beast';hurtRadius?:number;solidBody?:boolean;recoveryDamageMultiplier?:number;staggerDamageMultiplier?:number;movement:{speed:number;turnRate:number;preferredRange:number;awarenessRange:number;damagedAwarenessRange:number;stationary?:true;facingPoint?:{x:number;z:number}};

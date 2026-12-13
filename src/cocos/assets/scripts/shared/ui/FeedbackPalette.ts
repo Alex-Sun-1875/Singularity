@@ -1,5 +1,5 @@
 /** Shared visual semantics. Pure data: no engine, storage, or gameplay rules. */
-const P={ivory:'#EDE4CB',muted:'#AF9D85',red:'#F18E9F',enemy:'#C4332F',loss:'#DE9352',green:'#7BDEB4',cyan:'#83CDE6',amber:'#F0B666',gold:'#F7DA9D',fire:'#F7A765',lightning:'#A9B4FF',purple:'#C4A5ED',orange:'#F5A45D',dark:'#150F10'} as const;
+const P={ivory:'#EDE4CB',muted:'#AF9D85',red:'#F18E9F',enemy:'#C4332F',loss:'#FFE99A',green:'#7BDEB4',cyan:'#83CDE6',amber:'#F0B666',gold:'#F7DA9D',fire:'#F7A765',lightning:'#A9B4FF',purple:'#C4A5ED',orange:'#F5A45D',dark:'#150F10'} as const;
 export const FEEDBACK_PALETTE={
  'text.normal':P.ivory,'text.preparation':'#FFF0C9','text.preparationAccent':'#F2CB82','text.secondary':'#C6B69F','text.disabled':P.muted,'text.outline':P.dark,'icon.normal':'#FFFFFF',
  'control.disabled':'#120D0A','control.hover':'#DAAE65','control.pressed':'#120D0A',
@@ -10,6 +10,8 @@ export const FEEDBACK_PALETTE={
  'resource.stamina':P.amber,'resource.focus':P.green,'resource.mana':P.cyan,
  'health.player':'#C35D75','health.text':P.green,'health.enemy':P.enemy,'health.loss':P.loss,'health.low':P.amber,'health.critical':P.red,'health.shield':P.cyan,
  'damage.echo':'#F4F7FF','damage.physical':P.ivory,'damage.fire':P.fire,'damage.lightning':P.lightning,'damage.arcane':P.purple,'damage.taken':P.red,'damage.heal':P.green,'damage.absorbed':P.cyan,'damage.miss':P.muted,'damage.critical':P.gold,
+ 'hitText.physical':'#91F4FF','hitText.fire':'#FF9058','hitText.lightning':'#A5B7FF','hitText.arcane':'#F2A8FF','hitText.outline':'#090912',
+ 'hitText.critical':'#FFDE86','hitText.criticalOutline':'#331207',
  'identity.enemy':P.red,'identity.ally':P.green,'identity.neutral':P.ivory,'identity.elite':P.amber,'identity.boss':P.gold,
  'telegraph.windup':P.amber,'telegraph.active':P.red,'telegraph.friendly':P.cyan,
  'status.burn':P.fire,'status.slow':P.cyan,'status.control':P.purple,'status.buff':P.green,
@@ -19,6 +21,12 @@ export const FEEDBACK_PALETTE={
  'reward.gold':P.gold,'reward.experience':P.purple,'reward.skillPoint':P.green,
 } as const;
 export type FeedbackRole=keyof typeof FEEDBACK_PALETTE;
+// Only the floating numbers need to contrast with terrain. Keep the underlying
+// damage roles for elemental effects, enemy tints and hit aggregation.
+export const ENEMY_HIT_TEXT:Readonly<Partial<Record<FeedbackRole,FeedbackRole>>>={
+ 'damage.physical':'hitText.physical','damage.fire':'hitText.fire','damage.lightning':'hitText.lightning',
+ 'damage.arcane':'hitText.arcane','damage.echo':'damage.echo',
+};
 export interface NavigationFeedbackState {navigating:boolean;paused:boolean;arrived:boolean;blocked:boolean}
 export function navigationFeedbackRole(s:NavigationFeedbackState):FeedbackRole {
  return s.navigating?'state.running':s.arrived?'state.ready':s.paused?'state.paused':s.blocked?'state.blocked':'state.idle';

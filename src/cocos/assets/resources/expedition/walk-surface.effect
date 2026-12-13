@@ -1,0 +1,41 @@
+CCEffect %{
+  techniques:
+  - name: terrain
+    passes:
+    - vert: walking-ground-vs:vert
+      frag: walking-ground-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: true }
+      properties:
+        terrainTexture: { value: white }
+        playerXZ: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram walking-ground-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec4 v_ground;
+  vec4 vert () {
+    vec4 world = cc_matWorld * vec4(a_position, 1.0);
+    v_ground = vec4(a_texCoord, world.xz);
+    return cc_matViewProj * world;
+  }
+}%
+
+CCProgram walking-ground-fs %{
+  precision highp float;
+  in vec4 v_ground;
+  uniform sampler2D terrainTexture;
+  uniform ActorPosition { vec4 playerXZ; };
+  vec4 frag () {
+    vec3 ground = texture(terrainTexture, v_ground.xy).rgb;
+    vec2 d = (v_ground.zw - playerXZ.xy) * playerXZ.z;
+    float contact = 1.0 - smoothstep(0.05, 0.73, length(d * vec2(1.0, 1.48)));
+    float shadow = 1.0 - smoothstep(0.16, 0.88, length((d + vec2(.26, .18)) * vec2(.87, 1.3)));
+    vec3 lit = ground * (1.0 - contact*.41 - shadow*.25);
+    return vec4(lit, 1.0);
+  }
+}%

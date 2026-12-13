@@ -7,6 +7,7 @@ import type {GameSession,EnemyState} from '../../core/GameSession';
 import {bossKind,bossName,nearestBoss,BOSS_NOTICE_RANGE} from '../../combat/common/BossAwareness';
 import type {JourneyGuidance} from '../../journey/common/JourneyGuide';
 import {objectiveTarget,type ObjectiveTarget} from '../../journey/common/ObjectiveTarget';
+import {riverArea,riverPassages} from '../../world/data/ExpeditionAreas';
 import {AREAS} from '../../world/data/WorldData';
 import {playableExits} from '../../journey/data/ChapterJourney';
 import {LocalCartography as Chart,type MiniMapFogState} from './LocalCartography';
@@ -104,11 +105,17 @@ export class MiniMap {
   }
  }
  private project(x:number,z:number):{x:number;y:number}{return{x:x*this.right.x+z*this.right.z,y:x*this.up.x+z*this.up.z};}
- private orient(camera:Camera):void{
-  const rotation=camera.node.worldRotation;if(Quat.strictEquals(rotation,this.cameraRotation))return;this.cameraRotation.set(rotation);
-  const right=camera.node.right,up=camera.node.up,bearing=Math.atan2(right.z,right.x),tilt=Math.hypot(up.x,up.z);
+ private orient(camera:Camera,areaChanged:boolean,painting:boolean):void{
+  const rotation=camera.node.worldRotation;
+  if(!areaChanged&&Quat.strictEquals(rotation,this.cameraRotation))return;
+  this.cameraRotation.set(rotation);
+  const right=camera.node.right,up=camera.node.up,bearing=Math.atan2(right.z,right.x);
+  // Exterior paintings already compensate for the camera's tilt. Apply the
+  // same unit projection to the map, its pins and the player heading.
+  const vertical=Math.hypot(up.x,up.z),tilt=painting?1:vertical;
   if(Math.abs(bearing-this.bearing)<.000001&&Math.abs(tilt-this.tilt)<.000001)return;
-  this.bearing=bearing;this.tilt=tilt;this.right={x:right.x,z:right.z};this.up={x:up.x,z:up.z};
+  const scale=painting?1/Math.max(.001,vertical):1;
+  this.bearing=bearing;this.tilt=tilt;this.right={x:right.x,z:right.z};this.up={x:up.x*scale,z:up.z*scale};
   // The world camera looks down with world Y upright. Reflect chart +Z, then
   // rotate into its ground bearing and apply the same foreshortening as the view.
   this.chartBasis.setRotationFromEuler(0,0,bearing*180/Math.PI);this.chartProjection.setScale(1,tilt,1);
@@ -117,12 +124,13 @@ export class MiniMap {
  // All chart projection, exploration checks and contact scans share a 200 ms budget.
  private updateDue(){this.updateClock+=director.getDeltaTime();if(this.updateClock+1e-6<.2)return false;this.updateClock=0;return true;}
  update(game:GameSession,camera:Camera,guide:JourneyGuidance|null=null):void{
-  if(!this.updateDue()&&this.area===game.state.area&&this.journey===game)return;
+  if(!this.updateDue()&&this.area===game.state.area&&this.journey===game&&this.surveySource===this.hud.areaSurvey)return;
   this.guidance=guide;
   const area=AREAS[game.state.area];if(!area)return;
   const p=game.state.player,areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt,oldScale=this.scale;this.journey=game;
+  const surveyed=riverArea(area.id);
   const explored=Chart.track(game);
-  this.orient(camera);
+  this.orient(camera,areaChanged,surveyed&&area.kind!=='interior');
   const projectionChanged=oldBearing!==this.bearing||oldTilt!==this.tilt,tilt=Math.max(.1,this.tilt);
   // Rooms fit the aperture. Across larger districts the dial frames the
   // next junction. The map page still supplies the complete local survey.
@@ -137,6 +145,8 @@ export class MiniMap {
    if(survey!==this.surveySource){
     this.surveySprite?.node.destroy();this.surveySource=survey;
     this.surveySprite=survey?.attach(this.terrain,width,height)??null;
+    // River artwork has north at -Z, whereas the camera capture has north at +Z.
+    if(surveyed)this.surveySprite?.node.setScale(1,-1,1);
    }else this.surveySprite?.node.getComponent(UITransform)!.setContentSize(width,height);
    this.roadInk.node.setSiblingIndex(this.terrain.children.length-1);
    this.fog.node.setSiblingIndex(this.terrain.children.length-1);
@@ -148,7 +158,7 @@ export class MiniMap {
   const halfX=this.worldRadius*spanX,halfZ=this.worldRadius*spanZ;
   this.center.x=Math.max(-area.width/2+halfX,Math.min(area.width/2-halfX,p.x));this.center.z=Math.max(-area.depth/2+halfZ,Math.min(area.depth/2-halfZ,p.z));
   position(this.terrain,-this.center.x*this.scale,-this.center.z*this.scale);
-  if(areaChanged||this.scale!==oldScale){
+  if(!surveyed&&(areaChanged||this.scale!==oldScale)){
    const fog=Chart.miniMapFogLayout(area);
    position(this.fog.node,fog.x*this.scale,fog.z*this.scale);
    this.fog.node.getComponent(UITransform)!.setContentSize(fog.worldWidth*this.scale,fog.worldDepth*this.scale);
@@ -167,7 +177,8 @@ export class MiniMap {
     this.fogState=undefined;
    }
   }
-  const repaintFog=areaChanged||!this.fogState;
+  if(surveyed)this.fog.enabled=false;
+  const repaintFog=!surveyed&&(areaChanged||!this.fogState);
   if(repaintFog)this.fogState=Chart.paintMiniMapFog(this.fogPixels,area);
   if(explored||repaintFog){
    const hasFog=Chart.rasterizeMiniMapFog(this.fogPixels,area,game,this.fogState);
@@ -219,7 +230,13 @@ export class MiniMap {
    if(selected)guidedExit={kind:'guidedExit',x,y,primary:true,locked,blocked:this.objective?.blocked,arrow};
    else pins.push({kind:'exit',x,y,primary:index===0,locked,arrow});
   }
+  const gates=riverArea(area.id)?riverPassages(area.id):undefined;
   for(const object of area.objects){
+   if(gates?.some(g=>g.site===object.id)){
+    const q=this.project(object.x-this.center.x,object.z-this.center.z),x=q.x*this.scale,y=q.y*this.scale;
+    if(Math.hypot(x,y)<=this.chartRadius-12&&!guided('object',object.id))pins.push({kind:'exit',x,y});
+    continue;
+   }
    if(!game.interactionVisible(object)||!Chart.revealed(area.id,object,game)||['cache','inspect','locked_cache'].includes(object.action)&&!object.actor)continue;
    if(guided('object',object.id))continue;
    const kind=Chart.kind(object);if(kind==='place')continue;

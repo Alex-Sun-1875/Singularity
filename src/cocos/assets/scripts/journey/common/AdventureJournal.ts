@@ -5,6 +5,7 @@ import {highlandErrandText} from '../../chapters/chapter-02/locales/HighlandErra
 import type {AreaDef,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import {AREAS} from '../../world/data/WorldData';
+import {riverArea} from '../../world/data/ExpeditionAreas';
 import {JOURNEY_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyBossKey,journeyChapterDisplay,playableArea,type JourneyTask} from '../data/ChapterJourney';
 import {FIELD_QUESTS} from '../../campaign/data/FieldQuests';
 import {CLOCK_QUEST,GROWING_QUESTS} from '../../equipment/data/GrowingEquipment';
@@ -160,7 +161,7 @@ function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
  const result=entry('stage:'+stage.id,'main',stage.chapter,stage.name,done?'completed':current&&unlocked?'active':'locked',stage.story);
  const actions=campaignStageActions(s,stage),next=actions.find(value=>!campaignStageActionDone(s,value));
  result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text('gate.chapter'):current?stage.story:text('gate.previous')));
- const experience=done?(creditedXp(s.progression,campaignStageKey(stage.id))??0):Math.min(remainingPlayerXp(s.progression),campaignStageExperience(s,stage));
+ const experience=done?(creditedXp(s.progression,campaignStageKey(stage.id))??0):Math.min(remainingPlayerXp(s.progression),campaignStageExperience(stage));
  result.sections.push(section('reward','section.reward',text('reward.stage',{experience,tier:stage.chapter})+'\n'+text('reward.once')));
  for(let i=0;i<actions.length;i++){
   const action=actions[i],completed=campaignStageActionDone(s,action),active=current&&next===action,area=AREAS[action.area];
@@ -199,7 +200,7 @@ function chapterEntry(context:Context,chapter:typeof JOURNEY_CHAPTERS[number],ch
 }
 
 function areaEntry(context:Context,area:AreaDef,stories:JournalEntry[]):JournalEntry {
- const current=context.game.state.area===area.id,result=entry(`area:${area.id}`,'area',chapterForArea(area.id),area.name,current?'active':'available',area.subtitle),waypoint=authoredWaypoint(area),unlocked=waypointUnlocked(context.game.state.flags,area);
+ const current=context.game.state.area===area.id,result=entry(`area:${area.id}`,'area',riverArea(area.id)?3:chapterForArea(area.id),area.name,current?'active':'available',area.subtitle),waypoint=authoredWaypoint(area),unlocked=waypointUnlocked(context.game.state.flags,area);
  result.waypoint=unlocked;addTarget(result,target(context,result,result.id+':site',area.id,area.name,waypoint?.point??area.spawn));
  result.sections.push(section('location','section.location',text(current?'location.current':'location.visited')));
  const related=stories.filter(story=>(story.kind==='main'||story.kind==='side')&&story.targets.some(target=>target.area===area.id));
@@ -248,7 +249,7 @@ export function journalEntries(game:GameSession):JournalEntry[] {
  }
  stories.push(...treasureJournal(game,AREAS,c.known));
  const chapters=JOURNEY_CHAPTERS.map(chapter=>chapterEntry(c,chapter,stories));
- const areas=Object.values(AREAS).filter(area=>playableArea(area.id)&&liveChapter(chapterForArea(area.id))&&areaKnown(c,area.id)&&!/^T[1-6]$/.test(area.id)).map(area=>areaEntry(c,area,stories));
+ const areas=Object.values(AREAS).filter(area=>area.id===game.state.area&&riverArea(area.id)||playableArea(area.id)&&liveChapter(chapterForArea(area.id))&&areaKnown(c,area.id)&&!/^T[1-6]$/.test(area.id)).map(area=>areaEntry(c,area,stories));
  return [...chapters,...stories,...areas];
 }
 function areaPreview(game:GameSession,id:string,entries:JournalEntry[]):JournalEntry|null {

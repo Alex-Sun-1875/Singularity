@@ -13,7 +13,6 @@ import {forgingAffixText} from '../../crafting/data/EquipmentForging';
 import {itemGemView} from '../../gems/common/GemWorkshop';
 import {gemName,gemValueText} from '../../gems/data/Gems';
 import {professionAcceptsItem} from '../../progression/common/CombatLoadouts';
-import {bonusText,itemGearBonus} from '../common/EquipmentDice';
 import {type EquipmentSlot,type ItemDef} from '../data/Equipment';
 import {equipmentChangeReason,equipmentText} from '../locales';
 import {EquipmentArt} from './EquipmentArt';
@@ -73,7 +72,7 @@ export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,ta
  rows.push({label:'强化等级',value:`＋${forge.rank} / ＋${forge.cap}`});
  if(gems.eligible)rows.push({label:'宝石孔',value:`${gems.sockets.slice(0,gems.opened).filter(Boolean).length} 已镶 · ${gems.opened} / ${gems.capacity} 已开`});
  const notes=[...forge.affixes.map(forgingAffixText),...gems.sockets.slice(0,gems.opened).flatMap(g=>g?[gemName(g.tier)+' · '+gemValueText(g.stat,g.tier,g.units)]:[]),
-  bonusText(itemGearBonus(s,item.id)),base.description].filter(Boolean).join('\n');
+  base.description].filter(Boolean).join('\n');
  const {card,inner,gap,close,place,maxHeight}=backpackPropertyCard(ui,inlay);
  const lineH=Math.max(18*u,ui.minFont*1.4),rowH=Math.max(21*u,ui.minFont*1.65);
  const hint=removal&&!removal.available?removal.reason:undefined;

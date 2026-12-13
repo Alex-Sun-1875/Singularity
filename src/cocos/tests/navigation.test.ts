@@ -88,15 +88,16 @@ test('automation walks to a firing position and lands real bow damage without cr
  assert.deepEqual(enemyApproachPath(game,opaque,enemy),[]);
 });
 
-test('waypoints require reaching an authored safe point; old checkpoint activations migrate once',()=>{
+test('waypoints require reaching an authored safe point and retain explicit unlocks',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0},game=new GameSession(1,world),town=getArea('S01');
  game.enter(town,{x:40,z:-35});
  assert.equal(game.state.flags['visited:S01'],true);assert.equal(game.state.flags['waypoint:S01'],undefined);
  assert.equal(game.fastTravelAvailability(town).available,false);
  game.enter(town,town.objects.find(o=>o.action==='checkpoint'));
  assert.equal(game.state.flags['waypoint:S01'],true);
- const old=game.snapshot();delete old.receipts['waypoint:v1'];delete old.flags['waypoint:S01'];
- const restored=GameSession.restore(old,world);assert.equal(restored.state.flags['waypoint:S01'],true);assert.equal(restored.state.receipts['waypoint:v1'],true);
+ const restored=GameSession.restore(game.snapshot(),world);assert.equal(restored.state.flags['waypoint:S01'],true);
+ const checkpointOnly=game.snapshot();delete checkpointOnly.flags['waypoint:S01'];
+ assert.equal(GameSession.restore(checkpointOnly,world).state.flags['waypoint:S01'],undefined);
  const unknown=getArea('S02');restored.state.flags['visited:S02']=true;assert.equal(restored.fastTravelAvailability(unknown).available,false);
 });
 

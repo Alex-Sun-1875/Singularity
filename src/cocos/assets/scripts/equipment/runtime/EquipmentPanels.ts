@@ -191,7 +191,7 @@ export function renderCharacterStats(hud:Hud,game:GameSession){
  const stats=[
   [pt('panel.attackPower'),attackRangeText(p.attackPower),'power'],
   [pt('panel.baseDamage'),damageRangeText(p.baseDamage),'power'],
-  ['常驻伤害加成',percentText((p.damageBonus.general+p.damageBonus.typed)/100),'power'],
+  [pt('panel.damageMultiplier'),percentText(p.damageBonus.multiplier),'power'],
   ['护甲／物理减伤',`${Number(defense.armor.toFixed(1))} / ${reductionText(defense.armor)}`,'armor'],
   ...(elemental.every(v=>v===elemental[0])?[['火／雷／奥减伤',elemental[0],'armor']]:
    elemental.map((v,i)=>[pt(elementKeys[i]),v,'armor'])),

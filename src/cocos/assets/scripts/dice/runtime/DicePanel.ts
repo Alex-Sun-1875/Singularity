@@ -1,24 +1,16 @@
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {Color,EventTouch,Graphics,Label,Node,UITransform,ButtonComponent as Button,Sprite,sys} from 'cc';
 import type {DiceView} from '../../progression/common/SkillChecks';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
-import {equipmentIconFrame} from '../../equipment/runtime/EquipmentIconFrame';
 import {Hud} from '../../app/Hud';
 import {UiSkin} from '../../shared/ui/UiSkin';
-import {equipmentTypeName,equipmentBasePresentation} from '../../equipment/runtime/EquipmentPresentation';
-import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
-import {RpgPanel} from '../../shared/ui/RpgPanel';
-import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
 import {DoubleGoldFrame} from '../../shared/ui/DoubleGoldFrame';
 import {bindButtonFeedback,type ButtonFeedback,type ButtonFeedbackState} from '../../shared/ui/ButtonFeedback';
 
 const DURATION=1;
 const T={surface:C.panel,felt:new Color(21,15,10),edge:C.line,gold:C.gold,text:C.ink,muted:C.muted,quiet:F.color('text.disabled'),green:F.color('state.success'),red:F.color('state.failure'),ink:C.dark};
-const GEAR_NOTICE={width:480,inset:26,ruleInset:12,artInset:20,labelWidth:44,artSize:104,artGap:24,textGutter:6} as const;
 type Point={x:number;y:number;z:number};
 type Die={node:Node;graphics:Graphics;face:Label;marks:Label[];caption:Label;radius:number;index:number;cube:boolean;body?:Node;art?:Sprite};
 type Control={node:Node;visual:Node;graphics:Graphics;label:Label;enabled:boolean;primary:boolean;title:string;w:number;h:number;state:ButtonFeedbackState;feedback?:ButtonFeedback;selected:boolean};
@@ -49,16 +41,14 @@ export class DicePanel {
   const newRoll=owned&&previous?.id===view.id&&!!view.roll&&(!previous.roll||previous.roll.attempt!==view.roll.attempt);
   this.elapsed=same&&this.elapsed<DURATION?this.elapsed:newRoll?0:DURATION;this.current=view;this.destroyOwned();this.hud.clearModal();
   this.builtWidth=this.hud.width;this.builtHeight=this.hud.height;
-  const narrow=this.hud.width<760,unit=this.hud.uiUnit,safe=sys.getSafeAreaRect(false);
-  const w=view.gear?Math.max(48,Math.min(GEAR_NOTICE.width*unit,safe.width-32*unit)):Math.max(48,Math.min(sys.isMobile?1440:1160,this.hud.width-(narrow?24:56)));
-  const h=view.gear?Math.max(80,Math.min((narrow?500:344)*unit,this.equipmentNoticeCopy(view,w/unit).preferredHeight*unit,safe.height-32*unit)):Math.max(80,Math.min(648,this.hud.height-44));
+  const narrow=this.hud.width<760;
+  const w=Math.max(48,Math.min(sys.isMobile?1440:1160,this.hud.width-(narrow?24:56)));
+  const h=Math.max(80,Math.min(648,this.hud.height-44));
   const host=this.hud.node('DiceModal',this.hud.modal,0,0,this.hud.width,this.hud.height);this.host=host;
-  const shade=this.hud.node('DiceShade',host,0,0,this.hud.width,this.hud.height),g=shade.addComponent(CompactGraphics);g.fillColor=new Color(12,8,5,view.gear?170:238);g.rect(-this.hud.width/2,-this.hud.height/2,this.hud.width,this.hud.height);g.fill();
+  const shade=this.hud.node('DiceShade',host,0,0,this.hud.width,this.hud.height),g=shade.addComponent(CompactGraphics);g.fillColor=new Color(12,8,5,238);g.rect(-this.hud.width/2,-this.hud.height/2,this.hud.width,this.hud.height);g.fill();
   for(const event of [Node.EventType.TOUCH_START,Node.EventType.TOUCH_MOVE,Node.EventType.TOUCH_END,Node.EventType.TOUCH_CANCEL])shade.on(event,(e:EventTouch)=>{e.propagationStopped=true;});
-  const panel=view.gear?this.hud.node('DiceFrame',host,-this.hud.width/2+safe.x+safe.width/2,-this.hud.height/2+safe.y+safe.height/2,w,h):this.hud.panel(host,0,0,w,h,T.surface);panel.name='DiceFrame';
-  if(view.gear)UiSkin.panel(panel,w,h,T.surface,'panel',false,.5*unit);
+  const panel=this.hud.panel(host,0,0,w,h,T.surface);panel.name='DiceFrame';
   const leather=panel.getChildByName('Skin:ui/quiet-bronze/leather-inset-v8')?.getComponent(Sprite);if(leather)leather.color=new Color(255,255,255,65);
-  if(view.gear){this.equipmentLayout(panel,w,h,view);panel.getComponent(DoubleGoldFrame)?.bringBorderToFront();return;}
   if(narrow){this.rotation(panel,w,h,view);this.refresh();return;}
   this.landscape(panel,w,h,view);panel.getComponent(DoubleGoldFrame)?.bringBorderToFront();this.refresh();
  }
@@ -75,49 +65,6 @@ export class DicePanel {
   for(let i=0;i<count;i++){const x=center+(i-(count-1)/2)*stageW/2.45,node=this.hud.node(`D20-${i}`,panel,x,y(-22),radius*2.8,radius*2.8),graphics=node.addComponent(CompactGraphics),face=this.dieLabel(node,`DieFace-${i}`,radius,55),marks=Array.from({length:19},(_,j)=>this.dieLabel(node,`Facet-${i}-${j+1}`,radius,26)),caption=this.label(panel,'',x-stageW/(count*2),y(-141),stageW/count,14*font,T.muted,28*sy,Label.HorizontalAlign.CENTER);this.dice.push({node,graphics,face,marks,caption,radius,index:i,cube:false});}
   this.formula=this.label(panel,'',left+10,y(-184),stageW-20,18*font,T.muted,38*sy,Label.HorizontalAlign.CENTER);
   this.line(panel,split,y(137),split,y(-202),alpha(T.edge,85));this.actionDetails(panel,detail,detailW,sy,view,font);this.footer(panel,w,sy,view);
- }
- private equipmentNoticeCopy(view:DiceView,width:number){
-  const item=EQUIPMENT[view.gear!.item],base=equipmentBasePresentation(item,view.gear!.level,view.gear!.acquisitionSource),portrait=this.hud.width<this.hud.height;
-  const paragraphs:{name:string;title:string;value:string;size:number;color:Color;height:number}[]=[],bodyWidth=width-2*GEAR_NOTICE.inset-GEAR_NOTICE.labelWidth-GEAR_NOTICE.textGutter;
-  const add=(name:string,title:string,value:string,size:number,color:Color)=>{if(!value)return;const lines=value.split('\n').reduce((sum,line)=>sum+Math.max(1,Math.ceil(Array.from(line).reduce((n,char)=>n+(char.charCodeAt(0)<128?.54:1),0)/(bodyWidth/size))),0);paragraphs.push({name,title,value,size,color,height:lines*(size+5)});};
-  add('EquipmentLore','介绍',base.lore,13,T.muted);
-  add('OwnedEquipmentDescription','特效',base.description,13,T.text);
-  add('EquipmentSource','来源',base.source,13,T.muted);
-  const bodyTop=portrait?278:156,copyHeight=paragraphs.reduce((sum,p)=>sum+p.height,0)+Math.max(0,paragraphs.length-1)*8;
-  return {item,base,paragraphs,bodyTop,copyHeight,preferredHeight:bodyTop+copyHeight+76};
- }
- private equipmentLayout(panel:Node,w:number,h:number,view:DiceView){
-  const u=this.hud.uiUnit,W=w/u,H=h/u,portrait=this.hud.width<this.hud.height,left=GEAR_NOTICE.inset,right=W-left,contentW=right-left,textRight=right,x=(v:number)=>(v-W/2)*u,y=(v:number)=>(H/2-v)*u;
-  const {item,base,paragraphs,bodyTop}=this.equipmentNoticeCopy(view,W),artSize=GEAR_NOTICE.artSize,bodyLeft=portrait?left:left+artSize+GEAR_NOTICE.artGap,bodyW=textRight-bodyLeft;
-  const text=(name:string,value:string,l:number,t:number,width:number,size=13,color=T.text,height=24,align=Label.HorizontalAlign.LEFT)=>{
-   const label=this.hud.text(panel,value,x(l+width/2),y(t),width*u,size*u,color,height*u);label.node.name=name;applyRpgFont(label);label.horizontalAlign=align;label.lineHeight=(size+5)*u;label.enableWrapText=true;label.overflow=Label.Overflow.CLAMP;return label;
-  };
-  text('EquipmentNoticeTitle','获得装备',left,22,textRight-left,12,T.gold,20);
-  const art=this.hud.node('EquipmentHero:'+item.id,panel,x(portrait?W/2:GEAR_NOTICE.artInset+artSize/2),y(portrait?98:92),artSize*u,artSize*u),frame=equipmentIconFrame(art,artSize*u,artSize*u,{quality:item.quality,scale:u,ornamentScale:1.75});
-  EquipmentArt.rawIcon(frame.content,item,(artSize-6)*u,(artSize-6)*u);
-  text('OwnedEquipmentName',item.name,bodyLeft,portrait?176:56,bodyW,20,T.text,30);
-  text('OwnedEquipmentType',`${item.quality} · ${equipmentTypeName(item)} · ${base.stats[0].value}`,bodyLeft,portrait?202:82,bodyW,12,F.color(qualityFeedbackRole(item.quality)),22);
-  base.stats.slice(1).forEach((stat,i)=>{const top=(portrait?231:109)+i*22;
-   text('EquipmentBaseLabel:'+(i+1),stat.label,bodyLeft,top,bodyW*.74,12,T.muted,20);
-   text('EquipmentBaseValue:'+(i+1),stat.value,bodyLeft+bodyW*.76,top,bodyW*.24,14,T.text,22,Label.HorizontalAlign.RIGHT);
-  });
-  const source=paragraphs.find(p=>p.name==='EquipmentSource'),details=paragraphs.filter(p=>p!==source),detailH=details.reduce((sum,p)=>sum+p.height,0)+Math.max(0,details.length-1)*8;
-  const viewportH=Math.max(18,H-76-bodyTop-(source?source.height+8:0)),fullH=Math.max(viewportH,detailH);
-  const drawCopy=(parent:Node,paragraph:typeof paragraphs[number],top:number)=>{
-   const labelW=GEAR_NOTICE.labelWidth,gutter=GEAR_NOTICE.textGutter,lineH=(paragraph.size+5)*u,caption=this.hud.text(parent,paragraph.title+'：',(-contentW/2+labelW/2)*u,top-lineH/2,labelW*u,13*u,T.muted,lineH),copy=this.hud.text(parent,paragraph.value,(labelW+gutter)/2*u,top-paragraph.height*u/2,(contentW-labelW-gutter)*u,paragraph.size*u,paragraph.color,paragraph.height*u);
-   caption.node.name=paragraph.name+'Label';copy.node.name=paragraph.name;
-   for(const label of [caption,copy]){applyRpgFont(label);label.horizontalAlign=Label.HorizontalAlign.LEFT;label.lineHeight=lineH;label.overflow=Label.Overflow.CLAMP;}caption.enableWrapText=false;copy.enableWrapText=true;
-  };
-  if(details.length){const content=RpgPanel.scroll(this.hud,panel,0,y(bodyTop+viewportH/2),contentW*u,viewportH*u,fullH*u,u);
-   if(detailH>viewportH)content.parent!.parent!.getComponent(UITransform)!.height=Math.max(48*u,viewportH*u);
-   content.parent!.parent!.getChildByName('RpgScrollbar')?.setPosition((contentW/2-1)*u,0);
-   let top=0;for(const paragraph of details){drawCopy(content,paragraph,-top*u);top+=paragraph.height+8;}
-  }
-  // A shared caption column keeps every continuation after the colon aligned.
-  if(source)drawCopy(panel,source,y(H-76-source.height));
-  this.line(panel,x(GEAR_NOTICE.ruleInset),y(H-64),x(W-GEAR_NOTICE.ruleInset),y(H-64),alpha(T.edge,115));
-  const buttonW=Math.min(180,contentW),host=this.hud.node('dice:continue',panel,0,y(H-32),buttonW*u,48*u),button=host.addComponent(GoldMenuButton);
-  button.configure({label:'收下装备',width:buttonW*u,height:48*u,unit:u,visualHeight:36*u,fontSize:15*u,primary:true},()=>this.hud.actions.click('dice:continue'));
  }
  private footer(panel:Node,w:number,sy:number,view:DiceView){
   const left=-w/2+40,available=w-80,y=(v:number)=>v*sy,mobile=sys.isMobile,gap=Math.max(12,8*this.hud.height/390);
@@ -160,7 +107,7 @@ export class DicePanel {
  private ownsModal(){return !!this.host&&this.host.isValid&&this.host.parent===this.hud.modal;}
  private destroyOwned(){if(this.host?.isValid){if(this.host.parent===this.hud.modal&&this.hud.modal.children.every(n=>n===this.host))this.hud.clearModal();else this.host.destroy();}this.host=null;this.dice=[];this.controls=[];this.status=null;this.formula=null;this.outcome=null;}
  private refresh(){
-  const v=this.current;if(!v||v.gear)return;const rolling=this.busy,r=v.roll,color=!r||rolling?T.gold:r.success?T.green:T.red;
+  const v=this.current;if(!v)return;const rolling=this.busy,r=v.roll,color=!r||rolling?T.gold:r.success?T.green:T.red;
   if(this.status){this.status.string=rolling?'骰子转动中…':!r?'准备就绪，付诸行动':r.critical==='success'?'绝妙时机':r.critical==='failure'?'局势生变':r.success?'行动达成':'另寻转机';this.status.color=color;}
   if(this.formula){this.formula.string=rolling?'让骰子落定…':r?`${r.kept} ${signed(r.bonus)}${r.assist?` ${signed(r.assist)} 线索`:''} = ${r.total} / ${v.dc}`:'一点意外，也可能改变旅途。';this.formula.color=r&&!rolling?color:T.muted;}
   if(this.outcome){this.outcome.string=rolling?'行动的结果即将揭晓。':r!.success?v.successText:v.failureText;this.outcome.color=rolling?T.muted:T.text;}

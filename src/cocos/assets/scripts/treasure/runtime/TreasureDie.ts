@@ -8,7 +8,7 @@ type Rotation=[number,number,number,number];
 interface DieMesh {
  positions:number[];normals:number[];uvs:number[];indices:number[];
  vertices:Vector[];poses:Record<number,Rotation>;
- spec:{ROUND:number;CORE:number;CAMERA:number;PROJECTION:number;DURATION:number};
+ spec:{ROUND:number;CORE:number;CAMERA:number;PROJECTION:number};
 }
 export interface TreasureDieAssets {shape:DieMesh;carving:Texture2D;effect:EffectAsset}
 
@@ -22,12 +22,15 @@ export async function loadTreasureDie():Promise<TreasureDieAssets>{
 
 const clamp=(t:number)=>Math.max(0,Math.min(1,t));
 const smooth=(t:number)=>t*t*(3-2*t);
-const TAU=Math.PI*2;
-function pacedTravel(t:number,peak:number){
- if(t<peak)return t-peak*Math.sin(Math.PI*t/peak)/Math.PI;
- const rest=1-peak;
- return t+rest*Math.sin(Math.PI*(t-peak)/rest)/Math.PI;
+function easeOut(t:number){
+ const remaining=1-t;
+ // Keep a quick release and enough visible movement close to the stop.
+ return 1-(.65*remaining**2+.35*remaining**5);
 }
+const rebound=(t:number)=>Math.sin(Math.PI*t)**2;
+const TAU=Math.PI*2;
+const FIRST_LANDING=.32,SECOND_LANDING=.49,BOUNCE_END=.64,TUMBLE_END=.97;
+const ENTRY_FADE_MS=75;
 
 /** The review model and its engraved texture render into one native UI sprite. */
 export class TreasureDie {
@@ -39,20 +42,18 @@ export class TreasureDie {
  private readonly mesh;
  private readonly sprite:Sprite;
  private readonly shadow:Sprite;
+ private readonly radius:number;
  private readonly vertices:Vec3[];
  private readonly poses:Record<number,Quat>;
  private readonly pose=new Quat();
  private readonly twist=new Quat();
- private readonly tip=new Quat();
  private readonly axis:Vec3;
- private readonly vertical=new Vec3(0,0,1);
  private readonly transformed=new Vec3();
  private readonly orientation=new Vec4();
  private readonly framing=new Vec4(1,0,0,0);
- get duration(){return this.assets.shape.spec.DURATION;}
-
- constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number){
+ constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number,readonly duration:number){
   const {shape,carving,effect}=assets;
+  this.radius=Math.min(73*unit,height*.29,width*.23)*1.035;
   this.vertices=shape.vertices.map(v=>new Vec3(...v));
   this.poses=Object.fromEntries(Object.entries(shape.poses).map(([score,q])=>[score,new Quat(...q)]));
   this.axis=new Vec3(.82,side*.94,side*.31).normalize();
@@ -71,29 +72,29 @@ export class TreasureDie {
   this.shadow=UiSkin.sprite(host,TREASURE_ART+'shadow',1,1);this.shadow.node.name='TreasureDieShadow';
   const node=new Node('TreasureD20');node.layer=host.layer;host.addChild(node);node.addComponent(UITransform);
   this.sprite=node.addComponent(Sprite);this.sprite.sizeMode=Sprite.SizeMode.CUSTOM;this.sprite.trim=false;this.sprite.spriteFrame=this.frame;
+  const size=2*this.radius/shape.spec.PROJECTION;
+  node.getComponent(UITransform)!.setContentSize(size,size);
  }
 
  draw(score:number,elapsed:number){
-  const t=clamp(elapsed/this.duration),{width,height,unit,side,pose}=this;
-  let drift=0,lift=0,focus=1,opacity=1;
-  if(t===1)pose.set(this.poses[score]);
+  const t=clamp(elapsed/this.duration),{width,height,unit,side,pose,radius}=this;
+  const drift=-.213*side*(1-easeOut(t));
+  const focus=smooth(clamp((t-SECOND_LANDING)/(1-SECOND_LANDING))),opacity=smooth(clamp(elapsed/ENTRY_FADE_MS));
+  let lift=0;
+  if(t<FIRST_LANDING){const flight=t/FIRST_LANDING;lift=(.033+.70*flight)*(1-flight)**2;}
+  else if(t<SECOND_LANDING)lift=.045*rebound((t-FIRST_LANDING)/(SECOND_LANDING-FIRST_LANDING));
+  else if(t<BOUNCE_END)lift=.014*rebound((t-SECOND_LANDING)/(BOUNCE_END-SECOND_LANDING));
+  const tumble=easeOut(clamp(t/TUMBLE_END));
+  if(tumble===1)pose.set(this.poses[score]);
   else {
-   const slide=pacedTravel(clamp(t/.55),.40),centerward=smooth(clamp((t-.55)/.45));
-   drift=side*(-.213+.262*slide-.049*centerward);
-   if(t<.43){const flight=t/.43;lift=(.033+.408*flight)*(1-flight);}
-   else if(t<.62)lift=.045*Math.sin(Math.PI*(t-.43)/.19);
-   else if(t<.75)lift=.014*Math.sin(Math.PI*(t-.62)/.13);
-   const settle=clamp((t-.62)/.38);
-   const wobble=.13*Math.sin(settle*TAU)*(1-settle)**2;
-   Quat.fromAxisAngle(this.twist,this.axis,pacedTravel(clamp(t/.91),.30)*2*TAU);
-   Quat.fromAxisAngle(this.tip,this.vertical,side*wobble);
-   Quat.slerp(pose,this.poses[16],this.poses[score],smooth(t));
-   Quat.multiply(pose,this.twist,pose);Quat.multiply(pose,this.tip,pose);
-   focus=smooth(settle);opacity=smooth(clamp(t/.063));
+   Quat.fromAxisAngle(this.twist,this.axis,tumble*2*TAU);
+   Quat.slerp(pose,this.poses[16],this.poses[score],tumble);
+   Quat.multiply(pose,this.twist,pose);
   }
-  const {ROUND,CORE,CAMERA,PROJECTION}=this.assets.shape.spec;
-  const radius=Math.min(73*unit,height*.29,width*.23)*(1+.035*focus),x=width*drift,floor=-height*.305;
-  const parallax=(1-focus)/CAMERA;
+  const {ROUND,CORE,CAMERA}=this.assets.shape.spec;
+  const x=width*drift,floor=-height*.305;
+  // Finish the projection change with the last bounce, before the die comes to rest.
+  const parallax=(1-smooth(clamp((t-FIRST_LANDING)/(BOUNCE_END-FIRST_LANDING))))/CAMERA;
   let support=0;
   for(const vertex of this.vertices){
    const {y,z}=Vec3.transformQuat(this.transformed,vertex,pose);
@@ -104,10 +105,9 @@ export class TreasureDie {
   this.shadow.node.getComponent(UITransform)!.setContentSize(2*shadowRadius,2*shadowRadius*(.23+.77*focus));
   this.shadow.color=new Color(255,255,255,Math.round(255*opacity*(.49-lift*1.35-.26*focus)));
   this.sprite.node.setPosition(x,y);
-  this.sprite.node.getComponent(UITransform)!.setContentSize(2*radius/PROJECTION,2*radius/PROJECTION);
   this.sprite.color=new Color(255,255,255,Math.round(255*opacity));
   this.material.setProperty('pose',this.orientation.set(pose.x,pose.y,pose.z,pose.w));
-  this.framing.x=focus;this.material.setProperty('framing',this.framing);
+  this.material.setProperty('framing',this.framing.set(focus,parallax,0,0));
   this.camera.enabled=true;
   if(t===1)director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.camera.isValid)this.camera.enabled=false;});
  }

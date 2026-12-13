@@ -23,7 +23,7 @@ test('pending result and spent inspiration survive a save/restore without a free
 });
 test('old formats and incomplete current saves are rejected without migration',()=>{
  const g=game();for(const version of [1,2]){const old:any=g.snapshot();old.version=version;assert.throws(()=>GameSession.restore(old,world));}
- for(const field of ['dice','enemyHazards']){const incomplete:any=g.snapshot();delete incomplete[field];assert.throws(()=>GameSession.restore(incomplete,world));}
+ for(const field of ['dice','enemyHazards','groundLoot','forging','gems','pets','redemption','treasure','achievements']){const incomplete:any=g.snapshot();delete incomplete[field];assert.throws(()=>GameSession.restore(incomplete,world));}
  const incomplete:any=g.snapshot();delete incomplete.dice.gear;assert.throws(()=>GameSession.restore(incomplete,world));
 });
 test('a real locked chest grants reward once on success and repeated clicks cannot duplicate it',()=>{

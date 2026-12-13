@@ -6,7 +6,7 @@ import {ACHIEVEMENTS,type AchievementId} from '../data/AchievementCatalog';
 
 export type AchievementProgress = Partial<Record<AchievementId,number>>;
 
-/** Saved evidence also supplies progress when loading a pre-achievement journey. */
+/** Retain the best progress across journeys and include the current journey evidence. */
 export function achievementProgress(state:GameState):AchievementProgress {
  let chests=0,hunts=0;
  for(const chest of Object.values(state.treasure?.chests??{}))if(chest.opened)chests++;
@@ -24,7 +24,7 @@ export function achievementProgress(state:GameState):AchievementProgress {
  };
  const best:AchievementProgress={};
  for(const {id,target} of ACHIEVEMENTS){
-  const progress=Math.max(state.achievements?.[id]??0,Math.min(target,current[id]));
+  const progress=Math.max(state.achievements[id]??0,Math.min(target,current[id]));
   if(progress>0)best[id]=progress;
  }
  return best;
@@ -35,7 +35,6 @@ export function completedAchievements(progress:AchievementProgress):AchievementI
 }
 
 export function validateAchievementProgress(value:unknown):void {
- if(value===undefined)return;
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('无效的成就记录');
  for(const [id,progress] of Object.entries(value)){
   const definition=ACHIEVEMENTS.find(entry=>entry.id===id);

@@ -1,4 +1,5 @@
 import type {AreaDef, Obstacle, Point} from '../../core/Contracts';
+import {PALACE_SCALE} from './PalaceSites';
 
 type XZ = readonly [x:number,z:number];
 type RoomMark = readonly [name:string, x:number, z:number];
@@ -29,6 +30,7 @@ export function dungeonElevation(plan:DungeonPlan,z:number){
   height+rise*Math.max(0,Math.min(1,(z-foot)/(landing-foot))),0)??0;
 }
 
+const frontStair={x:-38,z:29-7*PALACE_SCALE-.8};
 const wings:Wing[]=[
  {id:'U1-06-D',parent:'U1-06',name:'三誓玄铁殿 · 守剑地宫',kind:'armory',subtitle:'越过旧采坑的誓桥抵达三刃祭厅，两翼旧工位留有守剑者的记录。',
   entrance:[0,-24],spawn:[0,-18],exterior:{x:-38,z:29.25},relic:{x:-5.3,z:17,width:3.8,depth:2},
@@ -51,8 +53,27 @@ const wings:Wing[]=[
            ['换岗蜡板',21,-3,'三列换岗名册的末行各留一格空白。送剑入龛的人可以拒绝按下自己的印记。',{x:20.5,z:-.9,width:3,depth:1.7}],
            ['三刃座铭',0,21,'三道银刃浮雕下的剑座以同一根闩木相连。剑座上的停阵刻线，与外廊三个控制位的方向相合。']],
   arches:[[-10.5,-14.12,1,0,6.95],[10.5,-13.23,1,0,6.04],[-.12,10.5,0,1,11.24]]},
+ // The ring follows the furnace shaft. Its two arms meet again at the
+ // mirror shrine. The west workshop and east registry open off opposite bays.
+ {id:'U1-08-D',parent:'U1-08',name:'天火引辉宫 · 引光环廊',kind:'mirror',subtitle:'沿井壁绕行，两侧的磨镜坊与值簿室各留着一半停炉记录。',
+  entrance:[0,-25],spawn:[0,-21],exterior:{x:-38,z:29.25},relic:{x:0,z:21,width:3.6,depth:2.2},
+  width:80,depth:62,chasms:{1:11},stairs:[[-19,-11,2.4],[15,17,0.65]],
+  contours:[[
+    [-4,-28],[4,-28],[4,-25],[8,-24],[8,-20],[3,-18],[3,-10],
+    [8,-8],[12,-5],[14,0],[18,0],[20,-3],[33,-3],[37,0],[37,6],[33,9],[20,9],[18,6],
+    [14,6],[12,11],[8,15],[7,16],[10,19],[10,23],[6,27],[0,28],[-6,27],[-10,23],[-10,19],
+    [-7,16],[-8,15],[-12,11],[-14,6],[-18,6],[-21,12],[-26,15],[-33,11],[-36,6],
+    [-36,-1],[-33,-7],[-29,-11],[-25,-7],[-20,-4],[-18,0],[-14,0],[-12,-5],[-8,-8],
+    [-3,-10],[-3,-18],[-8,-20],[-8,-24],[-4,-25]],
+   [[0,-5.8],[-3.5,-5.1],[-6.5,-3.3],[-8.5,-.4],[-9.2,3],[-8.5,6.4],[-6.5,9.3],[-3.5,11.1],
+    [0,11.8],[3.5,11.1],[6.5,9.3],[8.5,6.4],[9.2,3],[8.5,-.4],[6.5,-3.3],[3.5,-5.1]]],
+  rooms:[['落光前室',0,-22],['引光井西廊',-11.5,3],['磨镜坊',-26,1],['值簿室',26,4],['返照祭室',0,18]],
+  details:[['刻度铜盘',-25,1,'铜盘上有两道刻痕。拨到第二道，天火的余光就会落到井下的值簿室。',{x:-25,z:3.4,width:3.2,depth:2.1}],
+           ['夹在簿里的薄镜',26,2,'把薄镜覆在值簿上，背写的字连成一句话。「熄炉后再守一刻，有人从北龛回来。」',{x:26,z:4.3,width:3.6,depth:1.8}],
+           ['返照镜座',0,18.6,'镜座背后密密排着指印。最后一班炉工把光留在地上，给迟归的人照出绕井的路。']],
+  arches:[[0,-10,0,1,5.8],[-17,3,1,0,5.6],[17,3,-1,0,5.6],[0,16,0,1,11.5]]},
  {id:'U2-07-D',parent:'U2-07',name:'双镜星仪宫 · 藏像下院',kind:'mirror',subtitle:'沿暗井两侧不同的回廊，寻找迁行与静眠图纸留下的两组刻痕。',
-  entrance:[-12,-24],spawn:[-12,-18],exterior:{x:-38,z:21.3},relic:{x:.4,z:17.5,width:3.8,depth:2},
+  entrance:[-12,-24],spawn:[-12,-18],exterior:frontStair,relic:{x:.4,z:17.5,width:3.8,depth:2},
   chasms:{1:9.6,2:5.3},
   width:64,depth:80,contours:[[
     [-17,-26],[-10,-27],[-7,-24],[-8,-20],[-4,-17],[3,-16],[8,-13],
@@ -72,7 +93,7 @@ const wings:Wing[]=[
            ['磨损的双镜座',6,21,'两面镜座各有独立的插销。古人能够分别调整迁行和静眠的读数，再把两次观测叠在同一张图上。']],
   arches:[[-15.6,-7.5,0,1,4.46],[16.02,6,0,1,7.57],[3,14.7,0,1,10]]},
  {id:'F13-D',parent:'F13',name:'黑冠敕令宫 · 地下令厅',kind:'command',subtitle:'沿配重铁链越过双峡，穿过收令门抵达北端发令室。',
-  entrance:[6,-24],spawn:[6,-18],exterior:{x:-38,z:21.3},relic:{x:-1.3,z:17.5,width:3.8,depth:2},
+  entrance:[6,-24],spawn:[6,-18],exterior:frontStair,relic:{x:-1.3,z:17.5,width:3.8,depth:2},
   chasms:{1:13.3,2:10.9},span:{x:5.6,z:-1.5,width:5.6,length:20},
   stairs:[[-10.8,-5.8,2.15],[.65,7.8,3.0]],
   width:68,depth:72,contours:[[

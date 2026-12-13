@@ -101,7 +101,6 @@ export const MONSTER_ENCOUNTERS:Record<string,EnemySpawn[]>={
 export const HUNT_PACK_SIZE=8;
 export const HUNT_RESPAWN_SECONDS=5*60;
 export const HUNT_RESPAWN_DISTANCE=20;
-export const HUNT_LAYOUT_VERSION='eight-spaced-v3';
 export const HUNT_SCENE_BUDGET=29;
 /** Two or three compact packs per ground. Stable slots reuse corpses/nodes. */
 export const HUNTING_GROUNDS:Record<string,{level:number;packs:string[][]}>={

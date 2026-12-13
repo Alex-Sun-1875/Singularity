@@ -2,15 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
 import {awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel,progressionView,creditedXp} from '../assets/scripts/progression/common/Progression';
-import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS,campaignPacingKey} from '../assets/scripts/progression/data/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS} from '../assets/scripts/progression/data/CampaignProgression';
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
 import {JOURNEY_TASKS} from '../assets/scripts/journey/data/ChapterJourney';
 import {AREAS} from '../assets/scripts/world/data/WorldData';
-import {COMBAT_SKILLS,LEGACY_COMBAT_SKILLS,FOUR_SKILL_COMBAT_SKILLS,PRE_BALANCE_SKILL_RANK_PATCHES} from '../assets/scripts/combat/data/PureSkills';
+import {COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
 import {activateCombatLoadout,COMBAT_LOADOUTS,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
 import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
 import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
-import {resetSkillPointPreviewStore,SKILL_POINT_RESET_MARKER,SKILL_POINT_SAVE_PREFIX} from '../assets/scripts/persistence/common/DevelopmentSaveReset';
 import type {AreaDef,InputFrame,WorldQuery} from '../assets/scripts/core/Contracts';
 import {damageTakenMultiplier} from '../assets/scripts/combat/data/CombatBalance';
 import {synchronizeResource} from '../assets/scripts/combat/common/ClassResource';
@@ -83,52 +82,31 @@ test('allocated ranks and exact point balance survive verified save and load; fo
  assert.equal(restored.state.progression.skillPoints,0);
  assert.deepEqual(restored.state.progression.attributes,{strength:10,dexterity:10,intellect:10,vitality:15});
  assert.equal(restored.state.progression.unspentPoints,35);
- const legacy=g.snapshot();delete legacy.progression.attributeRules;legacy.progression.unspentPoints=25;
- legacy.player.maxHp=190;legacy.player.hp=100;legacy.player.maxFocus=100;legacy.player.focus=50;
- const migrated=GameSession.restore(legacy,world);
- assert.deepEqual(migrated.state.progression,p);
- assert.equal(migrated.state.player.maxHp,g.state.player.maxHp);
- assert.equal(migrated.state.player.maxFocus,g.state.player.maxFocus);
- assert.equal(migrated.state.player.hp,100);
+ const legacy=g.snapshot();delete (legacy.progression as Partial<typeof legacy.progression>).attributeRules;
+ assert.throws(()=>GameSession.restore(legacy,world));
  const bad=g.snapshot();bad.progression.skillPoints++;assert.throws(()=>validateSnapshot(bad));const old=g.snapshot();(old.progression as any).version=2;assert.throws(()=>validateSnapshot(old));
 });
-test('fire mage saves restore their new health capacity with the same current health',()=>{
+test('fire mage saves retain their current health and require the current capacity',()=>{
  const g=fresh(6);assert.ok(g.applyCombatLoadout('FIR'));
  const previousHp=baseMaxHp(g.state.progression,'THU');
  assert.equal(g.state.player.maxHp,previousHp+26);
- const snapshot=g.snapshot();snapshot.player.maxHp=previousHp;snapshot.player.hp=100;
+ const snapshot=g.snapshot();snapshot.player.hp=100;
  const restored=GameSession.restore(snapshot,world);
  assert.equal(restored.state.player.maxHp,g.state.player.maxHp);
  assert.equal(restored.state.player.hp,100);
- snapshot.player.maxHp--;
+ snapshot.player.maxHp=previousHp;
  assert.throws(()=>validateSnapshot(snapshot));
-});
-test('authorized development reset removes save slots, backups and charts once, preserving subsequent saves',()=>{
- const m=new Memory();for(const k of ['sword-fire.ch01.a','sword-fire.ch01.backup-1-a','sword-fire-chart:2','sword-fire-chart-index',SKILL_POINT_SAVE_PREFIX+'.a'])m.setItem(k,'old');m.setItem('sword-fire-ui-skill-names','1');m.setItem('unrelated','keep');assert.equal(resetSkillPointPreviewStore(m),5);assert.equal(m.getItem('unrelated'),'keep');assert.equal(m.getItem('sword-fire-ui-skill-names'),'1');assert.equal(m.getItem(SKILL_POINT_RESET_MARKER),'1');
- const store=new SaveStore(m),g=fresh();assert.ok(store.write(g).ok);const before=[...m.data];assert.equal(resetSkillPointPreviewStore(m),0);assert.deepEqual([...m.data],before);assert.ok(new SaveStore(m).load(world).session);
-});
-test('a failed development erase is retried instead of falsely marking the store clean',()=>{
- const m=new Memory();m.setItem('sword-fire.ch01.a','old');m.removeItem=()=>{};assert.throws(()=>resetSkillPointPreviewStore(m));assert.equal(m.getItem(SKILL_POINT_RESET_MARKER),null);
 });
 test('rank five is playable at level eleven and its finisher empowers exactly the next basic attack',()=>{
  const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,WAR_01:5}));g.enter(area([{id:'target',kind:'raider',x:0,z:1.2,hp:10000}]));g.state.enemies[0].phase='recovery';g.state.enemies[0].phaseTime=20;g.castSkill('WAR_01',{x:0,z:1.2},0);const hits=tick(g,1).filter(e=>e.type==='skill_hit');assert.equal(hits.length,3);assert.equal(g.state.combat.buffs.slashBasic,20);
  tick(g,.8,{x:0,z:0,attack:true});assert.equal(g.state.combat.buffs.slashBasic,0);assert.equal(p.skillPoints,2);
 });
-test('V2 and V3 saves restore the skill library once while preserving invested points and durable rewards',()=>{
- const old=fresh().snapshot();old.combat.version=2;
- delete (old.player as any).resourceVersion;delete (old.player as any).staminaPotions;delete (old.player as any).manaPotions;old.player.maxFocus=100;old.player.focus=100;
- old.progression.learned=Object.fromEntries(Object.keys(LEGACY_COMBAT_SKILLS).map(id=>[id,1]));Object.assign(old.progression.learned,{WAR_04:3,BOW_03:2,BOW_04:3,FIR_05:3,THU_04:2,COM_02:2});old.progression.skillPoints=0;
- const families=['WAR','BOW','FIR','THU'] as const;old.combat.loadouts=Object.fromEntries(families.map(family=>[family,{activeSlots:[1,2,3,4].map(n=>family+'_0'+n),ultimate:family+'_05'}])) as any;
- old.combat.activeSlots=['WAR_01','WAR_02','WAR_03','WAR_04'] as any;old.combat.ultimate='WAR_05';old.player.gold=123;old.player.hp=50;
- validateSnapshot(old);const original=JSON.stringify(old),g=GameSession.restore(old,world),next=g.snapshot();validateSnapshot(next);
- assert.equal(next.combat.version,5);assert.equal(next.combat.activeSlots.length,4);assert.equal(next.progression.learned.FIR_05,3);assert.equal(next.progression.learned.BOW_03,2);assert.equal(next.progression.skillPoints,0);
- assert.equal(next.progression.learned.WAR_04,3);assert.equal(next.progression.learned.COM_02,2);assert.deepEqual(next.combat.loadouts!.BOW!.activeSlots,['BOW_01','BOW_02','BOW_07','BOW_06']);assert.equal(next.combat.loadouts!.FIR!.ultimate,'FIR_02');assert.equal(next.player.gold,123);assert.equal(next.player.hp,50);assert.equal(JSON.stringify(old),original);
- const m=new Memory(),store=new SaveStore(m);assert.ok(store.write(g).ok);assert.deepEqual(new SaveStore(m).load(world).session!.state.progression,next.progression);
- const compact=fresh().snapshot();compact.combat.version=3;compact.progression.learned=Object.fromEntries(Object.keys(FOUR_SKILL_COMBAT_SKILLS).map(id=>[id,1]));compact.progression.learned.THU_03=4;compact.progression.learned.FIR_02=3;compact.progression.skillPoints=3;
- compact.combat.loadouts={WAR:{activeSlots:['WAR_01','WAR_02','WAR_03'],ultimate:'WAR_05'},BOW:{activeSlots:['BOW_07','BOW_06','BOW_01'],ultimate:'BOW_05'},FIR:{activeSlots:['FIR_01','FIR_04','FIR_03'],ultimate:'FIR_02'},THU:{activeSlots:['THU_01','THU_02','THU_03'],ultimate:'THU_05'}} as any;compact.combat.activeSlots=['WAR_01','WAR_02','WAR_03'] as any;compact.combat.cooldowns.THU_03=4;compact.player.focus=37;
- validateSnapshot(compact);const upgraded=GameSession.restore(compact,world),restored=upgraded.snapshot();validateSnapshot(restored);assert.equal(restored.combat.version,5);assert.equal(restored.progression.learned.THU_06,4);assert.equal(restored.progression.learned.THU_03,1);assert.equal(restored.progression.learned.FIR_02,3);assert.equal(restored.progression.learned.FIR_05,1);assert.equal(restored.progression.skillPoints,3);assert.equal(restored.player.focus,37);assert.equal(restored.combat.cooldowns.THU_06,4);
- assert.deepEqual(restored.combat.loadouts!.BOW!.activeSlots,['BOW_01','BOW_02','BOW_07','BOW_06']);assert.deepEqual(restored.combat.loadouts!.FIR!.activeSlots,['FIR_01','FIR_04','FIR_03','FIR_05']);assert.equal(restored.combat.loadouts!.FIR!.ultimate,'FIR_02');assert.deepEqual(GameSession.restore(restored,world).state.progression,restored.progression);
- const forged=structuredClone(old);forged.progression.skillPoints++;assert.throws(()=>GameSession.restore(forged,world));
+test('obsolete combat, resource, gem and pet formats are rejected',()=>{
+ const snapshot=fresh().snapshot();
+ for(const version of [2,3,4])assert.throws(()=>GameSession.restore({...snapshot,combat:{...snapshot.combat,version}},world));
+ assert.throws(()=>validateSnapshot({...snapshot,player:{...snapshot.player,resourceVersion:undefined}}));
+ assert.throws(()=>validateSnapshot({...snapshot,gems:{...snapshot.gems,version:2}}));
+ assert.throws(()=>validateSnapshot({...snapshot,pets:{...snapshot.pets,version:1}}));
 });
 test('fixed profession slots and passives unlock in place and reject all replacement actions',()=>{
  const unlocks=[[2,4],[1,5],[3,6]] as const;
@@ -179,11 +157,12 @@ test('all four professions unlock and cast their ultimate at Lv10 before the sec
  }
 });
 
-test('V4 custom slots migrate to fixed roles once without changing investments, resources or cooldown debt',()=>{
+test('fixed slots, investments, resources and cooldown debt survive restore',()=>{
  const g=fresh(20),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,BOW_03:3,BOW_04:2,THU_03:4,COM_02:3}));
- const old=g.snapshot();old.combat.version=4;old.combat.loadouts!.FIR={activeSlots:['FIR_01','FIR_02','FIR_03','FIR_04'],ultimate:'FIR_05'};old.combat.loadouts!.WAR!.activeSlots=['COM_02','WAR_04','WAR_02','WAR_03'];old.combat.activeSlots=['COM_02','WAR_04','WAR_02','WAR_03'];old.combat.passiveSlots=['BOW_P1','THU_P2'];old.player.focus=37;old.player.hp=50;old.player.gold=123;old.combat.cooldowns={COM_02:7,WAR_04:2.25,BOW_03:4};
- delete old.receipts['skills:fixed-kit:v1'];validateSnapshot(old);const original=JSON.stringify(old),restored=GameSession.restore(old,world).snapshot();validateSnapshot(restored);
- assert.equal(restored.combat.version,5);assert.deepEqual(restored.progression,old.progression);assert.equal(restored.player.focus,37);assert.equal(restored.player.hp,50);assert.equal(restored.player.gold,123);assert.deepEqual(restored.combat.cooldowns,old.combat.cooldowns);assert.deepEqual(restored.combat.activeSlots,['WAR_01','WAR_02','WAR_03','WAR_04']);assert.deepEqual(restored.combat.passiveSlots,['WAR_P1','WAR_P2']);assert.equal(restored.receipts['skills:fixed-kit:v1'],true);assert.equal(JSON.stringify(old),original);
+ const saved=g.snapshot();saved.player.focus=37;saved.player.hp=50;saved.player.gold=123;saved.combat.cooldowns={COM_02:7,WAR_04:2.25,BOW_03:4};
+ const restored=GameSession.restore(saved,world).snapshot();validateSnapshot(restored);
+ assert.deepEqual(restored.progression,p);assert.equal(restored.player.focus,37);assert.equal(restored.player.hp,50);assert.equal(restored.player.gold,123);assert.deepEqual(restored.combat.cooldowns,saved.combat.cooldowns);
+ assert.deepEqual(restored.combat.activeSlots,['WAR_01','WAR_02','WAR_03','WAR_04']);assert.deepEqual(restored.combat.passiveSlots,['WAR_P1','WAR_P2']);
  const again=GameSession.restore(restored,world).snapshot();assert.deepEqual(again.progression,restored.progression);assert.deepEqual(again.combat.cooldowns,restored.combat.cooldowns);assert.deepEqual(again.receipts,restored.receipts);
  for(const corrupt of [(s:typeof restored)=>{s.combat.activeSlots[0]='COM_02';},(s:typeof restored)=>{s.combat.activeSlots[0]=null;},(s:typeof restored)=>{s.combat.passiveSlots[0]='BOW_P1';},(s:typeof restored)=>{s.combat.loadouts!.BOW!.activeSlots[0]='BOW_03';}]){const forged=structuredClone(restored);corrupt(forged);assert.throws(()=>GameSession.restore(forged,world));}
 });
@@ -197,12 +176,12 @@ function completedSkill(g:GameSession,id:string,seconds=4.2){
  for(let i=0;i<Math.round(seconds/.02);i++){const next=tick(g,.02);events.push(...next);if(releasedCooldown===undefined&&next.some(e=>e.type==='skill_release'&&e.skillId===id))releasedCooldown=g.state.combat.cooldowns[id];}
  assert.ok(releasedCooldown!==undefined,id+' must actually release');return {events,cooldown:releasedCooldown,damage:g.state.enemies.reduce((sum,e)=>sum+e.maxHp-e.hp,0)};
 }
-test('storm ward reduces two direct hits, refunds mana once and accepts the previous saved cast',()=>{
+test('storm ward reduces two direct hits, refunds mana once and validates the current saved cast',()=>{
  const g=skillBattle('THU',{},1,20),s=g.state;
  g.castSkill('THU_06');
  const pending=g.snapshot(),ward=pending.combat.casts.find(c=>c.skillId==='THU_06')!;
- ward.rank={...ward.rank,...PRE_BALANCE_SKILL_RANK_PATCHES.THU_06[ward.rank.rank-1]};
  validateSnapshot(pending);
+ ward.rank.rangeMetres+=.5;assert.throws(()=>validateSnapshot(pending));
 
  const events=tick(g,.2);
  assert.ok(events.some(e=>e.status==='stormWard'&&e.duration===3.5));
@@ -377,7 +356,7 @@ test('released main stages cover progression and exploration adds thirty percent
 
 test('exploration receipts require actual one-time completion and normal builds reject multiplied enemy XP',()=>{
  const object=campaignExperienceSources(1).find(entry=>entry.source.startsWith('explore:'))!,enemy=campaignExperienceSources(1).find(entry=>entry.source.startsWith('enemy:'))!;
- assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount},{}));validateCampaignExperienceReceipts({[object.source]:object.amount},{[object.proofKey!]:true,['campaign:xp:v2:'+object.source]:true});
- assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount+1},{[object.proofKey!]:true,['campaign:xp:v2:'+object.source]:true}));assert.throws(()=>validateCampaignExperienceReceipts({'explore:U2-01:unopened':1},{}));
- const receipts={[enemy.proofKey!]:true,[campaignPacingKey(enemy.chapter)]:true,['campaign:xp:v2:'+enemy.source]:true};assert.throws(()=>validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts));validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts,undefined,5);
+ assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount},{}));validateCampaignExperienceReceipts({[object.source]:object.amount},{[object.proofKey!]:true});
+ assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount+1},{[object.proofKey!]:true}));assert.throws(()=>validateCampaignExperienceReceipts({'explore:U2-01:unopened':1},{}));
+ const receipts={[enemy.proofKey!]:true};assert.throws(()=>validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts));validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts,undefined,5);
 });

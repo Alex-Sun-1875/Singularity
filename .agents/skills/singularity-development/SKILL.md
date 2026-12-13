@@ -14,6 +14,7 @@ description: "开发、修复和打包 Singularity（剑与火）的 Cocos 项�
 - 涉及平台能力、入口、存储或浏览器试玩时，读取 `docs/development/platform-adapters.md`，按 TapTap、微信、HTML 的实际入口检查已有适配。
 - 打包与发布先读 `docs/development/build-profiles.md` 和 `src/cocos/release/README.md`，再查对应平台的 `src/cocos/release/taptap/README.md` 或 `src/cocos/release/wechat/README.md` 及命令参数。
 - UI / HUD / 交互改动读取仓库 `.agents/skills/singularity-ui-design/SKILL.md`，按其中的设计规范执行。
+- 新增、重制或调整地图先读 `docs/maps/map-art-style-v1.md` 的「地图制作流程」。先画区域原画，已有合适原画可沿用，缺失时先补画。以选定原画为视觉参考，按角色尺度绘制可玩地图，再对照原画检查实景、地点图和小地图。整幅原画试走只用于验证布局。
 - 章节开放、主线阶段、成长上限和自动任务续接读取仓库 `.agents/skills/singularity-chapter-design/SKILL.md`。
 - Boss 阶段、招式节奏、动作或特效改动读取仓库 `.agents/skills/singularity-boss-design/SKILL.md`。
 

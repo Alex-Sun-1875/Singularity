@@ -12,7 +12,7 @@ export function configureRiftwindHunter(hunter:EnemyCombatProfile){
  arrows.minRange=6.5;arrows.recovery=.93;arrows.cooldown=3.4;
  for(const [index,beat] of arrows.steps.entries()){
   const projectile=beat.projectile!;
-  beat.projectile={...projectile,speed:14,previousSpeed:projectile.speed};
+  beat.projectile={...projectile,speed:14};
   beat.windup=index?.60:.83;beat.lock=index?.38:.45;
  }
  setBossRangedAttack(hunter,arrows);

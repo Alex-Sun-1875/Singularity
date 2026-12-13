@@ -128,6 +128,11 @@
       "name": "map-atlas"
     },
     {
+      "path": "expedition",
+      "name": "expedition-maps",
+      "testOnly": true
+    },
+    {
       "path": "audio/music",
       "name": "background-music",
       "includeFiles": [
@@ -202,6 +207,7 @@
         "production/meteor-rock-v9.json",
         "production/meteor-rock-v9.png",
         "production/meteor-rock-warm-v28.png",
+        "production/returning-falcon-v1.png",
         "production/ribbon-soft-v1.png",
         "production/ribbon-white-v1.png",
         "production/shield-unified-v1.effect",
@@ -412,6 +418,9 @@
         "flat2d/terrain-v1/bedrock-v4.jpg", "flat2d/terrain-v1/birch-litter.jpg",
         "flat2d/terrain-v1/earth-v3.jpg", "flat2d/terrain-v1/forest-v3.jpg",
         "flat2d/terrain-v1/highland-quarry-hoist-v1.png", "flat2d/terrain-v1/highland-workshop-switch-v1.png",
+        "flat2d/terrain-v1/highland-trades.png",
+        "flat2d/terrain-v1/river-buildings.png", "flat2d/terrain-v1/crown-buildings.png",
+        "flat2d/terrain-v1/gothic-landmarks.png",
         "flat2d/terrain-v1/meadow-v4.jpg", "flat2d/terrain-v1/mountain-grit-v3.jpg",
         "flat2d/terrain-v1/schist-scree.jpg", "flat2d/terrain-v1/shipwreck.png",
         "flat2d/terrain-v1/stonebridge-buildings.png", "flat2d/terrain-v1/story-prop-mill-wheel-v1.png",
@@ -422,7 +431,7 @@
     },
     {
       "name": "dungeon-terrain",
-      "sources": ["flat2d/terrain-v1/crypt-*", "flat2d/terrain-v1/dungeon-*", "flat2d/terrain-v1/palace-finishes.jpg"]
+      "sources": ["flat2d/terrain-v1/crypt-*", "flat2d/terrain-v1/dungeon-*", "flat2d/terrain-v1/palace-finishes.jpg", "flat2d/terrain-v1/vault-buildings.png"]
     },
     {
       "name": "boss-portraits",

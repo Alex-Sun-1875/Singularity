@@ -153,7 +153,7 @@ export class CombatAudio {
     if(eventFamily==='FIR'||eventFamily==='THU'||!def.offensive)this.launch(eventFamily,castId+':0',!def.offensive);
    }else if(event.type==='skill_segment'){
     const phase=String(event.phase??''),segment=Number(event.segment)||0;
-    if(skillId.startsWith('COM_')||event.child===true||phase==='network'||phase==='redirect'||phase==='impact'||skillId==='BOW_06')continue;
+    if(skillId.startsWith('COM_')||event.child===true||phase==='network'||phase==='redirect'||phase==='impact')continue;
     if(eventFamily==='WAR'||eventFamily==='BOW')this.launch(eventFamily,castId+':'+segment);
    }
   }

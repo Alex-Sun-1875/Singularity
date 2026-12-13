@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "water": "water-v2",
+  "periodMetres": {
+    "stonebridge-green": 6.4, "birch-litter": 5.4, "oat-turf": 4.6, "stonebridge-limestone": 3.6, "forest-v3": 6.7,
+    "tidal-silt": 4.8, "schist-scree": 4.6, "meadow-v4": 6.8, "wet-earth-v3": 6.8,
+    "stonebridge-lane-edge": 6.3, "stonebridge-shore": 5.6, "stonebridge-barley": 8,
+    "water-v2": 5.8, "period-oak": 3.35, "street-setts": 3.6, "cobble-v3": 5.7,
+    "flagstone-v4": 6.8, "crypt-salvaged-flags": 6.7, "crypt-midnight-bed": 8.2,
+    "crypt-fractured-bed": 8.2, "dungeon-masonry": 12, "earth-v3": 6.4,
+    "basalt-flow": 5.8, "ember-crust": 6.4, "cinder-ash": 5.6, "forge-setts": 4.2,
+    "moon-marble": 4.5, "gilt-porphyry": 5.4, "court-damask": 2.6, "sun-ivory": 4.8,
+    "thorn-loam": 5.8, "grave-paving": 5.4, "jade-vein": 5.8, "crown-fans": 3.8
+  },
+  "sheets": {
+    "caldera": ["basalt-flow", "ember-crust", "cinder-ash", "forge-setts"],
+    "aerie": ["moon-marble", "gilt-porphyry", "court-damask", "sun-ivory"],
+    "hollow": ["thorn-loam", "grave-paving", "jade-vein", "crown-fans"]
+  },
+  "river": {
+    "3":  ["stonebridge-green","wet-earth-v3","stonebridge-lane-edge","street-setts","period-oak"],
+    "31": ["schist-scree","basalt-flow","stonebridge-shore","tidal-silt","period-oak"],
+    "32": ["meadow-v4","wet-earth-v3","stonebridge-lane-edge","stonebridge-barley","period-oak"],
+    "33": ["cobble-v3","wet-earth-v3","street-setts","crown-fans","grave-paving"],
+    "34": ["crypt-midnight-bed","jade-vein","crypt-salvaged-flags","crypt-fractured-bed","grave-paving"]
+  },
+  "paving": {
+    "4": ["crypt-fractured-bed", "grave-paving", "cinder-ash", "forge-setts", "ember-crust"],
+    "50": ["oat-turf", "stonebridge-lane-edge", "earth-v3", "crypt-salvaged-flags", "stonebridge-barley"],
+    "51": ["basalt-flow", "cinder-ash", "forge-setts", "crypt-salvaged-flags", "ember-crust"],
+    "6": ["crypt-salvaged-flags", "crown-fans", "street-setts", "grave-paving", "gilt-porphyry"],
+    "70": ["thorn-loam", "wet-earth-v3", "grave-paving", "crypt-fractured-bed", "birch-litter"],
+    "71": ["basalt-flow", "grave-paving", "crypt-fractured-bed", "crypt-salvaged-flags", "jade-vein"],
+    "80": ["jade-vein", "crown-fans", "crypt-salvaged-flags", "grave-paving", "crypt-midnight-bed"],
+    "81": ["crypt-midnight-bed", "gilt-porphyry", "crown-fans", "grave-paving", "court-damask"],
+    "82": ["basalt-flow", "crown-fans", "gilt-porphyry", "crypt-salvaged-flags", "ember-crust"]
+  },
+  "seamlessCopies": [
+    "stonebridge-shore", "tidal-silt", "schist-scree", "stonebridge-barley",
+    "crypt-fractured-bed", "crypt-salvaged-flags", "crypt-midnight-bed", "dungeon-masonry"
+  ]
+}

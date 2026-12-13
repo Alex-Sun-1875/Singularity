@@ -1,5 +1,9 @@
 # 当前设计与开发资料
 
+[当前进度](PROGRESS.md) · [第三章五图试走](../source-art/maps/oathfall-atlas-v3/riverbend.md) · [风暴河湾实景与通行记录](../source-art/maps/riverbend-field-v1/README.md)
+
+2026-12-13 [后六章地图设计](maps/campaign-chapters-03-08.md)沿用八章剧情。[七张新增大地图与龙狱](../source-art/maps/oathfall-atlas-v3/atlas.jpg)共设 69 处目的地，含独立古龙战场。可在[路线预演](../source-art/maps/oathfall-atlas-v3/index.html)中切换区域。当前游戏仍只开放前两章。
+
 ## 2026-12-03 生效的战斗与场景设计
 
 - [职业成长与两章战斗平衡](design/class-attributes-and-encounters-v2.md)规定每级四项各加 1、另给 4 点自由分配，列出四职业的攻击、防御、生命、资源和普通怪数值。四位主线 Boss 以同级流程装备首战中位约两分钟为目标，附[逐职业实测数据](design/baselines/2026-12-03/boss-two-minutes.json)。

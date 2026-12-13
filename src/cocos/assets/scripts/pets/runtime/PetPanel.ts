@@ -30,7 +30,6 @@ function readAction(encoded:string):PetAction|undefined {
   if(v.kind==='study'&&pet&&(keys==='kind,pet'||keys==='branch,kind,pet'&&branch))return v as unknown as PetAction;
   if(v.kind==='branch'&&keys==='branch,kind,pet'&&pet&&branch)return v as unknown as PetAction;
   if(['deploy','rest','train','bond','promote'].includes(String(v.kind))&&keys==='kind,pet'&&pet)return v as unknown as PetAction;
-  if(v.kind==='claim'&&keys==='kind')return v as unknown as PetAction;
  }catch{/* Invalid routes never create requests. */}return;
 }
 export function petCommitRequest(command:string):{action:PetAction;token:string}|undefined {
@@ -42,7 +41,6 @@ export function petActionReturnMenu(action:PetAction):string {
  if(action.kind==='research')return 'pets:research:'+action.skill;
  if(action.kind==='assign')return traitMenu(action.pet);
  if(action.kind==='study'||action.kind==='branch')return signatureMenu(action.pet);
- if(action.kind==='claim')return 'pets:journal';
  return petMenu(action.pet);
 }
 /** All displayed choices come from durable state and quoted operations. */
@@ -55,8 +53,8 @@ export function renderPetPanel(hud:Hud,game:GameSession,menu:string):boolean {
  const go=(id:string,label=t('step.go')):MenuChoice=>{const journey=journeyFor(id);return {label,action:'pet-go:'+id,disabled:!journey?.current||journey.complete&&!journey.owned};};
  if(menu.startsWith('pets:quote:')){
   const action=readAction(menu.slice(11));if(!action)return renderPetPanel(hud,game,'pets');
-  const q=game.pets.quote(action),name=action.kind==='adopt'?speciesView(action.species)?.name:action.kind==='research'?v.research.find(r=>r.id===action.skill)?.name:action.kind==='claim'?t('journal.refund'):v.roster.find(p=>p.id===action.pet)?.name;
-  if(!name)return renderPetPanel(hud,game,'pets');const returnMenu=petActionReturnMenu(action),backLabel=action.kind==='adopt'?'action.backCatalog':action.kind==='research'?'action.backResearch':action.kind==='assign'?'action.backTraits':action.kind==='study'||action.kind==='branch'?'action.backSignature':action.kind==='claim'?'action.backJournal':'action.backPet';
+  const q=game.pets.quote(action),name=action.kind==='adopt'?speciesView(action.species)?.name:action.kind==='research'?v.research.find(r=>r.id===action.skill)?.name:v.roster.find(p=>p.id===action.pet)?.name;
+  if(!name)return renderPetPanel(hud,game,'pets');const returnMenu=petActionReturnMenu(action),backLabel=action.kind==='adopt'?'action.backCatalog':action.kind==='research'?'action.backResearch':action.kind==='assign'?'action.backTraits':action.kind==='study'||action.kind==='branch'?'action.backSignature':'action.backPet';
   hud.show(t('preview.title',{action:actionName(action),name}),t('preview.description',{description:q.description,cost:cost(q)})+(q.allowed?'':'\n\n'+q.reason),[{back:true,label:t(backLabel),action:returnMenu},{label:actionName(action),action:'pet-commit:'+encode(action)+':'+encodeURIComponent(q.token),primary:true,disabled:!q.allowed}],false,{placement:'center',dismissOnBackdrop:false});return true;
  }
  if(menu==='pets:catalog'||menu==='pets:first'){
@@ -80,7 +78,7 @@ export function renderPetPanel(hud:Hud,game:GameSession,menu:string):boolean {
  }
  if(menu==='pets:journal'||menu.startsWith('pets:journal:')){
   const id=menu.slice(13),pet=v.roster.find(p=>p.id===id);
-  if(!pet){const rows:MenuRow[]=v.roster.map(p=>({label:p.name,detail:t('journal.records',{name:p.name,count:p.journal.length}),action:'pets:journal:'+p.id}));if(v.pending.gold||v.pending.essence)rows.push(quoteRow({kind:'claim'},t('journal.pending',v.pending)));show(t('journal.title'),t('journal.description'),rows);return true;}
+  if(!pet){const rows:MenuRow[]=v.roster.map(p=>({label:p.name,detail:t('journal.records',{name:p.name,count:p.journal.length}),action:'pets:journal:'+p.id}));show(t('journal.title'),t('journal.description'),rows);return true;}
   const allSteps=journeys.flatMap(j=>j.steps),rows:MenuRow[]=pet.journal.map((record,index)=>({label:allSteps.find(step=>step.id===record.id.replace('petj:done:','petj:'))?.label??t('journal.record',{index:index+1}),detail:categoryName(record.category),action:'pets:journal:'+pet.id,disabled:true}));
   if(!rows.length)rows.push({label:t('journal.empty'),detail:'',action:'pets:journal:'+pet.id,disabled:true});
   show(pet.name+' · '+t('journal.title'),t('journal.description')+(pet.level<pet.catchupLevel?'\n'+t('catchup',{level:pet.catchupLevel}):''),rows,[{back:true,label:t('action.backPet'),action:petMenu(pet.id)},go(pet.id,t('journal.story'))]);return true;

@@ -17,7 +17,8 @@ export const HUD_SKILL_ATLAS_ICONS:Readonly<Record<string,readonly string[]>>={
   "rpg-bow-02",
   "rpg-bow-07-painted-v5",
   "rpg-bow-06-painted-v5",
-  "rpg-bow-05"
+  "rpg-bow-05",
+  "bow-volley"
  ],
  "FIR": [
   "staff",

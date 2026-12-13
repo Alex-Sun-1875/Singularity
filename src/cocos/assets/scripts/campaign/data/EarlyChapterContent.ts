@@ -2,7 +2,6 @@ import type {AreaDef,EnemySpawn,Point} from '../../core/Contracts';
 import type {CampaignEventDef,CampaignChoiceDef} from './CampaignEvents';
 import {registerEarlyChapterText,type EarlyChapterMessage} from '../locales/EarlyChapterText';
 import {isEarlyStateProp} from '../common/EarlyChapterState';
-import {usesCampaignFights,usesChapterFieldRoute} from '../../progression/data/CampaignProgression';
 import {CHAPTER_EXPEDITIONS,expeditionClueId,expeditionEventId,expeditionPoint} from '../../chapters/chapter-02/data/ChapterExpeditions';
 import {HIGHLAND_FRONT_IDA,HIGHLAND_FRONT_TAREK,HIGHLAND_RETURN_DRILL,HIGHLAND_RETURN_ROTATION,highlandMainStoryDescription} from '../../chapters/chapter-02/data/MainBossStory';
 import {MAIN_STORY_BOSS_PACKS} from '../../chapters/data/MainStoryBosses';
@@ -195,24 +194,23 @@ for(const expedition of CHAPTER_EXPEDITIONS){
  }
 }
 
-interface EarlyPack {area:string;requires:string[];enemies:EnemySpawn[];pacingChapter?:1|2;fieldRoute?:true;expedition?:true}
-type PacingPack=EarlyPack&{pacingChapter:1|2};
+interface EarlyPack {area:string;requires:string[];enemies:EnemySpawn[]}
 const pack=(area:string,requires:string[],prefix:string,templateId:string,level:number):EarlyPack=>({area,requires,enemies:[{id:'early-'+prefix+'-a',kind:'raider',templateId,contentId:templateId,level,x:-24,z:18},{id:'early-'+prefix+'-b',kind:'raider',templateId,contentId:templateId,level,x:-19,z:19}]});
-const pacingPack=(pacingChapter:1|2,area:string,eventId:string,requires:string[],level:number,at:Point,templates:string[]):PacingPack=>({
- pacingChapter,area,requires,enemies:templates.map((templateId,index)=>({
+const pacingPack=(area:string,eventId:string,requires:string[],level:number,at:Point,templates:string[]):EarlyPack=>({
+ area,requires,enemies:templates.map((templateId,index)=>({
   id:`early-pacing-${eventId}-${index+1}`,kind:'raider',templateId,contentId:templateId,level,
   x:at.x+(index%3-1)*6,z:at.z+Math.floor(index/3)*15,
  })),
 });
-const pacingPacks:Record<string,PacingPack>={
- 'c1-exit-anchor':pacingPack(1,'U1-05','c1-exit-anchor',['workers_released'],8,{x:-15,z:8},['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','BEAST_CAVE_SPIDER','BEAST_CAVE_SPIDER']),
- 'c2-stop-west':pacingPack(2,'H03','c2-stop-west',['journey:task:highland-workers'],12,{x:-3,z:13},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
- 'c2-quarry-survey':pacingPack(2,'H04','c2-quarry-survey',[],14,{x:-12,z:-16},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER']),
- 'c2-oath-aftermath':pacingPack(2,'U1-06','c2-oath-aftermath',['journey:task:highland-oath'],17,{x:18,z:9},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB']),
- 'c2-pressure-return':pacingPack(2,'U1-07','c2-pressure-return',['u107_furnace_stopped'],18,{x:13,z:12},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
+const pacingPacks:Record<string,EarlyPack>={
+ 'c1-exit-anchor':pacingPack('U1-05','c1-exit-anchor',['workers_released'],8,{x:-15,z:8},['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','BEAST_CAVE_SPIDER','BEAST_CAVE_SPIDER']),
+ 'c2-stop-west':pacingPack('H03','c2-stop-west',['journey:task:highland-workers'],12,{x:-3,z:13},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
+ 'c2-quarry-survey':pacingPack('H04','c2-quarry-survey',[],14,{x:-12,z:-16},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER']),
+ 'c2-oath-aftermath':pacingPack('U1-06','c2-oath-aftermath',['journey:task:highland-oath'],17,{x:18,z:9},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB']),
+ 'c2-pressure-return':pacingPack('U1-07','c2-pressure-return',['u107_furnace_stopped'],18,{x:13,z:12},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
 };
-const fieldPack=(area:string,eventId:string,after:string,level:number,at:Point,templates:string[]):PacingPack=>({
- ...pacingPack(2,area,eventId,[flag(after)],level,at,templates),fieldRoute:true,
+const fieldPack=(area:string,eventId:string,after:string,level:number,at:Point,templates:string[]):EarlyPack=>({
+ ...pacingPack(area,eventId,[flag(after)],level,at,templates),
 });
 Object.assign(pacingPacks,{
  'c2-field-yard':fieldPack('H11','c2-field-yard','c2-field-cargo',12,{x:18,z:4},['R2-2','R2-1','R2-3','R2-3']),
@@ -224,19 +222,13 @@ Object.assign(pacingPacks,{
 });
 for(const {id,clues,controls:sites} of CHAPTER_EXPEDITIONS)for(const [index,site] of sites.entries()){
  const controlId=expeditionEventId(id,'control-'+index),eventId=expeditionEventId(id,'clear-'+index);
- pacingPacks[eventId]={...pacingPack(2,clues[index+1].area,eventId,[flag(controlId)],site.guardLevel,expeditionPoint(site.guardAt),[...site.guards]),expedition:true};
+ pacingPacks[eventId]={...pacingPack(clues[index+1].area,eventId,[flag(controlId)],site.guardLevel,expeditionPoint(site.guardAt),[...site.guards])};
 }
-function earlyPackEnabled(pack:EarlyPack,receipts:Record<string,string|number|boolean>){
- return pack.expedition||(!pack.pacingChapter||usesCampaignFights(receipts,pack.pacingChapter))&&(!pack.fieldRoute||usesChapterFieldRoute(receipts));
-}
-export const isChapterFieldEvent=(id:string)=>id.startsWith('c2-field-');
-export function pacingFightEnemies(eventId:string,receipts?:Record<string,string|number|boolean>):readonly EnemySpawn[]{
- const fight=pacingPacks[eventId];
- return fight&&(!receipts||earlyPackEnabled(fight,receipts))?fight.enemies:[];
+export function pacingFightEnemies(eventId:string):readonly EnemySpawn[]{
+ return pacingPacks[eventId]?.enemies??[];
 }
 export function validatePacingFightProgress(receipts:Record<string,string|number|boolean>):void {
  for(const [eventId,fight] of Object.entries(pacingPacks)){
-  if(!earlyPackEnabled(fight,receipts))continue;
   const resolved=eventId==='c2-quarry-survey'?'chapter2:quarry-rescue:survey':`campaign:${eventId}`;
   if(receipts[resolved]===true&&fight.enemies.some(enemy=>receipts[`kill:${fight.area}:${enemy.id}`]!==true))throw new Error('章节狩猎缺少真实击杀凭证');
  }
@@ -262,9 +254,9 @@ for(const pack of EARLY_CONTENT_PACKS){
  if(!packs){packs=[];packsByArea.set(pack.area,packs);}
  packs.push(pack);
 }
-export function earlyEnemyActive(id:string,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>){
+export function earlyEnemyActive(id:string,flags:Record<string,boolean>){
  const pack=packsByEnemy.get(id);
- return !pack||earlyPackEnabled(pack,receipts)&&pack.requires.every(key=>flags[key]);
+ return !pack||pack.requires.every(key=>flags[key]);
 }
 export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>,enemies:readonly {id:string;hp?:number;respawnSeconds?:number}[],result:EnemySpawn[]=[]):EnemySpawn[]{
  result.length=0;
@@ -273,7 +265,7 @@ export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,rec
  let capacity:number|undefined;
  // Check the combat budget only when an enabled pack has an enemy to spawn.
  for(const pack of packs){
-  if(!earlyEnemyActive(pack.enemies[0].id,flags,receipts))continue;
+  if(!earlyEnemyActive(pack.enemies[0].id,flags))continue;
   const start=result.length;
   for(const enemy of pack.enemies){
    if(!enemies.some(current=>current.id===enemy.id)&&receipts[`kill:${area.id}:${enemy.id}`]!==true)result.push(enemy);

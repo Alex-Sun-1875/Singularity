@@ -1,3 +1,4 @@
+import {chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {allocatedSkillRank} from '../../progression/common/Progression';
 import type {AreaDef,ExitDef,GameEvent,InputFrame,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
@@ -240,7 +241,7 @@ export class Automation {
   this.interactAt=s.time+.5;return {input:still(),interact:object.id,notice:tr('task.interact')};
  }
  private challengeBoss(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep {
-  const s=game.state,p=s.player,enemy=s.enemies.find(e=>e.id===target.enemyId);
+  const s=game.state,p=s.player,enemy=chainwellTarget(s.enemies,target.enemyId);
   if(!enemy)return this.fail(bossText('blocked'));
   if(target.bossLife!==undefined&&(enemy.hp<=0||(enemy.respawnCount??0)!==target.bossLife)){
    this.stop();return {input:still(),notice:bossText('defeated',{target:target.label}),save:true};
@@ -639,7 +640,6 @@ export class Automation {
      if(!arenaLanding(arena,{x:p.x-Math.sin(aim)*retreat,z:p.z-Math.cos(aim)*retreat}))return false;
     }
     if(id==='WAR_02'&&!arenaLanding(arena,enemy))return false;
-    if(id==='BOW_06'&&(d>5||!!enemy.bossId||enemy.kind==='captain'||enemy.kind==='archer'||s.combat.casts.some(c=>c.skillId===id&&(c.zoneUntil??0)>now)))return false;
     const g=rank.geometry,self=COMBAT_SKILLS[id].targetingMode==='self';
     const range=self?g?.radiusMetres??rank.castRangeMetres:rank.castRangeMetres;
     return range>0&&d<=range+(g?.kind.startsWith('melee')?enemyHurtRadius(enemy):0)-.1;

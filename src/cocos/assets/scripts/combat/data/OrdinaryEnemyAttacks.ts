@@ -32,7 +32,6 @@ export function tuneOrdinaryEnemyAttacks(profiles:Record<string,EnemyCombatProfi
     }
     if(step.selfMove?.mode==='charge')step.selfMove.distance+=.9;
     if(step.projectile){
-     step.projectile.previousSpeed=step.projectile.speed;
      step.projectile.speed*=1.375;
      for(const g of step.geometry)if(g.kind==='line'&&g.origin==='caster'){
       g.lengthMetres=step.projectile.range;

@@ -9,7 +9,7 @@ import {groundNoise as paintedField,groundVariation} from './GroundVariation';
 import {planEdgeDressing} from './EdgeDressing';
 import {Navigation} from '../../navigation/runtime/Navigation';
 import {enemyHurtRadius} from '../../combat/common/EnemyCombat';
-import {getTerrain,TerrainDef,BridgeDef,waterX,waterInset} from './Terrain';
+import {getTerrain,TerrainDef,BridgeDef,gorgeEdge,waterX,waterInset} from './Terrain';
 import {SurfaceMaterials} from './SurfaceMaterials';
 import {withTangents} from '../../actors/runtime/MeshTangents';
 import {EnvironmentAssets,PropSize} from './EnvironmentAssets';
@@ -20,7 +20,7 @@ import {DOOR_LEAF_ATLAS,TownDoorLeaves} from './TownDoorLeaves';
 import {houseFabric} from '../data/StonebridgeInteriors';
 import {AREAS} from '../data/WorldData';
 import {PALACE_ATLAS,palaceGeometry,cavernPassageGeometry} from './PalaceArchitecture';
-import {PALACE_SITES} from '../data/PalaceSites';
+import {PALACE_SITES,PALACE_SCALE} from '../data/PalaceSites';
 import {UNDERGROUND_ACCESS} from '../data/UndergroundAccess';
 import {bellSluiceGeometry,undergroundAccessGeometry} from './UndergroundAccessArt';
 import {UNDERCITY_PASSAGES} from '../data/UndercityPassages';
@@ -32,6 +32,9 @@ import {HOUSE_ATLAS,houseExterior,houseInterior} from './StonebridgeHouseArt';
 import {RoofOcclusion} from './RoofOcclusion';
 import {getMapArt} from '../data/MapArt';
 import {stonebridgeOutbuildings} from '../data/StonebridgeTown';
+import {highlandProp,highlandSites} from '../data/HighlandSites';
+import {regionalFacades} from '../data/RegionalArchitecture';
+import {mineTracks} from './HighlandWorks';
 import {CACHE_DRESSING,INN_OPENING,ScenePlacement} from '../data/SceneDressing';
 import {EnvironmentPresentation,type PracticalSource} from './EnvironmentPresentation';
 import {planExitSigils,type PortalMount,type PortalPlacementReport} from '../../portals/runtime/PortalPlacement';
@@ -114,7 +117,8 @@ export class SceneBuilder implements WorldQuery {
   const approaches=this.area.exits.filter(exit=>UNDERGROUND_ACCESS[exit.id]),cave=usesCavernLamps(this.area.id);
   if(!street&&!houseFabric[this.area.id]&&!palace&&!passages&&!dungeon&&!cave&&!approaches.length)return;
   const load=<T extends Asset>(path:string,type:{new():T})=>new Promise<T>((resolve,reject)=>this.loadAsset(path,type,(error,a)=>error?reject(error):resolve(a)));
-  const texture=dungeon||cave&&!passages?DUNGEON_ATLAS:palace||passages?PALACE_ATLAS:HOUSE_ATLAS;
+  // A palace can have its own atlas in a cavern without side passages.
+  const texture=palace||passages?PALACE_ATLAS:dungeon||cave?DUNGEON_ATLAS:HOUSE_ATLAS;
   const [atlas,effect,entranceAtlas,caveAtlas,floorArt,hazeEffect]=await Promise.all([load(texture+'/texture',Texture2D),load('flat2d/terrain-v1/room-cutaway',EffectAsset),
    approaches.some(exit=>!UNDERGROUND_ACCESS[exit.id]?.art)&&texture!==HOUSE_ATLAS?load(HOUSE_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
    cave&&texture!==DUNGEON_ATLAS?load(DUNGEON_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
@@ -191,7 +195,10 @@ export class SceneBuilder implements WorldQuery {
     }
     mount(name,parent,geometry,finish);
    };
-   if(palace&&this.palaceRoot)fit('Palace:'+this.area.id,this.palaceRoot,palaceGeometry(palace.kind));
+   if(palace&&this.palaceRoot){
+    this.palaceRoot.setScale(PALACE_SCALE,PALACE_SCALE,PALACE_SCALE);
+    fit('Palace:'+this.area.id,this.palaceRoot,palaceGeometry(palace.kind),0,PALACE_SCALE);
+   }
    for(const passage of passages??[]){
     const wall=new Node('PassageWall');this.root.addChild(wall);
     wall.setPosition(passage.x,this.height(passage),passage.z);wall.setRotationFromEuler(0,passage.yaw,0);wall.setScale(passage.scale,passage.scale,passage.scale);
@@ -225,10 +232,19 @@ export class SceneBuilder implements WorldQuery {
   w.set(wx,center,wz,this.area.kind==='interior'?7:24);this.houseMaterial.setProperty('walker',w);
   this.materials.get('CavernRock')?.setProperty('walker',w);this.materials.get('UndergroundAccess')?.setProperty('walker',w);
  }
- constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources){this.area={...area,exits:playableExits(area)};this.vault=dungeonPlan(area.id);
+ constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources,private readonly surveyHeight?:(p:Point)=>number){this.area={...area,exits:playableExits(area)};this.vault=dungeonPlan(area.id);
   if(area.id==='S01')this.area.buildings=[...area.buildings,...stonebridgeOutbuildings];
   if(usesCavernLamps(area.id))this.caveIrradiance=cavernLight(this.area);
   this.terrain=getTerrain(area);
+  if(surveyHeight){
+   // The survey supplies a painted terrain mesh and an indexed collision raster.
+   // Manual and routed movement share it without hundreds of static BoxColliders.
+   this.terrain={...this.terrain,height:surveyHeight,barriers:[]};
+   this.root=new Node(area.id);parent.addChild(this.root);
+   this.navigation=new Navigation(area.width,area.depth,area.obstacles,true);
+   this.physicsDirty=false;
+   return;
+  }
   const lift=this.terrain.liftBridge;
   this.bridgeFootprints=lift?[...this.terrain.bridges,lift.deck]:this.terrain.bridges;
   if(area.id==='S01-T1')for(const placement of INN_OPENING)this.registerPlacement(placement);
@@ -287,7 +303,9 @@ export class SceneBuilder implements WorldQuery {
   return this.sampleHeight(p,groundSurface);
  }
  private sampleHeight(p:Point,groundSurface:boolean):number {
-  const outside=Math.max(0,Math.abs(p.x)-this.area.width/2,Math.abs(p.z)-this.area.depth/2);
+  const crossing=this.terrain.mineCrossing;
+  const verge=crossing?Math.max(0,14-Math.abs(p.z-crossing.deck.z)):0;
+  const outside=Math.max(0,Math.abs(p.x)-this.area.width/2-verge,Math.abs(p.z)-this.area.depth/2);
   const height=groundSurface?(this.terrain.groundHeight??this.terrain.height):this.terrain.height;
   return height(p)+(this.area.kind==='interior'?0:Math.min(6,outside*.23)*(this.area.palette==='stone'?1.2:.6));
  }
@@ -345,19 +363,36 @@ export class SceneBuilder implements WorldQuery {
   return n;
  }
  box(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:string,parent=this.root){return this.shape(name,'box',new Vec3(x,y,z),new Vec3(w,h,d),color,parent);}
- obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'||o.kind==='atlas-water'?4:VISIBILITY_GROUP);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;this.obstacleRevision++;}
+ obstacle(o:Obstacle){const n=new Node('Collision:'+o.kind);this.root.addChild(n);n.setPosition(o.x,this.height(o)+o.height/2,o.z);const c=n.addComponent(BoxCollider);c.size=new Vec3(o.width,o.height,o.depth);c.setGroup(o.kind==='water'||o.kind==='gorge'||o.kind==='atlas-water'||o.kind?.startsWith('bridge-')?4:VISIBILITY_GROUP);c.setMask(8);this.colliders.push(c);this.physicsDirty=true;this.movementNavigation=null;this.visibilityFrame=-1;this.obstacleRevision++;}
  private surface(name:string,positions:number[],indices:number[],uvs:number[],color:string,vertexColors?:number[],groundCollision=true){
   if(this.painted&&this.area.kind!=='interior'&&(name==='Ground'||name==='Road'||name==='GrassCover')){
    // Baked art modulation, not dynamic lighting: broad 11–23m patches break
    // up texture repetition without extra surfaces, samples or frame work.
    // Apply the same field to road/verge RGB while preserving their fade alpha.
    const existing=vertexColors,ground=name==='Ground';vertexColors=[];
+   const track=ground?mineTracks[this.area.id]:undefined;
    for(let i=0;i<positions.length/3;i++){
     const x=positions[i*3],z=positions[i*3+2];
     // Meadow shade follows world coordinates so a dark tuft never repeats
     // at the albedo tile interval. The street and its mortar stay in sunlight.
     const broadLight=.64*paintedField(x/23,z/23)+.36*paintedField((x*.8+z*.6)/11+17,(z*.8-x*.6)/11-9);
-    const base=ground?.92+.08*broadLight:.985+.015*broadLight;
+    let base=ground?.92+.08*broadLight:.985+.015*broadLight;
+    if(ground&&this.terrain.mineCrossing){
+     const river=this.terrain.waters[0],inset=waterInset(river,x,z);
+     base*=1-.32*Math.min(1,Math.max(0,(inset+1.6)/2.4));
+    }
+    if(ground&&(highlandSites[this.area.id]||regionalFacades[this.area.id])){
+     // Keep a worn footprint visible when a tall cutout fades near the hero.
+     for(const b of this.area.buildings){
+      const edge=Math.max(Math.abs(x-b.x-.48)-b.width/2,Math.abs(z-b.z-.35)-b.depth/2);
+      base*=1-.23*Math.min(1,Math.max(0,(2.5-edge)/2.8));
+     }
+    }
+    if(track){
+     const [tx,tz,sign,drift,length]=track,along=(z-tz)*sign;
+     const cross=Math.abs(x-tx-drift*along),wear=Math.min(1,along+1.4,length+1.6-along,(2.1-cross)*.91);
+     base*=1-Math.max(0,wear)*(.22+.14*paintedField(x,z));
+    }
     const warmth=(ground?.028:.008)*(2*paintedField((x*.94-z*.34)/17+53,(z*.94+x*.34)/17-31)-1),j=i*4;
     const alpha=ground?(this.sampleGroundVariation?.(x,z)??1):(existing?.[j+3]??1);
     const lamp=this.caveIrradiance?.(x,z);
@@ -381,10 +416,27 @@ export class SceneBuilder implements WorldQuery {
   // The collision ramp rises to meet the deck. Carve only the visible riverbed
   // below water so the stream passes under the bridge on both sides.
   for(const water of this.terrain.waters)for(let i=0;i<positions.length;i+=3){
-   const dx=waterInset(water,positions[i],positions[i+2]),dz=water.depth/2-Math.abs(positions[i+2]-water.z);
+   const z=positions[i+2],dx=waterInset(water,positions[i],z),dz=water.depth/2-Math.abs(z-water.z);
+   if(water.id==='highland-millrace'&&Math.abs(dx)<2.5){
+    // Fit the closest pair of grid columns to the bend, keeping the
+    // ordinary 1.5 m grid and its shared edges across terrain chunks.
+    const spacing=positions[3]-positions[0],left=waterX(water,z,0),right=waterX(water,z,1);
+    const edge=positions[i]<(left+right)/2?left:right;
+    const column=(edge-positions[0])/spacing;
+    const shift=(column-Math.round(column))*spacing;
+    positions[i]+=shift*Math.max(0,1-Math.abs(positions[i]-edge+shift)/(2*spacing));
+    const fitted=waterInset(water,positions[i],z);
+    if(fitted>0)positions[i+1]+=Math.min(0,water.y-.52-positions[i+1])*Math.min(1,fitted/.87);
+    continue;
+   }
    if(dx<=0||dz<0)continue;
    const inland=this.area.id==='S01'?dx:Math.min(dx,dz);
    positions[i+1]+=Math.min(0,water.y-.48-positions[i+1])*Math.min(1,inland/.8);
+  }
+  // The dry stone beam spans rock, not the walkable ramp of its collider.
+  for(const gorge of this.terrain.gorges)if(gorge.id==='h07-dry-gorge')for(let i=0;i<positions.length;i+=3){
+   const edge=gorgeEdge(gorge,positions[i],positions[i+2]);
+   if(edge>0)positions[i+1]+=Math.min(0,gorge.y-.8-positions[i+1])*Math.min(1,edge/1.45);
   }
   // Partition the existing 1.5m grid, preserving every triangle and global UV.
   // Native Cocos bounds/frustum culling then submits only intersecting chunks.
@@ -407,7 +459,33 @@ export class SceneBuilder implements WorldQuery {
   if(!plan){this.indoorFloor();return;}
   this.buildRoads(plan);
   if(this.painted&&this.area.id==='S01')this.stonebridgePaving();
+  if(this.painted&&regionalFacades[this.area.id])this.forecourts();
   if(this.area.kind!=='underground'&&(this.area.palette==='forest'||this.area.palette==='marsh'||this.area.palette==='meadow'&&this.area.kind!=='town'))this.forestGroundCover();
+ }
+ // One feathered batch at the thresholds. Follow the walking grade without
+ // raising or extending a building's solid footprint into the street.
+ private forecourts(){
+  const positions:number[]=[],indices:number[]=[],uvs:number[]=[],colors:number[]=[];
+  const tile=SurfaceMaterials.tileMetres(this.area.kind==='town'||this.area.kind==='underground'?'cobble':'earth');
+  const facades=regionalFacades[this.area.id]!;
+  for(const [index,b] of this.area.buildings.entries()){
+   const key=facades[index];if(!key||['pillar','shipwreck','ruin','broken-wall'].includes(key))continue;
+   const masonry=key.startsWith('crown-')||key.startsWith('vault-')||key.startsWith('gothic-');
+   const rx=b.width*.62+1.5,rz=b.depth*.39+1.65,cx=b.x+b.width*.1,cz=b.z+b.depth*.35;
+   const nx=Math.ceil(rx*1.5),nz=Math.ceil(rz*1.5);
+   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const u=i*2/nx-1,v=j*2/nz-1,x=cx+u*rx,z=cz+v*rz;
+    const wear=(paintedField(x*.65,z*.65)-.5)*.25;
+    const r=masonry?Math.max(Math.abs(u),Math.abs(v),.66*(Math.abs(u)+Math.abs(v))):Math.hypot(u,v);
+    const alpha=Math.min(1,Math.max(0,(1-r+wear)*3.2));
+    const dry=this.terrain.waters.every(w=>Math.abs(z-w.z)>w.depth/2+1||waterInset(w,x,z)<-1);
+    const a=positions.length/3;
+    positions.push(x,this.height({x,z})+.036,z);uvs.push(x/tile,z/tile);
+    colors.push(.91,.86,.79,dry?alpha*.76:0);
+    if(i<nx&&j<nz)indices.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);
+   }
+  }
+  if(indices.length)this.surface('Road',positions,indices,uvs,'#ffffff',colors);
  }
  private stonebridgePaving(){
   for(const exit of this.area.exits){
@@ -460,7 +538,28 @@ export class SceneBuilder implements WorldQuery {
  private buildRoads(plan:ReturnType<typeof planWalkingRoads>){
   this.accessRoutes=plan.access;
   this.roadsForDressing=plan.roads;
-  for(const {path,width} of plan.roads){this.roadNetwork.push(path);this.roadRibbon(path,width);}
+  for(const {path,width} of plan.roads){
+   this.roadNetwork.push(path);
+   this.roadRibbon(this.scenicRoad(path),width);
+  }
+ }
+ // Continue only the painted ribbon. Off-map points must never become
+ // navigation targets, decoration anchors, or extra travel triggers.
+ private scenicRoad(path:Point[]):Point[]{
+  if(this.area.kind==='underground'||this.area.kind==='interior')return path;
+  const p=path[path.length-1],exit=this.area.exits.find(e=>Math.hypot(e.x-p.x,e.z-p.z)<.1);
+  if(!exit||UNDERGROUND_ACCESS[exit.id]||!/^[SHBF]\d\d$/.test(exit.to))return path;
+  const dx=Math.abs(p.x)>=this.area.width/2-2.1?Math.sign(p.x):0;
+  const dz=!dx&&Math.abs(p.z)>=this.area.depth/2-2.1?Math.sign(p.z):0;
+  if(!dx&&!dz)return path;
+  const deck=this.terrain.mineCrossing?.deck,span=deck&&deck.x===p.x&&deck.z===p.z?deck.width/2:0;
+  const result=path.slice(),turn=Math.sin(p.x+p.z)*.021;
+  for(let i=1;i<=24;i++){
+   const bend=turn*Math.max(0,i-span-3)**2,x=p.x+dx*i-dz*bend,z=p.z+dz*i+dx*bend;
+   if(i>span&&this.terrain.waters.some(w=>Math.abs(z-w.z)<w.depth/2&&waterInset(w,x,z)>-1))break;
+   result.push({x,z});
+  }
+  return result;
  }
  private asset(key:string,x:number,y:number,z:number,size:PropSize={},parent=this.root){const node=EnvironmentAssets.place(key,parent,new Vec3(x,y,z),size,this.painted);this.flatMapObjects.push({node,key,kind:'asset'});if(key==='lantern'||key==='candlestick'||key==='firepit')this.practicalSources.push({node,kind:key,height:size.height??.4});return node;}
  private decoration(key:string,x:number,y:number,z:number,size:PropSize,terrainRole:'verge'|'ground-cluster'|'framing'){
@@ -802,6 +901,7 @@ export class SceneBuilder implements WorldQuery {
     const worn=paintedField(x*.25+side*11,z*.25+side*6);
     const chips=paintedField(x*.71-side*17,z*.71+side*3);
     const limit=width/2-.07+.45*worn+.29*chips;
+    if(Math.abs(x)>this.area.width/2-.15||Math.abs(z)>this.area.depth/2-.15)return limit;
     const clear=(r:number)=>!this.navigation.blockedAt(x-dz/len*r*side,z+dx/len*r*side,.06);
     if(clear(limit*.5)&&clear(limit))return limit;
     let low=0,high=clear(limit*.5)?limit:limit*.5;
@@ -826,7 +926,15 @@ export class SceneBuilder implements WorldQuery {
  private building(b:Building){const n=new Node(b.name);this.root.addChild(n);n.setPosition(b.x,this.height(b),b.z);if(b.rotation)n.setRotationFromEuler(0,b.rotation,0);const w=b.width,d=b.depth,h=b.height;
   if(PALACE_SITES[this.area.id]?.landmark===b.name){this.palaceRoot=n;return;}
   if(this.area.id==='S17'&&b.name==='洞口石门框')return;
-  this.flatMapObjects.push({node:n,key:this.area.kind==='underground'?'ruin':b.style,kind:'building',interior:b.enter,dimensions:new Vec3(w,h,d)});
+  const index=this.area.buildings.indexOf(b),site=highlandSites[this.area.id]?.[index];
+  const facade=regionalFacades[this.area.id]?.[index];
+  const key=facade??site?.[6]??(this.area.kind==='underground'?'ruin':b.style);
+  // Allow taller silhouettes inside the original blocked plot. This only
+  // changes the height budget of the painting, never the collision bounds.
+  const elevation=key==='gothic-chancery'||key==='gothic-nave'?Math.max(h,w*.88):h;
+  this.flatMapObjects.push({node:n,key,kind:'building',interior:b.enter,dimensions:new Vec3(w,elevation,d)});
+  // The regional paintings include their doors, machinery and timberwork.
+  if(this.painted&&facade)return;
   if(this.area.id==='S01'&&b.enter){n.setRotationFromEuler(0,0,0);n.setPosition(b.x,this.height(b)+.22,b.z);return;}
   if(this.painted&&this.area.id==='S01'&&!b.enter)return;
   if(b.style==='tent'){this.shape('Canvas','cone',new Vec3(0,h/2,0),new Vec3(w,h,d),this.area.id==='S09'?'#596c78':'#bfc9c6',n);this.box('Door',0,h*.28,-d*.43,w*.28,h*.5,.06,colors.timber,n);return;}
@@ -909,6 +1017,14 @@ export class SceneBuilder implements WorldQuery {
   // so they do not inherit the generic paper-on-stool placeholder underneath.
   if(o.action.startsWith('treasure_')||o.action==='highland_patrol_cache')return;
   if(o.action==='campaign_event'&&isEarlyStateProp(o.eventId))return;
+  if(this.painted&&highlandSites[this.area.id]&&o.action==='campaign_event'&&o.eventId){
+   const prop=highlandProp(o.eventId);
+   if(prop){
+    const [key,w,h,d]=prop;
+    this.flatMapObjects.push({node:n,key,kind:'structure',dimensions:new Vec3(w,h,d)});
+    return;
+   }
+  }
   if(o.action==='pet_journey'){
    // Physical field objectives, not menu checkboxes. Availability and repaired
    // states are supplied by PetJourneys; only current objectives stay visible.
@@ -989,7 +1105,7 @@ export class SceneBuilder implements WorldQuery {
  }
  private bridge(deck:BridgeDef,gap=0){
   const {x,z,width:w,depth:d,deckHeight:y}=deck,stone=deck.material==='stone',color=stone?colors.stone:colors.wood,axis=deck.axis==='x',length=axis?w:d;
-  const slab=(center:number,len:number)=>{const node=this.box('BridgeDeck',x+(axis?center:0),y-.16,z+(axis?0:center),axis?len:w,.32,axis?d:len,color);if(!gap){const collider=node.addComponent(BoxCollider);collider.setGroup(4);collider.setMask(8);this.physicsDirty=true;}};
+  const slab=(center:number,len:number)=>{const node=this.box(stone?'BridgeDeck':'TimberBridgeDeck',x+(axis?center:0),y-.16,z+(axis?0:center),axis?len:w,.32,axis?d:len,color);if(!gap){const collider=node.addComponent(BoxCollider);collider.setGroup(4);collider.setMask(8);this.physicsDirty=true;}};
   if(gap){const len=(length-gap)/2;for(const side of [-1,1])slab(side*(gap/2+len/2),len);}else slab(0,length);
   for(let along=-length/2+.4;along<length/2;along+=stone?2:.55){if(gap&&Math.abs(along)<gap/2)continue;this.box('BridgeJoint',x+(axis?along:0),y+.012,z+(axis?0:along),axis?.025:w-.12,.018,axis?d-.12:.025,stone?colors.darkStone:colors.timber);}
   for(const side of [-1,1])for(let along=-length/2+.5;along<length/2;along+=stone?2.5:2){if(gap&&Math.abs(along)<gap/2+.2)continue;const xx=x+(axis?along:side*(w/2-.2)),zz=z+(axis?side*(d/2-.2):along);this.box(stone?'BridgeStonePost':'BridgeTimberPost',xx,y+.48,zz,stone?.38:.16,.96,stone?.38:.16,color);if(along+2<length/2&&(!gap||Math.abs(along+1)>gap/2))this.box('BridgeRail',xx+(axis?1:0),y+.84,zz+(axis?0:1),axis?2.2:.12,.14,axis?.12:2.2,color);}
@@ -1074,8 +1190,127 @@ export class SceneBuilder implements WorldQuery {
   if(this.terrain.waters.some(w=>waterInset(w,x,z)>-.5&&Math.abs(z-w.z)<w.depth/2+.5))return false;
   return ![this.roadNetwork,this.accessRoutes].some(routes=>routes.some(route=>route.some((b,i)=>{if(!i)return false;const a=route[i-1],dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<(tall?1.25:.65)+radius;})));
  }
+ private riverBanks(){
+  if(this.painted&&['S02','S06','S11','S14','H18','B02','B13','B14','B16'].includes(this.area.id)){
+   const harbor=this.area.id==='H18';
+   for(const water of this.terrain.waters){
+    const count=harbor?15:Math.ceil(water.depth/2.4);
+    for(const side of harbor?[-1]:[-1,1])for(let i=0;i<count;i++){
+     const z=water.z+water.depth/2-1-i*(harbor?3:(water.depth-2)/(count-1)),edge=waterX(water,z,side<0?0:1);
+     const x=edge-side*(.58+noise(i,4)*.52);
+     if(this.onBridgeDeck(x,z,.5))continue;
+     const size=1.25+noise(i,7)*1.35;
+     this.decoration('rocks-'+i%6,x,water.y-.16,z,{width:size,height:size*.51,depth:size*.79},'verge');
+     if(this.area.id!=='S11')this.decoration('grass-'+i%4,x,water.y,z+.61,{height:.71+noise(i,11)*.35},'verge');
+    }
+   }
+  }
+  const crossing=this.terrain.mineCrossing;if(!crossing)return;
+  const river=this.terrain.waters.find(w=>w.id==='highland-millrace')!,deck=crossing.deck;
+  // Keep the visible reach identical on the two maps. Talus touches the
+  // water, evergreens sit farther back, leaving a clear sightline at the rune.
+  for(const bank of [-1,1])for(const side of [-1,1])for(let i=0;i<6;i++){
+   const seed=19*i+bank*3+side,z=deck.z+side*(3.9+i*2.45+noise(seed,13)*.6);
+   const edge=waterX(river,z,bank<0?0:1);
+   const x=edge-bank*(.65+noise(seed,12)*.62),scale=1.2+noise(seed,18)*1.65;
+   this.decoration('rocks-'+(i+(side>0?2:1))%6,x,river.y-.24,z,{width:scale*1.49,height:scale*.73,depth:scale,yaw:seed*33},'verge');
+   if(i%2===0)this.decoration('rocks-'+(5-i),x-bank*1.07,river.y-.13,z+side*.82,{width:1.25,height:.65,depth:1,yaw:seed*51},'verge');
+   if(i===0||i===3)continue;
+   const tx=edge+bank*(1.2+noise(seed,14)*2);
+   if(this.area.objects.some(o=>Math.hypot(o.x-tx,o.z-z)<2.6)||this.area.exits.some(e=>Math.hypot(e.x-tx,e.z-z)<4.5))continue;
+   const y=this.height({x:tx,z});
+   this.decoration('fern-'+i%4,tx,y,z,{height:.44+noise(seed,15)*.42,yaw:seed*71},'verge');
+   if(i===5)this.decoration('tree',tx,y-.2,z,{height:3.6+noise(seed,16)*2.3,yaw:i*39},'framing');
+  }
+ }
+ private landmarkDressing(){
+  const id=this.area.id,facades=regionalFacades[id];
+  if(!this.painted||(!highlandSites[id]&&!facades))return;
+  const display=(key:string,x:number,z:number,w:number,h:number,d:number,y=this.height({x,z}))=>{
+   const node=new Node('Landmark:'+key);this.root.addChild(node);node.setPosition(x,y,z);
+   this.flatMapObjects.push({node,key,kind:'structure',dimensions:new Vec3(w,h,d),decorative:true,terrainRole:'verge'});
+  };
+  if(facades){
+   // The memorial rises from the existing cemetery wall behind the graves.
+   if(id==='S03'){
+    const wall=this.area.obstacles.find(o=>o.kind==='wall'&&o.x>0);
+    if(wall)display('gothic-angel',wall.x-wall.width/2+2.75,wall.z,3.75,5.1,1.8,this.height(wall)+1.6);
+   }
+   // Berths are inside the water barrier, clear of the walkable bridge.
+   const water=this.terrain.waters[0],deck=this.terrain.bridges[0];
+   if(water&&deck&&['S02','B03','B06','B10','B11'].includes(id)){
+    const dir=id==='B06'?1:-1;
+    const z=deck.z+dir*(deck.depth/2+2.35),x=water.x-water.width/2+2.1;
+    if(id==='B03'||id==='S02'||id==='B10')display('highland-ferry',water.x+1,z-.92,6.4,3.8,3,water.y+.04);
+    if(id!=='S02'){
+     display('cargo',x-3.7,z,2.15,1.47,1.46);
+     display('barrel',x-4.74,z+dir*1.1,.83,1.06,.83);
+     if(id==='B11'||id==='B10')display(id==='B11'?'highland-crane':'highland-winch',x-4.6,z+dir*4.2,4.8,4.2,3);
+    }
+   }
+   for(const [i,b] of this.area.buildings.entries()){
+    const key=facades[i];if(!key)continue;
+    const side=i%2?-1:1,x=b.x+side*(b.width/2-.62),z=b.z-b.depth/2+.5;
+    if(key==='gothic-tomb'||key==='gothic-nave'){
+     for(const s of [-1,1]){
+      const corner=b.x+s*(b.width/2-.67),front=b.z+b.depth/2-.62;
+      if(key==='gothic-tomb')display('gravestone',corner,front,1.12,1.54,.78);
+      else display('rocks-d',corner,front,2.59,1.31,1.8);
+     }
+    }else if(['river-lodge','river-fisher','river-inn','river-mill','town-cottage'].includes(key)){
+     this.decoration('tree',x,this.height({x,z})-.1,z,{height:4.8+noise(i,23)*1.8},'framing');
+     this.decoration('fern-'+i,x-side*1.1,this.height({x,z}),z,{height:.92},'verge');
+    }else if(['crown-gate','crown-arcade','crown-hall','crown-treasury'].includes(key)){
+     for(const sign of [-1,1])display('pillar',b.x+sign*(b.width/2-.43),b.z+b.depth/2-.55,.96,2.25,.96);
+    }else if(['vault-hoist','vault-furnace','highland-headframe'].includes(key)){
+     display('highland-ore-cart',x,b.z+b.depth/2-.55,2.05,1.58,1.45);
+    }else if(['river-warehouse','river-market','highland-depot','crown-forge'].includes(key)){
+     display('cargo',x,b.z+b.depth/2-.54,1.9,1.42,1.4);
+    }
+   }
+   return;
+  }
+  const crossing=this.terrain.mineCrossing;
+  if(crossing){
+   // The same two roofs mark the banks even before crossing the scene seam.
+   const {deck,outward}=crossing;
+   if(outward===1)display('tent',deck.x+13,deck.z+6,6,4,4);
+   else display('highland-bastion',deck.x-12,deck.z+7,5,6,5);
+   display('highland-ore-cart',deck.x+10,deck.z-3.9,2.1,1.75,1.45);
+   display('cargo',deck.x+11.8,deck.z-4.8,1.8,1.2,1.25);
+   display('barrel',deck.x-10.8,deck.z+3.9,.74,1,.74);
+   for(const side of [-1,1])display('lantern',deck.x+side*(deck.width/2+.48),deck.z-2.45,.47,.65,.4,deck.deckHeight+1.43);
+  }
+  if(this.area.id==='H18'){
+   const water=this.terrain.waters.find(w=>w.kind==='harbor');
+   if(water)display('highland-ferry',55,-24.8,6.4,3.8,3,water.y+.04);
+  }
+  for(const [i,b] of this.area.buildings.entries()){
+   // Anchor tall scenery to the occupied back corners. Keep the doorway,
+   // the interaction apron and both directions along the path clear.
+   const corner=b.x+(i%2?-1:1)*(b.width/2-.38),rear=b.z+b.depth/2-.4;
+   if(['H01','H06','H14','H16'].includes(this.area.id)){
+    this.decoration('tree',corner,this.height({x:corner,z:rear})-.14,rear,{height:4.3+noise(i,4)*2},'framing');
+    this.decoration('tree',corner-1.7,this.height({x:corner-1.7,z:rear})-.11,rear,{height:3.1+noise(i,3)},'framing');
+   }
+   if(crossing&&Math.abs(b.x-crossing.deck.x)<17)continue;
+   const left=b.x-b.width/2+.34,front=b.z-b.depth/2+.18;
+   if(b.style==='ruin'||b.style==='gate'){
+    display('broken-wall',left,front,2.85,1.48,.84);
+    display('rocks-d',left+1.45,front-.64,1.7,.81,1.1);
+   }else if(b.style==='workshop'||b.style==='barn'){
+    display('cargo',left,front,1.65,1.25,1.18);
+    if(b.width>6)display('barrel',left+1.25,front-.5,.77,.94,.75);
+   }else if(b.style==='inn'||b.style==='house'||b.style==='tent'){
+    display('rope-fence',left,front,2.47,.93,.6);
+    this.decoration('fern-'+i%4,left+1,this.height({x:left+1,z:front}),front,{height:.6},'verge');
+   }
+  }
+ }
  private setDressing(){
   if(this.area.kind==='interior')return;
+  this.riverBanks();
+  this.landmarkDressing();
   if(!this.painted){
    // Small dressing grows out of an edge, bank or an existing solid footprint.
    // These are non-blocking groups: the broad floor and travel lanes stay calm.
@@ -1197,7 +1432,7 @@ export class SceneBuilder implements WorldQuery {
    const fromSpawn={x:x-this.area.spawn.x,z:z-this.area.spawn.z},length=Math.hypot(fromSpawn.x,fromSpawn.z)||1,xx=x+fromSpawn.x/length*.9,zz=z+fromSpawn.z/length*.9;
    if(!this.clearForDecoration(xx,zz,.55,true))continue;
    const yy=this.height({x:xx,z:zz});
-   if(!cave&&!stone&&!town){
+   if(!cave&&!stone&&!town||['H01','H06','H14','H16'].includes(this.area.id)&&tall%3!==1){
     this.asset('tree',xx,yy,zz,{height:3.7+noise(seed,36)*1.5,yaw:seed*67});
     this.addDressingObstacle('tree',xx,zz,.75,.75,3.3);
    }else if(cave){
@@ -1247,7 +1482,7 @@ export class SceneBuilder implements WorldQuery {
   }
   this.ground();this.waterworks();this.buildLiftBridge();this.waterfrontLandmarks();for(const b of this.area.buildings)this.building(b);
   for(const o of [...this.area.obstacles,...this.terrain.barriers,...this.layoutObstacles]){
-   this.obstacle(o);if(o===this.meetingTable||o.kind==='cave-pier'||o.kind==='building'||o.kind==='water'||o.kind==='gorge'||o.kind?.startsWith('atlas-'))continue;if(this.furnishing(o))continue;
+   this.obstacle(o);if(o===this.meetingTable||o.kind==='cave-pier'||o.kind==='building'||o.kind==='water'||o.kind==='gorge'||o.kind?.startsWith('atlas-')||o.kind?.startsWith('bridge-'))continue;if(this.furnishing(o))continue;
    if(o.kind==='orchard')this.asset('tree',o.x,this.height(o),o.z,{width:o.height*.94,height:o.height,depth:o.height*.94});
    else if(o.kind==='tree')this.tree(o.x,o.z,Math.max(2.6,o.height),Math.round(o.x+o.z));
    else if(o.kind==='barrel')this.asset('barrel',o.x,this.height(o),o.z,{width:o.width,height:Math.min(o.height,1.4),depth:o.depth,yaw:o.x*13});
@@ -1258,6 +1493,9 @@ export class SceneBuilder implements WorldQuery {
   if(this.area.kind!=='interior')for(let side=0;side<4;side++)for(let i=0;i<9;i++){
    const horizontal=side%2===0,length=horizontal?this.area.width:this.area.depth,t=-length/2+(i+.2+noise(i+side*13,65)*.6)*length/9,x=horizontal?t:(side===1?1:-1)*(this.area.width/2+7+noise(i,side)*3),z=horizontal?(side===0?1:-1)*(this.area.depth/2+7+noise(i,side)*3):t;
    if(this.area.exits.some(e=>Math.hypot(e.x-x,e.z-z)<12))continue;
+   const mine=this.terrain.mineCrossing;
+   if(mine&&Math.hypot(x-mine.deck.x,z-mine.deck.z)<20)continue;
+   if(this.terrain.waters.some(w=>w.banks&&Math.abs(w.z-z)<w.depth/2&&waterInset(w,x,z)>-5))continue;
    if(this.area.kind==='underground'||this.area.palette==='stone')this.decoration('rocks-'+(i+side)%6,x,this.height({x,z})-.25,z,{width:8+noise(i,1)*5,height:6+noise(i,2)*5,depth:8+noise(i,3)*4,yaw:i*51},'framing');
    else this.tree(x,z,6.5+noise(i,8)*3,i+side*30,true);
   }
@@ -1330,7 +1568,7 @@ export class SceneBuilder implements WorldQuery {
   // only the coordinates when the caller passes an entire actor state.
   const steps=Math.abs(delta.x)+Math.abs(delta.z)<.15?1:Math.max(1,Math.ceil(Math.hypot(delta.x,delta.z)/.15));
   const p={x:from.x,z:from.z};
-  const navigation=this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true);
+  const navigation=this.surveyHeight?this.navigation:(this.movementNavigation??=new Navigation(this.area.width,this.area.depth,[...this.colliders.map(c=>{const v=c.node.worldPosition,s=c.size;return {x:v.x,z:v.z,width:s.x,depth:s.z,height:s.y};}),...this.closedLiftBarrier()],true));
   for(let i=0;i<steps;i++){const x=p.x+delta.x/steps,z=p.z+delta.z/steps;if(x!==p.x&&!navigation.blockedAt(x,p.z,radius))p.x=x;if(z!==p.z&&!navigation.blockedAt(p.x,z,radius))p.z=z;}return p;
  }
  /** A visual sweep can skip physics only when its projected segment misses every possible occluder. */
@@ -1362,6 +1600,7 @@ export class SceneBuilder implements WorldQuery {
   };
  }
  visible(from:Point,to:Point,fromGround?:number,toGround?:number):boolean {
+  if(this.surveyHeight)return this.navigation.visible(from,to);
   this.syncPhysics();
   const frame=director.getTotalFrames();if(frame!==this.visibilityFrame){this.visibilityFrame=frame;this.visibilityFlags.fill(0);}
   const npc=typeof(to as Point&{actor?:unknown}).actor==='string',keys=this.visibilityKeys,flags=this.visibilityFlags;
@@ -1403,6 +1642,16 @@ export class SceneBuilder implements WorldQuery {
  }
  recoverPosition(point:Point,radius:number):Point|undefined {
   const nav=this.navigation,room=this.area.kind==='interior';
+  // A save from before the river bend may be on the far bank or under the
+  // raised deck. Recover on this side without granting the crossing flag.
+  const crossing=this.terrain.mineCrossing;
+  if(crossing){
+   const {deck,outward}=crossing,river=this.terrain.waters[0];
+   if(outward*(point.x-waterX(river,point.z,outward>0?1:0))>0||nav.blocked(point,radius)&&waterInset(river,point.x,point.z)>0){
+    const landing={x:deck.x-outward*(deck.width/2+1.5),z:deck.z};
+    if(!nav.blocked(landing,radius))return landing;
+   }
+  }
   // Old room coordinates can land in a narrow pocket between storage and a wall.
   if(!nav.blocked(point,radius)&&(!room||nav.path(this.area.spawn,point).length))return point;
   // Use the final terrain/dressing footprints and existing navigation. A nearby
@@ -1412,7 +1661,7 @@ export class SceneBuilder implements WorldQuery {
    const angle=i*Math.PI/12,candidate={x:point.x+Math.cos(angle)*distance,z:point.z+Math.sin(angle)*distance};
    if(!nav.blocked(candidate,radius)&&Math.abs(this.height(candidate)-height)<.6&&nav.path(this.area.spawn,candidate).length>1)return candidate;
   }
-  if((room||dungeonPlan(this.area.id)||(this.terrain.atlasBanks?.distance(point.x,point.z)??0)>0)&&!nav.blocked(this.area.spawn,radius))return {...this.area.spawn};
+  if((room||highlandSites[this.area.id]||dungeonPlan(this.area.id)||(this.terrain.atlasBanks?.distance(point.x,point.z)??0)>0)&&!nav.blocked(this.area.spawn,radius))return {...this.area.spawn};
   return undefined;
  }
  destroy(){

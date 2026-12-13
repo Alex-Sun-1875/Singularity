@@ -63,6 +63,7 @@ export interface TerrainDef {
   atlasBanks?:ReturnType<typeof atlasBanks>;
   waters:WaterDef[]; bridges:BridgeDef[]; brokenBridges:BrokenBridgeDef[];
   liftBridge?:LiftBridgeDef;
+  mineCrossing?:{deck:BridgeDef;outward:1|-1};
   groundHeight?(point:Point):number;
   gorges:GorgeDef[];
   ramps:RampDef[];
@@ -174,6 +175,20 @@ export function getTerrain(area:AreaDef):TerrainDef{
     waters.push({id:'s01-west-reach',x:-73,z:0,width:16,depth:180,kind:'river',y:-.65});
     for(const w of waters)w.banks=townRiverBanks(w);
   }
+  if(area.id==='H18'||area.id==='S02'){
+    // Round the heads of both inlets. The ferry pier projects into open
+    // water, while the south landing keeps a walkable bank at each end.
+    const w=waters[0];
+    w.banks=Array.from({length:w.depth+1},(_,i):[number,number]=>{
+      const z=w.z-w.depth/2+i;
+      if(area.id==='H18'){
+        const head=smooth((z+20)/11);
+        return [46+2.5*Math.sin((z+19)*.185)+1.4*Math.sin(z*.36)+8*head,98];
+      }
+      const distance=Math.abs(z-w.z),inset=3.8*smooth((distance-3)/6);
+      return [w.x-11+inset+.65*Math.sin(z*.57),w.x+11-inset+.65*Math.sin(z*.71)];
+    });
+  }
   const gorges:GorgeDef[]=(campaign?.gorges??[]).map(([id,x,z,width,depth,drop,kind,walkable])=>({id,x,z,width,depth,drop,kind,walkable,bankWidth:9,y:baseHeight({x,z})-drop}));
   const bridges:BridgeDef[]=area.id==='S01'?[
     bridge('s01-complete-stone-bridge',14,0,12,4.8,'x',0,'stone'),
@@ -188,16 +203,36 @@ export function getTerrain(area:AreaDef):TerrainDef{
   }
   const lift=campaign?.lift;
   const liftDeck=lift?campaignBridge(lift.bridge):undefined;
-  const liftCut=liftDeck&&gorges.find(g=>gorgeEdge(g,liftDeck.x,liftDeck.z)>0);
-  const liftBridge:LiftBridgeDef|undefined=lift&&liftDeck&&liftCut?{deck:liftDeck,requires:lift.requires,exit:lift.exit,
-    closedBarrier:{x:liftCut.x,z:liftDeck.z,width:liftCut.width,depth:liftDeck.depth,height:2.5,kind:'gorge'}}:undefined;
+  const liftBridge:LiftBridgeDef|undefined=lift&&liftDeck?{deck:liftDeck,requires:lift.requires,exit:lift.exit,
+    closedBarrier:{...liftDeck,height:2.5,kind:'bridge-limit'}}:undefined;
   const decks=liftBridge?[...bridges,liftBridge.deck]:bridges;
+  const mineCrossing:TerrainDef['mineCrossing']=campaign?.mineCrossing?{deck:decks[0],outward:campaign.mineCrossing==='fort'?1:-1}:undefined;
+  if(mineCrossing){
+    const deck=mineCrossing.deck;
+    // The bend clears the two other fort roads north of the bridge.
+    // Use the very same one-metre survey on both maps, including the far bank.
+    const depth=200,banks=Array.from({length:depth+1},(_,i):[number,number]=>{
+      const s=i-depth/2,bend=17*smooth((s-6)/13),wear=smooth((Math.abs(s)-2)/5);
+      const centre=deck.x+bend+wear*(1.2*Math.sin(s*.23)+.65*Math.sin(s*.51));
+      const radius=5.75+wear*(.67*Math.cos(s*.36)+.55*Math.sin(s*.13));
+      return [centre-radius,centre+radius];
+    });
+    waters.push({id:'highland-millrace',x:deck.x,z:deck.z,width:11.5,depth,y:deck.deckHeight-1.45,kind:'river',banks});
+  }
   const brokenBridges:BrokenBridgeDef[]=area.id==='S11'?[{...bridge('s11-broken-old-stone-span',-10,-29,20,3,'x',0,'stone'),gapWidth:6}]:[];
   const barriers:Obstacle[]=waters.flatMap(water=>{
     let pieces:Rect[]=water.banks?curvedWaterBarriers(water,area):[water];
-    for(const deck of bridges)pieces=pieces.flatMap(piece=>subtract(piece,deck));
+    for(const deck of decks)pieces=pieces.flatMap(piece=>subtract(piece,deck));
     return pieces.map(piece=>({...piece,height:2.5,kind:'water'}));
   });
+  if(mineCrossing){
+    const {deck,outward}=mineCrossing;
+    // Keep the rune centre reachable even with the route planner's clearance.
+    // The far leaf is scenery. Walking into the rune never bypasses travel().
+    barriers.push({kind:'bridge-limit',x:deck.x+outward*1.5,z:deck.z,width:1.5,depth:deck.depth,height:1});
+    for(const side of [-1,1])barriers.push({kind:'bridge-rail',x:deck.x,z:deck.z+side*(deck.depth/2-.09),width:deck.width,depth:.26,height:1});
+    for(const bank of [-1,1])for(const side of [-1,1])barriers.push({kind:'bridge-rail',x:deck.x+bank*(deck.width/2+1.14),z:deck.z+side*(deck.depth/2+.39),width:2.72,depth:1.19,height:1});
+  }
   // Reuse rectangle subtraction without changing the original water records.
   for(const gorge of gorges.filter(gorge=>!gorge.walkable)){
     let pieces:Rect[]=[gorge];
@@ -216,14 +251,14 @@ export function getTerrain(area:AreaDef):TerrainDef{
       // 1.2m beds / 6m banks and 8m bridge approaches keep the combined
       // gradient below35degrees. Smooth endpoints meet flat deck tops exactly.
       let depression=shore(-waterInset(water,p.x,p.z),0,water.id==='s01-west-reach'?10:6)*shore(Math.abs(p.z-water.z),water.depth/2,6);
-      for(let deckIndex=0;deckIndex<bridges.length;deckIndex++){
-        const deck=bridges[deckIndex];
+      for(let deckIndex=0;deckIndex<decks.length;deckIndex++){
+        const deck=decks[deckIndex];
         if(waterInset(water,deck.x,deck.z)<-deck.width/2||Math.abs(deck.z-water.z)>water.depth/2+deck.depth/2)continue;
         const across=deck.axis==='x'?Math.abs(p.z-deck.z):Math.abs(p.x-deck.x);
         const half=(deck.axis==='x'?deck.depth:deck.width)/2;
         depression*=smooth((across-half)/8);
       }
-      elevation-=1.2*depression;
+      elevation-=(water.id==='highland-millrace'?.48:1.2)*depression;
     }
     for(let gorgeIndex=0;gorgeIndex<gorges.length;gorgeIndex++){
       const gorge=gorges[gorgeIndex];
@@ -243,13 +278,13 @@ export function getTerrain(area:AreaDef):TerrainDef{
     // Only expanded campaign decks flatten their inherited broad slope. This
     // leaves every original first-chapter height calculation unchanged.
     if(campaign?.bridges?.length||liftBridge)for(const deck of decks){
-      if(!walkableDeck&&deck===liftBridge?.deck)continue;
+      if(!walkableDeck&&deck===liftBridge?.deck&&!mineCrossing)continue;
       const along=deck.axis==='x'?Math.abs(p.x-deck.x):Math.abs(p.z-deck.z),across=deck.axis==='x'?Math.abs(p.z-deck.z):Math.abs(p.x-deck.x),halfLength=(deck.axis==='x'?deck.width:deck.depth)/2,halfWidth=(deck.axis==='x'?deck.depth:deck.width)/2;
       const weight=(1-smooth((along-halfLength)/8))*(1-smooth((across-halfWidth)/8));
       if(weight===1)elevation=deck.deckHeight;else if(weight>0)elevation+=(deck.deckHeight-elevation)*weight;
     }
     return elevation;
   };
-  const terrain:TerrainDef={id:area.id,atlasBanks:banks,height:p=>surfaceHeight(p,true),waters,bridges,brokenBridges,gorges,ramps,barriers,
+  const terrain:TerrainDef={id:area.id,atlasBanks:banks,height:p=>surfaceHeight(p,true),waters,bridges,brokenBridges,gorges,ramps,barriers,mineCrossing,
     ...(liftBridge?{liftBridge,groundHeight:(p:Point)=>surfaceHeight(p,false)}:{})};cache.set(area,terrain);return terrain;
 }

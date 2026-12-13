@@ -5,9 +5,7 @@ export const HUNT_EXPERIENCE_POLICY={
  utcOffsetHours:8,
  rates:[100,75,50,25] as readonly number[],
 } as const;
-export function dailyCombatExperienceCap(level:number){return historicalDailyCombatCap(level);}
-/** Original tier table, shared by the live allowance and historical validation. */
-export function historicalDailyCombatCap(level:number){return level>=CAMPAIGN_MAX_LEVEL?0:level<=5?1000:level<=10?1500:level<=15?3000:level<=20?6000:6000+Math.floor((level-20)/10)*1500;}
+export function dailyCombatExperienceCap(level:number){return level>=CAMPAIGN_MAX_LEVEL?0:level<=5?1000:level<=10?1500:level<=15?3000:level<=20?6000:6000+Math.floor((level-20)/10)*1500;}
 /** Per-kill rewards stay independent of the XP needed to level up. */
 export function huntingKillExperience(enemyLevel:number,playerLevel:number,elite=false){
  const level=Math.max(1,Math.min(CAMPAIGN_MAX_LEVEL-1,Math.floor(enemyLevel))),effective=Math.min(level,playerLevel+2);

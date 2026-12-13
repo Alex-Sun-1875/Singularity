@@ -4,6 +4,9 @@ import type {GameState,EnemyState} from '../../core/GameSession';
 export type EchoCount=1|2|3;
 const echoSkills=new Set(['WAR_01','WAR_02','WAR_04','WAR_05','BOW_07']);
 export const hasAttackEchoes=(skill:string)=>echoSkills.has(skill);
+export function echoCountForRank(rank:number):EchoCount{
+ return rank<3?1:rank<5?2:3;
+}
 /** Capture once at action start so poses and every confirmed hit use the same formation. */
 export function loadoutEchoCount(s:GameState):EchoCount{
  const learned=s.progression.learned;
@@ -11,7 +14,7 @@ export function loadoutEchoCount(s:GameState):EchoCount{
  for(const id of [...s.combat.activeSlots,s.combat.ultimate]){
   if(id&&hasAttackEchoes(id)&&learned[id]>0)minimum=Math.min(minimum,learned[id]);
  }
- return minimum===Infinity||minimum<3?1:minimum<5?2:3;
+ return echoCountForRank(minimum===Infinity?1:minimum);
 }
 export const echoInterval=.06;
 /** One shadow follows the last wave. A pair follows the first and last. */

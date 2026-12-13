@@ -5,11 +5,12 @@ import re
 import runpy
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 PROJECT = Path(__file__).resolve().parents[1]
 UI = PROJECT / 'assets/resources/ui'
 SKIN = UI / 'quiet-bronze'
+WIND_HUD = PROJECT.parents[1] / 'source-art/ui/wind-hud-v1'
 META = runpy.run_path(str(Path(__file__).with_name('build-hud-render-assets.py')))['meta']
 SAMPLE = 8
 PALETTE = (PROJECT / 'assets/scripts/shared/ui/FeedbackPalette.ts').read_text()
@@ -94,20 +95,20 @@ def map_glyphs():
             for i in range(4):
                 a=i*math.pi/2
                 glyph.line([(math.cos(a)*r, math.sin(a)*r) for r in (radius-1.1, radius+1.6)], color, 1.6)
+    flag = Image.open(WIND_HUD / 'objective.png').convert('RGBA')
     for name, color in [('objective', ROLES['map.task']), ('objective-blocked', ROLES['state.blocked'])]:
         glyph = add(name, 32)
-        glyph.circle(14, (21, 15, 16, 235))
-        glyph.circle(13, stroke=color, width=2.5)
-        glyph.polygon([(-6, -9), (-6, 9), (8, 9), (3, 2), (-6, 2)], color)
+        glyph.image = flag
+        if name == 'objective-blocked':
+            glyph.image = ImageOps.colorize(ImageOps.grayscale(flag), DARK, color)
+            glyph.image.putalpha(flag.getchannel('A'))
         glyph = add(name + '-corners', 40)
         for x in (-1, 1):
             for y in (-1, 1):
                 glyph.line([(x*12, y*18), (x*18, y*18), (x*18, y*12)], color, 2.5)
-    glyph = add('heading', 28)
-    glyph.circle(10, stroke=(34, 38, 39, 214), width=2.5)
-    glyph.circle(10, stroke=(236, 223, 191, 200))
-    glyph.polygon([(0, 10), (-5.4, -6.4), (0, -3.7), (5.4, -6.4)], ROLES['map.player'], DARK, 2.5)
-    add('arrow', 12).polygon([(3, 0), (-2, 3), (-2, -3)], 'white')
+    add('heading', 28).image = Image.open(WIND_HUD / 'heading.png').convert('RGBA')
+    # White interior takes the objective, elite or boss colour at draw time.
+    add('arrow', 12).polygon([(5, 0), (-4, 4.4), (-2.6, 0), (-4, -4.4)], 'white', DARK, 1.15)
     add('exit-arrow', 14).polygon([(4, 0), (-2, 3), (-2, -3)], 'white')
     add('exit-arrow-outline', 14).line([(4, 0), (-2, 3), (-2, -3)], 'white', 1.5, closed=True)
     return {name: (glyph.tile(), glyph.extent) for name, glyph in glyphs.items()}

@@ -2,7 +2,8 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,Rect,Size,SpriteFrame,Texture2D,Vec3,Vec4,gfx,geometry,primitives,utils} from 'cc';
 import type {SceneBuilder,FlatEnvironmentObject,FlatEnvironmentPatch} from './SceneBuilder';
-import {getMapArt,mapArtSurface,MAP_ART_SURFACES,MAP_ART_TEXTURE_ROOT,type MapArtSurface,type MapArtProfile} from '../data/MapArt';
+import {getMapArt,ironwood,mapArtSurface,MAP_ART_SURFACES,MAP_ART_TEXTURE_ROOT,type MapArtSurface,type MapArtProfile} from '../data/MapArt';
+import {usesIronwood} from './HighlandWorks';
 import {SurfaceMaterials} from './SurfaceMaterials';
 import {PaintedTerrainDetails} from './PaintedTerrainDetails';
 import {COUNTER_ATLAS,counterGeometry} from './CounterJoinery';
@@ -71,7 +72,7 @@ export class FlatWorldLayers {
     asset.addRef();this.textures.add(asset);
    const tile=[this.style.ground,this.style.road,this.style.grass,this.style.wood,this.style.paving,this.style.water,this.style.groundVariation,ROOM_PLASTER,...Object.values(MAP_ART_SURFACES),...Object.values(townGround)].some(surface=>surface?.resource===path);
     asset.setWrapMode(tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE,tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE);
-    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);const mip=tile||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id);asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
+    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);const mip=tile||path===ironwood.resource||path===MAP_ART_TEXTURE_ROOT+'highland-trades'||path===MAP_ART_TEXTURE_ROOT+'gothic-landmarks'||/\/(river|crown|vault)-buildings$/.test(path)||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id);asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
    }resolve(asset);
   }));this.textureCache.set(key,pending);return pending;
  }
@@ -86,9 +87,12 @@ export class FlatWorldLayers {
   const needed=new Set<string>();for(const object of objects){const key=this.spriteFor(object);if(key)needed.add(this.spriteImage(key));}
   const imagesPending=Promise.all(Array.from(needed,async name=>[name,await this.texture(this.art!.images[name].resource)]as const));
   const neededSurfaces=new Map<string,MapArtSurface>();
+  if(usesIronwood(this.world.terrain))neededSurfaces.set(ironwood.resource,ironwood);
   if(this.world.area.id==='S01')for(const surface of Object.values(townGround))neededSurfaces.set(surface.resource,{key:'earth',resource:surface.resource,tileMetres:surface.metres,tint:'#ffffff'});
   for(const r of this.world.flatMapSurfaces){const s=mapArtSurface(this.style,r.node.name);if(s)neededSurfaces.set(s.resource,s);}
-  for(const s of [this.style.wood,this.style.paving,this.style.water])neededSurfaces.set(s.resource,s);
+  const banks=this.world.terrain.atlasBanks,hasWater=this.world.flatMapPatches.some(p=>p.kind==='water')||!!banks&&!banks.rock;
+  if(hasWater)neededSurfaces.set(this.style.water.resource,this.style.water);
+  for(const s of [this.style.wood,this.style.paving])neededSurfaces.set(s.resource,s);
   if(this.world.terrain.gorges.length||this.world.terrain.atlasBanks?.rock)neededSurfaces.set(MAP_ART_SURFACES.bedrock.resource,MAP_ART_SURFACES.bedrock);
   if(this.world.roomParts.some(part=>part.surface==='plaster'||part.surface==='ashlar'))
    neededSurfaces.set(ROOM_PLASTER.resource,ROOM_PLASTER);
@@ -100,13 +104,15 @@ export class FlatWorldLayers {
   if(variation)neededSurfaces.set(variation.resource,variation);
   const effectPending=variation?new Promise<EffectAsset>((resolve,reject)=>
    this.world.loadAsset(MAP_ART_TEXTURE_ROOT+'painted-ground-v3',EffectAsset,(error,asset)=>error?reject(error):resolve(asset))):undefined;
-  const roomEffectPending=neededSurfaces.has(ROOM_ROOF.resource)?new Promise<EffectAsset>((resolve,reject)=>
+  const roomEffectPending=neededSurfaces.has(ROOM_ROOF.resource)||this.world.terrain.mineCrossing?new Promise<EffectAsset>((resolve,reject)=>
    this.world.loadAsset(MAP_ART_TEXTURE_ROOT+'room-cutaway',EffectAsset,(error,asset)=>error?reject(error):resolve(asset))):undefined;
+  const waterPending=hasWater?new Promise<EffectAsset>((resolve,reject)=>
+   this.world.loadAsset(MAP_ART_TEXTURE_ROOT+'highland-water',EffectAsset,(error,asset)=>error?reject(error):resolve(asset))):undefined;
   const counters=counterGeometry(this.world.fittedCounters);
   const counterPending=counters.indices.length?this.texture(COUNTER_ATLAS):undefined;
   const doorPending=STONEBRIDGE_BUILDINGS[this.world.area.id]?this.texture(DOOR_LEAF_ATLAS):undefined;
-  const [imageEntries,,groundEffect,counterTexture,roomEffect,doorTexture]=await Promise.all([
-   imagesPending,Promise.all(Array.from(neededSurfaces.keys(),async path=>this.surfaceTextures.set(path,await this.texture(path)))),effectPending,counterPending,roomEffectPending,doorPending,
+  const [imageEntries,,groundEffect,counterTexture,roomEffect,doorTexture,waterEffect]=await Promise.all([
+   imagesPending,Promise.all(Array.from(neededSurfaces.keys(),async path=>this.surfaceTextures.set(path,await this.texture(path)))),effectPending,counterPending,roomEffectPending,doorPending,waterPending,
   ]);const images=new Map(imageEntries);
   if(this.disposed||!this.world.root.isValid)return;
   this.root=new Node('FlatWorldLayers');this.world.root.addChild(this.root);
@@ -128,7 +134,7 @@ export class FlatWorldLayers {
    mat.setProperty('groundLight',cave?caveLight:town?new Vec4(1.055,.014,0,0):new Vec4(1.115,.022,0,0));
   }
   this.townAtlas=images.get('stonebridge-streets')??null;
-  this.terrainDetails=new PaintedTerrainDetails(this.world,this.root,this.style,this.surfaceTextures);
+  this.terrainDetails=new PaintedTerrainDetails(this.world,this.root,this.style,this.surfaceTextures,waterEffect);
   for(const r of this.previous.keys())if(r.isValid)r.enabled=false;
   for(const r of this.world.flatMapSurfaces){
    const old=this.previous.get(r);if(!old||!r.isValid)continue;
@@ -150,8 +156,8 @@ export class FlatWorldLayers {
   }
   this.terrainDetails.gorges();
   this.terrainDetails.registeredBanks();
-  this.terrainDetails.furnaceFloor();
-  this.terrainDetails.bridges();
+  if(this.groundMaterial)this.terrainDetails.furnaceFloor(this.groundMaterial);
+  this.terrainDetails.bridges(this.world.terrain.mineCrossing?this.roomMaterial(this.surfaceTextures.get(ironwood.resource),roomEffect):undefined);
   this.terrainDetails.townGrounds();
   const composites=new Set(this.world.flatMapObjects.filter(o=>o.kind==='building'||o.key==='wagon').map(o=>o.node));
   for(const object of this.world.flatMapObjects){
@@ -193,7 +199,7 @@ export class FlatWorldLayers {
  private renderer(node:Node,mesh:Mesh,material:Material){const r=node.addComponent(MeshRenderer);r.mesh=mesh;r.setSharedMaterial(material,0);r.shadowCastingMode=0;r.receiveShadow=0;return r;}
  private patch(patch:FlatEnvironmentPatch){
   if(patch.kind==='water'){this.terrainDetails!.water(patch);return;}
-  const source=patch.node,d=source.worldScale,surface=patch.kind==='bridge'&&patch.color!=='#a4b1ba'?this.style.wood:this.style.paving,texture=patch.kind==='rug'?undefined:this.surfaceTextures.get(surface.resource),tile=surface.tileMetres;
+  const source=patch.node,d=source.worldScale,surface=this.style.paving,texture=patch.kind==='rug'?undefined:this.surfaceTextures.get(surface.resource),tile=surface.tileMetres;
   const geometry=primitives.plane({width:d.x,length:d.z,widthSegments:1,lengthSegments:1});geometry.uvs=geometry.uvs!.map((v,i)=>v*(i%2?d.z:d.x)/tile);
   const mesh=utils.createMesh(geometry,undefined,{calculateBounds:true});this.meshes.add(mesh);const node=new Node('FlatPatch:'+source.name);this.root!.addChild(node);node.layer=source.layer;
   node.setWorldPosition(source.worldPosition.x,source.worldPosition.y+d.y/2+.003,source.worldPosition.z);node.setWorldRotation(source.worldRotation);
@@ -210,8 +216,9 @@ export class FlatWorldLayers {
   else if(object.kind==='building')sprite=(this.world.area.id==='S01'&&object.interior?STONEBRIDGE_BUILDINGS[object.interior]:undefined)??(['house','inn','workshop','barn','mill'].includes(key)?'house':key);
   else if((this.world.area.id==='S01'||STONEBRIDGE_BUILDINGS[this.world.area.id])&&(key==='crate'||key==='chest'))sprite=key==='crate'?'town-freight-box':'town-strongbox';
   else if(key==='tree'&&this.world.area.id==='S01'&&!object.decorative)sprite='town-orchard';
+  else if(key==='tree'&&this.world.area.campaignRegion==='R2')sprite='pine';
   else if(key==='tree'){const seed=Math.abs(Math.round(object.node.worldPosition.x*7+object.node.worldPosition.z*11));sprite=this.world.area.palette==='forest'?(seed%3?'birch':'oak'):['oak','birch','pine'][seed%3];}
-  else if(key.startsWith('rocks-'))sprite='rocks-'+String.fromCharCode(97+parseInt(key.slice(6),10)%(object.decorative&&object.terrainRole!=='framing'?6:4));
+  else if(/^rocks-\d/.test(key))sprite='rocks-'+String.fromCharCode(97+parseInt(key.slice(6),10)%(object.decorative&&object.terrainRole!=='framing'?6:4));
   else if(key.startsWith('grass-'))sprite=(this.style.family==='reed-marsh'?'reed-':'grass-')+(parseInt(key.slice(6),10)%2?'b':'a');
   else if(key.startsWith('fern-'))sprite='fern-'+(parseInt(key.slice(5),10)%2?'b':'a');
   if(!this.art?.sprites[sprite]){this.unmapped.add(key);return null;}return sprite;
@@ -231,14 +238,27 @@ export class FlatWorldLayers {
    this.renderer(node,mesh,this.material(texture,false,false,true));return;
   }
   if(key==='stone-wall'){this.wall(object,p,d);return;}
-  if(!['grass-a','grass-b','fern-a','fern-b','reed-a','reed-b','lantern','candlestick','books','bowl','jug'].includes(key)&&p.y-this.world.height(p)<.4){
+  if(!['grass-a','grass-b','fern-a','fern-b','reed-a','reed-b','lantern','candlestick','books','bowl','jug','highland-ferry'].includes(key)&&p.y-this.world.height(p)<.4){
    this.ellipse(p.x,p.z,Math.min(8,d.x*.48),Math.min(7,d.z*.48),[.12,.115,.09],object.kind==='building'?.2:.18);this.groundAccents++;
   }
+  if(key.startsWith('gothic-')){
+   // Carry the shadow past the base of the steps, with reflected light
+   // limited to the braziers and crystal setting.
+   this.ellipse(p.x+.48,p.z+.52,d.x*.68,d.z*.67,[.078,.066,.092],.39);
+   if(key==='gothic-orrery')this.ellipse(p.x,p.z+d.z*.36,3.28,2.72,[.34,.8,.82],.22);
+   if(key==='gothic-throne'||key==='gothic-chancery')for(const side of [-1,1])
+    this.ellipse(p.x+d.x*.23*side,p.z+d.z*.41,1.86,1.54,[1,.56,.18],.24);
+  }
+  if(key==='vault-furnace'||key==='crown-forge')this.ellipse(p.x+1,p.z+d.z*.42,4.5,3.4,[1,.48,.105],.34);
+  if(key==='vault-mirror')this.ellipse(p.x,p.z+d.z*.37,3.3,2.8,[.26,.88,.79],.18);
   if(key==='smithy-hearth')this.ellipse(p.x,p.z+.65,d.x*.55,d.z*.85,[1,.49,.13],.23);
-  if(object.kind==='building'){
-   // A shallow ground shadow gives surface buildings contact without a raised
-   // frame around the whole collision box. Underground masonry keeps its walls.
-   if(this.world.area.kind==='underground')this.foundation(object,p,d);
+  if(key==='highland-ferry'){
+   const rect=this.art!.sprites[key].rect;
+   this.card(p,d,key,texture,rect[3]/rect[2]);return;
+  }
+  if(object.kind==='building'||object.kind==='structure'&&object.node.name.startsWith('Landmark:')&&key!=='lantern'){
+   // Furnished vaults include their own cutaway floor and stone sill.
+   if(key==='crypt-ruin')this.foundation(object,p,d);
    this.card(p,d,key,texture,undefined,true,object.node.forward.z>0);return;
   }
   // These paintings already contain their three-quarter perspective. Keep
@@ -476,7 +496,9 @@ export class FlatWorldLayers {
     const rect=this.art!.sprites[card.key].rect,ratio=rect[3]/rect[2];
     h=Math.max(.08,Math.min(w*ratio,Math.abs(up.y)*d.y+.60*foot));
     w=h/ratio;anchor=h/2;
-    if(upXZ2>.001){
+    // Mounted monuments already have an elevated contact point. Sliding
+    // them to the terrain would push their lower half through the parapet.
+    if(upXZ2>.001&&contact.y-this.world.height(contact)<.4){
      const advance=foot*.38/upXZ2;
      contact.x-=up.x*advance;contact.z-=up.z*advance;
      contact.y=this.world.height(contact);
@@ -525,10 +547,12 @@ export class FlatWorldLayers {
    let obscures=false;
    for(let j=0;j<headCount&&!obscures;j++){
     const delta=Vec3.subtract(this.occlusionDelta,heads?heads[j]:this.playerHead,card.node.worldPosition),x=Vec3.dot(delta,right),y=Vec3.dot(delta,up),behind=Vec3.dot(delta,forward)>.05;
-    obscures=behind&&Math.abs(x)<card.node.scale.x/2+.3&&y>-card.node.scale.y/2-.3&&y<card.node.scale.y/2+.45;
+    // The clear margin beside the eaves should not hide a whole facade.
+    const halfWidth=card.anchorToBase?card.node.scale.x*.46:card.node.scale.x/2+.3;
+    obscures=behind&&Math.abs(x)<halfWidth&&y>-card.node.scale.y/2-.3&&y<card.node.scale.y/2+.45;
    }
    if(obscures===card.fadedOut)continue;card.fadedOut=obscures;
-   if(obscures){let faded=this.fadedMaterials.get(card.key);if(!faded){faded=this.material(card.opaque.getProperty('mainTexture')as Texture2D,true);const tint=(card.opaque.getProperty('mainColor')as Color).clone();tint.a=card.anchorToBase?25:58;faded.setProperty('mainColor',tint);this.fadedMaterials.set(card.key,faded);}card.renderer.setSharedMaterial(faded,0);card.renderer.priority=-20;}
+   if(obscures){let faded=this.fadedMaterials.get(card.key);if(!faded){faded=this.material(card.opaque.getProperty('mainTexture')as Texture2D,true);const tint=(card.opaque.getProperty('mainColor')as Color).clone();tint.a=card.anchorToBase?76:58;faded.setProperty('mainColor',tint);this.fadedMaterials.set(card.key,faded);}card.renderer.setSharedMaterial(faded,0);card.renderer.priority=-20;}
    else{card.renderer.setSharedMaterial(card.opaque,0);card.renderer.priority=0;}
   }
  }

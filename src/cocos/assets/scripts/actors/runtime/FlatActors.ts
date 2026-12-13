@@ -13,7 +13,7 @@ import {CAMPAIGN_SPEAKERS,campaignCastModels,type CampaignScene} from '../../cin
 import {cinematicMark,type CinematicFraming} from '../../cinematics/runtime/CinematicBlocking';
 import type {GameEvent,InteractionDef,Point} from '../../core/Contracts';
 import {npcTurn,type NpcConversation} from './NpcMotion';
-import {impactStyle,impactKey,type ImpactStyle} from '../../combat/data/CombatImpact';
+import {impactStyle,impactKey,falconLean,type EnemyContact} from '../../combat/data/CombatImpact';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {playerActionPose,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
 import {BOSS_GUARD_STEP_METRES,bossActionFraction,bossActionPose,flatBossTransition,sampleBossAction,type BossActionSample} from './BossActionPresentation';
@@ -165,7 +165,8 @@ export class FlatActors {
  private carryReadiness:WeaponReadiness={ready:false,until:-Infinity};
  private combatReady=false;
  reducedMotion=false;
- private impacts=new Map<string,{start:number;style:ImpactStyle;angle:number}>();
+ private impacts=new Map<string,EnemyContact>();
+ private readonly hitRotation=new Quat();
  private hurtUntil=new Map<string,number>();
  private electricHurt=new Set<string>();
  private defeatedUntil=new Map<string,number>();
@@ -183,7 +184,13 @@ export class FlatActors {
   for(const event of events){
    if(event.type==='area'){this.impacts.clear();this.hurtUntil.clear();this.electricHurt.clear();this.defeatedUntil.clear();continue;}
    if(!event.id||!this.active.has(event.id))continue;
-   const impact=impactStyle(event,blocked.has(impactKey(event)));if(impact){const previous=this.impacts.get(event.id);if(!previous||time-previous.start>.07||impact.priority>previous.style.priority)this.impacts.set(event.id,{start:time,style:impact,angle:Number(event.angle??0)});}
+   const impact=impactStyle(event,blocked.has(impactKey(event)));
+   if(impact){
+    const previous=this.impacts.get(event.id);
+    if(!previous||time-previous.start>.07||impact.priority>previous.style.priority){
+     this.impacts.set(event.id,{start:time,style:impact,angle:Number(event.angle??0),falcon:event.skillId==='BOW_06'&&impact.kind!=='armor'});
+    }
+   }
    if(event.type==='hit'&&Number(event.hpLost)>0){this.hurtUntil.set(event.id,time+.16);if(electric.has(event.id))this.electricHurt.add(event.id);else this.electricHurt.delete(event.id);}
    if(event.type==='defeat')this.defeatedUntil.set(event.id,time+.4);
   }
@@ -761,20 +768,24 @@ export class FlatActors {
     const prior=this.bossTransitions.get(actor);
     const walking=state==='walk'||state==='run';
     // Directional gait follows the path around corners. Authored attacks keep their committed facing.
-    const followingPath=!locked&&walking&&!!actions[state]?.strideMetres&&actor.speed>.12;
+    const faceTarget=actor.bossAppearance?.flatFaceTarget&&tracking;
+    const followingPath=!faceTarget&&!locked&&walking&&!!actions[state]?.strideMetres&&actor.speed>.12;
     // Aim offsets and movement leads already belong to the attack. Showing
     // the player's feet instead would turn the silhouette at the lock frame.
-    const aiming=enemy.phase==='windup'&&!!actor.bossAppearance?.flatMotion;
+    const aiming=!faceTarget&&enemy.phase==='windup'&&!!actor.bossAppearance?.flatMotion;
     const facing=motion?.beat==='handoff'&&prior?prior.facing:story?enemy.angle:aiming?enemy.targetAngle:followingPath?Math.atan2(dx,dz):tracking?(Math.hypot(px,pz)>.18?Math.atan2(px,pz):prior?.facing??enemy.angle):
      holdRecoveryFacing?enemy.targetAngle:enemy.angle;
     const previous=prior??{facing,walkDistance:0,lastWalkAt:-Infinity};
     const turn=Math.atan2(Math.sin(facing-previous.facing),Math.cos(facing-previous.facing));
     const turnSpeed=Math.min(16,Math.max(6,Math.abs(turn)*16));
-    previous.facing=story||locked||dt<=0?facing:previous.facing+Math.sign(turn)*Math.min(Math.abs(turn),dt*turnSpeed);
+    previous.facing=faceTarget||story||locked||dt<=0?facing:previous.facing+Math.sign(turn)*Math.min(Math.abs(turn),dt*turnSpeed);
     const continuousStride=!!actions.walk?.strideMetres&&!authored?.start;
     if(walking){
      if(continuousStride&&game.state.time-previous.lastWalkAt>.22)previous.walkDistance=0;
-     previous.walkDistance+=travelDistance;
+     // Backpedal through the gait without turning the bow away from the target.
+     const stride=actions.walk?.strideMetres;
+     if(faceTarget&&stride&&dx*px+dz*pz<0)previous.walkDistance=(previous.walkDistance+stride-travelDistance%stride)%stride;
+     else previous.walkDistance+=travelDistance;
      previous.lastWalkAt=game.state.time;
      walkDistance=previous.walkDistance;
     }else if(!continuousStride)previous.walkDistance=0;
@@ -865,11 +876,22 @@ export class FlatActors {
    const liftScale=inFlight&&move.stopShortOfTarget!==undefined&&move.distance>0&&enemy.combat?
     enemyChargeDistance(move,enemy.combat,enemy.targetAngle)/move.distance:1;
    position(actor.model,0,inFlight&&flightProgress<1?airborne*liftScale*Math.sin(clamp(flightProgress)*Math.PI):0,0);
-   const pulse=steadyFrames?0:
+   const lean=this.reducedMotion||profile?.movement.stationary||profile?.solidBody?0:falconLean(impact,age,enemy);
+   const pulse=steadyFrames||lean?0:
     impact&&age<.22?Math.sin(Math.min(1,age/.22)*Math.PI):0;
    const kind=impact?.style.kind,heavyContact=kind==='heavy'||kind==='critical'||kind==='kill';
    const strength=(this.reducedMotion?0:reaction?.resisted?(heavyContact?.65:.4):1)*(impact?.style.recoil??0)/.2;
-   scale(actor.model,size*(1+pulse*.09*strength),size*(1-pulse*.12*strength),1);
+   // The model origin is at the feet. Rolling the cropped sprite instead
+   // would slide its feet, particularly on frames with an extended arm.
+   let dip=0;
+   if(lean){
+    const right=this.camera.node.right;
+    const facing=Math.sin(actor.angle)*right.x+Math.cos(actor.angle)*right.z;
+    const tilt=lean*facing*Math.PI/180;
+    dip=lean*.006*(1-facing*facing);
+    actor.model.setWorldRotation(Quat.rotateZ(this.hitRotation,this.camera.node.worldRotation,tilt));
+   }
+   scale(actor.model,size*(1+pulse*.09*strength),size*(1-pulse*.12*strength-dip),1);
    let roll=0;
    if(pulse&&strength){
     const angle=impact?.angle??reaction?.angle??0,right=this.camera.node.right;

@@ -4,7 +4,7 @@ import {configureAshTideCommander} from '../chapter-03/bosses/ash-tide-commander
 import {configureBlackCrownCommander} from '../chapter-04/bosses/black-crown-adrian/data/BlackCrownCommander';
 import {configureBridgeWarden} from '../chapter-02/bosses/bridge-warden/data/BridgeWarden';
 import {createCargoReclaimer} from '../chapter-02/bosses/cargo-reclaimer/data/CargoReclaimer';
-import {createChainwellWarden} from '../chapter-02/bosses/chainwell-warden/data/ChainwellWarden';
+import {createChainwellWarden,installChainwellFlanks} from '../chapter-02/bosses/chainwell-warden/data/ChainwellWarden';
 import {configureDeepgateKeeper} from '../chapter-03/bosses/deepgate-keeper/data/DeepgateKeeper';
 import {configureFurnaceColossus} from '../chapter-02/bosses/furnace-colossus/data/FurnaceColossus';
 import {configureGreyCaptain,prepareGreyCaptainTemplate} from '../chapter-01/bosses/grey-captain/data/GreyCaptain';
@@ -25,6 +25,7 @@ export function installBossEncounters(profiles:Record<string,EnemyCombatProfile>
  prepareGreyCaptainTemplate(captain);
  profiles[SIDE_BOSS_FORGE]=createCargoReclaimer(profiles.ELITE_05,captain.attacks.charge);
  profiles[SIDE_BOSS_ORDERS]=createChainwellWarden(profiles.ELITE_06);
+ installChainwellFlanks(profiles);
  profiles[SIDE_BOSS_BRIDGE]=createRoadblockWarlord(captain);
 
  configureGreyCaptain(captain);

@@ -126,10 +126,10 @@ function rankFacts(skill:typeof COMBAT_SKILL_LIST[number],rank:typeof COMBAT_SKI
  const values:{label:string;value:number;suffix:string;icon:string}[]=[];
  const add=(label:string,value:number|undefined,suffix='',icon='stat-target')=>{if(typeof value==='number'&&value>0)values.push({label,value,suffix,icon});};
  if(skill.activation==='automatic'){add('强化合计',Number((rank.maxDamagePerTargetS*100).toFixed(1)),'%');add('触发间隔',rank.cooldownSeconds,'秒');return values;}
+ if(skill.id==='BOW_06'){add('回程伤害',Math.round(rank.maxDamagePerTargetS*100)-rank.upgradeEffects!.outboundDamagePercent,'%');add('回程减速',Math.round(rank.slowPercent!*100),'%','stat-radius');return values;}
  if(rank.maxDamagePerTargetS>0&&skill.damageRole!=='support'){add('单敌合计',Number((rank.maxDamagePerTargetS*100).toFixed(1)),'%');add('冷却',rank.cooldownSeconds,'秒');return values;}
  if(skill.id==='COM_02'){add('治疗合计',rank.healMaxHpPercent,'%','stat-life');add('冷却',rank.cooldownSeconds,'秒');return values;}
- if(skill.id==='BOW_06'){add(t('fact.damage'),Number((rank.maxDamagePerTargetS*100).toFixed(1)),'%');add('减速',Math.round((rank.slowPercent??0)*100),'%','stat-radius');}
- else if(skill.id==='BOW_07'){add(t('fact.damage'),Number((rank.maxDamagePerTargetS*100).toFixed(1)),'%');add('撤离',rank.moveMetres,'米','stat-radius');}
+ if(skill.id==='BOW_07'){add(t('fact.damage'),Number((rank.maxDamagePerTargetS*100).toFixed(1)),'%');add('撤离',rank.moveMetres,'米','stat-radius');}
  else if(skill.id==='THU_06'){add('移速',Math.round((rank.speedPercent??0)*100),'%','stat-radius');add('首击减伤',Number((Math.min(.5,(rank.reductionPercent??0)+stormWardBonus(intellect))*100).toFixed(1)),'%','stat-life');}
  else if(skill.id==='BOW_02'){add(t('fact.chainTargets'),rank.targetLimit??undefined);add(t('fact.radius'),rank.radiusMetres,'米','stat-radius');}
  else{add(t('fact.targets'),rank.targetLimit??undefined);add(t('fact.radius'),rank.radiusMetres,'米','stat-radius');add(t('fact.range'),rank.rangeMetres,'米','stat-radius');add(t('fact.shield'),rank.shieldMaxHpPercent,'%','stat-life');add(t('fact.angle'),rank.geometry?.angleDegrees,'°','stat-radius');add(t('fact.break'),rank.breakPower);add(t('fact.damage'),rank.maxDamagePerTargetS*100,'%');}
