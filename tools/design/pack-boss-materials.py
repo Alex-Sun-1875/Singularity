@@ -97,7 +97,7 @@ def pack(board, cells, palette):
 
 
 def place_mordran_axe_wave(texture, placements, gareth_root):
-    source = RESOURCES / gareth_root / 'vfx/sabre-wave.png'
+    source = ROOT / 'source-art' / gareth_root / 'skill-effects-v2/sabre-wave.png'
     wave = Image.open(source).convert('RGBA')
     # Align the two tips across the cell and point the convex crest toward
     # the advancing edge (v=0) of the projected fan.
@@ -190,12 +190,15 @@ def main(selected=None):
         cells['hragSweepAsh']=['BEAST_HRAG',520,388,496,116]
         catalog['hragProjectile']={'path':roots['BEAST_HRAG']+'/vfx/hrag-fireball/texture','size':[512,256],'bossId':'BEAST_HRAG'}
         cells['hragFireball']=['hragProjectile',4,4,504,184]
-        catalog['garethProjectile']={'path':roots['BOSS_GARETH']+'/vfx/long-spear/texture','size':[704,30],'bossId':'BOSS_GARETH'}
+        catalog['garethProjectile']={'path':roots['BOSS_GARETH']+'/vfx/long-spear/texture','size':[704,30],'bossId':'BOSS_GARETH','foreground':True}
         cells['garethSpear']=['garethProjectile',0,0,704,30]
-        catalog['garethChargeDust']={'path':roots['BOSS_GARETH']+'/vfx/charge-dust/texture','size':[192,112],'bossId':'BOSS_GARETH'}
-        cells['garethHoof']=['garethChargeDust',0,0,192,112]
-        catalog['garethSabre']={'path':roots['BOSS_GARETH']+'/vfx/sabre-wave/texture','size':[376,376],'bossId':'BOSS_GARETH'}
-        cells['garethSabreWave']=['garethSabre',0,0,376,376]
+        catalog['garethChargeDust']={'path':roots['BOSS_GARETH']+'/vfx/charge-dust/texture','size':[256,88],'bossId':'BOSS_GARETH'}
+        cells['garethHoof']=['garethChargeDust',0,0,256,88]
+        catalog['garethSabre']={'path':roots['BOSS_GARETH']+'/vfx/sabre-wave/texture','size':[384,672],'bossId':'BOSS_GARETH'}
+        cells['garethSabreWave']=['garethSabre',4,4,376,376]
+        cells['garethBreaker']=['garethSabre',4,388,376,88]
+        cells['garethSpearWake']=['garethSabre',4,484,376,120]
+        cells['garethSpearStream']=['garethSabre',4,612,376,48]
         catalog['garethGuard']={'path':roots['BOSS_GARETH']+'/vfx/guard-contact/texture','size':[512,256],'bossId':'BOSS_GARETH','foreground':True}
         cells['garethGuardSparks']=['garethGuard',0,0,256,256]
         cells['garethGuardGlint']=['garethGuard',256,0,256,256]

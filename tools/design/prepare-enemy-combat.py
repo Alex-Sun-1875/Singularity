@@ -30,6 +30,8 @@ export type BossWeaponHand='left'|'right';
 export interface BossFollowUp {
  minRange?:number;maxRange?:number;minAngleDegrees?:number;maxAngleDegrees?:number;maxTurnDegrees?:number;
  maxHealth?:number;minPhase?:BossPhase;escape?:true;otherwise?:'skip';
+ requiresPreviousHit?:true;
+ requiresGuardContact?:true;
  allowHitDuringPreviousStepProtection?:true;
 }
 export interface EnemyAttackStep {
@@ -83,7 +85,8 @@ export interface EnemyCombatProfile {
  bossEncounter?:{secondPhaseCycle:string[];arenaRadius:number;accent:string;scale:number;tone?:[number,number,number];finalPhase?:{threshold:number;cycle:string[];opener?:string}};
  bossAppearance?:BossAppearance;
  bossThrownWeapons?:true;
- bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedPressureId?:string};
+ bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedDistance?:number;rangedPressureId?:string;retreatInterceptId?:string;
+  pressureAfterRanged?:true;holdOpeningRange?:true};
  policy:{playerForcedDisplacement:0;hitReactionMovesEnemy:boolean;teleport:false;spawnReinforcements:false;idleBetweenMoves:number;offscreenTellSeconds:number};
  source:{catalog:string;catalogSha256:string;description:string;adapterTuning:string[]};
 }

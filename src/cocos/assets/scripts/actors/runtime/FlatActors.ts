@@ -749,7 +749,10 @@ export class FlatActors {
    // The shared stone base glides as a formation; it has no walking frames.
    const gliding=actor.bossAppearance?actor.bossAppearance.flatGlide:actor.modelId==='elite-06';
    const actions=actor.asset.manifest.actions;
-   const recoveryWalk=motion?.beat==='recover'&&actor.speed>.12&&!gliding&&!!actions.walk;
+   // The first recovery sample still includes the last charge displacement.
+   // Show the brake before any subsequent pursuit stride.
+   const braking=actor.phase!=='recovery'&&motion?.step.selfMove?.mode==='charge';
+   const recoveryWalk=motion?.beat==='recover'&&!braking&&actor.speed>.12&&!gliding&&!!actions.walk;
    const movingBetweenMoves=enemy.phase==='approach'||!!boss&&enemy.phase==='idle';
    const hurtUntil=this.hurtUntil.get(enemy.id);
    const hurtAge=hurtUntil===undefined?Infinity:Math.max(0,.16+game.state.time-hurtUntil);
@@ -1136,7 +1139,8 @@ export class FlatActors {
   const actor=this.active.get(id);
   if(!actor?.root.activeInHierarchy)return;
   const manifest=actor.asset.manifest,view=manifest.directionalAtlases?.[manifest.directions[actor.direction]];
-  const packed=manifest.frameSockets?.[name]?.[actor.frame],rect=actor.quadFrame?.originalSize;
+  // Directional sheets have their own frame numbers and hand positions.
+  const packed=view?undefined:manifest.frameSockets?.[name]?.[actor.frame],rect=actor.quadFrame?.originalSize;
   const rig=!this.reducedMotion?this.bossMeshes.get(id):undefined;
   if(packed&&rect){
    const [x,y]=xy(packed,[0,0]);

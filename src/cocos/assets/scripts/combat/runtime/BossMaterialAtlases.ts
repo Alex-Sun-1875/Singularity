@@ -135,16 +135,16 @@ export const BOSS_MATERIAL_ATLASES={
  "garethChargeDust": {
   "path": "chapters/chapter-03/bosses/sunken-harbor-knight/vfx/charge-dust/texture",
   "size": [
-   192,
-   112
+   256,
+   88
   ],
   "bossId": "BOSS_GARETH"
  },
  "garethSabre": {
   "path": "chapters/chapter-03/bosses/sunken-harbor-knight/vfx/sabre-wave/texture",
   "size": [
-   376,
-   376
+   384,
+   672
   ],
   "bossId": "BOSS_GARETH"
  },
@@ -154,7 +154,8 @@ export const BOSS_MATERIAL_ATLASES={
    704,
    30
   ],
-  "bossId": "BOSS_GARETH"
+  "bossId": "BOSS_GARETH",
+  "foreground": true
  },
  "garethGuard": {
   "path": "chapters/chapter-03/bosses/sunken-harbor-knight/vfx/guard-contact/texture",
@@ -244,8 +245,11 @@ export const BOSS_MATERIAL_CELLS={
  hragSweepAsh:["BEAST_HRAG", 520, 388, 496, 116],
  hragFireball:["hragProjectile", 4, 4, 504, 184],
  garethSpear:["garethProjectile", 0, 0, 704, 30],
- garethHoof:["garethChargeDust", 0, 0, 192, 112],
- garethSabreWave:["garethSabre", 0, 0, 376, 376],
+ garethHoof:["garethChargeDust", 0, 0, 256, 88],
+ garethSabreWave:["garethSabre", 4, 4, 376, 376],
+ garethBreaker:["garethSabre", 4, 388, 376, 88],
+ garethSpearWake:["garethSabre", 4, 484, 376, 120],
+ garethSpearStream:["garethSabre", 4, 612, 376, 48],
  garethGuardSparks:["garethGuard", 0, 0, 256, 256],
  garethGuardGlint:["garethGuard", 256, 0, 256, 256],
 } as const;

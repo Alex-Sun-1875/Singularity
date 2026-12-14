@@ -471,7 +471,8 @@ export class EnemyCombat {
    const side=follow.signedAngleDegrees;
    if(reach>=(follow.minRange??0)&&reach<=(follow.maxRange??Infinity)&&angle>=(follow.minAngleDegrees??0)&&angle<=(follow.maxAngleDegrees??180)&&
     (!side||signedAngle>=side[0]&&signedAngle<=side[1])&&e.hp/e.maxHp<=(follow.maxHealth??1)&&(c.bossCastPhase??bossPhase(c))>=(follow.minPhase??0)&&
-    (!follow.requiresPreviousHit||c.hitSteps.includes(c.stepIndex))&&this.host.visible(e,player)&&this.canFollowWithMovement(e,step,attack)){
+    (!follow.requiresPreviousHit||c.hitSteps.includes(c.stepIndex))&&
+    (!follow.requiresGuardContact||guardContacts.has(c))&&this.host.visible(e,player)&&this.canFollowWithMovement(e,step,attack)){
     this.beginStep(e,p,attack,index);return;
    }
    if(follow.otherwise!=='skip')break;
@@ -754,8 +755,11 @@ export class EnemyCombat {
  const aware=d<=((this.s.combat.buffs[`aggro:${e.id}`]??0)>this.s.time?p.movement.damagedAwarenessRange:p.movement.awarenessRange);if(!aware){e.phase='idle';return true;}
  const pressureId=p.bossTactics?.rangedPressureId,rangedId=p.bossTactics?.rangedAttackId;
  const pressureMove=pressureId?p.attacks[pressureId]:undefined,rangedMove=rangedId?p.attacks[rangedId]:undefined;
- const distantPressure=d>=BOSS_PRESSURE_DISTANCE?pressureMove:undefined;
  const ranged=d>=(p.bossTactics?.rangedDistance??BOSS_PRESSURE_DISTANCE)?rangedMove:undefined;
+ // A mounted follow-up can start anywhere in the throw lane. Eligibility,
+ // movement cooldown and the charge's own distance limits still apply.
+ const followRanged=ranged&&p.bossTactics?.pressureAfterRanged&&c.lastMoveId===rangedId;
+ const distantPressure=d>=BOSS_PRESSURE_DISTANCE||followRanged?pressureMove:undefined;
  const approachSpeed=Math.max(p.movement.speed,distantPressure?this.playerRunSpeed+BOSS_PURSUIT_SPEED_BONUS[bossPhase(c)]:ranged?3.7:0);
  if(!this.host.visible(e,player)){e.phase=p.movement.stationary?'idle':'approach';this.moveToward(e,player,dt,approachSpeed);return true;}
  if(!p.movement.stationary&&(c.rallyUntil??0)>this.s.time&&d>p.movement.preferredRange){e.phase='approach';this.moveToward(e,player,dt,p.movement.speed);return true;}
@@ -829,7 +833,8 @@ export class EnemyCombat {
   }
   if(c.queuedMoveId===nearest.id)c.queuedMoveId=undefined;
   this.beginMove(e,p,nearest);
- }else this.keepRange(e,p,dt,clamp(p.movement.preferredRange,nearest.minRange,this.startRange(nearest,p.movement.stationary)));
+ }else if(p.bossTactics?.holdOpeningRange&&!e.attackCount)this.turnToPlayer(e,p,dt);
+ else this.keepRange(e,p,dt,clamp(p.movement.preferredRange,nearest.minRange,this.startRange(nearest,p.movement.stationary)));
  return true;
  }
  hasAttackSlot(enemy:EnemyState,cost:number):boolean {

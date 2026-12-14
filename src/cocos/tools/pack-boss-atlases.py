@@ -113,6 +113,10 @@ def pack(folder, use_astc, allow_mirror, write):
     for name in sorted(names):
         if name in sources:
             continue
+        if name == 'beacon' and manifest.get('revision') == 'gareth-harbour-v1' and not (folder/'beacon.png').exists():
+            art = PROJECT.parents[1] / 'source-art/chapters/chapter-03/bosses/sunken-harbor-knight/beacon-v1'
+            sources[name] = runpy.run_path(str(art/'prepare.py'))['sheet']()[0]
+            continue
         if name == 'nailos' and manifest.get('revision') == 'nailos-field-v1':
             # Regenerate the uncompressed logical page from the original poses.
             art = PROJECT.parents[1] / 'source-art/chapters/chapter-03/bosses/tide-gargoyle/field-remaster-v1'

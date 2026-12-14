@@ -1,17 +1,17 @@
 import {Vec3} from 'cc';
 import type {Point,GameEvent} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
-import {enemyGuardContactAge,enemyHurtRadius,enemyProfile,enemyStepGuard,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
+import {enemyGuardContactAge,enemyHurtRadius,enemyProfile,enemyStepGuard,GUARD_BRACE_SECONDS,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
 import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
 import {sampleBossAction} from '../../../../../actors/runtime/BossActionPresentation';
 import {ease,unit} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {GARETH_CHARGE,GARETH_CHARGE_THROW_INDEX,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_RETURN_CUT,GARETH_SABRE,GARETH_SABRE_ART,GARETH_SPEAR} from '../data/Gareth';
+import {GARETH_CHARGE,GARETH_CHARGE_THROW_INDEX,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_RETURN_CUT,GARETH_RIPOSTE,GARETH_SABRE,GARETH_SPEAR,GARETH_STOMP} from '../data/Gareth';
 
 type ChargeTrail={origin:Point;last:Point;angle:number;castId:string;hoof:number};
 type HoofPrint={at:Point;angle:number;start:number;flip:boolean;brake:boolean};
 const FIRST_HOOF=.28,HOOF_STRIDE=1.02;
-const DUST_LIFE=.42;
+const DUST_LIFE=.28;
 
 export class GarethEffects implements BossVisuals {
  private readonly trails=new Map<string,ChargeTrail>();
@@ -32,58 +32,51 @@ export class GarethEffects implements BossVisuals {
   return !!step.waveTravel||step.id===GARETH_JAVELIN||step.id===GARETH_GUARD;
  }
 
- private sabreWave(wave:GameSession['enemyWaves'][number],enemy:EnemyState,key:string){
-  const {camera,ground,height,visible}=this.context,front=wave.front;
+ private breaker(wave:GameSession['enemyWaves'][number],enemy:EnemyState,key:string){
+  const {ground,height,visible}=this.context,front=wave.front;
   const thickness=front.radius-front.innerRadius;
-  if(!camera||thickness<.018)return;
-  const reverse=wave.stepId===GARETH_RETURN_CUT;
-  const {right,up}=camera.node;
-  let blade=this.sabreTips.get(key);
-  if(!blade){
-   const {contactTip,origin,unitsPerPixel}=GARETH_SABRE_ART;
-   const flip=Math.sign(Math.sin(enemy.angle)*right.x+Math.cos(enemy.angle)*right.z)||1;
-   blade=this.context.paintedPoint?.(enemy.id,reverse?'sabreReturnTip':'sabreTip')??new Vec3(enemy.x,height(enemy),enemy.z)
-    .add(right.clone().multiplyScalar((contactTip[0]-origin[0])*unitsPerPixel*flip*(reverse?-1:1)))
-    .add(up.clone().multiplyScalar((origin[1]-contactTip[1])*unitsPerPixel));
-   this.sabreTips.set(key,blade);
+  if(thickness<.018)return;
+  const reverse=wave.stepId===GARETH_RETURN_CUT,stomp=wave.stepId===GARETH_STOMP;
+  const arc=front.angleDegrees*Math.PI/180,progress=wave.elapsed/wave.duration;
+  const opacity=Math.min(1,.55+thickness/.30)*(1-.92*ease((progress-.64)/.36));
+  if(stomp){
+   const lift=.60*Math.sin(Math.PI*progress);
+   ground.grid('garethBreaker',24,5,opacity,false,(u,v,p)=>{
+    const at=local(front,front.angle+arc*(u-.5),0,front.radius-thickness*v);
+    p.set(at.x,height(at)+.06+lift*(1-v),at.z);
+   },'#ffffff',p=>visible(front,p));
+   return;
   }
-  const center=local(front,front.angle,0,front.radius),elapsed=wave.elapsed;
-  const alignment=1-ease(elapsed/.14);
-  const offset=blade.clone().subtract(new Vec3(center.x,height(center)+.68,center.z)).multiplyScalar(alignment);
-  const arc=front.angleDegrees*Math.PI/180,progress=elapsed/wave.duration;
-  const opacity=Math.min(1,.55+thickness/.30)*(1-.90*ease((progress-.72)/.28));
-  ground.grid('garethSabreWave',16,6,opacity,reverse,(u,v,p)=>{
-   // Register the narrow feathered steel edge to the advancing fan rather
-   // than painting a billboard across the line of sight at the front's midpoint.
-   const du=u-.22694,dv=v-.56445;
-   const spread=du*.58281+dv*.76534,stroke=(-du*2.73160+dv*2.08015)*.46;
-   const yaw=front.angle+(reverse?-1:1)*arc*Math.max(-.5,Math.min(.5,spread));
-   const radius=front.radius-thickness*unit(.25+stroke);
-   const at=local(front,yaw,0,radius);
+  const offset=new Vec3();
+  if(wave.elapsed<.085){
+   const tip=this.sabreTips.get(key)??this.context.paintedPoint?.(enemy.id,reverse?'sabreReturnTip':'sabreTip');
+   if(tip){
+    this.sabreTips.set(key,tip);
+    const center=local(front,front.angle,0,front.radius);
+    offset.set(tip).subtract(new Vec3(center.x,height(center)+.68,center.z)).multiplyScalar(1-ease(wave.elapsed/.085));
+   }
+  }
+  // The original crescent runs diagonally across a square. Register its
+  // long axis to the fan and its narrow silver edge to the damage front.
+  const span=(reverse?-1:1)*arc;
+  const along=(u:number,v:number)=>(u-.22694)*.58281+(v-.56445)*.76534;
+  ground.grid('garethSabreWave',16,6,opacity,false,(u,v,p)=>{
+   const stroke=(-(u-.22694)*2.73160+(v-.56445)*2.08015)*.46;
+   const yaw=front.angle+span*(unit(.5+along(u,v))-.5);
+   const at=local(front,yaw,0,front.radius-thickness*unit(.25+stroke));
    p.set(at.x+offset.x,height(at)+.68+.24*stroke+offset.y,at.z+offset.z);
-  },'#ffffff',p=>visible(front,p),{coverage:(_p,u,v)=>{
-   const spread=(u-.22694)*.58281+(v-.56445)*.76534;
-   return ease((.5-Math.abs(spread))/.12);
-  }});
-  // A fine crest leaves the painted tip with the same displacement as the
-  // existing travelling wave. Do not emit a second fan at the rider.
-  if(!this.context.reducedMotion())ground.grid('steelSlash',16,3,opacity*.93,false,(u,v,p)=>{
-   const yaw=front.angle+(reverse?-1:1)*arc*(u-.5);
-   const r=front.radius-thickness*v;
-   const at=local(front,yaw,0,r);
-   p.set(at.x+offset.x,height(at)+.85+.35*(.5-u)-.25*v+offset.y,at.z+offset.z);
-  },'#ffffff',p=>visible(front,p),{frame:progress<.28?0:progress<.72?1:2});
+  },'#ffffff',p=>visible(front,p),{coverage:(_p,u,v)=>ease((.5-Math.abs(along(u,v)))/.12)});
+  if(!this.context.reducedMotion()){
+   ground.grid('steelSlash',16,3,opacity*.93,false,(u,v,p)=>{
+    const at=local(front,front.angle+span*(u-.5),0,front.radius-thickness*v);
+    p.set(at.x+offset.x,height(at)+.85+.35*(.5-u)-.25*v+offset.y,at.z+offset.z);
+   },'#ffffff',p=>visible(front,p),{frame:progress<.28?0:progress<.72?1:2});
+  }
  }
 
- private guardBlade(enemy:EnemyState,braced=false){
-  const {camera,height}=this.context;
-  if(!camera)return;
-  const {right,up,forward}=camera.node,{origin,unitsPerPixel}=GARETH_SABRE_ART;
-  const painted=this.context.paintedPoint?.(enemy.id,braced?'guardBrace':'guardBlade');
-  if(painted)return painted.subtract(forward.clone().multiplyScalar(.58));
-  // Original front diagonal from the approved full-body atlas.
-  const x=((braced?293:299)-origin[0])*unitsPerPixel,y=(origin[1]-129)*unitsPerPixel,depth=.58;
-  return new Vec3(enemy.x+right.x*x+up.x*y-forward.x*depth,height(enemy)+right.y*x+up.y*y-forward.y*depth,enemy.z+right.z*x+up.z*y-forward.z*depth);
+ private guardBlade(enemy:EnemyState){
+  const painted=this.context.paintedPoint?.(enemy.id,'guardBlade'),camera=this.context.camera;
+  if(painted&&camera)return painted.subtract(camera.node.forward.clone().multiplyScalar(.38));
  }
 
  arrowIntercept(enemy:EnemyState,p:ProjectileState){
@@ -103,7 +96,7 @@ export class GarethEffects implements BossVisuals {
  }
 
  private guardContact(enemy:EnemyState,age:number){
-  const {camera,ground}=this.context,blade=this.guardBlade(enemy,age>=GUARD_CONTACT_SECONDS);
+  const {camera,ground}=this.context,blade=this.guardBlade(enemy);
   if(!camera||!blade)return;
   const {right,up}=camera.node,t=age/GUARD_BRACE_SECONDS;
   const draw=(cell:'garethGuardSparks'|'garethGuardGlint',pivotX:number,pivotY:number,size:number,opacity:number)=>{
@@ -121,12 +114,12 @@ export class GarethEffects implements BossVisuals {
   for(const id of this.spearGrips.keys())if(!game.state.projectiles.some(p=>p.id===id))this.spearGrips.delete(id);
   const activeSabres=new Set<string>();
   for(const wave of game.enemyWaves){
-   if(wave.stepId!==GARETH_SABRE&&wave.stepId!==GARETH_RETURN_CUT)continue;
+   if(wave.stepId!==GARETH_SABRE&&wave.stepId!==GARETH_RETURN_CUT&&wave.stepId!==GARETH_STOMP&&wave.stepId!==GARETH_RIPOSTE)continue;
    const enemy=game.state.enemies.find(owner=>owner.id===wave.ownerId&&owner.bossId===GARETH_ID&&owner.hp>0&&!owner.bossReturning);
    if(!enemy||dist(wave.front,game.state.player)>18)continue;
    const key=`${wave.castId}:${wave.stepIndex}`;
    activeSabres.add(key);
-   this.sabreWave(wave,enemy,key);
+   this.breaker(wave,enemy,key);
   }
   for(const key of this.sabreTips.keys())if(!activeSabres.has(key))this.sabreTips.delete(key);
   for(const enemy of game.state.enemies){
@@ -145,60 +138,72 @@ export class GarethEffects implements BossVisuals {
     if(this.context.visible(trail.last,hoof))this.dust.push({at:hoof,angle:trail.angle,start:now,flip,brake:false});
    }
    if(stopping){
-    const at=local(enemy,trail.angle,0,.27);
-    if(distance>.12&&this.context.visible(enemy,at))this.dust.push({at,angle:trail.angle,start:now,flip:false,brake:true});
+    if(distance>.12&&!this.context.reducedMotion())for(const side of [-1,1]){
+     const at=local(enemy,trail.angle,side*.34,.26);
+     if(this.context.visible(enemy,at))this.dust.push({at,angle:trail.angle+side*.45,start:now,flip:side<0,brake:true});
+    }
     this.trails.delete(id);
    }else trail.last={x:enemy.x,z:enemy.z};
   }
   this.dust=this.dust.filter(puff=>now-puff.start<DUST_LIFE);
   for(const {at,angle,start,flip,brake} of this.dust){
-   const t=Math.max(0,(now-start)/DUST_LIFE),size=(brake?1.30:.94)*(1+.45*t);
-   this.context.ground.stamp('garethHoof',at,angle+Math.PI/2,size,size*.78,.95*(1-t)**1.45,flip);
+   const t=Math.max(0,(now-start)/DUST_LIFE),size=(brake?1.02:.78)*(1+.58*t);
+   this.context.ground.grid('garethHoof',4,2,(brake?1:.78)*(1-t)**1.35,flip,(u,v,p)=>{
+    const splash=local(at,angle,(u-.5)*size,(brake?1:-1)*t*size*.32);
+    const rise=(1-v)*size*(brake?.52:.34);
+    p.set(splash.x,this.context.height(splash)+.04+rise,splash.z);
+   });
   }
  }
 
  clear(){this.trails.clear();this.spearGrips.clear();this.sabreTips.clear();this.dust=[];}
 
- private spearHand(at:Point,px:number,py:number){
-  const {camera,height}=this.context;
-  const hand=new Vec3(at.x,height(at)+GARETH_SPEAR.gripHeight,at.z);
-  if(!camera)return hand;
-  const {right,up,forward}=camera.node,{origin}=GARETH_SPEAR,unit=GARETH_SABRE_ART.unitsPerPixel;
-  hand.set(at.x,height(at),at.z);
-  hand.add(right.clone().multiplyScalar((px-origin[0])*unit));
-  hand.add(up.clone().multiplyScalar((origin[1]-py)*unit));
-  return hand.subtract(forward.clone().multiplyScalar(.20));
- }
-
  private spearTarget(target:Point){
   return new Vec3(target.x,this.context.height(target)+GARETH_SPEAR.hitHeight,target.z);
  }
 
- private drawSpear(grip:Vec3,direction:Vec3){
+ private drawSpear(grip:Vec3,direction:Vec3,travelled?:number){
   const {ground,camera}=this.context,{length,width,gripFraction}=GARETH_SPEAR;
   const side=camera?Vec3.cross(new Vec3(),direction,camera.node.forward):new Vec3(direction.z,0,-direction.x);
   if(side.lengthSqr()<1e-8)side.set(1,0,0);
   side.normalize();
-  ground.grid('garethSpear',2,2,1,false,(u,v,p)=>{
-   const along=(u-gripFraction)*length,across=(v-.5)*width;
+  const point=(along:number,across:number,p:Vec3)=>{
    p.set(grip.x+direction.x*along+side.x*across,grip.y+direction.y*along+side.y*across,grip.z+direction.z*along+side.z*across);
-  });
+  };
+  // The pressure front is at (0.95, 0.50) in the painted cell. Pin it just
+  // ahead of the metal point while the two wakes unfurl along the shaft.
+  if(travelled!==undefined){
+   const reduced=this.context.reducedMotion();
+   const spread=reduced?0:ease(travelled/1.6);
+   const crest=(1-gripFraction)*length+.21;
+   const reach=length+.62+.48*spread,span=GARETH_SPEAR.radius*(2.14+.28*spread);
+   ground.grid('garethSpearWake',16,3,reduced?.65:1,false,(u,v,p)=>{
+    const behind=(.95-u)*reach;
+    const taper=.45+.55*ease(behind/1.15);
+    point(crest-behind,(.5-v)*span*taper,p);
+   });
+   // A broken, slightly uneven pair of inner streaks keeps the shaft readable.
+   if(!reduced)for(const sign of [-1,1]){
+    const trail=reach*(1+sign*.07);
+    ground.grid('garethSpearStream',12,3,.91,false,(u,v,p)=>{
+     const behind=(1-u)*trail;
+     const taper=ease(behind/1.18);
+     const bend=.10+.05*Math.sin(2*Math.PI*(u+sign*.055));
+     point(crest-behind,sign*(.03+taper*(bend+.32*(.46-v))),p);
+    },'#cce2ff');
+   }
+  }
+  ground.grid('garethSpear',2,2,1,false,(u,v,p)=>point((u-gripFraction)*length,(v-.5)*width,p));
  }
 
  private aimSpear(enemy:EnemyState){
   const combat=enemy.combat;
   if(enemy.phase!=='windup'||!combat)return;
   const profile=enemyProfile(enemy),motion=profile&&sampleBossAction(enemy,profile);
-  if(motion?.beat!=='prepare'||motion.step.id!==GARETH_JAVELIN)return;
-  const {aimHands,releaseSample}=GARETH_SPEAR;
-  const isReload=motion.step.id===GARETH_JAVELIN&&motion.stepIndex>0;
-  const ready=this.paintedGrip(enemy.id,'spearGrip');
-  const sample=releaseSample*motion.progress;
-  if(isReload&&!ready&&sample<12)return;
-  const pose=aimHands.find(([start])=>start<=sample);
-  // The shared idle cell already contains the horizontally carried spear.
-  if(!ready&&!pose)return;
-  const hand=ready??this.spearHand(enemy,pose![1],pose![2]);
+  if(!motion||motion.step.id!==GARETH_JAVELIN||motion.beat==='handoff')return;
+  // A sidestep keeps its aim. Only the raised gauntlet has a grip socket.
+  const hand=this.paintedGrip(enemy.id,'spearGrip');
+  if(!hand)return;
   this.drawSpear(hand,this.spearTarget(combat.target).subtract(hand).normalize());
  }
 
@@ -210,18 +215,20 @@ export class GarethEffects implements BossVisuals {
 
  projectile(projectile:ProjectileState){
   if(projectile.enemyMoveId!==GARETH_JAVELIN&&
-   !(projectile.enemyMoveId===GARETH_CHARGE&&projectile.enemyStepIndex===GARETH_CHARGE_THROW_INDEX))return false;
+   !(projectile.enemyMoveId===GARETH_CHARGE&&projectile.enemyStepIndex===GARETH_CHARGE_THROW_INDEX)&&
+   !(projectile.enemyMoveId===GARETH_GUARD&&projectile.enemyStepIndex===2))return false;
   const {origin,target,angle}=projectile;
   const {ground}=this.context;
-  const {gripHeight,gripFraction,length,width,tipOffset,releaseHand}=GARETH_SPEAR;
+  const {gripHeight,gripFraction,length,width,tipOffset}=GARETH_SPEAR;
   if(!origin||!target){
    ground.releaseFlight('garethSpear',projectile,angle,gripHeight,length,width,1,.999);
    return true;
   }
   let launch=this.spearGrips.get(projectile.id);
   if(!launch){
+   const at=local(origin,angle,0,-tipOffset);
    launch=(projectile.enemyId&&this.paintedGrip(projectile.enemyId,'spearRelease'))||
-    this.spearHand(local(origin,angle,0,-tipOffset),...releaseHand);
+    new Vec3(at.x,this.context.height(at)+gripHeight,at.z);
    this.spearGrips.set(projectile.id,launch);
   }
   const grip=launch.clone();
@@ -229,8 +236,9 @@ export class GarethEffects implements BossVisuals {
   // Move the rendered tip from the animated hand to the same locked target
   // the gameplay ray reaches. Extend that straight path on an evaded shot.
   const travel=dist(origin,projectile)/Math.max(.01,dist(origin,target));
-  grip.add(direction.clone().multiplyScalar((line.length()-(1-gripFraction)*length)*travel));
-  this.drawSpear(grip,direction);
+  const travelled=(line.length()-(1-gripFraction)*length)*travel;
+  grip.add(direction.clone().multiplyScalar(travelled));
+  this.drawSpear(grip,direction,travelled);
   return true;
  }
 }
