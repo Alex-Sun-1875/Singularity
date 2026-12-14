@@ -1,13 +1,14 @@
 import type {GameState} from '../../core/GameSession';
 import {localizeCampaignStages} from '../locales/CampaignStageText';
-import {CAMPAIGN_PHASES,reducedStoryExperience,secondChapterMainExperience,type CampaignPhase} from '../../progression/data/CampaignProgression';
+import {CHAPTER_3_STAGES,MIRROR_LEGACY_XP,MIRROR_SOURCE} from '../../chapters/chapter-03/data/MainStages';
+import {CHAPTER_THREE_OPEN,CAMPAIGN_PHASES,reducedStoryExperience,secondChapterMainExperience,type CampaignPhase} from '../../progression/data/CampaignProgression';
 
 import type {CampaignStage,CampaignStageAction} from './CampaignStageDefinition';
 import {CHAPTER_1_STAGES} from '../../chapters/chapter-01/data/MainStages';
 import {CHAPTER_2_STAGES} from '../../chapters/chapter-02/data/MainStages';
 export type {CampaignStage,CampaignStageAction} from './CampaignStageDefinition';
 
-export const CAMPAIGN_STAGE_GROUPS=[CHAPTER_1_STAGES,CHAPTER_2_STAGES] as const;
+export const CAMPAIGN_STAGE_GROUPS=[CHAPTER_1_STAGES,CHAPTER_2_STAGES,...(CHAPTER_THREE_OPEN?[CHAPTER_3_STAGES]:[])] as const;
 export const CAMPAIGN_STAGES:CampaignStage[]=CAMPAIGN_STAGE_GROUPS.flat();
 export const CAMPAIGN_STAGE_XP_TARGETS:Record<string,number>=Object.fromEntries(
  CAMPAIGN_STAGES.map(stage=>[stage.id,stage.targetTotalXp]),
@@ -19,7 +20,7 @@ export function campaignStageBudget(stage:CampaignStage){
  }
  return {target:stage.targetTotalXp,completion:stage.experience};
 }
-type State=Pick<GameState,'receipts'|'flags'>;
+type State=Pick<GameState,'receipts'|'flags'>&Partial<Pick<GameState,'progression'>>;
 localizeCampaignStages(CAMPAIGN_STAGES);
 export const campaignStageKey=(id:string)=>'journey:stage:v2:'+id;
 export function campaignStageExperience(stage:CampaignStage){
@@ -27,6 +28,9 @@ export function campaignStageExperience(stage:CampaignStage){
  return stage.chapter===2?reducedStoryExperience(completion):completion;
 }
 export function campaignStageActions(s:State,stage:CampaignStage):CampaignStageAction[]{
+ // Preserve old completions without fabricating a kill, a first-clear flag or loot.
+ if(stage.id==='c3-mirrors'&&s.receipts[campaignStageKey(stage.id)]===true&&s.progression?.xpReceipts[MIRROR_SOURCE]===MIRROR_LEGACY_XP)
+  return stage.actions.filter(action=>action.kind!=='boss');
  return stage.actions.map(value=>value.branch==='quarry'?{kind:'event',area:s.receipts['chapter2:quarry-rescue:choice']==='ledger'?'H07':'H06',eventId:s.receipts['chapter2:quarry-rescue:choice']==='ledger'?'c2-ledger-safe':'c2-witness-safe'}:{...value});
 }
 export function campaignStageActionDone(s:State,value:CampaignStageAction){
@@ -43,6 +47,7 @@ export function campaignChapterReady(s:Pick<GameState,'receipts'|'progression'>,
  if(!CAMPAIGN_PHASES.find(phase=>phase.chapter===chapter)?.released)return false;
  if(chapter===1)return true;
  if(chapter===2)return s.progression.secondChapter;
+ if(chapter===3&&s.receipts[campaignStageKey('c2-contact')]!==true)return false;
  const previous=CAMPAIGN_PHASES.find(phase=>phase.chapter===chapter-1);
  return !!previous?.released&&s.progression.level>=previous.endLevel&&s.receipts[`journey:boss:${previous.chapter}`]===true;
 }

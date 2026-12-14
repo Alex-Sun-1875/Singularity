@@ -223,6 +223,14 @@ export class SceneBuilder implements WorldQuery {
   (this.roofOcclusion??=new RoofOcclusion()).add(renderer,material);
  }
  updateHouseWalker(x:number,z:number,camera:Camera,dt:number){
+  if(this.surveyHeight){
+   const contact=this.houseWalker;
+   if(contact.z===1&&contact.x===x&&contact.y===z)return;
+   contact.set(x,z,1,0);
+   this.materials.get('river-floor')?.setProperty('playerXZ',contact);
+   this.materials.get('riverbank')?.setProperty('playerXZ',contact);
+   return;
+  }
   if(!this.houseMaterial&&!this.roofOcclusion)return;
   const p=this.root.worldPosition,wx=x+p.x,wz=z+p.z,wy=this.height({x,z})+p.y,w=this.houseWalker;
   this.roofOcclusion?.update(this.houseWalkerFeet.set(wx,wy,wz),camera,Math.min(dt,.1));
@@ -242,6 +250,9 @@ export class SceneBuilder implements WorldQuery {
    this.terrain={...this.terrain,height:surveyHeight,barriers:[]};
    this.root=new Node(area.id);parent.addChild(this.root);
    this.navigation=new Navigation(area.width,area.depth,area.obstacles,true);
+   const portals=planExitSigils(this.area,p=>this.height(p));
+   this.mountedPortals.push(...portals.mounts);this.portalPlacementReport=portals.report;
+   this.presentation=new EnvironmentPresentation(this,this.practicalSources);
    this.physicsDirty=false;
    return;
   }

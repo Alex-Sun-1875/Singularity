@@ -6,6 +6,8 @@ const messages = {
     "冒险日志",
     "Adventure journal"
   ],
+  "ui.riverTitle": ["第三章 · 沉钟回响完成","Chapter 3 · Echoes of the Sunken Bell Complete"],
+  "ui.riverFinish": ["归帆镇收回了名册。你可以继续调查河湾、挑战首领或完成支线。第四章敬请期待。","The roll is back in town. Explore the bay, revisit bosses or finish side quests. Chapter 4 is coming soon."],
   "ui.finishDescription": [
     "兽潮之夜与群山战火的共同关底均已击败。可在任务面板继续未完成的主线与支线，也可继续Boss再战、狩猎与收集装备。支线在第二章中途即可完成，不以关底胜利为前提。\n\n目前开放第一、第二章，第3—8章尚未开放。",
     "The common bosses of chapters one and two are defeated. Continue unfinished main and side quests in Quests, or rematch bosses, hunt and collect equipment. Chapter-two side quests can be completed before the boss.\n\nChapters one and two are available. Chapters three through eight remain unavailable."

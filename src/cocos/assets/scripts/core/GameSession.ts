@@ -40,7 +40,7 @@ import {tacticsText} from '../combat/locales/TacticsText';
 import {freshProgression,allocatedSkillRank,skillPlanRemaining,unlockSkills,awardXp,progressionView,validateProgression,remainingPlayerXp,creditedXp,type ProgressionState,type Attribute,ATTRIBUTES} from '../progression/common/Progression';
 import {automaticAllocation} from '../progression/common/AutomaticAllocation';
 import {preparationText} from '../progression/locales';
-import {PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_RULE_RECEIPTS,attributePointBudget} from '../progression/data/CampaignProgression';
+import {CHAPTER_THREE_OPEN,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_RULE_RECEIPTS,attributePointBudget} from '../progression/data/CampaignProgression';
 import {PURE_SKILLS,COMBAT_RULES,RETIRED_SPELL_TO_SKILL} from '../combat/data/PureSkills';
 import {CAMPAIGN_ENEMY_TEMPLATES,CAMPAIGN_LEVELS,MAIN_XP_EVENTS} from '../campaign/data/Campaign';
 import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../campaign/data/CampaignEvents';
@@ -69,7 +69,7 @@ import type {EnemyDamageElement} from '../combat/data/EnemyCombat';
 import {ChapterJourney} from '../journey/common/ChapterJourney';
 import {CampaignDirector} from '../cinematics/common/CampaignDirector';
 import {EnemyHitResponse} from '../combat/common/EnemyHitResponse';
-import {playableArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../journey/data/ChapterJourney';
+import {playableArea,riverChapterArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../journey/data/ChapterJourney';
 import {COMBAT_LOADOUTS,prepareCombatLoadout,activateCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '../progression/common/HuntingExperience';
 import {huntingKillExperience} from '../progression/data/HuntingExperience';
@@ -223,7 +223,7 @@ export class GameSession {
  readonly pets=new PetSystem({state:()=>this.state,recalculate:()=>{this.petCombat.sync();this.recalculate();},availability:()=>this.preparationAvailability(),id:p=>this.id(p),changed:()=>this.changed(),emit:(t,m)=>this.emit(t,m)});
  private petCombat=new PetCombat({state:()=>this.state,visible:(a,b)=>this.visible(a,b),echo:(target,value,pet)=>this.petEcho(target,value,pet),emit:(t,m,x)=>this.emit(t,m,x),changed:()=>this.changed()});
  readonly petJourneys=new PetJourneys({state:()=>this.state,world:()=>this.world,safe:()=>this.safe(),spawn:spawns=>this.spawnPetTrial(spawns),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x),reward:source=>this.pets.recordProgress(source)});
- readonly journey=new ChapterJourney({state:()=>this.state,grant:(id,source)=>this.grant(id,1,source),experience:(source,amount)=>{this.gainExperience(source,amount);this.gems.reward(source,10,2);this.cultivation.reward(source,source.includes('highland-')?2:1);},changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
+ readonly journey=new ChapterJourney({state:()=>this.state,grant:(id,source)=>this.grant(id,1,source),experience:(source,amount)=>{this.gainExperience(source,amount);this.gems.reward(source,10,2);this.cultivation.reward(source,chapterForArea(this.state.area));},changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
  readonly treasure=new TreasureSystem({state:()=>this.state,safe:()=>this.safe()&&!this.inCombat(),visible:(a,b)=>this.visible(a,b),grant:(id,source)=>this.grant(id,1,source),grantGems:source=>this.gems.treasureReward(source),changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
  readonly highlandErrands=new HighlandErrands({
   state:()=>this.state,day:commit=>{
@@ -868,7 +868,7 @@ export class GameSession {
  awardExperience(source:string):boolean{const event=MAIN_XP_EVENTS.find(e=>e.id===source);if(!event)return false;return this.gainExperience(source,event.experience);}
  huntingExperience(){return huntingExperienceView(this.state.receipts,this.calendarNow(),this.state.progression.level);}
  private gainExperience(source:string,amount:number,repeat=false,idleHunting=false){
-  const quote=campaignExperienceQuote(source,amount);amount=quote.amount;
+  const quote=campaignExperienceQuote(source,amount,this.state.progression.xpReceipts);amount=quote.amount;
   if(/^(enemy:|hunt:|growing-rematch:)/.test(source))amount*=BUILD_PROFILE.monsterExperienceMultiplier;
   const p=this.state.progression;
   if(ensureDailyExperience(this.state.receipts,this.calendarNow(),p.level))this.changed();
@@ -1405,10 +1405,10 @@ export class GameSession {
    const s=this.state;
    const growingLife=this.bossLoot.defeat(e);
    if(e.bossId&&(e.respawnCount??0)>0&&growingLife)this.pets.recordDefeat(e);
-   if(e.bossId&&(e.respawnCount??0)>0){if(growingLife){const chapter=Math.min(2,e.lootChapter??chapterForArea(s.area));this.gems.reward(`boss:${s.area}:${e.id}:${e.respawnCount??0}`,chapter*10,chapter*2);this.lootRules.supplies(e);this.gainExperience(`growing-rematch:${e.bossId}`,3*huntingKillExperience(e.level??1,s.progression.level),true,idleHunting);}this.emit('defeat',undefined,{id:fallenId});return;}
+   if(e.bossId&&(e.respawnCount??0)>0){if(growingLife){const chapter=e.lootChapter??chapterForArea(s.area);this.gems.reward(`boss:${s.area}:${e.id}:${e.respawnCount??0}`,chapter*10,chapter*2);this.lootRules.supplies(e);this.gainExperience(`growing-rematch:${e.bossId}`,3*huntingKillExperience(e.level??1,s.progression.level),true,idleHunting);}this.emit('defeat',undefined,{id:fallenId});return;}
    this.once(`kill:${s.area}:${e.id}`,()=>{this.lootRules.enemy(e);this.lootRules.supplies(e);const level=e.level??1,template=CAMPAIGN_ENEMY_TEMPLATES[e.bossId??e.templateId??''];if(!isExpeditionGuard(e.id)&&!campaignFighter(e)?.deferExperience)this.gainExperience(`enemy:${s.area}:${e.id}`,template?.firstClearExperience??(20+8*(level-1))*(e.bossId?(template?.mandatory?8:3):1));if(e.bossId)s.flags[`boss_defeated:${e.bossId}`]=true;if(e.bossId==='BOSS_R1'||!e.bossId&&e.kind==='captain'){s.flags.captain_defeated=true;this.awardInspiration('captain');this.emit('captain_defeated','莫德兰的门闩锤落地，横杆已可抬起。',{id:e.id});}this.emit('defeat',undefined,{id:fallenId});});
    this.pets.recordDefeat(e);
-   if(growingLife){const chapter=Math.min(2,e.lootChapter??chapterForArea(s.area));this.gems.reward(`boss:${s.area}:${e.id}:${e.respawnCount??0}`,chapter*10,chapter*2);}
+   if(growingLife){const chapter=e.lootChapter??chapterForArea(s.area);this.gems.reward(`boss:${s.area}:${e.id}:${e.respawnCount??0}`,chapter*10,chapter*2);}
   }
  interact(object:InteractionDef):GameEvent[]{
   const s=this.state,p=s.player;if(s.status==='dead'||s.dialogue||s.dice.active)return [];
@@ -1505,7 +1505,7 @@ export class GameSession {
    e.hp=0;e.phase='dead';this.once(`kill:${s.area}:${e.id}`,()=>{const level=e.level??1,template=CAMPAIGN_ENEMY_TEMPLATES[e.templateId??''];if(!isExpeditionGuard(e.id)&&!campaignFighter(e)?.deferExperience)this.gainExperience(`enemy:${s.area}:${e.id}`,template?.firstClearExperience??(20+8*(level-1)));this.lootRules.enemy(e);});
   }if(retired.length){this.withdrawChapterTwoEnemies(retired.map(e=>e.id));s.enemies.push(...retired);}}s.encounters[s.area]=clone(s.enemies);this.lootRules.encounter();
   if(!shared){if(!campaignExperienceQuote(d.experienceEvent??key,d.experience??0).registered){if(d.gold)this.gold(key,d.gold);s.player.iron=Math.min(9999,s.player.iron+(d.iron??0));s.player.runes=Math.min(9999,s.player.runes+(d.runes??0));s.player.cores=Math.min(9999,s.player.cores+(d.cores??0));}for(const item of d.items??[])this.grant(item,1,key);if(chosenItem)this.grant(chosenItem,1,key);else if(d.choiceItems?.length&&!d.choiceItems.some(item=>!s.inventory[item])){s.player.iron=Math.min(9999,s.player.iron+2);creditGold(s,12);}if(d.experienceEvent)this.awardExperience(d.experienceEvent);}
-  s.receipts[key]=true;if(!shared)this.gainExperience(key,d.experience??0);if(choice)s.receipts[`campaign:choice:${d.id}`]=choice;if(!isExpeditionEvent(d.id))this.cultivation.reward(key,chapterForArea(d.area)===2?2:1);s.dialogue=null;this.syncProgression();this.syncEarlyEnemies();this.syncCampaignStages();if(d.id.startsWith('investigate-'))this.growingLoot.opportunity();this.campaign.task(d.id);if(s.flags.m8_complete){s.flags.complete=true;s.status='complete';this.emit('complete','终局行动已完成，世界进度已保存');}this.changed();this.emit('quest',highlandMainStoryResponse(d.id,s.flags)??choiceDef?.text??d.completionText??campaignText('event.complete',{label:d.label}),{id:d.id});
+  s.receipts[key]=true;if(!shared)this.gainExperience(key,d.experience??0);if(choice)s.receipts[`campaign:choice:${d.id}`]=choice;if(!isExpeditionEvent(d.id))this.cultivation.reward(key,chapterForArea(d.area));s.dialogue=null;this.syncProgression();this.syncEarlyEnemies();this.syncCampaignStages();if(d.id.startsWith('investigate-'))this.growingLoot.opportunity();this.campaign.task(d.id);if(s.flags.m8_complete){s.flags.complete=true;s.status='complete';this.emit('complete','终局行动已完成，世界进度已保存');}this.changed();this.emit('quest',highlandMainStoryResponse(d.id,s.flags)??choiceDef?.text??d.completionText??campaignText('event.complete',{label:d.label}),{id:d.id});
   this.treasure.onCampaignEvent(d.id);
  }
  private cache(o:InteractionDef){
@@ -1548,7 +1548,9 @@ export class GameSession {
   s.dialogue=null;this.previous={x:0,z:0};this.syncProgression();this.changed();return this.drain();
  }
  exitRequirement(exit:ExitDef):string|null {
-  if(!playableArea(exit.to))return '第3—8章尚未开放；当前可游玩第一、第二章';
+  if(!playableArea(exit.to))return '后续章节尚未开放，敬请期待';
+  if(riverChapterArea(exit.to)&&!campaignChapterReady(this.state,3))return '需要 Lv20，并完成第二章主线，在山驿交接外闸钥匙';
+  if(exit.to==='B10'&&!this.state.receipts[campaignStageKey('c3-crane')])return '先完成河湾调查，在天钩吊臂台放下接近桥';
   if(exit.storyGate&&exit.requires&&!this.state.flags[exit.requires]){
    const text:Record<string,string>={[NAILOS_TRAIL_OPEN]:'先在断轮磨坊的地窖入口调查钟声','early:c2-command-source':'先在石梁前哨核对现行号令与旧档',[HRAG_HUNT_OPEN]:'先在 H09 领取武备，再与伊妲和布伦商量撤离分工','m4_bridge_open':'先在断岳前堡放下矿桥'};
    return text[exit.requires]??'先完成对应的主线行动';
@@ -1573,7 +1575,7 @@ export class GameSession {
   return `${this.objective()}\n${p.level<p.maxLevel?`升级经验 ${p.xp} / ${p.xpToNext}`:'已达最高等级，继续狩猎可获得掉落'}\n${ground?`本地游荡怪 ${alive} / ${HUNT_ENCOUNTERS[s.area].length}`:`推荐 Lv${hunt.level} ${CAMPAIGN_LEVELS[suggested]?.name??suggested}`}：${names}。同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。\n${growingJournal(s.area,s.flags,s.receipts,s.inventory)}\n任务路线：${this.journey.taskHint()}\n狩猎路线：自由选择猎区成长，再挑战本章关底。\nN 打开旅程 · 八章规划，当前开放前两章`;
  }
  private canComplete(){const f=this.state.flags;return f.captain_defeated&&f.gate_raised&&f.recovered&&f.read_letter&&f.meeting&&f.workers_released&&(f.trap_handled||f.trap_disabled)&&f.choice_made;}
- questObjective():string{if(this.areaDef?.objects.some(o=>o.action==='journey_board'))return this.journey.taskHint();const f=this.state.flags;if(f.m8_complete)return '终局已完成 · 可继续探索已开放道路';if(!f.accepted&&!f.independent_clue&&!f.recovered)return f.rejected?'向信使或军营取得独立线索':'与弥菈谈委托，或向信使独立追查';if(!f.recovered)return '找回圣匣车中被截获的原信与完整星片';if(!f.read_letter)return '亲自阅读遗物匣中的原信';if(!f.meeting)return '前往 U1-04 长桌，与伊芙琳见面并表明立场';if(!f.workers_released)return '前往 U1-05 释放被扣押的工匠';if(!f.workers_departed)return '从 U1-05 核验过的出口带工匠实际离场';if(!f.captain_defeated)return '回地表击败 S10 莫德兰';if(!f.gate_raised)return '亲手抬起 S10 横杆，领取未熄之誓';if(!f.choice_made)return '回 U1-04 长桌确认救援与星片的约定';if(!f.m3_heat_test)return '前往 H03 疏散工位，实际完成散热回退试验';if(!f[GARETH_BANNER])return '前往 H18 沉渡旧栈桥，查明加雷斯守船的军令';if(!f[INTERLOCK_CONFIRMED])return '在 H08 对照军令和从磨坊带来的闸钥';if(!f.m4_bridge_open)return '在 H08 接回手柄，放下通往军械岸的矿桥';if(!f.m4_bridge_reward)return '在 H09 打开桥后武备台';if(!f[HRAG_HUNT_OPEN])return '在 H09 与同伴商量去沉钟泄洪闸的准备';if(!f[HRAG_SLUICE_SAFE])return '前往 H19 阻止赫拉格，并在干阶核对撤离情况';if(!f.m4_contact)return '前往 U1-08，建立第一次可中止接触';if(!f.m5_pressure)return '从 U2-03 内侧分区泄压，打开深闸';if(!f.m5_archive)return '在 U2-06 核验两个角度的原刻与现代拓本';if(!f.m6_verified)return '在 B10 战后完成校光、复秤、封签并开匣';if(!f.m7_prepared)return '在 F04 或 F07 实际核验一条安全出口';if(!f.west_tower_down||!f.east_tower_down)return `亲手卸下${!f.west_tower_down?' F09 西':''}${!f.east_tower_down?' F10 东':''}弩台固定销`;if(!f['boss_defeated:BOSS_R4'])return '进入 F13 决战庭，击败阿德里安';if(!f.m7_vault)return '在 F14 转动同侧绞盘，开启黑冠主箱';if(!f.core_plans_known)return '在 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.core_exit_verified)return '在 U1-08 实走迁行口，核验两端安全线';return '回 U1-08 选择并亲手执行终局方案';}
+ questObjective():string{if(this.areaDef?.objects.some(o=>o.action==='journey_board'))return this.journey.taskHint();const f=this.state.flags;if(f.m8_complete)return '终局已完成 · 可继续探索已开放道路';if(!f.accepted&&!f.independent_clue&&!f.recovered)return f.rejected?'向信使或军营取得独立线索':'与弥菈谈委托，或向信使独立追查';if(!f.recovered)return '找回圣匣车中被截获的原信与完整星片';if(!f.read_letter)return '亲自阅读遗物匣中的原信';if(!f.meeting)return '前往 U1-04 长桌，与伊芙琳见面并表明立场';if(!f.workers_released)return '前往 U1-05 释放被扣押的工匠';if(!f.workers_departed)return '从 U1-05 核验过的出口带工匠实际离场';if(!f.captain_defeated)return '回地表击败 S10 莫德兰';if(!f.gate_raised)return '亲手抬起 S10 横杆，领取未熄之誓';if(!f.choice_made)return '回 U1-04 长桌确认救援与星片的约定';if(!f.m3_heat_test)return '前往 H03 疏散工位，实际完成散热回退试验';if(!f[GARETH_BANNER])return '前往 H18 沉渡旧栈桥，查明加雷斯守船的军令';if(!f[INTERLOCK_CONFIRMED])return '在 H08 对照军令和从磨坊带来的闸钥';if(!f.m4_bridge_open)return '在 H08 接回手柄，放下通往军械岸的矿桥';if(!f.m4_bridge_reward)return '在 H09 打开桥后武备台';if(!f[HRAG_HUNT_OPEN])return '在 H09 与同伴商量去沉钟泄洪闸的准备';if(!f[HRAG_SLUICE_SAFE])return '前往 H19 阻止赫拉格，并在干阶核对撤离情况';if(!f.m4_contact)return '前往 U1-08，建立第一次可中止接触';if(!f.m5_pressure)return '从 U2-03 内侧分区泄压，打开深闸';if(!f.m5_archive)return '在 U2-06 核验两个角度的原刻与现代拓本';if(CHAPTER_THREE_OPEN&&!this.state.receipts[campaignStageKey('c3-mirrors')])return f.core_plans_known?'返回 U2-05 沉钟禁域，在东北水道击败渊潮巨兽':'前往 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.m6_verified)return '在 B10 战后完成校光、复秤、封签并开匣';if(!f.m7_prepared)return '在 F04 或 F07 实际核验一条安全出口';if(!f.west_tower_down||!f.east_tower_down)return `亲手卸下${!f.west_tower_down?' F09 西':''}${!f.east_tower_down?' F10 东':''}弩台固定销`;if(!f['boss_defeated:BOSS_R4'])return '进入 F13 决战庭，击败阿德里安';if(!f.m7_vault)return '在 F14 转动同侧绞盘，开启黑冠主箱';if(!f.core_plans_known)return '在 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.core_exit_verified)return '在 U1-08 实走迁行口，核验两端安全线';return '回 U1-08 选择并亲手执行终局方案';}
  private fastTravelOrigin:{state:GameState;area:AreaDef}|undefined;
  private discoverWaypoint():void {
   const area=this.areaDef;if(!area||this.state.flags[`waypoint:${area.id}`])return;
@@ -1588,6 +1590,7 @@ export class GameSession {
   // even when that map has no ordinary waypoint. Map travel keeps its own unlock.
   const waypoint=authoredWaypoint(area),point=bossKey?waypoint?.point??area.spawn:waypoint?.point;
   const blocked=(reason:string)=>({available:false,reason});
+  if(riverChapterArea(area.id)&&(!campaignChapterReady(s,3)||area.id==='B10'&&!s.receipts[campaignStageKey('c3-crane')]))return blocked(mapText('map.notUnlocked'));
   if(!point||(bossKey?!boss||!s.flags[`visited:${area.id}`]:!waypointUnlocked(s.flags,area)))return blocked(mapText('map.notUnlocked'));
   if(this.fastTravelOrigin)return blocked(mapText('map.busy'));
   if(s.status==='dead'||s.player.hp<=0)return blocked(mapText('map.dead'));

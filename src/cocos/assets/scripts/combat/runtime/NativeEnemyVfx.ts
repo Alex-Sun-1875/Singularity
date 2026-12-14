@@ -19,7 +19,7 @@ const WAVE_INK={
  lightning:['#4cafe5','#d9faff'],arcane:['#a36cd2','#f2dcff'],
 } as const;
 const TELL_INK={physical:'#f3c981',fire:'#ffad67',lightning:'#b9e8ff',arcane:'#e1c0ff'} as const;
-type Cue={at:Point;until:number;duration:number;kind:'contact'|'support';targetId?:string;angle:number};
+type Cue={at:Point;until:number;duration:number;kind:'contact'|'support';strike?:boolean;targetId?:string;angle:number};
 type Anchor={kind:string;node:Node;key?:string;touched:boolean};
 type MaterialCue={ownerId:string;geometry:EnemyResolvedGeometry;start:number;kind:'fire'|'dust'};
 type ProjectileSource={material?:BossReleaseMaterial;visuals?:BossVisuals};
@@ -212,6 +212,29 @@ export class NativeEnemyVfx {
   }
  }
 
+ private bossWeapon(e:EnemyState,step:EnemyAttackStep){
+  const c=e.combat!,progress=Math.min(1,c.stepElapsed/step.active);
+  // Independently travelling waves keep their authored blade, claw and wave fronts.
+  if(step.bossCue==='sweep'&&step.baseDamage>0&&!step.waveTravel&&!step.projectile){
+   const reverse=step.sweepArc?step.sweepArc==='counterclockwise':c.stepIndex%2===1;
+   for(const g of c.geometry)if(g.kind==='fan')
+    this.ground.brushCut(g,enemyActiveGeometry(g,step,c.stepElapsed),reverse,step.element==='fire',
+     progress,this.reducedMotion,this.groundVisibilityFrom(g),this.paintedPoint?.(e.id,'cutTip'));
+  }
+  if(this.reducedMotion)return;
+  if(step.element==='fire'&&progress<.34&&(step.bossCue==='vent'||step.bossCue==='fault')){
+   const hand=this.paintedPoint?.(e.id,'palm');
+   if(hand)this.host.loop('enemy:palm:'+e.id,'fireGlow',hand,hand.y-this.world.height(hand),.69);
+  }
+  if(step.selfMove?.mode!=='charge')return;
+  // Stop both streaks at the actual endpoint, including interrupted charges.
+  const length=Math.min(3.6,dist(c.origin,e));
+  if(length<.38)return;
+  const angle=Math.atan2(e.x-c.origin.x,e.z-c.origin.z),tail=local(e,angle,0,-length);
+  if(!this.visible(tail,e))return;
+  this.ground.brushWake(tail,e,angle,Math.min(1,(1-progress)*5,length/1.4),step.element==='fire');
+ }
+
  private bossActive(e:EnemyState,step:EnemyAttackStep,accent:string,material?:BossReleaseMaterial){
   const c=e.combat!,cue=step.bossCue,progress=Math.min(1,c.stepElapsed/step.active),key=`enemy:${c.castId}:${c.stepIndex}`;
   const right=this.camera?.node.right;
@@ -262,10 +285,12 @@ export class NativeEnemyVfx {
     }
    }
    if((cue==='sweep'||material&&step.baseDamage>0)&&g.kind==='fan'){
-    this.ground.radialWave({...g,innerRadius:Math.max(0,g.radius-1.13)},progress,step.element,TELL_INK[step.element],this.visibilityFrom(g),1,material);
-    const span=g.angleDegrees*Math.PI/180;
-    const bladeOpacity=material?(this.reducedMotion?74:110):(this.reducedMotion?124:186);
-    this.host.blade?.(`${key}:${index}`,g,.53,g.angle,g.radius,span,.25,Math.round(bladeOpacity*Math.min(1,(1-progress)*6)),progress);
+    this.ground.radialWave({...g,innerRadius:Math.max(0,g.radius-1.13)},progress,step.element,TELL_INK[step.element],this.visibilityFrom(g),
+     e.bossId&&cue==='sweep'&&!step.waveTravel?.46:1,material);
+    if(!e.bossId||cue!=='sweep'||step.waveTravel){
+     const bladeOpacity=material?(this.reducedMotion?74:110):(this.reducedMotion?124:186);
+     this.host.blade?.(`${key}:${index}`,g,.53,g.angle,g.radius,g.angleDegrees*Math.PI/180,.25,Math.round(bladeOpacity*Math.min(1,(1-progress)*6)),progress);
+    }
    }
    if(cue==='vent'&&step.element==='fire'&&step.bossBrush!=='furnace'){
     const p=g.kind==='rectangle'?local(g,g.angle,0,g.length*.4):g;
@@ -376,7 +401,8 @@ export class NativeEnemyVfx {
    const height=event.hazardId ? .32 : event.projectileId ? .92 : .8;
    this.host.burst(element==='fire'?'ember':'spark',p,height,this.reducedMotion?3:6,.5,color);
    if(!event.hazardId)this.host.burst('flash',p,height,1,.4,boss||event.projectileId?color:ACTIVE);
-   this.cues.push({at:{...p},until:this.now+.16,duration:.16,kind:'contact',angle});
+   const strike=!!e?.bossId&&!event.hazardId,duration=strike?.24:.16;
+   this.cues.push({at:{x:p.x,z:p.z},until:this.now+duration,duration,kind:'contact',angle,strike});
   }else if(event.type==='enemy_attack_release'){
    const geometry=(event.geometry??[]) as EnemyResolvedGeometry[],g=geometry[0],p=g?.origin==='caster'?from:g??from;
    const profile=e&&enemyProfile(e),step=profile?.attacks[String(event.moveId)]?.steps[Number(event.stepIndex)];
@@ -488,6 +514,7 @@ export class NativeEnemyVfx {
    const profile=enemyProfile(e),material=e.bossId||profile?.bossEncounter?profile?.bossReleaseMaterial:undefined,visuals=this.bossVisuals[e.bossId??''];
    const step=profile?.attacks[c.moveId]?.steps[c.stepIndex];
    if(!step||!this.visible(e,s.player)&&!(c.locked&&c.geometry.some(g=>g.origin!=='caster'&&this.visible(g,s.player))))continue;
+   if(e.bossId)this.bossWeapon(e,step);
    if(visuals?.active?.(e,step,Math.min(1,c.stepElapsed/step.active)))continue;
    if(step.bossCue||material){
     this.bossActive(e,step,profile?.bossEncounter?.accent??WAVE_INK[step.element][0],material);
@@ -522,7 +549,8 @@ export class NativeEnemyVfx {
   this.cues.length=liveCues;
   for(const c of this.cues){
    const target=c.targetId==='player'?s.player:s.enemies.find(e=>e.id===c.targetId&&e.hp>0),p=target??c.at,alpha=Math.round(170*(c.until-this.now)/c.duration);
-   if(c.kind==='contact')for(const side of [-1,1])this.stroke([local(p,c.angle,side*.05,0),local(p,c.angle,side*.22,.08)],LOCK,.018,alpha,.8);
+   if(c.strike&&!this.reducedMotion)this.ground.pixelHit(c.at,1-(c.until-this.now)/c.duration);
+   else if(c.kind==='contact')for(const side of [-1,1])this.stroke([local(p,c.angle,side*.05,0),local(p,c.angle,side*.22,.08)],LOCK,.018,alpha,.8);
    else for(const side of [-1,1])this.stroke([local(p,c.angle,side*.22,-.05),local(p,c.angle,side*.22,.13)],ACTIVE,.019,Math.max(45,alpha),.85);
   }
   if((s.combat.buffs.enemyBurnUntil??0)>this.now)this.host.loop('enemy:playerBurn','ember',s.player,.18,.25);

@@ -146,7 +146,7 @@ export function installCampaign(areas:Record<string,AreaDef>):void {
  for(const edge of CAMPAIGN_ROADS){
   const key=[edge.a,edge.b].sort().join('|');
   const require:Record<string,string>={'H08|H09':'m4_bridge_open','B10|B11':'harbor_access','F12|F13':'final_ready','F13|F14':'boss_defeated:BOSS_R4','U2-01|U2-02':'u2_deep_gate_open'};
-  road(areas,edge.a,edge.b,require[key],key==='H08|H09'?true:undefined);
+  road(areas,edge.a,edge.b,require[key],key==='H08|H09'||key==='B10|B11'||key==='U2-01|U2-02'?true:undefined);
  }
  road(areas,'H15','H18','early:c2-command-source',true);
  road(areas,'H08',MAIN_STORY_BOSSES.hrag.area,HRAG_HUNT_OPEN,true);

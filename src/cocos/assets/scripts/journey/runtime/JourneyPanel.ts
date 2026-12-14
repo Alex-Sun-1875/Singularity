@@ -7,6 +7,7 @@ import {fieldQuestText as fieldText} from '../../campaign/locales/FieldQuestText
 import {getArea,AREAS} from '../../world/data/WorldData';
 import {journeyText as tr} from '../locales';
 import {Label} from 'cc';
+import {campaignChapterReady,nextCampaignStage} from '../data/CampaignStages';
 import {chapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {encounterText} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
 import {renderEncounterJourney} from './EncounterJourneyPanel';
@@ -60,8 +61,8 @@ export function renderJourney(hud:Hud,game:GameSession,menu:string){
  if(parts[0]==='journey-task'){
   const task=JOURNEY_TASKS.find(t=>t.id===parts[1]);if(!task)return;
   const done=j.taskDone(task),goal=task.goal==='hunt'?`游荡怪 ${j.progress(task)} / ${task.kills}`:task.goal==='clear'?'击败本地固定敌阵（含固定首领），游荡怪无需清空':'在现场观察战况';
-  const unlocked=task.chapter===1||s.progression.secondChapter,reward=j.rewardView(task);
-  hud.show(task.name,`${task.story}\n\n地点：${getArea(task.area).name} · ${task.area}\n目标：${goal}\n奖励：${pacingRewardText(reward)}\n状态：${done?'已完成':!unlocked?encounterText('ui.chapterLevelGate'):j.currentTask(task.chapter)?.id===task.id?'进行中 · 可自动前往':'先完成前一阶段'}\n\n抵达调查目标后自动打开交互；清场与狩猎自动结算。此处寻路遇敌暂停；左栏和顶部的自动任务会连续赶路、战斗并执行调查，现场行动和剧情分支选择首个正常推进选项，剧情结束后继续。`,[...(unlocked&&j.currentTask(task.chapter)?.id===task.id?[navigation(task.id)]:[]),{label:'在地图查看地点',action:`journey-map:${task.area}`},{back:true,label:parts[2]==='tasks'?encounterText('ui.backTaskPanel'):'返回本章',action:parts[2]==='tasks'?'journey-tasks:main':`journey-chapter:${task.chapter}`}]);return;
+  const unlocked=campaignChapterReady(s,task.chapter),reward=j.rewardView(task);
+  hud.show(task.name,`${task.story}\n\n地点：${getArea(task.area).name} · ${task.area}\n目标：${goal}\n奖励：${pacingRewardText(reward)}\n状态：${done?'已完成':!unlocked?task.chapter===3?panelText('riverGate'):encounterText('ui.chapterLevelGate'):j.currentTask(task.chapter)?.id===task.id?'进行中 · 可自动前往':'先完成前一阶段'}\n\n抵达调查目标后自动打开交互；清场与狩猎自动结算。此处寻路遇敌暂停；左栏和顶部的自动任务会连续赶路、战斗并执行调查，现场行动和剧情分支选择首个正常推进选项，剧情结束后继续。`,[...(unlocked&&j.currentTask(task.chapter)?.id===task.id?[navigation(task.id)]:[]),{label:'在地图查看地点',action:`journey-map:${task.area}`},{back:true,label:parts[2]==='tasks'?encounterText('ui.backTaskPanel'):'返回本章',action:parts[2]==='tasks'?'journey-tasks:main':`journey-chapter:${task.chapter}`}]);return;
  }
  if(parts[0]==='journey-chapter'){
   const chapter=JOURNEY_CHAPTERS.find(c=>c.id===Number(parts[1]));if(!chapter){renderTaskOverview(hud,game,'journey-tasks:chapters');return;}
@@ -70,13 +71,13 @@ export function renderJourney(hud:Hud,game:GameSession,menu:string){
    hud.show(display.title,display.story,[{back:true,label:panelText('backChapters'),action:'journey-tasks:chapters'}],false,{placement:'center',dismissOnBackdrop:false,tabs:taskPanelTabs('chapters')});return;
   }
   const tasks=JOURNEY_TASKS.filter(t=>t.chapter===chapter.id),done=tasks.filter(t=>j.taskDone(t)).length,won=!!s.receipts[journeyBossKey(chapter.id)];
-  const rows=tasks.map((t,i)=>{const encounter=chapterTwoEncounterView(s,t.id),known=encounter?.clues.filter(c=>c.known).length??0;return {label:`${j.taskDone(t)?'已完成':chapter.id===2&&!s.progression.secondChapter?panelText('status.locked'):hud.automationView.navigating&&hud.automationView.taskId===t.id?'寻路中':j.currentTask(chapter.id)?.id===t.id?'进行中':'待进行'} · ${i+1} ${t.name}`,detail:`${getArea(t.area).name} · ${pacingRewardText(j.rewardView(t))}${encounter?'\n'+encounterText('ui.routeCount',{count:encounter.routes.length,known,total:encounter.clues.length}):t.goal==='hunt'?` · ${j.progress(t)}/${t.kills}`:''}${(chapter.id===1||s.progression.secondChapter)&&j.currentTask(chapter.id)?.id===t.id?' · 可自动寻路':''}`,action:`journey-task:${t.id}`};});
+  const rows=tasks.map((t,i)=>{const encounter=chapterTwoEncounterView(s,t.id),known=encounter?.clues.filter(c=>c.known).length??0;return {label:`${j.taskDone(t)?'已完成':chapter.id===2&&!s.progression.secondChapter?panelText('status.locked'):hud.automationView.navigating&&hud.automationView.taskId===t.id?'寻路中':j.currentTask(chapter.id)?.id===t.id?'进行中':'待进行'} · ${i+1} ${t.name}`,detail:`${getArea(t.area).name} · ${pacingRewardText(j.rewardView(t))}${encounter?'\n'+encounterText('ui.routeCount',{count:encounter.routes.length,known,total:encounter.clues.length}):t.goal==='hunt'?` · ${j.progress(t)}/${t.kills}`:''}${(campaignChapterReady(s,chapter.id))&&j.currentTask(chapter.id)?.id===t.id?' · 可自动寻路':''}`,action:`journey-task:${t.id}`};});
   rows.push(explorationGrowthEntry(game,chapter.id));
   rows.push({label:won?'关底已通关':`共同关底 · ${chapter.bossName}`,detail:`${chapter.arena} · ${tr('growth.bossRoute',{level:chapter.endLevel})}\n${encounterText('boss.mainCompletion')}`,action:`journey-map:${chapter.arena}`});
   const fixed=mainBossEquipmentView(s,chapter.id);rows.push({label:encounterText('boss.fixedTitle'),detail:encounterText(fixed.awarded?'boss.awarded':'boss.awaitFirstWin'),action:`journey-main-boss-rewards:${chapter.id}`});
   rows.push({label:fieldText('ui.side'),detail:fieldText('ui.entryDetail'),action:`journey-field:${chapter.id}`});
   rows.push({label:tr('life.sources'),detail:encounterText('boss.randomShort'),action:`journey-loot:${chapter.id}`});
-  const current=j.currentTask(chapter.id),unlocked=chapter.id===1||s.progression.secondChapter,progress=panelText('progress',{done,total:tasks.length,boss:panelText(won?'boss.done':'boss.pending')}),goal=!unlocked?panelText('levelGate',{level:chapter.level}):current?panelText('current',{name:current.name}):won?panelText('chapterFinished'):panelText('current',{name:panelText('bossGoal',{boss:chapter.bossName})});
+  const current=j.currentTask(chapter.id),unlocked=campaignChapterReady(s,chapter.id),progress=panelText('progress',{done,total:tasks.length,boss:panelText(won?'boss.done':'boss.pending')}),pending=nextCampaignStage(s,chapter.id),goal=!unlocked?chapter.id===3?panelText('riverGate'):panelText('levelGate',{level:chapter.level}):pending?panelText('current',{name:pending.name}):current?panelText('current',{name:current.name}):won?panelText('chapterFinished'):panelText('current',{name:panelText('bossGoal',{boss:chapter.bossName})});
   hud.showList(display.title,display.story+'\n'+progress+'\n'+goal,rows,[...(unlocked&&current?[navigation(current.id)]:[]),{label:j.tracking()==='hunt'?'切换任务':'切换狩猎',action:j.tracking()==='hunt'?'journey-track:task':'journey-track:hunt'},{back:true,label:panelText('backChapters'),action:'journey-tasks:chapters'}],hud.touchTargetSize,{placement:'center',tabs:taskPanelTabs('chapters')});return;
  }
  renderTaskOverview(hud,game,'journey-tasks:chapters');

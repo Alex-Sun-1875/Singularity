@@ -1,5 +1,9 @@
 # 第三章 · 风暴河湾
 
+2026-12-14 起，dev 和 test 在常规旅程中接续[第三章主线](../../../docs/design/chapter-three-riverbend.md)。[五图实景与资源说明](../riverbend-field-v1/chapter-three.md)。下文为旧版试走记录，标题页和查询参数的入口已撤下。
+
+## 2026-12-13 试走记录
+
 [直接进入风暴河湾](http://127.0.0.1:7469/?view=2d&player=3d&expedition=3) · [四张分区原画](03-paintings.jpg) · [全部区域](regional-paintings.jpg) · [区域原案](../../../docs/maps/campaign-chapters-03-08.md)
 
 在仓库根目录运行 `npm start -- test`。[打开游戏](http://127.0.0.1:7469/?view=2d&player=3d)，从标题页点「第三章 · 河湾」，或在旅途中点小地图 → 第三章 → 进入河湾。

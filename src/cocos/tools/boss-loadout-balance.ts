@@ -1,7 +1,7 @@
 /**
  * Same-level, fully invested rematch fixture. Includes acquired artifacts, finite supplies,
  * actual map navigation and GameSession combat. It does not simulate farming the equipment.
- * Runs the four main encounters by default. Select other released bosses by their stable ID.
+ * Runs the main encounters by default. Select other released bosses by their stable ID.
  * From src/cocos: tsx tools/boss-loadout-balance.ts --boss=BOSS_R1 --families=WAR,BOW
  * --gear=journey uses the first challenge, chapter weapons, modest forging and checkpoint supplies. Default is a full-kit rematch.
  * --encounter=first|rematch overrides the fight independently of gear. First challenges carry the checkpoint supply.
@@ -10,7 +10,8 @@
  * --offset=0 --trials=12 --output=report.json. Use --offset=100 for independent holdout seeds.
  * Navigation uses authored collision footprints and terrain elevation. The test runs without a Cocos scene.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { riverDistrict, riverObstacles } from '../assets/scripts/chapters/chapter-03/data/RiverFields';
 import { GameSession, freshEnemyState, type EnemyState } from '../assets/scripts/core/GameSession';
 import type { AreaDef, EnemySpawn, InputFrame, Point, WorldQuery } from '../assets/scripts/core/Contracts';
 import { AREAS } from '../assets/scripts/world/data/WorldData';
@@ -135,7 +136,10 @@ function prepare(game: GameSession, level: number, family: CombatFamily, secondC
 function arenaQuery(area: AreaDef) {
   const terrain = getTerrain(area);
   const vault = dungeonPlan(area.id);
-  const nav = new Navigation(area.width, area.depth, [...area.obstacles, ...terrain.barriers]);
+  // River districts stream their collision plan only on entry in the Cocos client.
+  const field = riverDistrict(area.id);
+  const walls = field ? riverObstacles(JSON.parse(readFileSync(new URL('../assets/resources/expedition/'+field.key+'/plan.json', import.meta.url),'utf8'))) : area.obstacles;
+  const nav = new Navigation(area.width, area.depth, [...walls, ...terrain.barriers], !!field);
   const world: WorldQuery = {
     move(point, delta, radius) {
       const result = { x: point.x, z: point.z };
@@ -167,7 +171,7 @@ function run(area: AreaDef, spawn: EnemySpawn, arena: ReturnType<typeof arenaQue
   const game = new GameSession(seed, arena.world);
   const s = game.state;
   const chapter = chapterForArea(area.id);
-  const kit = prepare(game, level, family, chapter === 2);
+  const kit = prepare(game, level, family, chapter >= 2);
   const pack = EARLY_CONTENT_PACKS.find(entry => entry.area === area.id && entry.enemies.some(enemy => enemy.id === spawn.id));
   for (const flag of pack?.requires ?? []) s.flags[flag] = true;
   const metres = family === 'WAR' ? 2 : 7;

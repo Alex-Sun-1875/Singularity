@@ -28,7 +28,6 @@ import {taskPanelText} from '../journey/locales/TaskPanelText';
 import {SHOP_SERVICES} from '../trading/data/Shops';
 import {renderForging} from '../crafting/runtime/ForgingPanel';
 import {renderGemPanel} from '../gems/runtime/GemPanel';
-import {riverArea} from '../world/data/ExpeditionAreas';
 import {redemptionText} from '../redemption/locales';
 import {renderPetPanel} from '../pets/runtime/PetPanel';
 import {petUiText} from '../pets/locales/PetUiText';
@@ -127,7 +126,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  }
  if(menu==='campaign-log'){const scenes=CAMPAIGN_SCENES.filter(d=>s.receipts[`campaign:seen:${d.id}`]);hud.showList(ct('ui.logTitle'),ct('ui.logDescription'),scenes.map(d=>({label:ct(d.title),detail:ct('ui.chapter',{chapter:d.chapter,area:getArea(d.area).name}),action:'campaign-log:'+d.id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:ct('ui.return'),action:'close'}]);return;}
  if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${ct(b.speaker)}: ${ct(b.text)}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
- if(menu==='journey-finish'){hud.show('前两章战役完成',encounterText('ui.finishDescription'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
+ if(menu==='journey-finish'){hud.show(BUILD_PROFILE.name==='release'?'前两章战役完成':encounterText('ui.riverTitle'),encounterText(BUILD_PROFILE.name==='release'?'ui.finishDescription':'ui.riverFinish'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
  if(menu.startsWith('journey')){renderJourney(hud,game,menu);return;}
  if(menu==='map'){hud.atlas(game,visited);return;}
  if(menu==='navigation'){
@@ -183,16 +182,16 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    names,{label:'操作说明',detail:'移动、瞄准与取消',action:'help'},{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
   ]:[
    {label:encounterText('ui.taskPanel'),detail:getArea(s.area).name,action:'journey'},
-   ...(!riverArea(s.area)?[{label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'}]:[]),
+   {label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'},
    {label:tradingText('title'),detail:tradingText('hint'),action:'services'},
    ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
    {label:ct('ui.language'),detail:'',action:'toggle-story-locale',value:currentLocale()==='en'?'EN':'中文'},
    {label:'暂停与旅途',detail:`${saved} · v${BUILD_INFO.version}`,action:'pause'},
    ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
-   ...(BUILD_PROFILE.trainingRange&&!riverArea(s.area)?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
+   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   ];
-  hud.showList('设置','',rows,[{label:riverArea(s.area)?'离开河湾':startText('menu'),action:'title'},{label:'检查点补给',action:'rest'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{
+  hud.showList('设置','',rows,[{label:startText('menu'),action:'title'},{label:'检查点补给',action:'rest'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{
    placement:'right',width:sys.isMobile?UI_SETTINGS_REFERENCE.mobileWidth*hud.touchTargetSize/48:400,rightInset:sys.isMobile?144*hud.touchTargetSize/48:120,keepCenterClear:true,centeredTitle:true,quiet:false,crest:true,variant:'settings',
    tabs:[{label:'音画',action:'settings-tab:audio',selected:tab==='audio'},{label:'操作',action:'settings-tab:controls',selected:tab==='controls'},{label:'旅途',action:'settings-tab:journey',selected:tab==='journey'}],
   });return;
@@ -200,16 +199,16 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(menu==='complete'){hud.show('破晓之战 · 终局','黑冠之战已结束，你在终局留下的选择与同伴的去向已记录。\n\n可以继续回访各地，寻找尚未发现的隐匣，完成支线并收集装备。',[{label:'继续探索',action:'close'},{label:'旅途地图',action:'map'}]);return;}
  hud.showList('旅途暂停',`${getArea(s.area).name}\n${saved} · v${BUILD_INFO.version}${guestTest?'\n游客测试 · 仅本机存档，无云端同步':''}`,[
   ...(updateReady?[{label:'安装已下载更新',detail:'',action:'update:show'}]:[]),
-  riverArea(s.area)?{label:'离开河湾',detail:'返回出发处，保留原存档',action:'river:return'}:{label:startText('menu'),detail:startText('menu.detail'),action:'title'},
-  {label:encounterText('ui.taskPanel'),detail:riverArea(s.area)?getArea(s.area).name:game.objective(),action:'journey'},
+  {label:startText('menu'),detail:startText('menu.detail'),action:'title'},
+  {label:encounterText('ui.taskPanel'),detail:game.objective(),action:'journey'},
   ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
   {label:tradingText('title'),detail:'装备、补给、宝石与培养',action:'services'},
   {label:'检查点休整',detail:'',action:'rest'},
   {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
   ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
   {label:'操作与帮助',detail:'',action:'help'},
-  ...(BUILD_PROFILE.trainingRange&&!riverArea(s.area)?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
+  ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
-  ...(!riverArea(s.area)?[{label:startText('restart'),detail:startText('restart.detail'),action:'new'}]:[]),
+  {label:startText('restart'),detail:startText('restart.detail'),action:'new'},
  ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:500});
 }

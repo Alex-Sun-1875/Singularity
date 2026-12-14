@@ -5,12 +5,12 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "boss-sunken-harbor-knight"
   },
   {
-    "prefix": "chapters/chapter-03/bosses/ash-tide-commander/",
-    "bundle": "boss-ash-tide-commander"
+    "prefix": "chapters/chapter-03/bosses/broken-sails-mother/",
+    "bundle": "boss-broken-sails-mother"
   },
   {
-    "prefix": "chapters/chapter-04/bosses/black-crown-adrian/",
-    "bundle": "boss-black-crown-adrian"
+    "prefix": "chapters/chapter-03/bosses/ash-tide-commander/",
+    "bundle": "boss-ash-tide-commander"
   },
   {
     "prefix": "chapters/chapter-02/bosses/roadblock-warlord/",
@@ -23,10 +23,6 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
   {
     "prefix": "chapters/chapter-02/bosses/furnace-colossus/",
     "bundle": "boss-furnace-colossus"
-  },
-  {
-    "prefix": "chapters/chapter-04/bosses/ironthorn-jailer/",
-    "bundle": "boss-ironthorn-jailer"
   },
   {
     "prefix": "chapters/chapter-02/bosses/cargo-reclaimer/",
@@ -181,20 +177,8 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "cast-r3-4"
   },
   {
-    "prefix": "flat2d/characters/r4-1/",
-    "bundle": "cast-r4-1"
-  },
-  {
-    "prefix": "flat2d/characters/r4-2/",
-    "bundle": "cast-r4-2"
-  },
-  {
     "prefix": "flat2d/characters/r4-3/",
     "bundle": "cast-r4-3"
-  },
-  {
-    "prefix": "flat2d/characters/r4-4/",
-    "bundle": "cast-r4-4"
   },
   {
     "prefix": "flat2d/characters/u1-1/",
@@ -279,6 +263,26 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
   {
     "prefix": "ui/treasure-v2/",
     "bundle": "treasure-art"
+  },
+  {
+    "prefix": "expedition/31/",
+    "bundle": "river-shoals"
+  },
+  {
+    "prefix": "expedition/32/",
+    "bundle": "river-fen"
+  },
+  {
+    "prefix": "expedition/33/",
+    "bundle": "river-dockyard"
+  },
+  {
+    "prefix": "expedition/34/",
+    "bundle": "river-sanctum"
+  },
+  {
+    "prefix": "expedition/3/",
+    "bundle": "river-riverbend"
   },
   {
     "prefix": "flat2d/world/",
@@ -630,6 +634,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/vault-buildings/texture": {
     "bundle": "dungeon-terrain",
     "uuid": "73522301-dd3d-56c5-a0e8-1c8a5890897e@6c48a"
+  },
+  "shared/vfx/boss-ground/pixelfx": {
+    "bundle": "boss-pixelfx",
+    "uuid": "45859051-42e3-4df7-8133-5dd1f0180161"
+  },
+  "shared/vfx/boss-ground/pixelfx/texture": {
+    "bundle": "boss-pixelfx",
+    "uuid": "45859051-42e3-4df7-8133-5dd1f0180161@6c48a"
   },
   "chapters/chapter-01/bosses/grey-captain/portrait": {
     "bundle": "boss-portraits",

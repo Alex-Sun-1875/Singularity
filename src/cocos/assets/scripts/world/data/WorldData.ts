@@ -6,6 +6,7 @@ import {NAILOS_TRAIL_OPEN} from '../../chapters/data/MainStoryBosses';
 import {installJourney} from '../../journey/data/ChapterJourney';
 import {installCampaign} from './CampaignWorld';
 import {undergroundAccessPiers} from './UndergroundAccess';
+import {installRiverFields} from '../../chapters/chapter-03/data/RiverFields';
 import {installUndercityPassages} from './UndercityPassages';
 import {installPalaceDungeons} from './PalaceDungeons';
 import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
@@ -130,6 +131,7 @@ installEarlyChapterContent(AREAS);
 installPetJourneys(AREAS);
 installTreasure(AREAS);
 installHighlandErrands(AREAS);
+installRiverFields(AREAS);
 // Prerequisites name their real source and location rather than internal flag IDs.
 for(const event of Object.values(CAMPAIGN_EVENTS))for(const flag of [...event.requires??[],...event.requiresAny??[]]){
  if(event.prerequisiteHints?.[flag])continue;

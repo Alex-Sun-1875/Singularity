@@ -1,16 +1,20 @@
+import {getTerrain} from '../runtime/Terrain';
+import {CHAPTER_THREE_OPEN} from '../../progression/data/CampaignProgression';
+import {RIVER_HUNTING_GROUNDS,installRiverEncounters} from '../../chapters/chapter-03/data/Encounters';
 import {UNDERGROUND_ACCESS} from './UndergroundAccess';
 import type {AreaDef,EnemySpawn} from '../../core/Contracts';
 import type {CampaignEnemyDef} from '../../campaign/data/Campaign';
 import type {EnemyAttackDef,EnemyAttackStep,EnemyCombatProfile,EnemyGeometry} from '../../combat/data/EnemyCombat';
 import {createBeastCombatProfile} from '../../combat/data/BeastCombatProfile';
 import {createRidgebreakerProfile} from '../../chapters/chapter-02/bosses/ridgebreaker/data/Ridgebreaker';
+import {createSailsProfile,SAILS_ENEMY} from '../../chapters/chapter-03/bosses/broken-sails-mother/data/BrokenSailsMother';
 import {createHragProfile,HRAG_ENEMY,HRAG_ID} from '../../chapters/chapter-01/bosses/hrag/data/Hrag';
 import {beastText as text} from '../locales';
 
 /** Organic wildlife supplements the human campaign and the existing machines. */
 export const MONSTER_ACTORS:Record<string,string>={BEAST_HOUND:'thorn-hound',BEAST_SPITTER:'marsh-spitter',BEAST_RIDGEBREAKER:'ridgebreaker',BEAST_BRAMBLE_BOAR:'bramble-boar',BEAST_CAVE_SPIDER:'cave-spider',BEAST_ROCK_SCORPION:'rock-scorpion'};
 export const MONSTER_ENEMIES:CampaignEnemyDef[]=[
- HRAG_ENEMY,
+ HRAG_ENEMY,SAILS_ENEMY,
  {id:'BEAST_BRAMBLE_BOAR',name:text('beast.boar.name'),region:'R1',hp:42,baseHp:42,baseDamage:8,level:4,role:'兽群近战',counter:text('beast.boar.counter')},
  {id:'BEAST_CAVE_SPIDER',name:text('beast.spider.name'),region:'U1',hp:32,baseHp:32,baseDamage:6,level:2,role:'兽群近战',counter:text('beast.spider.counter')},
  {id:'BEAST_ROCK_SCORPION',name:text('beast.scorpion.name'),region:'R2',hp:54,baseHp:54,baseDamage:10,level:11,role:'兽群近战',counter:text('beast.scorpion.counter')},
@@ -59,6 +63,7 @@ const scorpionSting=attack('scorpion-sting',text('move.scorpion.sting'),[step('s
 const scorpionClaw=attack('scorpion-claw',text('move.scorpion.claw'),[step('claw',.8,.25,8,[fan(1.4,95)])],1.05,{maxRange:1.7});
 export const MONSTER_COMBAT_PROFILES:Record<string,EnemyCombatProfile>={
  [HRAG_ID]:createHragProfile(),
+ [SAILS_ENEMY.id]:createSailsProfile(),
  BEAST_BRAMBLE_BOAR:profile('BEAST_BRAMBLE_BOAR',[boarCharge,boarBite],2.4,{hurtRadius:.42}),
  BEAST_CAVE_SPIDER:profile('BEAST_CAVE_SPIDER',[spiderLeap,spiderBite],2.7,{hurtRadius:.4}),
  BEAST_ROCK_SCORPION:profile('BEAST_ROCK_SCORPION',[scorpionSting,scorpionClaw],1.75,{hurtRadius:.45,movement:{speed:1.75,turnRate:2.8,preferredRange:1.7,awarenessRange:12,damagedAwarenessRange:30}}),
@@ -104,6 +109,7 @@ export const HUNT_RESPAWN_DISTANCE=20;
 export const HUNT_SCENE_BUDGET=29;
 /** Two or three compact packs per ground. Stable slots reuse corpses/nodes. */
 export const HUNTING_GROUNDS:Record<string,{level:number;packs:string[][]}>={
+ ...(CHAPTER_THREE_OPEN?RIVER_HUNTING_GROUNDS:{}),
  S02:{level:1,packs:[['BEAST_BRUSH_PUP','BEAST_BRUSH_PUP','BEAST_RED_FANG'],['BEAST_BRUSH_PUP','BEAST_BRUSH_PUP','BEAST_BRUSH_PUP'],['BEAST_BRUSH_PUP','BEAST_BRUSH_PUP','BEAST_RED_FANG']]},
  S03:{level:2,packs:[['BEAST_RED_FANG','BEAST_BRUSH_PUP','BEAST_BRUSH_PUP'],['BEAST_MOSS_SPITTER','BEAST_RED_FANG','BEAST_RED_FANG'],['BEAST_BRUSH_PUP','BEAST_RED_FANG','BEAST_BRUSH_PUP']]},
  S04:{level:2,packs:[['BEAST_RED_FANG','BEAST_RED_FANG','BEAST_BRUSH_PUP'],['BEAST_BRUSH_PUP','BEAST_MOSS_SPITTER','BEAST_RED_FANG'],['BEAST_BRUSH_PUP','BEAST_BRUSH_PUP','BEAST_RED_FANG']]},
@@ -141,7 +147,7 @@ export const HUNTING_GROUNDS:Record<string,{level:number;packs:string[][]}>={
 for(const [id,ground]of Object.entries(HUNTING_GROUNDS))for(const pack of ground.packs){
  const filler=pack.find(template=>!/SPITTER|ALPHA|IRON_HIDE|QUARRY_MAW|CINDER_CRAWLER/.test(template))??(id.startsWith('S')?'BEAST_HOUND':id.startsWith('U1')?'MACHINE_SCRAP_SCARAB':'BEAST_SCREE_HOUND');
  while(pack.length<HUNT_PACK_SIZE)pack.push(filler);
- const support=id.startsWith('S')?(ground.level<=4?'BEAST_MOSS_SPITTER':'BEAST_MIRE_SPITTER'):ground.level<11?'BEAST_MIRE_SPITTER':'BEAST_ASH_SPITTER';
+ const support=RIVER_HUNTING_GROUNDS[id]?'BEAST_SPITTER':id.startsWith('S')?(ground.level<=4?'BEAST_MOSS_SPITTER':'BEAST_MIRE_SPITTER'):ground.level<11?'BEAST_MIRE_SPITTER':'BEAST_ASH_SPITTER';
  let ranged=pack.filter(template=>template.includes('SPITTER')).length;
  for(let slot=pack.length-1;slot>=3&&ranged<2;slot--)if(!pack[slot].includes('SPITTER')){pack[slot]=support;ranged++;}
 }
@@ -157,7 +163,7 @@ function variedHuntMember(area:string,level:number,pack:number,slot:number,origi
  if(slot===3)return pack%2===0?'BEAST_CAVE_SPIDER':level>=3?'BEAST_BRAMBLE_BOAR':'BEAST_CAVE_SPIDER';
  return level>=3?(pack%2===0?'BEAST_BRAMBLE_BOAR':'BEAST_CAVE_SPIDER'):original;
 }
-export function locationEntryLevel(id:string){return id==='S10'?10:(id==='H08'||id==='H19')?20:id.startsWith('H')?11:id.startsWith('B')?21:id.startsWith('F')?31:/^U1-(06|07|08|09|10)$/.test(id)?11:/^U2-0[2-9]$/.test(id)?21:1;}
+export function locationEntryLevel(id:string){return id==='S10'?10:(id==='H08'||id==='H19')?20:id.startsWith('H')?11:id.startsWith('B')?20:id.startsWith('F')?31:/^U1-(06|07|08|09|10)$/.test(id)?11:/^U2-0[1-9]/.test(id)?20:1;}
 function installHuntingGrounds(areas:Record<string,AreaDef>){
  for(const [id,ground]of Object.entries(HUNTING_GROUNDS)){
   const area=areas[id],placed:EnemySpawn[]=[];
@@ -165,7 +171,9 @@ function installHuntingGrounds(areas:Record<string,AreaDef>){
   // Assign an entire pack to an approach. Never distribute its members among
   // unrelated gates or leave all ranged support at the scene centre.
   // Keep pack anchors across both released chapters independent of boss gates.
-  const gates=area.exits.filter(e=>locationEntryLevel(e.to)<=20&&!/^(B|F|U2)/.test(e.to));
+  // Preserve earlier hunt slots and keep the new river packs off water and chasms.
+  const barriers=RIVER_HUNTING_GROUNDS[id]?[...area.obstacles,...getTerrain(area).barriers]:area.obstacles;
+  const gates=area.exits.filter(e=>RIVER_HUNTING_GROUNDS[id]?/^(B|U2)/.test(e.to):locationEntryLevel(e.to)<=20&&!/^(B|F|U2)/.test(e.to));
   // Give each member 20% more room while retaining the same pack shape.
   const formation=[{x:0,z:-2.52},{x:-1.8,z:-1.56},{x:1.8,z:-1.56},{x:-2.52,z:.24},{x:0,z:-.36},{x:2.52,z:.24},{x:-1.2,z:1.68},{x:1.2,z:1.68}];
   for(const [pack,templates]of ground.packs.entries()){
@@ -174,9 +182,9 @@ function installHuntingGrounds(areas:Record<string,AreaDef>){
    // Ranged members occupy the back row, within the same AoE-sized footprint.
    const order=templates.map((original,slot)=>({template:variedHuntMember(id,ground.level,pack,slot,original),slot,original})).sort((a,b)=>Number(a.template.includes('SPITTER'))-Number(b.template.includes('SPITTER'))||a.slot-b.slot);
    const positions=(center:{x:number;z:number})=>order.map((_,i)=>({x:center.x+inward.z*formation[i].x+inward.x*formation[i].z,z:center.z-inward.x*formation[i].x+inward.z*formation[i].z}));
-   const valid=(p:{x:number;z:number})=>Math.abs(p.x)<area.width/2-5&&Math.abs(p.z)<area.depth/2-5&&Math.hypot(p.x-area.spawn.x,p.z-area.spawn.z)>16&&!area.obstacles.some(o=>Math.abs(p.x-o.x)<o.width/2+1&&Math.abs(p.z-o.z)<o.depth/2+1)&&!area.exits.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<18)&&!area.objects.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<(o.actor||o.action==='checkpoint'?16:3))&&!area.enemies.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<2)&&!placed.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<10);
+   const valid=(p:{x:number;z:number})=>Math.abs(p.x)<area.width/2-5&&Math.abs(p.z)<area.depth/2-5&&Math.hypot(p.x-area.spawn.x,p.z-area.spawn.z)>16&&!barriers.some(o=>Math.abs(p.x-o.x)<o.width/2+1&&Math.abs(p.z-o.z)<o.depth/2+1)&&!area.exits.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<18)&&!area.objects.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<(o.actor||o.action==='checkpoint'?16:3))&&!area.enemies.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<2)&&!placed.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<10);
    const candidates=[desired];for(let r=3;r<=36;r+=3)for(let a=0;a<16;a++)candidates.push({x:desired.x+Math.cos(a*Math.PI/8)*r,z:desired.z+Math.sin(a*Math.PI/8)*r});
-   const center=candidates.find(p=>!area.obstacles.some(o=>Math.abs(p.x-o.x)<o.width/2+3&&Math.abs(p.z-o.z)<o.depth/2+3)&&positions(p).every(valid));
+   const center=candidates.find(p=>!barriers.some(o=>Math.abs(p.x-o.x)<o.width/2+3&&Math.abs(p.z-o.z)<o.depth/2+3)&&positions(p).every(valid));
    if(!center)throw new Error(`No safe hunting pack: ${id}/${pack}`);
    const points=positions(center),members=order.map(({template,slot,original},i)=>{const key=`hunt-${id}-${pack}-${slot}`;if(template!==original)huntHealth.set(key,{templateId:template,baseHp:MONSTER_TEMPLATES[original].baseHp??MONSTER_TEMPLATES[original].hp});return {...spawn(key,template,points[i].x,points[i].z,ground.level),kind:template.includes('SPITTER')?'archer' as const:'raider' as const,packId:`hunt-${id}-${pack}`,respawnSeconds:HUNT_RESPAWN_SECONDS};});
    placed.push(...members.sort((a,b)=>a.id.localeCompare(b.id)));
@@ -192,5 +200,6 @@ function installHuntingGrounds(areas:Record<string,AreaDef>){
 export function installMonsterEcology(areas:Record<string,AreaDef>){
  for(const [id,spawns]of Object.entries(MONSTER_ENCOUNTERS))for(const enemy of spawns)if(!areas[id].enemies.some(e=>e.id===enemy.id))areas[id].enemies.push({...enemy});
  areas.H17.objects.push({id:'beast-h17-warning',action:'inspect',label:'兽穴警示 · 裂岳獠王',evidence:'ridgebreaker-tracks',x:-6,z:25,radius:2.5,description:'北侧废窑传来刨地声。獠王冲撞前会压低獠牙，最后一步锁定方向；向侧面让开，趁它收势、肩甲张开时反击。半血后会前扑追击再重踏，两段分别预警。狩猎可获540经验、120金币、铁4与一份高地装备；可以沿两侧道路绕行。'});
+ if(CHAPTER_THREE_OPEN)installRiverEncounters(areas);
  installHuntingGrounds(areas);
 }

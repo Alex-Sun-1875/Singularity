@@ -135,7 +135,7 @@ export class BossLoot {
  }
  private draw(e:EnemyState,chapter:number,kind:RollKind){
   const s=this.s,cycle=e.respawnCount??0,view=this.view();
-  const meta:Meta=[kind,cycle,Math.min(2,chapter),view.style,view.epicMisses,view.legendMisses,view.draws+1,e.bossId!,s.area,e.id],key=recordKey(meta);
+  const meta:Meta=[kind,cycle,chapter,view.style,view.epicMisses,view.legendMisses,view.draws+1,e.bossId!,s.area,e.id],key=recordKey(meta);
   const dice=isDice(kind);
   if(!dice)this.archive(key);
   const n=expectedRoll(s.seed,key,meta),tier=recordTier(meta,n,s.seed,key),candidates=pool(meta,tier);
@@ -156,7 +156,7 @@ export class BossLoot {
   if(!e.bossId||e.hp>0||e.phase!=='dead'||e.diedAt===undefined||e.respawnSeconds||e.trainingEnemy)return false;
   const s=this.s,cycle=e.respawnCount??0,key=baseKey(s.area,e.id);
   if(Number(s.receipts[`${key}:life`]??-1)>=cycle)return false;
-  const chapter=e.lootChapter??chapterForArea(s.area),gold=cycle>0?8+Math.min(2,chapter)*4:0;
+  const chapter=e.lootChapter??chapterForArea(s.area),gold=cycle>0?8+chapter*4:0;
   creditGold(s,gold);s.player.iron=Math.min(9999,s.player.iron+2);
   this.host.emit('reward',tr('loot.bossResources',{gold}),{id:key,gold,iron:2});
   const main=mainStoryBoss(e.bossId),inMainArena=main?.area===s.area,style=this.view().style;
@@ -180,12 +180,12 @@ export class BossLoot {
  rematchLevel(e:{level?:number;bossId?:string}){
   const main=mainStoryBoss(e.bossId);
   if(main)return main.level;
-  const chapter=releasedEquipmentChapter(this.s.progression.level),top=chapter===1?10:20;
+  const chapter=releasedEquipmentChapter(this.s.progression.level),top=chapter*10;
   return Math.max(e.level??1,Math.min(this.s.progression.level,top));
  }
 }
 export function validMainBossEquipmentSource(s:GameState,id:string,source:string):boolean {
- try{const match=/^boss:fixed:([12]):(LC[12]_T_[EL])$/.exec(source);if(!match||s.receipts[source]!==id)return false;
+ try{const match=/^boss:fixed:([123]):(LC(?:[12]_T_[EL]|3_T_[EL][12]))$/.exec(source);if(!match||s.receipts[source]!==id)return false;
   const chapter=Number(match[1]),g=lifecycleGroup(match[2]),main=PLAYABLE_CHAPTERS.find(c=>c.id===chapter),raw=s.receipts[source+':meta'];if(!g||g.chapter!==chapter||!main||typeof raw!=='string')return false;
   const meta=JSON.parse(raw);if(!Array.isArray(meta)||meta.length!==3||meta[0]!==1||!styles.includes(meta[1])||typeof meta[2]!=='string'||mainBossEquipment(chapter,meta[1]).find(r=>r.group===g.id)?.item!==id)return false;
   const enemy=(s.area===main.arena?s.enemies:s.encounters[main.arena]??[]).find(e=>e.id===meta[2]);
@@ -195,7 +195,7 @@ export function validMainBossEquipmentSource(s:GameState,id:string,source:string
 function readBossRecord(s:GameState,source:string){
  try{
   const raw=s.receipts[`${source}:meta`];if(typeof raw!=='string')return null;const m=JSON.parse(raw) as Meta;
-  if(!Array.isArray(m)||m.length!==10||!Number.isInteger(m[1])||m[1]<0||m[1]>1e7||![1,2].includes(m[2])||!styles.includes(m[3])||!Number.isInteger(m[4])||m[4]<0||m[4]>9||!Number.isInteger(m[5])||m[5]<0||m[5]>49||!Number.isInteger(m[6])||m[6]<1||m[6]>Number(s.receipts[DRAWS]??0)||[m[7],m[8],m[9]].some(v=>typeof v!=='string'||!v))return null;
+  if(!Array.isArray(m)||m.length!==10||!Number.isInteger(m[1])||m[1]<0||m[1]>1e7||!PLAYABLE_CHAPTERS.some(c=>c.id===m[2])||!styles.includes(m[3])||!Number.isInteger(m[4])||m[4]<0||m[4]>9||!Number.isInteger(m[5])||m[5]<0||m[5]>49||!Number.isInteger(m[6])||m[6]<1||m[6]>Number(s.receipts[DRAWS]??0)||[m[7],m[8],m[9]].some(v=>typeof v!=='string'||!v))return null;
   const inMainArena=mainStoryBoss(m[7])?.area===m[8];
   if(inMainArena?m[0]!==MAIN_ROLL&&m[0]!==MAIN_DICE&&!(guaranteed()&&(m[0]===7||m[0]===8)):m[0]!==ELITE_ROLL&&m[0]!==ELITE_DICE)return null;
   const key=recordKey(m),r=s.dropRolls[source];if(!r||source!==key&&source!==`${key}:owned:${r.result}`)return null;

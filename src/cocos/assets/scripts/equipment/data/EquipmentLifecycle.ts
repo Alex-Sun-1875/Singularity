@@ -6,14 +6,14 @@ import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export type LootStyle='WAR'|'BOW'|'FIR'|'THU';
 export const BOSS_RESPAWN_SECONDS=60*60;
-export function mainBossChapter(bossId:string|undefined):1|2|undefined {
+export function mainBossChapter(bossId:string|undefined):1|2|3|undefined {
  const boss=mainStoryBoss(bossId);
  return boss?.final?boss.chapter:undefined;
 }
 export type LifecycleQuality='史诗'|'传奇';
 export interface LifecycleGroup {id:string;chapter:number;route:'task'|'battle';quality:LifecycleQuality;name:string;slot:EquipmentSlot;requiredLevel:number;task?:string;rewardStage?:'midChapter'|'chapterBoss';rewardTask?:string;items:string[]}
 export const LIFECYCLE_PHASES=CAMPAIGN_PHASES;
-/** Only the first two content phases are released. Levels never open future maps. */
+/** Levels never open future maps. */
 export const releasedEquipmentChapter=(level:number)=>Math.min(campaignPhase(level).chapter,Math.max(...CAMPAIGN_PHASES.filter(phase=>phase.released).map(phase=>phase.chapter)));
 export const lifecyclePhase=campaignPhase;
 const STYLES=[
@@ -82,8 +82,7 @@ for(const phase of LIFECYCLE_PHASES.slice(2)){
  group(c,'battle','史诗','E2',battleNames[c-3],'weapon',mid,{weapon:{power:power.field}});
  group(c,'battle','传奇','L1',battleNames[c-3]+'战坠','necklace',mid);
  group(c,'battle','传奇','L2',battleNames[c-3],'weapon',end,{weapon:{power:power.boss,passive:'recovery-strike'}});
- // Future chapter data only; these use the existing random-equipment pool.
- // Released chapters, maps, source proofs and reward triggers stay unchanged.
+ // Chapter equipment enters the random pool only when its chapter is available.
  group(c,'battle','史诗','E3',battleNames[c-3]+'战盔','head',l);
  group(c,'battle','史诗','E4',battleNames[c-3]+'战靴','feet',mid);
  group(c,'battle','史诗','E5',battleNames[c-3]+'护盾','offhand',end);

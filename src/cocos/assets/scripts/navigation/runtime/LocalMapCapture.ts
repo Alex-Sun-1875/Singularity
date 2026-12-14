@@ -1,4 +1,5 @@
 import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,Texture2D,SpriteFrame,UITransform,Vec3,director} from 'cc';
+import {riverDistrict} from '../../chapters/chapter-03/data/RiverFields';
 import type {AreaDef} from '../../core/Contracts';
 
 /** One surveyed frame per visit. The chart and minimap borrow the same frame
@@ -18,7 +19,7 @@ export class LocalMapCapture {
   this.areaId=area.id;
   if(chart){
    // Borrow the map-owned survey. Only the wrapper belongs to this capture.
-   const frame=this.image=new SpriteFrame();frame.texture=chart;frame.packable=false;this.ready=true;return;
+   const frame=this.image=new SpriteFrame();frame.texture=chart;frame.packable=false;frame.flipUVY=!!riverDistrict(area.id);this.ready=true;return;
   }
   const scene=director.getScene();if(!scene)return;
   try{

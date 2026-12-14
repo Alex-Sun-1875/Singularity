@@ -37,7 +37,8 @@ def river_floor(folder, width):
             corners.append((x*scale,y*scale))
         draw.polygon(corners,255)
 
-    with Image.open(folder/'scenery.png') as atlas:
+    sheet = folder.parent/'3' if folder.name in ('31','32','33') else folder
+    with Image.open(sheet/'scenery.png') as atlas:
         alpha = atlas.getchannel('A')
     frames = {key:alpha.crop((x,y,x+w,y+h)) for key,(x,y,w,h) in layout['frames'].items()}
     for key,u,v,size in layout['props']:
@@ -46,7 +47,7 @@ def river_floor(folder, width):
             continue
         x,base = u*scale,v*scale
         w = metres*ppm
-        if key in TREES or key in ('N8','N2','W14'):
+        if (key in TREES and folder.name!='34') or key in ('N8','N2','W14'):
             # Trunks, braziers and posts are rooted at the foot, not at
             # the centre of the projected crown or the hanging lantern.
             r = ppm*(min(.44,metres*.10) if key in TREES else .27)

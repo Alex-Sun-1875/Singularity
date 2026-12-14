@@ -237,7 +237,7 @@ test('the quarry errand records active wild kills and keeps the return marker cl
 
 test('registered main stages cover chapter growth while exploration adds an optional reward pool',()=>{
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,days)=>n+days,0),CAMPAIGN_PACING.activeDays);
- for(const chapter of [1,2]){
+ for(const {chapter} of CAMPAIGN_CHAPTER_BUDGETS.filter(phase=>phase.released)){
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
   assert.equal(view.main.availableXp,budget.experience.mainXp);
   assert.equal(view.exploration.availableXp,budget.experience.uniqueExplorationXp);
@@ -272,8 +272,8 @@ test('registered main stages cover chapter growth while exploration adds an opti
  const retiredSource='patrol:H07:hunt-H07-0-0:2';
  assert.throws(()=>validateCampaignExperienceReceipts({[retiredSource]:amount},{'hunt-cycle:H07:hunt-H07-0-0':2}),/巡猎经验/);
  for(const id of ['c2-witness-safe','c2-ledger-safe'])assert.equal(campaignExperienceQuote('campaign:'+id).amount,0);
- for(const source of ['M8_XP_1','campaign:u108-exit-check','campaign:dg-dawn-return','campaign:field-bell-return'])assert.equal(campaignExperienceQuote(source).registered,false,source);
- for(const chapter of [3,4,5,6,7,8])assert.equal(campaignExperienceSources(chapter).length,0);
+ for(const source of ['M8_XP_1','campaign:dg-dawn-return','campaign:field-bell-return'])assert.equal(campaignExperienceQuote(source).registered,false,source);
+ for(const {chapter} of CAMPAIGN_CHAPTER_BUDGETS.filter(phase=>!phase.released))assert.equal(campaignExperienceSources(chapter).length,0);
 });
 
 test('a real inspect pays once through re-entry, snapshot restore, next day and clock rollback',()=>{

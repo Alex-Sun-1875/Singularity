@@ -158,7 +158,9 @@ function curvedWaterBarriers(w:WaterDef,area:AreaDef):Rect[]{
 // Height is sampled by movement, collision, actors and effects. Keep bank
 // interpolation outside that hot path instead of allocating a closure per bank.
 const shore=(distance:number,half:number,width:number)=>1-smooth((distance-half)/width);
+import {riverDistrict} from '../../chapters/chapter-03/data/RiverFields';
 export function getTerrain(area:AreaDef):TerrainDef{
+  if(riverDistrict(area.id)&&area.width===360)return {id:area.id,height:()=>0,waters:[],bridges:[],brokenBridges:[],gorges:[],ramps:[],barriers:[]};
   const existing=cache.get(area);if(existing)return existing;
   const campaign=CAMPAIGN_TERRAIN[area.id],spec=RAMP_SPECS[area.id]??campaign?.ramp;
   const ramps:RampDef[]=spec?[{id:spec[0],start:point(spec[1],spec[2]),end:point(spec[3],spec[4]),rise:spec[5],startHeight:0,endHeight:spec[5],width:Math.max(area.width,area.depth),material:area.palette==='stone'||area.kind==='underground'?'rock':'earth'}]:[];

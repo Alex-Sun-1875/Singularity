@@ -201,13 +201,14 @@ test('capped task automation waits and selects newly opened main story before an
 
  const next:CampaignStage={id:'test-new-main',chapter:2,area:area.id,name:'新主线',story:'测试开放新阶段',experience:0,targetTotalXp:0,actions:[{kind:'action',area:area.id,action:relay.action,flag:'test:new-main'}]};
  const phase=CAMPAIGN_PHASES[2] as {released:boolean};
+ const wasReleased=phase.released;
  const preview={...PLAYABLE_CHAPTERS[1],id:3,level:21,endLevel:30} as unknown as typeof PLAYABLE_CHAPTERS[number];
  CAMPAIGN_STAGES.push(next);
  try{
   assert.equal(game.journey.canResumeNewMainStory(),true,'additional story in the same chapter can resume');
-  next.chapter=3;
+  next.chapter=3;phase.released=false;
   assert.equal(game.journey.canResumeNewMainStory(),false,'unreleased chapters are ignored');
-  phase.released=true;PLAYABLE_CHAPTERS.push(preview);
+  phase.released=true;if(!wasReleased)PLAYABLE_CHAPTERS.push(preview);
   assert.equal(game.journey.canResumeNewMainStory(),false,'unmet chapter prerequisites block resume');
   game.state.receipts[journeyBossKey(2)]=true;
   assert.equal(game.journey.canResumeNewMainStory(),true,'the old cap is sufficient to enter the next chapter');
@@ -220,8 +221,8 @@ test('capped task automation waits and selects newly opened main story before an
   assert.ok(game.journey.clearMainStoryWait());
   assert.equal(game.journey.canResumeNewMainStory(),false,'explicit stop cancels the saved wait');
  }finally{
-  if(phase.released)PLAYABLE_CHAPTERS.pop();
-  phase.released=false;
+  if(!wasReleased)PLAYABLE_CHAPTERS.pop();
+  phase.released=wasReleased;
   CAMPAIGN_STAGES.pop();
  }
 });

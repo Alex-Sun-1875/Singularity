@@ -29,13 +29,22 @@ export const MAIN_STORY_BOSSES={
  hrag:{id:'BEAST_HRAG',area:'H19',spawn:'h19-hrag',level:20,chapter:2,final:true,firstClearExperience:2850,
   maxHp:27000,firstChallengeImpact:.2237301,rematchImpact:.6134535,
   damage:1.06,phaseDamage:{opening:1.04,second:1.29,final:1.50}},
+ sails:{id:'BEAST_SAILS',area:'U2-05',spawn:'u205-sails',level:26,chapter:3,final:false,firstClearExperience:5670,
+  maxHp:30200,firstChallengeImpact:.97,rematchImpact:2.86,
+  damage:1.06,phaseDamage:{opening:1.04,second:1.23,final:1.48}},
+ ash:{id:'BOSS_R3',area:'B10',spawn:'campaign-B10-BOSS_R3-1',level:30,chapter:3,final:true,
+  maxHp:31200,firstChallengeImpact:.25,rematchImpact:.62,
+  damage:1.08,phaseDamage:{opening:1.04,second:1.26,final:1.46}},
 } as const;
 
+// B10 retains its authored three guards. Its bridge gates the whole encounter.
 export const MAIN_STORY_BOSS_PACKS=[
  storyPack(MAIN_STORY_BOSSES.nailos,[NAILOS_TRAIL_OPEN],0,15),
  storyPack(MAIN_STORY_BOSSES.mordran,[MILL_LIGHTS,'workers_departed'],0,5),
  storyPack(MAIN_STORY_BOSSES.gareth,[HARBOR_ORDERS],0,15),
  storyPack(MAIN_STORY_BOSSES.hrag,['m4_bridge_reward',HRAG_HUNT_OPEN],0,15),
+ // The northeast channel of the streamed sanctuary, away from the stair guards.
+ storyPack(MAIN_STORY_BOSSES.sails,['m5_archive','core_plans_known'],94,-42),
 ];
 
 function storyPack(boss:{id:string;area:string;spawn:string;level:number},requires:string[],x:number,z:number){

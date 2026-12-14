@@ -47,8 +47,8 @@ export const CAMPAIGN_EVENT_LIST:CampaignEventDef[]=[
  event('u110-open-exit','U1-10','从内侧解除见日长廊的出口门','用洞内可见的旧门闩打开旱谷出口，再实际踏上采光的平台；首次从地表无法隔门开闩。',{sets:['e07_open'],gold:30}),
  event('b04-mirror-test','B04','校准反光壶，确认影船只是重播','把灯坊的反光壶摆到两道刻线之间，先遮光再重放。校光的结果记录为旁证，不把别人的旧声音当成现在的同意。',{sets:['shadowship_calibrated']}),
  event('b08-oath-reading','B08','读完旧堂的退出协议','核对钟纹旁明确写下的退出条件；拒绝阿德里安的条件不会触发整片地图敌对，地宫干阶仍有原路返回。',{sets:['oath_exit_protocol']}),
- event('b11-open-arm','B11','固定吊臂，放开通往码头的接近桥','把吊臂停在地面的固定卡位，移开接近码头的障碍。操作在本平台完成，失败可以回退，不需要远处再找手柄。',{clearEncounter:true,sets:['harbor_access'],iron:3}),
- event('m6-verify-cargo','B10','校光、复秤并打开完整宝匣','击败码头的固定守军后，在同一平台逐一校光、复秤、核对封签，最后打开宝匣。技能外观的两种保存方案互斥且价值相同。',{requires:['m5_archive'],clearEncounter:true,sets:['m6_verified'],gold:320,iron:18,items:['W10','J05'],experienceEvent:'M6_XP_1',choices:[
+ event('b11-open-arm','B11','固定吊臂，放开通往码头的接近桥','把吊臂停在地面的固定卡位，移开接近码头的障碍。操作在本平台完成，失败可以回退，不需要远处再找手柄。',{requires:['m5_archive','core_plans_known','q6_complete'],clearEncounter:true,sets:['harbor_access'],iron:3}),
+ event('m6-verify-cargo','B10','校光、复秤并打开完整宝匣','击败码头的固定守军后，在同一平台逐一校光、复秤、核对封签，最后打开宝匣。技能外观的两种保存方案互斥且价值相同。',{requires:['m5_archive','harbor_access','boss_defeated:BOSS_R3'],clearEncounter:true,sets:['m6_verified'],gold:320,iron:18,items:['W10','J05'],experienceEvent:'M6_XP_1',choices:[
   {id:'preserve','label':'保留完整护符的外观','text':'保存完整护符与鉴定记录，获得核心护持外观；它不提供提前的技能等级。',sets:['cosmetic_core_guard']},
   {id:'study','label':'保存余烬铜芯的外观','text':'完整记录铜芯的构造，获得焚星技能外观；不把非人生命当作战利品。',sets:['cosmetic_cinder_star']},
  ]}),

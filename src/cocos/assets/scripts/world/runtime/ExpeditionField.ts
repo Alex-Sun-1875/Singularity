@@ -27,7 +27,7 @@ export class ExpeditionField {
  route:ExpeditionStep[]=[];
  private playerRoot?:Node;
  private get baseHeight(){
-  if(this.key==='3')return 4.6;
+  if(!this.room&&riverMaps.includes(this.key))return 4.6;
   if(this.room)return this.plan.width>=30?7.35:4.6;
   return Math.min(27,this.plan.width*.093);
  }
@@ -65,9 +65,9 @@ export class ExpeditionField {
   const river=riverMaps.includes(this.key);
   const texture=(path:string)=>load(path+'/texture',Texture2D);
   const survey=this.room?Promise.resolve(interiorPlan(this.room)):load(base+'plan',JsonAsset).then(a=>a.json as ExpeditionPlan);
-  const riverbend=this.key==='3';
+  const riverbend=river&&!this.room;
   const [plan,chart,effect,field]=await Promise.all([
-   survey,survey.then(plan=>texture(plan.painting)),load(riverbend?base+'riverbank':'expedition/walk-surface',EffectAsset),
+   survey,survey.then(plan=>texture(plan.painting)),load(riverbend?'expedition/3/riverbank':'expedition/walk-surface',EffectAsset),
    riverbend?riverbendAssets(base,load):undefined
   ]);
   if(this.disposed)return;

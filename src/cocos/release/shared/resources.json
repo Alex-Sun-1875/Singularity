@@ -5,6 +5,11 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
+    {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg", "scenery.png", "riverbank.effect"]},
+    {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
+    {"path": "expedition/32", "name": "river-fen", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
+    {"path": "expedition/33", "name": "river-dockyard", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
+    {"path": "expedition/34", "name": "river-sanctum", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg", "scenery.png"]},
     {
       "path": "ui/quiet-bronze",
       "name": "panel-art",
@@ -125,12 +130,9 @@
     },
     {
       "path": "atlas",
-      "name": "map-atlas"
-    },
-    {
-      "path": "expedition",
-      "name": "expedition-maps",
-      "testOnly": true
+      "name": "map-atlas",
+      "includeFiles": ["world.jpg", "stonebridge.png", "highlands.png", "undercity.png", "riverbend.png", "necropolis.png"],
+      "releaseExcludeFiles": ["riverbend.png", "necropolis.png"]
     },
     {
       "path": "audio/music",
@@ -331,6 +333,8 @@
     {
       "path": "flat2d/characters",
       "namePrefix": "cast-",
+      "htmlOnlyFolders": ["r4-1", "r4-2", "r4-4"],
+      "releaseExcludeFolders": ["r3-1", "r3-2", "r3-3", "r3-4", "r4-3", "u2-1", "u2-2", "u2-3", "u2-4"],
       "exclude": [
         "boss-r3",
         "boss-r4",
@@ -354,17 +358,20 @@
     {
       "path": "chapters/chapter-03/bosses",
       "namePrefix": "boss-",
+      "releaseExcludeFolders": ["ash-tide-commander", "broken-sails-mother", "deepgate-keeper", "runic-custodian", "salvage-king"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     },
     {
       "path": "chapters/chapter-04/bosses",
       "namePrefix": "boss-",
+      "htmlOnlyFolders": ["black-crown-adrian", "ironthorn-jailer"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     }
   ],
   "excludedResourceTrees": [
+    "expedition",
     "audio/combat-v11",
     "audio/combat-v10",
     "audio/combat-v9",
@@ -432,6 +439,10 @@
     {
       "name": "dungeon-terrain",
       "sources": ["flat2d/terrain-v1/crypt-*", "flat2d/terrain-v1/dungeon-*", "flat2d/terrain-v1/palace-finishes.jpg", "flat2d/terrain-v1/vault-buildings.png"]
+    },
+    {
+      "name": "boss-pixelfx",
+      "sources": ["shared/vfx/boss-ground/pixelfx.png"]
     },
     {
       "name": "boss-portraits",

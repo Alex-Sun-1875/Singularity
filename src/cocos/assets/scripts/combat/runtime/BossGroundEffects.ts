@@ -19,6 +19,7 @@ const SIGNATURE_FRONTS={
  chain:{texture:'ironLinks',spacing:2.45,lift:.12,shadow:'#544e45',shadowOpacity:.32},
 } as const;
 type GridPaint={
+ frame?:number;
  coverage?:(p:Point,u:number,v:number)=>number;
  visibleU?:number;
  sampleV?:readonly [number,number];
@@ -109,7 +110,8 @@ export class BossGroundEffects {
  async prepare(bossIds:readonly string[],load:(path:string)=>Promise<Texture2D>){
   const owners=(Object.keys(BOSS_MATERIAL_ATLASES) as AtlasOwner[]).filter(owner=>{
    const atlas=BOSS_MATERIAL_ATLASES[owner];
-   return owner!=='shared'&&!this.meshes.has(owner)&&bossIds.includes('bossId' in atlas?atlas.bossId:owner);
+   if(owner==='shared'||this.meshes.has(owner))return false;
+   return owner==='pixelfx'?bossIds.length>0:bossIds.includes('bossId' in atlas?atlas.bossId:owner);
   });
   await Promise.all(owners.map(async owner=>{
    const atlas=BOSS_MATERIAL_ATLASES[owner],texture=await load(atlas.path);
@@ -455,11 +457,66 @@ export class BossGroundEffects {
   });
  }
 
+ /** The three samples are painted along the stroke, tail at u=0. A moving
+  * sweep never draws past its live slice. A stationary fan starts at the
+  * painted weapon and unfurls towards the existing ground impact. */
+ brushCut(shape:EnemyResolvedGeometry,front:EnemyResolvedGeometry,reverse:boolean,fire:boolean,
+  progress:number,reduced:boolean,visible:(p:Point,floor:number)=>boolean,tip?:Vec3){
+  const span=shape.angleDegrees*Math.PI/180;
+  if(span<=0||front.radius<=0)return;
+  const sign=reverse?-1:1,moving=front!==shape;
+  const t=unit(progress),drive=1-(1-t)**3;
+  const end=moving?unit(.5+(sign*(front.angle-shape.angle)+front.angleDegrees*Math.PI/360)/span):.50+.50*drive;
+  const begin=Math.max(0,end-.72+.32*ease((t-.45)/.55));
+  const frame=reduced?0:t<.19?0:t<.75?1:2;
+  const alpha=reduced?.52:1-ease((t-.69)/.31);
+  const floor=this.height(shape),reach=moving?front.radius:Math.min(2.68,front.radius)*(.62+.38*drive);
+  const rise=reverse?1.15:-.82;
+  const anchor=tip?1-ease(t/.42):0;
+  this.grid(fire?'emberSlash':'steelSlash',20,3,alpha,false,(u,v,p)=>{
+   const q=begin+(end-begin)*u;
+   const angle=shape.angle+sign*span*(q-.5);
+   const thickness=v-.32;
+   const radius=reach*(.99-.22*v);
+   const y=floor+1.08+rise*(q-.5)-.39*thickness;
+   p.set(shape.x+Math.sin(angle)*radius,y,shape.z+Math.cos(angle)*radius);
+   // Same registration as the rider's thrown sabre. The tail stays on
+   // the swing while the tip departs the hand on the release frame.
+   if(tip&&anchor>0)Vec3.lerp(p,p,tip,anchor*u*u);
+  },'#ffffff',p=>visible(p,this.height(p)),{frame});
+ }
+
+ /** Short wake of light flowing along the actual route, using the same
+  * brush as the weapon. Offsets are perpendicular to the travelled segment. */
+ brushWake(from:Point,to:Point,angle:number,alpha:number,fire:boolean){
+  if(alpha<=.01)return;
+  const dx=to.x-from.x,dz=to.z-from.z,h0=this.height(from),h1=this.height(to);
+  const sideX=Math.cos(angle),sideZ=-Math.sin(angle);
+  for(const side of [-1,1]){
+   this.grid(fire?'emberSlash':'steelSlash',5,2,alpha*(side<0?.82:.54),false,(u,v,p)=>{
+    const s=side*(.29+.46*(1-u)),lift=(side<0?.62:1.09)+.15*u-.34*v;
+    p.set(from.x+dx*u+sideX*s,h0+(h1-h0)*u+lift,from.z+dz*u+sideZ*s);
+   },'#ffffff',undefined,{frame:side<0?0:2});
+  }
+ }
+
+ pixelHit(at:Point,progress:number){
+  const right=this.camera?.node.right??Vec3.UNIT_X,up=this.camera?.node.up??Vec3.UNIT_Y;
+  const y=this.height(at)+.94;
+  this.grid('hitBurst',1,1,1-ease((progress-.72)/.28),false,(u,v,p)=>{
+   const dx=(u-.5)*4.8,dy=(.5-v)*2.4;
+   p.set(at.x+right.x*dx+up.x*dy,y+right.y*dx+up.y*dy,at.z+right.z*dx+up.z*dy);
+  },'#ffffff',undefined,{frame:Math.min(7,Math.floor(progress*8))});
+ }
+
  grid(kind:MaterialKind,columns:number,rows:number,opacity:number,flip:boolean,project:(u:number,v:number,point:Vec3)=>void,tint='#ffffff',visible?:(p:Point)=>boolean,paint?:GridPaint){
   if(opacity<=.01||this.vertices+(columns+1)*(rows+1)>MAX_VERTICES)return;
   this.color.fromHEX(tint);
   const r=this.color.r/255,g=this.color.g/255,b=this.color.b/255,a=Math.min(1,opacity);
-  const [owner,left,top,width,height]=BOSS_MATERIAL_CELLS[kind];
+  const [owner,firstColumn,firstRow,width,height]=BOSS_MATERIAL_CELLS[kind];
+  const frame=paint?.frame??0,perRow=kind==='hitBurst'?2:1;
+  const left=firstColumn+(width+8)*(frame%perRow);
+  const top=firstRow+(height+8)*Math.floor(frame/perRow);
   const mesh=this.meshes.get(owner);
   if(!mesh) return;
   const [atlasWidth,atlasHeight]=BOSS_MATERIAL_ATLASES[owner].size;

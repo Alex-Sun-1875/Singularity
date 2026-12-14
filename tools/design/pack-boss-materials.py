@@ -180,6 +180,10 @@ def main(selected=None):
                 break
             stable_meta(ancestor,'directory')
     if not selected:
+        catalog['pixelfx']={'path':'shared/vfx/boss-ground/pixelfx/texture','size':[272,720],'foreground':True}
+        for name,row in [('steelSlash',0),('emberSlash',3)]:
+            cells[name]=['pixelfx',4,4+72*row,264,64]
+        cells['hitBurst']=['pixelfx',4,436,128,64]
         catalog['BEAST_HRAG']={'path':roots['BEAST_HRAG']+'/vfx/hrag-flames/texture','size':[1024,512]}
         cells['hragWick']=['BEAST_HRAG',8,264,496,240]
         cells['hragSweepFront']=['BEAST_HRAG',520,264,496,116]

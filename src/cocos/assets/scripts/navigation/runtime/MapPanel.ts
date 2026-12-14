@@ -5,6 +5,7 @@ import {AutoSizeType,Event as FUIEvent,GComponent,GGraph,GRoot,GTextField} from 
 import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
 import {AREAS,R1_ROADS} from '../../world/data/WorldData';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
+import {CHAPTER_THREE_OPEN} from '../../progression/data/CampaignProgression';
 import {expeditionNames,riverArea,riverPassages} from '../../world/data/ExpeditionAreas';
 import {playableArea,playableExits} from '../../journey/data/ChapterJourney';
 import type {GameSession} from '../../core/GameSession';
@@ -32,7 +33,7 @@ const LAYERS=[
  {id:'city',name:'黑冠城域',image:'city',match:(id:string)=>/^F\d\d$/.test(id)},
  {id:'undercity',name:'誓火深城',image:'undercity',match:(id:string)=>id.startsWith('U1-')},
  {id:'necropolis',name:'沉钟禁域',image:'necropolis',match:(id:string)=>id.startsWith('U2-')},
-].filter(layer=>!['riverbend','city','necropolis'].includes(layer.id));
+].filter(layer=>layer.id!=='city'&&(CHAPTER_THREE_OPEN||!['riverbend','necropolis'].includes(layer.id)));
 type XY={x:number;y:number};
 type Poi={id:string;label:string;detail:string;point:Point;kind:'player'|'exit'|'npc'|'quest'|'merchant'|'checkpoint';destination?:string;locked?:boolean;doorway?:boolean};
 export interface MapTaskMarker {id:string;entryId:string;area:string;point?:Point;label:string}

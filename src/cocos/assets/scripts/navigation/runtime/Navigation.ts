@@ -96,7 +96,9 @@ export class Navigation {
   if(this.cache.size>=200)this.cache.delete(this.cache.keys().next().value!);
   if(!points.length){this.cache.set(cachekey,[]);return [];}
   const route:Point[]=[{...a},...points,{...b}];
-  const simplified=(step===1?Navigation.backend?.simplify?.(this,route):undefined)??this.simplify(route,radius);
+  // Keep the ordinary 10 cm turning margin when removing intermediate
+  // half-metre steps. Retain the original edges through genuine narrow gaps.
+  const simplified=(step===1?Navigation.backend?.simplify?.(this,route):undefined)??this.simplify(route,.42);
   this.cache.set(cachekey,route.slice(1,-1));return simplified;
  }
  private simplify(route:Point[],radius:number):Point[]{

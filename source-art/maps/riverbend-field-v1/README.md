@@ -1,6 +1,6 @@
 # 风暴河湾 · 北桥到万丧钟堂
 
-[原画](../palace-exploration-v1/river-front.png) · [实景总览](../../../src/cocos/assets/resources/expedition/3/chart.jpg) · [进入 Web 测试档](http://127.0.0.1:7469/?view=2d&player=3d&expedition=3)
+[原画](../palace-exploration-v1/river-front.png) · [实景总览](../../../src/cocos/assets/resources/expedition/3/chart.jpg) · [五图当前入口和实景验收](chapter-three.md)
 
 ## 原画与绘制记录
 

@@ -1,7 +1,8 @@
 import type {AreaDef} from '../../core/Contracts';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {chapterStoryText} from '../locales/ChapterStoryText';
-import {CAMPAIGN_PHASES} from '../../progression/data/CampaignProgression';
+import {CHAPTER_3,CHAPTER_3_TASKS} from '../../chapters/chapter-03/data/Journey';
+import {CAMPAIGN_PHASES,CHAPTER_THREE_OPEN} from '../../progression/data/CampaignProgression';
 
 import {CHAPTER_1,CHAPTER_1_TASKS} from '../../chapters/chapter-01/data/Journey';
 
@@ -10,7 +11,7 @@ import {CHAPTER_2,CHAPTER_2_TASKS} from '../../chapters/chapter-02/data/Journey'
 export const JOURNEY_CHAPTERS=[
  CHAPTER_1,
  CHAPTER_2,
- {id:3,name:'沉钟回响',available:false,level:CAMPAIGN_PHASES[2].level,endLevel:CAMPAIGN_PHASES[2].endLevel},
+ CHAPTER_THREE_OPEN?CHAPTER_3:{id:3,name:'沉钟回响',available:false,level:CAMPAIGN_PHASES[2].level,endLevel:CAMPAIGN_PHASES[2].endLevel} as const,
  {id:4,name:'沉没王座',available:false,level:CAMPAIGN_PHASES[3].level,endLevel:CAMPAIGN_PHASES[3].endLevel},
  {id:5,name:'诸城烽火',available:false,level:CAMPAIGN_PHASES[4].level,endLevel:CAMPAIGN_PHASES[4].endLevel},
  {id:6,name:'黑冠围城',available:false,level:CAMPAIGN_PHASES[5].level,endLevel:CAMPAIGN_PHASES[5].endLevel},
@@ -24,10 +25,11 @@ export function journeyChapterDisplay(chapter:JourneyChapter){
  return {id:chapter.id,name,title:chapterStoryText('chapter.title',{chapter:chapter.id,name}),story:chapter.available?chapter.story:chapterStoryText(chapter.id===3?'chapter3.story':'upcoming.story'),available:chapter.available};
 }
 export const PLAYABLE_CHAPTERS=JOURNEY_CHAPTERS.filter((c):c is Extract<typeof JOURNEY_CHAPTERS[number],{available:true}>=>c.available);
-export function playableArea(id:string){return /^(S\d\d(?:-T[1-6])?|T[1-6]|H\d\d|U1-\d\d)$/.test(dungeonPlan(id)?.parent??id);}
+export function riverChapterArea(id:string){return /^(B(0[1-9]|1[0-8])|U2-0[1-9])$/.test(dungeonPlan(id)?.parent??id);}
+export function playableArea(id:string){return CHAPTER_THREE_OPEN&&riverChapterArea(id)|| /^(S\d\d(?:-T[1-6])?|T[1-6]|H\d\d|U1-\d\d)$/.test(dungeonPlan(id)?.parent??id);}
 /** Keep the full planning graph; only these exits participate in live play. */
 export function playableExits(area:AreaDef){return playableArea(area.id)?area.exits.filter(exit=>playableArea(exit.to)):[];}
-export function chapterForArea(id:string){const parent=dungeonPlan(id)?.parent??id;return parent.startsWith('H')||/^U1-(06|07|08|09|10)$/.test(parent)?2:1;}
+export function chapterForArea(id:string){const parent=dungeonPlan(id)?.parent??id;return riverChapterArea(id)?3:parent.startsWith('H')||/^U1-(06|07|08|09|10)$/.test(parent)?2:1;}
 /** Experience is the authored distribution weight. Live rewards and previews
  * resolve through ChapterJourney.rewardView and the shared campaign registry;
  * gold/iron below are fallbacks for sources outside the registered campaign. */
@@ -35,6 +37,7 @@ export interface JourneyTask {id:string;chapter:number;area:string;name:string;s
 export const JOURNEY_TASKS:JourneyTask[]=[
  ...CHAPTER_1_TASKS,
  ...CHAPTER_2_TASKS,
+ ...(CHAPTER_THREE_OPEN?CHAPTER_3_TASKS:[]),
 ];
 export const journeyTaskKey=(id:string)=>`journey:task:${id}`;
 export const journeyBossKey=(chapter:number)=>`journey:boss:${chapter}`;

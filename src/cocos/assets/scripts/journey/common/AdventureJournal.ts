@@ -5,7 +5,6 @@ import {highlandErrandText} from '../../chapters/chapter-02/locales/HighlandErra
 import type {AreaDef,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import {AREAS} from '../../world/data/WorldData';
-import {riverArea} from '../../world/data/ExpeditionAreas';
 import {JOURNEY_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyBossKey,journeyChapterDisplay,playableArea,type JourneyTask} from '../data/ChapterJourney';
 import {FIELD_QUESTS} from '../../campaign/data/FieldQuests';
 import {CLOCK_QUEST,GROWING_QUESTS} from '../../equipment/data/GrowingEquipment';
@@ -105,7 +104,7 @@ function mainEntry(context:Context,task:JourneyTask):JournalEntry {
  const result=entry(`main:${task.id}`,'main',task.chapter,task.name,status,task.story),area=AREAS[task.area];
  const object=area?.objects.find(object=>object.action==='journey_task'&&object.eventId===task.id),view=chapterTwoEncounterView(game.state,task.encounterId??task.id);
  const base=target(context,result,result.id+':site',task.area,task.name,object??area?.spawn,{objectId:object?.id});
- result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text('gate.chapter'):!current?text('gate.previous'):taskGoal(context,task)));
+ result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text(task.chapter===3?'gate.river':'gate.chapter'):!current?text('gate.previous'):taskGoal(context,task)));
  result.sections.push(section('reward','section.reward',pacingRewardText(game.journey.rewardView(task))+'\n'+text(done?'reward.received':'reward.once')));
  if(current&&!done&&unlocked)result.actions.push({id:result.id+':go',label:text('action.go'),action:`journey-go:${task.id}`,disabled:!context.routes.has(task.area),reason:context.routes.has(task.area)?'':text('gate.route'),primary:true});
  if(view){
@@ -136,7 +135,7 @@ function sideEntry(context:Context,quest:typeof SIDE_QUESTS[number]):JournalEntr
  const definitions=quest.steps.map(id=>SIDE_EVENTS.find(event=>event.id===id)).filter((event):event is CampaignEventDef=>!!event),next=definitions.find(event=>s.receipts['campaign:'+event.id]!==true),started=definitions.some(event=>s.receipts['campaign:'+event.id]===true),done=!next,unlocked=chapterUnlocked(game,quest.chapter);
  const status:JournalStatus=done?'completed':!unlocked?'locked':started?'active':'available';
  const result=entry(`side:${quest.id}`,'side',quest.chapter,quest.name,status,definitions[0]?.description??'');
- result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text('gate.chapter'):next?next.label:text('record.pending')));
+ result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text(quest.chapter===3?'gate.river':'gate.chapter'):next?next.label:text('record.pending')));
  result.sections.push(section('reward','section.reward',pacingQuestRewardText(questRewardView(definitions,s))+'\n'+pacingText('stepRewards')));
  const response=chapterTwoSideQuestResponse(s,quest.id),outcome=chapterTwoSideQuestOutcome(s,quest.id);
  if(response)result.sections.push(section('response','section.response',response));
@@ -147,7 +146,7 @@ function sideEntry(context:Context,quest:typeof SIDE_QUESTS[number]):JournalEntr
   if(site){site.status=completed?'completed':'active';site.current=current&&unlocked;}
   addTarget(result,site);
   const stepReward=pacingQuestRewardText(questRewardView([event],s));
-  result.updates.push({id:event.id,title:event.label,text:(completed?choice?.text??availability.reason:current?(!unlocked?text('gate.chapter'):availability.reason):text('record.later'))+'\n'+stepReward,status:completed?'completed':current&&unlocked?'current':'locked',...(choice&&(event.choices?.length??0)>1?{choice:text('record.choice',{choice:choice.label})}:{}),targetIds:site?[site.id]:[]});
+  result.updates.push({id:event.id,title:event.label,text:(completed?choice?.text??availability.reason:current?(!unlocked?text(quest.chapter===3?'gate.river':'gate.chapter'):availability.reason):text('record.later'))+'\n'+stepReward,status:completed?'completed':current&&unlocked?'current':'locked',...(choice&&(event.choices?.length??0)>1?{choice:text('record.choice',{choice:choice.label})}:{}),targetIds:site?[site.id]:[]});
   if(!current||done||!unlocked)continue;
   if(availability.available)result.actions.push({id:result.id+':go',label:text('action.go'),action:`journey-field-go:${event.id}`,disabled:!context.routes.has(event.area),reason:context.routes.has(event.area)?'':text('gate.route'),primary:true});
   else addPrerequisites(context,result,event.id);
@@ -160,7 +159,7 @@ function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
  const game=context.game,s=game.state,done=campaignStageDone(s,stage),current=nextCampaignStage(s)?.id===stage.id,unlocked=chapterUnlocked(game,stage.chapter);
  const result=entry('stage:'+stage.id,'main',stage.chapter,stage.name,done?'completed':current&&unlocked?'active':'locked',stage.story);
  const actions=campaignStageActions(s,stage),next=actions.find(value=>!campaignStageActionDone(s,value));
- result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text('gate.chapter'):current?stage.story:text('gate.previous')));
+ result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text(stage.chapter===3?'gate.river':'gate.chapter'):current?stage.story:text('gate.previous')));
  const experience=done?(creditedXp(s.progression,campaignStageKey(stage.id))??0):Math.min(remainingPlayerXp(s.progression),campaignStageExperience(stage));
  result.sections.push(section('reward','section.reward',text('reward.stage',{experience,tier:stage.chapter})+'\n'+text('reward.once')));
  for(let i=0;i<actions.length;i++){
@@ -190,7 +189,7 @@ function chapterEntry(context:Context,chapter:typeof JOURNEY_CHAPTERS[number],ch
  const result=entry(`chapter:${chapter.id}`,'chapter',chapter.id,display.title,status,display.story);if(!chapter.available)return result;
  const current=children.find(child=>child.chapter===chapter.id&&child.kind==='main'&&child.status==='active');
  result.sections.push(section('progress','section.progress',text('progress.chapter',{done,total:stages.length,boss:text(won?'boss.complete':'boss.pending')})+'\n'+text('boss.rule')));
- result.sections.push(section('current','section.current',!unlocked?text('gate.chapter'):current?.title??text('empty.current')));
+ result.sections.push(section('current','section.current',!unlocked?text(chapter.id===3?'gate.river':'gate.chapter'):current?.title??text('empty.current')));
  result.sections.push(section('reward','section.reward',pacingText('gearSummary')));
  for(const stage of stages){const child=children.find(child=>child.id==='stage:'+stage.id)!;result.updates.push({id:child.id,title:child.title,text:child.statusText,status:child.status==='completed'?'completed':child.status==='active'?'current':'locked',targetIds:child.targets.map(target=>target.id)});}
  const relevant=children.filter(child=>child.chapter===chapter.id&&(child.kind==='main'||child.kind==='side'));relevant.sort((a,b)=>Number(b.status==='active')-Number(a.status==='active'));for(const child of relevant)for(const site of child.targets)addTarget(result,site);
@@ -200,7 +199,7 @@ function chapterEntry(context:Context,chapter:typeof JOURNEY_CHAPTERS[number],ch
 }
 
 function areaEntry(context:Context,area:AreaDef,stories:JournalEntry[]):JournalEntry {
- const current=context.game.state.area===area.id,result=entry(`area:${area.id}`,'area',riverArea(area.id)?3:chapterForArea(area.id),area.name,current?'active':'available',area.subtitle),waypoint=authoredWaypoint(area),unlocked=waypointUnlocked(context.game.state.flags,area);
+ const current=context.game.state.area===area.id,result=entry(`area:${area.id}`,'area',chapterForArea(area.id),area.name,current?'active':'available',area.subtitle),waypoint=authoredWaypoint(area),unlocked=waypointUnlocked(context.game.state.flags,area);
  result.waypoint=unlocked;addTarget(result,target(context,result,result.id+':site',area.id,area.name,waypoint?.point??area.spawn));
  result.sections.push(section('location','section.location',text(current?'location.current':'location.visited')));
  const related=stories.filter(story=>(story.kind==='main'||story.kind==='side')&&story.targets.some(target=>target.area===area.id));
@@ -249,7 +248,7 @@ export function journalEntries(game:GameSession):JournalEntry[] {
  }
  stories.push(...treasureJournal(game,AREAS,c.known));
  const chapters=JOURNEY_CHAPTERS.map(chapter=>chapterEntry(c,chapter,stories));
- const areas=Object.values(AREAS).filter(area=>area.id===game.state.area&&riverArea(area.id)||playableArea(area.id)&&liveChapter(chapterForArea(area.id))&&areaKnown(c,area.id)&&!/^T[1-6]$/.test(area.id)).map(area=>areaEntry(c,area,stories));
+ const areas=Object.values(AREAS).filter(area=>playableArea(area.id)&&liveChapter(chapterForArea(area.id))&&areaKnown(c,area.id)&&!/^T[1-6]$/.test(area.id)).map(area=>areaEntry(c,area,stories));
  return [...chapters,...stories,...areas];
 }
 function areaPreview(game:GameSession,id:string,entries:JournalEntry[]):JournalEntry|null {

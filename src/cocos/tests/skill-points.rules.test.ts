@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
 import {awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel,progressionView,creditedXp} from '../assets/scripts/progression/common/Progression';
+import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
 import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS} from '../assets/scripts/progression/data/CampaignProgression';
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/progression/data/CampaignExperience';
 import {JOURNEY_TASKS} from '../assets/scripts/journey/data/ChapterJourney';
@@ -306,7 +307,7 @@ test('journey pays the same quoted reward shown in its preview exactly once and 
 test('eighty levels preserve authored early XP and use bounded combat and point growth',()=>{
  assert.equal(CAMPAIGN_MAX_LEVEL,80);assert.equal(CAMPAIGN_TOTAL_EXPERIENCE,939730);
  assert.deepEqual(CAMPAIGN_PHASES.map(p=>[p.level,p.endLevel]),[[1,10],[11,20],[21,30],[31,40],[41,50],[51,60],[61,70],[71,80]]);
- assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),[1,2]);
+ assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),BUILD_PROFILE.name==='release'?[1,2]:[1,2,3]);
  for(let i=1;i<=20;i++)assert.equal(xpToNext(i),100+55*(i-1)+25*(i-1)**2);
  assert.equal(xpToNext(21)-xpToNext(20),150);assert.equal(xpToNext(79)-xpToNext(78),150);assert.equal(xpToNext(80),0);
  assert.deepEqual([20,30,40,50,60,70,80].map(combatBudgetLevel),[20,24,28,32,35,38,40]);
@@ -323,10 +324,10 @@ test('eighty levels preserve authored early XP and use bounded combat and point 
 });
 
 test('normal rewards stop at the released level cap and a partially credited task stays completed on reload',()=>{
- const g=fresh(1),p=g.state.progression,task=JOURNEY_TASKS[0],key='journey:task:'+task.id,cap=cumulativeXp(20);
+ const g=fresh(1),p=g.state.progression,task=JOURNEY_TASKS[0],key='journey:task:'+task.id,limit=BUILD_PROFILE.name==='release'?20:BUILD_PROFILE.name==='dev'?80:30,cap=cumulativeXp(limit);
  awardXp(p,'fixture:near-cap',cap-3);g.enter({...area(),id:task.area});
  assert.equal(g.journey.rewardView(task).experience,3);assert.ok(g.journey.complete(task.id));
- assert.equal(p.totalXp,cap);assert.equal(p.level,20);assert.equal(g.progressionView().xpToNext,0);
+ assert.equal(p.totalXp,cap);assert.equal(p.level,limit);assert.equal(g.progressionView().xpToNext,0);
  assert.equal(creditedXp(p,key),3);assert.equal(g.huntingExperience().remaining,0);
  assert.ok(g.state.player.gold>0);assert.equal(g.journey.complete(task.id),false);
  const earned=tick(g,.02).filter(event=>event.type==='experience');assert.deepEqual(earned.map(event=>event.value),[3]);
@@ -334,7 +335,7 @@ test('normal rewards stop at the released level cap and a partially credited tas
  g.enter(scene);const enemy=g.state.enemies[0];enemy.hp=0;
  const events=tick(g,.02);assert.equal(events.some(event=>event.type==='experience'),false);
  assert.equal(g.state.receipts['kill:S03:cap-guard'],true);assert.equal(p.totalXp,cap);
- const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.progression.level,20);
+ const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.progression.level,limit);
  assert.equal(restored.journey.rewardView(task).experience,3);assert.equal(restored.state.receipts[key],true);
 });
 
@@ -342,12 +343,12 @@ test('normal rewards stop at the released level cap and a partially credited tas
 test('released main stages cover progression and exploration adds thirty percent without future or random sources',()=>{
  installCampaignExperience(AREAS);
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,d)=>n+d,0),77);assert.deepEqual(CAMPAIGN_PACING.chapterEndDays,[6,15,26,38,50,63,77,90]);
- for(const chapter of [1,2]){
+ for(const {chapter} of CAMPAIGN_PHASES.filter(phase=>phase.released)){
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
   assert.equal(view.main.availableXp,budget.experience.mainXp);assert.equal(view.exploration.availableXp,budget.experience.requiredXp*.3);
   assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.mainXp+budget.experience.uniqueExplorationXp);assert.equal(view.freeCombat.requiredXp,0);assert.ok(view.exploration.sourceCount>0);
  }
- assert.equal(campaignExperienceSources(3).length,0);assert.equal(campaignExperienceQuote('campaign:u108-exit-check').registered,false);assert.equal(campaignExperienceQuote('M8_XP_1').amount,0);
+ assert.equal(campaignExperienceSources(4).length,0);assert.equal(campaignExperienceQuote('campaign:u108-exit-check').registered,BUILD_PROFILE.name!=='release');assert.equal(campaignExperienceQuote('M8_XP_1').amount,0);
  assert.equal(campaignExperienceQuote('campaign:dg-dawn-return',350).registered,false);assert.equal(campaignExperienceQuote('campaign:field-bell-return',1200).registered,false);
  assert.ok(campaignExperienceView(1)!.unallocatedExtra.some(entry=>entry.source==='campaign:dg-dawn-return'));
  assert.equal(campaignExperienceQuote('enemy:S13:campaign-S13-ELITE_01-1',228).registered,false);

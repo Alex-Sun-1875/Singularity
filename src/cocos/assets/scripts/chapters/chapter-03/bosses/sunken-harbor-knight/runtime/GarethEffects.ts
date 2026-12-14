@@ -65,6 +65,14 @@ export class GarethEffects implements BossVisuals {
    const spread=(u-.22694)*.58281+(v-.56445)*.76534;
    return ease((.5-Math.abs(spread))/.12);
   }});
+  // A fine crest leaves the painted tip with the same displacement as the
+  // existing travelling wave. Do not emit a second fan at the rider.
+  if(!this.context.reducedMotion())ground.grid('steelSlash',16,3,opacity*.93,false,(u,v,p)=>{
+   const yaw=front.angle+(reverse?-1:1)*arc*(u-.5);
+   const r=front.radius-thickness*v;
+   const at=local(front,yaw,0,r);
+   p.set(at.x+offset.x,height(at)+.85+.35*(.5-u)-.25*v+offset.y,at.z+offset.z);
+  },'#ffffff',p=>visible(front,p),{frame:progress<.28?0:progress<.72?1:2});
  }
 
  private guardBlade(enemy:EnemyState,braced=false){

@@ -316,10 +316,10 @@ def choreography():
         # L-R-L light chain. The third hit skips the opening foot plant.
         # The second cut starts straight from the previous forward lean.
         if right:
-            add('axe_diagonal', [lift, strike, low, brace], [0, .38, .52, .832])
+            add('axe_diagonal', [lift, strike, low, brace], [0, .52, .631, .867])
             add('axe_wide_right', [lift, strike, low, brace], [0, .52, .638, .841])
         else:
-            add('axe_low', [brace, lift, strike, low, brace], [0, .15, .425, .52, .832], 1)
+            add('axe_low', [brace, lift, strike, low, brace], [0, .155, .52, .662, .868], 1)
             add('axe_wide_left', [brace, lift, strike, low, brace],
                 [0, .145, .52, .657, .841], 1)
         guard = cel('brace', hand)

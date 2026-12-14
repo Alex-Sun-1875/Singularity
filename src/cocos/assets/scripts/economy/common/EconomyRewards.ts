@@ -16,7 +16,7 @@ const pool=(chapter:number,kind:EconomyReward['kind'],entries:{source:string;wei
 /** Installs after the real world/XP catalog. Future chapters get no invented sources. */
 export function installEconomyRewards(areas:Record<string,AreaDef>):void {
  rewards.clear();aliases.clear();
- for(const chapter of [1,2]){
+ for(const {id:chapter} of PLAYABLE_CHAPTERS){
   const policy=CHAPTER_ECONOMY[chapter-1],entries=campaignExperienceSources(chapter).filter(entry=>!entry.experienceOnly),mainBoss=PLAYABLE_CHAPTERS.find(c=>c.id===chapter),isBoss=(e:{area?:string;enemyId?:string})=>!!e.enemyId&&!!e.area&&e.area===mainBoss?.arena&&areas[e.area]?.enemies.some(enemy=>enemy.id===e.enemyId&&enemy.bossId===mainBoss?.boss);
   const earlyStages=new Set(CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter).slice(0,6).map(stage=>stage.id));
   pool(chapter,'main',entries.filter(e=>e.category==='main'&&!e.enemyId).map(e=>({source:e.source,weight:e.weight*(chapter===1&&e.stageId&&earlyStages.has(e.stageId)?2:1)})),policy.main);

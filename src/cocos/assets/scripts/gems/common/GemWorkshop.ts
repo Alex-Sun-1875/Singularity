@@ -3,7 +3,7 @@ import type {GameState} from '../../core/GameSession';
 import {EQUIPMENT,canonicalItem,type ItemDef} from '../../equipment/data/Equipment';
 import {equipmentD20} from '../../equipment/common/EquipmentRandom';
 import {bossDiceDrills} from '../../equipment/common/BossLoot';
-import {JOURNEY_TASKS,chapterForArea,journeyTaskKey,playableArea} from '../../journey/data/ChapterJourney';
+import {PLAYABLE_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyTaskKey,playableArea} from '../../journey/data/ChapterJourney';
 import {GEM_STATS,GEM_POLICY,GEM_OPEN_COST,gemUnits,gemBankKey,gemTierCap,gemTierForLevel,gemSocketCapForLevel,gemCapacity,gemAmount,gemOpenCost,gemOpeningInvestment,gemSynthesisUnits,type GemStat,type GemTier} from '../data/Gems';
 import {gemText} from '../locales';
 import {redemptionGemBank,redemptionRecordBySource,redemptionSource,type RedemptionRecord} from '../../redemption/common/RedemptionLedger';
@@ -125,7 +125,7 @@ function validGrant(s:GemHostState,r:GemGrant){
  if(!object(r)||!keys(r,['source','shards','drills'])||typeof r.source!=='string'||!integer(r.shards)||!integer(r.drills)||huntSource(r.source))return false;
  if(r.source.startsWith('boss:v3:'))return r.shards===0&&r.drills>0&&r.drills===bossDiceDrills(s,r.source);
  if(r.source.startsWith('journey:task:'))return JOURNEY_TASKS.some(t=>journeyTaskKey(t.id)===r.source)&&s.receipts[r.source]===true&&r.shards===0&&r.drills===2;
- const m=bossSource(r.source);if(!m||!playableArea(m[1]))return false;const e=enemyIn(s,m[1],m[2]),cycle=Number(m[3]),chapter=cycle>0?Math.min(2,e?.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]);return !!e?.bossId&&!e.trainingEnemy&&integer(cycle,1e7)&&s.receipts[`kill:${m[1]}:${m[2]}`]===true&&Number(s.receipts[`boss:v3:${m[1]}:${m[2]}:life`]??-1)>=cycle&&integer(chapter,2,1)&&chapter===(cycle>0?Math.min(2,e.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]))&&r.shards===0&&r.drills===2*chapter;
+ const m=bossSource(r.source);if(!m||!playableArea(m[1]))return false;const e=enemyIn(s,m[1],m[2]),cycle=Number(m[3]),chapter=cycle>0?(e?.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]);return !!e?.bossId&&!e.trainingEnemy&&integer(cycle,1e7)&&s.receipts[`kill:${m[1]}:${m[2]}`]===true&&Number(s.receipts[`boss:v3:${m[1]}:${m[2]}:life`]??-1)>=cycle&&PLAYABLE_CHAPTERS.some(c=>c.id===chapter)&&r.shards===0&&r.drills===2*chapter;
 }
 export const gemSignature=(t:GemTransaction)=>JSON.stringify(t);
 

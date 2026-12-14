@@ -232,6 +232,28 @@ def selective_packs(profile):
     return bundles, routes
 
 
+def scope_resources(profile, platform, gameplay_profile):
+    """Filter unavailable assets in both named bundles and the resources fallback."""
+    trees = profile['excludedResourceTrees']
+    if gameplay_profile != 'test':
+        trees.extend(p['path'] for p in profile['packs'] if p.get('testOnly'))
+        profile['packs'] = [p for p in profile['packs'] if not p.get('testOnly')]
+    if gameplay_profile == 'release':
+        trees.extend(p['path'] for p in profile['packs'] if p.get('excludeFromRelease'))
+        profile['packs'] = [p for p in profile['packs'] if not p.get('excludeFromRelease')]
+        for pack in profile['packs']:
+            if files := pack.get('releaseExcludeFiles'):
+                pack.setdefault('excludeFiles', []).extend(files)
+    for group in profile['collections']:
+        skipped = set(group.get('htmlOnlyFolders', [])) if platform == 'wechatgame' else set()
+        if gameplay_profile == 'release':
+            skipped.update(group.get('releaseExcludeFolders', []))
+        if skipped:
+            group.setdefault('exclude', []).extend(sorted(skipped))
+            if group['path'] not in trees:
+                trees.extend(group['path'] + '/' + name for name in sorted(skipped))
+
+
 def prepare_resource_routes(profile):
     packs = [dict(pack) for pack in profile['packs']]
     # A redirect in the parent bundle is a real Cocos dependency. Exclude
@@ -294,9 +316,7 @@ def prepare(platform, output_name, mode, gameplay_profile, target_directory, con
         hero = json.loads((RESOURCE_ROOT / 'actors/raphael/manifest.json').read_text(encoding='utf-8'))
         if hero.get('runtimeProfile') != 'native-kit-v1' or not hero.get('cocosBinding', {}).get('swordBackCarry', {}).get('embeddedCases'):
             raise SystemExit('This hero requires the surface-materials bundle; restore it before packaging.')
-    if gameplay_profile != 'test':
-        profile['excludedResourceTrees'].extend(p['path'] for p in profile['packs'] if p.get('testOnly'))
-        profile['packs'] = [p for p in profile['packs'] if not p.get('testOnly')]
+    scope_resources(profile, platform, gameplay_profile)
     packs = prepare_resource_routes(profile)
     names = [pack['name'] for pack in packs]
     excluded_assets = []
@@ -378,6 +398,7 @@ def build_arguments(parser):
     args = parser.parse_args()
     if args.routes_only:
         profile = json.loads((PROJECT / 'release/shared/resources.json').read_text(encoding='utf-8'))
+        scope_resources(profile, args.platform, args.profile)
         packs = prepare_resource_routes(profile)
         print('Prepared resource routes for ' + str(len(packs)) + ' packs')
         raise SystemExit(0)

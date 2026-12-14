@@ -86,13 +86,13 @@ def bake(key):
     pins = survey_pins(key, region)
     def world(x, y):
         return [round((x-384)*width/768, 4), round((y-256)*width/768, 4)]
-    floor = river_floor(output/key, width) if key == '3' else corridor_floor(surveys[key][1], pins)
+    floor = river_floor(output/key, width) if key in rooms else corridor_floor(surveys[key][1], pins)
     sites = {i: [s['name'], *world(*pins[i]), s['spots'][0][2]] for i, s in region['sites'].items()}
     paths = []
     for trail in region['roads']:
         ends = trail.split('@')[0].split('-')
         paths.append([ends[0], ends[-1]])
-    plan = dict(name=region['title'], painting=publish(key, region), width=width, depth=depth,
+    plan = dict(name=region['title'], painting=f'expedition/{key}/chart' if key in rooms else publish(key, region), width=width, depth=depth,
                 spawn=region['start'], sites=sites, paths=paths, blocked=obstacles(floor, width, depth))
     if key == '71':
         # Real breaks in the imperial road. Travel between the painted

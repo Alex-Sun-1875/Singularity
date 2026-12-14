@@ -1,4 +1,3 @@
-import {riverArea} from '../world/data/ExpeditionAreas';
 import {UI_METRICS} from '../shared/ui/UiMetrics';
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {viewportMetrics} from '../platform/ViewportMetrics';
@@ -762,9 +761,8 @@ export class Hud {
   const navigationPaused=paused&&mode==='manual';
   const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
   const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
-  const riverRoute=navigating&&!!this.guidance&&riverArea(this.guidance.destination.area);
-  if(this.automationLabel)this.automationLabel.string=riverRoute?'停止':bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
-  this.questTracker?.setFeedback(navigationFeedback({navigating:riverRoute||taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
+  if(this.automationLabel)this.automationLabel.string=bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
+  this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
   this.questTracker?.setNavigationInteractable(taskMode||bossChallenge||!!this.guidance);
  }
  setAimCancelVisible(visible:boolean):void {

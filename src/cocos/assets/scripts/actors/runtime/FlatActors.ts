@@ -17,6 +17,7 @@ import {impactStyle,impactKey,falconLean,type EnemyContact} from '../../combat/d
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {playerActionPose,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
 import {BOSS_GUARD_STEP_METRES,bossActionFraction,bossActionPose,flatBossTransition,sampleBossAction,type BossActionSample} from './BossActionPresentation';
+import {BossAfterimages} from './BossAfterimages';
 import {BossFlatMotion} from './BossFlatMotion';
 import type {BootAnchors} from './BossFootwork';
 import {BossPoseBlend,type BossArmPose,type BossArmSprite} from './BossPoseBlend';
@@ -152,6 +153,7 @@ export class FlatActors {
  private readonly cinematicCast=new Map<string,FlatActor>();
  private readonly cinematicOriginals=new Map<FlatActor,CampaignActorSnapshot>();
  private readonly quad:Mesh;
+ private readonly afterimages=new BossAfterimages();
  private readonly bossMeshes=new Map<string,BossFlatMotion>();
  private readonly bossStrides=new WeakMap<FlatActor,number>();
  private readonly bossTransitions=new WeakMap<FlatActor,{facing:number;walkDistance:number;lastWalkAt:number}>();
@@ -663,6 +665,7 @@ export class FlatActors {
    this.frameEnemies.clear();
    for(const enemy of enemies)this.frameEnemies.set(enemy.id,enemy);
   }
+  this.afterimages.update(game.state.time,this.camera,this.frameEnemies,this.reducedMotion);
   const retiredBosses=peacefulBossRetirements(game.state);for(const actor of this.active.values()){if(this.cinematicOriginals.has(actor))continue;if(chapterTwoEnemyRetired(game.state,actor.id)||retiredBosses?.has(actor.id))actor.root.active=false;else if(actor.id.includes('-npc-'))actor.root.active=npcVisible(actor.id,game.state);}
   const view=this.camera.projection===Camera.ProjectionType.ORTHO&&(enemies.length||this.deferredActors.size)?this.camera.camera:undefined;
   view?.update();
@@ -725,6 +728,7 @@ export class FlatActors {
    if(this.nativeEnemies?.hasNativeBoss(enemy.id))continue;
    const actor=this.active.get(enemy.id);if(!actor){if(!this.arriving.has(enemy.id)&&!this.arrivalFailure.has(enemy.id)){this.arriving.add(enemy.id);void this.createEnemy(enemy).catch(error=>{this.arrivalFailure.add(enemy.id);console.error('[Campaign] Reinforcement could not load',error);}).finally(()=>this.arriving.delete(enemy.id));}continue;}
    const previous=actor.root.position,dx=enemy.x-previous.x,dz=enemy.z-previous.z,travelDistance=Math.hypot(dx,dz);
+   if(enemy.bossId&&!this.reducedMotion&&travelDistance>.001)this.afterimages.sample(actor,enemy,this.quad,game.state.time,dx,dz);
    actor.speed=travelDistance/Math.max(.001,dt);
    if(dx||dz)position(actor.root,enemy.x,this.world.height(enemy),enemy.z);
    const profile=enemyProfile(enemy),boss=profile?.bossEncounter,attack=profile?.attacks[enemy.combat?.moveId??''];
@@ -749,9 +753,10 @@ export class FlatActors {
    const movingBetweenMoves=enemy.phase==='approach'||!!boss&&enemy.phase==='idle';
    const hurtUntil=this.hurtUntil.get(enemy.id);
    const hurtAge=hurtUntil===undefined?Infinity:Math.max(0,.16+game.state.time-hurtUntil);
-   const committed=enemy.phase==='active'||enemy.phase==='windup'&&enemy.combat?.locked;
+   // During a boss beat the hit tint can react without replacing its authored pose.
+   const committed=!!motion||enemy.phase==='active'||enemy.phase==='windup'&&enemy.combat?.locked;
    const steadyFrames=actor.asset.manifest.steadyFrames||!!actor.asset.poseEffect;
-   const hurtFrame=steadyFrames&&!!actions.hit&&hurtAge<.14&&!committed&&!(motion&&actor.bossAppearance?.flatMotion);
+   const hurtFrame=steadyFrames&&!!actions.hit&&hurtAge<.14&&!committed;
    const reaction=game.enemyHitReaction(enemy.id),state=enemy.phase==='stagger'||hurtFrame||reaction?.flinch&&!attacking?'hit':
     motion?recoveryWalk?'walk':bossActionPose(motion,pose=>!!(actions[pose]||actions[actor.bossAppearance?.flatPoseAliases?.[pose]??'']),gliding):
     attacking?(pose??actor.enemyPose??(enemy.kind==='archer'?'attack_bow':'attack_sword')):movingBetweenMoves&&actor.speed>.08&&!gliding?'walk':'idle';
@@ -902,7 +907,10 @@ export class FlatActors {
    }
    if(Math.abs(actor.sprite.eulerAngles.z-roll)>.000001)actor.sprite.setRotationFromEuler(0,0,roll);
    const [r,g,b]=boss?.tone??NEUTRAL_TONE;
-   if(!steadyFrames&&!this.reducedMotion&&kind!=='burn'&&age>=0&&age<(heavyContact?.08:.055)){
+   if(enemy.bossId&&!this.reducedMotion&&hurtAge<.052&&kind!=='burn'){
+    const flash=(heavyContact?1.25:.58)*(1-hurtAge/.052);
+    setActorTint(actor,r+flash,g+flash,b+flash,1);
+   }else if(!steadyFrames&&!this.reducedMotion&&kind!=='burn'&&age>=0&&age<(heavyContact?.08:.055)){
     const tint=F.color(impact?.style.role??'damage.physical');
     setActorTint(actor,tint.r/255*1.9,tint.g/255*1.9,tint.b/255*1.9,1);
    }else setActorTint(actor,r,g,b,1);
@@ -1184,6 +1192,7 @@ export class FlatActors {
   if(this.disposed)return;this.disposed=true;
   this.nativeEnemies?.destroy();this.nativeEnemies=undefined;
   this.clearCampaignCast();
+  this.afterimages.destroy();
   this.corpses.destroy();
   this.sceneNpcs.clear();
   this.impacts.clear();this.hurtUntil.clear();this.electricHurt.clear();this.defeatedUntil.clear();this.frameEnemies.clear();

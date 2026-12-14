@@ -1,6 +1,5 @@
-import {ExpeditionWalk} from './ExpeditionWalk';
-import {ExpeditionField} from '../world/runtime/ExpeditionField';
-import {expeditionOrder,riverMaps,expeditionNames,type ExpeditionRoom} from '../world/data/ExpeditionAreas';
+import {riverDistrict} from '../chapters/chapter-03/data/RiverFields';
+import {prepareRiverField} from '../world/runtime/Riverbend';
 import {TreasurePresentation} from '../treasure/runtime/TreasurePresentation';
 import {TreasurePanel} from '../treasure/runtime/TreasurePanel';
 import {isArtifactClue} from '../treasure/data/TreasureCatalog';
@@ -143,107 +142,6 @@ export class ChapterGame extends Component {
  private readonly temporaryMax=BUILD_PROFILE.name==='dev'&&!usesAssetBundles&&isLocalHtmlDevelopment()&&htmlPreviewOption('test')==='max';
  private readonly skillEffectDebug=new SkillEffectDebug();
  private trainingRange:TrainingRange|undefined;
- // Only map assets are in preview. Run the same session, actor, input and HUD
- // pipeline as other areas, with an isolated copy of the traveller's state.
- private riverReturn?:{session:GameSession;automation:Automation;menu:string;saved:string;taskId?:string;hasJourney:boolean;zoom:number;roomZoom:number};
- private riverField?:ExpeditionField;
- private riverPending?:ExpeditionField;
- private riverTap?:{finger:number;site:InteractionDef};
- private readonly riverVisits=new Set<string>();
- private async travelRiver(key:string,arrival?:string,room?:ExpeditionRoom){
-  if(this.loading||this.riverPending||BUILD_PROFILE.name!=='test'||!riverMaps.includes(key))return;
-  const field=this.riverPending=new ExpeditionField(key,this.camera,room);
-  this.loading=true;this.clearInput(false);this.hud.clearModal();this.modalKey='';
-  this.loadingScreen.show(.35,'正在进入'+(room?.room[1]??expeditionNames[key]));
-  try{
-   const copy=this.riverReturn?this.session:GameSession.restore(this.session.snapshot(),this.query);
-   await field.build(director.getScene()!,arrival);
-   if(this.destroyed)return;
-   this.riverPending=undefined;
-   if(!this.riverReturn){
-    this.riverReturn={session:this.session,automation:this.automation,menu:this.menu,saved:this.saved,taskId:this.trackedTaskId,hasJourney:this.hasJourney,
-     zoom:this.manualCameraHeight,roomZoom:this.roomCameraHeight};
-    this.session=copy;this.automation=new Automation(this.bosses);this.trackedTaskId=undefined;
-    this.saved='河湾探索 · 本次有效';this.hasJourney=true;this.returnToMainMenu=false;
-    this.music?.start();
-   }
-   this.automation.stop();this.hud.clearEquipmentPickups();this.hud.setGuidance(null);
-   this.menu='';this.toast='';this.guideTime=1;
-   await this.rebuild(false,undefined,field);
-   if(this.failure)throw new Error(this.failure);
-  }catch(error){
-   if(this.destroyed)return;
-   console.error('[Chapter] River area load failed',error);
-   if(field!==this.riverField)field.destroy();
-   this.riverPending=undefined;this.loading=false;this.loadingScreen.hide();
-   if(this.riverReturn&&this.session===field.game)await this.leaveRiver();
-   this.modalKey='';this.renderModal();this.say('河湾地图载入失败，请重试。',6);
-  }
- }
- private async leaveRiver(){
-  const previous=this.riverReturn;if(!previous||this.loading)return;
-  this.clearInput();this.automation.stop();this.hud.clearModal();this.hud.clearEquipmentPickups();this.hud.setGuidance(null);
-  this.menu=previous.menu;this.session=previous.session;this.automation=previous.automation;
-  this.saved=previous.saved;this.hasJourney=previous.hasJourney;
-  this.manualCameraHeight=previous.zoom;this.roomCameraHeight=previous.roomZoom;
-  if(this.menu==='journal')this.hud.requestJournal({mode:'map'});
-  this.trackedTaskId=previous.taskId;this.riverReturn=undefined;this.riverVisits.clear();this.toast='';this.guideTime=1;
-  try{await this.rebuild();}catch(error){this.showJourneyLoadFailure(error);}
- }
- private releaseRiver(){
-  const field=this.riverField;if(!field)return;
-  const area=field.world.area;
-  if(AREAS[area.id]===area)delete AREAS[area.id];
-  field.release();this.riverField=undefined;
- }
- private riverGuidance(field:ExpeditionField):JourneyGuidance|null{
-  const {id,objects}=field.world.area,player=field.player;
-  let count=0,next:InteractionDef|undefined;
-  for(const site of objects){
-   const visit=id+'/'+site.id;
-   if(distance(player,site)<=(field.room?1.3:3))this.riverVisits.add(visit);
-   if(this.riverVisits.has(visit))count++;
-   else if(!next||distance(player,site)<distance(player,next))next=site;
-  }
-  if(!next){
-   // After the last discovery keep the tracker on a real way out.
-   const gate=field.room?'out':field.gates[0]?.site;
-   next=objects.find(o=>o.id===gate);
-  }
-  const target=this.automation.destination??this.automation.pausedDestination;
-  const guide=target?navigationGuidance(this.session,AREAS,this.query,target):next?navigationGuidance(this.session,AREAS,this.query,{area:id,point:next,label:next.label,objectId:next.id}):null;
-  if(guide){guide.progress=count+'/'+objects.length;guide.reminder=undefined;}
-  return guide;
- }
- private riverChoices(field:ExpeditionField,site:string){
-  const door=field.doorway(site);
-  const choices:{label:string;action:string;go:()=>void}[]=[];
-  if(door)choices.push({label:door.label,action:door.arrival?'river:outside':'river:inside',
-   go:()=>void this.travelRiver(field.region,door.arrival,door.room)});
-  for(const gate of field.gates)if(gate.site===site){
-   choices.push({label:'传送至'+expeditionNames[gate.region],action:'river:to:'+gate.region,go:()=>void this.travelRiver(gate.region,gate.arrival)});
-  }
-  return choices;
- }
- private expedition?:ExpeditionWalk;
- private startExpedition(key:string){
-  if(BUILD_PROFILE.name!=='test'||this.expedition||this.failure||this.loading||!this.platform.auth.ready||this.updatePromptVisible||!this.world||this.trainingRange)return;
-  if(this.riverReturn||this.session.state.status==='dead')return;
-  const journal=this.menu==='journal';
-  if(!journal&&this.menu!=='title')return;
-  if(journal){
-   const state=this.session.state;
-   if(!riverMaps.includes(key)||this.hud.mapTravel.busy||this.hud.portrait||this.campaignView?.active||state.dialogue||state.dice.active)return;
-  }
-  this.clearInput(false);
-  if(riverMaps.includes(key)){void this.travelRiver(key);return;}
-  this.expedition=new ExpeditionWalk(this.hud,this.camera,this.world.root,()=>this.leaveExpedition(),{from:'title'});
-  void this.expedition.enter(key);
- }
- private leaveExpedition(){
-  this.expedition?.destroy();this.expedition=undefined;this.modalKey='';
-  if(!this.destroyed)this.renderModal();
- }
  private rangeReturn:{session:GameSession;menu:string;saved:string;taskId:string|undefined;warning?:string}|undefined;
  private get skillDebugAvailable(){return this.temporaryMax||!!this.trainingRange;}
  private portalHud:PortalHud|undefined;private flatWorld:FlatWorldPresentation|undefined;private nativePortals:PortalPresentation|undefined;private flatPortrait:SpriteFrame|undefined;private flatHead:SpriteFrame|undefined;
@@ -256,7 +154,7 @@ export class ChapterGame extends Component {
  private campaignView:CampaignPresentation|undefined;
  // Long-lived presenters share callbacks created outside rebuild's async scope.
  // Otherwise their closures can keep previous presenters and whole maps alive.
- private readonly campaignFinished=(id:string)=>{this.session.campaign.finish(id);this.clearInput(false);this.automation.resumeAfter('story');this.save();if(id==='highland-victory'&&this.session.state.flags['journey:preview-complete']&&this.automation.mode!=='quest')this.open('journey-finish');};
+ private readonly campaignFinished=(id:string)=>{this.session.campaign.finish(id);this.clearInput(false);this.automation.resumeAfter('story');this.save();if((id==='river-home'||id==='highland-victory'&&BUILD_PROFILE.name==='release'&&this.session.state.flags['journey:preview-complete'])&&this.automation.mode!=='quest')this.open('journey-finish');};
  private readonly campaignSound=(cue:string)=>this.play(cue==='bells'?'bells':cue==='alarm'?'complete':cue==='command'?'spell':'interact');
  private readonly campaignArmy=(beat:CampaignBeat|undefined,time:number)=>{if(this.actors instanceof FlatActors||this.actors instanceof Player3DActors)this.actors.presentCampaign(beat,time,this.session);};
  private readonly presentationSource=()=>this.actors.playerPresentation();
@@ -293,6 +191,7 @@ export class ChapterGame extends Component {
  private readonly cameraBoom=Math.hypot(15,19.35,18);
  private roomCameraHeight=EXPLORATION_CAMERA_HEIGHT;
  private followCameraUpY=1;
+ private readonly fieldRotation=new Quat();
  private readonly followCameraRotation=new Quat();private readonly followCameraPosition=new Vec3();
  private enemyFeedback:EnemyCombatFeedback|undefined;
  private impact:CombatImpactFeedback|undefined;
@@ -329,7 +228,7 @@ export class ChapterGame extends Component {
  }
  private moveCharacter(p:Point,d:Point,r:number):Point {
   if(!this.world||d.x===0&&d.z===0)return p;const target=this.world.move(p,d,r),controller=this.capsule;
-  if(this.riverField||p!==this.session?.state.player||!controller?.isValid)return target;
+  if(p!==this.session?.state.player||!controller?.isValid)return target;
   // Rules substep the footprint first; Bullet then resolves the actual capsule
   // against the scene's solid geometry and terrain before rules accept position.
   // SceneBuilder.move already synchronizes edits to static collision. A new
@@ -377,7 +276,6 @@ export class ChapterGame extends Component {
   this.renderModal();await this.ensureAccess();
  }
  private enterBackground(){
-  this.expedition?.clearInput();
   if(this.background)return;this.background=true;
   this.automationTime?.flush();
   if(this.hud)suspendRedemptionInput(this.hud);
@@ -429,6 +327,7 @@ export class ChapterGame extends Component {
    if(loaded.session&&!this.temporaryMax)this.syncAchievements(true);
    this.applyPlaytestLevel(this.session);this.applyTemporaryMax();
    const cam=new Node('WorldCamera');scene.addChild(cam);this.camera=cam.addComponent(Camera);this.camera.projection=Camera.ProjectionType.ORTHO;this.camera.orthoHeight=4.1;this.camera.near=.1;this.camera.far=160;this.camera.clearColor=new Color(24,23,21);this.camera.visibility=Layers.Enum.DEFAULT|WALKING_VIEW_LAYER|FlatWorldPresentation.terrainLayer;
+   cam.lookAt(new Vec3(0,-27,-22));this.fieldRotation.set(cam.rotation);
    cam.lookAt(new Vec3(-8,-16,-18));this.roomCameraRotation.set(cam.rotation);
    cam.lookAt(new Vec3(-15,-19.35,-18));this.followCameraRotation.set(cam.rotation);this.followCameraUpY=cam.up.y;
    const sun=new Node('Daylight');scene.addChild(sun);sun.setRotationFromEuler(-55,-35,0);const light=sun.addComponent(DirectionalLight);this.keyLight=light;light.color=new Color(255,240,215);light.illuminance=50000;light.shadowEnabled=true;light.shadowDistance=sys.isMobile?28:45;light.shadowNormalBias=.015;light.shadowPcf=sys.isMobile?1:2;if(sys.isMobile)light.csmLevel=1;
@@ -460,14 +359,12 @@ export class ChapterGame extends Component {
   this.renderModal();
   this.scheduleOnce(()=>{if(!this.destroyed)void prepareNavigationWasm();},.1);
   this.traceStartup('interactive');this.startupStarted=0;
-  const areaPreview=htmlPreviewOption('expedition');
-  if(areaPreview&&expeditionOrder.includes(areaPreview))this.startExpedition(areaPreview);
   console.log('[Chapter] Cocos first chapter initialized',this.session.state.area);
  }
  private walkingDoor?:ExitDef;
  private townBlock?:StonebridgeBlock;
  private npcInteraction?:InteractionDef;
- private async rebuild(fastTravel=false,heroReady?:Promise<void>,field?:ExpeditionField){
+ private async rebuild(fastTravel=false,heroReady?:Promise<void>){
   this.walkingDoor=undefined;this.townBlock?.destroy(this.world);this.townBlock=undefined;
   this.npcInteraction=undefined;
   this.pagePreparationRevision++;this.preparingPage=false;this.loadingScreen?.uncoverPage();
@@ -476,24 +373,24 @@ export class ChapterGame extends Component {
   this.combatFocus=null;
   const retainedPlayer=this.modelPlayer&&this.actors instanceof Player3DActors?this.actors.takePlayer():undefined;
   this.loading=true;this.combatAudio?.clear();this.clearInput(false);this.campaignView?.destroy();this.campaignView=undefined;this.impact?.destroy();this.impact=undefined;this.sceneInteraction?.destroy();this.sceneInteraction=undefined;this.treasureView?.destroy();this.treasureView=undefined;this.groundLootView?.destroy();this.groundLootView=undefined;this.taskPresence?.destroy();this.taskPresence=undefined;this.portalHud?.destroy();this.portalHud=undefined;this.enemyFeedback?.destroy();this.enemyFeedback=undefined;this.actors?.destroy();this.effects?.destroy();this.flatWorld?.destroy();this.flatWorld=undefined;this.nativePortals?.destroy();this.nativePortals=undefined;this.flatPortrait?.destroy();this.flatPortrait=undefined;this.petCompanion?.destroy();this.petCompanion=undefined;this.world?.destroy();
-  const keepZoom=!!field||!!this.riverField;
-  this.releaseRiver();this.riverField=field;this.riverTap=undefined;
   const practice=this.trainingRange,entry={x:this.session.state.player.x,z:this.session.state.player.z};
-  let area=field?.world.area??practice?.map??getArea(this.session.state.area);
+  let area=practice?.map??getArea(this.session.state.area);
+  const district=!practice&&riverDistrict(area.id);
+  if(district)this.mapResources.select(area,id=>AREAS[id]);
+  const field=district?await prepareRiverField(area,district.key,this.mapResources):undefined;
+  if(this.destroyed)return;
+  if(field)area=field.area;
   const mountWorld=(definition:AreaDef)=>{
    this.loadingScreen?.show(.64,'正在进入'+definition.name);
-   this.mapResources.select(practice?{...definition,exits:[]}:definition,id=>AREAS[id]);
-   this.world=new SceneBuilder(director.getScene()!,definition,this.flatMode,this.mapResources);
+   if(!field)this.mapResources.select(practice?{...definition,exits:[]}:definition,id=>AREAS[id]);
+   this.world=new SceneBuilder(director.getScene()!,definition,this.flatMode,this.mapResources,field?()=>0:undefined);
+   if(field){
+    field.draw(this.world);
+    this.world.updateHouseWalker(entry.x,entry.z,this.camera,0);
+   }
    this.world.syncLiftBridge(this.session.state.flags,this.session.state.time);
   };
-  if(field){
-   this.world=field.world;this.world.root.active=true;field.game=this.session;
-   AREAS[area.id]=area;
-   // The field already owns its painting. Bind it before enter() can
-   // refresh the HUD, including frames spent preparing the character.
-   this.hud.areaSurvey=new LocalMapCapture(area,Layers.Enum.DEFAULT,undefined,field.chart);
-   this.session.enter(area,area.spawn);
-  }else mountWorld(area);
+  mountWorld(area);
   if(practice){
    if(!practice.placeOnMap((from,to)=>this.world.navigation.visible(from,to,.58)&&this.world.visible(from,to))){
     practice.mapNotice=trainingText('mapNoSite',{map:area.name});
@@ -501,7 +398,7 @@ export class ChapterGame extends Component {
     practice.placeOnMap(()=>true);
    }
    practice.reset();if(practice.gridMap)buildTrainingFloor(this.world);
-  }else if(!field){
+  }else{
    LocalCartography.setLayout(area.id,this.world.layoutObstacles,this.world.roadNetwork);
    this.session.enter(this.world.area,entry,fastTravel);
   }
@@ -510,14 +407,13 @@ export class ChapterGame extends Component {
   // Capture environment renderers before starting actors, then overlap their
   // independent resource loads instead of waiting for the entire map first.
   let presentationReady:Promise<void>;
-  if(field)presentationReady=Promise.resolve();
-  else if(this.flatMode&&!practice?.gridMap){this.flatWorld=new FlatWorldPresentation(this.world,this.camera);presentationReady=this.flatWorld.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Map presentation load failed',error);});}
+  if(this.flatMode&&!field&&!practice?.gridMap){this.flatWorld=new FlatWorldPresentation(this.world,this.camera);presentationReady=this.flatWorld.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Map presentation load failed',error);});}
   else{this.nativePortals=new PortalPresentation(this.world,this.camera);presentationReady=this.nativePortals.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Waystone presentation load failed',error);});}
-  if(!field)presentationReady=Promise.all([presentationReady,this.world.prepareHouseArt(),this.world.presentation.prepare()]).then(()=>undefined).catch(error=>{presentationFailure=String(error);console.error('[Chapter] Building presentation failed',error);});
+  presentationReady=Promise.all([presentationReady,field?undefined:this.world.prepareHouseArt(),this.world.presentation.prepare()]).then(()=>undefined).catch(error=>{presentationFailure=String(error);console.error('[Chapter] Building presentation failed',error);});
   this.actors=this.modelPlayer?new Player3DActors(director.getScene()!,this.world,this.camera,retainedPlayer):this.flatMode?new FlatActors(director.getScene()!,this.world,this.camera):new Actors(director.getScene()!,this.world,false,this.camera);
-  this.bindWorldControls();this.configureLighting(area.kind,!keepZoom);
+  this.bindWorldControls();this.configureLighting(area.kind);
   let treasureReady:Promise<void>|undefined;
-  if(!practice&&!field){
+  if(!practice){
    const treasure=this.treasureView=new TreasurePresentation(this.world,this.camera);
    treasureReady=treasure.build().catch(error=>{presentationFailure=String(error);console.error('[Treasure] Presentation load failed',error);});
   }
@@ -537,13 +433,13 @@ export class ChapterGame extends Component {
   // Cocos 3.8.8 otherwise allocates a clear-only map then replaces its color
   // texture on the first size-dirty frame without destroying the old color.
   director.getScene()!.globals.shadows.enabled=true;
-  if(!field)this.bindCampaign();
+  this.bindCampaign();
   this.loadingScreen?.show(.98,'正在完成场景准备');this.positionCamera(1);
   await Promise.all([this.effects.prepareShaders(this.session.state.player,this.session),this.enemyFeedback.prepareTextGlyphs(),this.combatAudio?.prepare(audioFamily,true),portraitReady]);
   if(this.destroyed)return;
   this.traceStartup('combat-ready');
-  if(!field&&!this.failure&&!this.trainingRange){
-   this.hud.areaSurvey=new LocalMapCapture(area,this.flatWorld?FlatWorldPresentation.terrainLayer:Layers.Enum.DEFAULT,()=>this.flatWorld?.surveyLandmarks(LocalMapCapture.landmarkLayer));
+  if(!this.failure&&!this.trainingRange){
+   this.hud.areaSurvey=new LocalMapCapture(area,this.flatWorld?FlatWorldPresentation.terrainLayer:Layers.Enum.DEFAULT,()=>this.flatWorld?.surveyLandmarks(LocalMapCapture.landmarkLayer),field?.chart);
   }
   const block=inStonebridge(area.id)&&!this.trainingRange&&!this.failure
    ?new StonebridgeBlock(director.getScene()!,this.camera,this.flatMode,this.modelPlayer):undefined;
@@ -551,7 +447,7 @@ export class ChapterGame extends Component {
    this.townBlock=block;
    block.mount({world:this.world,flat:this.flatWorld,portals:this.nativePortals,cast:this.actors instanceof Player3DActors?this.actors.cast:this.actors,treasure:this.treasureView},this.session);
   }
-  await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));if(this.destroyed)return;this.world.syncPhysics();this.loadingScreen?.hide();this.loading=false;this.modalKey='';this.positionCamera(1);this.renderModal();if(!field&&this.flatMode&&!this.trainingRange&&!this.mainMenuActive)this.mapResources.prefetch(id=>AREAS[id]);
+  await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));if(this.destroyed)return;this.world.syncPhysics();this.loadingScreen?.hide();this.loading=false;this.modalKey='';this.positionCamera(1);this.renderModal();if(this.flatMode&&!this.trainingRange&&!this.mainMenuActive)this.mapResources.prefetch(id=>AREAS[id]);
   if(block&&area.id!=='S01'){
    // Give the landing area and title a draw before starting the next district.
    this.scheduleOnce(()=>{
@@ -623,7 +519,6 @@ export class ChapterGame extends Component {
   this.automation.finishEntranceNavigation(id);this.modalKey='';this.renderModal();
  }
  private async travelToArea(id:string,bossKey?:string):Promise<boolean>{
-  if(this.riverReturn){this.say('请先返回原旅途再传送。');return false;}
   const game=this.session,destination=AREAS[id],travel=this.hud.mapTravel;
   if((!bossKey&&this.menu!=='map'&&this.menu!=='journal')||travel.busy||this.loading||this.failure||this.trainingRange||!destination)return false;
   const reject=(reason:string)=>{if(bossKey)this.say(reason,6);else{travel.error=reason;this.modalKey='';this.renderModal();}return false;};
@@ -680,10 +575,9 @@ export class ChapterGame extends Component {
   if(!this.flatHead){const texture=await new Promise<Texture2D>((resolve,reject)=>resources.load('flat2d/hero-head-design-reference/texture',Texture2D,(e,a)=>e?reject(e):resolve(a)));this.flatHead=new SpriteFrame();this.flatHead.reset({texture,rect:new Rect(1250,0,502,502),originalSize:new Size(502,502)});this.flatHead.packable=false;}
   return this.flatHead;
  }
- private clearInput(stopAutomation=true,reason:AutomationPause='manual'){this.riverTap=undefined;if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.pendingSkill=null;this.hud?.hideSkillDescription();this.hud?.clearCombatFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
+ private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.pendingSkill=null;this.hud?.hideSkillDescription();this.hud?.clearCombatFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
  private takeControl(){this.workshopSelection=undefined;this.hud?.collapseAutomation();if(this.automation.active){this.automation.pause('manual');this.session.cancelInput();}}
  private currentGuidance(){
-  if(this.riverField)return this.riverGuidance(this.riverField);
   if(this.trainingRange)return null;
   const task=JOURNEY_TASKS.find(t=>t.id===this.trackedTaskId);
   if(task&&this.session.journey.taskDone(task)){this.trackedTaskId=this.session.journey.currentTask(task.chapter)?.id;if(this.automation.mode==='manual'&&(this.automation.destination?.taskId===task.id||this.automation.pausedDestination?.taskId===task.id))this.automation.stop();}
@@ -692,7 +586,6 @@ export class ChapterGame extends Component {
   return journeyGuidance(this.session,AREAS,this.query,this.trackedTaskId,undefined,undefined,{automatic:this.automation.mode==='quest'});
  }
  private startJourneyNavigation(id?:string){
-  if(this.riverField){const guide=this.currentGuidance();if(guide)void this.startNavigation(guide.destination);return;}
   if(id){const task=JOURNEY_TASKS.find(t=>t.id===id);if(!task||this.session.journey.currentTask(task.chapter)?.id!==id){this.say('请先完成当前阶段，已完成的任务无需再次寻路。');return;}this.trackedTaskId=id;this.session.journey.select('task');}
   const guide=journeyGuidance(this.session,AREAS,this.query,this.trackedTaskId);if(!guide)return;
   if(guide.blocked){this.showNavigationBlockage(guide);return;}
@@ -706,7 +599,6 @@ export class ChapterGame extends Component {
  private async startNavigation(target:NavigationTarget,selection?:{merchant:string;item:string}):Promise<void>{
   if(this.trainingRange)return;
   if(this.loading||this.hud.mapTravel.busy||this.failure||this.session.state.status==='dead'||this.session.state.dialogue||this.session.state.dice.active||this.campaignView?.active)return;
-  if(this.riverReturn&&target.area!==this.session.state.area){this.say('请先返回原旅途再前往其他章节。');return;}
   const object=target.objectId&&AREAS[target.area]?.objects.find(candidate=>candidate.id===target.objectId);
   if(object&&isArtifactClue(object))return;
   if(target.bossKey){
@@ -726,7 +618,6 @@ export class ChapterGame extends Component {
  private committedAchievements:AchievementId[]=[];
  private readonly achievementNotices:AchievementId[]=[];
  private syncAchievements(startup=false):void {
-  if(this.riverReturn)return;
   const progress=startup?achievementProgress(this.session.state):this.session.state.achievements;
   const unlocked=completedAchievements(progress);
   if(!startup)this.achievementNotices.push(...unlocked.filter(id=>!this.committedAchievements.includes(id)));
@@ -815,7 +706,6 @@ export class ChapterGame extends Component {
  }
  private saveWarning='';
  private save():boolean{
-  if(this.riverReturn){this.session.dirty=false;this.autosave.committed(true);return true;}
   if(this.hud?.mapTravel.busy)return false;if(!this.store||!this.session)return true;
   // The title is a read-only preview. Backgrounding another title tab must
   // not write its stale session over a save just loaded or deleted elsewhere.
@@ -920,12 +810,6 @@ export class ChapterGame extends Component {
    const current=this.sceneInteraction?.visibleTargetId;return Number(v.id===current)-Number(u.id===current)||priority(u)-priority(v)||delta;
   });
   const object=objects[0];
-  if(object&&this.riverField){
-   const choices=this.riverChoices(this.riverField,object.id);
-   const gate=this.riverField.gates.find(g=>g.site===object.id);
-   if(gate)return {object,prompt:{id:object.id,name:expeditionNames[gate.region],verb:choices.length>1?'传送或进入':'传送',point:object,height:this.world.height(object),anchorHeight:3.4,avoid:{point:p,height:this.world.height(p)+1}}};
-   return {object,prompt:{id:object.id,name:object.label,verb:choices.length===1?choices[0].label.slice(0,2):'查看',point:object,height:this.world.height(object),avoid:{point:p,height:this.world.height(p)+1}}};
-  }
   if(object){const status=this.session.interactionAvailability(object);const verbs:Record<string,string>={treasure_chest:'开启',treasure_trace:'搜查',treasure_clue:'阅读',treasure_tools:'查看工具',offer:'交谈',merchant:'交易',meeting:'交谈',inspect:'查看',dice_check:'调查',cache:'开启',locked_cache:'开启',recover:'取回',letter:'读信',checkpoint:'休整',journey_task:'调查',journey_board:'查看旅程',hunting_guide:'查看猎区',release_workers:'解救',disable_trap:'拆除',captain_gate:'开启',finish:'确认',growing_scene:'调查',growing_rematch:'挑战',skill_archive:'阅读'};return {object,prompt:{id:object.id,name:object.label,verb:status.completed?worldText('interaction.viewResult'):!status.available?worldText('interaction.viewRequirements'):object.action==='campaign_event'?status.confirmLabel:verbs[object.action]??'操作',point:object.staffPosition??object,height:this.world.height(object),objective:object.id===this.hud.activeGuidance?.targetId,avoid:object.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};}
   const exit=a.exits.filter(e=>!e.doorway&&distance(p,e)<=1.35&&visible(e)).sort((u,v)=>distance(u,p)-distance(v,p))[0];
   if(exit)return {exit,prompt:{id:exit.id,name:getArea(exit.to).name,verb:UNDERGROUND_ACCESS[exit.id]?.verb??'进入',point:exit,height:this.world.height(exit),blocked:this.session.exitRequirement(exit)??undefined,objective:exit.id===this.hud.activeGuidance?.targetId,avoid:exit.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};
@@ -963,7 +847,6 @@ export class ChapterGame extends Component {
   if(!c.exit||this.automation.mode!=='quest')this.takeControl();
   if(c.loot){this.process(this.session.pickupLoot(c.loot));this.save();}
   else if(c.object){
-   if(this.riverField){this.open('river-site:'+c.object.id);return;}
    if(!this.session.interactionAvailability(c.object).available||c.object.actor||['merchant','offer','meeting','letter','journey_task','campaign_event','pet_journey'].includes(c.object.action)){this.arrivalInteraction(c.object.id);return;}
    this.performInteraction(c.object);this.save();
   }else if(c.exit)this.process(this.session.travel(c.exit));
@@ -972,7 +855,6 @@ export class ChapterGame extends Component {
  }
  private arrivalInteraction(id:string,confirmed=false,shopMenu?:string){
   const s=this.session.state,p=s.player,object=this.world.area.objects.find(o=>o.id===id);
-  if(this.riverField&&object&&distance(p,object)<=1.35){this.open('river-site:'+id);return;}
   // Resolve the selected destination itself; nearby loot or another NPC must
   // never replace the target when an automatic route finishes.
   if(!object||!this.session.interactionVisible(object)&&!this.session.interactionAvailability(object).completed||s.status==='dead'||s.dialogue||s.dice.active||s.action
@@ -1028,7 +910,6 @@ export class ChapterGame extends Component {
  private get updatePromptVisible():boolean{const u=this.platform?.updates;return !!u&&(u.status==='applying'||u.ready&&u.promptPending)&&!this.hud?.portrait&&!this.loading&&(!this.session||(this.menu==='title'||this.menu==='pause')&&!this.session.state.dialogue&&!this.session.state.dice.active);}
  private click(action:string){
   if(this.background)return;
-  if(this.expedition){if(action.startsWith('expedition:'))this.expedition.action(action.slice(11));return;}
   if(this.automationUnlock?.busy)return;
   if(this.preparingPage&&action!=='close')return;
   if(action==='close'&&this.hud&&dismissEquipmentPropertyCard(this.hud))return;
@@ -1048,24 +929,6 @@ export class ChapterGame extends Component {
   if(action==='resources:retry'){void this.ensureAccess();return;}
   if(action==='auth:retry'){void this.ensureAccess();return;}
   if(this.startupFailure||this.updatePromptVisible||!this.platform?.auth.ready||!this.session||!this.world||this.loading)return;
-  if(this.riverField){
-   if(action==='journey-current'){this.open('journey-chapter:3');return;}
-   if(action==='river:return'||action==='title'||action==='expedition:river'){void this.leaveRiver();return;}
-   if(action.startsWith('river:')&&this.menu.startsWith('river-site:')){
-    const site=this.menu.slice(11);
-    const target=this.world.area.objects.find(o=>o.id===site);
-    if(!target||distance(this.session.state.player,target)>1.35)return;
-    this.riverChoices(this.riverField,site).find(choice=>choice.action===action)?.go();return;
-   }
-   if(action==='new'||action==='saves'||action==='training:enter'||action.startsWith('redemption')){this.say('请先返回原旅途。');return;}
-   if(action==='journey-toggle-navigation'||action==='auto:quest'){
-    if(this.automation.destination){this.automation.stop();this.guideTime=1;}
-    else this.startJourneyNavigation();
-    return;
-   }
-  }
-  if(action==='expedition:start'&&this.menu==='title'){this.startExpedition(riverMaps[0]);return;}
-  if(action==='expedition:river'&&this.menu==='journal'){this.startExpedition(riverMaps[0]);return;}
   if(this.menu==='saves'){this.savePanelAction(action);return;}
   if(!this.temporaryMax&&(this.menu==='title'&&(action==='begin'||action==='new')||this.menu==='confirm-new'&&this.returnToMainMenu&&action==='confirm-new')&&this.store.titleChanged()){
    const latest=this.store.load(this.query);
@@ -1673,8 +1536,6 @@ export class ChapterGame extends Component {
  }
  private open(menu:string,equipment?:{slot?:string;id?:string}){
   if(this.menu==='opening')return;
-  if(this.riverReturn&&['journey','journey-current','journey-chapters'].includes(menu))menu='journey-chapter:3';
-  if(menu==='title'&&this.riverReturn){void this.leaveRiver();return;}
   if(menu==='title'&&!this.mainMenuActive&&!this.save()&&!this.store.recoveryRequired)return;
   if((menu==='training-range'||menu==='training-maps')&&!this.trainingRange)return;
   if(menu==='worn-equipment')menu='inventory';
@@ -1714,7 +1575,6 @@ export class ChapterGame extends Component {
  }
  private renderModal(){
   if(!this.hud||this.destroyed)return;
-  if(this.expedition)return;
   this.syncRedemptionSession();
   if(this.menu!=='redemption'&&!this.menu.startsWith('redemption:'))suspendRedemptionInput(this.hud);
   if(this.authPromptVisible&&this.platform?.auth.state.status!=='failed'){this.authPromptVisible=false;this.hud.clearModal();this.modalKey='';}
@@ -1793,14 +1653,6 @@ export class ChapterGame extends Component {
   this.modalKey=key;
   this.hud.hairstyles=this.actors instanceof Player3DActors?this.actors.player.playerHairstyles():this.actors instanceof Actors?this.actors.playerHairstyles():[];
   const canPresent=!this.mainMenuActive&&!this.loading&&!this.failure,check=this.session.diceView();
-  if(this.riverField&&canPresent&&this.menu.startsWith('river-site:')){
-   const site=this.world.area.objects.find(o=>o.id===this.menu.slice(11));
-   if(site){
-    const choices=this.riverChoices(this.riverField,site.id).map(({label,action})=>({label,action}));
-    const gate=this.riverField.gates.some(g=>g.site===site.id);
-    this.hud.show(gate?'传送阵 · '+site.label:site.label,site.description,[...choices,{back:true,label:'继续探索',action:'close'}]);return;
-   }
-  }
   if(check&&canPresent){this.clearInput(true,'dice');this.dicePanel.show(check);return;}
   this.dicePanel?.clear();
   if(workshop&&canPresent){
@@ -1958,7 +1810,6 @@ export class ChapterGame extends Component {
   this.hud.setAimCancelVisible(!paused&&this.session.state.status!=='dead'&&!!this.aimGesture?.manual&&(!!this.aiming||this.heldAttack&&this.session.state.action?.kind==='bowAim'));
  }
  private keyDown(e:EventKeyboard){
-  if(this.expedition&&!this.background){this.expedition.key(e.keyCode,true);return;}
   if(this.background||this.menu==='opening')return;
   if(this.hud&&isRedemptionInputFocused(this.hud))return;
   this.music?.gesture();
@@ -2023,7 +1874,6 @@ export class ChapterGame extends Component {
   const control=this.controlForKey(e.keyCode);if(control)this.beginAim(control);
  }
  private keyUp(e:EventKeyboard){
-  if(this.expedition){this.expedition.key(e.keyCode,false);return;}
   this.diceKeys.delete(e.keyCode);this.keys.delete(e.keyCode);
   if(this.background||this.updatePromptVisible||!this.platform?.auth.ready||!this.session)return;
   if(this.menu||this.session?.state.dialogue||this.session?.state.dice.active)return;
@@ -2034,7 +1884,6 @@ export class ChapterGame extends Component {
   if(this.background)return;this.music?.gesture();if(this.updatePromptVisible||!this.platform?.auth.ready||!this.session)return;
   // Creator dispatches a simulated touch before the corresponding mouse down.
   // An outside click that dismissed the flyout must not also begin an attack.
-  if(this.riverTap&&e.getButton()===EventMouse.BUTTON_LEFT)return;
   if(e.getButton()===EventMouse.BUTTON_LEFT&&this.automationDismissedTouch){this.automationDismissedTouch=false;return;}
   if(e.getButton()===EventMouse.BUTTON_LEFT&&this.hud.automationExpanded&&!this.hud.isOverAutomation(e.getLocation())){const overUI=this.isUI(e);this.hud.collapseAutomation();if(!overUI)return;}
   if(!this.campaignView?.active&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&e.getButton()===EventMouse.BUTTON_LEFT&&!this.isUI(e)){this.takeControl();this.pendingSkill=null;this.heldAttack=true;this.pulse.attack=true;this.manualBasicAim=true;this.mouseMove(e);}if(e.getButton()===EventMouse.BUTTON_RIGHT)this.cancelAim();
@@ -2053,25 +1902,10 @@ export class ChapterGame extends Component {
  }
  /** Keep the joystick finger on Cocos' global input stream, even outside its starting node. */
  private movementTouch(event:EventTouch){
-  if(this.expedition)return;
   const code=event.getEventCode(),phase=code===Input.EventType.TOUCH_START?'start':code===Input.EventType.TOUCH_MOVE?'move':code===Input.EventType.TOUCH_END?'end':'cancel';
   if(phase!=='move')this.automationDismissedTouch=false;
   for(const touch of event.getTouches()){
    if(phase==='start'&&this.hud?.automationExpanded&&!this.hud.isOverAutomation(touch.getLocation())){this.automationDismissedTouch=!this.hud.isOverUI(touch.getLocation());this.hud.collapseAutomation();}
-   if(this.riverField&&!this.loading&&!this.menu&&!this.background&&!this.failure&&!this.aimGesture&&this.platform.auth.ready&&!this.updatePromptVisible){
-    const finger=touch.getID(),p=touch.getUILocation(),h=this.hud.height;
-    if(phase==='start'&&!this.hud.isOverUI(touch.getLocation())&&!this.sceneInteraction?.isOverUI(touch.getLocation())&&!this.hud.isJoystickTouch(touch.getLocation())){
-     const site=this.riverField.entrance((p.x-this.hud.width/2)/h,(p.y-h/2)/h);
-     if(site)this.riverTap={finger,site};
-    }else if(this.riverTap?.finger===finger&&phase!=='move'){
-     const {site}=this.riverTap;this.riverTap=undefined;
-     if(phase==='end'&&this.riverField.entrance((p.x-this.hud.width/2)/h,(p.y-h/2)/h)===site){
-      if(this.interaction().object===site)this.interact(site.id);
-      else void this.startNavigation({area:this.session.state.area,point:site,label:site.label,objectId:site.id});
-      continue;
-     }
-    }
-   }
    if(phase==='start'?!this.hud?.isJoystickTouch(touch.getLocation()):this.touches.owner(touch.getID())!=='move')continue;
    const owned=new EventTouch([touch],false,code);owned.touch=touch;this.touch('move',phase,owned);
   }
@@ -2166,8 +2000,8 @@ export class ChapterGame extends Component {
   return this.aimTarget?{...this.aimTarget}:{x:p.x+Math.sin(p.angle)*range*.72,z:p.z+Math.cos(p.angle)*range*.72};
  }
  private mouseWheel(e:EventMouse){if(this.campaignView?.active)return;if(this.updatePromptVisible||!this.platform?.auth.ready||!this.session)return;if(this.menu||this.session?.state.dialogue||this.session?.state.dice.active||this.isUI(e))return;const factor=e.getScrollY()>0?.9:1/.9;
-  if(this.riverField?.room||this.inTownRoom()){
-   const limit=this.riverField?.room?Math.min(4.65,this.riverField.roomHeightLimit):4.65;
+  if(this.inTownRoom()){
+   const limit=4.65;
    this.roomCameraHeight=Math.max(2.8,Math.min(limit,Math.min(limit,this.roomCameraHeight)*factor));
   }
   else this.manualCameraHeight=Math.max(3.6,Math.min(13.5,this.manualCameraHeight*factor));
@@ -2212,13 +2046,8 @@ export class ChapterGame extends Component {
  private positionCamera(dt:number){
   if(!this.camera||!this.session)return;
   if(dt<1&&(this.menu||this.loading||this.failure||this.session.state.dialogue||this.session.state.dice.active))return;
-  if(this.riverField){
-   const room=!!this.riverField.room;
-   this.riverField.focus(room?this.roomCameraHeight:this.manualCameraHeight,dt>=1?1:1-Math.exp(-dt*(room?9:7)));
-   return;
-  }
   const s=this.session.state,p=s.player,height=(point:Point)=>this.world?.height(point)??0,y=height(p);
-  const node=this.camera.node,room=this.inTownRoom(),rotation=room?this.roomCameraRotation:this.followCameraRotation;
+  const node=this.camera.node,room=this.inTownRoom(),rotation=room?this.roomCameraRotation:riverDistrict(this.world.area.id)?this.fieldRotation:this.followCameraRotation;
   if(!Quat.equals(node.rotation,rotation)){
    // Orbit the current point of interest during a doorway transition. Rotating
    // about the camera node first would sweep the walker across the screen.
@@ -2320,12 +2149,8 @@ export class ChapterGame extends Component {
   const heightDelta=(height-this.camera.orthoHeight)*weight;if(heightDelta!==0)this.camera.orthoHeight+=heightDelta;
  }
  update(dt:number){if(this.background)return;
-  if(this.expedition){
-   if(!this.platform.auth.ready||this.updatePromptVisible)this.leaveExpedition();
-   else{this.expedition.update(dt);return;}
-  }
   if(this.resetFrameTime){dt=0;this.resetFrameTime=false;}this.impact?.beforeCamera();this.updateAudio(dt);if(this.hud?.resize()){this.clearInput(false);this.modalKey='';this.renderModal();}this.hud?.updateEquipmentPickups(Math.min(dt,.1),!!this.session&&!!this.world&&!!this.platform?.auth.ready&&!this.updatePromptVisible&&!this.loading&&!this.failure&&!this.menu&&!this.session.state.dialogue&&!this.session.state.dice.active&&!this.campaignView?.active&&this.session.state.status!=='dead',this.session);if(this.updatePromptVisible){this.clearInput();this.renderModal();return;}if(this.platform&&!this.platform.auth.ready){this.sceneInteraction?.update(null,true);this.campaignView?.suspend();this.clearInput(true,'auth');this.renderModal();return;}this.loadingScreen?.update(dt);
-  if(this.startupFailure||!this.session||!this.world||!this.hud)return;
+  if(this.startupFailure||!this.session||!this.world||!this.world.root.isValid||!this.hud)return;
   if(this.menu==='opening'&&!this.loading){
    this.d20Panel.update(Math.min(dt,.1));
    if(this.opening?.rolling&&this.d20Panel.finished(OPENING_SOURCE)){
@@ -2334,7 +2159,7 @@ export class ChapterGame extends Component {
    this.renderModal();return;
   }
   this.world.beginHeightFrame();
-  if(!this.menu&&!this.trainingRange){this.hasJourney=true;this.returnToMainMenu=false;}if(!this.riverField&&this.updateCampaign(dt)){this.petCompanion?.update(this.session,false);this.impact?.clear();return;}this.positionCamera(Math.min(dt,.1));if(this.townBlock)this.townBlock.update(this.session,dt,!this.loading&&!this.menu);else if(!this.riverField)this.world.updateHouseWalker(this.session.state.player.x,this.session.state.player.z,this.camera,dt);this.flatWorld?.update(this.camera,this.session);this.nativePortals?.update(this.camera,this.session);this.world.presentation?.update(this.session,this.camera);this.treasureView?.update(this.session);this.toastTime-=dt;if(this.toastTime<=0)this.toast='';this.autosave.advance(dt);
+  if(!this.menu&&!this.trainingRange){this.hasJourney=true;this.returnToMainMenu=false;}if(this.updateCampaign(dt)){this.petCompanion?.update(this.session,false);this.impact?.clear();return;}this.positionCamera(Math.min(dt,.1));if(this.townBlock)this.townBlock.update(this.session,dt,!this.loading&&!this.menu);else this.world.updateHouseWalker(this.session.state.player.x,this.session.state.player.z,this.camera,dt);this.flatWorld?.update(this.camera,this.session);this.nativePortals?.update(this.camera,this.session);this.world.presentation?.update(this.session,this.camera);this.treasureView?.update(this.session);this.toastTime-=dt;if(this.toastTime<=0)this.toast='';this.autosave.advance(dt);
   this.platform.achievements.update();
   const v=this.touches.vector(),sx=(this.keys.has(KeyCode.KEY_D)?1:0)-(this.keys.has(KeyCode.KEY_A)?1:0)+v.x,sz=(this.keys.has(KeyCode.KEY_W)?1:0)-(this.keys.has(KeyCode.KEY_S)?1:0)+v.z;
   let x=0,z=0,length=0,moveAmount=0;
@@ -2412,7 +2237,7 @@ export class ChapterGame extends Component {
    }
    if(dt>0||paused)this.pulse={};
   }
-  if(!paused&&!this.riverField&&!this.trainingRange&&!this.automation.active&&!this.heldAttack&&!this.aiming&&!this.keys.has(KeyCode.KEY_J)){
+  if(!paused&&!this.trainingRange&&!this.automation.active&&!this.heldAttack&&!this.aiming&&!this.keys.has(KeyCode.KEY_J)){
    const s=this.session.state,p=s.player,target=this.sceneInteraction?.approach(this.world.area.objects,p,Math.min(dt,.1),o=>this.session.approachInteractionVisible(o)&&this.session.canApproachInteraction()&&this.world.visible(p,o)&&Math.abs(this.world.height(p)-this.world.height(o))<1.2,this.hud.activeGuidance?.targetId);
    if(target){this.arrivalInteraction(target.id);paused=this.menu||s.dialogue||s.dice.active;x=0;z=0;moveAmount=0;}
   }
@@ -2456,6 +2281,6 @@ export class ChapterGame extends Component {
   this.bossPanelClock+=dt;if(this.bossPanelClock>=.5){this.bossPanelClock=0;if(this.menu==='bosses'&&this.bossPanel?.valid)this.bossPanel.update();}
   this.encounterTime+=dt;this.compassTime+=dt;if(this.compassTime>=.5){this.compassTime=0;const st=this.session.state,home=st.equipment.necklace==='J08'&&!st.enemies.some(e=>e.hp>0&&distance(e,st.player)<7)?this.compass.find(st.area,st.player,st.flags,st.progression.level):null;if(home){const dx=home.target.x-st.player.x,dz=home.target.z-st.player.z,r=this.camera.node.right,u=this.camera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrows=['↑','↗','→','↘','↓','↙','←','↖'];this.compassText='归乡信物 '+arrows[(Math.round(angle/(Math.PI/4))+8)%8]+' '+getArea(home.area).name;}else this.compassText='';}this.hud.trainingRange=this.trainingRange;this.hud.update(this.session,this.camera,this.loading?'正在准备场景与人物…':this.toast||this.encounterDirection(),this.saved,this.compassText,this.toast?this.toastRole:'text.normal');this.taskPresence?.update(this.session,this.hud.activeGuidance,!!paused||this.hud.automationExpanded,this.sceneInteraction?.visibleTargetId);this.portalHud?.update(this.session,!!this.menu||this.loading||!!this.failure||!!this.session.state.dialogue||!!this.session.state.dice.active||this.hud.portrait,this.sceneInteraction?.visibleTargetId??this.taskPresence?.captionTargetId);this.renderModal();if(this.menu.startsWith('journey'))updateJourneyCooldowns(this.hud,this.session);this.dicePanel?.update(Math.min(dt,.1));this.d20Panel?.update(Math.min(dt,.1));
  }
- onDestroy(){this.expedition?.destroy();this.expedition=undefined;this.townBlock?.destroy(this.world);this.townBlock=undefined;if(this.hud)suspendRedemptionInput(this.hud);this.viewportCleanup?.();if(this.previousPhysicsAutoSimulation!==undefined){PhysicsSystem.instance.autoSimulation=this.previousPhysicsAutoSimulation;this.previousPhysicsAutoSimulation=undefined;}this.memoryCleanup();for(const type of [Input.EventType.TOUCH_START,Input.EventType.TOUCH_MOVE,Input.EventType.TOUCH_END,Input.EventType.TOUCH_CANCEL] as const)input.off(type,this.movementTouch,this);this.destroyed=true;this.automationTime?.flush();this.platform?.rewardedVideo.dispose();this.combatAudio?.dispose();this.music?.dispose();this.platform?.auth.dispose();this.platform?.updates.dispose();input.off(Input.EventType.KEY_DOWN,this.keyDown,this);input.off(Input.EventType.KEY_UP,this.keyUp,this);input.off(Input.EventType.MOUSE_MOVE,this.mouseMove,this);input.off(Input.EventType.MOUSE_DOWN,this.mouseDown,this);input.off(Input.EventType.MOUSE_UP,this.mouseUp,this);input.off(Input.EventType.MOUSE_WHEEL,this.mouseWheel,this);if(this.camera)Tween.stopAllByTarget(this.camera);this.cleanup?.();this.save();this.dicePanel?.clear();this.d20Panel?.destroy();this.loadingScreen?.destroy();this.impact?.destroy();this.sceneInteraction?.destroy();this.treasureView?.destroy();this.groundLootView?.destroy();this.taskPresence?.destroy();this.portalHud?.destroy();this.enemyFeedback?.destroy();this.campaignView?.destroy();this.hud?.destroy();this.actors?.destroy();this.effects?.destroy();this.flatWorld?.destroy();this.nativePortals?.destroy();this.flatPortrait?.destroy();this.flatHead?.destroy();this.petCompanion?.destroy();this.petCompanion=undefined;this.world?.destroy();this.riverPending?.destroy();this.releaseRiver();this.mapResources.destroy();this.preparationResources?.destroy();UiSkin.dispose();EquipmentArt.dispose();SceneBuilder.releaseAssets();Effects.dispose();if(DEV)delete(globalThis as any).__chapter;}
+ onDestroy(){this.townBlock?.destroy(this.world);this.townBlock=undefined;if(this.hud)suspendRedemptionInput(this.hud);this.viewportCleanup?.();if(this.previousPhysicsAutoSimulation!==undefined){PhysicsSystem.instance.autoSimulation=this.previousPhysicsAutoSimulation;this.previousPhysicsAutoSimulation=undefined;}this.memoryCleanup();for(const type of [Input.EventType.TOUCH_START,Input.EventType.TOUCH_MOVE,Input.EventType.TOUCH_END,Input.EventType.TOUCH_CANCEL] as const)input.off(type,this.movementTouch,this);this.destroyed=true;this.automationTime?.flush();this.platform?.rewardedVideo.dispose();this.combatAudio?.dispose();this.music?.dispose();this.platform?.auth.dispose();this.platform?.updates.dispose();input.off(Input.EventType.KEY_DOWN,this.keyDown,this);input.off(Input.EventType.KEY_UP,this.keyUp,this);input.off(Input.EventType.MOUSE_MOVE,this.mouseMove,this);input.off(Input.EventType.MOUSE_DOWN,this.mouseDown,this);input.off(Input.EventType.MOUSE_UP,this.mouseUp,this);input.off(Input.EventType.MOUSE_WHEEL,this.mouseWheel,this);if(this.camera)Tween.stopAllByTarget(this.camera);this.cleanup?.();this.save();this.dicePanel?.clear();this.d20Panel?.destroy();this.loadingScreen?.destroy();this.impact?.destroy();this.sceneInteraction?.destroy();this.treasureView?.destroy();this.groundLootView?.destroy();this.taskPresence?.destroy();this.portalHud?.destroy();this.enemyFeedback?.destroy();this.campaignView?.destroy();this.hud?.destroy();this.actors?.destroy();this.effects?.destroy();this.flatWorld?.destroy();this.nativePortals?.destroy();this.flatPortrait?.destroy();this.flatHead?.destroy();this.petCompanion?.destroy();this.petCompanion=undefined;this.world?.destroy();this.mapResources.destroy();this.preparationResources?.destroy();UiSkin.dispose();EquipmentArt.dispose();SceneBuilder.releaseAssets();Effects.dispose();if(DEV)delete(globalThis as any).__chapter;}
 }
 

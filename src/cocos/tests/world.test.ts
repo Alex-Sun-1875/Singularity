@@ -1,3 +1,5 @@
+import {riverDistrict} from '../assets/scripts/chapters/chapter-03/data/RiverFields';
+import {RIVER_PINS} from '../assets/scripts/chapters/chapter-03/data/RiverPins';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS, R1_ROADS, getArea } from '../assets/scripts/world/data/WorldData';
@@ -114,9 +116,10 @@ function reachableCells(area: AreaDef): Set<string> {
 test('all local points and return entries are collision free and physically reachable', () => {
   const ids: string[] = [];
   for (const area of Object.values(AREAS)) {
-    const dungeon=dungeonPlan(area.id),minSpan=dungeon?45:area.kind==='interior'?10:90;
-    assert.ok(area.width >= minSpan && area.width <= 160 && area.depth >= minSpan && area.depth <= 160, `${area.id} has usable landmark space`);
+    const district=riverDistrict(area.id),dungeon=dungeonPlan(area.id),minSpan=dungeon?45:area.kind==='interior'?10:90;
+    assert.ok(district?area.width===360&&area.depth===240:area.width >= minSpan && area.width <= 160 && area.depth >= minSpan && area.depth <= 160, `${area.id} has usable landmark space`);
     if(dungeon)assert.ok(dungeon.rooms.length>=4&&dungeon.walls.length>=16&&area.obstacles.some(o=>o.kind==='dungeon-plinth'),`${area.id} has connected interior rooms and a physical shrine`);
+    else if(district)assert.equal(Object.keys(RIVER_PINS[district.key]).length,20);
     else if (area.kind !== 'interior') assert.ok(area.buildings.length >= 2, `${area.id} has several landmark spaces`);
     const cells = reachableCells(area);
     for (const object of [...area.objects, ...area.exits, ...area.enemies]) {
@@ -127,7 +130,8 @@ test('all local points and return entries are collision free and physically reac
     for (const exit of area.exits) {
       const destination = getArea(exit.to);
       assert.ok(walkable(destination, exit.entry), `${area.id}/${exit.id} return entry is safe`);
-      assert.ok(Math.abs(exit.x) >= area.width / 2 - 3 || Math.abs(exit.z) >= area.depth / 2 - 3 || exit.id.includes('door') || exit.id.includes('E0'), `${area.id}/${exit.id} is on an actual border or doorway`);
+      const pin=district&&RIVER_PINS[district.key][district.exits[exit.to]];
+      assert.ok(district?pin&&pin[0]===exit.x&&pin[1]===exit.z:Math.abs(exit.x) >= area.width / 2 - 3 || Math.abs(exit.z) >= area.depth / 2 - 3 || exit.id.includes('door') || exit.id.includes('E0'), `${area.id}/${exit.id} is on an actual border or doorway`);
       for (const other of area.exits) if (other.id !== exit.id) assert.ok(distance(exit,other) > 3, `${area.id} has distinct walking thresholds for ${exit.id} and ${other.id}`);
     }
     for (const building of area.buildings) {

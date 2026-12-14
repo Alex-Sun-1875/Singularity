@@ -32,6 +32,18 @@ const english:Record<string,[string,string]>={
  'c2-armory':['The Armory Beyond the Bridge','Cross to the armory and collect the equipment and supplies the workers left there.'],
  'c2-hrag':['Hrag, the Torchsnuff Wolf King','Agree on a rescue with Ida and Bren, then double back through the fortress to the sluice. Defeat Hrag outside and bring the stranded family back.'],
  'c2-contact':['A Contact You Can End','Try the withdrawal signal from the sluice, then correct the accident record and hand over the outside gate key at the inn.'],
+ 'c3-wind':['Two Trails in the Wind','Defeat the ambushers on the north shore and trace the child listed twice on the roll.'],
+ 'c3-roll':['An Empty Ship','Compare the tickets, then shade the lantern workshop mirror to test the second ship.'],
+ 'c3-bells':['Bells Against the Wind','Clear the hill and read the withdrawal protocol in the old hall.'],
+ 'c3-descent':['The Dry Stairs','Secure the lower hall and read the archive under the bells.'],
+ 'c3-gate':['Names Under Water','Read the maintenance log. Fight the keeper or release the pressure from inside.'],
+ 'c3-archive':['Chisel Marks','Read the carving from both angles and compare it with the modern rubbing.'],
+ 'c3-mirrors':['Abyssal Tidebeast','Disable the mirrors from the gallery or defeat the custodian. Follow the plans back to the northeast channel of the Sunken Bell Sanctuary and defeat the Abyssal Tidebeast to free the guide rope.'],
+ 'c3-reeds':['Echoes in the Reeds','Clear an escape route and weigh the wreck. The second ship has no draft.'],
+ 'c3-seals':['Blackened Seals','Reclaim the warehouse and compare the shipping records with the refunds.'],
+ 'c3-crane':['Under the Crane','Clear the platform and lock the crane to lower the bridge.'],
+ 'c3-ash':['Ash Tide Commander','Defeat the commander and his guards, verify the cargo and choose a seal.'],
+ 'c3-return':['One Name Each','Return the roll and let the passengers answer for themselves.'],
 };
 /** Semantic stage IDs own their bundled copy, independently of reward receipts. */
 export function localizeCampaignStages<T extends {id:string;name:string;story:string}>(stages:T[]):void {

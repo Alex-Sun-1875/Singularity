@@ -40,7 +40,7 @@ const kindOf=(e:EnemyState):DropKind=>e.bossId?'boss':e.kind==='captain'||e.temp
 const stonesFor=(h:Harvest)=>{const bonus=h.bonusCount??0;return h.kind==='boss'?3*(h.count+bonus):h.kind==='elite'?h.count+bonus:Math.floor((h.count-bonus+hash('stone:'+h.area+':'+h.enemy)%3)/3)+bonus;};
 const gemsFor=(h:Harvest)=>{if(h.earnedGems!==undefined)return h.earnedGems;const interval=h.kind==='boss'?1:h.kind==='elite'?3:8;return Math.floor((h.count+hash('gem:'+h.area+':'+h.enemy)%interval)/interval);};
 const taskValid=(s:GameState,t:TaskGift)=>{
- if(!integer(t.chapter,2,1)||typeof t.source!=='string'||s.receipts[t.source]!==true||t.chapter===2&&!s.progression.secondChapter)return false;
+ if(!integer(t.chapter,3,1)||typeof t.source!=='string'||s.receipts[t.source]!==true||t.chapter===2&&!s.progression.secondChapter)return false;
  const original=JOURNEY_TASKS.find(task=>journeyTaskKey(task.id)===t.source),stage=CAMPAIGN_STAGES.find(stage=>campaignStageKey(stage.id)===t.source),event=t.source.startsWith('campaign:')?CAMPAIGN_EVENTS[t.source.slice(9)]:undefined;
  if((original?.chapter??stage?.chapter??(event?chapterForArea(event.area):0))!==t.chapter)return false;
  if(original)return s.flags[t.source]===true&&Number(s.progression.xpReceipts[t.source]??0)>0;

@@ -47,10 +47,11 @@ export function combatBudgetLevel(level:number):number {
  return 40;
 }
 
+export const CHAPTER_THREE_OPEN=BUILD_PROFILE.name!=='release';
 export const CAMPAIGN_PHASES=[
  {chapter:1,level:1,endLevel:10,enhance:1,recommendedBossLevel:10,bossContentLevel:10,bossDurabilityMultiplier:14,released:true},
  {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.hrag.level,bossContentLevel:MAIN_STORY_BOSSES.hrag.level,bossDurabilityMultiplier:12,released:true},
- {chapter:3,level:21,endLevel:30,enhance:3,recommendedBossLevel:30,bossContentLevel:30,bossDurabilityMultiplier:17,released:false},
+ {chapter:3,level:21,endLevel:30,enhance:3,recommendedBossLevel:30,bossContentLevel:30,bossDurabilityMultiplier:17,released:CHAPTER_THREE_OPEN},
  {chapter:4,level:31,endLevel:40,enhance:4,recommendedBossLevel:40,bossContentLevel:40,bossDurabilityMultiplier:18,released:false},
  {chapter:5,level:41,endLevel:50,enhance:5,recommendedBossLevel:50,bossContentLevel:50,bossDurabilityMultiplier:18.5,released:false},
  {chapter:6,level:51,endLevel:60,enhance:6,recommendedBossLevel:60,bossContentLevel:60,bossDurabilityMultiplier:19,released:false},
@@ -80,6 +81,14 @@ export const RELEASED_CHAPTER_XP_SOURCES:Record<number,{story:string[];fixedFirs
   'enemy:H03:campaign-workshop-crawler','enemy:H03:campaign-workshop-spitter','enemy:H03:campaign-workshop-hound-a','enemy:H03:campaign-workshop-hound-b',
   mainStoryBossExperience(MAIN_STORY_BOSSES.gareth),mainStoryBossExperience(MAIN_STORY_BOSSES.hrag),'enemy:H08:campaign-H08-R2-2-2','enemy:H08:campaign-H08-R2-2-3',
  ]},
+ 3:{story:['journey:task:river-wind','journey:task:river-roll','journey:task:river-bells','journey:task:river-stairs','journey:task:river-reeds','journey:task:river-seals','journey:task:river-home','M5_XP_1','M5_XP_2','M6_XP_1'],fixedFirstClear:[
+  'enemy:B02:campaign-B02-R3-1-1','enemy:B02:campaign-B02-R3-1-2',
+  'enemy:B07:campaign-B07-R3-3-1','enemy:B07:campaign-B07-R3-1-2',
+  'enemy:U2-05:campaign-U2-05-U2-2-1','enemy:U2-05:campaign-U2-05-U2-4-2',
+  'enemy:B09:campaign-B09-R3-4-1','enemy:B09:campaign-B09-R3-2-2',
+  'enemy:B11:campaign-B11-R3-4-1','enemy:B11:campaign-B11-R3-1-2',
+  mainStoryBossExperience(MAIN_STORY_BOSSES.sails),mainStoryBossExperience(MAIN_STORY_BOSSES.ash),'enemy:B10:campaign-B10-R3-1-2','enemy:B10:campaign-B10-R3-1-3','enemy:B10:campaign-B10-R1-3-4',
+ ]},
 };
 
 /** Exit includes the next chapter's entry level. Chapter two reserves part of
@@ -87,7 +96,7 @@ export const RELEASED_CHAPTER_XP_SOURCES:Record<number,{story:string[];fixedFirs
  * Future source allocations stay unassigned until real content is authored.
  */
 export const CAMPAIGN_CHAPTER_BUDGETS=CAMPAIGN_PHASES.map((phase,index)=>{
- const entryTotalXp=cumulativeXp(phase.level),exitLevel=CAMPAIGN_PHASES[index+1]?.level??CAMPAIGN_MAX_LEVEL;
+ const entryTotalXp=cumulativeXp(phase.chapter===3?CAMPAIGN_PHASES[1].endLevel:phase.level),exitLevel=CAMPAIGN_PHASES[index+1]?.level??CAMPAIGN_MAX_LEVEL;
  const exitTotalXp=cumulativeXp(exitLevel),sources=RELEASED_CHAPTER_XP_SOURCES[phase.chapter],requiredXp=exitTotalXp-entryTotalXp;
  const mainXp=phase.chapter===2?secondChapterMainExperience(requiredXp)-SECOND_CHAPTER_STORY_XP_REDUCTION:requiredXp,typicalExplorationXp=Math.round(requiredXp*CAMPAIGN_PACING.typicalExplorationShare),freeCombatXp=0;
  const activeDays=CAMPAIGN_PACING.chapterActiveDays[index];

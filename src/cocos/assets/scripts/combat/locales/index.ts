@@ -1,5 +1,7 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
+ 'boss.sailsName':'渊潮巨兽','boss.sailsLash':'双腕拍浪','boss.sailsSweep':'卷帆回扫',
+ 'boss.sailsBreaker':'沉钟涌潮','boss.sailsPearl':'吐潮珠','boss.sailsFork':'分流夺船',
  'boss.hragName':'熄炬狼王·赫拉格','boss.hragPounce':'左右连爪','boss.hragTurn':'踏烬横扫',
  'boss.garethName':'沉港骑士·加雷斯','boss.garethJavelin':'骑阵投枪','boss.garethCharge':'破阵冲撞','boss.garethSabre':'鞍侧劈斩','boss.garethGuard':'立刃格挡',
  'boss.garethShortCharge':'贴身冲撞',
@@ -58,6 +60,8 @@ const zh={
  'feedback.echo':'影','feedback.echoTotal':'分身合计','feedback.evasion':'闪避','feedback.absorbed':'吸收',
 };
 const en:Record<keyof typeof zh,string>={
+ 'boss.sailsName':'Abyssal Tidebeast','boss.sailsLash':'Twin lash','boss.sailsSweep':'Reefing sweep',
+ 'boss.sailsBreaker':'Drowned bell surge','boss.sailsPearl':'Pearl volley','boss.sailsFork':'Split current',
  'boss.hragName':'Torchsnuff Wolf King · Hrag','boss.hragPounce':'Alternating claw rakes','boss.hragTurn':'Ashen sweep',
  'boss.garethName':'Sunken Harbor Knight · Gareth','boss.garethJavelin':'Mounted javelin throw','boss.garethCharge':'Linebreaker charge','boss.garethSabre':'Saddle-side slash','boss.garethGuard':'Upright blade guard',
  'boss.garethShortCharge':'Close charge',

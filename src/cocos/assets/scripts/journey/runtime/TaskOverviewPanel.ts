@@ -3,6 +3,7 @@ import type {Hud} from '../../app/Hud';
 import type {MenuRow} from '../../shared/ui/MenuPanel';
 import {JOURNEY_CHAPTERS,JOURNEY_TASKS,journeyBossKey,journeyChapterDisplay,type JourneyTask,type JourneyChapter} from '../data/ChapterJourney';
 import {getArea} from '../../world/data/WorldData';
+import {campaignChapterReady} from '../data/CampaignStages';
 import {chapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {encounterText as text} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
 import {taskPanelText as panelText} from '../locales/TaskPanelText';
@@ -19,7 +20,7 @@ export function taskGoal(game:GameSession,task:JourneyTask):string {
 const chapterRow=(game:GameSession,chapter:JourneyChapter):MenuRow=>{
  const display=journeyChapterDisplay(chapter),action='journey-chapter:'+chapter.id;
  if(!chapter.available)return {label:display.title,detail:display.story,action};
- const tasks=JOURNEY_TASKS.filter(task=>task.chapter===chapter.id),done=tasks.filter(task=>game.journey.taskDone(task)).length,current=game.journey.currentTask(chapter.id),won=!!game.state.receipts[journeyBossKey(chapter.id)],locked=chapter.id===2&&!game.state.progression.secondChapter;
+ const tasks=JOURNEY_TASKS.filter(task=>task.chapter===chapter.id),done=tasks.filter(task=>game.journey.taskDone(task)).length,current=game.journey.currentTask(chapter.id),won=!!game.state.receipts[journeyBossKey(chapter.id)],locked=!campaignChapterReady(game.state,chapter.id);
  const progress=panelText('progress',{done,total:tasks.length,boss:panelText(won?'boss.done':'boss.pending')}),goal=locked?panelText('levelGate',{level:chapter.level}):current?panelText('current',{name:current.name}):won?panelText('chapterFinished'):panelText('current',{name:panelText('bossGoal',{boss:chapter.bossName})});
  return {label:display.title,detail:display.story+'\n'+progress+'\n'+goal,action};
 };
@@ -34,7 +35,7 @@ export function renderTaskOverview(hud:Hud,game:GameSession,menu:string):boolean
  }
  if(menu==='journey-tasks:main'){
   const rows:MenuRow[]=JOURNEY_TASKS.map(task=>{
-   const done=game.journey.taskDone(task),current=game.journey.currentTask(task.chapter)?.id===task.id,locked=task.chapter===2&&!game.state.progression.secondChapter,reward=game.journey.rewardView(task),view=chapterTwoEncounterView(game.state,task.id),status=panelText(done?'status.done':locked?'status.locked':current?'status.current':'status.pending');
+   const done=game.journey.taskDone(task),current=game.journey.currentTask(task.chapter)?.id===task.id,locked=!campaignChapterReady(game.state,task.chapter),reward=game.journey.rewardView(task),view=chapterTwoEncounterView(game.state,task.id),status=panelText(done?'status.done':locked?'status.locked':current?'status.current':'status.pending');
    return {label:panelText('taskTitle',{chapter:task.chapter,name:task.name}),detail:status+' · '+getArea(task.area).name+' · '+taskGoal(game,task)+'\n'+pacingRewardText(reward)+(view?'\n'+text('ui.routeCount',{count:view.routes.length,known:view.clues.filter(clue=>clue.known).length,total:view.clues.length}):''),action:'journey-task:'+task.id+':tasks'};
   });
   hud.showList(panelText('title'),panelText('mainHelp'),rows,[{back:true,label:panelText('return'),action:'close'},{label:panelText('hunt'),action:'hunting'},{label:panelText('campaignLog'),action:'campaign-log'}],hud.touchTargetSize,{placement:'center',tabs:taskPanelTabs('main')});return true;

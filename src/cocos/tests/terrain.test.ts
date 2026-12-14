@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {riverDistrict,riverObstacles} from '../assets/scripts/chapters/chapter-03/data/RiverFields';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS,getArea} from '../assets/scripts/world/data/WorldData';
@@ -53,7 +55,10 @@ test('every terrain slope is at most35degrees including water banks and bridge a
 test('terrain water barriers preserve real walking approaches to every object, exit and return entry',()=>{
   const cached=new Map<string,{nav:Navigation;seen:Set<string>}>();
   for(const area of Object.values(AREAS)){
-    const terrain=getTerrain(area),nav=new Navigation(area.width,area.depth,[...area.obstacles,...terrain.barriers]);
+    const terrain=getTerrain(area),district=riverDistrict(area.id);
+    const plan=district?JSON.parse(readFileSync('assets/resources/expedition/'+district.key+'/plan.json','utf8')):undefined;
+    const obstacles=plan?riverObstacles(plan):[...area.obstacles,...terrain.barriers];
+    const nav=new Navigation(area.width,area.depth,obstacles,true);
     for(const ramp of terrain.ramps){
       assert.ok(!nav.blocked(ramp.start,.6)&&!nav.blocked(ramp.end,.6),`${area.id}/${ramp.id} has dry unobstructed ramp endpoints`);
       assert.ok(nav.path(ramp.start,ramp.end).length,`${area.id}/${ramp.id} has a physical route between its levels`);

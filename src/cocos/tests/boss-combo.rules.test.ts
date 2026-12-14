@@ -1332,7 +1332,7 @@ test('distant boss rotations add locked, independently telegraphed pressure beat
    assert.ok(lockedFor>=minLock,id);
    assert.deepEqual(release.geometry,lock?.geometry,id);
   }
-  assert.equal(cast.at(-1)?.duration,id===HRAG_ID?MAIN_STORY_BOSS_TIMING.minimumRecovery:1.08,id);
+  assert.equal(cast.at(-1)?.duration,mainStoryBoss(id)?MAIN_STORY_BOSS_TIMING.minimumRecovery:1.08,id);
   assert.equal(combat.cooldowns[pressureId],id===HRAG_ID?.7:4.5,id);
   for(const projectile of state.projectiles)validateEnemyProjectile(projectile,state.enemies);
   validateEnemyCombat(boss,state.time);

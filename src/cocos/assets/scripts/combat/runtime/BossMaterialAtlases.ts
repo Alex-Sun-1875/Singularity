@@ -112,6 +112,11 @@ export const BOSS_MATERIAL_ATLASES={
    248
   ]
  },
+ "pixelfx": {
+  "path": "shared/vfx/boss-ground/pixelfx/texture",
+  "size": [272,720],
+  "foreground": true
+ },
  "BEAST_HRAG": {
   "path": "chapters/chapter-01/bosses/hrag/vfx/hrag-flames/texture",
   "size": [
@@ -231,6 +236,9 @@ export const BOSS_MATERIAL_CELLS={
  chain:["SIDE_C2_ORDERS", 2, 2, 244, 244],
  spectralChain:["SIDE_C2_ORDERS", 250, 2, 240, 148],
  ironLinks:["SIDE_C2_ORDERS", 494, 2, 320, 112],
+ steelSlash:["pixelfx",4,4,264,64],
+ emberSlash:["pixelfx",4,220,264,64],
+ hitBurst:["pixelfx",4,436,128,64],
  hragWick:["BEAST_HRAG", 8, 264, 496, 240],
  hragSweepFront:["BEAST_HRAG", 520, 264, 496, 116],
  hragSweepAsh:["BEAST_HRAG", 520, 388, 496, 116],

@@ -59,7 +59,7 @@ def add_mounted_combinations(manifest):
     actions['gareth_sabre_return'] = action('attack_sword_step0', [6, 5, 4, 2, 2, 1, 0],
         [10, 9, 9, 8, 8, 11, 0], [0, .15, .31, .47, .59, .71, 1], [.47, .59])
     actions['gareth_short_charge'] = action('attack_sword', [0, 1, 2, 3, 4, 6, 9, 12, 14, 15],
-        [0, 4, 4, 5, 5, 6, 6, 7, 7, 0], [0, .10, .23, .37, .46, .55, .65, .77, .88, 1], [.37, .77])
+        [0, 4, 4, 5, 6, 5, 6, 7, 7, 0], [0, .10, .23, .37, .46, .55, .65, .77, .88, 1], [.37, .77])
     throws = [0, .10, .24, .46, .53, .68, 1]
     actions['gareth_javelin_reload'] = action('spell', [10, 1, 4, 7, 8, 10, 15],
         [3, 1, 1, 2, 2, 3, 0], throws, [.46, .68])

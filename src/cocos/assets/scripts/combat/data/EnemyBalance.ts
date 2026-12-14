@@ -8,10 +8,12 @@ import {BRIDGE_WARDEN_ID,mainStoryBoss} from '../../chapters/data/MainStoryBosse
 export const ENEMY_DURABILITY={base:80,perLevel:30,quadratic:1.25,light:.85,heavy:1.25,elite:3,firstBoss:CAMPAIGN_PHASES[0].bossDurabilityMultiplier,mainBoss:CAMPAIGN_PHASES[1].bossDurabilityMultiplier,beastBoss:12,waveVeteran:1.2} as const;
 type EnemyBudget=Pick<EnemySpawn,'kind'|'bossId'|'templateId'|'level'>&{respawnCount?:number};
 const BOSS_DEFENSE:Readonly<Record<string,DefenseRatings>>={
+ BEAST_SAILS:{armor:55,fire:38,lightning:0,arcane:43},
  BEAST_HRAG:{armor:54,fire:51,lightning:22,arcane:32},
  BOSS_R1:{armor:51,fire:14,lightning:6,arcane:28},
  BOSS_GARETH:{armor:44,fire:72,lightning:47,arcane:28},
  BOSS_NAILOS:{armor:32,fire:13,lightning:12,arcane:14},
+ BOSS_R3:{armor:58,fire:20,lightning:18,arcane:34},
  BOSS_R2:{armor:68,fire:37,lightning:41,arcane:35},
  SIDE_C2_FORGE:{armor:63,fire:40,lightning:24,arcane:29},
  [CHAINWELL_ARCHER]:{armor:28,fire:16,lightning:21,arcane:24},
@@ -24,6 +26,8 @@ const REMATCH_BOSS_DEFENSE:Readonly<Partial<Record<string,DefenseRatings>>>={
  BOSS_NAILOS:{...BOSS_DEFENSE.BOSS_NAILOS,armor:39,fire:13,lightning:9},
  BOSS_R1:{...BOSS_DEFENSE.BOSS_R1,armor:61,fire:24,lightning:4},
  BOSS_GARETH:{...BOSS_DEFENSE.BOSS_GARETH,armor:47,fire:90,lightning:45},
+ BOSS_R3:{...BOSS_DEFENSE.BOSS_R3,armor:67,fire:72,lightning:32},
+ BEAST_SAILS:{...BOSS_DEFENSE.BEAST_SAILS,armor:65,fire:78,lightning:23},
  BEAST_HRAG:{...BOSS_DEFENSE.BEAST_HRAG,armor:64,fire:70,lightning:17},
 };
 const REMATCH_SWORD_ARMOR:Readonly<Partial<Record<string,number>>>={

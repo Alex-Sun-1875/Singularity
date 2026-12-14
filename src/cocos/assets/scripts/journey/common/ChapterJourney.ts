@@ -1,5 +1,5 @@
 import {claimEconomyGold,economyReward} from '../../economy/common/EconomyRewards';
-import {nextCampaignStage,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../data/CampaignStages';
+import {nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../data/CampaignStages';
 import {equipmentGrowthPlan} from '../../equipment/data/CampaignEquipmentGrowth';
 import {journeyText as tr} from '../locales';
 import type {GameState,EnemyState} from '../../core/GameSession';
@@ -19,7 +19,12 @@ export class ChapterJourney {
  constructor(private host:Host){}
  private get s(){return this.host.state();}
  taskDone(task:JourneyTask){return !!this.s.receipts[journeyTaskKey(task.id)];}
- currentTask(chapter=chapterForArea(this.s.area)){return JOURNEY_TASKS.find(t=>t.chapter===chapter&&!this.taskDone(t));}
+ currentTask(chapter=chapterForArea(this.s.area)){
+  const task=JOURNEY_TASKS.find(t=>t.chapter===chapter&&!this.taskDone(t));
+  if(chapter!==3||!task)return task;
+  const stage=nextCampaignStage(this.s,chapter);
+  if(stage&&campaignChapterReady(this.s,chapter)&&nextCampaignStageAction(this.s,stage)?.taskId===task.id)return task;
+ }
  visible(id:string){const task=JOURNEY_TASKS.find(t=>t.id===id);return !task||this.currentTask(task.chapter)?.id===id;}
  progress(task:JourneyTask){return task.goal==='hunt'?Math.min(task.kills!,Number(this.s.receipts[`journey:hunt:${task.area}`]??0)):0;}
  ready(task:JourneyTask){if(this.currentTask(task.chapter)?.id!==task.id||this.s.area!==task.area)return false;if(task.goal==='encounter')return chapterTwoEncounterResolved(this.s,task.encounterId??task.id);if(task.goal==='hunt')return this.progress(task)>=task.kills!;if(task.goal==='clear'){const fixed=this.s.enemies.filter(e=>countsForCampaignClear(e)&&!e.id.startsWith('early-')),battle=campaignBattle(task.area);return fixed.length>0&&fixed.every(e=>e.hp<=0)&&(!battle||!!this.s.flags[`campaign:battle:${battle.id}:complete`]);}return true;}
@@ -28,6 +33,10 @@ export class ChapterJourney {
  complete(id:string){const task=JOURNEY_TASKS.find(t=>t.id===id);if(!task||!this.ready(task))return false;
   const key=journeyTaskKey(id);this.s.receipts[key]=true;this.s.flags[key]=true;this.host.experience(key,task.experience);
   for(const reward of chapterTaskEquipment(task.id,this.s.combat.family??'WAR')){const source=chapterTaskEquipmentSource(task.id,reward.group);if(this.s.receipts[source]!==undefined)continue;this.s.receipts[source]=reward.item;this.s.receipts[source+':meta']=JSON.stringify([1,this.s.combat.family??'WAR']);this.host.grant(reward.item,source);}
+  if(id==='river-home'){
+   this.s.flags['journey:preview-complete']=true;
+   this.host.emit('journey_complete','名册已交还，第三章主线完成。');
+  }
   const reward=this.rewardView(task);
   claimEconomyGold(this.s,key);
   for(const field of ['iron','runes','cores'] as const)this.s.player[field]=Math.min(9999,this.s.player[field]+reward[field]);
@@ -41,7 +50,7 @@ export class ChapterJourney {
   claimEconomyGold(this.s,key);
   for(const kind of ['iron','runes','cores'] as const)this.s.player[kind]=Math.min(9999,this.s.player[kind]+materials[kind]);this.host.changed();
   this.host.emit('chapter_clear',tr('life.chapterCleared',{chapter:id}),{chapter:id});
-  if(PLAYABLE_CHAPTERS.every(c=>this.s.receipts[journeyBossKey(c.id)])){this.s.flags['journey:preview-complete']=true;this.host.emit('journey_complete','第一、第二章共同关底均已击败；第3—8章尚未开放，可以继续任务、狩猎与收集。');}
+  if(PLAYABLE_CHAPTERS.length===2&&PLAYABLE_CHAPTERS.every(c=>this.s.receipts[journeyBossKey(c.id)])){this.s.flags['journey:preview-complete']=true;this.host.emit('journey_complete','第一、第二章关底已击败。后续章节敬请期待。');}
  }
  rewardAvailable(chapter:number,route:string){return false;}
  claim(chapter:number,route:string,item:string){return false;}

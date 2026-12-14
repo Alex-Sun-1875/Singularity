@@ -1,4 +1,5 @@
 export const BOSS_ASSET_ROOTS:Readonly<Record<string,string>>={
+ "BEAST_SAILS": "chapters/chapter-03/bosses/broken-sails-mother",
  "BEAST_HRAG": "chapters/chapter-01/bosses/hrag",
  "BOSS_R1": "chapters/chapter-01/bosses/grey-captain",
  "ELITE_01": "chapters/chapter-01/bosses/pick-foreman",
@@ -25,6 +26,7 @@ export const BOSS_NATIVE_MODELS:Readonly<Partial<Record<string,{prefab:string;sc
 };
 
 export const BOSS_FLAT_ASSETS:Readonly<Record<string,string>>={
+ "sails/whole-body": "chapters/chapter-03/bosses/broken-sails-mother/appearance",
  "hrag/whole-body": "chapters/chapter-01/bosses/hrag/appearance",
  "captain/grey-full": "chapters/chapter-01/bosses/grey-captain/appearance",
  "elite-01": "chapters/chapter-01/bosses/pick-foreman/appearance",

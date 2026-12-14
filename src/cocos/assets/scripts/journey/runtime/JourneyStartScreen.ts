@@ -32,11 +32,6 @@ export class JourneyStartScreen extends Component {
   const left=-hud.width/2+Math.max(pad,safe.x),right=-hud.width/2+Math.min(hud.width-pad,safe.x+safe.width),bottom=-hud.height/2+Math.max(pad,safe.y),x=(left+right)/2;
   const vertical=hud.height/R.height,art=Math.min(vertical,hud.width/R.width,R.maxWidth*u/R.buttonWidth),width=R.buttonWidth*art,visualH=R.buttonHeight*art,hit=Math.max(hud.touchTargetSize,R.hit*u),step=Math.max(R.buttonStep*vertical,hit+R.gap*u);
   this.node.addComponent(BlockInputEvents);
-  if(BUILD_PROFILE.name==='test'&&!failure&&!state.temporary){
-   const w=112*u,h=Math.max(hud.touchTargetSize,48*u);
-   const survey=hud.node('ExpeditionEntry',this.node,right-w/2,bottom+h/2,w,h).addComponent(GoldMenuButton);
-   survey.configure({label:'第三章 · 河湾',width:w,height:h,unit:u,visualHeight:h*.86,pixelScale:art,fontSize:14*u},()=>hud.actions.click('expedition:start'));
-  }
   const shade=this.node.addComponent(CompactGraphics);shade.fillColor=new Color(C.background.r,C.background.g,C.background.b,108);shade.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);shade.fill();
   const entries=[
    {action:'begin',label:failure?text('reload'):state.canContinue?text('continue'):state.recoveryRequired?text('unavailable'):text('start'),disabled:!state.canContinue&&state.recoveryRequired},

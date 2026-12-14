@@ -4,8 +4,6 @@ import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
-import {riverArea} from '../../world/data/ExpeditionAreas';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {AtlasUi as UI} from '../../shared/ui/AtlasUi';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
@@ -28,8 +26,6 @@ export interface JournalOpenOptions {mode?:JournalMode;entryId?:string;filter?:J
 type Layout={x:number;y:number;w:number;h:number;side:number;bodyX:number;bodyY:number;bodyW:number;bodyH:number;rightX:number;rightW:number};
 type ScrollState={scroll:ScrollView;key:string};
 type DocumentBlock={kind:'title'|'status'|'heading'|'text'|'update'|'button'|'space';text:string;height:number;font?:number;action?:string;disabled?:boolean;current?:boolean;caption?:string};
-const riverTrialAction='expedition:river';
-const hasRiverTrial=(entry:JournalEntry)=>entry.actions.some(a=>a.action===riverTrialAction);
 
 /** One session-local book: browsing never starts a route or changes quest state. */
 export class AdventureJournalPanel {
@@ -55,13 +51,6 @@ export class AdventureJournalPanel {
   if(overview){this.focusMapTarget=false;this.map.openRegion(game.state.area);}
   else if(requested)this.focusMapTarget=true;
   this.visited=visited;const entries=journalEntries(game),preview=(requested??this.selected).startsWith('area:')?journalEntry(game,requested??this.selected):null;
-  // Keep this offer in the test UI. Quest and fast-travel registries must
-  // continue to see a locked chapter with no playable targets.
-  if(BUILD_PROFILE.name==='test'&&!this.hud.trainingRange){
-   const river=entries.findIndex(e=>e.id==='chapter:3'&&e.status==='upcoming');
-   if(river>=0)entries[river]={...entries[river],title:T('riverChapter'),summary:T('riverGuide'),statusText:T('riverNotice'),
-    actions:[{id:'river-trial',label:T(riverArea(game.state.area)?'riverBack':'riverEnter'),action:riverTrialAction,primary:true}]};
-  }
   if(preview&&!entries.some(entry=>entry.id===preview.id))entries.push(preview);
   const key=JSON.stringify([entries,this.hud.mapTravel]),changedModel=key!==this.modelKey;this.entries=entries;this.modelKey=key;
   if(options.mode)this.mode=options.mode;if(options.filter)this.filter=options.filter;
@@ -147,9 +136,7 @@ export class AdventureJournalPanel {
   this.label(header.node,T('title'),160*u,0,138*u,64*u,14*u,F.color('text.secondary')).verticalAlign=Label.VerticalAlign.CENTER;
   GoldPanelHeader.attach(header.node,{width:l.w,centerX:l.w/2,centerY:-32*u,unit:Math.max(u,this.pixelUnit),hit:this.hit,inset:12*u,viewport:this.hud,action:'close',dismissSide:'left'},()=>this.later('close'));
   for(const [index,mode,label]of [[0,'map',T('map')],[1,'journal',T('tasks')]] as const){const button=this.button(header.node,label,(307+index*80)*u,8*u,72*u,'journal:mode:'+mode,false,true,true,17*u),text=button.getComponentInChildren(Label)!;text.color=this.mode===mode?F.color(D.colorRoles.selected):F.color(D.colorRoles.ink);text.lineHeight=17*u*1.3;if(this.mode===mode)UiSkin.asset(button,'prep-active-v5',82*u,7*u,false).node.setPosition(0,-this.hit/2+8.5*u);}
-  const trial=this.entries.some(hasRiverTrial);
-  if(trial)this.button(header.node,T(riverArea(this.game.state.area)?'riverBack':'riverShortcut'),469*u,8*u,96*u,riverArea(this.game.state.area)?'river:return':'journey-chapter:3',false,true,false,14*u);
-  const chapter=this.entries.find(entry=>entry.id==='chapter:'+this.entry()?.chapter),captionW=(trial?113:200)*u;
+  const chapter=this.entries.find(entry=>entry.id==='chapter:'+this.entry()?.chapter),captionW=200*u;
   const caption=this.label(header.node,chapter?.title??'',l.w-78*u-captionW,0,captionW,64*u,11*u,F.color('text.secondary'));caption.horizontalAlign=Label.HorizontalAlign.RIGHT;caption.verticalAlign=Label.VerticalAlign.CENTER;caption.enableWrapText=false;
  }
  private clearNative(component:GComponent):void {for(const node of [...component.node.children])if(node!==component.displayListContainer){node.active=false;node.removeFromParent();node.destroy();}}
@@ -167,8 +154,7 @@ export class AdventureJournalPanel {
    if(!rows.length)rows.push({text:T('emptyLocations'),indent:0,h:rowH});
   }else{
    for(const chapter of this.entries.filter(entry=>entry.kind==='chapter'&&(entry.chapter<=3||this.futureOpen))){
-    const trial=hasRiverTrial(chapter);
-    rows.push({entry:chapter,text:chapter.title,secondary:trial?T('riverTrial'):chapter.status==='upcoming'?T('readOnly'):'',indent:0,h:rowH,action:'journal:chapter:'+chapter.chapter,disclosure:!trial,open:this.expanded.has(chapter.chapter)});
+    rows.push({entry:chapter,text:chapter.title,secondary:chapter.status==='upcoming'?T('readOnly'):'',indent:0,h:rowH,action:'journal:chapter:'+chapter.chapter,disclosure:true,open:this.expanded.has(chapter.chapter)});
     if(!this.expanded.has(chapter.chapter)||chapter.status==='upcoming')continue;
     const children=this.entries.filter(entry=>entry.parentId===chapter.id&&entry.kind!=='area'&&(!this.hideCompleted||entry.status!=='completed'));children.filter(entry=>entry.kind==='main').forEach(leaf);
     for(const kind of ['side','treasure','replay'] as const){const group=children.filter(entry=>entry.kind===kind);if(!group.length)continue;const set=kind==='side'?this.sideExpanded:kind==='treasure'?this.treasureExpanded:this.replayExpanded,open=set.has(chapter.chapter)||this.filter==='completed'&&kind==='replay';rows.push({text:T(kind),secondary:String(group.length),indent:0,h:rowH,action:'journal:group:'+kind+':'+chapter.chapter,disclosure:true,open});if(open)group.forEach(leaf);}
@@ -197,7 +183,7 @@ export class AdventureJournalPanel {
    if(!this.mapHost){right.removeChildren(0,-1,true);this.clearNative(right);this.mapHost=UI.place(right,new GComponent(),'JournalMapPane',0,0,width,l.bodyH);}
    const target=this.selectedTarget(entry),custom=this.customPoint?.area===game.state.area?this.customPoint:undefined;
    const focus:MapFocus|undefined=custom?{area:custom.area,point:custom.point,entryId:entry.id,custom:true}:target&&this.focusMapTarget?{area:target.area,point:target.point,entryId:entry.id,markerId:target.id,regionOnly:target.regionOnly}:undefined;
-   this.map.mount(game,this.visited,{host:this.mapHost,root,width,height:l.bodyH,unit:this.unit,minTouch:this.hit,markers:riverArea(game.state.area)?[]:journalMarkers(game,entry.id),...(focus?{focus}:{}),selection:this.mapSelection(entry,target),onSelectMarker:(id,markerId)=>this.later('journal:marker:'+encodeURIComponent(id)+':'+encodeURIComponent(markerId??'')),onSelectArea:area=>this.later('journal:entry:'+encodeURIComponent('area:'+area)),onSelectPoint:point=>{this.customPoint={...point,point:{...point.point}};this.map.updateSelection(this.mapSelection(entry,target));},onClearPoint:()=>{this.customPoint=undefined;this.map.updateSelection(this.mapSelection(entry,target));}});
+   this.map.mount(game,this.visited,{host:this.mapHost,root,width,height:l.bodyH,unit:this.unit,minTouch:this.hit,markers:journalMarkers(game,entry.id),...(focus?{focus}:{}),selection:this.mapSelection(entry,target),onSelectMarker:(id,markerId)=>this.later('journal:marker:'+encodeURIComponent(id)+':'+encodeURIComponent(markerId??'')),onSelectArea:area=>this.later('journal:entry:'+encodeURIComponent('area:'+area)),onSelectPoint:point=>{this.customPoint={...point,point:{...point.point}};this.map.updateSelection(this.mapSelection(entry,target));},onClearPoint:()=>{this.customPoint=undefined;this.map.updateSelection(this.mapSelection(entry,target));}});
    return;
   }
   if(this.mapHost){this.map.unmount();this.mapHost=null;}right.removeChildren(0,-1,true);this.clearNative(right);this.paperScroll=undefined;this.renderPaper(entry);
@@ -221,7 +207,7 @@ export class AdventureJournalPanel {
  private renderPaper(entry?:JournalEntry):void {
   const right=this.right!,l=this.layout!,u=this.unit,textInset=12*u,ruleInset=2*u,w=right.width-2*textInset,ruleW=right.width-2*ruleInset,sheet=UI.place(right,new GComponent(),'JournalDarkReader',0,0,right.width,l.bodyH);
   const mapAction=(action:string)=>action==='journal:mode:map'||action.startsWith('journey-map:'),primary=entry?.actions.find(action=>action.primary&&!mapAction(action.action));
-  const search=entry?.artifactSearch,footerAction=search||primary?.action===riverTrialAction?primary:undefined;
+  const search=entry?.artifactSearch,footerAction=search?primary:undefined;
   const progress=search?treasureText('artifactProgress',{found:search.found,total:search.total}):'',progressSize=Math.max(11*u,11*this.pixelUnit);
   const progressW=progress?this.textWidth(progress,progressSize)+12*u:0,titleW=Math.max(1,w-progressW);
   const canMap=!!entry?.targets.length&&entry.status!=='upcoming',title=entry?.title??T('title'),titleH=Math.max(26*u,Math.ceil(this.textWidth(title,20*u)/titleW)*26*u);
