@@ -6,6 +6,8 @@
 
 开发、修复和打包使用仓库 [`singularity-development`](../../.agents/skills/singularity-development/SKILL.md)；UI / HUD / 交互改动同时使用 [`singularity-ui-design`](../../.agents/skills/singularity-ui-design/SKILL.md)。
 
+新增或调整随机收益时先读[收益掷骰开发规范](../../docs/development/reward-dice.md)。寻宝开箱、首领掉落、悬赏和工坊等有收益档位的独立结算必须复用 `D20RollPanel`。业务层锁定点数与奖励，表现层只播放，手动和自动结算共用规则。
+
 ## 平台接口与实现要求
 
 - 微信与 TapTap 的运行时宿主实现分别归入 `assets/scripts/platform/wechat/`、`assets/scripts/platform/taptap/`，构建实现分别归入 `tools/wechat/` 和 `tools/taptap/`。各渠道从 `release/wechat/` 或 `release/taptap/` 读取自身身份与发布记录，产物分别交付到 `src/out/wechat/<版本>/` 和 `src/out/taptap/<版本>/`。共享资源、Cocos 构建和玩法档位用同一份实现。

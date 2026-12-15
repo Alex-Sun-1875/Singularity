@@ -5,6 +5,7 @@
 - 当前 Cocos / TapTap 小游戏开发、修复、构建与交付使用 [`singularity-development`](.agents/skills/singularity-development/SKILL.md)。
 - 章节开放、主线阶段、成长上限和版本更新后的自动任务续接使用 [`singularity-chapter-design`](.agents/skills/singularity-chapter-design/SKILL.md)。
 - UI、HUD、交互的新增、调整和验收使用 [`singularity-ui-design`](.agents/skills/singularity-ui-design/SKILL.md)，完整长期规范维护在其[参考规范](.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)。通用前端技能不能替代已确认的项目规则。
+- 新增或调整奖励时执行[收益掷骰开发规范](docs/development/reward-dice.md)。寻宝开箱、首领战利品、悬赏、工坊及后续同类玩法，凡独立结算且点数能决定收益档位，都必须使用统一 D20。固定奖励直接发放，剧情、调查和解谜不弹收益骰盘。
 - **新增或重制地图一律先画区域原画，再以原画为视觉参考，按角色尺度另绘实际可玩地图。** 已有合适的原画就沿用，缺少的先补画。调整现有地图也要对照原画，保留地形轮廓、地标方位、主路关系与当地光色。石桥镇是明亮手绘城镇的参考。地点图和小地图共用实景底图，按[地图制作流程](docs/maps/map-art-style-v1.md#地图制作流程)对照验收并实际走查。
 - 普通怪、循环精英、猎群编成、击杀经验及刷怪节奏使用 [`singularity-monster-design`](.agents/skills/singularity-monster-design/SKILL.md)。
 - Boss 的三阶段、出招频率、连招、外观动作与特效判定接入使用 [`singularity-boss-design`](.agents/skills/singularity-boss-design/SKILL.md)。

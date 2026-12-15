@@ -11,6 +11,8 @@ description: "设计、实现和验收 Singularity（剑与火）的 Cocos / Tap
 
 进行 UI / HUD 新增、修改、适配或验收前，读取[现行视觉风格与组件映射](references/visual-style.md)和[界面布局设计规范](references/ui-layout-guidelines.md)。视觉来源、皮肤与 token 映射只在前者维护；布局、安全区、触控和生命周期约束只在后者维护。原 `docs/design/ui-layout-guidelines.md` 保留跳转。具体版本记录和通用前端技能不能替代已确认的项目规范。
 
+设计或验收寻宝开箱、战利品、悬赏和工坊等收益界面时，先读[收益掷骰开发规范](../../../docs/development/reward-dice.md)。复用统一骰盘，核对单骰、幸运之戒图标与居中标题、双投取高、跳过及减弱动态。
+
 设计、修改或评审传奇武器时，读取[传奇武器设计与呈现](references/legendary-weapons.md)，核对现行成长、流派机制、来源和实装美术。装备详情、工坊与掉落提示继续使用下面的界面规范。
 
 迁移时原文引用的历史 `test-results/ui-frame-v6/integration.json` 已不在工作区，保留链接作为历史出处；证据不可用时不能据此报告本轮验收通过。

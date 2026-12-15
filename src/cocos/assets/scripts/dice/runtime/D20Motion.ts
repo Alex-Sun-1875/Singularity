@@ -1,0 +1,31 @@
+// Shared by the native treasure mesh, the check overlay and the review renderer.
+// All time values are milliseconds. The caller supplies the saved roll, never RNG.
+const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+const ease=(x:number)=>{const t=clamp(x);return t*t*(3-2*t)};
+const glide=(x:number)=>{const r=1-clamp(x);return 1-(.65*r*r+.35*r**5)};
+const rebound=(x:number)=>Math.sin(Math.PI*x)**2;
+export const D20Motion={
+ single:2400,settled:2500,
+ pair:1800,read:300,select:600,center:460,reveal:180,spacing:111,
+ get pairSettled(){return this.pair+this.read+this.select+this.center+this.reveal;},
+ pose(elapsed:number,duration:number,side:number){
+  const t=clamp(elapsed/duration),flight=t/.32;
+  const lift=t<.32?(.033+.70*flight)*(1-flight)**2:t<.49 ? .045*rebound((t-.32)/.17) : t<.64 ? .014*rebound((t-.49)/.15) : 0;
+  return {lift,tumble:glide(t/.97),drift:-.213*side*(1-glide(t)),focus:ease((t-.49)/.51),opacity:ease(elapsed/75),perspective:1-ease((t-.32)/.32)};
+ },
+ compare(ms:number,kept:boolean){
+  // Let both values read at full brightness before spotlighting one in place.
+  const elapsed=ms-this.pair-this.read,choice=clamp(elapsed/this.select);
+  const pick=ease(choice/.34),move=ease((elapsed-this.select)/this.center);
+  const pulse=rebound(clamp(choice/.68)),accent=pick*(1-move);
+  return {
+   offset:kept?1-move:1+.45*move,
+   opacity:kept?1:(1-.62*pick)*(1-move),
+   scale:kept?1+.065*accent+.035*pulse:1-.07*pick-.18*move,
+   lift:kept?3*accent+7*rebound(move):0,
+   glow:kept?pick*(1-.58*move):0,
+   sweep:kept?clamp(choice/.86):0,
+   choice,move,
+  };
+ },
+};

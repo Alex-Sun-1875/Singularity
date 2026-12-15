@@ -777,7 +777,6 @@ export class ChapterGame extends Component {
    if(e.type==='complete'){this.open('complete');this.play('complete');saveRequested=true;}
    if(['reward','item','quest','rest','dialogue'].includes(e.type))this.play('interact');
    if(e.type==='campaign_battle')this.play(e.complete?'complete':'interact');
-   if(e.type==='check_roll')this.play('dice');
    if(e.type==='check_result')this.play(e.success?'complete':'hit');
    if(e.type==='level_up')this.play('complete');
 
@@ -1134,7 +1133,7 @@ export class ChapterGame extends Component {
    if(action==='attribute-respec')ok=this.session.respecAttributes();
    const access=this.session.allocationAvailability();this.say(ok?pt('allocation.saved'):access.available?pt('allocation.stale'):access.reason);this.save();this.modalKey='';this.renderModal();return;
   }
-  if(action.startsWith('dice:')){if(this.mainMenuActive)return;const v=this.session.diceView();if(!v||this.loading||this.failure||this.dicePanel.busy)return;const command=action.slice(5);let events:GameEvent[]=[];if(command==='roll')events=this.session.rollCheck(false,v.attempt);if(command==='reroll')events=this.session.rollCheck(true,v.attempt);if(command==='continue')events=this.session.finishCheck();if(command==='cancel')events=this.session.cancelCheck();if(command==='help')events=this.session.toggleCheckHelp();this.process(events);this.clearInput(false);if(!this.session.state.dice.active)this.automation.resumeAfter('dice');this.save();this.modalKey='';this.renderModal();return;}
+  if(action.startsWith('dice:')){if(this.mainMenuActive)return;const v=this.session.diceView();if(!v||this.loading||this.failure)return;const command=action.slice(5);let events:GameEvent[]=[];if(command==='roll')events=this.session.rollCheck(false,v.attempt);if(command==='reroll')events=this.session.rollCheck(true,v.attempt);if(command==='continue')events=this.session.finishCheck();if(command==='cancel')events=this.session.cancelCheck();if(command==='help')events=this.session.toggleCheckHelp();this.process(events);this.clearInput(false);if(!this.session.state.dice.active)this.automation.resumeAfter('dice');this.save();this.modalKey='';this.renderModal();return;}
   if(this.session?.state.dice.active&&!this.mainMenuActive)return;
   if(action==='toggle-impact-motion'){if(this.menu!=='settings'&&this.menu!=='pause')return;this.hud.reducedMotion=!this.hud.reducedMotion;if(this.effects)this.effects.reducedMotion=this.hud.reducedMotion;if(this.impact){this.impact.clear();this.impact.reducedMotion=this.hud.reducedMotion;}if(this.actors)this.actors.reducedMotion=this.hud.reducedMotion;try{this.platform.setItem('sword-fire-ui-reduced-motion',this.hud.reducedMotion?'1':'0');}catch{this.say('显示设置已应用，本机偏好暂未保存。');}this.modalKey='';this.renderModal();return;}
   if(action==='toggle-music'){if(this.menu==='pause'||this.menu==='settings'){this.music?.toggle();}return;}
@@ -1430,7 +1429,9 @@ export class ChapterGame extends Component {
  private openingAction(command:string){
   const panel=this.opening,o=this.session.state.opening;
   if(!panel||panel.busy||panel.rolling)return;
-  if(!panel.browse(o,command)){
+  if(panel.browse(o,command)){
+   if(command==='trial-single'||command==='trial-pair')this.play('dice');
+  }else{
    if(command==='claim'&&o.step==='result'){
     void this.equipOpeningWeapon(panel);return;
    }
@@ -1623,7 +1624,7 @@ export class ChapterGame extends Component {
     this.modalKey=key;
     const dice=this.session.bossLoot.diceView(id);
     if(dice){
-     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'),{rollMs:2050,settledMs:420});
+     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'),{rollMs:2050,settledMs:420},bossText('loot.title'));
      else showBossDice(this.hud,this.session,this.d20Panel,dice,request.stage);
     }
    }
@@ -1656,12 +1657,12 @@ export class ChapterGame extends Component {
   if(check&&canPresent){this.clearInput(true,'dice');this.dicePanel.show(check);return;}
   this.dicePanel?.clear();
   if(workshop&&canPresent){
-   this.d20Panel.show(workshop.request,workshop.score,'workshop-roll:result',workshop.label);return;
+   this.d20Panel.show(workshop.request,workshop.score,'workshop-roll:result',workshop.label,undefined,workshop.resultMenu.startsWith('gem-synthesis-result:')?gemText('synthesis.title'):'装备强化');return;
   }
   const treasure=canPresent?this.session.treasure.chestView():null;
   if(treasure?.stage==='roll'&&treasure.score!==null){
    const option=treasure.options[0];this.clearInput(true,'dialogue');
-   this.d20Panel.show('treasure:'+treasure.chest.id,treasure.score,'choice:'+option.id,option.label);return;
+   this.d20Panel.show('treasure:'+treasure.chest.id,treasure.score,'choice:'+option.id,option.label,undefined,treasure.title);return;
   }
   this.d20Panel.clear();
   if(treasure){
@@ -2279,7 +2280,7 @@ export class ChapterGame extends Component {
   const bossNotice=this.trainingRange?null:this.bosses.update(this.session,dt,!!bossVisible);
   this.hud.setBossAwareness(bossNotice,this.trainingRange?0:this.bosses.count||this.session.bossLoot.waitingDice.length);
   this.bossPanelClock+=dt;if(this.bossPanelClock>=.5){this.bossPanelClock=0;if(this.menu==='bosses'&&this.bossPanel?.valid)this.bossPanel.update();}
-  this.encounterTime+=dt;this.compassTime+=dt;if(this.compassTime>=.5){this.compassTime=0;const st=this.session.state,home=st.equipment.necklace==='J08'&&!st.enemies.some(e=>e.hp>0&&distance(e,st.player)<7)?this.compass.find(st.area,st.player,st.flags,st.progression.level):null;if(home){const dx=home.target.x-st.player.x,dz=home.target.z-st.player.z,r=this.camera.node.right,u=this.camera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrows=['↑','↗','→','↘','↓','↙','←','↖'];this.compassText='归乡信物 '+arrows[(Math.round(angle/(Math.PI/4))+8)%8]+' '+getArea(home.area).name;}else this.compassText='';}this.hud.trainingRange=this.trainingRange;this.hud.update(this.session,this.camera,this.loading?'正在准备场景与人物…':this.toast||this.encounterDirection(),this.saved,this.compassText,this.toast?this.toastRole:'text.normal');this.taskPresence?.update(this.session,this.hud.activeGuidance,!!paused||this.hud.automationExpanded,this.sceneInteraction?.visibleTargetId);this.portalHud?.update(this.session,!!this.menu||this.loading||!!this.failure||!!this.session.state.dialogue||!!this.session.state.dice.active||this.hud.portrait,this.sceneInteraction?.visibleTargetId??this.taskPresence?.captionTargetId);this.renderModal();if(this.menu.startsWith('journey'))updateJourneyCooldowns(this.hud,this.session);this.dicePanel?.update(Math.min(dt,.1));this.d20Panel?.update(Math.min(dt,.1));
+  this.encounterTime+=dt;this.compassTime+=dt;if(this.compassTime>=.5){this.compassTime=0;const st=this.session.state,home=st.equipment.necklace==='J08'&&!st.enemies.some(e=>e.hp>0&&distance(e,st.player)<7)?this.compass.find(st.area,st.player,st.flags,st.progression.level):null;if(home){const dx=home.target.x-st.player.x,dz=home.target.z-st.player.z,r=this.camera.node.right,u=this.camera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrows=['↑','↗','→','↘','↓','↙','←','↖'];this.compassText='归乡信物 '+arrows[(Math.round(angle/(Math.PI/4))+8)%8]+' '+getArea(home.area).name;}else this.compassText='';}this.hud.trainingRange=this.trainingRange;this.hud.update(this.session,this.camera,this.loading?'正在准备场景与人物…':this.toast||this.encounterDirection(),this.saved,this.compassText,this.toast?this.toastRole:'text.normal');this.taskPresence?.update(this.session,this.hud.activeGuidance,!!paused||this.hud.automationExpanded,this.sceneInteraction?.visibleTargetId);this.portalHud?.update(this.session,!!this.menu||this.loading||!!this.failure||!!this.session.state.dialogue||!!this.session.state.dice.active||this.hud.portrait,this.sceneInteraction?.visibleTargetId??this.taskPresence?.captionTargetId);this.renderModal();if(this.menu.startsWith('journey'))updateJourneyCooldowns(this.hud,this.session);this.dicePanel?.update();this.d20Panel?.update(Math.min(dt,.1));
  }
  onDestroy(){this.townBlock?.destroy(this.world);this.townBlock=undefined;if(this.hud)suspendRedemptionInput(this.hud);this.viewportCleanup?.();if(this.previousPhysicsAutoSimulation!==undefined){PhysicsSystem.instance.autoSimulation=this.previousPhysicsAutoSimulation;this.previousPhysicsAutoSimulation=undefined;}this.memoryCleanup();for(const type of [Input.EventType.TOUCH_START,Input.EventType.TOUCH_MOVE,Input.EventType.TOUCH_END,Input.EventType.TOUCH_CANCEL] as const)input.off(type,this.movementTouch,this);this.destroyed=true;this.automationTime?.flush();this.platform?.rewardedVideo.dispose();this.combatAudio?.dispose();this.music?.dispose();this.platform?.auth.dispose();this.platform?.updates.dispose();input.off(Input.EventType.KEY_DOWN,this.keyDown,this);input.off(Input.EventType.KEY_UP,this.keyUp,this);input.off(Input.EventType.MOUSE_MOVE,this.mouseMove,this);input.off(Input.EventType.MOUSE_DOWN,this.mouseDown,this);input.off(Input.EventType.MOUSE_UP,this.mouseUp,this);input.off(Input.EventType.MOUSE_WHEEL,this.mouseWheel,this);if(this.camera)Tween.stopAllByTarget(this.camera);this.cleanup?.();this.save();this.dicePanel?.clear();this.d20Panel?.destroy();this.loadingScreen?.destroy();this.impact?.destroy();this.sceneInteraction?.destroy();this.treasureView?.destroy();this.groundLootView?.destroy();this.taskPresence?.destroy();this.portalHud?.destroy();this.enemyFeedback?.destroy();this.campaignView?.destroy();this.hud?.destroy();this.actors?.destroy();this.effects?.destroy();this.flatWorld?.destroy();this.nativePortals?.destroy();this.flatPortrait?.destroy();this.flatHead?.destroy();this.petCompanion?.destroy();this.petCompanion=undefined;this.world?.destroy();this.mapResources.destroy();this.preparationResources?.destroy();UiSkin.dispose();EquipmentArt.dispose();SceneBuilder.releaseAssets();Effects.dispose();if(DEV)delete(globalThis as any).__chapter;}
 }

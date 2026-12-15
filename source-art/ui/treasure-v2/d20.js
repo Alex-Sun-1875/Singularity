@@ -164,7 +164,12 @@ const TreasureD20 = (() => {
  }
 
  // The result is recorded before this animation. Only the pose and travel change here.
- function throwState(value, milliseconds, side = 1) {
+ function throwState(value, milliseconds, side = 1, motion) {
+  if(motion){
+   const {tumble}=motion,axis=unit([.82,side*.94,side*.31]);
+   const q=tumble>=1?poses.get(value):compose(quaternion(axis,tumble*2*TAU),slerp(poses.get(16),poses.get(value),tumble));
+   return {...motion,q};
+  }
   const t = clamp(milliseconds / DURATION);
   if (t === 1) return still(value);
   const slide = pacedTravel(clamp(t / .55), .40);
@@ -199,7 +204,7 @@ const TreasureD20 = (() => {
   'attribute vec3 point;',
   'attribute vec3 normal;',
   'attribute vec2 uv;',
-  'uniform vec4 pose;',
+  'uniform vec4 pose;', 'uniform float perspective;',
   'uniform mediump float focus;',
   'varying vec3 position;',
   'varying vec3 rest;',
@@ -211,7 +216,7 @@ const TreasureD20 = (() => {
   '}',
   'void main(){',
   '  position=turn(point); rest=point; direction=turn(normal); marking=uv;',
-  '  gl_Position=vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*(1.0-focus)/5.8);',
+  '  gl_Position=vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*perspective/5.8);',
   '}'
  ].join('\n');
  const FRAGMENT_SHADER = [
@@ -272,7 +277,7 @@ const TreasureD20 = (() => {
   ' gl_FragColor=vec4(clamp(gold,0.0,1.0),1.0);',
   '}'
  ].join('\n');
- 
+
  function gpuRenderer(){
   const sprite=document.createElement('canvas');
   sprite.width=sprite.height=SHEET;
@@ -310,12 +315,12 @@ const TreasureD20 = (() => {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.uniform1i(gl.getUniformLocation(program,'carving'),0);
   const pose=gl.getUniformLocation(program,'pose');
-  const focus=gl.getUniformLocation(program,'focus');
+  const focus=gl.getUniformLocation(program,'focus'),perspective=gl.getUniformLocation(program,'perspective');
   return frame=>{
    if(gl.isContextLost())return null;
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniform4fv(pose,frame.q);
-   gl.uniform1f(focus,frame.focus);
+   gl.uniform1f(focus,frame.focus);gl.uniform1f(perspective,frame.perspective??(1-frame.focus));
    gl.drawArrays(gl.TRIANGLES,0,buffer.length/8);
    return sprite;
   };
@@ -381,10 +386,10 @@ const TreasureD20 = (() => {
   g.setTransform(pixels,0,0,pixels,0,0);
   g.clearRect(0,0,width,height);
   if(!frame.opacity)return;
-  const radius=Math.min(73,height*.29,width*.23)*(1+.035*frame.focus);
+  const radius=Math.min(73,height*.29,width*.23)*(frame.perspective===undefined?1+.035*frame.focus:1.035);
   const x=width/2+width*frame.drift;
   const floor=height*.805;
-  const parallax=(1-frame.focus)/CAMERA;
+  const parallax=(frame.perspective??(1-frame.focus))/CAMERA;
   const support=Math.max(...vertices.map(vertex=>{
    const [,y,z]=rotate(frame.q,vertex);
    return (ROUND-y*CORE)*radius/(1-z*CORE*parallax);

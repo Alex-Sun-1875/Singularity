@@ -1,4 +1,5 @@
 import {Camera,Color,Director,EffectAsset,JsonAsset,Material,MeshRenderer,Node,Quat,RenderTexture,Sprite,SpriteFrame,Texture2D,UITransform,Vec3,Vec4,director,utils} from 'cc';
+import {D20Motion} from '../../dice/runtime/D20Motion';
 import {gameResources} from '../../shared/assets/GameResources';
 import {UiSkin} from '../../shared/ui/UiSkin';
 
@@ -20,17 +21,7 @@ export async function loadTreasureDie():Promise<TreasureDieAssets>{
  return {shape:mesh.json as DieMesh,carving,effect};
 }
 
-const clamp=(t:number)=>Math.max(0,Math.min(1,t));
-const smooth=(t:number)=>t*t*(3-2*t);
-function easeOut(t:number){
- const remaining=1-t;
- // Keep a quick release and enough visible movement close to the stop.
- return 1-(.65*remaining**2+.35*remaining**5);
-}
-const rebound=(t:number)=>Math.sin(Math.PI*t)**2;
 const TAU=Math.PI*2;
-const FIRST_LANDING=.32,SECOND_LANDING=.49,BOUNCE_END=.64,TUMBLE_END=.97;
-const ENTRY_FADE_MS=75;
 
 /** The review model and its engraved texture render into one native UI sprite. */
 export class TreasureDie {
@@ -51,13 +42,14 @@ export class TreasureDie {
  private readonly transformed=new Vec3();
  private readonly orientation=new Vec4();
  private readonly framing=new Vec4(1,0,0,0);
- constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number,readonly duration:number){
+ constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number,readonly duration:number,private readonly silver=false){
   const {shape,carving,effect}=assets;
   this.radius=Math.min(73*unit,height*.29,width*.23)*1.035;
   this.vertices=shape.vertices.map(v=>new Vec3(...v));
   this.poses=Object.fromEntries(Object.entries(shape.poses).map(([score,q])=>[score,new Quat(...q)]));
   this.axis=new Vec3(.82,side*.94,side*.31).normalize();
-  const layer=1<<20;
+  // The shader writes clip coordinates directly, so each camera must see only its own die.
+  const layer=1<<(silver?15:20);
   this.stage=new Node('TreasureDieStage');host.scene!.addChild(this.stage);this.stage.setPosition(11000,0,11000);
   const die=new Node('TreasureDieMesh');die.layer=layer;this.stage.addChild(die);
   this.mesh=utils.createMesh({positions:shape.positions,normals:shape.normals,uvs:shape.uvs,indices:shape.indices,minPos:new Vec3(-1,-1,-1),maxPos:new Vec3(1,1,1)});
@@ -76,15 +68,9 @@ export class TreasureDie {
   node.getComponent(UITransform)!.setContentSize(size,size);
  }
 
- draw(score:number,elapsed:number){
-  const t=clamp(elapsed/this.duration),{width,height,unit,side,pose,radius}=this;
-  const drift=-.213*side*(1-easeOut(t));
-  const focus=smooth(clamp((t-SECOND_LANDING)/(1-SECOND_LANDING))),opacity=smooth(clamp(elapsed/ENTRY_FADE_MS));
-  let lift=0;
-  if(t<FIRST_LANDING){const flight=t/FIRST_LANDING;lift=(.033+.70*flight)*(1-flight)**2;}
-  else if(t<SECOND_LANDING)lift=.045*rebound((t-FIRST_LANDING)/(SECOND_LANDING-FIRST_LANDING));
-  else if(t<BOUNCE_END)lift=.014*rebound((t-SECOND_LANDING)/(BOUNCE_END-SECOND_LANDING));
-  const tumble=easeOut(clamp(t/TUMBLE_END));
+ draw(score:number,elapsed:number,sweep=0){
+  const {width,height,unit,side,pose,radius}=this;
+  const {drift,focus,opacity,lift,tumble,perspective}=D20Motion.pose(elapsed,this.duration,side);
   if(tumble===1)pose.set(this.poses[score]);
   else {
    Quat.fromAxisAngle(this.twist,this.axis,tumble*2*TAU);
@@ -94,7 +80,7 @@ export class TreasureDie {
   const {ROUND,CORE,CAMERA}=this.assets.shape.spec;
   const x=width*drift,floor=-height*.305;
   // Finish the projection change with the last bounce, before the die comes to rest.
-  const parallax=(1-smooth(clamp((t-FIRST_LANDING)/(BOUNCE_END-FIRST_LANDING))))/CAMERA;
+  const parallax=perspective/CAMERA;
   let support=0;
   for(const vertex of this.vertices){
    const {y,z}=Vec3.transformQuat(this.transformed,vertex,pose);
@@ -107,9 +93,9 @@ export class TreasureDie {
   this.sprite.node.setPosition(x,y);
   this.sprite.color=new Color(255,255,255,Math.round(255*opacity));
   this.material.setProperty('pose',this.orientation.set(pose.x,pose.y,pose.z,pose.w));
-  this.material.setProperty('framing',this.framing.set(focus,parallax,0,0));
+  this.material.setProperty('framing',this.framing.set(focus,parallax,this.silver?1:0,sweep));
   this.camera.enabled=true;
-  if(t===1)director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.camera.isValid)this.camera.enabled=false;});
+  if(elapsed>=this.duration)director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.camera.isValid)this.camera.enabled=false;});
  }
 
  destroy(){

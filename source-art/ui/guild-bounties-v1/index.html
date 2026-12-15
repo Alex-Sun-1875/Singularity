@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>剑与火 · 行会悬赏 · 横屏交互稿</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="review">
+  <header class="editor"><div><small>剑与火　 /　手机横屏设计稿　 01</small><h1>行会悬赏</h1></div><div class="options">
+    <label>接单等级<select id="level" aria-label="接单等级"></select></label>
+    <label><input type="checkbox" checked id="ring">幸运之戒</label>
+    <label><input type="checkbox" id="lose">演示追赏失败</label>
+    <button id="reset">重置样例</button>
+  </div></header>
+  <div id="mount"><div id="screen"><main id="panel"></main></div></div>
+  <nav class="editor" id="pages" aria-label="设计稿画面"></nav>
+  <p id="note" class="editor"></p>
+</div>
+<script src="../treasure-v2/d20.js"></script>
+<script src="motion.js"></script>
+<script src="dice-stage.js"></script>
+<script src="preview.js"></script>
+</body>
+</html>

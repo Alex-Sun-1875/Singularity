@@ -6,6 +6,7 @@ import {COMBAT_SKILL_LIST} from '../../combat/data/PureSkills';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import type {D20RollPanel} from '../../dice/runtime/D20RollPanel';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {CHEST_QUALITY_BANDS} from '../../treasure/common/TreasureRules';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
@@ -17,6 +18,8 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {COMBAT_LOADOUTS} from '../common/CombatLoadouts';
 import {hairDescriptions,hairNames,openingSkillPreview,roles,topics} from './OpeningCopy';
 
+// The guide compares the same sample chest without drawing from a save or granting loot.
+const trial={gold:7,silver:16,bands:CHEST_QUALITY_BANDS[3]};
 const bronze='ui/quiet-bronze/';
 const base=new Color(34,33,30),line=new Color(108,93,70),soft=new Color(219,210,193);
 const active=F.color('selection.highlight'),selected=F.color('selection.surface');
@@ -27,6 +30,7 @@ export class OpeningPanel {
  private skill=0;
  private topic=0;
  private inspect=false;
+ private example?:'single'|'pair';
  rolling=false;
  busy=false;
  error='';
@@ -34,7 +38,14 @@ export class OpeningPanel {
  browse(o:OpeningJourney,command:string){
   if(this.inspect){if(command==='dismiss')this.inspect=false;return true;}
   if(o.step==='guide'){
-   if(command==='inspect'&&!this.topic){this.inspect=true;return true;}
+   if(this.example){
+    if(command==='trial-close'){this.dice.clear();this.example=undefined;}
+    return true;
+   }
+   if(topics[this.topic].id==='dice'&&(command==='trial-single'||command==='trial-pair')){
+    this.example=command==='trial-pair'?'pair':'single';return true;
+   }
+   if(command==='inspect'&&topics[this.topic].id==='treasure'){this.inspect=true;return true;}
    const topic=topics.findIndex(t=>command==='topic:'+t.id);
    if(topic>=0){this.topic=topic;return true;}
   }
@@ -99,12 +110,14 @@ export class OpeningPanel {
   this.gap=Math.max(8,8*pixel/u);
   this.root=hud.node('OpeningContent',cover,safe.x+(safe.width-width)/2,safe.y+(safe.height-height)/2,844*u,390*u);
   const page=o.step==='appearance'?0:o.step==='profession'?1:o.step==='weapon'||o.step==='result'?2:3;
+  if(page===3&&this.example){this.trialRoll(this.example==='pair');return;}
   if(page===0)this.art('opening-hall',0,0,844,390);
   if(page===3){
    const topic=topics[this.topic];
    // The pass spans the header and footer, with extra scenery outside the safe frame.
    if(topic.id==='hunt')this.art('opening-hunt',-58,-45,960,480);
-   else this.art('opening-'+(this.topic?topic.id:'ford'),37,111,770,215);
+   else if(topic.id==='dice')this.art('opening-gate',37,111,770,215);
+   else this.art('opening-'+(topic.id==='treasure'?'ford':topic.id),37,111,770,215);
   }
   this.header(page);
   if(page===0)this.appearance(o);
@@ -187,15 +200,17 @@ export class OpeningPanel {
   });
  }
  private guide(){
+  const pitch=(770+this.gap)/topics.length,tab=pitch-this.gap;
   topics.forEach((t,i)=>{
-   const x=37+i*129.5,on=i===this.topic;
-   this.text(t.name,x,78,122,15,on?C.goldLight:soft,'center',true);
-   this.box(x,101,122,on?1:.5,on?C.gold:line);
-   if(on)this.text('◆',x,101,122,9,C.goldLight,'center');
-   this.hit('topic:'+t.id,x+this.gap/2-4,54,129.5-this.gap,48);
+   const x=37+i*pitch,on=i===this.topic;
+   this.text(t.name,x,78,tab,15,on?C.goldLight:soft,'center',true);
+   this.box(x,101,tab,on?1:.5,on?C.gold:line);
+   if(on)this.text('◆',x,101,tab,9,C.goldLight,'center');
+   this.hit('topic:'+t.id,x,54,tab,48);
   });
   const t=topics[this.topic],hunt=t.id==='hunt';
-  if(!this.topic){
+  if(t.id==='dice'){this.diceGuide();return;}
+  if(t.id==='treasure'){
    this.text('第一章 · 兽潮之夜  —  南渡码头',59,135,301,12,C.goldLight);
    this.text('狼与鹿同渡',58,168,286,31,C.ink,'left',true);
    this.text('冠龙纹矛尖在河石上磕了三下。',59,203,291,14);
@@ -225,6 +240,46 @@ export class OpeningPanel {
    }else this.text(t.caption!,531,306,260,14,C.ink,'right');
   }
  }
+ private diceGuide(){
+  const u=this.u;
+  this.box(37,111,770,215,undefined,line,4);
+  this.text('黄金宝箱',57,139,124,23,C.ink,'left',true);
+  this.text('试投不发放物品',182,141,165,13,C.goldLight);
+  this.text('开宝箱或领取首领战利品时，掷一枚二十面骰。',57,176,330,14,soft);
+  this.text('戴上幸运之戒，同时掷两枚，按高点结算一次。',57,200,330,14,soft);
+  this.box(57,219,305,.6,line);
+  trial.bands.forEach((band,i)=>{
+   const start=i?trial.bands[i-1].high+1:1;
+   this.text(start+'–'+band.high+' 点  ·  '+band.quality+'装备',57+155*i,242,151,14,F.color(qualityFeedbackRole(band.quality)));
+  });
+  this.dice.preview(this.area('GuideDie',381,133,338,189),338*u,189*u,u);
+  for(const [action,label,x,w] of [['trial-single','普通开箱',57,119],['trial-pair','试用幸运之戒',189,156]] as const){
+   const node=this.area('opening:'+action,x,288-this.minHit/2,w,this.minHit);
+   node.addComponent(GoldMenuButton).configure({label,width:w*u,height:this.minHit*u,unit:u,visualHeight:38*u,
+    fontSize:15*u,ink:C.goldLight},()=>this.hud.actions.click('opening:'+action));
+  }
+ }
+
+ private trialRoll(pair:boolean){
+  const u=this.u,score=pair?Math.max(trial.gold,trial.silver):trial.gold;
+  const band=trial.bands.find(b=>score<=b.high)!;
+  this.art('opening-gate',-274,0,1392,390);
+  this.art('ui/treasure-v2/veil',-274,0,1392,390);
+  this.box(-274,0,1392,390,new Color(8,7,14,150));
+  if(pair)this.art('ui/treasure-v2/lucky-crest',236,0,372,72);
+  this.text(pair?'幸运之戒 · 好事成双':'黄金宝箱',222,pair?79:54,400,19,C.goldLight,'center',true);
+  const host=this.area('GuideRoll',184,pair?29:11,476,304);
+  const skip=this.area('SkipGuideRoll',-422,-195,1688,780);
+  skip.addComponent(BlockInputEvents);skip.on(Node.EventType.TOUCH_END,()=>this.dice.skip());
+  const reveal=this.root=this.area('GuideResult',0,0,844,390);
+  const detail=pair?'金骰 '+trial.gold+' 点　银骰 '+trial.silver+' 点　·　采用 '+score+' 点':score+' 点';
+  this.text(detail+'　·　'+band.quality+'装备',135,293,574,16,F.color(qualityFeedbackRole(band.quality)),'center',true);
+  const button=this.area('opening:trial-close',332,338-this.minHit/2,180,this.minHit);
+  button.addComponent(GoldMenuButton).configure({label:'返回介绍',width:180*u,height:this.minHit*u,unit:u,visualHeight:38*u,
+   fontSize:15*u,skin:'rpg-button-gold-v3',ink:C.dark},()=>this.hud.actions.click('opening:trial-close'));
+  this.dice.rollIn(host,476*u,304*u,u,pair?'guide:pair':'guide:single',trial.gold,{silver:pair?trial.silver:undefined,reveal});
+ }
+
  private ring(){
   const veil=this.area('InspectRelic',-422,-195,1688,780);
   veil.addComponent(BlockInputEvents);

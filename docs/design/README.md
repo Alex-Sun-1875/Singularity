@@ -8,6 +8,9 @@
 | 四位 Boss 首战与复战的生命、攻击、两分钟目标，以及普通怪与整群的清场节奏 | [首战与复战](class-attributes-and-encounters-v2.md#首战与复战) · [普通敌人](class-attributes-and-encounters-v2.md#普通敌人) |
 | 哪些招式会出现分身、动作色调和序列帧预算、位移碰墙和减少动态效果如何处理 | [战斗与场景表现](warrior-echo-and-map-art-v1.md) |
 | 石桥镇的建筑、铺面和实景地图如何对齐 | [石桥镇样例](warrior-echo-and-map-art-v1.md#石桥镇作为建筑与地图样例) · [地图美术规范](../maps/map-art-style-v1.md) |
+| 哪些奖励必须掷骰，寻宝何时开骰，幸运之戒如何双投取高 | [收益掷骰开发规范](../development/reward-dice.md) |
+
+设计稿 · 2026-12-15 [行会悬赏与宝石养成 V3.7](guild-bounties-and-gems-v3.md) 已确认悬赏每 10 级升档，70 级起掷出 20 点获得五级宝石。包含「幸运之戒」获取任务、[收益双投动效](../../source-art/ui/guild-bounties-v1/dice.html)、追赏、五合一与全身五级测算，尚未接入游戏。 [界面设计稿 01](../../source-art/ui/guild-bounties-v1/README.md) · [交互预览](../../source-art/ui/guild-bounties-v1/preview.html)
 
 下方按日期保留先前版本。上述主题若有数值或表现冲突，以本节链接为准。
 

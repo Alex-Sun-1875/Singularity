@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>剑与火 · 幸运之戒 · 收益掷骰演示</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="demo">
+<div id="review">
+  <header class="editor"><div><small>剑与火　 /　手机横屏动效稿　 06</small><h1>收益掷骰</h1></div>
+    <div class="options">
+      <label><input type="checkbox" checked id="ring">佩戴幸运之戒</label>
+      <label>骰面<select id="sample"><option value="preset">场景示例</option><option value="random">随机试投</option><option value="gold">金骰更高</option><option value="silver">银骰更高</option><option value="tie">同点</option><option value="twenty">双 20</option><option value="one">双 1</option></select></label>
+      <label>动效<select id="speed"><option value="1">正常</option><option value=".35">慢放</option><option value="0">直接显示</option></select></label>
+      <button id="try">随机试投</button><button id="replay">重播本轮</button>
+    </div>
+  </header>
+  <div id="mount"><div id="screen"><main id="panel"></main></div></div>
+  <nav class="editor" id="pages" aria-label="掷骰场景"></nav>
+  <p id="note" class="editor"></p>
+</div>
+<script src="../treasure-v2/d20.js"></script>
+<script src="motion.js"></script>
+<script src="dice-stage.js"></script>
+<script src="dice-review.js"></script>
+</body>
+</html>
