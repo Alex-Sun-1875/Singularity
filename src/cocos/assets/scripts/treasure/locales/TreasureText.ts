@@ -44,7 +44,7 @@ const zh={
  oathText0:'拓片描绘一只由神铸者封存的遗匣。去断链矿廊寻找一正一反两行誓印。',
  oathText1:'两行铭文拼出悬链绞盘井的封印结构。遗匣需要最后的封印钥，单凭运气无法越过封印。',
  oathText2:'三条证据相互吻合，封印已解除。沿绞盘井底房的外墙绕到东侧，留意贴墙堆积的岩屑。',
- oathLead:'倒写的刻痕',oathLeadDirection:'辨认三短一长的检修记号，在附近的石屑里找一张旧拓片。',
+ oathLead:'星沉井',oathLeadDirection:'辨认三短一长的检修记号，在附近的石屑里找一张旧拓片。',
  oathLeadNearby:'检修记号旁的石屑里夹着一张拓片，边角有道写反的刻痕。',
  oathLeadTask:'旧哨卫看守的支架上，多了一道倒写的刻痕。',
  oathGallerySearch:'在矿廊里留意一正一反两行誓印，走近后核对铭文。',
@@ -75,7 +75,7 @@ const en:Record<keyof typeof zh,string>={
  forge:'The Miners’ Legacy',forge0:'Artisan’s folded note',forge1:'Rack maintenance marks',forge2:'The overseer’s tool tag',forgeText0:'The note describes an unclaimed legacy. Inspect the old supply rack in the highlands.',forgeText1:'Maintenance marks point to the guarded mining site. A tool tag records the last lock sequence.',forgeText2:'An old bay number is stamped on the back of the tag. Round the east side of the upper winch frame to find the Dragonmark Chest.',
  forgeLead:'An unregistered work slip',forgeLeadDirection:'Look for a folded work slip beside the old workbench at the highland inn.',forgeLeadNearby:'A folded page peeks out beside the old workbench. Its worker number is missing from the current ledger.',forgeLeadChoice:'A miner recognizes the original cargo number in the copy and recalls a folded page tucked beside the old workbench at the inn.',
  oath:'The Godforger’s Reliquary',oath0:'Quarry oath rubbing',oath1:'Twin gallery inscriptions',oath2:'Winch-shaft seal key',oathText0:'The rubbing depicts a sealed godforged chest. Find two mirrored inscriptions in the mining gallery.',oathText1:'The inscriptions describe the winch-shaft seal. The final key is required to break it.',oathText2:'The evidence matches and the seal lifts. Follow the outside wall of the winch room east and look for stone chips piled against it.',
- oathLead:'A reversed engraving',oathLeadDirection:'Look among the stone chips for a rubbing near three short marks and one long mark.',oathLeadNearby:'A rubbing lies among the stone chips beside the maintenance marks. One of the engravings is reversed.',oathLeadTask:'A reversed engraving marks the support guarded by the old sentinel.',
+ oathLead:'Stars in the Well',oathLeadDirection:'Look among the stone chips for a rubbing near three short marks and one long mark.',oathLeadNearby:'A rubbing lies among the stone chips beside the maintenance marks. One of the engravings is reversed.',oathLeadTask:'A reversed engraving marks the support guarded by the old sentinel.',
  oathGallerySearch:'Look for two mirrored oath inscriptions in the mining gallery and approach to read them.',
  oathWinchSearch:'Look near the old seal by the shaft passage for a key that matches the rubbing.',
  artifactClue:'Look for {name} at the site.',artifactClueRecorded:'Recorded · {name}',artifactDestination:'Destination',artifactHint:'Field hint',artifactProgress:'Clues {found} / {total}',
@@ -100,21 +100,21 @@ const fieldText=registerMessages('treasure.field',fieldZh,fieldEn);
 type BlueprintPart='title'|'piece'|`clue${number}`|`text${number}`|`hint${number}`;
 type BlueprintTreasureKey=`blueprint.${HighlandBlueprintPiece}.${BlueprintPart}`;
 const blueprintCopy:Record<HighlandBlueprintPiece,Record<BlueprintPart,readonly [string,string]>>={
- setting:{title:['矿井封签','The mine seal'],piece:['戒托页','the setting plan'],clue0:['采坑的蜡封登记','Quarry seal ledger'],clue1:['矿井的旧工具签','Old mine tool tag'],
-  text0:['蜡封登记上少了一行，底下压着一张封炉矿井的工具签。到矿井对照签上的炉号。','One line is missing from the ledger. A tag underneath carries a furnace number from the Sealed Mine.'],
-  text1:['炉号对上了，工具签背面刻着石匣的扣法。按刻痕在矿井里找封存的图纸匣。','The furnace number matches. Notches on the back show how to unfasten a sealed case nearby.'],
+ setting:{title:['矿井封签','The mine seal'],piece:['铸坯页','the billet plan'],clue0:['采坑的蜡封登记','Quarry seal ledger'],clue1:['矿井的旧工具签','Old mine tool tag'],
+  text0:['坠星那一夜，运进采坑的天铁在账上被刮掉了。蜡封下压着一枚工具签。去封炉矿井核对炉号。','The star iron vanished from the ledger the night it fell. A tool tag lies under the wax. Check its furnace number at the Sealed Mine.'],
+  text1:['炉号对上了。炉下传来歌声。「王要一顶冠，她打半弯月……」工具签上果然有道月牙。沿刻痕找石匣。','The number matches. A song rises from below. “The king wanted a crown, she forged a crescent moon…” Follow the crescent cuts to a stone case.'],
   hint0:['在采面找一份带蜡封的旧登记，留意缺掉的那一行。','Look for an old wax-sealed ledger with a missing line at the quarry face.'],
   hint1:['在矿井里找刻着相同炉号的旧工具签，记号在签背面。','Look in the mine for an old tool tag with the matching furnace number and notches on the back.']},
  engraving:{title:['誓廊拓印','The gallery rubbing'],piece:['刻纹页','the engraving plan'],clue0:['誓廊的镜写拓记','Mirrored gallery rubbing'],clue1:['北岗的对照刻板','Matching northern garrison plate'],
-  text0:['拓记上的纹路左右颠倒，把纸翻过来才看出它与北岗的刻板成对。','The rubbing is reversed. Turn it over to see how it matches a plate at the northern garrison.'],
-  text1:['刻板的缺角和拓记一致，余下的刻线指向北岗的一处藏匣。','The chipped corner matches. The remaining marks point to a hidden case at the garrison.'],
+  text0:['誓廊里，唯有一个铸工的名字是倒写的。翻过拓纸，半枚月牙正好指向北岗的刻板。','Only one smith signed the gallery wall in reverse. Turn the rubbing over. Its crescent points to a plate at the northern garrison.'],
+  text1:['缺角合上了。月牙下刻着她的答复。「陛下若要取回，请到井下问他们。」沿刻线找北岗藏匣。','The pieces fit. Her reply reads, “If Your Majesty wants it back, ask those down the shaft.” Follow the lines to a case at the garrison.'],
   hint0:['在誓廊找一张左右颠倒的拓记。','Look for a reversed rubbing in the oath gallery.'],
   hint1:['在北岗找一块缺角的旧刻板，和镜写拓记比对。','Find the chipped plate at the northern garrison and compare it with the rubbing.']},
  casting:{title:['吊崖旧索','The old cliff rope'],piece:['合炉页','the casting plan'],clue0:['吊崖的缆索结样','Cliff rope knot sample'],clue1:['公署的借存清单','Office storage register'],
-  text0:['旧绳结按运送顺序留下了三道记号。用它们到公署查借存记录。','Three marks on the old knot show the order of deliveries. Check them against the office register.'],
-  text1:['借存清单上的顺序对得上。最后一笔写着保管匣的暗扣位置。','The register matches the order. Its last entry marks the hidden latch of a storage case.'],
+  text0:['旧索割出三道深痕，绳结里还嵌着天铁的碎屑。去公署查坠星夜的借存清单。','The rope bears three deep cuts and flecks of star iron. Check the office register for that night.'],
+  text1:['「借冠者，井下四十七人。」她用天铁兜住断索，救下整笼矿工。歌的下半阕就写在暗匣图旁。「月送众人还，独留她在山。」','“Forty-seven miners borrowed the crown.” She caught the broken rope in star iron. Beside the sketch of the hidden case, the song ends. “The moon brought them home. She alone stayed in the mountain.”'],
   hint0:['在吊崖找一份缆索绳结样本，留意上面的三道记号。','Look for a rope-knot sample with three marks at the cliff.'],
-  hint1:['到公署寻找借存清单，核对运送顺序。','Find the storage register at the office and compare the delivery order.']},
+  hint1:['到公署寻找借存清单，核对坠星那夜的记录。','Find the storage register at the office and check the night of the falling star.']},
 };
 const blueprintEntries=(locale:0|1)=>Object.fromEntries(Object.entries(blueprintCopy).flatMap(([piece,copy])=>Object.entries(copy).map(([part,text])=>[`blueprint.${piece}.${part}`,text[locale]])));
 const blueprintText=registerMessages('treasure.blueprint',blueprintEntries(0),blueprintEntries(1));

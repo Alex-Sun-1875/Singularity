@@ -25,12 +25,12 @@ const zh={
  patrolSeek:'第 {round} 轮 · {place}。补给箱藏在记录桩朝向场地中心的一侧。',
  patrolCache:'巡猎补给箱',patrolCacheDetail:'巡猎队留下的补给箱，按记录桩上的线索搜查后可以带走。',patrolFound:'找到了巡猎补给，记得回记录桩结算。',
  patrolLegDone:'战况已核验。下一站：{place}。',patrolRoundDone:'第 {round} 轮已结算。前往 {place} 可继续巡猎。',
- patrolForge:'神器合成 · 归途之戒',patrolArtifact:'归途之戒',patrolForgeDetail:'带齐藏匣中的图纸和巡猎所得的锻铁、刻纹件与炉芯，到石桥镇洛恩铁匠铺的铸造台合成。',
+ patrolForge:'熔炉下的挽歌 · 合铸',patrolArtifact:'熔炉下的挽歌',patrolForgeDetail:'封炉多年，井下仍有人唱着送别铸工的歌。集齐三页残图和巡猎所得的锻铁、刻纹件与炉芯，在洛恩铁匠铺合铸。',
  patrolMaterials:'图纸 {blueprints}/{total} · 线索见任务内的寻宝记录。\n锻铁 {iron}/{need} · 刻纹件 {etching}/{need} · 炉芯 {core}/{need}',
- patrolCraft:'交付图纸和材料 · 合成',patrolForged:'神器「归途之戒」已经合成。',
- forgeTitle:'神器合成',forgeRecipe:'合成材料',forgeBlueprint:'图纸',forgeIron:'锻铁',forgeFittings:'刻纹件',forgeCore:'炉芯',
- forgeTreasure:'寻宝藏匣',forgeHunt:'高地巡猎',forgeAction:'合成归途之戒',forgeMissing:'材料未集齐',forgeDone:'已合成',
- patrolBlueprintLead:'发现归途之戒的寻宝线索，已记入任务里的寻宝记录。',patrolBlueprintJournal:'查看图纸线索',
+ patrolCraft:'交付图纸和材料 · 合成',patrolForged:'三页残图已经合铸。',
+ forgeTitle:'古法合铸',forgeRecipe:'合成材料',forgeBlueprint:'图纸',forgeIron:'锻铁',forgeFittings:'刻纹件',forgeCore:'炉芯',
+ forgeTreasure:'寻宝藏匣',forgeHunt:'高地巡猎',forgeAction:'依图合铸',forgeMissing:'材料未集齐',forgeDone:'已合成',
+ patrolBlueprintLead:'发现「熔炉下的挽歌」的残图线索，已记入任务里的寻宝记录。',patrolBlueprintJournal:'查看图纸线索',
 };
 const en:Record<keyof typeof zh,string>={
  board:'Highland Inn Errands',offers:'Earn {xp} daily errand XP from a survey or a hunt. Progress carries over until you submit it.',
@@ -57,12 +57,12 @@ const en:Record<keyof typeof zh,string>={
  patrolSeek:'Round {round}, {place}. Look for the cache on the side of the post facing the center of the area.',
  patrolCache:'Patrol supply cache',patrolCacheDetail:'Follow the post’s clue to recover supplies stashed by the patrol.',patrolFound:'Supplies recovered. Return to the log post to report.',
  patrolLegDone:'Report logged. Next stop: {place}.',patrolRoundDone:'Round {round} complete. Continue the hunt at {place}.',
- patrolForge:'Artifact Forge · Homeward Ring',patrolArtifact:'Homeward Ring',patrolForgeDetail:'Bring the blueprint pages and patrol materials to the casting bench in Lorn’s smithy in Stonebridge.',
+ patrolForge:'Elegy Beneath the Forge',patrolArtifact:'Elegy Beneath the Forge',patrolForgeDetail:'Bring the blueprint pages and patrol materials to the casting bench in Lorn’s smithy in Stonebridge.',
  patrolMaterials:'Blueprint {blueprints}/{total} · See the Treasure journal.\nIron {iron}/{need} · Fittings {etching}/{need} · Cores {core}/{need}',
- patrolCraft:'Submit blueprint and materials',patrolForged:'The Homeward Ring has been forged.',
- forgeTitle:'Artifact Forge',forgeRecipe:'Recipe',forgeBlueprint:'Blueprint',forgeIron:'Forged iron',forgeFittings:'Etched fittings',forgeCore:'Furnace core',
- forgeTreasure:'Treasure cases',forgeHunt:'Highland hunts',forgeAction:'Forge Homeward Ring',forgeMissing:'Materials missing',forgeDone:'Forged',
- patrolBlueprintLead:'A clue to the Homeward Ring has been added to the Treasure journal.',patrolBlueprintJournal:'Read the blueprint lead',
+ patrolCraft:'Submit blueprint and materials',patrolForged:'The three designs have been forged.',
+ forgeTitle:'The Lost Forge',forgeRecipe:'Recipe',forgeBlueprint:'Blueprint',forgeIron:'Forged iron',forgeFittings:'Etched fittings',forgeCore:'Furnace core',
+ forgeTreasure:'Treasure cases',forgeHunt:'Highland hunts',forgeAction:'Forge the relic',forgeMissing:'Materials missing',forgeDone:'Forged',
+ patrolBlueprintLead:'A clue to Elegy Beneath the Forge has been added to the Treasure journal.',patrolBlueprintJournal:'Read the blueprint lead',
 };
 export type HighlandErrandTextKey=keyof typeof zh;
 export const highlandErrandText=registerMessages('journey.highlandErrands',zh,en);

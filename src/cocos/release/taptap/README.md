@@ -10,7 +10,7 @@
 
 2026-11-15 **前台屏幕常亮**：使用官方 `tap.setKeepScreenOn`，启动与回到前台时开启，切后台或销毁游戏时释放；接口缺失、失败与异步完成顺序不阻断生命周期。类型、150 项现有测试及 10 项常亮／前后台专项检查通过。本次仅更新代码，未重打或上传 TapTap 包；真机超过系统自动锁屏时长的游玩、切后台与返回待验。[验证记录](../screen-awake-validation.json)。
 
-**打包规范（2026-11-15）：** dev / test / release 已接入，`npm run pack:taptap`、`build:tap` 和脚本无参数均默认 test。开发加速用 `pack:taptap:dev`，技能采用正常冷却、怪物经验 ×5、每日经验不限、Boss 传奇与神器分别保底，并隔离本机数据；只有明确要求正式包时才用 `pack:taptap:release`。三档共用持续递增的根版本，交付固定为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，档位写入编译配置和清单。release 自动汇总上一正式清单至当前输入的更新条目与资源差异，将 `RELEASE_NOTES.md`、源码清单和差异明细纳入 ZIP 并随包提供，校验通过后归档。实际上线后才登记发布基线，打包不会自动推进。详见[开发与打包规范](../../../../docs/development/build-profiles.md)与[开发 skill](../../../../.agents/skills/singularity-development/SKILL.md)。
+**打包规范（2026-12-15）** 仅保留 test 和 release，默认 test。快速验证仅 test 可用。旧开发包记录仅作历史参考。
 
 2026-11-15 **dev 加速追加**：怪物经验由 2 倍提高到 5 倍，Boss 每次有效击杀分别结算传奇与神器，沿用职业／章节池、唯一装备重复补偿和复战间隔；test / release 正常概率不变。已完成类型、140 项既有检查及三档共 288 组击杀／拾取／存读档专项验证。本次仅更新代码，旧 0.3.42 dev 包仍为原 2 倍规则，尚未重打新包。[验证记录](../dev-loot-validation.json)。
 
@@ -95,7 +95,6 @@ npm run pack:taptap -- --check               # 只预检工具、配置与输出
 npm run pack:taptap -- --help
 npm run build:tap:audit                      # 无 AppID 的本地审计包
 npm run build:tap:preview                    # Web 预览，不增加版本
-npm run pack:taptap:dev                     # 显式开发加速包
 npm run pack:taptap:release                 # 明确要求正式包时使用，附更新日志
 npm run build:tap -- --previous-version 0.3.1 # 默认正常 test 包
 ```

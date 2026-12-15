@@ -1,9 +1,10 @@
 # 剑与火 当前与历史设计资料
 
-## 2026-12-03 现行设计
+## 2026-12-16 现行设计
 
 | 查什么 | 正式文档 |
 |---|---|
+| 前两章的主线、隐藏与神秘任务、四件固定奖励及随机神器 | [前两章的四件遗物](early-chapter-relics.md) |
 | 升级的 8 个点如何分、战士如何同时成长攻击与防御、三个资源条如何影响打法 | [职业成长与两章战斗平衡](class-attributes-and-encounters-v2.md) |
 | 四位 Boss 首战与复战的生命、攻击、两分钟目标，以及普通怪与整群的清场节奏 | [首战与复战](class-attributes-and-encounters-v2.md#首战与复战) · [普通敌人](class-attributes-and-encounters-v2.md#普通敌人) |
 | 哪些招式会出现分身、动作色调和序列帧预算、位移碰墙和减少动态效果如何处理 | [战斗与场景表现](warrior-echo-and-map-art-v1.md) |

@@ -1,6 +1,7 @@
 import {BlockInputEvents,Button,Color,Label,Node,sys,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
-import {HISTORY_LIMIT,type SaveCatalog,type SaveCommand,type SaveEntry} from '../../persistence/common/SaveStore';
+import {RpgPanel} from '../../shared/ui/RpgPanel';
+import type {SaveCatalog,SaveCommand,SaveEntry} from '../../persistence/common/SaveStore';
 import {COMBAT_LOADOUTS} from '../../progression/common/CombatLoadouts';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
@@ -14,8 +15,9 @@ import {chapterForArea} from '../data/ChapterJourney';
 import {startMenuText as t} from '../locales/StartMenuText';
 import {JourneyStartScreen} from './JourneyStartScreen';
 
+export interface JourneySaveRow {catalog:SaveCatalog;entry:SaveEntry}
 export interface SavePanelState {
- catalog?:SaveCatalog;selected?:string;confirm?:SaveCommand;notice?:string;error?:boolean;
+ rows?:JourneySaveRow[];selected?:JourneySaveRow;confirm?:SaveCommand;notice?:string;error?:boolean;
 }
 const pad=(n:number)=>String(n).padStart(2,'0');
 function dateText(time:number){
@@ -27,21 +29,25 @@ const profession=(entry:SaveEntry)=>entry.detail?.family?COMBAT_LOADOUTS[entry.d
 const summary=(entry:SaveEntry)=>location(entry)+(entry.detail?'  '+profession(entry)+' Lv.'+entry.detail.level:'')+'  ·  '+dateText(entry.time);
 export function replacementText(catalog:SaveCatalog,protect?:string){
  const history=catalog.entries.filter(item=>!item.current);
- if(!catalog.entries.some(item=>item.current)||catalog.backedUp||history.length<HISTORY_LIMIT)return '';
+ if(!catalog.entries.some(item=>item.current)||catalog.backedUp||history.length<catalog.limit)return '';
  const oldest=history.filter(item=>item.id!==protect).pop();
  return oldest?summary(oldest):'';
 }
 
+function slotName({catalog,entry}:JourneySaveRow){
+ if(catalog.quick)return t(entry.current?'quickSlot':'quickBackup');
+ return t(entry.current?'normalSlot':'history');
+}
 function confirmation(catalog:SaveCatalog,item:SaveEntry,command:SaveCommand){
  const deleting=command==='delete',loading=command==='load',hasCurrent=catalog.entries.some(entry=>entry.current);
  const title=t(deleting?'confirmDelete':loading?'confirmLoad':'confirmCopy');
  const hint=deleting?t(item.current?'deleteLive':'deleteHistory'):!loading?t('copyHint'):catalog.recovery?t('corrupt'):t(hasCurrent?'restore':'restoreEmpty');
  const eviction=deleting||catalog.recovery?'':replacementText(catalog,item.id);
- return {title,command,subject:summary(item),hint,eviction};
+ return {title,command,subject:slotName({catalog,entry:item})+' · '+summary(item),hint,eviction};
 }
 
 export function showJourneySaves(hud:Hud,state:SavePanelState){
- const catalog=state.catalog,entries=catalog?.entries??[],item=entries.find(entry=>entry.id===state.selected);
+ const {rows,selected}=state,catalog=selected?.catalog,item=selected?.entry;
  const dialog=catalog&&item&&state.confirm?confirmation(catalog,item,state.confirm):undefined;
  hud.clearModal();hud.modal.setSiblingIndex(hud.root.children.length-1);
  const u=Math.max(hud.uiUnit,Math.min(hud.height/405,hud.width/800)),safe=sys.getSafeAreaRect(false),left=Math.max(0,safe.x),right=Math.min(hud.width,safe.x+safe.width);
@@ -81,28 +87,34 @@ export function showJourneySaves(hud:Hud,state:SavePanelState){
   button(dialog.command,w/2+6,y,w);
   return;
  }
- if(!item||!catalog){
+ if(!item||!catalog||!rows){
   UiSkin.asset(panel,'start-menu-rule-v8',140*u,12*u,false).node.setPosition(0,46*u);
-  label(panel,'SaveEmpty',t(catalog?'empty':'readError'),0,10,width-60,20,C.goldLight,center);
-  if(catalog)label(panel,'SaveEmptyHint',t('emptyHint'),0,-24,width-60,15,C.muted,center);
+  label(panel,'SaveEmpty',t(rows?'empty':'readError'),0,10,width-60,20,C.goldLight,center);
+  if(rows)label(panel,'SaveEmptyHint',t('emptyHint'),0,-24,width-60,15,C.muted,center);
   else button('refresh',0,-48,145);
   if(state.notice)label(panel,'SaveNotice',state.notice,0,-74,width-48,14,state.error?C.red:C.green,center);
   return;
  }
 
  const bodyTop=height/2-66,bodyBottom=-height/2+14,bodyH=bodyTop-bodyBottom,listW=(width-66)*.43;
- const rowH=(bodyH-24)/4,listX=-width/2+18+listW/2,divider=listX+listW/2+15;
+ const rowH=Math.max(hit,(bodyH-24)/4),listX=-width/2+18+listW/2,divider=listX+listW/2+15;
  const split=hud.node('SaveDivider',panel,divider*u,(bodyTop+bodyBottom)*u/2,u,bodyH*u).addComponent(CompactGraphics);
  split.fillColor=C.line;split.rect(-.35*u,-bodyH*u/2,.7*u,bodyH*u);split.fill();
- for(const [i,entry] of entries.entries()){
-  const selected=entry===item,y=bodyTop-rowH/2-i*(rowH+8);
-  const row=hud.node('SaveRow:'+i,panel,listX*u,y*u,listW*u,rowH*u);
-  if(selected)UiSkin.asset(row,PREPARATION_SKINS['selection-row'].asset,listW*u,rowH*u,true);
+ const listH=rows.length*(rowH+8)-8;
+ const list=listH>bodyH+1?RpgPanel.scroll(hud,panel,listX*u,(bodyTop-bodyH/2)*u,listW*u,bodyH*u,listH*u,u):null;
+ if(list){
+  const offset=Math.max(0,(rows.indexOf(selected!)+1)*(rowH+8)-8-bodyH);
+  list.setPosition(0,(bodyH/2+offset)*u);
+ }
+ for(const [i,record] of rows.entries()){
+  const {entry}=record,y=(list?0:bodyTop)-rowH/2-i*(rowH+8);
+  const row=hud.node('SaveRow:'+i,list??panel,list?0:listX*u,y*u,listW*u,rowH*u);
+  if(record===selected)UiSkin.asset(row,PREPARATION_SKINS['selection-row'].asset,listW*u,rowH*u,true);
   else{
    const g=row.addComponent(CompactGraphics);g.fillColor=C.inset;g.roundRect(-listW*u/2,-rowH*u/2,listW*u,rowH*u,4*u);g.fill();
    g.strokeColor=C.line;g.lineWidth=.65*u;g.roundRect(-listW*u/2,-rowH*u/2,listW*u,rowH*u,4*u);g.stroke();
   }
-  const name=t(entry.current?'current':'history');
+  const name=slotName(record);
   label(row,'SaveKind',name,-listW/4+6,10,listW/2-12,14,entry.current?C.green:C.gold);
   label(row,'SaveDate',dateText(entry.time),listW*.21-6,10,listW*.58-12,12,C.muted,end);
   label(row,'SaveArea',location(entry),-listW*.21+6,-10,listW*.58-12,16,entry.detail?C.ink:C.red);
@@ -116,7 +128,7 @@ export function showJourneySaves(hud:Hud,state:SavePanelState){
   const heroSize=Math.min(90,bodyH*.34,detailW*.29),infoW=detailW-heroSize-16,infoX=start+heroSize+16+infoW/2;
   const heroY=bodyTop-heroSize/2-4;
   UiSkin.asset(panel,'appearance-hair-'+d.hair,heroSize*u,heroSize*u,false).node.setPosition((start+heroSize/2)*u,heroY*u);
-  const chapter=t(chapterForArea(d.area)===1?'chapter1':'chapter2');
+  const chapter=t(chapterForArea(d.area)===3?'chapter3':chapterForArea(d.area)===2?'chapter2':'chapter1');
   const status=d.opening?t('opening'):d.status==='dead'?t('dead'):d.status==='complete'?t('complete'):'';
   label(panel,'SaveChapter',chapter+(status?'  ·  '+status:''),infoX,heroY+26,infoW,14,C.muted);
   label(panel,'SaveLocation',location(item),infoX,heroY,infoW,21,C.goldLight);
@@ -126,8 +138,8 @@ export function showJourneySaves(hud:Hud,state:SavePanelState){
   label(panel,'SaveDuration',t('playtime')+'   '+duration,cx-detailW*.21,statsY,detailW*.58,14,C.muted);
   label(panel,'SaveGold',t('gold')+'   '+d.gold,cx+detailW*.3,statsY,detailW*.4,14,C.gold,end);
  }else label(panel,'SaveInvalid',t('invalidHint'),cx,bodyTop-bodyH*.32,detailW,15,C.red,center);
- const count=entries.filter(e=>!e.current).length;
- const hint=state.notice||(catalog.recovery?t('recovery'):t('history')+'   '+count+' / '+HISTORY_LIMIT);
+ const count=catalog.entries.filter(e=>!e.current).length;
+ const hint=state.notice||(catalog.recovery?t('recovery'):t(catalog.quick?'quickBackup':'history')+'   '+count+' / '+catalog.limit);
  label(panel,'SaveNotice',hint,cx,noticeY,detailW,13,state.error?C.red:state.notice?C.green:C.muted,center);
  const buttons=item.current?3:2,buttonW=(detailW-8*(buttons-1))/buttons;
  button('delete',start+buttonW/2,actionY,buttonW);

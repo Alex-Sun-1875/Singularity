@@ -92,8 +92,10 @@ def bake(key):
     for trail in region['roads']:
         ends = trail.split('@')[0].split('-')
         paths.append([ends[0], ends[-1]])
-    plan = dict(name=region['title'], painting=f'expedition/{key}/chart' if key in rooms else publish(key, region), width=width, depth=depth,
+    plan = dict(name=region['title'], width=width, depth=depth,
                 spawn=region['start'], sites=sites, paths=paths, blocked=obstacles(floor, width, depth))
+    if key not in rooms and key != '6':
+        plan['painting'] = publish(key, region)
     if key == '71':
         # Real breaks in the imperial road. Travel between the painted
         # cable stations and the isolated spring uses paired rune circles.
@@ -108,7 +110,8 @@ def bake(key):
             '3': ('8', 'river-front', 'bell-hall', '沉钟会盟殿', (335, 120, 401, 192)),
             '6': ('13', 'crown-front', 'crown-hall', '黑冠敕令宫', (408, 8, 462, 59)),
         }[key]
-        plan['painting'] = 'expedition/3/chart' if key == '3' else 'expedition/interiors/' + front
+        if key == '6':
+            plan['painting'] = 'expedition/interiors/' + front
         plan.setdefault('rooms', {})[site] = [hall, name]
         plan.setdefault('inspect', {})[site] = [*world(*box[:2]), *world(*box[2:])]
     (output/key/'plan.json').write_text(json.dumps(plan, ensure_ascii=False, separators=(',', ':'))+'\n',

@@ -7,11 +7,18 @@ export type {PlatformKeyValueStore} from './shared/MinigamePlatform';
 const storage=isMinigameRuntime
  ?minigamePlatform?.storage??createMinigameStorage('Unconfigured minigame',()=>undefined)
  :htmlStorage;
-/** One namespace for journey saves, preferences, charts and diagnostics alike.
- * A missing host API must fail visibly to SaveStore instead of changing stores. */
-export const platformStorage:PlatformKeyValueStore={
- getItem(key){return storage.getItem(BUILD_PROFILE.storagePrefix+key);},
- setItem(key,value){storage.setItem(BUILD_PROFILE.storagePrefix+key,value);},
- removeItem(key){storage.removeItem(BUILD_PROFILE.storagePrefix+key);},
- keys(){const prefix=BUILD_PROFILE.storagePrefix,keys=storage.keys();return prefix?keys.filter(key=>key.startsWith(prefix)).map(key=>key.slice(prefix.length)):keys.filter(key=>!key.startsWith('singularity.dev.'));},
-};
+function scoped(prefix:string,readOnly=false):PlatformKeyValueStore {
+ const allowed=(key:string)=>!!prefix||!/^singularity\.(dev|test)\./.test(key);
+ const writable=(key:string)=>{if(readOnly||!allowed(key))throw new Error('Protected storage scope');};
+ return {
+  getItem:key=>allowed(key)?storage.getItem(prefix+key):null,
+  setItem(key,value){writable(key);storage.setItem(prefix+key,value);},
+  removeItem(key){writable(key);storage.removeItem(prefix+key);},
+  keys:()=>storage.keys().filter(key=>key.startsWith(prefix)&&allowed(key)).map(key=>key.slice(prefix.length)),
+ };
+}
+export const platformStorage=scoped(BUILD_PROFILE.storagePrefix);
+export function testStorage(scope:'quick'|'legacy'){
+ if(BUILD_PROFILE.name!=='test'||!BUILD_PROFILE.quickVerification)throw new Error('Test storage unavailable');
+ return scope==='legacy'?scoped('',true):scoped('singularity.test.quick.');
+}

@@ -1,5 +1,6 @@
 import {Color,Graphics} from 'cc';
-import {platformStorage} from '../../platform/PlatformStorage';
+import {verification,chartId} from '../../debug/common/QuickState';
+import {platformStorage,testStorage} from '../../platform/PlatformStorage';
 import {HISTORY_LIMIT} from '../../persistence/common/SaveStore';
 import type {AreaDef,Building,ExitDef,Obstacle,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
@@ -107,6 +108,8 @@ function fogMask(grid:Uint8Array,index:number,stride:number,state=1):number{
 export class LocalCartography {
  static readonly regionalFog=REGIONAL_FOG;
  static current:GameSession|null=null;
+ // A title or staged scene must not create a chart or evict a real journey.
+ static preview?:GameSession;
  private static memories=new WeakMap<GameSession,Memory>();
  private static vision=new WeakMap<AreaDef,Navigation>();
  private static layouts=new Map<string,Obstacle[]>();
@@ -123,7 +126,7 @@ export class LocalCartography {
  private static memory(game:GameSession):Memory{
   let memory=this.memories.get(game);if(memory)return memory;
   memory={cells:new Map(),lastArea:'',last:{x:Infinity,z:Infinity},lastWrite:0,dirty:false};
-  try{const data=JSON.parse(platformStorage.getItem('sword-fire-chart:'+game.state.seed)||'{}');
+  try{const data=JSON.parse((verification(game.state)?testStorage('quick'):platformStorage).getItem('sword-fire-chart:'+chartId(game.state))||'{}');
    for(const [id,values]of Object.entries(data))if(AREAS[id]&&Array.isArray(values)&&values.length<=10000){
     if(values.every(v=>typeof v==='number'&&Number.isInteger(v))){
      const a=AREAS[id],current=chartGrid(a.width,a.depth);
@@ -142,7 +145,7 @@ export class LocalCartography {
   this.current=game;
   // The supplied chapter survey is already complete. Keep both its cells and
   // the player's permanent chart history out of the temporary map session.
-  if(riverArea(game.state.area))return false;
+  if(game===this.preview||riverArea(game.state.area))return false;
   const memory=this.memory(game),s=game.state,area=AREAS[s.area];if(!area)return false;
   if(memory.lastArea===area.id&&Math.hypot(s.player.x-memory.last.x,s.player.z-memory.last.z)<1.2)return false;
   memory.lastArea=area.id;memory.last={x:s.player.x,z:s.player.z};
@@ -157,12 +160,13 @@ export class LocalCartography {
   memory.dirty ||= changed;if(memory.dirty&&Date.now()-memory.lastWrite>4500)this.flush(game);return changed;
  }
  static flush(game=this.current):void{
-  if(!game||riverArea(game.state.area))return;const memory=this.memory(game);if(!memory.dirty)return;
+  if(!game||game===this.preview||riverArea(game.state.area))return;const memory=this.memory(game);if(!memory.dirty)return;
   try{
    const data:Record<string,number[]>={};for(const [id,cells]of memory.cells){const a=AREAS[id],grid=chartGrid(a.width,a.depth),{x0,z0,nx,nz}=grid,words=new Array(grid.words).fill(0);for(const key of cells){const[x,z]=key.split(',').map(Number),ix=x-x0,iz=z-z0;if(ix<0||ix>=nx||iz<0||iz>=nz)continue;const i=iz*nx+ix;words[Math.floor(i/32)]|=1<<(i%32);}data[id]=words;}
-   const key='sword-fire-chart:'+game.state.seed,old=JSON.parse(platformStorage.getItem('sword-fire-chart-index')||'[]'),index=Array.isArray(old)?old.filter(k=>typeof k==='string'&&/^sword-fire-chart:\d+$/.test(k)&&k!==key):[];
+   const charts=verification(game.state)?testStorage('quick'):platformStorage;
+   const key='sword-fire-chart:'+chartId(game.state),old=JSON.parse(charts.getItem('sword-fire-chart-index')||'[]'),index=Array.isArray(old)?old.filter(k=>typeof k==='string'&&/^sword-fire-chart:\d+$/.test(k)&&k!==key):[];
    // One chart per journey, including the current journey and all three backups.
-   platformStorage.setItem(key,JSON.stringify(data));for(const stale of index.slice(0,-HISTORY_LIMIT))platformStorage.removeItem(stale);platformStorage.setItem('sword-fire-chart-index',JSON.stringify(index.slice(-HISTORY_LIMIT).concat(key)));memory.dirty=false;memory.lastWrite=Date.now();
+   charts.setItem(key,JSON.stringify(data));for(const stale of index.slice(0,-HISTORY_LIMIT))charts.removeItem(stale);charts.setItem('sword-fire-chart-index',JSON.stringify(index.slice(-HISTORY_LIMIT).concat(key)));memory.dirty=false;memory.lastWrite=Date.now();
   }catch{/* Keep the in-memory chart when browser storage is unavailable. */}
  }
  static exitRevealed(area:string,exit:ExitDef,game=this.current):boolean{

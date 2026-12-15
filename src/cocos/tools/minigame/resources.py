@@ -388,8 +388,8 @@ def parser_for_build(default_output_name):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', choices=['wechatgame', 'web-mobile'], default='wechatgame')
     parser.add_argument('--output-name', default=default_output_name)
-    parser.add_argument('--mode', choices=['audit', 'preview', 'dev', 'test', 'release'], default='test')
-    parser.add_argument('--profile', choices=['dev', 'test', 'release'], default='test')
+    parser.add_argument('--mode', choices=['audit', 'preview', 'test', 'release'], default='test')
+    parser.add_argument('--profile', choices=['test', 'release'], default='test')
     parser.add_argument('--routes-only', action='store_true', help='Regenerate only ResourcePacks from the release profile; no build or identity configuration changes.')
     return parser
 

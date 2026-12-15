@@ -1,7 +1,6 @@
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {renderShopPanel,shopGreeting} from '../trading/runtime/ShopPanel';
 import {tradingText} from '../trading/locales/TradingText';
-import {CAMPAIGN_MAX_LEVEL} from '../progression/data/CampaignProgression';
 import {tacticsText} from '../combat/locales/TacticsText';
 import {trainingText} from '../debug/locales';
 import {BUILD_INFO} from './BuildInfo';
@@ -42,6 +41,7 @@ import {UI_SETTINGS_REFERENCE} from '../shared/ui/UiChrome';
 import {showJourneyStart,type JourneyStartState} from '../journey/runtime/JourneyStartScreen';
 import {startMenuText as startText} from '../journey/locales/StartMenuText';
 import {renderProfessionPanel,renderAllocationPanel,discardPreparationPreview} from '../progression/runtime/PreparationPanels';
+import {BOUNTY_LEVEL,bountyRoll} from '../automation/common/Bounty';
 import {automationText as autoText} from '../automation/locales';
 import {worldText} from '../world/locales';
 import {campaignText} from '../campaign/locales';
@@ -51,6 +51,7 @@ import {SIDE_QUESTS} from '../journey/runtime/SideQuestPanel';
 import {HIGHLAND_ERRAND_DIALOGUE} from '../chapters/chapter-02/common/HighlandErrands';
 import {HIGHLAND_PATROL_FORGE,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
 import {showHomewardRingForge} from '../journey/runtime/HomewardRingForgePanel';
+import {POSTINGS,DELIVER} from '../journey/common/MercenaryContracts';
 import {showAchievements} from '../achievements/runtime/AchievementPanel';
 export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,page:number,merchantId:string,visited:Record<string,boolean>,saved:string,updateReady=false,guestTest=false,audio:{musicLabel?:string;combatAudioEnabled?:boolean}={},skillEffectDebug=false,start:JourneyStartState={canContinue:true,recoveryRequired:false},conversationSide?:'left'|'right'){
  const s=game.state,d=s.dialogue;
@@ -59,19 +60,20 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(menu!=='attributes')discardAttributePreview(game);
  if(!menu.startsWith('allocation:'))discardPreparationPreview(game);
  if(menu==='title'){showJourneyStart(hud,failure,guestTest,start);return;}
- if(menu==='confirm-new'){hud.show(startText('restart.title'),startText('restart.body')+(start.restartError?'\n\n'+start.restartError:''),[{label:startText('restart.confirm'),action:'confirm-new'},{back:true,label:startText('restart.cancel'),action:'cancel-new'}],false,{dismissOnBackdrop:false});return;}
+ if(menu==='confirm-new'){hud.show(startText('restart.title'),(game.developmentTools.enabled?startText('restart.normal')+'\n':'')+startText('restart.body')+(start.restartError?'\n\n'+start.restartError:''),[{label:startText('restart.confirm'),action:'confirm-new'},{back:true,label:startText('restart.cancel'),action:'cancel-new'}],false,{dismissOnBackdrop:false});return;}
  if(menu==='special-quests'){
   const rows=specialQuestNotices(game).map(notice=>({label:notice.title,detail:journalUiText(notice.artifact?'artifactQuest':'secretQuest'),action:'special-quest:'+notice.id}));
   hud.showList(journalUiText('specialQuests'),'',rows,[{back:true,label:journalUiText('specialBack'),action:'close'}],hud.touchTargetSize,{placement:'left',quiet:true});return;
  }
  if(d&&!start.fromTitle){
+  if(d.id===POSTINGS){hud.journal(game,visited,{mode:'journal',filter:'current'});return;}
   if(d.id===HIGHLAND_PATROL_FORGE){
    const recipe=game.highlandErrands.patrol.forgeView();
    if(recipe){showHomewardRingForge(hud,recipe,d.options);return;}
   }
   const hints=d.options.map(o=>chapterTwoChoiceHint(d.id,o.id)).filter((hint):hint is string=>!!hint);
   const body=d.text+(hints.length?'\n\n'+hints.map(hint=>encounterText('ui.choiceHint',{hint})).join('\n'):'');
-  const optional=d.id===HIGHLAND_ERRAND_DIALOGUE||isHighlandPatrolDialogue(d.id);
+  const optional=d.id===DELIVER||d.id===HIGHLAND_ERRAND_DIALOGUE||isHighlandPatrolDialogue(d.id);
   // The original optional check actions can still exist in old saves.
   // Story dialogue uses the ordinary offer, letter and investigation branches.
   const choices=d.id==='offer'?d.options.filter(o=>!o.id.startsWith('check:')):d.options;
@@ -84,19 +86,6 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  const journalRequest=adventureJournalRoute(menu,chapterForArea(s.area));
  if(menu==='journal'||journalRequest){hud.journal(game,visited,journalRequest);return;}
  if(renderPetPanel(hud,game,menu))return;
- if(menu==='dev-tools'&&game.developmentTools.enabled){
-  const v=game.developmentTools.view();
-  hud.showList('DEV 快速验证',`Lv${v.level} · 生命 ${Math.ceil(v.hp)}/${v.maxHp} · 职业资源 ${Math.floor(v.resource)}/${v.maxResource}\n金币 ${v.gold} · 铁 ${v.iron} · 符文 ${v.runes} · 核心 ${v.cores}\n${v.feedback||'手动操作，仅修改当前独立 dev 旅程。'}`,[
-   {label:'补满生命与职业资源',detail:'保留敌人、伤害与技能消耗规则',action:'dev:refill'},
-   {label:'补齐药水',detail:'四类药水补至正常携带上限',action:'dev:supplies'},
-   {label:'补充金币与培养材料',detail:'金币、铁、符文、核心各 9999',action:'dev:materials'},
-   {label:'等级＋5',detail:'保留剧情、任务和已持有装备',action:'dev:level5',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
-   {label:`升至${CAMPAIGN_MAX_LEVEL}级`,detail:'按正常成长获得技能与属性点',action:'dev:levelMax',disabled:v.level>=CAMPAIGN_MAX_LEVEL},
-   {label:'清除 Boss 再战等待',detail:'从旅程页重新挑战，仍需真实击杀',action:'dev:boss-ready',disabled:!v.bossWaits},
-   {label:'装备美术对照',detail:'按装备类别查看各品质造型',action:'equipment-catalog'},
-  ],[{label:'返回暂停',action:'pause'},{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:560});return;
-
- }
  if(menu.startsWith('campaign-prerequisites:')){
   const id=menu.slice('campaign-prerequisites:'.length),targets=campaignPrerequisiteTargets(game,AREAS,id);
   const taskEvent=SIDE_QUESTS.some(q=>q.steps.some(step=>step===id));
@@ -116,7 +105,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   const title=merchant?.name??(object.actor?object.label.split(/[：:]/)[0]:object.label);
   const counterLines:Record<string,string>={
    supplies:'布兰把药瓶放在柜上：“红瓶补生命，其他药水按你的职业挑。要带几瓶？”',
-   lorn:'洛恩搁下铁锤：“把装备给我看看。要升阶的强化石也带来。炉子另一侧的铸台可以照图纸合成神器。”',
+   lorn:'洛恩搁下铁锤：“把装备给我看看。要升阶的强化石也带来。炉子另一侧的铸台可以照图纸合铸古物。”',
    jeweler:'琳娜转过细工台上的放大镜：“挑颗宝石吧。要是想镶在装备上，我也可以帮忙。”',
   };
   const body=merchant?(counterLines[object.merchant??'']??shopGreeting(game)):object.actor==='kael'?worldText('talk.kael'):`${object.description}\n\n${object.action==='journey_task'?worldText('talk.task'):status.reason}`;
@@ -153,7 +142,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   const actions=Object.values(descriptions);
   hud.show('探索手段',actions.join('\n\n'),[{label:'机遇记录',action:'check-history'},{back:true,label:'返回技能',action:'checks'}]);return;
  }
- if(menu==='equipment-catalog'&&game.developmentTools.enabled){renderEquipmentGallery(hud,game);return;}
+ if(menu==='equipment-catalog'&&BUILD_PROFILE.quickVerification){renderEquipmentGallery(hud,game);return;}
  if(menu==='check-history'){
   const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。调查机关和线索后，可以在这里回顾发现。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{back:true,label:'探索手段',action:'exploration-skills'}]);return;}
   const rows=entries.map(([id,r])=>({label:SKILL_CHECKS[id].title,detail:r.committed?'已记录':'待确认',action:'check-log:'+id}));
@@ -168,7 +157,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部自动任务会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索时按 Enter 或空格继续，G 采用线索，R 消耗余烬再试一次。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
+ if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部「自动」展开后可选人物、挂机或悬赏。人物会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。悬赏从6级开放，每天自动完成最多10单，暂停后可查看悬赏战报。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索时按 Enter 或空格继续，G 采用线索，R 消耗余烬再试一次。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
  if(menu==='settings'){
   const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;
@@ -181,13 +170,13 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    {label:'技能瞄准',detail:hud.skillAimMode==='auto'?'轻点锁敌 · 拖动手动':'拖动选点 · 松开释放',action:'toggle-skill-aim',value:hud.skillAimMode==='auto'?'自动':'手动',selected:hud.skillAimMode==='auto'},
    names,{label:'操作说明',detail:'移动、瞄准与取消',action:'help'},{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
   ]:[
+   ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'进度、再战与旧档恢复',action:'quick'}]:[]),
    {label:encounterText('ui.taskPanel'),detail:getArea(s.area).name,action:'journey'},
-   {label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'},
+   ...(!game.developmentTools.enabled?[{label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'}]:[]),
    {label:tradingText('title'),detail:tradingText('hint'),action:'services'},
    ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
    {label:ct('ui.language'),detail:'',action:'toggle-story-locale',value:currentLocale()==='en'?'EN':'中文'},
    {label:'暂停与旅途',detail:`${saved} · v${BUILD_INFO.version}`,action:'pause'},
-   ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
    ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   ];
@@ -197,18 +186,24 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   });return;
  }
  if(menu==='complete'){hud.show('破晓之战 · 终局','黑冠之战已结束，你在终局留下的选择与同伴的去向已记录。\n\n可以继续回访各地，寻找尚未发现的隐匣，完成支线并收集装备。',[{label:'继续探索',action:'close'},{label:'旅途地图',action:'map'}]);return;}
- hud.showList('旅途暂停',`${getArea(s.area).name}\n${saved} · v${BUILD_INFO.version}${guestTest?'\n游客测试 · 仅本机存档，无云端同步':''}`,[
+ const records=game.bountyLedger().records;
+ const summary=autoText('bounty.summary',{n:records.length,gold:records.reduce((amount,b)=>amount+bountyRoll(s.seed,b,b.outcome).gold,0)});
+ if(menu==='bounty-report'){
+  hud.journal(game,visited,{mode:'journal',reportOnly:true});return;
+ }
+ hud.showList(game.developmentTools.enabled?'旅途暂停 · 验证中':'旅途暂停',`${getArea(s.area).name}\n${saved} · v${BUILD_INFO.version}${guestTest?'\n游客测试 · 仅本机存档，无云端同步':''}`,[
   ...(updateReady?[{label:'安装已下载更新',detail:'',action:'update:show'}]:[]),
+  ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'进度、再战与旧档恢复',action:'quick'}]:[]),
   {label:startText('menu'),detail:startText('menu.detail'),action:'title'},
   {label:encounterText('ui.taskPanel'),detail:game.objective(),action:'journey'},
   ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
   {label:tradingText('title'),detail:'装备、补给、宝石与培养',action:'services'},
+  ...(s.progression.level>=BOUNTY_LEVEL?[{label:autoText('bounty.report'),detail:summary,action:'bounty-report'}]:[]),
   {label:'检查点休整',detail:'',action:'rest'},
   {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
-  ...(game.developmentTools.enabled?[{label:'DEV 快速验证',detail:'补给、成长与 Boss 再战',action:'dev-tools'}]:[]),
   {label:'操作与帮助',detail:'',action:'help'},
   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
-  {label:startText('restart'),detail:startText('restart.detail'),action:'new'},
+  game.developmentTools.enabled?{label:'返回原旅程',detail:'保留本次验证进度',action:'quick-return'}:{label:startText('restart'),detail:startText('restart.detail'),action:'new'},
  ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:500});
 }

@@ -1,3 +1,4 @@
+import {hasLuckyRing,LUCKY_RING} from '../data/FieldQuestEquipment';
 import {equipmentRandomWord} from './EquipmentRandom';
 import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength,equipmentAttackRange} from '../data/Equipment';
 import {COMBAT_BALANCE,PROFESSION_ARMOR,PROFESSION_REMATCH_ARMOR,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,primaryAttack,attackRoll,type AttackRange,type DefenseRatings} from '../../combat/data/CombatBalance';
@@ -88,7 +89,12 @@ export function damageBonus(s:GameState,element:EnemyDamageElement,gear=equipped
  return {general,typed,multiplier:1+(general+typed)/100};
 }
 export const combatCriticalChance=(s:GameState,gear=equippedGearBonus(s))=>Math.min(.3,.05+COMBAT_BALANCE.critPerDexterity*attributeBenefit(effectiveAttribute(s,'dexterity',gear))+gear.criticalChance/100);
-export const combatCriticalMultiplier=(s:GameState,gear=equippedGearBonus(s))=>Math.min(2.5,1.5+gear.criticalDamage/100);
+// Casts retain the capped base multiplier. Double the resolved hit only after
+// mitigation and rounding, so an odd critical hit also doubles exactly.
+export const baseCriticalMultiplier=(s:GameState,gear=equippedGearBonus(s))=>Math.min(2.5,1.5+gear.criticalDamage/100);
+export const finalCriticalFactor=(s:GameState,castGear?:readonly string[])=>
+ (castGear?castGear.includes(LUCKY_RING):hasLuckyRing(s.equipment))?2:1;
+export const combatCriticalMultiplier=(s:GameState,gear=equippedGearBonus(s))=>baseCriticalMultiplier(s,gear)*finalCriticalFactor(s);
 /** Record each item's first acquisition. */
 export function recordEquipmentAcquisition(s:GameState,item:string,source:string):void {
  if(!EQUIPMENT[item]||EQUIPMENT[item].kind==='spell'||s.dice.gear[item])return;

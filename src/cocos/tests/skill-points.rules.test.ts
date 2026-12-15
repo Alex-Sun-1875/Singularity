@@ -324,7 +324,7 @@ test('eighty levels preserve authored early XP and use bounded combat and point 
 });
 
 test('normal rewards stop at the released level cap and a partially credited task stays completed on reload',()=>{
- const g=fresh(1),p=g.state.progression,task=JOURNEY_TASKS[0],key='journey:task:'+task.id,limit=BUILD_PROFILE.name==='release'?20:BUILD_PROFILE.name==='dev'?80:30,cap=cumulativeXp(limit);
+ const g=fresh(1),p=g.state.progression,task=JOURNEY_TASKS[0],key='journey:task:'+task.id,limit=BUILD_PROFILE.name==='release'?20:30,cap=cumulativeXp(limit);
  awardXp(p,'fixture:near-cap',cap-3);g.enter({...area(),id:task.area});
  assert.equal(g.journey.rewardView(task).experience,3);assert.ok(g.journey.complete(task.id));
  assert.equal(p.totalXp,cap);assert.equal(p.level,limit);assert.equal(g.progressionView().xpToNext,0);

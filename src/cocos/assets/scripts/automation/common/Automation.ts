@@ -18,7 +18,9 @@ import {JOURNEY_TASKS,chapterForArea} from '../../journey/data/ChapterJourney';
 import {CAMPAIGN_STAGES,nextCampaignStage} from '../../journey/data/CampaignStages';
 import {PLAYER_MAX_LEVEL} from '../../progression/data/CampaignProgression';
 import {journeyGuidance,journeyQueueStatus,journeyTargetKey,type JourneyGuidance} from '../../journey/common/JourneyGuide';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
+import {BOUNTY_LIMIT,bountyTarget,bountyWanted,bountyReady,type BountyKind,type BountyPolicy} from './Bounty';
+import {BOARD,MIRA,INN} from '../../journey/common/MercenaryContracts';
+import {bountyRewardText} from '../locales';
 import {availableRoute,BOSS_EDGE_INSET,BOSS_FIGHT_INSET,enemyApproachPath,routeBlockage,exitBlockage,pathBlockage,navigationBlockageText} from './AutomationRoute';
 import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
 import {CHAPTER_EXPEDITIONS,expeditionChestId} from '../../chapters/chapter-02/data/ChapterExpeditions';
@@ -26,7 +28,7 @@ import {remainingPatrol} from '../../chapters/chapter-02/data/ChapterPatrols';
 import {automationText as tr} from '../locales';
 export {availableRoute} from './AutomationRoute';
 
-export type AutomationMode='manual'|'quest'|'idle';
+export type AutomationMode='manual'|'quest'|'idle'|'bounty';
 export type AutomationPause='manual'|'menu'|'story'|'dialogue'|'dice'|'choice'|'background'|'auth'|'portrait'|'failure'|'blocked'|'ad-time';
 export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
 export interface AutomationStep {input:InputFrame;travel?:ExitDef;pickup?:string;equip?:{item:string;slot:EquipmentSlot};prepare?:boolean;interact?:string;notice?:string;save?:boolean}
@@ -99,6 +101,7 @@ export class Automation {
  dialogueChoice(game:GameSession):string|undefined {
   const s=game.state,d=s.dialogue;
   if(this.mode!=='quest'||this.paused&&this.pauseReason!=='dialogue'||s.status==='dead'||s.dice.active||!d)return;
+  if(d.id.startsWith('mercenary:'))return;
   if(d.id.startsWith('treasure:')){
    // The interaction has already recorded this clue. Leaving only closes the text.
    if(d.id.startsWith('treasure:clue:'))return s.receipts[d.id]===true&&d.options.length===1&&d.options[0].id==='leave'?'leave':undefined;
@@ -111,8 +114,10 @@ export class Automation {
   const event=d.id.startsWith('campaign:')?CAMPAIGN_EVENTS[d.id.slice(9)]:undefined;
   return d.options.find(option=>option.id!=='later'&&option.id!=='shop'&&!option.id.startsWith('cancel:')&&!event?.choices?.some(choice=>choice.id===option.id&&choice.retry))?.id;
  }
- private get modeLabel(){return tr(this.mode==='idle'?'mode.hunt':'mode.task');}
- stop(){this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
+ private bountyNextAt=0;
+ private repeatOrder?:{kind:BountyKind;policy:BountyPolicy;day:number};
+ private get modeLabel(){return tr(this.mode==='bounty'?'mode.bounty':this.mode==='idle'?'mode.hunt':'mode.task');}
+ stop(){this.repeatOrder=undefined;this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
  /** Scene rebuilding invalidates geometry, including same-map fast travel,
   * but retains the selected task, deferred queue, mode and pause ownership. */
  refreshArea(){this.firingLane=undefined;this.area='';this.resetRoute();this.enemyId='';this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.evadeGoal=null;this.evadeUntil=0;this.equipmentTarget=null;this.equipmentScanAt=0;}
@@ -172,7 +177,7 @@ export class Automation {
  pauseNavigation(message=tr('navigation.paused')){this.pause('manual',message);}
  resume(){if(!this.paused)return;this.destination=this.pausedDestination;this.pausedDestination=null;this.pauseReason=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.recoveryAt=0;this.preparationRetryAt=0;this.taskState='running';if(this.destination?.bossKey&&this.destination.enemyId)this.blocked.delete(this.destination.enemyId);this.resetRoute();}
  resumeAfter(reason:AutomationPause){if(this.pauseReason===reason)this.resume();}
- setMode(mode:AutomationMode,taskId?:string){this.stop();this.mode=mode;this.questTaskId=taskId;this.questChapter=JOURNEY_TASKS.find(t=>t.id===taskId)?.chapter;this.status=tr(mode==='idle'?'hunt.search':'task.select');}
+ setMode(mode:AutomationMode,taskId?:string){this.stop();this.bountyNextAt=0;this.mode=mode;this.questTaskId=taskId;this.questChapter=JOURNEY_TASKS.find(t=>t.id===taskId)?.chapter;this.status=tr(mode==='bounty'?'bounty.search':mode==='idle'?'hunt.search':'task.select');}
  navigate(target:NavigationTarget,preserveQuest=false){
   if(preserveQuest&&this.mode==='quest'){
    this.destination={...target,journey:false,point:{...target.point}};this.pausedDestination=null;this.pauseReason=null;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.taskState='running';this.resetRoute();this.enemyId='';
@@ -283,7 +288,7 @@ export class Automation {
   if(old&&game.journey.taskDone(old)){this.questTaskId=game.journey.currentTask(old.chapter)?.id;this.objectiveAt=0;this.interactionStarted=-1;this.enemyId='';}
   if(now<this.objectiveAt&&this.guidance)return;
   this.objectiveAt=now+.8;this.questChapter??=chapterForArea(game.state.area);
-  const guide=journeyGuidance(game,areas,world,this.questTaskId,'task',this.questChapter,{skip:this.deferred,allKnown:BUILD_PROFILE.developmentTools,finite:true,automatic:true});
+  const guide=journeyGuidance(game,areas,world,this.questTaskId,'task',this.questChapter,{skip:this.deferred,finite:true,automatic:true});
   const previous=this.guidance?.destination,next=guide?.destination;
   if(previous?.area!==next?.area||previous?.taskId!==next?.taskId||previous?.objectId!==next?.objectId||previous?.enemyId!==next?.enemyId||previous?.stageId!==next?.stageId||previous?.explorationSource!==next?.explorationSource||this.guidance?.kind!==guide?.kind){this.enemyId='';this.scanAt=0;this.resetRoute();this.interactionStarted=-1;}
   const targetChapter=CAMPAIGN_STAGES.find(stage=>stage.id===next?.stageId)?.chapter??JOURNEY_TASKS.find(task=>task.id===next?.taskId)?.chapter;
@@ -463,6 +468,10 @@ export class Automation {
   if(this.mode==='idle'){this.huntArea||=s.area;if(this.huntArea!==s.area)return this.fail(tr('hunt.empty'),true);}
   const evade=this.evade(game,world,undefined,dt);if(evade){this.interactionStarted=-1;return evade;}
   const recovery=this.recover(game,world,areas,dt);if(recovery){this.interactionStarted=-1;return recovery;}
+  if(this.mode==='bounty'){
+   if(!s.bounty&&s.time<this.bountyNextAt)return this.fight(game,world,dt,'travel')??{input:still()};
+   return this.bountyStep(game,world,areas,dt);
+  }
   if(this.mode==='quest'&&s.progression.level>=PLAYER_MAX_LEVEL&&!nextCampaignStage(s)){
    if(!game.equipmentAvailability().available)return this.fight(game,world,dt,'travel')??{input:still()};
    if(game.journey.waitForMainStory()){
@@ -512,6 +521,56 @@ export class Automation {
    if(!s.action&&s.time>=this.interactAt){this.interactAt=s.time+.5;return {input:still(),interact:object.id};}
   }
   this.status=tr('task.settle');return {input:still()};
+ }
+ private bountyStep(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,dt:number):AutomationStep{
+  const s=game.state,b=s.bounty;
+  // Repeating follows the very same physical interactions as a single order.
+  if(!b||bountyReady(b)){
+   const next=this.repeatOrder,id=b?MIRA:BOARD,object=areas[INN].objects.find(o=>o.id===id)!;
+   if(!b&&(!next||next.day!==game.bountyLedger().day))return this.fail(tr('bounty.board'),true);
+   const threat=this.fight(game,world,dt,'travel');if(threat)return threat;
+   const step=this.travel(game,world,areas,{area:INN,point:object,objectId:id,label:object.label},dt);
+   if(step)return step;
+   if(s.action||!game.canApproachInteraction())return {input:still()};
+   if(b){
+    if(!b.continuous||!b.kind||!b.policy){this.stop();return {input:still(),interact:MIRA};}
+    const record=game.gems.settleBounty(game.huntingExperience().day);
+    if(!record)return this.fail(tr('bounty.full'));
+    const count=game.bountyLedger().records.length;
+    if(count>=BOUNTY_LIMIT)this.stop();
+    else {this.repeatOrder={kind:b.kind,policy:b.policy,day:record.day};this.bountyNextAt=s.time+2.5;}
+    return {input:still(),save:true,notice:tr('bounty.settled',{count,reward:bountyRewardText(s.seed,record)})};
+   }
+   if(!next||!game.mercenaries.nextBounty(next.kind,next.policy,next.day))return this.fail(tr('bounty.unavailable'),true);
+   this.repeatOrder=undefined;this.resetRoute();
+   return {input:still(),save:true,notice:tr(next.kind==='wanted'?'bounty.wanted':'bounty.hunt',{n:game.bountyLedger().records.length+1,area:areas[game.state.bounty!.area].name})};
+  }
+  const clue=HUNT_ENCOUNTERS[b.area]?.[b.site],label=areas[b.area]?.name;
+  if(!clue||!label)return this.fail(tr('bounty.unavailable'));
+  if(s.area!==b.area||b.phase==='track'){
+   const threat=this.fight(game,world,dt,'travel');if(threat)return threat;
+   const loot=this.collect(game,world,dt);if(loot)return loot;
+   this.status=tr('bounty.track',{area:label});
+   const step=this.travel(game,world,areas,{area:b.area,point:clue,label},dt);
+   if(step)return step;
+   if(s.action)return {input:still()};
+   // GameSession advances investigation and combat for manual and assisted travel.
+   return {input:still()};
+  }
+  if(b.phase==='fight'||b.phase==='pursuit'){
+   const enemy=s.enemies.find(e=>e.id===bountyTarget(b));
+   if(!enemy)return this.fail(tr('bounty.unavailable'));
+   if(enemy.hp>0&&(b.phase==='fight'||b.remaining>0)){
+    if((this.blocked.get(enemy.id)??0)>s.time)return this.fail(tr('bounty.unavailable'));
+    return this.fight(game,world,dt,'clear',enemy)??{input:still()};
+   }
+   if(s.action)return {input:still()};
+   if(b.phase==='fight'&&bountyWanted(b)&&distance(s.player,enemy)>1.2){
+    const step=this.travel(game,world,areas,{area:b.area,point:enemy,label},dt);if(step)return step;
+   }
+   return {input:still()};
+  }
+  return {input:still()};
  }
  private waitForHunt(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,dt:number,patrol?:ReadonlySet<string>):AutomationStep {
   const s=game.state,p=s.player,now=s.time;

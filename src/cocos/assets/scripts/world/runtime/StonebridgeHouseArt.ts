@@ -231,25 +231,12 @@ export function houseInterior(room:AreaDef){
  // Use the existing partition footprints. Deep reveals sit on solid wall
  // segments and the overhead arches spring above the walker's shoulders.
  for(const bay of fabric.bays)innerPortal(g.frame(bay.door,0,bay.z),bay.clear,s,id==='S01-T6');
+ if(!fabric.bays.length)return g.data;
  const bay=fabric.bays[0],edge=bay.door-bay.clear/2;
  const x=(bay.left+edge)/2,w=Math.min(2.45,edge-bay.left-.18);
  const front=g.frame(x,0,bay.z+.09);
  const back=g.frame(room.width*.25,0,-room.depth/2+.52);
  switch(id){
- case 'S01-T1':
-  fittedRecess(front,F.Hearth,w,1.84,s,true);
-  for(const sign of [-1,1]){
-   front.box(sign*(w/2+.07),.1,.23,.23,1.78,.37,F.Stone,0xbcab91);
-   front.box(sign*(w/2+.07),1.78,.24,.32,.19,.47,F.Stone,0xd4c1a0);
-  }
-  front.box(0,1.98,.18,w+.57,.16,.70,F.Stone,0xd6c5a8);
-  const mantle=w*.46;
-  front.quad([-mantle,2.14,.42],[mantle,2.14,.42],[mantle*.55,2.84,.18],[-mantle*.55,2.84,.18],F.Plaster,0xd9c7ab);
-  for(const sign of [-1,1])front.quad([sign*mantle,2.14,-.10],[sign*mantle,2.14,.42],[sign*mantle*.55,2.84,.18],[sign*mantle*.55,2.84,-.10],F.Stone,0xc1af92);
-  front.box(0,2.84,.03,mantle*1.11,.34,.30,F.Stone,0xc6b497);
-  front.box(0,.025,.43,w+.43,.105,1.02,F.Stone,0xc8b393);
-  g.floor(-4.65,4.45,3.46,3.25,.028,F.Rug);g.floor(.25,3.5,2.8,2.9,.029,F.Rug,0xcbc5b3);
-  back.panel(0,1.64,.12,1.18,1.60,F.Hanging);break;
  case 'S01-T2':
   fittedRecess(front,F.Archive,w,2.0,s,false);
   fittedRecess(g.frame(5.88,0,1.36),F.Archive,1.43,1.67,s,false);

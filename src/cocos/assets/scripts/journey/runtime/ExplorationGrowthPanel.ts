@@ -46,7 +46,7 @@ export function renderExplorationGrowth(hud:Hud,game:GameSession,menu:string):bo
    rows.push({label:text('gearMid')+' · '+EQUIPMENT[preview].name,detail:(typeof item==='string'?text('gearOwned',{item:EQUIPMENT[item]?.name??item}):text('gearAwaitTask'))+'\n'+text('gearTask',{task:task.name}),action:`journey-task:${task.id}`});
   }
   const fixed=mainBossEquipmentView(game.state,chapter);
-  rows.push({label:text('gearBoss'),detail:fixed.rewards.map(entry=>EQUIPMENT[entry.item].name).join(' · ')+'\n'+text(fixed.awarded?'claimed':'gearAwaitBoss'),action:`journey-main-boss-rewards:${chapter}`});
+  rows.push({label:text('gearBoss'),detail:(chapter<=2&&!fixed.awarded?'':fixed.rewards.map(entry=>EQUIPMENT[entry.item].name).join(' · ')+'\n')+text(fixed.awarded?'claimed':'gearAwaitBoss'),action:`journey-main-boss-rewards:${chapter}`});
   hud.showList(text('gear'),text('gearTarget',{weapon:plan.target.mainWeaponRank,other:plan.target.otherSlotRank,cap:plan.target.cap})+'\n'+text('gearHint'),rows,[homeBack],hud.touchTargetSize,presentation);return true;
  }
  if(kind==='journey-growth-source'){

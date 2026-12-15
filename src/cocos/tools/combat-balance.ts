@@ -7,10 +7,8 @@ import {COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
 import {COMBAT_LOADOUTS,prepareCombatLoadout,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
 import {skillRankSpent,cumulativeXp,unlockSkills,baseMaxHp} from '../assets/scripts/progression/common/Progression';
 import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/progression/data/CampaignProgression';
-import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 
-if(BUILD_PROFILE.noSkillCooldown)throw new Error('Balance requires normal skill cooldowns');
 const stationaryThunder=process.argv.includes('--stationary-thunder');
 const families=stationaryThunder?['THU'] as CombatFamily[]:Object.keys(COMBAT_LOADOUTS) as CombatFamily[];
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};

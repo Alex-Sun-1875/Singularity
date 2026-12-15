@@ -19,10 +19,13 @@ function fixedPassiveSlots(family:CombatFamily,progress:UnlockProgress):[string|
 }
 /** Browsing a profession never changes the active loadout. Armour and jewellery are shared. */
 export function professionAcceptsItem(family:CombatFamily,id:string):boolean {
- const item=EQUIPMENT[id];return !!item&&item.kind!=='spell'&&(item.slot!=='weapon'||item.kind===EQUIPMENT[COMBAT_LOADOUTS[family].weapon].kind);
+ const item=EQUIPMENT[id];if(!item||item.kind==='spell')return false;
+ if(item.exclusiveFamily)return item.exclusiveFamily===family;
+ return item.slot!=='weapon'||item.kind===EQUIPMENT[COMBAT_LOADOUTS[family].weapon].kind;
 }
 export function weaponCombatFamily(weapon:string,combat:CombatState):CombatFamily {
- const kind=EQUIPMENT[weapon]?.kind;if(kind==='sword')return 'WAR';if(kind==='bow')return 'BOW';
+ const item=EQUIPMENT[weapon];if(item?.exclusiveFamily)return item.exclusiveFamily;
+ const kind=item?.kind;if(kind==='sword')return 'WAR';if(kind==='bow')return 'BOW';
  if(combat.family==='FIR'||combat.family==='THU')return combat.family;
  return combat.staffFamily??'FIR';
 }

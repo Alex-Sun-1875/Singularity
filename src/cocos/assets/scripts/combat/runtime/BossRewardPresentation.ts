@@ -29,7 +29,8 @@ const percent=(value:number)=>Number((value*100).toFixed(3));
 export function eliteRewardText(){
  return text('boss.eliteRules',{epic:percent(BOSS_LOOT_POLICY.epic),pity:BOSS_LOOT_POLICY.epicPity});
 }
-export function randomBossRewardText(){
+export function randomBossRewardText(chapter:number){
+ if(chapter<=2)return text('boss.earlyDice',{epic:BOSS_LOOT_POLICY.epicPity,artifact:percent(BOSS_LOOT_POLICY.artifact)});
  return text('boss.randomRules')+'\n'+text('boss.randomRates',{epic:percent(BOSS_LOOT_POLICY.epic),legendary:percent(BOSS_LOOT_POLICY.legendary),artifact:percent(BOSS_LOOT_POLICY.artifact)})+'\n'+text('boss.randomPity',{epic:BOSS_LOOT_POLICY.epicPity,legendary:BOSS_LOOT_POLICY.legendaryPity});
 }
 export function bossRewardSummary(enemy:string|Pick<EnemyState,'bossId'>){
@@ -121,7 +122,7 @@ function showRollOffer(hud:Hud,d20:D20RollPanel,view:BossDiceView){
   ['1–6',tr('loot.gold',{count:12}),C.ink],['7–12',tr('loot.iron',{count:3}),C.ink],
   [view.main?'13–17':'13–18',tr('loot.drills',{count:2}),C.ink],
   [view.main?'18–19':'19',tr('loot.epicGear'),F.color('quality.epic')],
-  ['20',tr(view.main?'loot.mainTop':'loot.eliteTop'),C.goldLight],
+  ['20',tr(!view.main?'loot.eliteTop':view.chapter<=2?'loot.earlyTop':'loot.mainTop'),C.goldLight],
  ] as const;
  const pitch=Math.min(29*u,(bodyH-56*u)/rows.length);
  rows.forEach(([range,reward,tone],index)=>{
@@ -131,7 +132,8 @@ function showRollOffer(hud:Hud,d20:D20RollPanel,view:BossDiceView){
   shell.divider(panel,'row',y-pitch/2,rightW,bodyX);
  });
  const pity=[tr('loot.epicPity',{count:view.epicMisses+1,total:BOSS_LOOT_POLICY.epicPity})];
- if(view.main)pity.push(tr('loot.legendPity',{count:view.legendMisses+1,total:BOSS_LOOT_POLICY.legendaryPity}));
+ if(view.main&&view.chapter<=2)pity.push(tr('loot.earlyBonus'));
+ if(view.main&&view.chapter>2)pity.push(tr('loot.legendPity',{count:view.legendMisses+1,total:BOSS_LOOT_POLICY.legendaryPity}));
  text(panel,'BossLootGuarantees',pity.join('   ·   '),bodyX,bodyTop-26*u-rows.length*pitch-13*u,rightW,12,C.muted);
  footer(tr('loot.roll'),'boss-dice:roll',tr('loot.later'));
 }

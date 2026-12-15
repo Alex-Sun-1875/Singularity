@@ -1,5 +1,6 @@
 import type {AreaDef} from '../../core/Contracts';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
+import {mercenaryText} from '../locales/MercenaryText';
 import {chapterStoryText} from '../locales/ChapterStoryText';
 import {CHAPTER_3,CHAPTER_3_TASKS} from '../../chapters/chapter-03/data/Journey';
 import {CAMPAIGN_PHASES,CHAPTER_THREE_OPEN} from '../../progression/data/CampaignProgression';
@@ -45,7 +46,8 @@ export function installJourney(areas:Record<string,AreaDef>){
  for(const area of Object.values(areas)){
   if(!playableArea(area.id))continue;
   const chapter=PLAYABLE_CHAPTERS.find(c=>c.id===chapterForArea(area.id))!;
-  area.objects.push({id:`journey-board:${area.id}`,action:'journey_board',label:'旅程 · 任务与狩猎',description:`第${chapter.id}章 ${chapter.name}。任务与狩猎均可成长，实际击败${chapter.bossName}完成本章。`,x:area.spawn.x-(area.kind==='interior'?2:3),z:area.kind==='interior'?-area.depth/2+1.9:area.spawn.z,radius:1.35});
+  if(area.id==='S01-T1')area.objects.push({id:'journey-board:S01-T1',action:'journey_board',label:mercenaryText('sign'),description:mercenaryText('boardHelp'),x:-3.35,z:-5.12,radius:1.35});
+  else area.objects.push({id:`journey-board:${area.id}`,action:'journey_board',label:'旅程 · 任务与狩猎',description:`第${chapter.id}章 ${chapter.name}。任务与狩猎均可成长，实际击败${chapter.bossName}完成本章。`,x:area.spawn.x-(area.kind==='interior'?2:3),z:area.kind==='interior'?-area.depth/2+1.9:area.spawn.z,radius:1.35});
   for(const exit of area.exits)if(!playableArea(exit.to))exit.label+=' · 后续章节尚未开放';
  }
  for(const task of JOURNEY_TASKS){

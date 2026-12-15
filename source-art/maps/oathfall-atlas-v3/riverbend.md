@@ -43,8 +43,6 @@
 
 此前的材质与采样试验
 
-[地表材质采样](river-surface-review.jpg) · [材质局部](river-materials-crops.jpg)
-
 ### 建筑探索
 
 [墓室原尺寸](riverbend-crypt.jpg)
@@ -106,7 +104,7 @@
 | 潮闸船坞 | crown-fans（3.8 米） | tidal-silt（4.8 米） | grave-paving（5.4 米） | forge-setts（4.2 米） | street-setts（3.6 米） |
 | 沉钟禁域 | crypt-midnight-bed（8.2 米） | jade-vein（5.8 米） | crypt-salvaged-flags（6.7 米） | crypt-fractured-bed（8.2 米） | grave-paving（5.4 米） |
 
-`blend.png` 只提供地表覆盖范围，`light.png` 保存光照、阴影、灯光与桥沿镶边。两张控制图均为 1440×960，均不含地表底色。地点图与小地图共用 1920×1280 的 `chart.jpg`。[底图烘焙](river_chart.py)读取实景材质、控制图和 `riverGroundStyle`，按世界坐标合成静态地表。UI 精灵跳过了 3D 相机的 ACES 色调映射，所以烘焙时先完成该步。人物脚下的动态阴影只在实景显示。
+`blend.png` 只提供地表覆盖范围，`light.png` 保存光照、阴影、灯光与桥沿镶边。两张控制图均为 1440×960，均不含地表底色。早期版本曾离线烘焙整图。这套预览导出已移除，当前[五张实景](../riverbend-field-v1/chapter-three.md)进图时直接取景。
 
 岸石和小型植被复用原裁片，单独排入 1024×1024 的 `river-banks.png`，各格留出缩小过滤边距。烘焙时按落脚点从北向南排序，实景按同一顺序合批绘制，保留深度测试并关闭这批裁片的深度写入。建筑与大型道具继续使用 `river-details.png`。
 

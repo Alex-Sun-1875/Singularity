@@ -6,7 +6,6 @@
   "scripts": {
     "start:2d": "pwsh -NoProfile -File src/cocos/Run-Concept2D.ps1",
     "start": "pwsh -NoProfile -File src/cocos/Run-Concept2D.ps1",
-    "start:dev": "pwsh -NoProfile -File src/cocos/Run-Concept2D.ps1 -Profile dev",
     "start:test": "pwsh -NoProfile -File src/cocos/Run-Concept2D.ps1 -Profile test",
     "start:3d": "pwsh -NoProfile -File src/cocos/Run-Local.ps1",
     "build": "pwsh -NoProfile -File src/cocos/Build-Local.ps1 -Platform web-mobile -OutputName concept-2d",
@@ -33,7 +32,6 @@
     "test:perf:android:soak": "node src/cocos/tools/performance/run.cjs --backend android --profile soak",
     "check": "npm --prefix src/cocos run check",
     "test:lua-baseline": "pwsh -NoProfile -File src/Test-Local.ps1",
-    "pack:taptap:dev": "node src/cocos/tools/taptap/build.cjs --mode dev",
     "pack:taptap:test": "node src/cocos/tools/taptap/build.cjs --mode test",
     "pack:taptap:release": "node src/cocos/tools/taptap/build.cjs --mode release"
   }

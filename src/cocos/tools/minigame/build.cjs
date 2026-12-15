@@ -14,9 +14,10 @@ function parseOptions(target){
   else if(keys.has(key)&&args[i+1]&&!args[i+1].startsWith('--'))options[key]=args[++i];
   else throw new Error('Unknown or incomplete argument: '+args[i]+'; use --help.');
  }
- options.profile=options.profile||(['dev','test','release'].includes(options.mode)?options.mode:'test');
+ if(options.mode==='dev'||options.profile==='dev')throw new Error('dev has been removed. Use --mode test for quick verification.');
+ options.profile=options.profile||(['test','release'].includes(options.mode)?options.mode:'test');
  require('../build-profile.cjs').profileFor(options.profile);
- if(['dev','test','release'].includes(options.mode)&&options.mode!==options.profile)throw new Error('Build mode and gameplay profile must agree.');
+ if(['test','release'].includes(options.mode)&&options.mode!==options.profile)throw new Error('Build mode and gameplay profile must agree.');
  return options;
 }
 module.exports=function buildGame(target){

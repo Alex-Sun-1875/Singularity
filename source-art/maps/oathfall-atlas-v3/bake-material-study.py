@@ -3,15 +3,15 @@ Run with Pillow, NumPy, SciPy and the installed Cocos project dependencies.
 """
 from pathlib import Path
 from functools import lru_cache
-import json, math, random, subprocess, sys, uuid
+import json, math, random, sys, uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+from seamless_tiles import join_edges, periodic_resize
 from districts import districts,coasts,inlets,frontages
 from river_rooms import rooms
 from settlements import dress
 from shorelines import shore_mask,river_route,vault,grove_mask,crop_fields
-from river_chart import render_chart, night_chart
 import citadels
 
 source = Path(__file__).resolve().parent
@@ -128,7 +128,7 @@ def meta(path,template):
     # Only the square material textures repeat. Map-space masks, chart and
     # sprite sheets clamp at the outermost texel.
     repeats=path.parent==output/'surfaces'
-    if path.suffix in ('.jpg','.png') and (path.parent.name in frontages or repeats or path.name in ('river-details.png','river-banks.png','terrain.jpg','chart.jpg','region.jpg','blend.png','light.png') or path.parent.name=='interiors'):
+    if path.suffix in ('.jpg','.png') and (path.parent.name in frontages or repeats or path.name in ('river-details.png','river-banks.png','terrain.jpg','region.jpg','blend.png','light.png') or path.parent.name=='interiors'):
         text=(existing if existing.exists() else Path(str(template)+'.meta')).read_text(encoding='utf8')
         if not existing.exists():
             text=text.replace(json.loads(text)['uuid'],str(uuid.uuid4())).replace('"displayName": "'+template.stem+'"','"displayName": "'+path.stem+'"')
@@ -218,39 +218,6 @@ def river_assets(codes):
         Image.open(river_art/f'03-{room}.png').convert('RGB').save(file,quality=96,subsampling=0,optimize=True)
         meta(file,art/'earth-v3.jpg')
     return uv
-
-def join_edges(rgb,period=None):
-    # Quilt the two margins along a winding, low-contrast cut. A narrow
-    # feather preserves grains and cracks. Roll the join inside the tile so
-    # the repeat boundary itself falls on adjacent original texels.
-    h,w,_=rgb.shape
-    n=w-period if period else w//6
-    left,right=rgb[:,-n:],rgb[:,:n]
-    cost=np.mean((left-right)**2,axis=2)
-    cost[:, :6]=cost[:, -6:]=np.inf
-    # End at the starting column so the second pass preserves the first wrap.
-    cost[0,:n//2]=cost[0,n//2+1:]=np.inf
-    parent=np.zeros((h,n),dtype=np.int8)
-    xs=np.arange(n)
-    for y in range(1,h):
-        prev=cost[y-1]
-        neighbours=np.stack([np.roll(prev,1),prev,np.roll(prev,-1)])
-        parent[y]=neighbours.argmin(axis=0)-1
-        cost[y]+=neighbours.min(axis=0)
-    cut=np.empty(h,dtype=int)
-    cut[-1]=n//2
-    for y in range(h-1,0,-1):
-        cut[y-1]=cut[y]+parent[y,cut[y]]
-    weight=ndimage.gaussian_filter((xs>=cut[:,None]).astype('f'),1.8,mode=('wrap','nearest'))[:,:,None]
-    strip=left+(right-left)*weight
-    return np.roll(np.concatenate((rgb[:,n:-n],strip),axis=1),n,axis=1)
-
-def periodic_resize(tile,side):
-    # Sample outside the box from the other side, including the filter kernel.
-    if tile.size==(side,side):return tile
-    pad=math.ceil(3*max(1,tile.width/side))
-    padded=Image.fromarray(np.pad(np.asarray(tile),((pad,pad),(pad,pad),(0,0)),mode='wrap'))
-    return padded.resize((side,side),Image.Resampling.LANCZOS,box=(pad,pad,pad+tile.width,pad+tile.height))
 
 # Same metre units as MapArt and StonebridgeTown. Rounding is only for the
 # offline chart raster. The walking renderer uses the exact native periods.
@@ -851,13 +818,8 @@ def bake(key):
     if coast:
         plan['scatter'].sort(key=lambda p:p[2])
         plan['bankUv']={code:bank_uv[code] for code in sorted({p[0] for p in plan['scatter']})}
-        chart=render_chart(path,plan,river_styles[key],river_cut)
-        chart.save(path/'chart.jpg',quality=92,subsampling=0,optimize=True)
-        meta(path/'chart.jpg',art/'earth-v3.jpg')
     else:
         under.save(path/'terrain.jpg',quality=93,subsampling=0,optimize=True)
-        night_chart(under,plan,cut).save(path/'chart.jpg',quality=93,subsampling=0,optimize=True)
-        meta(path/'chart.jpg',art/'earth-v3.jpg')
     (path/'plan.json').write_text(json.dumps(plan,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf8')
     for name in ['plan.json']+([] if coast else ['terrain.jpg'])+([] if branch else ['region.jpg']):
         meta(path/name,art/('earth-v3.jpg' if name.endswith('jpg') else 'manifest.json'))
@@ -873,9 +835,6 @@ if __name__=='__main__':
             'S2 H8 W14 R2 R3 T3 T8 W0 S7 S0 T1 T2 P7 H1 W1 W2 V1 S1 P5 W10 W8 P4 P11 E2 E3 E4 E5 B0 B1 B2 T0 T4 T5 T6 T7 T10 T11 N0 N1 N2 N3 N4 N5 N6 N7 N8 C6 Q3 R6 H7 G3 G8 S6 S5 W6 P11 R1 R7 S4 W10 S0 R4 G4'.split()))
         river_uv=river_assets(river_codes)
         bank_uv=bank_assets()
-        styles="const {riverGroundStyle}=require('./assets/scripts/world/data/MapArt');"+\
-               "console.log(JSON.stringify(Object.fromEntries(process.argv.slice(1).map(k=>[k,riverGroundStyle(k)]))))"
-        river_styles=json.loads(subprocess.check_output(['node','--require','tsx/cjs','-e',styles,*frontages],cwd=root/'src/cocos'))
         # A single changed prop can repack the common sheet. Preserve the UVs
         # for sibling maps even when only one field was requested.
         for sibling in frontages.keys()-set(keys):

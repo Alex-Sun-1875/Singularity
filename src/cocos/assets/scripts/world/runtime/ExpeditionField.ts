@@ -7,6 +7,8 @@ import {PortalPresentation} from '../../portals/runtime/PortalPresentation';
 import {SIGIL_FRAME} from '../../portals/runtime/PortalPlacement';
 import {MapResources} from './MapResources';
 import {drawRiverbend,riverbendAssets} from './Riverbend';
+import {LocalMapCapture} from '../../navigation/runtime/LocalMapCapture';
+import {PAINTED_TERRAIN_LAYER} from './FlatWorldLayers';
 import {SceneBuilder} from './SceneBuilder';
 
 const speed=5;
@@ -23,7 +25,10 @@ export class ExpeditionField {
  game:GameSession;
  hero:Actors;
  plan:ExpeditionPlan;
- chart:Texture2D;
+ private painting?:Texture2D;
+ private survey?:LocalMapCapture;
+ // Wait until the field has been made visible before scheduling its one draw.
+ get chart(){return this.survey??=new LocalMapCapture(this.world.area,PAINTED_TERRAIN_LAYER,undefined,this.painting);}
  route:ExpeditionStep[]=[];
  private playerRoot?:Node;
  private get baseHeight(){
@@ -66,18 +71,21 @@ export class ExpeditionField {
   const texture=(path:string)=>load(path+'/texture',Texture2D);
   const survey=this.room?Promise.resolve(interiorPlan(this.room)):load(base+'plan',JsonAsset).then(a=>a.json as ExpeditionPlan);
   const riverbend=river&&!this.room;
-  const [plan,chart,effect,field]=await Promise.all([
-   survey,survey.then(plan=>texture(plan.painting)),load(riverbend?'expedition/3/riverbank':'expedition/walk-surface',EffectAsset),
+  const [plan,painting,effect,field]=await Promise.all([
+   survey,riverbend?undefined:survey.then(plan=>{
+    if(!plan.painting)throw new Error('区域缺少地表贴图 '+this.key);
+    return texture(plan.painting);
+   }),load(riverbend?'expedition/3/riverbank':'expedition/walk-surface',EffectAsset),
    riverbend?riverbendAssets(base,load):undefined
   ]);
   if(this.disposed)return;
-  this.plan=plan;this.chart=chart;
+  this.plan=plan;this.painting=painting;
   const area=expeditionArea(this.key,this.plan,arrival);
   const world=this.world=new SceneBuilder(parent,area,true,this.resources,p=>this.room?0:-p.z*grade);
   world.root.active=false;
   this.landscape(effect);
   if(field)this.scenery=drawRiverbend(world,this.ground,effect,field);
-  else this.ground.setProperty('terrainTexture',this.chart);
+  else if(painting)this.ground.setProperty('terrainTexture',painting);
   this.gates=passages(this.key,regions);
   for(const [a,b] of plan.crossings??[]){
    this.gates.push({site:a,region:this.key,arrival:b},{site:b,region:this.key,arrival:a});
@@ -114,7 +122,7 @@ export class ExpeditionField {
  }
  private landscape(effect:EffectAsset){
   const material=this.ground=new Material();
-  material.initialize({effectAsset:effect});
+  material.initialize({effectAsset:effect,defines:{USE_SUNKEN_VAULT:!this.room&&this.key==='34'}});
   this.world.materials.set('land',material);
   const x=this.plan.width/2,z=this.plan.depth/2,y=this.world.height({x,z});
   const mesh=utils.createMesh({
@@ -122,7 +130,7 @@ export class ExpeditionField {
    indices:[0,2,1,1,2,3],uvs:[0,0,1,0,0,1,1,1]
   },undefined,{calculateBounds:true});
   this.world.meshes.set('land',mesh);
-  const node=new Node('RegionalGround');this.world.root.addChild(node);
+  const node=new Node('RegionalGround');node.layer=PAINTED_TERRAIN_LAYER;this.world.root.addChild(node);
   const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setMaterial(material,0);
  }
  get roomHeightLimit(){return this.plan.width/(2*this.camera.camera.aspect);}
@@ -211,7 +219,7 @@ export class ExpeditionField {
  }
  release(){
   if(this.playerRoot?.isValid)this.playerRoot.setScale(1,1,1);
-  this.disposed=true;this.portals?.destroy();this.resources.destroy();
+  this.disposed=true;this.survey?.destroy();this.portals?.destroy();this.resources.destroy();
  }
  destroy(){
   this.hero?.destroy();this.release();this.world?.destroy();

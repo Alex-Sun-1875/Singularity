@@ -80,7 +80,7 @@ export class FlatWorldLayers {
  }
  async build():Promise<void>{
   if(this.disposed||this.root)return;
-  if(dungeonPlan(this.world.area.id)){
+  if(this.world.area.id==='S01-T1'||dungeonPlan(this.world.area.id)){
    this.root=new Node('FlatWorldLayers');this.world.root.addChild(this.root);return;
   }
   const json=await new Promise<JsonAsset>((resolve,reject)=>this.world.loadAsset('flat2d/terrain-v1/manifest',JsonAsset,(error,asset)=>error?reject(error):resolve(asset)));
@@ -422,7 +422,6 @@ export class FlatWorldLayers {
    const x=-room.width*.29,z=-room.depth/2+.52;
    const slant=Quat.fromEuler(new Quat(),0,19,0);
    this.ellipse(x+.58,z+1.93,1.21,2.29,[1,.85,.60],.19,slant);
-   if(room.id==='S01-T1')this.ellipse(-7.04,2.28,1.27,1.22,[1,.58,.23],.22);
   }
   const used:Vec3[]=[],composites=new Set(this.world.flatMapObjects.filter(o=>o.kind==='building'||o.key==='wagon').map(o=>o.node));
   for(const source of this.world.practicalSources){const p=source.node.worldPosition;

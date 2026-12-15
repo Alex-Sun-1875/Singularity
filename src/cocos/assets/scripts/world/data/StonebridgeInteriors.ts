@@ -8,9 +8,7 @@ type HouseFabric={
  gableX:number;gableSpan:number;rise:number;bays:readonly RoomBay[];
 };
 export const houseFabric:Readonly<Record<string,HouseFabric>>={
- 'S01-T1':{entry:'timber',leaf:'panel',roof:'#e0a180',timber:'#a08061',eaves:3.15,gableX:4.45,gableSpan:6.65,rise:1.74,bays:[
-  {left:-8.25,right:-1.88,z:1.36,door:-4.45,clear:2.65,height:1.48},
-  {left:2.15,right:8.25,z:.99,door:4.35,clear:2.38,height:1.22}]},
+ 'S01-T1':{entry:'timber',leaf:'panel',roof:'#e0a180',timber:'#a08061',eaves:3.15,gableX:4.45,gableSpan:6.65,rise:1.74,bays:[]},
  'S01-T2':{entry:'stone',leaf:'shell',roof:'#a4a5a6',timber:'#96765f',eaves:3.32,gableX:-3.75,gableSpan:5.62,rise:1.72,bays:[
   {left:-6.72,right:-.99,z:1.25,door:-3.75,clear:2.22,height:1.76},
   {left:.99,right:6.72,z:1.25,door:3.66,clear:2.22,height:1.76}]},

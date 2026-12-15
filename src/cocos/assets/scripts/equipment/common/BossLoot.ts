@@ -1,3 +1,4 @@
+import {verification,interval,ROUND,INTERVAL} from '../../debug/common/QuickState';
 import {bossDiceReservation,bossRandomPool,equipmentDropBlocked} from './EquipmentLootPools';
 export {bossRandomPool} from './EquipmentLootPools';
 import {creditGold,pendingGold} from '../../economy/common/GoldWallet';
@@ -6,46 +7,48 @@ import {equipmentText as tr} from '../locales';
 import type {GameState,EnemyState} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
 import {EQUIPMENT} from '../data/Equipment';
-import {artifactWeaponForStyle} from '../data/GrowingEquipment';
 import {BOSS_RESPAWN_SECONDS,lifecycleGroup,LIFECYCLE_GROUPS,releasedEquipmentChapter,mainBossChapter,type LootStyle} from '../data/EquipmentLifecycle';
 export {mainBossChapter} from '../data/EquipmentLifecycle';
 import {chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey} from '../../journey/data/ChapterJourney';
 import {equipmentD20,equipmentRandomWord} from './EquipmentRandom';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
 
 export const BOSS_LOOT_POLICY={artifact:.01,legendary:.04,epic:.10,epicPity:10,legendaryPity:50,respawnSeconds:BOSS_RESPAWN_SECONDS} as const;
 const MAIN_ROLL=9,ELITE_ROLL=10,MAIN_DICE=11,ELITE_DICE=12;
-type RollKind=7|8|typeof MAIN_ROLL|typeof ELITE_ROLL|typeof MAIN_DICE|typeof ELITE_DICE;
+type RollKind=typeof MAIN_ROLL|typeof ELITE_ROLL|typeof MAIN_DICE|typeof ELITE_DICE;
 type Meta=[RollKind,number,number,LootStyle,number,number,number,string,string,string];
 interface Host {state():GameState;now():number;grant(id:string,source:string,at:Point):void;collect(id:string,source:string):void;drills(source:string,count:number):boolean;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void}
-export interface BossDiceView {source:string;bossId:string;score:number;main:boolean;tier:number;pity:'epic'|'legendary'|null;epicMisses:number;legendMisses:number;item?:string;duplicate:boolean;gold:number;iron:number;drills:number;revealed:boolean;claimed:boolean}
+export interface BossDiceView {source:string;chapter:number;bossId:string;score:number;main:boolean;tier:number;pity:'epic'|'legendary'|null;epicMisses:number;legendMisses:number;item?:string;duplicate:boolean;gold:number;iron:number;drills:number;revealed:boolean;claimed:boolean}
 const CLOCK='boss:v3:clock',EPIC='boss:v3:epic-misses',LEGEND='boss:v3:legend-misses',DRAWS='boss:v3:draws';
 const READY_PREFIX='boss:v3:ready:',MAX_BOSS_TIME=1e10;
 const styles:LootStyle[]=['WAR','BOW','FIR','THU'];
 const owned=(s:GameState,id:string)=>!!s.inventory[id]||!!s.groundLoot?.some(d=>d.item===id)||s.receipts[`growing-owned:${id}`]!==undefined;
 const roll=(seed:number,key:string)=>equipmentRandomWord(seed,key)%2147483646+1;
 const baseKey=(area:string,id:string)=>`boss:v3:${area}:${id}`;
-const guaranteed=()=>BUILD_PROFILE.name==='dev'&&BUILD_PROFILE.guaranteedBossHighTierLoot;
 const isDice=(kind:RollKind)=>kind===MAIN_DICE||kind===ELITE_DICE;
-const recordKey=(m:Meta)=>baseKey(m[8],m[9])+(isDice(m[0])?`:dice:${m[1]}`:m[0]===7?':dev-artifact':m[0]===8?':dev-legendary':'');
+const recordKey=(m:Meta)=>baseKey(m[8],m[9])+(isDice(m[0])?`:dice:${m[1]}`:'');
 const expectedRoll=(seed:number,key:string,m:Meta)=>isDice(m[0])?equipmentD20(seed,`${key}:face`):roll(seed,`${key}:${m[1]}:quality`);
-function diceTier(seed:number,key:string,main:boolean,score:number){
- if(main&&score===20)return equipmentD20(seed,`${key}:artifact`)<=4?3:2;
+function diceTier(seed:number,key:string,m:Meta,score:number){
+ const main=m[0]===MAIN_DICE;
+ if(main&&score===20){
+  // The artifact roll is independent of chapter rewards and profession.
+  if(equipmentD20(seed,`${key}:artifact`)<=4)return 3;
+  return m[2]<=2?1:2;
+ }
  return score>=(main?18:19)?1:0;
 }
 function recordTier(m:Meta,n:number,seed:number,key:string){
  if(isDice(m[0])){
-  const tier=diceTier(seed,key,m[0]===MAIN_DICE,n);
-  return Math.max(tier,m[0]===MAIN_DICE&&m[5]>=49?2:m[4]>=9?1:0);
+  const tier=diceTier(seed,key,m,n);
+  const legendPity=m[2]>2&&m[0]===MAIN_DICE&&m[5]>=BOSS_LOOT_POLICY.legendaryPity-1;
+  return Math.max(tier,legendPity?2:m[4]>=BOSS_LOOT_POLICY.epicPity-1?1:0);
  }
  const chance=n/2147483647;
  if(m[0]===ELITE_ROLL)return chance<BOSS_LOOT_POLICY.epic||m[4]>=BOSS_LOOT_POLICY.epicPity-1?1:0;
- if(m[0]===7)return 3;
- if(m[0]===8)return 2;
+ if(m[2]<=2)return bossDropTier(chance,m[4],0,0);
  return bossDropTier(chance,m[4],m[5],.036);
 }
-const nextLegendMisses=(m:Meta,tier:number)=>m[0]===ELITE_ROLL||m[0]===ELITE_DICE?m[5]:tier>=2?0:m[5]+1;
+const nextLegendMisses=(m:Meta,tier:number)=>m[2]<=2||m[0]===ELITE_ROLL||m[0]===ELITE_DICE?m[5]:tier>=2?0:m[5]+1;
 const calendarSeconds=(now:number)=>Math.max(0,Math.min(MAX_BOSS_TIME,(Number.isFinite(now)?now:0)/1000));
 export const bossTimeSeconds=(s:GameState,now:number)=>Math.max(Number(s.receipts[CLOCK]??0),Math.floor(calendarSeconds(now)));
 
@@ -66,9 +69,11 @@ export function validateChapterTaskEquipment(s:GameState){
  for(const key of Object.keys(s.receipts))if(key.startsWith('journey:equipment:')){const source=key.endsWith(':meta')?key.slice(0,-5):key,item=s.receipts[source];if(typeof item!=='string'||!validChapterTaskEquipmentSource(s,item,source)||!s.inventory[item])throw new Error('无效的章节任务装备来源');}
  for(const task of JOURNEY_TASKS)if(s.receipts[journeyTaskKey(task.id)]===true)for(const reward of chapterTaskEquipment(task.id,'WAR'))if(typeof s.receipts[chapterTaskEquipmentSource(task.id,reward.group)]!=='string')throw new Error('缺失的章节任务装备');
 }
+// The highland finale binds its one artifact to the profession that earned it.
+const mainRewardStyle=(s:GameState,chapter:number):LootStyle=>chapter===2?(s.combat.family??'WAR'):bossLootView(s,0).style;
 export function mainBossEquipmentView(s:GameState,chapter:number){
- const bossId=PLAYABLE_CHAPTERS.find(c=>c.id===chapter)?.boss,view=bossLootView(s,0),rewards=mainBossEquipment(chapter,view.style).map(reward=>{const source=mainBossEquipmentSource(chapter,reward.group),awarded=typeof s.receipts[source]==='string',item=awarded?String(s.receipts[source]):reward.item;return {group:reward.group,item,awarded,owned:!!s.inventory[item],onGround:s.groundLoot.some(d=>d.source===source&&d.item===item)};});
- return {bossId,style:view.style,rewards,awarded:rewards.length>0&&rewards.every(r=>r.awarded)};
+ const bossId=PLAYABLE_CHAPTERS.find(c=>c.id===chapter)?.boss,style=mainRewardStyle(s,chapter),rewards=mainBossEquipment(chapter,style).map(reward=>{const source=mainBossEquipmentSource(chapter,reward.group),awarded=typeof s.receipts[source]==='string',item=awarded?String(s.receipts[source]):reward.item;return {group:reward.group,item,awarded,owned:!!s.inventory[item],onGround:s.groundLoot.some(d=>d.source===source&&d.item===item)};});
+ return {bossId,style:EQUIPMENT[rewards[0]?.item]?.exclusiveFamily??style,rewards,awarded:rewards.length>0&&rewards.every(r=>r.awarded)};
 }
 export function bossLootView(s:GameState,now:number,boss?:string){
  const remaining=boss?Math.max(0,Number(s.receipts[READY_PREFIX+boss]??0)-bossTimeSeconds(s,now)):0;
@@ -80,7 +85,7 @@ export function bossDropTier(n:number,epicMisses:number,legendMisses:number,lege
  if(n<BOSS_LOOT_POLICY.artifact+legendaryRate+BOSS_LOOT_POLICY.epic||epicMisses>=9)return 1;
  return 0;
 }
-const pool=(meta:Meta,tier:number)=>meta[0]===7&&tier===3?[artifactWeaponForStyle[meta[3]],'DG_A02']:bossRandomPool(meta[2],tier,meta[3]);
+const pool=(meta:Meta,tier:number)=>bossRandomPool(meta[2],tier,meta[3]);
 function initialIndex(seed:number,key:string,meta:Meta,tier:number,candidates:string[]){
  const n=roll(seed,`${key}:${meta[1]}:item`)/2147483647;
  if(tier!==3)return Math.min(candidates.length-1,Math.floor(n*candidates.length));
@@ -124,6 +129,28 @@ export class BossLoot {
   return {...view,revealed:true,claimed:s.receipts[state]===2};
  }
  selectStyle(style:string){if(!styles.includes(style as LootStyle))return false;this.s.receipts['loot:v3:style']=style;this.host.changed();return true;}
+ timing(boss:string){
+  const s=this.s,remaining=this.view(boss).remaining;
+  return {remaining,defeated:s.receipts[READY_PREFIX+boss]!==undefined,
+   current:Number(s.receipts[ROUND+boss]??BOSS_RESPAWN_SECONDS),next:interval(s,boss)??BOSS_RESPAWN_SECONDS};
+ }
+ configureWait(boss:string,seconds:number|'default'|'clear',apply=false){
+  const s=this.s;
+  if(!verification(s)||!/^([A-Za-z0-9_-]{1,96}|\*)$/.test(boss)||typeof seconds==='number'&&(!Number.isInteger(seconds)||seconds<0||seconds>86400))return false;
+  if(seconds==='default')delete s.receipts[INTERVAL+boss];
+  else if(seconds!=='clear')s.receipts[INTERVAL+boss]=seconds;
+  const now=bossTimeSeconds(s,this.host.now());
+  if(apply||seconds==='clear')for(const key of Object.keys(s.receipts)){
+   if(!key.startsWith(READY_PREFIX))continue;
+   const id=key.slice(READY_PREFIX.length);
+   if(boss!=='*'&&boss!==id||Number(s.receipts[key])<=now)continue;
+   if(seconds==='clear'){s.receipts[key]=0;continue;}
+   const current=this.timing(id),start=Number(s.receipts[key])-current.current;
+   if(!Number.isSafeInteger(start)||start<0||start>now+1)continue;
+   s.receipts[key]=Math.min(MAX_BOSS_TIME,start+current.next);s.receipts[ROUND+id]=current.next;
+  }
+  s.receipts[CLOCK]=now;this.host.changed();return true;
+ }
  beginRematch(boss:string){const n=bossTimeSeconds(this.s,this.host.now());this.s.receipts[CLOCK]=n;this.host.changed();return this.view(boss).ready;}
  private archive(key:string){
   const s=this.s,previous=s.dropRolls[key];if(!previous||!EQUIPMENT[previous.result])return;
@@ -150,7 +177,7 @@ export class BossLoot {
   if(dice){const pending=this.diceQueue;s.receipts[`${key}:dice-state`]=0;pending.push(key);}
   else s.receipts[`${key}:life`]=cycle;
   s.receipts[EPIC]=tier>=1?0:meta[4]+1;s.receipts[LEGEND]=nextLegendMisses(meta,tier);s.receipts[DRAWS]=meta[6];
-  this.host.emit('loot_roll',result,{id:key,tier,devGuaranteed:kind===7||kind===8,epicMisses:s.receipts[EPIC],legendMisses:s.receipts[LEGEND]});
+  this.host.emit('loot_roll',result,{id:key,tier,epicMisses:s.receipts[EPIC],legendMisses:s.receipts[LEGEND]});
  }
  defeat(e:EnemyState){
   if(!e.bossId||e.hp>0||e.phase!=='dead'||e.diedAt===undefined||e.respawnSeconds||e.trainingEnemy)return false;
@@ -159,22 +186,23 @@ export class BossLoot {
   const chapter=e.lootChapter??chapterForArea(s.area),gold=cycle>0?8+chapter*4:0;
   creditGold(s,gold);s.player.iron=Math.min(9999,s.player.iron+2);
   this.host.emit('reward',tr('loot.bossResources',{gold}),{id:key,gold,iron:2});
-  const main=mainStoryBoss(e.bossId),inMainArena=main?.area===s.area,style=this.view().style;
-  if(inMainArena&&main.final&&cycle===0)for(const reward of mainBossEquipment(main.chapter,style)){
-   const source=mainBossEquipmentSource(main.chapter,reward.group);
-   if(s.receipts[source]!==undefined)continue;
-   s.receipts[source]=reward.item;s.receipts[source+':meta']=JSON.stringify([1,style,e.id]);
-   this.host.grant(reward.item,source,e);
-  }
-  if(inMainArena&&guaranteed()){
-   this.draw(e,chapter,8);
-   this.draw(e,chapter,7);
+  const main=mainStoryBoss(e.bossId),inMainArena=main?.area===s.area;
+  if(inMainArena&&main.final&&cycle===0){
+   const style=mainRewardStyle(s,main.chapter);
+   for(const reward of mainBossEquipment(main.chapter,style)){
+    const source=mainBossEquipmentSource(main.chapter,reward.group);
+    if(s.receipts[source]!==undefined)continue;
+    s.receipts[source]=reward.item;s.receipts[source+':meta']=JSON.stringify([1,style,e.id]);
+    this.host.grant(reward.item,source,e);
+   }
   }
   this.draw(e,chapter,inMainArena?MAIN_DICE:ELITE_DICE);
   s.receipts[`${key}:life`]=cycle;
   const now=this.host.now(),observed=bossTimeSeconds(s,now);
   s.receipts[CLOCK]=observed;
-  s.receipts[READY_PREFIX+e.bossId]=Math.min(MAX_BOSS_TIME,Math.max(observed,Math.ceil(calendarSeconds(now)))+BOSS_RESPAWN_SECONDS);
+  const delay=interval(s,e.bossId)??BOSS_RESPAWN_SECONDS;
+  if(verification(s))s.receipts[ROUND+e.bossId]=delay;
+  s.receipts[READY_PREFIX+e.bossId]=delay===0?observed:Math.min(MAX_BOSS_TIME,Math.max(observed,Math.ceil(calendarSeconds(now)))+delay);
   this.host.changed();return true;
  }
  rematchLevel(e:{level?:number;bossId?:string}){
@@ -187,7 +215,9 @@ export class BossLoot {
 export function validMainBossEquipmentSource(s:GameState,id:string,source:string):boolean {
  try{const match=/^boss:fixed:([123]):(LC(?:[12]_T_[EL]|3_T_[EL][12]))$/.exec(source);if(!match||s.receipts[source]!==id)return false;
   const chapter=Number(match[1]),g=lifecycleGroup(match[2]),main=PLAYABLE_CHAPTERS.find(c=>c.id===chapter),raw=s.receipts[source+':meta'];if(!g||g.chapter!==chapter||!main||typeof raw!=='string')return false;
-  const meta=JSON.parse(raw);if(!Array.isArray(meta)||meta.length!==3||meta[0]!==1||!styles.includes(meta[1])||typeof meta[2]!=='string'||mainBossEquipment(chapter,meta[1]).find(r=>r.group===g.id)?.item!==id)return false;
+  const meta=JSON.parse(raw);if(!Array.isArray(meta)||meta.length!==3||meta[0]!==1||!styles.includes(meta[1])||typeof meta[2]!=='string')return false;
+  const expected=mainBossEquipment(chapter,meta[1]).find(r=>r.group===g.id)?.item;
+  if(expected!==id)return false;
   const enemy=(s.area===main.arena?s.enemies:s.encounters[main.arena]??[]).find(e=>e.id===meta[2]);
   return !!enemy&&enemy.bossId===main.boss&&s.receipts[`kill:${main.arena}:${enemy.id}`]===true&&s.flags[`boss_defeated:${main.boss}`]===true&&Number(s.receipts[baseKey(main.arena,enemy.id)+':life']??-1)>=0;
  }catch{return false;}
@@ -197,7 +227,7 @@ function readBossRecord(s:GameState,source:string){
   const raw=s.receipts[`${source}:meta`];if(typeof raw!=='string')return null;const m=JSON.parse(raw) as Meta;
   if(!Array.isArray(m)||m.length!==10||!Number.isInteger(m[1])||m[1]<0||m[1]>1e7||!PLAYABLE_CHAPTERS.some(c=>c.id===m[2])||!styles.includes(m[3])||!Number.isInteger(m[4])||m[4]<0||m[4]>9||!Number.isInteger(m[5])||m[5]<0||m[5]>49||!Number.isInteger(m[6])||m[6]<1||m[6]>Number(s.receipts[DRAWS]??0)||[m[7],m[8],m[9]].some(v=>typeof v!=='string'||!v))return null;
   const inMainArena=mainStoryBoss(m[7])?.area===m[8];
-  if(inMainArena?m[0]!==MAIN_ROLL&&m[0]!==MAIN_DICE&&!(guaranteed()&&(m[0]===7||m[0]===8)):m[0]!==ELITE_ROLL&&m[0]!==ELITE_DICE)return null;
+  if(inMainArena?m[0]!==MAIN_ROLL&&m[0]!==MAIN_DICE:m[0]!==ELITE_ROLL&&m[0]!==ELITE_DICE)return null;
   const key=recordKey(m),r=s.dropRolls[source];if(!r||source!==key&&source!==`${key}:owned:${r.result}`)return null;
   const enemy=(s.area===m[8]?s.enemies:s.encounters[m[8]]??[]).find(e=>e.id===m[9]);
   const lifeKey=isDice(m[0])?baseKey(m[8],m[9]):key;
@@ -209,10 +239,10 @@ function readBossRecord(s:GameState,source:string){
 type BossRecord=NonNullable<ReturnType<typeof readBossRecord>>;
 function diceView(s:GameState,source:string,{m,r,tier}:BossRecord):BossDiceView{
  const main=m[0]===MAIN_DICE,score=r.roll,state=s.receipts[source+':dice-state'],duplicate=r.result.startsWith('duplicate:');
- const natural=diceTier(s.seed,source,main,score);
- return {source,bossId:m[7],score,main,tier,pity:tier>natural?(tier===2?'legendary':'epic'):null,epicMisses:m[4],legendMisses:m[5],
+ const natural=diceTier(s.seed,source,m,score);
+ return {source,chapter:m[2],bossId:m[7],score,main,tier,pity:tier>natural?(tier===2?'legendary':'epic'):null,epicMisses:m[4],legendMisses:m[5],
   item:EQUIPMENT[r.result]?r.result:undefined,duplicate,gold:duplicate?12+m[2]*4:tier===0&&score<=6?12:0,
-  iron:duplicate?2:tier===0&&score>=7&&score<=12?3:0,drills:!main&&score===20||tier===0&&score>=13?2:0,revealed:state===1||state===2,claimed:state===2};
+  iron:duplicate?2:tier===0&&score>=7&&score<=12?3:0,drills:(!main||m[2]<=2)&&score===20||tier===0&&score>=13?2:0,revealed:state===1||state===2,claimed:state===2};
 }
 export function bossDiceDrills(s:GameState,source:string){
  if(s.receipts[source+':dice-state']!==2)return 0;

@@ -1,22 +1,23 @@
+import type {CombatFamily} from '../../progression/common/CombatLoadouts';
 import {OPENING_ITEMS} from '../../chapters/chapter-01/data/OpeningJourney';
 import {EQUIPMENT_CATALOG} from './EquipmentCatalog';
 import {EQUIPMENT_EFFECTS} from '../../combat/data/PureSkills';
 import {GROWING_ITEMS,GROWING_EQUIPMENT,itemGrowthStats,legendaryWeaponGrowth} from './GrowingEquipment';
 import {CHAPTER_WEAPONS} from './ChapterWeapons';
 import {LIFECYCLE_ITEMS} from './EquipmentLifecycle';
-import {FIELD_QUEST_ITEMS} from './FieldQuestEquipment';
+import {FIELD_QUEST_ITEMS,LUCKY_RING,STAR_BRACERS} from './FieldQuestEquipment';
 import {LEGACY_WEAPON_STRENGTH,WEAPON_DAMAGE_BONUS,weaponPowerMultiplier,weaponAttackAt,type WeaponDamagePassive,type WeaponGrowth} from './WeaponPower';
 
 export type EquipmentSlot = 'weapon'|'offhand'|'head'|'chest'|'hands'|'feet'|'ringLeft'|'ringRight'|'necklace';
 export const ITEM_STACK_LIMIT=99;
 /** Named growing equipment keeps its existing once-per-journey ownership. */
-export const equipmentStackLimit=(id:string)=>GROWING_EQUIPMENT[id]?1:ITEM_STACK_LIMIT;
+export const equipmentStackLimit=(id:string)=>GROWING_EQUIPMENT[id]||[LUCKY_RING,STAR_BRACERS].includes(id)?1:ITEM_STACK_LIMIT;
 export const isEpicOrHigher=(quality:string|undefined)=>quality==='史诗'||quality==='传奇'||quality==='神器';
 export interface ItemDef {
  id:string; name:string; kind:'sword'|'bow'|'staff'|'armor'|'ring'|'necklace'|'spell';
  slot:EquipmentSlot|'spell'; level:number; quality:string; description:string;
  set?:'oath'|'wind'|'seeker'|'ember'|'bell'|'seal'; twoHanded?:boolean; maxHp?:number; armor?:number;
- weaponFamily?:string; source?:string;acquisitionSource?:string;artSource?:string;growthAttribute?:'strength'|'dexterity'|'intellect';power?:number;requiredLevel?:number;
+ weaponFamily?:string;exclusiveFamily?:CombatFamily; source?:string;acquisitionSource?:string;artSource?:string;growthAttribute?:'strength'|'dexterity'|'intellect';power?:number;requiredLevel?:number;
  maxEnhance?:number;weaponGrowth?:WeaponGrowth;damageBonuses?:Partial<Record<'physical'|'fire'|'lightning'|'arcane',number>>;
  chapter?:number;growthMode?:'fixed'|'level';lifecycleGroup?:string;
  passive?:WeaponDamagePassive|'oath-guard'|'hunt-renewal';

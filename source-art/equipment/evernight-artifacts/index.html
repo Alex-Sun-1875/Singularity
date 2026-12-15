@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>永夜初燃 · 神器图鉴</title>
+<style>
+@font-face{font-family:game;src:url("../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-serif-v2.ttf")}
+*{box-sizing:border-box}
+:root{--gold:#dbb574;--light:#faeac7;--rare:#ffae60;--dim:#c6ad83;--teal:#79d4c5}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0d0b09;color:var(--light);font:16px game,SimSun,serif}
+button{border:0;padding:0;font:inherit;color:inherit;cursor:pointer;background:none;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+main{isolation:isolate;position:relative;width:min(100%,1250px);padding:clamp(15px,2.2vw,30px);background:linear-gradient(165deg,#35281b85,transparent 33%),radial-gradient(ellipse at top,#3c2b1b85,transparent 63%),#171410}
+main:before{position:absolute;z-index:-1;inset:0;content:'';opacity:.36;background:url("../../../src/cocos/assets/resources/ui/quiet-bronze/leather-inset-v8.png") center/410px}
+main:after{position:absolute;pointer-events:none;inset:6px;content:'';border:1px solid #825f34;border-radius:9px;outline:1px solid #b88c53;outline-offset:3px}
+header,.meta{display:flex;align-items:center;justify-content:space-between}
+header{position:relative;color:var(--dim);margin:0 1.2%;height:58px;letter-spacing:2px}
+h1,h2,h3,p{margin:0;font-weight:400}
+h1{font-size:clamp(26px,2.55vw,34px);position:absolute;left:50%;transform:translateX(-50%);color:#f7d59c;letter-spacing:.17em;white-space:nowrap}
+h1:before,h1:after{content:'';display:inline-block;width:9vw;max-width:140px;height:1px;vertical-align:middle;margin:0 20px;background:linear-gradient(90deg,transparent,#c69754)}
+h1:after{transform:rotate(180deg);margin-left:14px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,15px);padding:15px 0 8px}
+.item{position:relative;display:flex;flex-direction:column;align-items:center;padding:8% 8% 7%;border:1px solid #83623a;box-shadow:inset 0 0 0 3px #120e0b,inset 0 0 0 4px #594226,0 3px 6px #08060580;border-radius:8px;background:linear-gradient(to bottom,#0c0a0860,#16120e80),url("../../../src/cocos/assets/resources/ui/quiet-bronze/leather-inset-v8.png") center/cover}
+.item:is(:hover,:focus-visible){background-color:#303a43;background-blend-mode:normal,soft-light}
+.icon{width:100%;aspect-ratio:1;object-fit:contain;transform:rotate(41deg) scale(1.16);pointer-events:none}
+h2{color:var(--rare);font-size:clamp(24px,2.3vw,31px);letter-spacing:.12em}
+.item h2{margin:8% 0 2%}
+.classname,.set{color:var(--dim)}
+.classname{font-size:clamp(13px,1.45vw,17px);white-space:nowrap}
+hr{background:url("../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-equipment-title-rule-v5.png") center/100% 100% no-repeat;height:12px;width:100%;margin:7% auto 5%;border:0}
+h3{font-size:clamp(17px,1.6vw,21px);color:var(--gold);letter-spacing:.08em}
+.item p{margin:8px 0;color:#efdfc4;line-height:1.65;text-align:left;text-wrap:balance;font-size:clamp(14px,1.4vw,17px);width:100%}
+footer{display:flex;align-items:center;color:var(--dim);justify-content:space-between;margin:2px 1.2% 0;gap:10px;font-size:15px}
+.action{min-height:48px;min-width:118px;padding:2px 17px;color:#f6dfb3;background:url("../../../src/cocos/assets/resources/ui/quiet-bronze/prep-button-dark-v2.png") no-repeat center/100% 82%}
+.action:hover{filter:brightness(1.18)}
+footer .action:not(.back){position:absolute;left:50%;transform:translateX(-50%)}
+footer{min-height:48px}
+.back{margin-left:-9px}
+#detail{display:grid;grid-template-columns:38% 1fr;gap:4%;padding:8px 3% 22px;align-items:center}
+#detail .hero{text-align:center}
+.hero img{width:min(90%,340px);display:block;margin:0 auto 9px}
+.hero p{font-size:17px;color:var(--dim);line-height:1.65;margin:auto;max-width:340px;text-align:left;text-wrap:pretty}
+.right{font-size:18px;line-height:1.65}
+.meta small{color:var(--dim);font-size:17px;letter-spacing:1px}
+.right p{text-wrap:balance}
+.equip{font-size:16px;color:var(--teal)}
+.right hr{height:11px;margin:8px auto;background-image:url("../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-equipment-detail-rule-v5.png")}
+.stats{display:grid;grid-template-columns:1fr auto;color:var(--dim)}
+.stats span:nth-child(even){text-align:right;color:var(--light)}
+.effect{color:var(--gold);display:flex;align-items:center;gap:10px}
+.effect small{font-size:15px;color:var(--dim)}
+.set{font-size:.9em;margin-top:7px}
+.tray{display:flex;gap:10px}
+.slot{position:relative;width:58px;height:58px;background:#211c16;border-radius:6px;border:1px solid #b98446;box-shadow:inset 0 0 0 2px #100c09}
+.slot img{display:block;width:94%;margin:auto}
+.slot[aria-pressed=true]{background:#36414b url("../../../src/cocos/assets/resources/ui/quiet-bronze/prep-selection-inlay-v7.png") center/100% 100%}
+.comparison .grid{gap:0;padding:0}
+.compare{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.compare div{padding-bottom:12px}
+.compare img,.old{display:block;width:77%;aspect-ratio:1;margin:0 auto 7px}
+.old{background:url("../../../src/cocos/assets/resources/equipment/v3/field-kit-icons.png") 0% 100% /400% 500%}
+.compare h3{font-size:20px;color:var(--rare)}
+.compare .old+h3{font-size:18px;color:var(--dim)}
+.comparison hr{margin:10px auto;background-image:url("../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-equipment-detail-rule-v5.png")}
+[hidden]{display:none!important}
+@media(max-height:560px) and (min-width:700px){
+main{padding:12px max(16px,env(safe-area-inset-left),env(safe-area-inset-right)) 9px}
+header{height:40px;font-size:14px}
+.grid{padding:4px 0;gap:9px}
+.item{padding:6px 10px 7px}
+.item h2{margin:3px auto 0;font-size:21px}
+.item .icon{width:min(100%,max(86px,calc(100dvh - 290px)),35dvh)}
+.item p{font-size:13px;line-height:1.45;margin:2px 0 0}
+.item hr{height:8px;margin:4px auto}
+.item h3{font-size:16px}
+.item .classname{font-size:13px}
+footer{font-size:13px;margin:0 6px}
+#detail{grid-template-columns:35% 1fr;gap:4%;padding:0 2% 8px;min-height:calc(100dvh - 124px)}
+.hero img{width:min(100%,44dvh);margin:0 auto 3px}
+.hero p{font-size:14px;line-height:1.42}
+.right{font-size:15px;line-height:1.37}
+.meta h2{font-size:23px}
+.meta small,.equip{font-size:14px}
+.right hr{margin:2px auto;height:8px}
+.set{margin-top:3px}
+.slot{width:48px;height:48px}
+.compare img,.old{width:min(85%,calc(50dvh - 84px));margin:0 auto 1px}
+.compare h3,.compare .old+h3{font-size:14px}
+.comparison hr{margin:0 auto;height:7px}
+.compare div{padding-bottom:1px}
+}
+@media(max-width:699px){
+.grid,.compare{grid-template-columns:repeat(2,1fr)}
+#detail{grid-template-columns:1fr;gap:14px}
+header{font-size:13px;letter-spacing:0}
+h1{font-size:22px}
+h1:before,h1:after{display:none}
+.item{padding:12px}
+.item p{font-size:13px;line-height:1.55}
+footer{flex-wrap:wrap;font-size:13px}footer .action:not(.back){position:static;transform:none}
+.right,.hero p,.meta small{font-size:15px}
+.action{font-size:14px;min-width:90px;padding:0 10px}
+.hero img{width:52%}
+}
+</style>
+<main>
+<header><span id="label"></span><h1>永夜初燃</h1><span>神器 · Lv20</span></header>
+<section id="content"></section>
+<footer></footer>
+</main>
+<script>
+const relics=[
+ {id:'daybreak',name:'破晓',court:'黄昏',family:'破军战技',kind:'单手剑',stat:'力量',set:'守誓 2 件　最大生命 +8',ability:'长夜将尽',effect:'铁誓壁垒的护盾量提高 20%。护盾存在时，破军战技伤害提高 15%。',story:'永夜第七日，守桥人举剑为最后一船人照路。剑脊上的那线微光，比黎明早了一刻。'},
+ {id:'antler-bow',name:'惊鸿',court:'逐星',family:'逐风弓术',kind:'双手弓',stat:'敏捷',set:'疾风 2 件　暴击率 +1%',ability:'风起长空',effect:'弓系普攻间隔缩短 10%。对带有猎王印的目标，弓术暴击率提高 6 个百分点。',story:'河上的月亮碎成了千百片。引路人拉开弓，弦上还留着一轮完整的月。'},
+ {id:'starfall',name:'星陨',court:'余烬',family:'烈焰秘术',kind:'单手火杖',stat:'智力',set:'余烬 2 件　攻击及技能伤害 +1.5%',ability:'群星如雨',effect:'燃烧伤害提高 40%。对正在燃烧的目标，火术直接伤害提高 12%。',story:'最后一颗星坠进断岳的河。守灯人用杖尖挑起那点不熄的火，点亮了永夜里的第一盏灯。'},
+ {id:'thunderclap',name:'龙吟',court:'惊雷',family:'雷霆秘术',kind:'单手雷杖',stat:'智力',set:'钟鸣 2 件　攻击及技能伤害 +1.5%',ability:'万壑回雷',effect:'雷系技能冷却时间和法力消耗均降低 15%，雷霆战印和终极技除外。',story:'山洪吞没了渡口的钟。那夜有人以杖叩石，雷鸣越过群峰，失散的船只循声而归。'}
+];
+const label=document.querySelector('#label'),content=document.querySelector('#content'),footer=document.querySelector('footer');
+const art=r=>'<img class="icon" alt="'+r.name+'" src="'+r.id+'.png">';
+const back='<button class="action back" data-page="">返回图鉴</button>';
+function render(){
+ const state=location.hash.slice(1),idx=relics.findIndex(r=>r.id===state);
+ const r=relics[idx];
+ content.className='';
+ document.querySelector('header span:last-child').textContent=r?'第二章首胜':'神器 · Lv20';
+ if(state==='compare'){
+  label.textContent='造型对照';
+  content.className='comparison';
+  content.innerHTML='<div class="compare">'+relics.map((a,i)=>'<div><span class="old" style="background-position:'+i*100/3+'% 100%"></span><h3>王庭的'+a.court+'</h3></div>').join('')+'</div><hr><div class="compare">'+relics.map(a=>'<button data-page="'+a.id+'">'+art(a)+'<h3>'+a.name+'</h3></button>').join('')+'</div>';
+  footer.innerHTML=back+'<span>上排为王庭原图　·　下排为第二章新稿</span>';
+ }else if(r){
+  label.textContent='装备详情';
+  content.innerHTML='<article id="detail"><div class="hero">'+art(r)+'<p>'+r.story+'</p></div><div class="right">'+
+   '<div class="meta"><h2>'+r.name+'</h2><small>神器 · '+r.kind+' · Lv20</small></div>'+
+   '<div class="equip">'+r.family+'专属 · 已穿戴 · '+(idx===1?'双手':'主手')+'</div><hr>'+
+   '<div class="stats"><span>武器攻击</span><span>28 – 38</span><span>防御穿透</span><span>45.7%</span><span>'+r.stat+'</span><span>+6</span><span>强化等级</span><span>+0 / +2</span><span>宝石孔</span><span>0 已镶 · 1 / 5 已开</span></div><hr>'+
+   '<div class="effect"><h3>'+r.ability+'</h3><small>专属被动</small></div><p>'+r.effect+'</p><div class="set">'+r.set+'</div></div></article>';
+  footer.innerHTML=back+'<div class="tray">'+relics.map(a=>'<button class="slot" aria-pressed="'+(a===r)+'" data-page="'+a.id+'">'+art(a)+'</button>').join('')+'</div><span>被动提案</span>';
+ }else{
+  label.textContent='第二章';
+  content.innerHTML='<div class="grid">'+relics.map(a=>'<button class="item" data-page="'+a.id+'">'+art(a)+'<h2>'+a.name+'</h2><span class="classname">'+a.family+' · '+a.kind+'</span><hr><h3>'+a.ability+'</h3><p>'+a.effect+'</p></button>').join('')+'</div>';
+  footer.innerHTML='<span>第二章首胜，按当前职业获得一件</span><button class="action" data-page="compare">对照王庭</button><span>专属被动提案</span>';
+ }
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const button=e.target.closest('button[data-page]');if(button)location.hash=button.dataset.page});
+addEventListener('keydown',e=>{
+ const n=relics.findIndex(a=>a.id===location.hash.slice(1));
+ if(e.key==='Escape')location.hash='';
+ if(n>=0 && ['ArrowRight','ArrowLeft'].includes(e.key))location.hash=relics[(n+(e.key==='ArrowRight'?1:3))%4].id;
+});
+addEventListener('hashchange',render);
+render();
+</script>
+</html>

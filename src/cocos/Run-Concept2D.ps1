@@ -1,8 +1,8 @@
-param([Parameter(Position=0)][ValidateSet('dev','test')][string]$Profile='test',[ValidateRange(0,65535)][int]$Port=0,[switch]$Build)
+param([Parameter(Position=0)][ValidateSet('test')][string]$Profile='test',[ValidateRange(0,65535)][int]$Port=0,[switch]$Build)
 $ErrorActionPreference='Stop'
 $Profile=$Profile.ToLowerInvariant()
-if(!$Port){$Port=if($Profile -eq 'dev'){7470}else{7469}}
-$outputName=if($Profile -eq 'dev'){'concept-2d-dev'}else{'concept-2d'}
+if(!$Port){$Port=7469}
+$outputName='concept-2d'
 $target=Join-Path $PSScriptRoot ('build/'+$outputName)
 $manifestPath=Join-Path $target 'local-preview.json'
 # Hash text inputs because Creator can touch unchanged settings and import metadata.
@@ -46,4 +46,4 @@ if($listener){
  if(!$served -or $served.profile -ne $Profile -or $served.buildDirectory -ne $target){throw 'Local preview server did not become ready.'}
  Write-Output ('Concept 2D server PID '+$server.Id)
 }
-Write-Output ('Local '+$Profile+' (browser preview; '+$(if($Profile -eq 'dev'){'independent dev saves; accelerated rules'}else{'normal saves and rules'})+'): '+$url+'?view=2d&player=3d')
+Write-Output ('Local '+$Profile+' (browser preview, isolated saves): '+$url+'?view=2d&player=3d')

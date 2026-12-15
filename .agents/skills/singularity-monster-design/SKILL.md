@@ -10,7 +10,7 @@ description: 设计、调整和验收剑与火的普通怪、循环精英、猎�
 ## 经验与成长
 
 - 用怪物内容等级与普通怪、循环精英、Boss 的身份配平击杀经验。循环击杀同时考虑玩家等级差，回头打旧怪要能更快清场，也要避免长期刷低级怪成为升级最优解。比较同一等级的单只、整群经验、升一级所需经验百分比及路线每分钟经验。开局逐群核对，等级较高时检查循环经验是否仍能形成可感知的进度。
-- 循环怪及有经验的 Boss 再战经 [击杀经验公式](../../../src/cocos/assets/scripts/progression/data/HuntingExperience.ts) 与 [每日及挂机结算](../../../src/cocos/assets/scripts/progression/common/HuntingExperience.ts)。[GameSession](../../../src/cocos/assets/scripts/core/GameSession.ts) 负责区分击杀来源和档位倍率。以 `test` 的主动游戏为正常基准，明确记下实际入账、日限、挂机衰减和 dev 覆盖。
+- 循环怪及有经验的 Boss 再战经 [击杀经验公式](../../../src/cocos/assets/scripts/progression/data/HuntingExperience.ts) 与 [每日及挂机结算](../../../src/cocos/assets/scripts/progression/common/HuntingExperience.ts)。[GameSession](../../../src/cocos/assets/scripts/core/GameSession.ts) 负责区分击杀来源和档位倍率。以 `test` 的主动游戏为正常基准，明确记下实际入账、日限与挂机衰减。
 - 首杀以 [章节经验登记表](../../../src/cocos/assets/scripts/progression/data/CampaignExperience.ts) 的有效报价为准，模板或等级公式只提供部分来源的基价。核对 [主线巡猎](../../../src/cocos/assets/scripts/chapters/chapter-02/data/ChapterPatrols.ts) 的地图、怪物和轮次，分开报告狩猎、探索首杀、主线与 Boss 首胜。改动前确认章节入口等级仍可达，旧档既有收据、已开始章节的结算版本和重复击杀去重仍有效。
 
 ## 族群、属性与刷新

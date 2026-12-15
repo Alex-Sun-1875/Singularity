@@ -280,6 +280,10 @@ export type PureSkillRank = CombatSkillRank;
     if skills_only:
         print(f"Exported {len(order)} playable skills / {len(order)*5} ranks; fixed active slots plus one ultimate")
         return
+    # The old design catalog predates single-handed player swords and staves.
+    for item in campaign["legacyEquipment"]:
+        shape = item["tierAndSlot"]
+        item["tierAndSlot"] = shape.replace("双手重剑", "单手剑").replace("双手长杖", "单手长杖")
     campaign_types = '''export interface CampaignRegionDef {id:string; old:string; name:string; act:number; plate:string; theme:string; pool:string; recommendedLevels:number[]}
 export interface CampaignLevelDef {id:string;region:string;name:string;kind:string;encounter:string;objective:string;reward:string;route:string;recommendedLevel:number[];encounterLevel:number;rangedLayoutReview?:string}
 export interface CampaignEnemyDef {id:string; name:string; region:string; hp:number; damage?:number; baseHp?:number; baseDamage?:number; level?:number; windup?:number; lock?:number; recovery?:number; role?:string; counter?:string; arena?:string; moves?:string; fixedLoot?:string; rewardEvent?:string; firstClearExperience?:number; mandatory?:boolean; recommendedArenaClearMetres?:number[]; damageIsLevelOneBase?:boolean; enemyForcedDisplacement?:number; hitReactionDoesNotMoveEnemy?:boolean; damagedAwarenessRangeMetres?:number; recommendedCounterRangeMetres?:number[]; runtimeStatus?:string; art?:{file:string;position:string;spriteReady:boolean};rangedResponse?:string}
@@ -331,7 +335,7 @@ export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:strin
                   "quality": source.get("grade", quality_match[0] if quality_match else "传奇" if source["id"].startswith("L") else "稀有"),
                   "description": skills["equipmentEffects"][source["id"]], "weaponFamily": shape,
                   "source": source.get("source", "当地装备池" if not source["id"].startswith("DE") else "对应可选首领固定奖")}
-        if "双手" in shape:
+        if kind == "bow":
             record["twoHanded"] = True
         if source.get("set") in set_ids:
             record["set"] = set_ids[source["set"]]

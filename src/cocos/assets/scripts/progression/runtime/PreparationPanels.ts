@@ -1,6 +1,5 @@
 import {attributePointBudget} from '../data/CampaignProgression';
 import {attackRangeText,damageRangeText,ELEMENTS,playerDamageTakenMultiplier,defenseRating} from '../../combat/data/CombatBalance';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {recommendedAttributeSpend,resourceForFamily,resourceProfile,stormWardBonus,skillResourceText,resourceCostText} from '../../combat/common/ClassResource';
 import {Label,Node,ScrollView,Vec2} from 'cc';
 import type {GameSession} from '../../core/GameSession';

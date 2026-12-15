@@ -12,6 +12,7 @@ import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
+import {startMenuText} from '../../journey/locales/StartMenuText';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
@@ -34,6 +35,7 @@ export class OpeningPanel {
  rolling=false;
  busy=false;
  error='';
+ restore?:'legacy'|'saves';
  constructor(private readonly hud:Hud,private readonly dice:D20RollPanel){}
  browse(o:OpeningJourney,command:string){
   if(this.inspect){if(command==='dismiss')this.inspect=false;return true;}
@@ -46,8 +48,6 @@ export class OpeningPanel {
     this.example=command==='trial-pair'?'pair':'single';return true;
    }
    if(command==='inspect'&&topics[this.topic].id==='treasure'){this.inspect=true;return true;}
-   const topic=topics.findIndex(t=>command==='topic:'+t.id);
-   if(topic>=0){this.topic=topic;return true;}
   }
   if(o.step==='profession'){
    if(command.startsWith('family:'))this.skill=0;
@@ -113,6 +113,7 @@ export class OpeningPanel {
   if(page===3&&this.example){this.trialRoll(this.example==='pair');return;}
   if(page===0)this.art('opening-hall',0,0,844,390);
   if(page===3){
+   this.topic=Math.max(0,topics.findIndex(t=>t.id===o.topic));
    const topic=topics[this.topic];
    // The pass spans the header and footer, with extra scenery outside the safe frame.
    if(topic.id==='hunt')this.art('opening-hunt',-58,-45,960,480);
@@ -341,7 +342,13 @@ export class OpeningPanel {
    this.hit('back',37,334,113,48);
   }
   const x=page===2?648:665,w=805-x;
-  if(page===3&&!this.error){
+  if(page===0&&this.restore&&!this.error){
+   const u=this.u,w=151;
+   this.area('opening:restore',446,358-this.minHit/2,w,this.minHit).addComponent(GoldMenuButton).configure({
+    label:this.restore==='legacy'?'复制旧旅程':startMenuText('saves'),width:w*u,height:this.minHit*u,unit:u,
+    skin:'start-menu-secondary-v8',visualHeight:38*u,fontSize:16*u,
+   },()=>this.hud.actions.click('opening:restore'));
+  }else if(page===3&&!this.error){
    const item=EQUIPMENT[openingWeapon(o.family!,o.score!)];
    this.text('已装备  ·  '+item.name,37,357,420,14,F.color(qualityFeedbackRole(item.quality)));
   }else{

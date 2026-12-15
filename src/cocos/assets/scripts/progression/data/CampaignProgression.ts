@@ -47,7 +47,7 @@ export function combatBudgetLevel(level:number):number {
  return 40;
 }
 
-export const CHAPTER_THREE_OPEN=BUILD_PROFILE.name!=='release';
+export const CHAPTER_THREE_OPEN=BUILD_PROFILE.name==='test';
 export const CAMPAIGN_PHASES=[
  {chapter:1,level:1,endLevel:10,enhance:1,recommendedBossLevel:10,bossContentLevel:10,bossDurabilityMultiplier:14,released:true},
  {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.hrag.level,bossContentLevel:MAIN_STORY_BOSSES.hrag.level,bossDurabilityMultiplier:12,released:true},
@@ -58,7 +58,7 @@ export const CAMPAIGN_PHASES=[
  {chapter:7,level:61,endLevel:70,enhance:7,recommendedBossLevel:70,bossContentLevel:70,bossDurabilityMultiplier:19.5,released:false},
  {chapter:8,level:71,endLevel:80,enhance:8,recommendedBossLevel:80,bossContentLevel:80,bossDurabilityMultiplier:20,released:false},
 ] as const;
-export const PLAYER_MAX_LEVEL=BUILD_PROFILE.name==='dev'?CAMPAIGN_MAX_LEVEL:Math.max(...CAMPAIGN_PHASES.filter(phase=>phase.released).map(phase=>phase.endLevel));
+export const PLAYER_MAX_LEVEL=Math.max(...CAMPAIGN_PHASES.filter(phase=>phase.released).map(phase=>phase.endLevel));
 export const PLAYER_MAX_XP=cumulativeXp(PLAYER_MAX_LEVEL);
 export type CampaignPhase=typeof CAMPAIGN_PHASES[number];
 export const campaignPhase=(level:number)=>CAMPAIGN_PHASES.find(p=>level<=p.endLevel)??CAMPAIGN_PHASES[7];

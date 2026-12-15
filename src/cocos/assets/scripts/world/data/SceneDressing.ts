@@ -4,14 +4,15 @@ export type ScenePlacement={
  dressing?:'supper'|'ledger'|'sideboard';
 };
 
-// Supper tables occupy the quieter north end of the inn, off the cross-aisle.
-export const INN_OPENING:readonly ScenePlacement[]=[
- {key:'round-table',x:-4.65,z:4.45,width:1.85,depth:1.85,height:.78,dressing:'supper'},
- {key:'chair',x:-6.0,z:4.5,width:.65,depth:.7,height:1,yaw:75},
- {key:'stool',x:-4.65,z:5.75,width:.56,depth:.56,height:.46},
- {key:'round-table',x:.25,z:3.45,width:1.5,depth:1.5,height:.76,dressing:'supper'},
- {key:'chair',x:.7,z:4.6,width:.64,depth:.7,height:1,yaw:15},
- {key:'stool',x:-.8,z:3.2,width:.54,depth:.54,height:.46},
+// The west threshold opens onto the gap between the desk and the hearth.
+// Footprints also drive placement of the cutouts in the walk and survey views.
+type InnFixture=Omit<ScenePlacement,'key'> & {key:'hearth'|'travellers'|'cups'|'stool'|'lockbox'};
+export const INN_OPENING:readonly InnFixture[]=[
+ {key:'hearth',x:-6.85,z:1.88,width:2.2,depth:1.10,height:2.98},
+ {key:'travellers',x:-5.68,z:4.36,width:3.15,depth:1.96,height:1.42},
+ {key:'cups',x:-2.89,z:2.59,width:2.38,depth:1.55,height:.9},
+ {key:'lockbox',x:6.8,z:3.11,width:.98,depth:.68,height:.72},
+ ...[3.12,4.12,6.32].map(x=>({key:'stool' as const,x,z:-1.94,width:.57,depth:.57,height:.73})),
 ];
 
 // Offsets from each case leave its approach open. Small props tell the story

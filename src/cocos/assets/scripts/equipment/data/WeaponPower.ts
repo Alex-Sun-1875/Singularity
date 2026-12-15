@@ -1,3 +1,11 @@
+/** Only bows occupy the off hand. Use the same profile for every reward source. */
+export const STYLE_WEAPONS={
+ WAR:{kind:'sword',weaponFamily:'单手剑',twoHanded:false},
+ BOW:{kind:'bow',weaponFamily:'双手弓',twoHanded:true},
+ FIR:{kind:'staff',weaponFamily:'单手火杖',twoHanded:false},
+ THU:{kind:'staff',weaponFamily:'单手雷杖',twoHanded:false},
+} as const;
+
 /** Native weapon strength has useful early gains and a bounded late-game curve.
  * All weapon descriptions and combat paths use the same diminishing return.
  */
@@ -31,6 +39,12 @@ export function weaponAttackAt(level:number,quality:string):WeaponTier{
 export type WeaponDamagePassive='steady-strike'|'recovery-strike';
 export type WeaponGrowthPoint=readonly [level:number,power:number,attribute:number];
 export type WeaponGrowth=readonly [WeaponGrowthPoint,...WeaponGrowthPoint[]];
+
+/** Shared level, strength and primary attribute curve for artifact weapons. */
+export const ARTIFACT_WEAPON_GROWTH:WeaponGrowth=[
+ [1,19,2],[6,46,3],[10,55,4],[16,74,5],[20,85,6],[30,125,7],
+ [40,169,9],[50,225,10],[60,298,12],[70,388,13],[80,500,15],
+];
 
 /** Strength of the fixed records imported from the historical catalog. */
 export const LEGACY_WEAPON_STRENGTH:Readonly<Partial<Record<string,number>>>={

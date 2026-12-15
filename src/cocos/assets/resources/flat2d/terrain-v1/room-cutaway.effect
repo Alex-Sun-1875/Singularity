@@ -22,6 +22,9 @@ CCProgram room-cutaway-vs %{
   out vec2 uv;
   out vec4 pigment;
   out vec3 sightline;
+  #if INN_ATLAS
+    out vec2 footOffset;
+  #endif
   vec4 vert () {
     vec4 world = cc_matWorld * vec4(a_position, 1.0);
     #if FADE_ROOF
@@ -32,6 +35,12 @@ CCProgram room-cutaway-vs %{
     #endif
     uv = a_texCoord;
     pigment = a_color;
+    #if INN_ATLAS
+      footOffset = world.xz - walker.xz;
+      if (walker.w < .5 || abs(cc_matView[1].y) < .2) footOffset = vec2(10.0);
+      // Low-amplitude variation on the painted flames and their highlights.
+      pigment.a = .5 + .30*sin(cc_time.x*6.7) + .20*sin(cc_time.x*13.3);
+    #endif
     return cc_matViewProj * world;
   }
 }%
@@ -43,6 +52,9 @@ CCProgram room-cutaway-fs %{
   in vec2 uv;
   in vec4 pigment;
   in vec3 sightline;
+  #if INN_ATLAS
+    in vec2 footOffset;
+  #endif
   uniform RoomParams { vec4 walker; };
   #if FADE_ROOF
     uniform RoofParams { vec4 roofFade; };
@@ -64,7 +76,18 @@ CCProgram room-cutaway-fs %{
       }
     }
     #endif
-    vec3 stone = texture(mainTexture, uv).rgb;
+    vec4 texel = texture(mainTexture, uv);
+    vec3 stone = texel.rgb;
+    #if INN_ATLAS
+      if (texel.a < .45) discard;
+      // Only the oak tile receives the walker's contact shadow.
+      if (uv.x < .61 && uv.y < .5) {
+        vec2 feet = footOffset * vec2(1.48, 1.92);
+        stone *= .46 + .54 * smoothstep(.03, 1.0, dot(feet,feet));
+      }
+      float glow = smoothstep(.68,.98,stone.r) * smoothstep(.05,.48,stone.r-stone.b);
+      stone += vec3(.16,.105,.04) * (pigment.a-.42) * glow;
+    #endif
     #if CAVERN_RELIEF
       vec3 surface = stone * pigment.rgb;
       float value = dot(surface, vec3(.24,.63,.13));

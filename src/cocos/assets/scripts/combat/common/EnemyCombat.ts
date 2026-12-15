@@ -92,10 +92,14 @@ function extendBossRage(e:EnemyState,time:number){
  if(rage&&rage.until>time)rage.until=Math.min(rage.maximumAt,rage.until+(rageDefinition(enemyProfile(e))?.hitExtension??0));
 }
 export const enemyHurtRadius=(e:Point&Partial<Pick<EnemyState,'templateId'|'bossId'|'contentId'>>)=>enemyProfile(e)?.hurtRadius??.3;
-export interface BossArena {center:Point;radius:number}
+export interface BossArena {id:string;center:Point;radius:number}
 export function bossArena(e:EnemyState):BossArena|undefined {
  const encounter=enemyProfile(e)?.bossEncounter;
- if(encounter&&e.bossHome)return {center:e.bossHome,radius:encounter.arenaRadius};
+ if(!encounter||!e.bossHome)return;
+ // The encounter boundary stays fixed even when a member dies. Each survivor
+ // still returns to its own bossHome when the player leaves.
+ const {sharedArena,arenaRadius}=encounter;
+ return {id:sharedArena?.id??e.id,center:sharedArena?.center??e.bossHome,radius:arenaRadius};
 }
 export function bossDisengaged(e:EnemyState,player:Point){
  if(e.bossReturning)return true;

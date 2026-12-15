@@ -5,13 +5,16 @@ import {UiSkin} from '../../shared/ui/UiSkin';
 import {equipmentIcon} from './EquipmentPresentation';
 import {equipmentIconFrame} from './EquipmentIconFrame';
 import {FrameCache} from '../../shared/assets/FrameCache';
-import {HIGHLAND_PATROL_RING} from '../data/FieldQuestEquipment';
+import {LUCKY_RING} from '../data/FieldQuestEquipment';
 import {EQUIPMENT_DISPLAY_CELLS,EQUIPMENT_DISPLAY_GRID} from '../data/EquipmentDisplayIcons';
 
 type ArtRect=[number,number,number,number];
 type CampaignIndex={icons:Record<string,{resource:string;rect:ArtRect;slotIcon?:{rect:ArtRect;tilt:number}}>};
 
-const HOMEWARD_RING_ART='equipment/v3/homeward-ring-v4';
+const ringArt=(id:string)=>id===LUCKY_RING?'equipment/v3/lucky-ring':undefined;
+const EVERNIGHT_CELLS:Readonly<Record<string,number>>={
+ LC2_T_L_WAR:0,LC2_T_L_BOW:1,LC2_T_L_FIR:2,LC2_T_L_THU:3,
+};
 // The royal bow and the named moon bow share W10 with chapter variants.
 const BOW_CELLS:Readonly<Record<string,number>>={
  W08:0,W09:1,W10:2,'DU2-04':3,DE02:4,L02:5,DG_L02:6,
@@ -76,12 +79,15 @@ export class EquipmentArt {
   void this.frame(art,slot,node).then(frame=>{if(!node.isValid)return;const r=frame.rect,s=Math.min(width/r.width,height/r.height);node.getComponent(UITransform)!.setContentSize(r.width*s,r.height*s);sprite.spriteFrame=frame;}).catch(error=>{if(node.isValid)console.warn('[EquipmentArt]',String(error));});return node;
  }
  private static async authoredItemFrame(item:ItemDef,owner?:Node):Promise<SpriteFrame|undefined>{
-  if(item.id===HIGHLAND_PATROL_RING)return UiSkin.frame(HOMEWARD_RING_ART,0,owner);
+  const ring=ringArt(item.id);if(ring)return UiSkin.frame(ring,0,owner);
   const data=await this.manifest(),visualId=item.artSource??item.id,art=Object.values(data.items).find(a=>a.existingIds?.includes(visualId));
   if(art)return this.frame(art,item.slot==='spell'?undefined:item.slot,owner);
   return this.campaignFrame(visualId,owner);
  }
+ static hasEvernightIcon(item:ItemDef){return EVERNIGHT_CELLS[item.id]!==undefined;}
  private static displayCell(item:ItemDef){
+  // Exact artwork takes priority over the shared W10 bow and other family art.
+  if(this.hasEvernightIcon(item))return {resource:'equipment/v3/evernight-artifacts',cell:EVERNIGHT_CELLS[item.id]};
   const bow=bowCell(item);
   if(bow!==undefined)return {resource:'equipment/v3/bows-v2',cell:bow};
   const named=HEIRLOOM_CELLS[item.id];
@@ -103,7 +109,7 @@ export class EquipmentArt {
  }
  /** The world uses transparent item art or a same-family prop, with the quality marker as the last fallback. */
  static async groundFrame(item:ItemDef,owner:Node):Promise<SpriteFrame|undefined>{
-  if(bowCell(item)!==undefined||HEIRLOOM_CELLS[item.id]!==undefined||['L01','DG_A03','DG_A04','DG_A05'].includes(item.id))return this.itemFrame(item,owner);
+  if(this.hasEvernightIcon(item)||bowCell(item)!==undefined||HEIRLOOM_CELLS[item.id]!==undefined||['L01','DG_A03','DG_A04','DG_A05'].includes(item.id))return this.itemFrame(item,owner);
   const frame=await this.authoredItemFrame(item,owner).catch(()=>undefined);
   if(frame)return frame;
   const fallback=GROUND_FALLBACKS[equipmentArtFamily(item)];
@@ -116,7 +122,7 @@ export class EquipmentArt {
  /** The approved painted tiles match the inventory and workshop at reward scale. */
  static paintedIcon(parent:Node,item:ItemDef,width:number,height:number):Node{
   const unit=Math.min(width,height)/48,frame=equipmentIconFrame(parent,width,height,{quality:item.quality,scale:unit}),kind=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot;
-  if(this.displayCell(item)!==undefined){this.rawIcon(frame.content,item,width-2*unit,height-2*unit);return frame.host;}
+  if(ringArt(item.id)||this.displayCell(item)!==undefined){this.rawIcon(frame.content,item,width-2*unit,height-2*unit);return frame.host;}
   UiSkin.asset(frame.content,'rpg-painted-'+kind+'-v5',width-2*unit,height-2*unit,false);return frame.host;
  }
  static slotIcon(parent:Node,item:ItemDef,width:number,height:number){return this.renderIcon(parent,item,width,height,true);}
@@ -131,8 +137,9 @@ export class EquipmentArt {
    });
    return node;
   }
-  if(item.id===HIGHLAND_PATROL_RING){
-   const size=Math.min(width,height),sprite=UiSkin.sprite(parent,HOMEWARD_RING_ART,size,size);
+  const ring=ringArt(item.id);
+  if(ring){
+   const size=Math.min(width,height),sprite=UiSkin.sprite(parent,ring,size,size);
    sprite.node.name='EquipmentIcon:'+item.id;return sprite.node;
   }
   const painted=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot==='ringLeft'||item.slot==='ringRight'?'ring':item.slot;

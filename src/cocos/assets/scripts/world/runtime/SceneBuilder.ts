@@ -29,6 +29,8 @@ import {chasmHaze} from './DungeonChasmHaze';
 import {DUNGEON_ATLAS,dungeonGeometry,isEarlyCavern,usesCavernLamps,cavernLight,cavernShell,cavernLampStands} from './DungeonScenery';
 import {mountDungeonRelic} from './DungeonRelics';
 import {HOUSE_ATLAS,houseExterior,houseInterior} from './StonebridgeHouseArt';
+import {INN_ATLAS,innDoorLeaf,thirdCupGeometry} from './ThirdCupInn';
+import {LocalMapCapture} from '../../navigation/runtime/LocalMapCapture';
 import {RoofOcclusion} from './RoofOcclusion';
 import {getMapArt} from '../data/MapArt';
 import {stonebridgeOutbuildings} from '../data/StonebridgeTown';
@@ -120,7 +122,8 @@ export class SceneBuilder implements WorldQuery {
   if(!street&&!houseFabric[this.area.id]&&!palace&&!passages&&!dungeon&&!cave&&!approaches.length)return;
   const load=<T extends Asset>(path:string,type:{new():T})=>new Promise<T>((resolve,reject)=>this.loadAsset(path,type,(error,a)=>error?reject(error):resolve(a)));
   // A palace can have its own atlas in a cavern without side passages.
-  const texture=palace||passages?PALACE_ATLAS:dungeon||cave?DUNGEON_ATLAS:HOUSE_ATLAS;
+  const inn=this.area.id==='S01-T1';
+  const texture=inn?INN_ATLAS:palace||passages?PALACE_ATLAS:dungeon||cave?DUNGEON_ATLAS:HOUSE_ATLAS;
   const [atlas,effect,entranceAtlas,caveAtlas,floorArt,hazeEffect]=await Promise.all([load(texture+'/texture',Texture2D),load('flat2d/terrain-v1/room-cutaway',EffectAsset),
    approaches.some(exit=>!UNDERGROUND_ACCESS[exit.id]?.art)&&texture!==HOUSE_ATLAS?load(HOUSE_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
    cave&&texture!==DUNGEON_ATLAS?load(DUNGEON_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
@@ -129,7 +132,7 @@ export class SceneBuilder implements WorldQuery {
    dungeon?.stairs?load('flat2d/terrain-v1/vault-chasm-haze',EffectAsset):Promise.resolve(undefined)]);
   if(!this.root.isValid)return;
   const firstCaves=cave&&(this.area.id==='S17'||this.area.id.startsWith('U1-'));
-  const architecture={effectAsset:effect,defines:{CAVERN_RELIEF:firstCaves}};
+  const architecture={effectAsset:effect,defines:{CAVERN_RELIEF:firstCaves,INN_ATLAS:inn}};
   const material=new Material();material.initialize(architecture);material.setProperty('mainTexture',atlas);
   this.houseMaterial=material;this.materials.set('Architecture',material);
   const mount=(name:string,parent:Node,data:ReturnType<typeof houseInterior>,finish=material)=>{
@@ -137,6 +140,21 @@ export class SceneBuilder implements WorldQuery {
    const node=new Node(name);parent.addChild(node);node.layer=this.painted?PAINTED_TERRAIN_LAYER:this.root.layer;
    const r=node.addComponent(MeshRenderer);r.mesh=mesh;r.setSharedMaterial(finish,0);return r;
   };
+  if(inn){
+   const parts=thirdCupGeometry(this.area);
+   mount('ThirdCupHall',this.root,parts.shell);
+   mount('ThirdCupFurniture',this.root,parts.furniture).node.layer=WALKING_VIEW_LAYER;
+   mount('ThirdCupSurvey',this.root,parts.survey).node.layer=LocalMapCapture.landmarkLayer;
+   this.roomLanding=mount('ThirdCupSurround',this.root,parts.surround).node;
+   this.roomLanding.layer=WALKING_VIEW_LAYER;
+   const box=mount('ThirdCupLockbox',this.root,parts.lockbox).node;
+   const chest=INN_OPENING.find(o=>o.key==='lockbox')!;
+   box.setPosition(chest.x,0,chest.z);
+   box.layer=WALKING_VIEW_LAYER;this.propNodes.set('t1-lockbox',box);
+   this.doors=new TownDoorLeaves(this.area,this.root,p=>this.height(p),material,
+    this.painted?PAINTED_TERRAIN_LAYER:this.root.layer,this.generatedMeshes,innDoorLeaf);
+   return;
+  }
   if(dungeon&&floorArt){
    const parts=dungeonGeometry(dungeon),floorMaterial=new Material();
    floorMaterial.initialize({effectAsset:floorArt[1]});floorMaterial.setProperty('mainTexture',floorArt[0]);
@@ -615,14 +633,7 @@ export class SceneBuilder implements WorldQuery {
     });
    }
   }
-  if(id==='S01-T1'){
-   if(this.painted){
-    const peg=new Node('DryingPeg');this.root.addChild(peg);peg.setPosition(3.15,.99,-this.area.depth/2+.84);
-    this.flatMapObjects.push({node:peg,key:'dried-herbs',kind:'structure',dimensions:new Vec3(.54,.94,.16)});
-   }
-   for(const table of INN_OPENING.filter(p=>p.key==='round-table'))
-    this.asset('lantern',table.x+.35,table.height+.02,table.z+.14,{height:.34});
-  }else if(id==='S01-T3'){
+  if(id==='S01-T3'){
    const hearth=this.area.obstacles.find(o=>o.kind==='forge')!;
    this.box('HearthStone',hearth.x,.025,hearth.z+.5,hearth.width+.75,.035,hearth.depth+1.65,'#898a83');
   }
@@ -767,11 +778,10 @@ export class SceneBuilder implements WorldQuery {
   panel('WallFootStone',0,0,length,.31,thick+.035,'#a29785','stone');
   if(!bars)panel('RoomPlaster',0,.3,length,h-.3,thick,masonry?'#b6ada0':'#c8b79d',masonry?'stone':'plaster');
   const bays=Math.max(1,Math.ceil(length/(bars?.27:2.6)));
-  const inn=this.area.id==='S01-T1',guild=this.area.id==='S01-T2';
-  if(!bars&&(inn||guild)&&h>1.4){
-   panel('OakWainscot',0,.30,length,.46,thick+.018,inn?'#bb9973':'#a38972','wood');
+  if(!bars&&this.area.id==='S01-T2'&&h>1.4){
+   panel('OakWainscot',0,.30,length,.46,thick+.018,'#a38972','wood');
    panel('OakSkirting',0,.30,length,.09,thick+.066,'#816b55','wood');
-   if(guild)for(let i=0;i<bays;i++){
+   for(let i=0;i<bays;i++){
     const t=((i+.5)/bays-.5)*length;
     panel('RaisedPanel',t,.42,length/bays-.25,.25,thick+.038,'#baa084','wood');
    }
@@ -818,14 +828,6 @@ export class SceneBuilder implements WorldQuery {
   if(o.kind==='counter'||o.kind==='desk'){this.worktop(o);return true;}
   if(this.area.kind==='interior'&&(o.kind==='wall'||o.kind==='bars')){this.roomWall(o);return true;}
   if(o.kind==='table'){
-   if(this.area.id==='S01-T1'){
-    // The stock dining table includes a bright checker cloth. Bare wood groups
-    // suit this inn without multiplying a dark tint over the source photograph.
-    const count=w>3?2:1,diameter=Math.min(d,w/count-.12);
-    for(let i=0;i<count;i++)this.asset('round-table',x+(i-(count-1)/2)*w/count,y,z,{width:diameter,height:h,depth:diameter});
-    this.asset('jug',x-.3,y+h+.018,z+.1,{height:.28,width:.24,depth:.22});
-    this.asset('books',x+.38,y+h+.018,z-.1,{width:.52,height:.15,depth:.34});return true;
-   }
    this.asset(this.layoutObstacles.includes(o)&&o.x>0?'round-table':'table',x,y,z,{width:w,height:h,depth:d});this.tableware(x,y+h+.018,z,w,d);
    return true;
   }
@@ -1154,7 +1156,6 @@ export class SceneBuilder implements WorldQuery {
     const dx=Math.max(-top.width/2+.28,Math.min(top.width/2-.28,o.x-top.x));
     this.asset('books',top.x+dx,this.height(top)+top.height+.02,top.z+.09,{width:.47,depth:.33,height:.09,yaw:12});return;
    }
-   if(o.id==='t1-thirdcup'){const table=INN_OPENING.find(t=>t.key==='round-table')!;this.asset('bowl',table.x+.32,table.height,table.z-.3,{width:.21,depth:.21,height:.13});return;}
    if(o.action==='highland_patrol_forge'||o.id==='t6-table'||o.id==='t4-watergate'||o.id==='t6-line')return;
   }
   if(o.action==='checkpoint'){
@@ -1571,8 +1572,10 @@ export class SceneBuilder implements WorldQuery {
  }
  private addDressingObstacle(kind:string,x:number,z:number,width:number,depth:number,height:number){const o={kind,x,z,width,depth,height};this.layoutObstacles.push(o);this.obstacle(o);}
  private build(){
-  if(this.vault){
-   const {width,depth,floorPolygons}=this.vault,positions:number[]=[],indices:number[]=[];
+  if(this.vault||this.area.id==='S01-T1'){
+   const {width,depth}=this.vault??this.area,positions:number[]=[],indices:number[]=[];
+   const w=width/2,d=depth/2;
+   const floorPolygons=this.vault?.floorPolygons??[[{x:-w,z:-d},{x:w,z:-d},{x:w,z:d},{x:-w,z:d}]];
    for(const polygon of floorPolygons){
     const base=positions.length/3;
     for(const p of polygon)positions.push(p.x,this.height(p),p.z);
@@ -1581,9 +1584,15 @@ export class SceneBuilder implements WorldQuery {
    // Match ground picking to the grade and bridge silhouette. The traversable
    // incline also keeps the capsule from catching on individual stair risers.
    const mesh=utils.createMesh({positions,indices},undefined,{calculateBounds:true});this.generatedMeshes.add(mesh);
-   const floor=new Node('DungeonGroundCollision');this.root.addChild(floor);
+   const floor=new Node(this.vault?'DungeonGroundCollision':'InnGroundCollision');this.root.addChild(floor);
    const collider=floor.addComponent(MeshCollider);collider.mesh=mesh;collider.convex=false;collider.setGroup(4);collider.setMask(8);
-   for(const obstacle of this.area.obstacles)this.obstacle(obstacle);
+   for(const obstacle of [...this.area.obstacles,...this.layoutObstacles])this.obstacle(obstacle);
+   if(!this.vault){
+    // The opening hall uses one hand-painted kit, including its fittings.
+    // Staff, interactions, door leaves and the hero retain their live state.
+    this.presentation=new EnvironmentPresentation(this,this.practicalSources);
+    return;
+   }
    // A turn starts just before the previous waypoint. Reserve 26 cm on each
    // side so the capsule can round the surveyed corners and furniture.
    const turningSpace=this.navigation.obstacles.map(o=>({...o,width:o.width+.52,depth:o.depth+.52}));

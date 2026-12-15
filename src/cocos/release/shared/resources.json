@@ -5,11 +5,12 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
-    {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg", "scenery.png", "riverbank.effect"]},
-    {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
-    {"path": "expedition/32", "name": "river-fen", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
-    {"path": "expedition/33", "name": "river-dockyard", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg"]},
-    {"path": "expedition/34", "name": "river-sanctum", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "chart.jpg", "scenery.png"]},
+    {"path": "expedition/surfaces", "name": "river-surfaces", "excludeFromRelease": true, "includeFiles": ["stonebridge-shore.jpg", "stonebridge-barley.jpg", "crypt-fractured-bed.jpg", "crypt-salvaged-flags.jpg"]},
+    {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "scenery.png", "riverbank.effect"]},
+    {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/32", "name": "river-fen", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/33", "name": "river-dockyard", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/34", "name": "river-sanctum", "excludeFromRelease": true, "includeFiles": ["chasm.jpg", "plan.json", "objects.json", "layers.png", "light.png", "scenery.png"]},
     {
       "path": "ui/quiet-bronze",
       "name": "panel-art",
@@ -317,7 +318,8 @@
     },
     {
       "path": "ui/boss-awareness",
-      "name": "boss-art"
+      "name": "boss-art",
+      "releaseExcludeFiles": ["verify-ash.png", "verify-gareth.png", "verify-hrag.png", "verify-map1.png", "verify-map2.png", "verify-map3.png", "verify-mordran.png", "verify-nailos.png", "verify-sails.png"]
     },
     {
       "path": "chapters/chapter-01/bosses/hrag",

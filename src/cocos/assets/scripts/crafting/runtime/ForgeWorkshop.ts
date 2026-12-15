@@ -8,6 +8,7 @@ import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {equipmentIconFrame} from '../../equipment/runtime/EquipmentIconFrame';
+import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
 import type {Hud} from '../../app/Hud';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
@@ -27,7 +28,14 @@ export function workshopHeader(ui:RpgPanel,id:string,active:'enhance'|'materials
  tabs.forEach(([label,action,key],i)=>{const selected=key===active,n=ui.tab(ui.panel,label,ui.x(80+i*105),ui.y(cy),92*u,action),plate=art(ui,n,selected?'rpg-forge-tab-gold-v7':'rpg-forge-tab-dark-v7',0,0,selected?92:89,selected?28:25);plate.node.setSiblingIndex(0);n.children.filter(c=>c.getComponent(Label)).forEach(c=>{const text=c.getComponent(Label)!;text.color=selected?C.dark:C.ink;text.fontSize=17*u;});});
  art(ui,ui.panel,'rpg-forge-header-rule-v7',ui.x(704),ui.y(cy),218,9.4);
 }
-function painted(ui:RpgPanel,parent:Node,item:ItemDef,size:number){const kind=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot;return art(ui,parent,kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),0,0,size,size);}
+export function workshopItemArt(ui:RpgPanel,parent:Node,item:ItemDef,size:number){
+ if(EquipmentArt.hasEvernightIcon(item)){
+  EquipmentArt.rawIcon(parent,item,size*ui.scale,size*ui.scale);
+  return;
+ }
+ const kind=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot;
+ art(ui,parent,kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),0,0,size,size);
+}
 /** Keep the original gold confirmation plate without changing the shared footer. */
 export function workshopConfirm(ui:RpgPanel,action:string,enabled=true){
  const button=ui.panel.children.find(n=>n.name===action);if(!button)return;
@@ -44,19 +52,20 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  // The heading and independently scrolling rows retain the approved left column.
  text(left,'选择装备',-48,h/2-16,112,28,18);art(ui,left,'rpg-forge-list-rule-v7',49*u,(h/2-16)*u,110,5.7);art(ui,left,'rpg-forge-list-underline-v7',-72*u,(h/2-29)*u,66,5);
  const row=ui.hit+ui.gap,listHeight=Math.max(ui.hit,h*u-37*u),content=ui.scroll(left,0,-18.5*u,218*u,listHeight,ids.length*row);
- ids.forEach((key,i)=>{const d=EQUIPMENT[key],view=itemForgingView(s,key)!,n=ui.button(content,'',0,-ui.hit/2-i*row,210*u,'forge-item:'+key,true,false,ui.hit,undefined,'catalog');Controls.rowBackground(ui,n,210,hu-3,key===id);const icon=hud.node('ForgeListArt',n,-78*u,0,39*u,39*u),frame=equipmentIconFrame(icon,39*u,39*u,{quality:d.quality,scale:u});painted(ui,frame.content,d,37);const name=text(n,`${d.name} +${view.rank}`,27,9,148,24,14);name.enableWrapText=false;text(n,`${d.quality} · ${equipmentTypeName(d)}`,27,-13,148,20,11.5,F.color(qualityFeedbackRole(d.quality)));});
+ ids.forEach((key,i)=>{const d=EQUIPMENT[key],view=itemForgingView(s,key)!,n=ui.button(content,'',0,-ui.hit/2-i*row,210*u,'forge-item:'+key,true,false,ui.hit,undefined,'catalog');Controls.rowBackground(ui,n,210,hu-3,key===id);const icon=hud.node('ForgeListArt',n,-78*u,0,39*u,39*u),frame=equipmentIconFrame(icon,39*u,39*u,{quality:d.quality,scale:u});workshopItemArt(ui,frame.content,d,37);const name=text(n,`${d.name} +${view.rank}`,27,9,148,24,14);name.enableWrapText=false;text(n,`${d.quality} · ${equipmentTypeName(d)}`,27,-13,148,20,11.5,F.color(qualityFeedbackRole(d.quality)));});
  // Preserve the room's aspect ratio; only its margins crop in the shorter mobile body.
  const scene=hud.node('ForgeRoom',middle,0,0,310*u,h*u);scene.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
  const roomWidth=Math.max(310,h*696/556);art(ui,scene,'rpg-forge-approved-room-v7',0,0,roomWidth,roomWidth*556/696);
  const anvilWidth=245,anvilHeight=anvilWidth*145/495;art(ui,scene,'rpg-forge-anvil-v7',0,(-h/2+anvilHeight/2)*u,anvilWidth,anvilHeight);
- const swordHeight=Math.max(96,h-anvilHeight*.87-3),swordY=-h/2+anvilHeight*.87+swordHeight/2,iconSize=Math.min(136,Math.max(1,h-anvilHeight-16)),weaponWidth=item.kind==='sword'?swordHeight*55/127:iconSize,weaponHeight=item.kind==='sword'?swordHeight:iconSize;
+ const uprightSword=item.kind==='sword'&&!EquipmentArt.hasEvernightIcon(item);
+ const swordHeight=Math.max(96,h-anvilHeight*.87-3),swordY=-h/2+anvilHeight*.87+swordHeight/2,iconSize=Math.min(136,Math.max(1,h-anvilHeight-16)),weaponWidth=uprightSword?swordHeight*55/127:iconSize,weaponHeight=uprightSword?swordHeight:iconSize;
  // Short rooms fit the complete square above the stone, with an 8-unit gap
  // on each side. Full-size desktop squares retain their original anchor.
- const weaponY=item.kind==='sword'||iconSize===136?swordY:-h/2+anvilHeight+8+iconSize/2;
+ const weaponY=uprightSword||iconSize===136?swordY:-h/2+anvilHeight+8+iconSize/2;
  // Reserve the existing name/quality column, including the icon's full frame.
  // Square armour art extends beyond the old 110-wide host into that column.
  const titleX=78,titleWidth=145,weaponX=Math.min(-43,titleX-titleWidth/2-12-weaponWidth/2),weapon=hud.node('ForgeWeaponArt',scene,weaponX*u,weaponY*u,weaponWidth*u,weaponHeight*u);
- if(item.kind==='sword')art(ui,weapon,'rpg-approved-sword-v3',0,0,weaponWidth,swordHeight);else{const frame=equipmentIconFrame(weapon,iconSize*u,iconSize*u,{quality:item.quality,scale:u});painted(ui,frame.content,item,iconSize-2);}
+ if(uprightSword)art(ui,weapon,'rpg-approved-sword-v3',0,0,weaponWidth,swordHeight);else{const frame=equipmentIconFrame(weapon,iconSize*u,iconSize*u,{quality:item.quality,scale:u});workshopItemArt(ui,frame.content,item,iconSize-2);}
  const title=text(scene,`${item.name} +${v.rank}`,titleX,h/2-29,titleWidth,42,16.5);title.enableWrapText=true;text(scene,`${item.quality} · ${equipmentTypeName(item)}`,titleX,h/2-64,titleWidth,24,12.5,F.color(qualityFeedbackRole(item.quality)));art(ui,scene,'rpg-forge-name-rule-v7',titleX*u,(h/2-81)*u,112,9);
  art(ui,scene,'rpg-forge-stamp-v7',0,(-h/2+18)*u,174,29.4);text(scene,v.rank?'强化锻印 · 已完成':'洛恩的强化台',13,-h/2+18,137,24,12.5,C.ink,true);
  const transaction=result?s.forging.transactions.slice().reverse().find(t=>t.kind==='enhance'&&t.item===id):undefined,cost=transaction?.kind==='enhance'?transaction:q.step;

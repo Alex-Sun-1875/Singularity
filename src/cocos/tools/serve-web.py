@@ -15,7 +15,7 @@ if not (directory / 'index.html').is_file():
 
 project = Path(__file__).resolve().parents[1]
 previous = None
-if directory.parent == project / 'build' and directory.name in ('concept-2d', 'concept-2d-dev'):
+if directory.parent == project / 'build' and directory.name == 'concept-2d':
     previous = project / 'temp' / 'web-preview-previous' / directory.name
 
 class PreviewHandler(SimpleHTTPRequestHandler):

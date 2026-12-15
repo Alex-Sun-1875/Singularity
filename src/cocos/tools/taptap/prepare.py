@@ -13,5 +13,5 @@ def configure(config):
 
 if __name__ == '__main__':
     args = build_arguments(parser_for_build('taptap-audit'))
-    identity = 'provided-app-id' if args.mode in ('dev', 'test', 'release') else 'unbound'
+    identity = 'provided-app-id' if args.mode in ('test', 'release') else 'unbound'
     prepare(args.platform, args.output_name, args.mode, args.profile, DIRECTORY, configure, identity)

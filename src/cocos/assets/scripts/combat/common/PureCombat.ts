@@ -8,7 +8,7 @@ import {COMBAT_RULES,PURE_SKILLS,type CombatSkillDef,type CombatSkillRank} from 
 import {ellipseTouches} from './CombatGeometry';
 import {EQUIPMENT,equipmentGrowthStats,equipmentAttackRange} from '../../equipment/data/Equipment';
 import {allocatedSkillRank,skillUnlocked,levelAttributeBonus,attributePointBudget,type ProgressionState} from '../../progression/common/Progression';
-import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,combatCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
+import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,baseCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
 import type {RandomForgingBonus} from '../../crafting/data/EquipmentForging';
 import {GrowingEquipmentCombat,validateGrowingPulses,type GrowingPulse} from './GrowingEquipmentCombat';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
@@ -18,7 +18,6 @@ import type {EnemyDamageElement} from '../data/EnemyCombat';
 import {bossDisengaged,enemyProfile,enemyCanInterrupt,enemyHurtRadius,enemyRagePoiseScale} from './EnemyCombat';
 import {validateCombatLoadouts,weaponCombatFamily,type CombatFamily,type CombatLoadout} from '../../progression/common/CombatLoadouts';
 import {combatActionBeatCount,combatActionDuration,combatSegmentInterval} from './CombatActionTiming';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {COMBAT_TACTICS} from './CombatTactics';
 import {tacticsText} from '../locales/TacticsText';
 import {WHIRLWIND,whirlwindTouches} from './WhirlwindSkill';
@@ -91,7 +90,7 @@ export class PureCombat {
   if(on)this.clearSkillCooldowns();
   this.host.changed();
  }
- private waivesCooldown(d:CombatSkillDef){return BUILD_PROFILE.noSkillCooldown||this.trainingNoCooldown&&d.type!=='passive'&&d.activation!=='automatic';}
+ private waivesCooldown(d:CombatSkillDef){return this.trainingNoCooldown&&d.type!=='passive'&&d.activation!=='automatic';}
  growingMove(distance:number,dt:number){this.growing.move(distance,dt);}
  growingEvade(){this.growing.evade();this.upgrades.evade();}
  growingKill(action:string,source:string,e:EnemyState){this.growing.kill(action,source,e);}
@@ -156,7 +155,7 @@ export class PureCombat {
  }
  clearSkillCooldowns(){
   for(const key of Object.keys(this.c.cooldowns))if(key==='skillRetry'||PURE_SKILLS[key]&&PURE_SKILLS[key].type!=='passive'&&(this.waivesCooldown(PURE_SKILLS[key])||PURE_SKILLS[key].ranks[0].cooldownSeconds===0))this.c.cooldowns[key]=0;
-  if(BUILD_PROFILE.noSkillCooldown||this.trainingNoCooldown)this.c.ultimateLock=0;
+  if(this.trainingNoCooldown)this.c.ultimateLock=0;
   if('COM_01' in this.c.cooldowns||'dash' in this.s.cooldowns)this.s.cooldowns.dash=this.c.cooldowns.COM_01??0;
  }
  cast(id:string,target?:Point,angle?:number):boolean {
@@ -181,7 +180,7 @@ export class PureCombat {
  if(!self&&!meleeDirection&&!this.host.visible(p,to))return reject('墙体或高差阻挡施法位置');
  const attr=d.style==='WAR'?'strength':d.style==='BOW'?'dexterity':'intellect';
  const castId=this.host.id('cast'),attack=attackForAction(s,attr,castId);
- const cast:CombatCast={id:castId,attackRoll:attack,skillId:id,rank:copy(r),echoCount:loadoutEchoCount(s),from:at(p),to,angle:a,elapsed:0,released:false,nextSegment:0,targets:[],hits:[],breakHits:[],accuracy:playerCombatAttributes(s).accuracy,criticalMultiplier:combatCriticalMultiplier(s),criticalRoll:random(s.seed,`${s.sequence}:crit`),criticalChance:combatCriticalChance(s),critical:random(s.seed,`${s.sequence}:crit`)<combatCriticalChance(s),power:attack*damageBonus(s,typeForCombatFamily(d.style)).multiplier,growthLevel:s.progression.level,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:[],equipment:Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),passives:Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)])),weapon:s.equipment.weapon};
+ const cast:CombatCast={id:castId,attackRoll:attack,skillId:id,rank:copy(r),echoCount:loadoutEchoCount(s),from:at(p),to,angle:a,elapsed:0,released:false,nextSegment:0,targets:[],hits:[],breakHits:[],accuracy:playerCombatAttributes(s).accuracy,criticalMultiplier:baseCriticalMultiplier(s),criticalRoll:random(s.seed,`${s.sequence}:crit`),criticalChance:combatCriticalChance(s),critical:random(s.seed,`${s.sequence}:crit`)<combatCriticalChance(s),power:attack*damageBonus(s,typeForCombatFamily(d.style)).multiplier,growthLevel:s.progression.level,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:[],equipment:Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),passives:Object.fromEntries(this.c.passiveSlots.filter((id):id is string=>!!id).map(id=>[id,this.passive(id)])),weapon:s.equipment.weapon};
  if(d.style==='THU'&&d.offensive&&p.movingTime>=(this.upgrades.passive(undefined,'THU_P1').movingSeconds??1.5)&&this.passive('THU_P1')&&this.ready('THU_P1')){cast.damageBonus+=this.passive('THU_P1')/100;this.c.cooldowns.THU_P1=6;cast.procs.push('passive-ready:THU_P1');}
  if(d.style==='THU'&&d.offensive&&p.movingTime>=(this.upgrades.passive(undefined,'THU_P1').movingSeconds??1.5)&&allocatedSkillRank(s.progression,'THU_03')&&this.ready('THU_03'))cast.procs.push('enhancement-ready:THU_03');
  for(const [key,value]of [['nextDamage',.06],['breakNextDamage',.08],['interruptNextDamage',.10],['crossNextDamage',.08],['dashBowDamage',.08]] as [string,number][]){if((this.c.buffs[key]??0)>s.time&&(key!=='crossNextDamage'||id==='WAR_01')&&(key!=='dashBowDamage'||id==='BOW_01')){cast.damageBonus+=value;delete this.c.buffs[key];}}
@@ -513,7 +512,7 @@ export class PureCombat {
   b.bowVolleyReadyUntil=0;
   const equipment=Object.values(s.equipment).filter((id):id is string=>typeof id==='string'),id=this.host.id('autoVolley'),chance=combatCriticalChance(s),roll=random(s.seed,`${id}:crit`);
   const attack=attackForAction(s,'dexterity',id);
-  const c:CombatCast={id,attackRoll:attack,skillId:'BOW_03',rank:copy(r),echoCount:loadoutEchoCount(s),from:at(s.player),to:at(e),angle,elapsed:0,released:true,nextSegment:0,targets:[e.id],hits:[],breakHits:[],critical:roll<chance,criticalChance:chance,criticalRoll:roll,criticalMultiplier:combatCriticalMultiplier(s),accuracy:playerCombatAttributes(s).accuracy,power:attack*damageBonus(s,'physical').multiplier,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:['automatic'],equipment,passives:Object.fromEntries(this.c.passiveSlots.filter((v):v is string=>!!v).map(v=>[v,this.passive(v)])),weapon:s.equipment.weapon,growthLevel:s.progression.level,releaseTime:s.time};
+  const c:CombatCast={id,attackRoll:attack,skillId:'BOW_03',rank:copy(r),echoCount:loadoutEchoCount(s),from:at(s.player),to:at(e),angle,elapsed:0,released:true,nextSegment:0,targets:[e.id],hits:[],breakHits:[],critical:roll<chance,criticalChance:chance,criticalRoll:roll,criticalMultiplier:baseCriticalMultiplier(s),accuracy:playerCombatAttributes(s).accuracy,power:attack*damageBonus(s,'physical').multiplier,attributeMultiplier:1,damageBonus:0,chargeGranted:false,chargeBonus:0,procs:['automatic'],equipment,passives:Object.fromEntries(this.c.passiveSlots.filter((v):v is string=>!!v).map(v=>[v,this.passive(v)])),weapon:s.equipment.weapon,growthLevel:s.progression.level,releaseTime:s.time};
   this.upgrades.prepare(c);this.c.casts.push(c);this.event('skill_release',c,{phase:'automatic'});this.segment(c,0);c.nextSegment=1;
  }
  basicHit(e:EnemyState,base:number,action:string,angle:number,accuracy=playerCombatAttributes(this.s).accuracy):boolean{
@@ -524,7 +523,7 @@ export class PureCombat {
   if((this.c.buffs.nextBasicUntil??0)>this.s.time){bonus+=.06;delete this.c.buffs.nextBasicUntil;}
   const critical=random(this.s.seed,action+':crit')<combatCriticalChance(this.s);
   if(kind==='sword'&&this.s.action?.id===action&&this.s.action.comboStage===3)this.poise(e,COMBAT_TACTICS.finisherPoise,'BASIC_FINISH');
-  const damage=base*(1+Math.min(.4,bonus))*(critical?combatCriticalMultiplier(this.s):1);
+  const damage=base*(1+Math.min(.4,bonus))*(critical?baseCriticalMultiplier(this.s):1);
   if(!this.host.damage(e,damage,action,kind==='staff'?weaponCombatFamily(this.s.equipment.weapon,this.c):'basic',angle,critical,undefined,
    kind==='sword'&&this.s.action?.kind==='sword'&&this.s.action.id===action?{skill:'basic',count:this.s.action.echoCount??1,origin:this.s.player,segment:(this.s.action.comboStage??1)-1}:undefined))return false;
   if(this.basicEffectsApplied.has(action))return true;

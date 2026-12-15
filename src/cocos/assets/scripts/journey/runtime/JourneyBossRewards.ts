@@ -28,7 +28,7 @@ export function renderJourneyBossRewards(hud:Hud,game:GameSession,menu:string):b
  const parts=menu.split(':'),chapter=Number(parts[1]);
  if(parts[0]==='journey-main-boss-rewards'){
   const view=mainBossEquipmentView(game.state,chapter),boss=PLAYABLE_CHAPTERS.find(c=>c.id===chapter);if(!boss)return true;
-  hud.showList(text('boss.fixedTitle'),boss.bossName+' · '+text('boss.previewStyle',{style:styleName(view.style)})+'\n'+text('boss.fixedRules'),view.rewards.map(r=>({label:EQUIPMENT[r.item].quality+' · '+EQUIPMENT[r.item].name,detail:text(r.onGround?'boss.pendingGround':r.owned?'boss.owned':r.awarded?'boss.awarded':'boss.awaitFirstWin'),action:`journey-boss-item:${r.item}:${chapter}:fixed:${parts[2]??''}`})),[{back:true,label:parts[2]==='loot'?text('boss.backRewards'):text('ui.backChapter'),action:parts[2]==='loot'?`journey-loot:${chapter}`:`journey-chapter:${chapter}`},{label:text('ui.map'),action:'journey-map:'+boss.arena}],0,{placement:'center'});return true;
+  hud.showList(text('boss.fixedTitle'),boss.bossName+' · '+(chapter===2?text('boss.highlandArtifact'):text('boss.previewStyle',{style:styleName(view.style)}))+'\n'+text('boss.fixedRules'),view.rewards.map(r=>chapter<=2&&!r.awarded?{label:text('boss.unseen'),detail:text('boss.awaitFirstWin'),action:'journey-map:'+boss.arena}:{label:EQUIPMENT[r.item].quality+' · '+EQUIPMENT[r.item].name,detail:text(r.onGround?'boss.pendingGround':r.owned?'boss.owned':r.awarded?'boss.awarded':'boss.awaitFirstWin'),action:`journey-boss-item:${r.item}:${chapter}:fixed:${parts[2]??''}`}),[{back:true,label:parts[2]==='loot'?text('boss.backRewards'):text('ui.backChapter'),action:parts[2]==='loot'?`journey-loot:${chapter}`:`journey-chapter:${chapter}`},{label:text('ui.map'),action:'journey-map:'+boss.arena}],0,{placement:'center'});return true;
  }
  if(parts[0]==='journey-loot'){
   const style=game.bossLoot.view().style,rows:MenuRow[]=[{label:text('boss.fixedTitle'),detail:text('boss.fixedShort'),action:`journey-main-boss-rewards:${chapter}:loot`}];
@@ -36,12 +36,12 @@ export function renderJourneyBossRewards(hud:Hud,game:GameSession,menu:string):b
   rows.push({label:tr('life.preference',{style:styleName(style)}),detail:tr('life.preferenceHint'),action:`journey-loot-style:${chapter}`});
   const bosses=Object.values(AREAS).filter(a=>playableArea(a.id)&&chapterForArea(a.id)===chapter).flatMap(a=>a.enemies.filter(e=>!!e.bossId&&!peacefulBossRetired(game.state,e.id)).map(enemy=>({area:a.id,enemy})));
   for(const b of bosses)rows.push({label:`${getArea(b.area).name} · ${CAMPAIGN_ENEMY_TEMPLATES[b.enemy.bossId!]?.name??''}`,detail:bossRewardSummary(b.enemy)+' · '+journeyBossState(game,b.enemy.bossId!),action:`journey-boss-loot:${b.enemy.bossId}:${chapter}`});
-  hud.showList(text('boss.sourcesTitle',{chapter}),text('boss.fixedRules')+'\n\n'+randomBossRewardText()+'\n\n'+eliteRewardText(),rows,[{back:true,label:text('ui.backChapter'),action:`journey-chapter:${chapter}`}],0,{placement:'center'});
+  hud.showList(text('boss.sourcesTitle',{chapter}),text('boss.fixedRules')+'\n\n'+randomBossRewardText(chapter)+'\n\n'+eliteRewardText(),rows,[{back:true,label:text('ui.backChapter'),action:`journey-chapter:${chapter}`}],0,{placement:'center'});
   for(const b of bosses)bindClock(hud,`journey-boss-loot:${b.enemy.bossId}:${chapter}`,b.enemy.bossId!);return true;
  }
  if(parts[0]==='journey-boss-loot'){
   const id=parts[1],chapter=Number(parts[2]),main=mainBossChapter(id),name=CAMPAIGN_ENEMY_TEMPLATES[id]?.name??id,kind=bossRewardKind(id);
-  const rules=kind==='elite'?eliteRewardText():randomBossRewardText();
+  const rules=kind==='elite'?eliteRewardText():randomBossRewardText(chapter);
   hud.showList(name,bossRewardSummary(id)+'\n'+rules,[{label:text('boss.state'),detail:journeyBossState(game,id),action:menu,disabled:true},{label:text(main?'boss.fixedTitle':kind==='elite'?'boss.eliteTitle':'boss.randomTitle'),detail:main?text('boss.fixedRules'):rules,action:main?`journey-main-boss-rewards:${main}:loot`:menu,disabled:!main}],[{back:true,label:text('boss.backRewards'),action:`journey-loot:${chapter}`}],0,{placement:'center'});bindClock(hud,menu,id);return true;
  }
  if(parts[0]==='journey-boss-item'){

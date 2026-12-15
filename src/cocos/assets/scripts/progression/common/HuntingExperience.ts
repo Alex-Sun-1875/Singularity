@@ -1,6 +1,5 @@
 import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL} from '../data/CampaignProgression';
 import {HUNT_EXPERIENCE_POLICY as POLICY,dailyCombatExperienceCap} from '../data/HuntingExperience';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 
 type Receipts=Record<string,string|number|boolean>;
 const DAY='hunt:daily:day',EARNED='hunt:daily:earned',CARRY='hunt:daily:carry';
@@ -18,9 +17,9 @@ export function huntingExperienceView(receipts:Receipts,now:number,level=1){
  const earned=Math.min(cap,actualEarned),idleEarned=Math.min(POLICY.dailyCap,oldIdle);
  const remaining=Math.max(0,cap-actualEarned),idleRemaining=Math.max(0,POLICY.dailyCap-oldIdle);
  const rate=!remaining||!idleRemaining?0:POLICY.rates[Math.min(POLICY.rates.length-1,Math.floor(idleEarned/POLICY.dailyCap*POLICY.rates.length))];
- const maxLevel=level>=PLAYER_MAX_LEVEL,unlimited=BUILD_PROFILE.unlimitedDailyExperience&&!maxLevel;
- const materialBoost=!BUILD_PROFILE.unlimitedDailyExperience&&remaining<=0;
- return {day,startingLevel,earned,actualEarned,cap:BUILD_PROFILE.unlimitedDailyExperience?-1:cap,remaining:unlimited?Infinity:maxLevel?0:remaining,rate:unlimited?100:maxLevel?0:rate,idleEarned,idleCap:BUILD_PROFILE.unlimitedDailyExperience?-1:POLICY.dailyCap,idleRemaining:unlimited?Infinity:maxLevel?0:idleRemaining,capped:materialBoost,materialBoost,maxLevel};
+ const maxLevel=level>=PLAYER_MAX_LEVEL;
+ const materialBoost=remaining<=0;
+ return {day,startingLevel,earned,actualEarned,cap,remaining:maxLevel?0:remaining,rate:maxLevel?0:rate,idleEarned,idleCap:POLICY.dailyCap,idleRemaining:maxLevel?0:idleRemaining,capped:materialBoost,materialBoost,maxLevel};
 }
 /** Freeze the shared allowance at the first playing step/award of the day. */
 export function ensureDailyExperience(receipts:Receipts,now:number,level:number){
@@ -34,7 +33,6 @@ export function ensureDailyExperience(receipts:Receipts,now:number,level:number)
 export function takeCombatExperience(receipts:Receipts,now:number,level:number,base:number,levelRemaining:number,idle=false){
  if(level>=PLAYER_MAX_LEVEL||levelRemaining<=0)return 0;
  ensureDailyExperience(receipts,now,level);const view=huntingExperienceView(receipts,now,level);
- if(BUILD_PROFILE.unlimitedDailyExperience)return Math.max(0,Math.min(Math.floor(base),Math.floor(levelRemaining)));
  const scaled=idle?Math.max(0,Math.floor(base))*view.rate+Number(receipts[CARRY]??0):Math.max(0,Math.floor(base))*100;
  const amount=Math.max(0,Math.min(Math.floor(scaled/100),view.remaining,idle?view.idleRemaining:Infinity,Math.floor(levelRemaining)));
  receipts[TOTAL]=view.actualEarned+amount;

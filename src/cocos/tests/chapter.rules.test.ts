@@ -73,10 +73,14 @@ test('legendary and artifact keep separate cultivation caps and every high-quali
    assert.ok(equipmentGrowthStats(item.id,level).attribute>=equipmentGrowthStats(item.id,level-1).attribute);
   }
  }
- const artifacts=bossRandomPool(2,3,'WAR');
+ for(const chapter of [1,2]){
+  assert.deepEqual(bossRandomPool(chapter,2,'WAR'),[]);
+  assert.deepEqual(bossRandomPool(chapter,3,'WAR'),bossRandomPool(3,3,'WAR'));
+ }
+ const artifacts=bossRandomPool(3,3,'WAR');
  assert.equal(artifacts.length,5);
  for(const id of artifacts){assert.equal(EQUIPMENT[id].quality,'神器');assert.equal(equipmentStackLimit(id),1);}
- assert.ok(equipmentStackLimit('LC2_T_L_WAR')>1);
+ assert.ok(equipmentStackLimit('LC2_B_L_WAR')>1);
  assert.equal(bossDropTier(.005,0,0),3);assert.equal(bossDropTier(.03,0,0),2);
  assert.equal(bossDropTier(BOSS_LOOT_POLICY.artifact+BOSS_LOOT_POLICY.legendary,0,0),1);
  assert.equal(bossDropTier(.99,0,BOSS_LOOT_POLICY.legendaryPity-1),2);
@@ -224,7 +228,7 @@ test('level and legal attribute plans change real attacks, defenses and the shar
 test('campaign forging consumes tier materials, inherits paid ranks without merging and replays exact costs',()=>{
  // Ownership/material arithmetic fixtures never unlock a future chapter.
   const g=new GameSession(73014,world);level(g,80);const s=g.state;
-  for(const id of ['DG_L02','LC1_T_E_BOW','LC2_T_L_BOW'])s.inventory[id]=1;
+  for(const id of ['DG_L02','LC1_T_E_BOW','LC2_B_L_BOW'])s.inventory[id]=1;
   Object.assign(s.player,{gold:9999,iron:9999,runes:0,cores:0});
   // Arithmetic fixture for a previously harvested ordinary slot. Real death,
   // respawn, duplicate rejection and persistence are exercised by cultivation-rewards.ts.
@@ -247,7 +251,7 @@ test('campaign forging consumes tier materials, inherits paid ranks without merg
   const before=JSON.stringify(s.forging);assert.match(forge.enhancement('DG_L02').reason,/符纹不足/);assert.equal(forge.enhance('DG_L02',forge.enhancement('DG_L02').token),false);assert.equal(JSON.stringify(s.forging),before);
   s.player.runes=4;for(let rank=3;rank<=4;rank++)enhance('DG_L02');assert.equal(s.player.runes,0);assert.match(forge.enhancement('DG_L02').reason,/锻造芯不足/);
   s.player.cores=2;enhance('DG_L02');enhance('DG_L02');assert.equal(s.player.cores,0);assert.match(forge.transfer('DG_L02','LC1_T_E_BOW').reason,/上限低于/);
-  q=forge.transfer('DG_L02','LC2_T_L_BOW');assert.ok(q.allowed);assert.ok(forge.inherit(q.from,q.to,q.token));assert.equal(itemForgingView(s,q.to)!.rank,6);validateForging(s);
+  q=forge.transfer('DG_L02','LC2_B_L_BOW');assert.ok(q.allowed);assert.ok(forge.inherit(q.from,q.to,q.token));assert.equal(itemForgingView(s,q.to)!.rank,6);validateForging(s);
   const cost=s.forging.transactions.find(t=>t.kind==='enhance'&&t.rank===3)!;assert.equal(cost.kind,'enhance');if(cost.kind==='enhance'){cost.runes=0;s.receipts[cost.request]=forgingSignature(cost);assert.throws(()=>validateForging(s));cost.runes=2;s.receipts[cost.request]=forgingSignature(cost);}
   const transfer=s.forging.transactions[s.forging.transactions.length-1];assert.equal(transfer.kind,'transfer');if(transfer.kind==='transfer'){transfer.creditedExperience++;s.receipts[transfer.request]=forgingSignature(transfer);assert.throws(()=>validateForging(s));transfer.creditedExperience--;s.receipts[transfer.request]=forgingSignature(transfer);}validateForging(s);
  const weights=Array.from({length:113},(_,i)=>i+1),total=weights.reduce((a,b)=>a+b,0);
@@ -263,7 +267,7 @@ test('cultivation opens by character level, retains early gems and replays separ
  }
  assert.deepEqual(forgingNextUnlock(1),{rank:1,level:10});assert.deepEqual(forgingNextUnlock(47),{rank:5,level:50});assert.equal(forgingNextUnlock(80),undefined);
  assert.equal(FORGING_EQUIVALENT_RANKS[7],15);assert.equal(FORGING_RANK_LEVELS.reduce((sum,_,i)=>sum+forgingRankWeight(i+1),0),15);
- assert.equal(forgingThreshold(EQUIPMENT.DG_A01,8),15586);assert.deepEqual(forgingCost(EQUIPMENT.DG_A01,8),{gold:7350,iron:48,runes:0,cores:5});assert.ok(Object.values(EQUIPMENT).every(item=>item.maxEnhance!<=8));
+ assert.equal(forgingThreshold(EQUIPMENT.DG_A03,8),15586);assert.deepEqual(forgingCost(EQUIPMENT.DG_A03,8),{gold:7350,iron:48,runes:0,cores:5});assert.ok(Object.values(EQUIPMENT).every(item=>item.maxEnhance!<=8));
  assert.deepEqual(gemNextUnlock(1),{tier:2,level:16});assert.deepEqual(materialNextUnlock(24),{tier:3,level:40});
  const g=new GameSession(73102,world),s=g.state;
  assert.equal(forgingStage(s),0);assert.equal(itemGemView(s,'DG_A01')!.opened,0);assert.equal(itemGemView(s,'DG_A01')!.capacity,5);
@@ -398,9 +402,11 @@ test('unrelated distant attack phases and arrows do not lock gear, but incoming 
 });
 test('equipment queries enforce the selected slot, level and two-handed offhand rule',()=>{
  const g=new GameSession(1,world);g.enter(area());const shield=Object.values(EQUIPMENT).find(d=>d.slot==='offhand')!.id,high=Object.values(EQUIPMENT).find(d=>(d.requiredLevel??1)>1)!.id;
- for(const id of [shield,high]){g.state.inventory[id]=1;g.state.provenance[id]='fixture';}
+ for(const id of [shield,high,'W12']){g.state.inventory[id]=1;g.state.provenance[id]='fixture';}
  assert.equal(g.equipmentChange('W07','head').block,'slot');assert.equal(g.equip('W07','head'),false);assert.equal(g.equipmentChange(high).block,'level');assert.equal(g.equip(high),false);
- assert.equal(g.equip(shield),true);assert.equal(g.equip('W07'),true);assert.equal(g.state.equipment.offhand,null);assert.equal(g.equipmentChange(shield).block,'two-handed');assert.equal(g.equip(shield),false);
+ for(const item of Object.values(EQUIPMENT))if(item.slot==='weapon')assert.equal(!!item.twoHanded,item.kind==='bow',item.id);
+ assert.equal(g.equip(shield),true);assert.equal(g.equip('W12'),true);assert.equal(g.state.equipment.offhand,shield);
+ assert.equal(g.equip('W07'),true);assert.equal(g.state.equipment.offhand,null);assert.equal(g.equipmentChange(shield).block,'two-handed');assert.equal(g.equip(shield),false);
 });
 
 test('new journey has three free weapon families and four regular slots and an independent level-gated ultimate',()=>{const g=new GameSession(1,world);g.enter(area());for(const id of ['W01','W07','W11'])assert.equal(g.state.inventory[id],1);assert.equal(g.state.inventory.T01,undefined);assert.deepEqual(g.state.combat.activeSlots,['WAR_01',null,null,null]);assert.equal(g.state.inventory.A05,undefined);});
@@ -464,25 +470,16 @@ test('canonical fixed reward receipts survive renamed scene object IDs',()=>{con
 test('the pass guard and hidden cache settle without independent legendary rolls',()=>{const run=()=>{const g=new GameSession(91,world);g.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);at(g,'cache',{id:'find-w08',item:'W08'});return g;};const g=run(),first=structuredClone(g.state.dropRolls);assert.equal(g.state.receipts['kill:S08:pass-warden'],true);assert.equal(g.state.inventory.W08,1);assert.ok(Object.keys(first).some(k=>k.startsWith('regional:')));assert.equal(Object.keys(first).filter(k=>k.startsWith('pass:')||k.startsWith('cache:')).length,0);assert.deepEqual(run().state.dropRolls,first);const loaded=GameSession.restore(g.snapshot(),world);loaded.enter(area('S08',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));at(loaded,'cache',{id:'find-w08',item:'W08'});assert.deepEqual(loaded.state.dropRolls,first);});
 test('inventing a source string does not legitimize forged armor or a legendary',()=>{const g=new GameSession(1,world);g.enter(area());for(const id of ['A01','L01']){const s=g.snapshot();s.inventory[id]=1;s.provenance[id]='legend:fake';s.receipts[`grant:legend:fake:${id}`]=true;s.dropRolls.fake={roll:1,result:id};s.receipts['roll:fake']=id;assert.throws(()=>GameSession.restore(s,world));}});
 function legend(id:string,enemies:AreaDef['enemies']){
- const arena=AREAS.S10;
- const spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;
- for(let seed=1;seed<1000;seed++){
-  const g=new GameSession(seed,world);
-  prepareMordranEncounter(g);g.enter(arena,spawn);g.bossLoot.selectStyle(id==='L02'?'BOW':'WAR');
-  g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
-  const source=g.bossLoot.waitingDice[0];if(!source||g.bossLoot.diceView(source)?.item!==id)continue;
-  assert.match(source,/^boss:v3:/);
-  assert.ok(g.revealBossDice(source).view?.claimed);assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
- }
- throw new Error('chapter-one boss pool never yielded '+id);
+ // Only the weapon effect is under test. These legacy weapons are outside the early loot pool.
+ const g=new GameSession(1,world);g.enter(area());g.state.inventory[id]=1;g.state.provenance[id]='fixture:legacy-weapon';assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
 }
-test('two pending boss rolls reserve different artifacts and can be claimed in either order after restore',()=>{
- let now=Date.now(),g=new GameSession(377,world,()=>now);
- const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!,rematch=arena.objects.find(o=>o.action==='growing_rematch')!;
+test('two pending chapter-three boss rolls reserve different artifacts and can be claimed in either order after restore',()=>{
+ let now=Date.now(),g=new GameSession(7451,world,()=>now);
+ const arena=AREAS['U2-05'],spawn=arena.enemies.find(e=>e.bossId==='BEAST_SAILS')!,rematch=arena.objects.find(o=>o.action==='growing_rematch'&&o.eventId===spawn.id)!;
  const defeat=()=>{g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});};
- prepareMordranEncounter(g);g.enter(arena,spawn);defeat();
+ g.state.flags.m5_archive=g.state.flags.core_plans_known=true;g.enter(arena,spawn);defeat();
  const first=g.bossLoot.diceView(g.bossLoot.waitingDice[0])!;
- assert.equal(first.score,20);assert.equal(first.tier,3);assert.equal(first.item,'DG_A02');
+ assert.equal(first.score,20);assert.equal(first.tier,3);assert.equal(first.item,'DG_A04');
  assert.equal(g.state.inventory[first.item],undefined);
  now+=(BOSS_LOOT_POLICY.respawnSeconds+1)*1000;
  Object.assign(g.state.player,{x:rematch.x,z:rematch.z});g.interact(rematch);defeat();

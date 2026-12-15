@@ -11,7 +11,9 @@ export function doorOpening(area:string,exit:string){
 
 // Build each slab around its hinge. Both faces put the ring at the meeting
 // stile so its position stays consistent when viewed from inside the room.
-function leafMesh(column:number,side:number){
+type LeafRegion=readonly [number,number,number,number];
+function leafMesh(column:number,side:number,region?:LeafRegion){
+ const [u0,v0,du,dv]=region??[(column+.015)/3,.01,.97/3,.98];
  const box=primitives.box(),positions=box.positions,normals=box.normals!,uvs=box.uvs!;
  const colors:number[]=[];
  for(let i=0;i<positions.length;i+=3){
@@ -19,7 +21,7 @@ function leafMesh(column:number,side:number){
   const fromHinge=.5-side*x;
   const u=Math.abs(nx)>.5?(fromHinge>.5?.92:.07)+z*.025:fromHinge;
   const v=Math.abs(ny)>.5?(ny>0?.032:.968)+z*.025:.5-y;
-  uvs[i/3*2]=(column+.015+.97*u)/3;uvs[i/3*2+1]=.01+.98*v;
+  uvs[i/3*2]=u0+du*u;uvs[i/3*2+1]=v0+dv*v;
   positions[i]=(x-side*.5)*(HALF_OPENING-.008);
   positions[i+1]=y+.5;positions[i+2]=z*.115;
   const shade=nz>.5?1:nz<-.5?.94:ny>.5?.89:.69;
@@ -27,7 +29,7 @@ function leafMesh(column:number,side:number){
  }
  // Raised metal follows the ring in the original leaf painting. Its profile
  // and mounting clearance are visible when an open door is seen edge-on.
- const across=[.784,.767,.859][column],high=[.425,.416,.405][column],centreX=-side*across*HALF_OPENING;
+ const across=region?.744:[.784,.767,.859][column],high=region?.448:[.425,.416,.405][column],centreX=-side*across*HALF_OPENING;
  const indices=box.indices!,around=16,section=6;
  for(const face of [-1,1]){
   const start=positions.length/3;
@@ -36,7 +38,7 @@ function leafMesh(column:number,side:number){
    const dx=(.094+.015*cb)*ca,dy=(.049+.0065*cb)*sa;
    positions.push(centreX+dx,high+dy,face*(.078+.015*sb-.014*sa));
    normals.push(ca*cb,sa*cb,face*sb);
-   uvs.push((column+.015+.97*(across-side*dx/HALF_OPENING))/3,.01+.98*(1-high-dy));
+   uvs.push(u0+du*(across-side*dx/HALF_OPENING),v0+dv*(1-high-dy));
    const light=.83+.14*sa+.08*sb;colors.push(light,light,light,1);
    const n=start+i*section+j,ni=start+(i+1)%around*section+j;
    const nj=start+i*section+(j+1)%section,nij=start+(i+1)%around*section+(j+1)%section;
@@ -50,9 +52,9 @@ function leafMesh(column:number,side:number){
 type Pair={threshold:Point;normal:Point;yaw:number;left:Node;right:Node;angle:number};
 export class TownDoorLeaves{
  private readonly pairs:Pair[]=[];
- constructor(area:AreaDef,parent:Node,height:(p:Point)=>number,material:Material,layer:number,ownedMeshes:Set<Mesh>){
+ constructor(area:AreaDef,parent:Node,height:(p:Point)=>number,material:Material,layer:number,ownedMeshes:Set<Mesh>,region?:LeafRegion){
   const column={panel:0,shell:1,strapped:2}[houseFabric[area.id].leaf];
-  const leftMesh=leafMesh(column,-1),rightMesh=leafMesh(column,1);
+  const leftMesh=leafMesh(column,-1,region),rightMesh=leafMesh(column,1,region);
   ownedMeshes.add(leftMesh);ownedMeshes.add(rightMesh);
   for(const exit of area.exits){
    if(!exit.doorway)continue;

@@ -1,4 +1,5 @@
 import type {GameSession,GameState} from '../../core/GameSession';
+import {STYLE_WEAPONS} from '../data/WeaponPower';
 import {EQUIPMENT,equipmentDirectDamageMultiplier,type EquipmentSlot} from '../data/Equipment';
 import {equippedGearBonus,equippedDefense,equippedMaxHealth,equippedAttack,damageBonus,equippedPenetration,combatCriticalChance,combatCriticalMultiplier} from './EquipmentDice';
 import {equipmentAfterChange,type EquipmentChange} from './EquipmentChange';
@@ -26,7 +27,7 @@ export function recommendedEquipmentChange(game:GameSession):EquipmentChange|nul
  for(const id of Object.keys(s.inventory).sort()){
   const item=EQUIPMENT[id];
   if(!item||!s.inventory[id]||!s.provenance[id]||!professionAcceptsItem(family,id))continue;
-  if(item.weaponFamily==='双手火杖'&&family!=='FIR'||item.weaponFamily==='双手雷杖'&&family!=='THU')continue;
+  if(item.weaponFamily===STYLE_WEAPONS.FIR.weaponFamily&&family!=='FIR'||item.weaponFamily===STYLE_WEAPONS.THU.weaponFamily&&family!=='THU')continue;
   // One owned ring cannot fill two slots; automatic upgrades keep the other
   // equipped ring in place instead of swapping the same two rings forever.
   if(Object.values(s.equipment).includes(id))continue;

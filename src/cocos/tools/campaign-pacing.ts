@@ -20,7 +20,8 @@ import {awardXp} from '../assets/scripts/progression/common/Progression';
 import {EQUIPMENT} from '../assets/scripts/equipment/data/Equipment';
 import {LIFECYCLE_ITEMS} from '../assets/scripts/equipment/data/EquipmentLifecycle';
 import {itemForgingView} from '../assets/scripts/crafting/common/EquipmentForging';
-import type {AreaDef,WorldQuery} from '../assets/scripts/core/Contracts';
+import type {WorldQuery} from '../assets/scripts/core/Contracts';
+import {SHOP_SERVICES} from '../assets/scripts/trading/data/Shops';
 import {forgingLevelCap,forgingNextUnlock} from '../assets/scripts/crafting/data/EquipmentForging';
 import {gemTierForLevel,gemSocketCapForLevel} from '../assets/scripts/gems/data/Gems';
 import {materialStock,materialTierForLevel} from '../assets/scripts/crafting/common/CultivationRewards';
@@ -66,9 +67,12 @@ const materialCoverage=CAMPAIGN_EQUIPMENT_GROWTH.map(plan=>{
 async function projectEconomy(){
  const {GameSession}=await import('../assets/scripts/core/GameSession');
   const world:WorldQuery={move:(from,delta)=>({x:from.x+delta.x,z:from.z+delta.z}),visible:()=>true,height:()=>0};
-  const arena:AreaDef={id:'PACING_ECONOMY_FIXTURE',name:'Financial fixture',subtitle:'',kind:'town',palette:'meadow',width:100,depth:100,spawn:{x:0,z:0},atlas:{x:0,z:0},exits:[],objects:[],buildings:[],obstacles:[],enemies:[],checkpoint:true};
+  const forge=AREAS[SHOP_SERVICES.lorn.area],smith=forge.objects.find(o=>o.id===SHOP_SERVICES.lorn.objectId)!;
   return(['WAR','BOW','FIR','THU'] as const).map(family=>{
-   const game=new GameSession(73014,world),state=game.state,rows:{failures:unknown[];[key:string]:unknown}[]=[];game.enter(arena);
+   const game=new GameSession(73014,world),state=game.state,rows:{failures:unknown[];[key:string]:unknown}[]=[];
+   game.enter(forge,smith);game.interact(smith);
+   if(state.dialogue?.options.some(o=>o.id==='shop'))game.choose('shop');
+   if(!game.forgingAvailability().available)throw new Error('Cannot quote equipment upgrades at the forge');
    for(const key of materialKeys)state.player[key]=0;
    for(const phase of CAMPAIGN_PHASES){
     const plan=equipmentGrowthPlan(phase.chapter)!,level=phase.endLevel;
@@ -96,7 +100,7 @@ async function projectEconomy(){
     if(!weapon)throw new Error('No legal phase weapon fixture');
     const chosen:{id:string;slot:Exclude<keyof typeof state.equipment,'spells'>}[]=[{id:weapon.id,slot:'weapon'}],fallback=['A01','A06','A09','A13','J03','J08'];
     for(const slot of ['head','chest','hands','feet','ringLeft','ringRight','necklace','offhand'] as const){
-     if(slot==='offhand'&&(family!=='WAR'||weapon.twoHanded))continue;
+     if(slot==='offhand'&&weapon.twoHanded)continue;
      const baseSlot=slot==='ringRight'?'ringLeft':slot;
      const item=pool.filter(item=>item.slot===baseSlot&&!chosen.some(choice=>choice.id===item.id)).sort((a,b)=>(b.requiredLevel??0)-(a.requiredLevel??0)||(b.quality==='传奇'?1:0)-(a.quality==='传奇'?1:0))[0]??fallback.map(id=>EQUIPMENT[id]).find(item=>item.slot===baseSlot&&!chosen.some(choice=>choice.id===item.id))??(slot==='offhand'?EQUIPMENT.W15:undefined);
      if(item&&(item.requiredLevel??1)<=level)chosen.push({id:item.id,slot});
@@ -110,7 +114,8 @@ async function projectEconomy(){
       if(!quote.allowed||!game.forging.inherit(previous,id,quote.token))failures.push({kind:'inherit',from:previous,to:id,reason:quote.reason});
       else transfers.push({from:previous,to:id,gold:quote.gold,after:quote.after});
      }
-     if(!game.equip(id,slot==='ringRight'?'ringRight':undefined))throw new Error('Legal phase gear rejected: '+id);
+     const equipped=slot==='weapon'?game.applyCombatLoadout(family,id):game.equip(id,slot==='ringRight'?'ringRight':undefined);
+     if(!equipped)throw new Error('Legal phase gear rejected: '+id);
      const target=item.slot==='weapon'?plan.target.mainWeaponRank:plan.target.otherSlotRank;
      while((itemForgingView(state,id)?.rank??0)<target){
       const quote=game.forging.enhancement(id);

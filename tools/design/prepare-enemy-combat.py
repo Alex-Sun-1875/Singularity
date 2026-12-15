@@ -82,7 +82,7 @@ export interface EnemyCombatProfile {
  defense?:{guardArcDegrees:number;frontalDamageMultiplier:number;breakOpenSeconds:number};
  attackSlotCost:number;cycle:string[];attacks:Record<string,EnemyAttackDef>;
  halfHealth?:{threshold:number;once:boolean;queuedAttackId?:string;followUpAfter?:Record<string,string>};
- bossEncounter?:{secondPhaseCycle:string[];arenaRadius:number;accent:string;scale:number;tone?:[number,number,number];finalPhase?:{threshold:number;cycle:string[];opener?:string}};
+ bossEncounter?:{secondPhaseCycle:string[];arenaRadius:number;sharedArena?:{id:string;center:{x:number;z:number}};accent:string;scale:number;tone?:[number,number,number];finalPhase?:{threshold:number;cycle:string[];opener?:string}};
  bossAppearance?:BossAppearance;
  bossThrownWeapons?:true;
  bossTactics?:{signatureGap:number;secondPhaseCycle?:string[];finalPhaseCycle?:string[];startIntervals?:readonly [number,number,number];rangedAttackId?:string;rangedDistance?:number;rangedPressureId?:string;retreatInterceptId?:string;

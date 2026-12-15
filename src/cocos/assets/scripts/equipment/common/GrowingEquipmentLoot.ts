@@ -35,7 +35,7 @@ export class GrowingEquipmentLoot {
   const roll=growingRandom(this.s.seed,key),success=roll/2147483647<def.chance;
   const result=success?`flag:${def.flag}`:'none';
   this.s.dropRolls[key]={roll,result};this.s.receipts[`roll:${key}`]=result;
-  if(success){this.s.flags[def.flag]=true;this.host.emit('quest','发现隐藏任务「逆行的钟声」：在洞厅核对第一处钟纹。',{id:def.flag});}
+  if(success){this.s.flags[def.flag]=true;this.host.emit('quest','发现隐藏任务「逆钟」：在洞厅核对第一处钟纹。',{id:def.flag});}
   else this.host.emit('inspect','只发现了旧痕迹。可继续调查其他线索。',{id});
   this.host.changed();
  }

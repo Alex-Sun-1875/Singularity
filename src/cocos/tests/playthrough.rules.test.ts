@@ -248,7 +248,7 @@ for(const variant of ['accept','copy','independent'] as const)test(`real world c
 for(const build of ['sword','bow','spell'] as const)test(`real world full chapter build: ${build}`,()=>chapter('accept',build));
 
 test('natural first chapter combines tasks and physical exploration before its boss without fixture experience',()=>{
- assert.equal(BUILD_PROFILE.name,'test');assert.equal(BUILD_PROFILE.monsterExperienceMultiplier,1);
+ assert.equal(BUILD_PROFILE.name,'test');assert.equal(BUILD_PROFILE.quickVerification,true);
  const p=new Pilot(73013,'staff'),milestones:Record<string,unknown>[]=[];
  const stageMilestones:Record<string,unknown>[]=[],observedStages=new Set<string>();
  const cultivationView=()=>({forgingEnhancements:p.game.state.forging.transactions.filter(transaction=>transaction.kind==='enhance').length,stoneSyntheses:p.game.state.forging.cultivation?.syntheses.length??0,gemTransactions:p.game.state.gems.transactions.length,harvestKills:Object.values(p.game.state.forging.cultivation?.harvests??{}).reduce((n,harvest)=>n+harvest.count,0),taskGifts:p.game.state.forging.cultivation?.tasks.length??0,stones:Object.fromEntries([1,2,3,4,5].map(tier=>[tier,materialStock(p.game.state,tier)])),gemBank:{...p.game.state.gems.bank},gemBankUnits:Object.values(p.game.state.gems.bank).reduce((n,units)=>n+units,0),shards:p.game.state.gems.shards,drills:p.game.state.gems.drills});

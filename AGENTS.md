@@ -20,7 +20,7 @@
 - **开发必须遵守 TapTap 小游戏官方接口、接入流程和实现规范。** 涉及平台能力、SDK、基础库兼容性或不确定的 API 时，先核对当前官方文档和已有适配实现，再编写代码；不得臆造 `tap.*` 接口、参数、回调或平台能力。
 - 涉及登录、存储、云存档、前后台生命周期、网络、文件、触控、音频、桌面入口及商业化等功能时，使用对应的 TapTap 小游戏 API，或已经完成官方平台适配的 Cocos 接口。优先复用现有适配层，集中处理平台差异、错误和恢复，不把平台专用调用散落到玩法规则中。
 - 业务代码不得假定浏览器 DOM/BOM、URL 查询参数、网页缓存或桌面文件系统在小游戏中可用。浏览器专用实现应隔离为调试或兼容分支，小游戏的启动、场景选择、存档和核心玩法不得依赖这些分支。Web 预览用于开发验证，平台兼容性须另行验证。
-- **TapTap 与 HTML 平台能力分开实现和验收。** 统一按 Cocos 构建／运行标志选择平台，不用 `tap` 等全局对象、资源预览标记或 dev/test/release 猜平台；共用玩法，差异集中到平台适配。所有存档与偏好复用带档位隔离的公共存储，缺失平台能力不得静默换后端。差异表与实施约束见 [平台隔离规范](docs/development/platform-adapters.md)。
+- **TapTap 与 HTML 平台能力分开实现和验收。** 统一按 Cocos 构建／运行标志选择平台，不用 `tap` 等全局对象、资源预览标记或 test/release 猜平台；共用玩法，差异集中到平台适配。所有存档与偏好复用带档位隔离的公共存储，缺失平台能力不得静默换后端。差异表与实施约束见 [平台隔离规范](docs/development/platform-adapters.md)。
 - **TapTap 打包统一执行 `npm run pack:taptap`。** 唯一实现为 `src/cocos/tools/taptap/build.cjs`，交付目录固定为 `src/out/taptap/<版本号>/`、ZIP 固定为 `SwordAndFire_<版本号>.zip`（英文游戏名取自发布配置的 `projectName`）；`src/out/` 加入 `.gitignore`。不要再创建带任务名或日期前后缀的交付目录，流程和预检见 `src/cocos/release/README.md`。
 - 资源、分包、加载与缓存按 Cocos 官方 TapTap 适配流程及 TapTap 小游戏规范实现；复用 `release/shared/resources.json`、`Build-TapTap.ps1` 和现有资源加载层。分别记录完整上传包、首包及可玩前所需资源量，内部预算与平台实际限制分开标注。
 - **TapTap 与微信小游戏的运行时贴图统一使用 ASTC 4×4。** 包括颜色、法线、ORM、界面和模型内嵌贴图，最终资源中只保留一份 ASTC。宿主启动图和 HTML 输出见[小游戏贴图压缩](src/cocos/AGENTS.md#小游戏贴图压缩)。
@@ -30,14 +30,13 @@
 
 ## 打包档位与 release 日志
 
-- 打包区分 `dev`、`test`、`release`。**默认 test；只有用户明确要求 release／正式发布包时才制作 release。** 一次指定不改变后续默认值，已明确指定时不重复确认。
-- dev 用于明确要求的开发加速流程，技能采用正常冷却、怪物经验 ×5、取消每日经验获取限制、Boss 分别保底结算传奇与神器；当次明确指定的覆盖优先。加速集中配置，仅对 dev 生效，不污染正常存档和 test / release 的冷却、经验及每日限额。
-- test 是采用正常玩法规则的测试包；release 采用正常规则，关闭开发加速与游客绕过。审计／Web 预览和游客登录方式单独记录，不替代三种玩法档位。
-- release 必须附“上一已发布正式版本 → 当前产物”的更新日志，覆盖中间 dev / test 的实际变化；归档到 `docs/releases/<平台>/<版本>.md`，并以 `RELEASE_NOTES.md` 随 release 交付。首次发布、基线缺失、未验收及未上线状态据实说明，不编造差异。
-- 详细规则见[开发与打包规范](docs/development/build-profiles.md)。`npm run pack:taptap`、`build:tap` 和脚本无参数均默认 test；显式使用 `pack:taptap:dev` / `pack:taptap:release` 或 `-Profile` 选择档位。三档共用根版本序列，每次实际打包 patch +1，失败不回退、内部重试不重复递增；交付固定为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，档位单独记录到编译配置与清单。打包不自动授权上传、提审或公开发布。
+- 打包区分 `test`、`release`。**默认 test；只有用户明确要求 release／正式发布包时才制作 release。** 一次指定不改变后续默认值，已明确指定时不重复确认。
+- test 是采用正常玩法规则的测试包；release 采用正常规则，关闭开发加速与游客绕过。审计／Web 预览和游客登录方式单独记录，不替代两种玩法档位。
+- release 必须附“上一已发布正式版本 → 当前产物”的更新日志，覆盖中间 test 的实际变化；归档到 `docs/releases/<平台>/<版本>.md`，并以 `RELEASE_NOTES.md` 随 release 交付。首次发布、基线缺失、未验收及未上线状态据实说明，不编造差异。
+- 详细规则见[开发与打包规范](docs/development/build-profiles.md)。`npm run pack:taptap`、`build:tap` 和脚本无参数均默认 test；显式使用 `pack:taptap:test` / `pack:taptap:release` 或 `-Profile` 选择档位。两档共用根版本序列，每次实际打包 patch +1，失败不回退、内部重试不重复递增；交付固定为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，档位单独记录到编译配置与清单。打包不自动授权上传、提审或公开发布。
 - 已完成的实际变更追加到 `src/cocos/release/changes.json`。release 自动汇总上一已发布清单未包含的更新条目与源码／资源差异；真实上线后才登记 `release/taptap/published-release.json`，打包不会推进正式发布基线。
 
-2026-11-17 用户确认：自动升到80级仅限 dev 档位，test / release 新旅程按正常1级流程；默认HTML入口与 `test=max` 参数不能给正常档位加速，80级方案使用新规则存档，不迁移旧成长存档。dev 的“快速验证”仍仅在暂停和设置 → 旅途中按需开启，提供手动补给、有限材料、等级推进、清除 Boss 再战等待；test / release 拒绝执行这些 dev 工具。技能靶场仅 test 档展示并可进入，dev / release 均关闭。不自动完成剧情或发放未验证来源的装备。
+2026-12-15 用户确认取消 dev 档位。test 和 release 从 1 级开始，禁止通过 HTML 参数自动满级。主菜单、暂停和设置 → 旅途仅在 test 提供快速验证。按等级和主线定位、补给、材料及再战调整只作用于独立验证档，禁止上报平台成就及真实兑换。旧共享档按需复制，旧开发档保留原文。技能靶场仅 test 开放。
 
 ## 项目 Agent Skills
 

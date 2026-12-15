@@ -1,4 +1,4 @@
-import {Camera,Color,EventTouch,Graphics,KeyCode,Label,Mask,Node,Sprite,SpriteFrame,sys,Texture2D} from 'cc';
+import {Camera,Color,EventTouch,Graphics,KeyCode,Label,Mask,Node,sys} from 'cc';
 import type {Point} from '../core/Contracts';
 import type {EquipmentState} from '../core/GameSession';
 import {riverMaps,expeditionNames,expeditionOrder as keyList,type ExpeditionRoom} from '../world/data/ExpeditionAreas';
@@ -18,7 +18,6 @@ export class ExpeditionWalk {
  private page:Page='loading';
  private panel:Node;
  private keys=new Set<number>();
- private mapFrames:SpriteFrame[]=[];
  private here='';
  private visited=new Set<string>();
  private goal='';
@@ -78,8 +77,6 @@ export class ExpeditionWalk {
  clearInput(){this.keys.clear();this.drag=undefined;this.field?.stop();}
  private resetPanel(){
   if(this.panel?.isValid){this.panel.active=false;this.panel.destroy();}
-  for(const frame of this.mapFrames)frame.destroy();
-  this.mapFrames=[];
  }
  private label(parent:Node,text:string,x:number,y:number,w:number,h:number,size=24,c=ivory){
   const label=this.hud.text(parent,text,x,y,w,size,c,h);
@@ -91,10 +88,6 @@ export class ExpeditionWalk {
   const b=this.hud.button(this.panel,title,x,y,w,Math.max(86,this.hud.touchTargetSize),'expedition:'+action);
   const label=b.getComponentInChildren(Label);if(label)label.fontSize=25;
   return b;
- }
- private picture(parent:Node,texture:Texture2D,w:number,h:number){
-  const n=this.hud.node('Surface',parent,0,0,w,h),frame=new SpriteFrame();frame.texture=texture;this.mapFrames.push(frame);
-  const sprite=n.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=frame;return n;
  }
  private render(page:Page){
   this.resetPanel();this.page=page;this.drag=undefined;
@@ -156,7 +149,7 @@ export class ExpeditionWalk {
   const mask=this.hud.node('LocalMap',mini,0,0,184,184);
   mask.addComponent(Mask).type=Mask.Type.GRAPHICS_ELLIPSE;
   const scale=92/this.miniRange(f);
-  this.compass=this.picture(mask,f.chart,f.plan.width*scale,f.plan.depth*scale);
+  this.compass=f.chart.attach(mask,f.plan.width*scale,f.plan.depth*scale).node;
   this.miniInk=this.hud.node('MapPoints',this.compass,0,0,184,184).addComponent(Graphics);this.miniKey='';
   this.dot=this.hud.node('Hero',mask,0,0,18,18);
   const dot=this.dot.addComponent(Graphics);dot.fillColor=cyan;dot.moveTo(0,10);dot.lineTo(-8,-8);dot.lineTo(0,-5);dot.lineTo(8,-8);dot.close();dot.fill();dot.strokeColor=ink;dot.lineWidth=2;dot.stroke();
@@ -178,7 +171,7 @@ export class ExpeditionWalk {
   const mw=Math.min((top-bottom-20)*w/d,right-left-332),mh=mw*d/w,x=left+mw/2,y=(top+bottom)/2;
   const side=(left+mw+right)/2,sw=Math.min(360,right-left-mw-32);
   const frame=this.hud.node('AreaChart',this.panel,x,y,mw,mh);
-  this.picture(frame,f.chart,mw,mh);
+  f.chart.attach(frame,mw,mh);
   const pen=this.hud.node('SurveyPaths',frame,0,0,mw,mh).addComponent(Graphics);
   const scale=mw/w,pos=(p:Point)=>({x:p.x*scale,y:-p.z*scale});
   const sites=f.world.area.objects;

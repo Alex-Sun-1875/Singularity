@@ -1,3 +1,4 @@
+import {QUICK_TEST,QUICK_ID,locator,verification,type Locator} from '../../debug/common/QuickState';
 // Creator 3.8 treats the standalone fflate .js export as CommonJS. Three ships
 // the same MIT-licensed browser module in an explicitly ESM package.
 import {deflateSync,inflateSync,strFromU8,strToU8} from '../../../../node_modules/three/examples/jsm/libs/fflate.module.js';
@@ -24,7 +25,7 @@ export interface SaveEntry {
  id:string;time:number;current:boolean;
  detail?:{area:string;level:number;family?:GameState['combat']['family'];hair:string;seconds:number;gold:number;status:GameState['status'];opening:boolean};
 }
-export interface SaveCatalog {entries:SaveEntry[];stamp:string;recovery:boolean;backedUp:boolean}
+export interface SaveCatalog {quick:boolean;limit:number;entries:SaveEntry[];stamp:string;recovery:boolean;backedUp:boolean}
 export type SaveCommand='copy'|'delete'|'load';
 interface Backup {slot:string;time:number;sequence:number}
 interface Original {slot:string;raw:string}
@@ -63,13 +64,27 @@ function readEnvelope(raw:string):Envelope{
  return JSON.parse(text);
 }
 
-function verifiedSlot(raw:string){
- const e=readEnvelope(raw);
+// The quick header has its own checksum. It remains readable when a new
+// ruleset can no longer decode the snapshot. Normal readers reject this format.
+function quickHeader(raw:string):Locator{
+ const end=raw.indexOf('\n'),text=raw.slice(12,end);
+ if(!raw.startsWith('Q1:')||end<12||end>32768||checksum(text)!==raw.slice(3,11))throw new Error('quick header');
+ const info=JSON.parse(text) as Locator;
+ if(info.version!==1||!Number.isSafeInteger(info.revision)||!Number.isInteger(info.level)||typeof info.area!=='string'||
+  !['WAR','BOW','FIR','THU'].includes(info.family)||!Array.isArray(info.path)||!info.path.every(id=>typeof id==='string')||
+  !Array.isArray(info.completed)||!info.completed.every(id=>typeof id==='string')||!info.timers||typeof info.timers!=='object')throw new Error('quick location');
+ return info;
+}
+function verifiedSlot(raw:string,quick=false){
+ const info=quick&&QUICK_TEST?quickHeader(raw):null;
+ const e=readEnvelope(info?raw.slice(raw.indexOf('\n')+1):raw);
+ if(info&&info.revision!==e.revision)throw new Error('quick revision');
  const fields=e?.savedAt===undefined?'hash,payload,revision,version':'hash,payload,revision,savedAt,version';
  if(!e||e.version!==2||Object.keys(e).sort().join(',')!==fields||!Number.isSafeInteger(e.revision)||e.revision<1||typeof e.hash!=='string')throw new Error('envelope');
  const content=JSON.stringify(e.payload);
  if(content===undefined||checksum(content)!==e.hash)throw new Error('envelope');
  const snapshot=decodeJourneySnapshot(e.payload);validateSnapshot(snapshot);
+ if(quick?!info||!verification(snapshot):Object.keys(snapshot.receipts).some(k=>k.startsWith('quick:')))throw new Error('journey scope');
  const time=e.savedAt??0;
  return {snapshot,revision:e.revision,time:Number.isSafeInteger(time)&&time>0&&time<=8640000000000000?time:0};
 }
@@ -83,7 +98,18 @@ export class SaveStore {
  private liveHash='';
  private pending:{text:string;slot:string;revision:number;stateRevision:number}|null=null;
  private lastWarning:string|undefined;
- constructor(private storage:KeyValueStore,private prefix=CAMPAIGN_SAVE_PREFIX){}
+ constructor(private storage:KeyValueStore,private prefix=CAMPAIGN_SAVE_PREFIX,private quick=false){
+  if(quick&&!QUICK_TEST)throw new Error('Unsupported journey');
+ }
+ private get historyLimit(){return this.quick?1:HISTORY_LIMIT;}
+ location():Locator|undefined{
+  if(!this.quick)return;
+  let best:Locator|undefined;
+  for(const slot of ['a','b']){
+   try{const info=quickHeader(this.read(slot)??'');if(!best||info.revision>best.revision)best=info;}catch{/* The other slot may still have a verified location. */}
+  }
+  return best;
+ }
  private key(slot:string){return `${this.prefix}.${slot}`;}
  private read(slot:string):string|null{
   const raw=this.storage.getItem(this.key(slot));
@@ -103,12 +129,12 @@ export class SaveStore {
   entries.sort((a,b)=>b.time-a.time||b.sequence-a.sequence);
   // Earlier releases archived both slots together. Keep the newest valid
   // revision when the retention boundary passes through such a pair.
-  for(let i=1;i<Math.min(entries.length,HISTORY_LIMIT+1);i++){
+  for(let i=1;i<Math.min(entries.length,this.historyLimit+1);i++){
    const a=entries[i-1],b=entries[i];
    if(a.time!==b.time||a.sequence!==b.sequence)continue;
    const rank=(entry:Backup)=>{
     const raw=this.read(entry.slot);
-    try{return raw===null?0:verifiedSlot(raw).revision;}catch{return 0;}
+    try{return raw===null?0:verifiedSlot(raw,this.quick).revision;}catch{return 0;}
    };
    if(rank(b)>rank(a))[entries[i-1],entries[i]]=[b,a];
   }
@@ -124,14 +150,14 @@ export class SaveStore {
   // original, or treat two different journeys as revisions of the same one.
   if(originals.length===2){
    try{
-    const [a,b]=originals.map(o=>verifiedSlot(o.raw));
-    if(a.snapshot.seed===b.snapshot.seed)originals=[originals[b.revision>a.revision?1:0]];
+    const [a,b]=originals.map(o=>verifiedSlot(o.raw,this.quick));
+    if(a.snapshot.seed===b.snapshot.seed&&a.snapshot.receipts[QUICK_ID]===b.snapshot.receipts[QUICK_ID])originals=[originals[b.revision>a.revision?1:0]];
    }catch{/* Preserve both raw originals for recovery. */}
   }
   const history=this.history(),latest=history[0];
   // A failed first commit leaves the old journey active. Reuse the verified
   // backup on retry instead of rotating another journey out of history.
-  if(latest&&history.length<=HISTORY_LIMIT&&originals.every(original=>history.some(entry=>
+  if(latest&&history.length<=this.historyLimit&&originals.every(original=>history.some(entry=>
    entry.time===latest.time&&entry.sequence===latest.sequence&&entry.slot.endsWith('-'+original.slot)&&this.read(entry.slot)===original.raw
   )))return;
   const time=Math.max(Date.now(),latest?.time??0),sequence=latest?.time===time?latest.sequence+1:1;
@@ -140,7 +166,7 @@ export class SaveStore {
   if(copies.some(o=>this.read(o.slot)!==null))throw new Error('Backup name in use');
   // Stage and verify before retiring old history. If storage is already full,
   // only borrow space from the entries that would expire on this rotation.
-  const keep=HISTORY_LIMIT-copies.length-(protectedSlot?1:0);
+  const keep=Math.max(0,this.historyLimit-copies.length-(protectedSlot?1:0));
   const expired=history.filter(entry=>entry.slot!==protectedSlot).slice(keep),displaced:Original[]=[];
   const retire=()=>{
    const {slot}=expired.pop()!,raw=this.read(slot);if(raw===null)return;
@@ -166,7 +192,7 @@ export class SaveStore {
   for(const slot of ['a','b']){
    try{
     const raw=this.read(slot);if(raw===null)continue;
-    const saved=verifiedSlot(raw);
+    const saved=verifiedSlot(raw,this.quick);
     if(saved.revision>revision){best=saved.snapshot;revision=saved.revision;hash=checksum(raw);packed=raw.startsWith('[');}
    }catch{blocked=true;}
   }
@@ -175,8 +201,8 @@ export class SaveStore {
  private inspect():{snapshot:GameState|null;warning?:string}{
   const {best,revision,hash,packed,blocked}=this.readLive();
   this.revision=revision;this.liveHash=hash;this.packed=packed;this.blocked=blocked;this.loaded=true;
-  if(!this.blocked&&this.storage.keys&&this.storage.removeItem){
-   try{for(const {slot} of this.history().slice(HISTORY_LIMIT).reverse())this.removeSlot(slot);}
+  if(!this.quick&&!this.blocked&&this.storage.keys&&this.storage.removeItem){
+   try{for(const {slot} of this.history().slice(this.historyLimit).reverse())this.removeSlot(slot);}
    catch{/* Retry on the next load. History maintenance must not block a valid journey. */}
   }
   const warning=this.blocked?'存档损坏、版本未知或无法读取：原始内容已保留，自动保存暂停。可继续最近完整进度；明确新建旅程会先备份旧档。':undefined;
@@ -196,6 +222,7 @@ export class SaveStore {
  write(session:GameSession):SaveResult{
   if(!this.loaded)this.inspect();
   if(this.blocked)return {ok:false,error:this.lastWarning??'原始存档已保留，请明确选择新建旅程。'};
+  if(this.quick?!verification(session.state):Object.keys(session.state.receipts).some(k=>k.startsWith('quick:')))return {ok:false,error:'旅程与存档空间不匹配。'};
   let writing=false;
   try{
    // A failed attempt never advances revision. Replace that alternate slot's
@@ -212,12 +239,14 @@ export class SaveStore {
    // Reuse the validated bytes and hash without serializing the whole snapshot again.
    const text=`{"version":2,"revision":${revision},"savedAt":${Date.now()},"payload":${content},"hash":"${checksum(content)}"}`;
    if(text.length>MAX_SLOT_LENGTH)return {ok:false,error:'存档超过读取上限，已保留上次进度。请勿关闭游戏。'};
-   this.pending={text:this.packed?packSlot(text):text,slot:revision%2?'a':'b',revision,stateRevision:payload.revision};
+   const location=this.quick?JSON.stringify(locator(session.state,revision)):'';
+   const data=this.quick?'Q1:'+checksum(location)+':'+location+'\n'+packSlot(text):this.packed?packSlot(text):text;
+   this.pending={text:data,slot:revision%2?'a':'b',revision,stateRevision:payload.revision};
    const pending=this.pending;
    writing=true;
    try{this.storage.setItem(this.key(pending.slot),pending.text);}
    catch(error){
-    if(this.packed||!outOfSpace(error))throw error;
+    if(this.quick||this.packed||!outOfSpace(error))throw error;
     pending.text=packSlot(text);
     if(pending.text===text)throw error;
     this.storage.setItem(this.key(pending.slot),pending.text);
@@ -241,6 +270,7 @@ export class SaveStore {
   if(!this.loaded)this.inspect();
   try{
    const snapshot=session.snapshot();validateSnapshot(snapshot);
+   if(this.quick!==verification(snapshot))return {ok:false,error:'旅程与存档空间不匹配。'};
    const originals:Original[]=[];
    for(const slot of ['a','b']){const raw=this.read(slot);if(raw!==null)originals.push({slot,raw});}
    this.archive(originals,protectedSlot);
@@ -269,7 +299,7 @@ export class SaveStore {
    if(raw===null)return;
    signatures.push(slot+':'+checksum(raw));
    let saved:ReturnType<typeof verifiedSlot>|undefined;
-   try{saved=verifiedSlot(raw);}catch{/* Keep damaged files visible and removable. */}
+   try{saved=verifiedSlot(raw,this.quick);}catch{/* Keep damaged files visible and removable. */}
    return {source:{slot,raw},saved};
   };
   let active:Original|undefined;
@@ -280,7 +310,7 @@ export class SaveStore {
    else if(!best||entry.saved.revision>best.revision){best=entry.saved;active=entry.source;}
   }
   if(originals.length)describe(active??originals[0],best?.time??0,true,best);
-  for(const backup of this.history().slice(0,HISTORY_LIMIT)){
+  for(const backup of this.history().slice(0,this.historyLimit)){
    const entry=read(backup.slot);
    if(entry)describe(entry.source,backup.time,false,entry.saved);
   }
@@ -288,7 +318,13 @@ export class SaveStore {
   const backedUp=!!(active&&latest&&latest.id.endsWith('-'+active.slot)&&sources.get(latest.id)?.raw===active.raw);
   return {catalog:{entries,stamp:signatures.join('|'),recovery,backedUp},sources,originals,best};
  }
- catalog():SaveCatalog{return this.scan().catalog;}
+ preview(id:string,stamp:string,world:WorldQuery){
+  const {catalog,sources}=this.scan(),source=sources.get(id);
+  if(stamp!==catalog.stamp||!source)throw new Error('存档已变化，请重新选择。');
+  const session=GameSession.restore(verifiedSlot(source.raw,this.quick).snapshot,world);
+  refreshReloadedEncounters(session.state);return session;
+ }
+ catalog():SaveCatalog{return {...this.scan().catalog,quick:this.quick,limit:this.historyLimit};}
  manage(command:SaveCommand,id:string,stamp:string,world:WorldQuery):SaveResult&{session?:GameSession}{
   try{
    // Re-read before acting. Another tab may have replaced or rotated the selection.
@@ -312,7 +348,7 @@ export class SaveStore {
     this.archive([source]);return {ok:true};
    }
    if(command!=='load')return {ok:false,error:'无法进行此操作。'};
-   const saved=verifiedSlot(source.raw);
+   const saved=verifiedSlot(source.raw,this.quick);
    const session=GameSession.restore(saved.snapshot,world);
    refreshReloadedEncounters(session.state);
    this.inspect();

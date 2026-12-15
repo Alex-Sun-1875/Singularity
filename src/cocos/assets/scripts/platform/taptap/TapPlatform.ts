@@ -21,7 +21,7 @@ export const tapPlatform:MinigamePlatform={
  wasmRuntime:()=>(globalThis as unknown as {WebAssembly?:WasmRuntime}).WebAssembly,
  automationAdsEnabled:BUILD_PROFILE.name==='release',
  createRewardedVideo:()=>new TapRewardedVideo(readTapAPI<TapRewardedVideoAPI>(),TAP_AD_CONFIG),
- createAchievements:(login,ready)=>new TapAchievements(login.guestTest||BUILD_PROFILE.name==='dev'?undefined:readTapAPI<TapAchievementAPI>(),ready),
+ createAchievements:(login,ready)=>new TapAchievements(login.guestTest?undefined:readTapAPI<TapAchievementAPI>(),ready),
  watchMenuChanges(invalidate){
   const host=readTapAPI<MenuChanges>();
   if(!host?.onMenuButtonBoundingClientRectWeightChange||!host.offMenuButtonBoundingClientRectWeightChange)return;

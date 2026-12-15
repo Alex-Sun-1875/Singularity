@@ -1,4 +1,4 @@
-param([ValidateSet('web-desktop','web-mobile','wechatgame')][string]$Platform='web-mobile',[string]$TapAppId='',[ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')][string]$OutputName='',[string]$EditorUserData='',[ValidateSet('dev','test')][string]$Profile='test',[switch]$ResourceBundles)
+param([ValidateSet('web-desktop','web-mobile','wechatgame')][string]$Platform='web-mobile',[string]$TapAppId='',[ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')][string]$OutputName='',[string]$EditorUserData='',[ValidateSet('test')][string]$Profile='test',[switch]$ResourceBundles)
 $ErrorActionPreference='Stop'
 $Profile=$Profile.ToLowerInvariant()
 $project=$PSScriptRoot
@@ -39,7 +39,7 @@ $config=@{platform=$Platform;name=$release.projectName;outputName=$OutputName;bu
 # preview while the next one is built, checked and patched under the build lock.
 $live=Join-Path $project ('build/'+$OutputName)
 $output=$live
-$stagePreview=!$ResourceBundles -and $OutputName -cin @('concept-2d','concept-2d-dev')
+$stagePreview=!$ResourceBundles -and $OutputName -cin @('concept-2d')
 if($stagePreview){
  $config.buildPath='project://build/.web-preview-next'
  $output=Join-Path $project ('build/.web-preview-next/'+$OutputName)
@@ -132,10 +132,5 @@ if($stagePreview){
 }
 Write-Output ('Built '+$Platform+' at '+$live)
 }finally{
- try{
-  if($Profile -eq 'dev'){
-   & node (Join-Path $project 'tools/taptap/config.cjs') --prepare --json --mode preview --profile test | Out-Null
-   if($LASTEXITCODE -ne 0){throw 'Could not restore normal test gameplay configuration.'}
-  }
- }finally{$localBuildLock.Dispose();Remove-Item -LiteralPath $localBuildLockPath}
+ $localBuildLock.Dispose();Remove-Item -LiteralPath $localBuildLockPath
 }

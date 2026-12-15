@@ -9,6 +9,7 @@ export function equipmentChangeReason(change:EquipmentChange):string{
  switch(change.block){
   case 'busy':return change.reason;
   case 'level':return equipmentText('reason.level',{level:change.requiredLevel});
+  case 'profession':return equipmentText('reason.profession');
   case 'slot':return equipmentText('reason.slot');
   case 'unowned':return equipmentText('reason.unowned');
   case 'two-handed':return equipmentText('reason.twoHanded');

@@ -1,5 +1,5 @@
 import type {EnemyCombatProfile} from '../../../../../combat/data/EnemyCombat';
-import {SIDE_BOSS_ORDERS} from '../../../data/SideBosses';
+import {SIDE_BOSS_ORDERS,sideBossById} from '../../../data/SideBosses';
 import {add,BOSS_PHASE_THRESHOLDS,BOSS_START_INTERVALS,closeFollowUp,encounter,fan,lane,pressureImpact,pressureLines,pressureVolley,ring,setBossRangedAttack,setBossRangedPressure,step,useCloseCadence,stageBossCombo,useBossKit} from '../../../../../combat/data/BossEncounterRules';
 import {createSideBossProfile} from '../../../../../combat/data/SideBossTemplate';
 import {sideBossText} from '../../../locales/SideBossText';
@@ -54,6 +54,8 @@ export function createChainwellWarden(template:EnemyCombatProfile){
  ],18,.62,{pose:'interact',interruptible:true});
  encounter(orders,23,1.08,'#d6b6ed',['offset-blades','three-blades','offset-blades'],
   ['three-blades','command-chain','offset-blades'],'command-chain');
+ const {enemyId,point}=sideBossById(SIDE_BOSS_ORDERS)!;
+ orders.bossEncounter!.sharedArena={id:enemyId,center:point};
  orders.bossEncounter!.finalPhase={threshold:BOSS_PHASE_THRESHOLDS[1],opener:'last-stand',cycle:['offset-blades','three-blades','command-chain']};
  useBossKit(orders,'chainwell-enclosure');
  return orders;
@@ -62,13 +64,14 @@ export function createChainwellWarden(template:EnemyCombatProfile){
 /** Both flanks spend two of the three shared attack slots, like the lead guard.
  * Each can relocate while a teammate acts. Only one can wind up at a time. */
 export function installChainwellFlanks(profiles:Record<string,EnemyCombatProfile>){
+ const {arenaRadius,sharedArena}=profiles[SIDE_BOSS_ORDERS].bossEncounter!;
  function flank(id:string,role:'archer'|'mage',range:number,cycle:string[]):EnemyCombatProfile{
   const archer=role==='archer';
   return profiles[id]={
    id,name:sideBossText(archer?'orders.archer':'orders.mage'),body:'machine',route:'profile',
    attackSlotCost:2,cycle,attacks:{},movement:{speed:archer?2.85:2.15,turnRate:7,preferredRange:range,awarenessRange:12,damagedAwarenessRange:30},
    bossAppearance:{flatAsset:'chainwell/'+role,flatFaceTarget:archer,skeletalAsset:archer?'raider-archer':'raider',flatMotion:{reach:.029,brace:.035,twist:.032}},
-   bossEncounter:{arenaRadius:23,scale:1,accent:archer?'#8dd7aa':'#cc96f7',secondPhaseCycle:cycle},
+   bossEncounter:{arenaRadius,sharedArena,scale:1,accent:archer?'#8dd7aa':'#cc96f7',secondPhaseCycle:cycle},
    policy:{playerForcedDisplacement:0,hitReactionMovesEnemy:true,teleport:false,spawnReinforcements:false,idleBetweenMoves:.45,offscreenTellSeconds:.86},
    source:{...profiles[SIDE_BOSS_ORDERS].source,description:'Wardens of the Winch: '+role,adapterTuning:[]},
   };

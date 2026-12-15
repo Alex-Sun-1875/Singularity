@@ -5,7 +5,7 @@ import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import type {GameSession} from '../../core/GameSession';
 import {ATTRIBUTES,type Attribute} from '../../progression/common/Progression';
 import {EQUIPMENT,equipmentGrowthStats,equipmentWeaponStrength,equipmentAttackRange,isEpicOrHigher,type EquipmentSlot,type ItemDef} from '../data/Equipment';
-import {HIGHLAND_PATROL_RING} from '../data/FieldQuestEquipment';
+import {STAR_BRACERS} from '../data/FieldQuestEquipment';
 import {EquipmentArt} from './EquipmentArt';
 import {showEquipmentPropertyCard} from './EquipmentPropertyCard';
 import {mountHomewardRing} from './HomewardRingDisplay';
@@ -23,7 +23,7 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import {equipmentText as et,equipmentChangeReason} from '../locales';
-import {professionAcceptsItem} from '../../progression/common/CombatLoadouts';
+import {COMBAT_LOADOUTS,professionAcceptsItem} from '../../progression/common/CombatLoadouts';
 import {preparationText as pt} from '../../progression/locales';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {PreparationControls as Controls} from '../../shared/ui/PreparationControls';
@@ -414,7 +414,7 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  });
  if(!v.selected){text(ui,v.slot?et('slot.empty',{slot:EQUIPMENT_SLOT_NAMES[v.slot]}):pt(all?'inventory.emptyAll':'inventory.empty'),706,170,250,70,18,C.muted).horizontalAlign=Label.HorizontalAlign.CENTER;ui.footer(pt('inventory.default'),[{label:pt('inventory.viewAll'),action:'inventory:show-all',enabled:!all||!!v.slot,run:()=>{v.scope='all';v.scroll=0;v.slot=undefined;v.filter='all';renderEquipmentPanel(hud,game);}},{label:et('action.select'),action:'inventory:equip',enabled:false,primary:true},overview]);return;}
  const item=EQUIPMENT[v.selected],change=game.equipmentChange(item.id,v.slot),foreign=!professionAcceptsItem(family,item.id),view=itemForgingView(s,item.id)!,iv=game.itemView(item.id),exceptional=item.quality==='传奇'||item.quality==='神器',staff=item.kind==='staff'&&!exceptional;
- const homeward=item.id===HIGHLAND_PATROL_RING;
+ const homeward=item.id===STAR_BRACERS;
  const homewardDetailTop=homeward?homewardRingHeader(ui,detail,item,iv,view.rank,a,b):undefined;
  const role=qualityFeedbackRole(item.quality);
  const artScale=reference?1:(b-a)/310,rule=(y:number)=>P.rule(ui,ui.panel,ui.x(710),ui.y(Y(y)),238),L=(value:string,x:number,y:number,w:number,size=15,color=C.ink,h=25)=>text(ui,value,x,Y(y),w,h,size,color);
@@ -429,7 +429,7 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
   EquipmentArt.slotIcon(host,item,w,h);
  }
  const title=L(iv.name,staff?652:709,staff?68:146,staff?146:250,staff?23:23.5);title.node.name='EquipmentDetailTitle';title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
- const suitable=item.kind==='sword'?'破军':item.kind==='bow'?'逐风':item.kind==='staff'?(exceptional?'法师':'烈焰 / 雷霆'):pt('common');
+ const suitable=item.exclusiveFamily?COMBAT_LOADOUTS[item.exclusiveFamily].name+'专属':item.kind==='sword'?'破军':item.kind==='bow'?'逐风':item.kind==='staff'?(exceptional?'法师':'烈焰 / 雷霆'):pt('common');
  title.color=C.ink;
  const subtitle=L(`${item.quality} · ${equipmentTypeName(item)} · ${suitable}`,staff?652:709,staff?109:171,staff?146:250,14);
  F.tint(subtitle,role);rule(staff?171:185);

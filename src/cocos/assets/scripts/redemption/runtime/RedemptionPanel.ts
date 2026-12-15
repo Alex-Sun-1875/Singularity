@@ -60,6 +60,7 @@ export function handleRedemptionAction(game:GameSession,action:string,v:Redempti
   if(!campaign){v.feedback=t(v.code.trim()?'entry.invalid':'entry.empty');return {menu:'redemption'};}
   const q=game.redemption.quote(v.code,v.selection);
   if(q.record){v.feedback=t('entry.claimed');return {menu:route('record:'+q.record.grantId)};}
+  if(q.chapterLocked){v.feedback=q.reason;return {menu:'redemption'};}
   if(!campaign.weapon||q.compensation)v.selection.weapon=undefined;
   v.feedback='';return {menu:nextSelectionMenu(game,v)};
  }

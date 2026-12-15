@@ -2,7 +2,7 @@ import type {AreaDef,InteractionDef,Point} from '../../../core/Contracts';
 import type {GameState} from '../../../core/GameSession';
 import {HUNT_ENCOUNTERS,HUNT_PACK_SIZE} from '../../../world/data/MonsterEcology';
 import {highlandErrandText as T} from '../locales/HighlandErrandText';
-import {HIGHLAND_PATROL_RING} from '../../../equipment/data/FieldQuestEquipment';
+import {STAR_BRACERS} from '../../../equipment/data/FieldQuestEquipment';
 import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_BLUEPRINT_PIECES,HIGHLAND_PATROL_RECORD} from '../data/HighlandBlueprints';
 import {highlandBlueprintCount,nextHighlandBlueprintTrail} from '../../../treasure/common/TreasureRules';
 
@@ -90,7 +90,7 @@ export class HighlandPatrol {
  forgeView(){
   const record=this.record,object=patrolAreas[forgePost.area]?.objects.find(value=>value.id===forgePost.id);
   if(!record||!object)return null;
-  const done=this.s.receipts[smithyForgeSource]===HIGHLAND_PATROL_RING,need=HIGHLAND_PATROL_RECIPE_ROUNDS;
+  const done=this.s.receipts[smithyForgeSource]===STAR_BRACERS,need=HIGHLAND_PATROL_RECIPE_ROUNDS;
   const count=(leg:number)=>Math.min(need,record.rounds+Number(record.areas.length>leg));
   const counts=done?[0,0,0]:[count(0),count(1),count(HIGHLAND_PATROL_STOPS-1)];
   const blueprints=highlandBlueprintCount(this.s),total=HIGHLAND_BLUEPRINT_PIECES.length;
@@ -134,8 +134,8 @@ export class HighlandPatrol {
     return;
    }
    if(action==='craft'&&forge.ready){
-    this.s.receipts[smithyForgeSource]=HIGHLAND_PATROL_RING;
-    this.host.forge(HIGHLAND_PATROL_RING,smithyForgeSource);this.host.changed();
+    this.s.receipts[smithyForgeSource]=STAR_BRACERS;
+    this.host.forge(STAR_BRACERS,smithyForgeSource);this.host.changed();
    }
    return;
   }
@@ -168,7 +168,7 @@ export class HighlandPatrol {
 export const isHighlandPatrol=(action:string)=>action==='highland_patrol_post'||action==='highland_patrol_cache'||action==='highland_patrol_forge';
 export const isHighlandPatrolDialogue=(id:string)=>id===HIGHLAND_PATROL_REPORT||id===HIGHLAND_PATROL_FORGE;
 export const isHighlandForgeSource=(source:string)=>source===smithyForgeSource;
-export const validHighlandForgeSource=(s:GameState,id:string,source:string)=>isHighlandForgeSource(source)&&id===HIGHLAND_PATROL_RING&&s.receipts[source]===id;
+export const validHighlandForgeSource=(s:GameState,id:string,source:string)=>isHighlandForgeSource(source)&&id===STAR_BRACERS&&s.receipts[source]===id;
 
 export function validateHighlandPatrol(s:GameState){
  const invalid=()=>{throw new Error('无效的高地巡猎记录');};
@@ -191,6 +191,6 @@ export function validateHighlandPatrol(s:GameState){
  }
  if(s.receipts[HIGHLAND_PATROL_FORGE]!==undefined||s.receipts['highland-patrol:forge:blueprint']!==undefined)return invalid();
  if(s.receipts[smithyForgeSource]!==undefined&&(!record||record.rounds<HIGHLAND_PATROL_RECIPE_ROUNDS||
-  s.flags['visited:'+forgePost.area]!==true||s.receipts[smithyForgeSource]!==HIGHLAND_PATROL_RING||
-  s.receipts[`grant:${smithyForgeSource}:${HIGHLAND_PATROL_RING}`]!==true||highlandBlueprintCount(s)!==HIGHLAND_BLUEPRINT_PIECES.length))return invalid();
+  s.flags['visited:'+forgePost.area]!==true||s.receipts[smithyForgeSource]!==STAR_BRACERS||
+  s.receipts[`grant:${smithyForgeSource}:${STAR_BRACERS}`]!==true||highlandBlueprintCount(s)!==HIGHLAND_BLUEPRINT_PIECES.length))return invalid();
 }

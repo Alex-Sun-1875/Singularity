@@ -15,7 +15,7 @@ export interface CampaignEventDef {
  descriptionFor?:(flags:Readonly<Record<string,boolean>>)=>string|undefined;
  at?:{x:number;z:number};actor?:string;actorModel?:string;
  clearEncounter?:boolean;sets?:string[];gold?:number;iron?:number;runes?:number;cores?:number;
- items?:string[];experienceEvent?:string;experience?:number;
+ items?:string[];requiredLevel?:number;experienceEvent?:string;experience?:number;
  choices?:CampaignChoiceDef[];peacefulResolution?:boolean;choiceItems?:string[];optional?:boolean;
  confirmLabel?:string;completionText?:string;prerequisiteHints?:Record<string,string>;
  /** Short actionable reminder for the compact quest HUD; full prose stays in the journal. */

@@ -55,9 +55,8 @@ export const EQUIPMENT_CATALOG:ItemDef[] = [
     "level": 5,
     "quality": "史诗",
     "description": "旋风斩终结段伤害+10%，计入增伤上限；没有额外施放键。",
-    "weaponFamily": "双手重剑",
-    "source": "F04 或 F07 · 完成安全准备后领取，两条路线共一次",
-    "twoHanded": true
+    "weaponFamily": "单手剑",
+    "source": "F04 或 F07 · 完成安全准备后领取，两条路线共一次"
   },
   {
     "id": "W06",
@@ -138,9 +137,8 @@ export const EQUIPMENT_CATALOG:ItemDef[] = [
     "level": 4,
     "quality": "史诗",
     "description": "焚星坠落主爆附基础3s燃烧0.15S/s，受余烬掌握/J01时长修正，最终≤4s。",
-    "weaponFamily": "双手长杖",
+    "weaponFamily": "单手长杖",
     "source": "B08旧堂侧龛",
-    "twoHanded": true,
     "set": "ember"
   },
   {
@@ -151,9 +149,8 @@ export const EQUIPMENT_CATALOG:ItemDef[] = [
     "level": 3,
     "quality": "稀有",
     "description": "贯雷长矛首个实际命中若为自己的猎王印目标，额外削韧4，CD4s，Boss额外2，每cast一次；不增加目标或电弧。",
-    "weaponFamily": "双手长杖",
+    "weaponFamily": "单手长杖",
     "source": "H03 · 完成回退试验后武备自选；第二章高地普通敌与据点战利品（随机）",
-    "twoHanded": true,
     "set": "bell"
   },
   {
@@ -164,9 +161,8 @@ export const EQUIPMENT_CATALOG:ItemDef[] = [
     "level": 5,
     "quality": "传奇",
     "description": "贯雷长矛主命中追加0.35S雷伤，CD8s；不增加连锁雷弧目标上限或连接半径。",
-    "weaponFamily": "双手长杖",
-    "source": "F11可选侧龛",
-    "twoHanded": true
+    "weaponFamily": "单手长杖",
+    "source": "F11可选侧龛"
   },
   {
     "id": "W15",

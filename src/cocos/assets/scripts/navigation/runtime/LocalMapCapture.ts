@@ -1,5 +1,5 @@
 import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,Texture2D,SpriteFrame,UITransform,Vec3,director} from 'cc';
-import {riverDistrict} from '../../chapters/chapter-03/data/RiverFields';
+import {riverArea} from '../../world/data/ExpeditionAreas';
 import type {AreaDef} from '../../core/Contracts';
 
 /** One surveyed frame per visit. The chart and minimap borrow the same frame
@@ -18,15 +18,17 @@ export class LocalMapCapture {
  constructor(area:AreaDef,terrainLayer:number,drawLandmarks?:()=>void|(()=>void),chart?:Texture2D){
   this.areaId=area.id;
   if(chart){
-   // Borrow the map-owned survey. Only the wrapper belongs to this capture.
-   const frame=this.image=new SpriteFrame();frame.texture=chart;frame.packable=false;frame.flipUVY=!!riverDistrict(area.id);this.ready=true;return;
+   // A painted room already owns its floor texture. Borrow it for the viewer.
+   const frame=this.image=new SpriteFrame();frame.texture=chart;frame.packable=false;this.ready=true;return;
   }
   const scene=director.getScene();if(!scene)return;
   try{
    const texture=this.texture=new RenderTexture(),scale=Math.min(768/area.width,768/area.depth);
    texture.reset({width:Math.max(1,Math.round(area.width*scale)),height:Math.max(1,Math.round(area.depth*scale))});
-   const frame=this.image=new SpriteFrame();frame.texture=texture;frame.packable=false;frame.flipUVX=true;
-   const node=new Node('LocalMapCaptureCamera');scene.addChild(node);node.setPosition(0,180,0);node.lookAt(Vec3.ZERO,new Vec3(0,0,1));
+   // The standalone survey uses -Z at the top. Campaign pin positions use +Z.
+   const north=riverArea(area.id)?-1:1;
+   const frame=this.image=new SpriteFrame();frame.texture=texture;frame.packable=false;frame.flipUVX=north===1;
+   const node=new Node('LocalMapCaptureCamera');scene.addChild(node);node.setPosition(0,180,0);node.lookAt(Vec3.ZERO,new Vec3(0,0,north));
    const camera=this.camera=node.addComponent(Camera);camera.projection=Camera.ProjectionType.ORTHO;camera.orthoHeight=area.depth/2;
    camera.near=.1;camera.far=250;camera.visibility=terrainLayer|LocalMapCapture.landmarkLayer;camera.clearColor=new Color(7,9,9,255);
    camera.clearFlags=Camera.ClearFlag.SOLID_COLOR;camera.priority=-10;camera.targetTexture=texture;

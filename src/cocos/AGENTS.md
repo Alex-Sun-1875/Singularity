@@ -14,11 +14,11 @@
 
 - 涉及平台能力、SDK 或不确定的 API 时，先查 [TapTap 小游戏官方文档](https://developer.taptap.cn/minigameapidoc/quick-start/document-guide/)、[Cocos 官方适配说明](https://developer.taptap.cn/minigameapidoc/dev/engine/Cocos-Laya-Egret/)和已安装插件的接口定义，核实参数、回调、基础库版本及支持范围；不得根据其他平台接口名称猜测 `tap.*` 能力。
 - 登录、存储、前后台生命周期等平台能力优先集中接入 `assets/scripts/platform/PlatformServices.ts`；新增能力使用官方 `tap.*` API 或已适配的 Cocos 接口，并处理失败、取消、中断及恢复。未接入或未验收的功能应明确登记，不能用空实现或模拟成功宣称已接入。
-- **TapTap、微信和 HTML 按[平台隔离规范](../../docs/development/platform-adapters.md)分开。** 统一使用 `RuntimePlatform` 选择运行平台，独立于 dev / test / release 和分包预览。浏览器全局、`tap.*` 和 `wx.*` 分别归相应宿主适配器。存档、UI 偏好和地图探索使用 `PlatformStorage`／`PlatformServices` 与档位前缀。复用 Cocos 输入、音频、生命周期，按平台记录实际验收。
+- **TapTap、微信和 HTML 按[平台隔离规范](../../docs/development/platform-adapters.md)分开。** 统一使用 `RuntimePlatform` 选择运行平台，独立于 test / release 和分包预览。浏览器全局、`tap.*` 和 `wx.*` 分别归相应宿主适配器。存档、UI 偏好和地图探索使用 `PlatformStorage`／`PlatformServices` 与档位前缀。复用 Cocos 输入、音频、生命周期，按平台记录实际验收。
 - Cocos 的 `wechatgame` 在微信渠道直接生成微信开发者工具工程，在 TapTap 渠道作为官方转换器的输入。两条链路分别验证最终入口、身份、分包与真机运行。
 - 小游戏入口须显式设置发布场景与人物模式，不依赖 HTML 注入、`location` / `history` / URL 查询参数或其他浏览器 DOM/BOM。网页调试参数和本地试玩特例须与发布配置隔离；不得因调试环境改变正式游戏的存档或规则。
 - 资源访问优先复用 `GameResources.ts`、`AssetBundles.ts`、Cocos Asset Manager 及官方适配层。按 [TapTap 分包规范](https://developer.taptap.cn/minigameapidoc/dev/tutorial/basic/subpackage/)组织 `game.json` 的 `subPackages` 与按需加载，处理加载失败和重试；不绕过平台文件、网络及缓存约束。
-- 复用 `release/shared/resources.json`、`tools/prepare-taptap.py` 与统一入口 `tools/taptap/build.cjs`（`Build-TapTap.ps1` 仅转发兼容），默认根目录命令为 `npm run pack:taptap`（test），`build:tap` 与脚本无参数也默认 test；`pack:taptap:dev` / `pack:taptap:release` 显式选择档位，release 仅在明确要求时使用。审计和 Web 验证使用 `npm run build:tap:audit`、`npm run build:tap:preview`。保持现有官方插件与第三方许可来源记录；确需升级或引入依赖时先确认版本兼容、维护情况与许可证。
+- 复用 `release/shared/resources.json`、`tools/prepare-taptap.py` 与统一入口 `tools/taptap/build.cjs`（`Build-TapTap.ps1` 仅转发兼容），默认根目录命令为 `npm run pack:taptap`（test），`build:tap` 与脚本无参数也默认 test；`pack:taptap:test` / `pack:taptap:release` 显式选择档位，release 仅在明确要求时使用。审计和 Web 验证使用 `npm run build:tap:audit`、`npm run build:tap:preview`。保持现有官方插件与第三方许可来源记录；确需升级或引入依赖时先确认版本兼容、维护情况与许可证。
 - 分开记录完整上传包、首包、可玩前资源、内存与帧率。内部体积预算不是平台限制；Web 预览和本地转换结果不是 TapTap 真机结论。发布相关改动应复用现有检查并覆盖实际变动的入口、触控、生命周期、存档与资源加载，不默认扩写测试。
 - AppID 必须来自真实小游戏项目；无 AppID 时只制作并标注本地审计结果。上传、提审和公开发布按用户授权范围执行，平台或真机尚未验证的部分如实列出。
 
@@ -26,9 +26,8 @@
 
 所有剧情过场统一在 `cinematics/`，复用公共字幕、镜头、动效、播放与恢复流程，不在玩法类中另画对白框。对齐已确认的 [v4 稿](../../source-art/ui/cinematic-dialogue-v4/cinematic-dialogue-proposal-v4.png)：保持原字号和居中排版、底部渐变字幕、右上“跳过剧情”、右下“继续”；箭头按实际字形中线以几何绘制，取消悬浮皇冠，并在真实场景验收。新文案随功能维护语义键与词库；过场和剧情回看使用统一翻译，语言偏好通过现有平台存储保存，不依赖 DOM 或 URL。
 
-2026-11-17 用户确认：自动升到80级仅适用于dev档位；test/release新旅程从1级正常成长，默认HTML与test=max参数不能绕过档位，80级方案使用新规则存档，不迁移旧成长存档。
+2026-12-15 用户确认取消 dev 档位。test 和 release 从 1 级开始，禁止通过 HTML 参数自动满级。主菜单、暂停和设置 → 旅途仅在 test 提供快速验证。按等级和主线定位、补给、材料及再战调整只作用于独立验证档，禁止上报平台成就及真实兑换。旧共享档按需复制，旧开发档保留原文。技能靶场仅 test 开放。
 
-dev 的“快速验证”仅在暂停和设置 → 旅途中按需开启，提供手动补给、有限材料、等级推进、清除 Boss 再战等待；test / release 拒绝执行这些 dev 工具。技能靶场仅 test 档展示并可进入，dev / release 均关闭。工具不在开局自动修改进度，不自动完成剧情或发放未验证来源的装备。
 
 ## 小游戏贴图压缩
 
@@ -50,8 +49,8 @@ dev 的“快速验证”仅在暂停和设置 → 旅途中按需开启，提�
 
 ## 开发与测试约定
 
-- 打包先遵守[开发与打包规范](../../docs/development/build-profiles.md)：`test` 为默认正常测试包；明确要求开发加速时使用 `dev`，技能采用正常冷却、怪物经验 ×5、每日经验不限、Boss 分别保底结算传奇与神器，仅对 dev 生效，存储使用独立前缀；只有明确要求 release／正式发布包时才制作 `release`，须关闭开发覆盖与游客绕过。release 自动从已登记的正式清单汇总更新日志、源码和资源差异，随包交付并在包体校验通过后归档于 `docs/releases/<平台>/<版本>.md`；完成实际变更时追加 `release/changes.json`，只有真实上线后才登记 `release/taptap/published-release.json`。
-- dev / test / release 版本共用一直递增的序列，每次实际打包 patch +1、失败不回退、同次内部重试不重复递增。交付固定为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，不再自定义交付目录或增加后缀；档位进入编译配置与清单。`--check`（兼容 `-ValidateOnly`）不打包、不升版。
+- 打包先遵守[开发与打包规范](../../docs/development/build-profiles.md)：`test` 为默认正常测试包；只有明确要求 release／正式发布包时才制作 `release`，须关闭开发覆盖与游客绕过。release 自动从已登记的正式清单汇总更新日志、源码和资源差异，随包交付并在包体校验通过后归档于 `docs/releases/<平台>/<版本>.md`；完成实际变更时追加 `release/changes.json`，只有真实上线后才登记 `release/taptap/published-release.json`。
+- test / release 版本共用一直递增的序列，每次实际打包 patch +1、失败不回退、同次内部重试不重复递增。交付固定为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，不再自定义交付目录或增加后缀；档位进入编译配置与清单。`--check`（兼容 `-ValidateOnly`）不打包、不升版。
 
 - 性能优化保持既有帧率设置，不新增或降低手机帧率上限。用户于2026-11-11明确要求不能用限帧解决发热；优先减少计算、渲染提交、常驻资源和重复分配，并在相同帧率下对照验证。
 

@@ -1,5 +1,5 @@
 param(
- [ValidateSet('dev','test','release')][string]$Profile='test',
+ [ValidateSet('test','release')][string]$Profile='test',
  [string]$TapAppId='',
  [switch]$AuditOnly,
  [switch]$WebPreview,

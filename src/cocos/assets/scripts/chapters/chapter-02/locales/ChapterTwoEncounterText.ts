@@ -585,9 +585,11 @@ const messages = {
     "The chapter finale drops fixed equipment on the first win. Every victory also rolls on the main-boss pool. Fixed equipment is awarded once."
   ],
   "boss.fixedShort": [
-    "首胜固定装备 · 每次可掉传奇与神器",
-    "Fixed first-win gear · Every win can drop legendary gear and artifacts"
+    "关底首胜遗物 · 另掷战利品骰",
+    "First-win relic · Separate loot roll"
   ],
+  "boss.unseen": ["尚未揭晓的遗物","An unrevealed relic"],
+  "boss.earlyDice": ["主线首领首胜和再战均有 {artifact}% 概率掉落神器。18～19 点得史诗，20 点得史诗或神器，另得开孔材料 ×2。每 {epic} 次至少一件史诗或以上，前两章无随机传奇和传奇保底。","Main bosses have a {artifact}% artifact chance on every win. 18–19 gives Epic gear. 20 gives Epic or Artifact gear and 2 drills. Epic or better within {epic} rolls. No random Legendaries or Legendary pity in Chapters 1–2."],
   "boss.randomTitle": [
     "主线首领随机装备",
     "Random main-boss equipment"
@@ -605,12 +607,13 @@ const messages = {
     "Epic or better by draw {epic}; Legendary or better by draw {legendary}."
   ],
   "boss.randomShort": [
-    "主线首领 · 可掉传奇与神器",
-    "Main boss · Can drop legendary gear and artifacts"
+    "主线首领 · 战利品掷骰",
+    "Main boss · Loot roll"
   ],
   "boss.eliteTitle": ["精英装备", "Elite equipment"],
   "boss.eliteShort": ["精英 · 最高史诗", "Elite · Epic gear at most"],
-  "boss.eliteRules": ["固定精英的随机装备最高为史诗。史诗基础概率 {epic}%，第 {pity} 次未出史诗时保底。传奇保底只累计主线首领挑战。", "Fixed elites can drop epic gear at most. The base epic rate is {epic}%, guaranteed by draw {pity}. Only main-boss rolls advance legendary pity."],
+  "boss.eliteRules": ["固定精英的随机装备最高为史诗。史诗基础概率 {epic}%，第 {pity} 次未出史诗时保底。第三章起主线首领才累计传奇保底。", "Fixed elites can drop epic gear at most. The base epic rate is {epic}%, guaranteed by draw {pity}. Only main-boss rolls from Chapter 3 onward advance legendary pity."],
+  "boss.highlandArtifact": ["第二章关底首胜按击败时的职业发放一件专属神器，不受武器掉落偏好影响。","The chapter 2 finale grants one artifact for your profession at first victory, regardless of loot preference."],
   "boss.previewStyle": [
     "尚未掉落的装备按{style}预览；已结算装备保持原结果。",
     "Unissued gear is previewed for {style}; issued gear retains its original result."
@@ -684,8 +687,8 @@ const messages = {
     "Chapter {chapter} · Fixed gear and random pool"
   ],
   "boss.mainCompletion": [
-    "关底首胜固定装备，首胜和再战均可掉落传奇与神器",
-    "The finale drops fixed gear on the first win. Every win can drop legendary gear and artifacts."
+    "关底首胜获得固定装备，首胜与再战另掷一次战利品骰",
+    "Fixed gear on the first clear. Every victory grants a separate loot roll."
   ],
   "boss.state": [
     "首领状态",

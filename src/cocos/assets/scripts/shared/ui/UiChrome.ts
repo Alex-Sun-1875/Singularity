@@ -43,7 +43,7 @@ export const UI_SETTINGS_REFERENCE={width:425,height:506,titleX:-3,titleY:39.5,t
 export const UI_MENU_BUTTON={width:434,height:82,fontSize:38,visualHeight:34,primary:'start-menu-primary-v8',secondary:'start-menu-secondary-v8'} as const;
 
 /** Approved centered title-menu art; native source pixels and input units differ. */
-export const UI_START_MENU={width:1844,height:853,titleWidth:272,titleHeight:97,titleY:125.5,subtitleWidth:200,subtitleHeight:54,subtitleY:205,ruleWidth:276,ruleHeight:23,ruleY:260.5,buttonWidth:UI_MENU_BUTTON.width,buttonHeight:UI_MENU_BUTTON.height,buttonFirstY:335,buttonStep:109,labelSize:UI_MENU_BUTTON.fontSize,hit:48,gap:8,maxWidth:220,footerY:809,footerClearance:18,primary:UI_MENU_BUTTON.primary,secondary:UI_MENU_BUTTON.secondary,title:'start-menu-title-v8',subtitle:'start-menu-subtitle-v8',rule:'start-menu-rule-v8'} as const;
+export const UI_START_MENU={width:1844,height:853,titleWidth:272,titleHeight:97,titleY:125.5,subtitleWidth:200,subtitleHeight:54,subtitleY:205,ruleWidth:276,ruleHeight:23,ruleY:260.5,buttonWidth:UI_MENU_BUTTON.width,buttonHeight:UI_MENU_BUTTON.height,buttonFirstY:335,desktopGap:3,labelSize:UI_MENU_BUTTON.fontSize,hit:48,gap:8,maxWidth:220,footerY:809,footerClearance:18,primary:UI_MENU_BUTTON.primary,secondary:UI_MENU_BUTTON.secondary,title:'start-menu-title-v8',subtitle:'start-menu-subtitle-v8',rule:'start-menu-rule-v8'} as const;
 
 // Shared with the HUD panel atlas generator. Each path starts at a point and follows cubic segments.
 const FRAME_CORNER_PATHS=[

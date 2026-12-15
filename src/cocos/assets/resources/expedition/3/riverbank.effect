@@ -27,6 +27,8 @@ CCEffect %{
         - blend: true
           blendSrc: src_alpha
           blendDst: one_minus_src_alpha
+          blendSrcAlpha: one
+          blendDstAlpha: one_minus_src_alpha
       properties:
         sceneryMap: { value: white }
         playerXZ: { value: [0, 0, 0, 0] }
@@ -62,30 +64,56 @@ CCProgram riverbank-fs %{
   #include <river-contact>
   uniform sampler2D coverMap;
   uniform sampler2D lightMap;
-  uniform sampler2D meadow;
   uniform sampler2D gravel;
   uniform sampler2D paving;
-  uniform sampler2D shore;
   uniform sampler2D currentMap;
-  uniform sampler2D barley;
+  #if !USE_SUNKEN_VAULT
+    uniform sampler2D meadow;
+    uniform sampler2D shore;
+    uniform sampler2D barley;
+  #endif
   vec4 frag () {
     // Map-space weights only. Colour is always sampled at world scale.
     vec3 cover = texture(coverMap, v_ground.xy).rgb;
     vec3 light = texture(lightMap, v_ground.xy).rgb;
     vec2 p = v_ground.zw;
-    vec3 grass = texture(meadow, p/6.4).rgb * vec3(.95,.965,1.02);
-    vec3 rock = texture(shore, p/4.6).rgb * vec3(.92,.95,1.);
-    vec3 wheat = texture(barley, p/5.).rgb * vec3(.95,.93,.88);
     vec3 soil = texture(gravel, p/4.2).rgb * vec3(1.16,1.20,1.26);
     vec3 court = texture(paving, p/3.85).rgb * vec3(1.26,1.30,1.31);
+    #if USE_SUNKEN_VAULT
+      // The open galleries stand above a separate, much larger cavern.
+      // Leave the survey and the paths in world space at their original scale.
+      // Anchor the principal cascade inside the bell well. Vary the
+      // scale slowly across distant chambers without bending the piers.
+      vec2 q = p - vec2(-11.,40.);
+      vec2 lower = q / vec2(84.,92.) + vec2(.86,.67);
+      lower += .057*sin(q*vec2(.056,.061) + q.yx*vec2(.009,.021));
+      vec3 chasm = texture(currentMap, lower).rgb;
+      vec3 stone = mix(soil, court, cover.b);
+      vec3 damp = stone * vec3(.29,.69,.74) + vec3(.004,.053,.068);
+      vec3 deck = mix(stone, damp, light.b) * light.r * 1.25;
+      deck += light.g * vec3(.42,.21,.055) * (.48 + stone);
+      vec3 depth = chasm * (.59 + .91 * light.r) + vec3(.008,.017,.025);
+      vec3 colour = mix(deck, depth, smoothstep(.37,.513,cover.r));
+      return vec4(colour * contactLight(), 1.);
+    #else
+    // Same world-space drift as painted-ground-v3. Keep the shoreline,
+    // paths, paving and water anchored to the original survey.
+    vec2 drift = sin(vec2(p.y * .24 + p.x * .11, p.x * .19 - p.y * .10));
+    vec3 grass = texture(meadow, (p - drift*.6)/6.4).rgb * vec3(.95,.965,1.02);
+    vec3 rock = texture(shore, (p + drift*1.2)/4.6).rgb * vec3(.92,.95,1.);
+    vec3 wheat = texture(barley, (p + drift*.6)/5.).rgb * vec3(.95,.93,.88);
     vec3 flow = texture(currentMap, p/5.8).rgb * vec3(.75,.89,.85);
     flow *= 1. - clamp((cover.r-.5)*2.,0.,1.)*.32;
     float grain = (soil.g - grass.g) * .6;
-    vec3 land = mix(mix(grass,rock,light.b),wheat,light.g);
+    float bank = light.b;
+    float grit = dot(rock - grass, vec3(.24, .60, .16));
+    bank = clamp(bank + (grit*.70 + drift.x*.045) * (4.*bank*(1.-bank)), 0., 1.);
+    vec3 land = mix(mix(grass,rock,bank),wheat,light.g);
     vec3 road = mix(soil,court,cover.b);
     land = mix(land,road,clamp(cover.g+grain*cover.g*(1.-cover.g)*4.,0.,1.));
     vec3 ground = mix(land,flow,smoothstep(.37,.513,cover.r));
     return vec4(ground * (light.r * 1.25 * contactLight()), 1.);
+    #endif
   }
 }%
 

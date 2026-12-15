@@ -53,8 +53,8 @@ export class D20RollPanel {
   }).catch(error=>{if(!disposed)this.report(error);});
  }
 
- show(id:string,score:number,action?:string,label='',timing?:RollTiming,title=''){
-  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing};this.side=-this.side;}
+ show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',silver?:number){
+  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing,silver};this.side=-this.side;}
   const motion=this.motion!,{width,height,uiUnit:u}=this.hud,safe=sys.getSafeAreaRect(false);
   const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
   const x=(left+right)/2,bottom=Math.max(-height/2,safe.y-height/2)+28*u,top=Math.min(height/2,safe.y+safe.height-height/2)-7*u;
@@ -68,7 +68,11 @@ export class D20RollPanel {
   });
   UiSkin.sprite(root,TREASURE_ART+'veil',width,height).node.name='D20RollVeil';
   if(title){
-   const caption=this.hud.text(root,title,x,top-42*u,Math.min(420*u,w),19*u,C.goldLight,32*u);
+   if(silver!==undefined){
+    const ring=this.hud.node('LuckyRing',root,x,top-18*u,32*u,32*u);
+    UiSkin.sprite(ring,'equipment/v3/lucky-ring',31*u,31*u);
+   }
+   const caption=this.hud.text(root,title,x,top-(silver===undefined?42:49)*u,Math.min(420*u,w),19*u,C.goldLight,32*u);
    caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;applyRpgFont(caption);
    UiSkin.asset(this.hud.node('RewardRule',root,x,top-64*u,232*u,6*u),'settings-title-rule-v11',232*u,6*u,false,u);
   }

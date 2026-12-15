@@ -7,7 +7,8 @@ import type {AreaDef,Point} from '../../core/Contracts';
 export interface ExpeditionPlan {
  name:string; width:number; depth:number; spawn:string;
  sites:Record<string,[name:string,x:number,z:number,hint:string]>;
- painting:string;
+ /** Only floors drawn from a single image need a painting. */
+ painting?:string;
  /** Paired local sigils on disconnected pieces of the same painting. */
  crossings?:[string,string][];
  inspect?:Record<string,Rect>;

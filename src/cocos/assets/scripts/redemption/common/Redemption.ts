@@ -1,4 +1,5 @@
 import type {GameState} from '../../core/GameSession';
+import {campaignChapterReady} from '../../journey/data/CampaignStages';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
 import {GEM_STATS,GEM_POLICY,type GemStat,type GemTier} from '../../gems/data/Gems';
 import {grantRedemptionGems} from '../../gems/common/GemWorkshop';
@@ -10,7 +11,7 @@ import {redemptionText as t} from '../locales';
 import {freshRedemption,redemptionOwned,redemptionSource,type RedemptionGem,type RedemptionRecord,type RedemptionRecordView} from './RedemptionLedger';
 export * from './RedemptionLedger';
 export interface RedemptionSelection {weapon?:string;gems:GemStat[]}
-export interface RedemptionQuote {allowed:boolean;reason:string;token:string;campaign?:RedemptionCampaign;weaponOptions:{id:string;name:string;available:boolean;reason:string}[];gemChoices:GemTier[];compensation:boolean;resolved?:{weapon?:string;gems:RedemptionGem[]};record?:RedemptionRecord}
+export interface RedemptionQuote {allowed:boolean;chapterLocked?:boolean;reason:string;token:string;campaign?:RedemptionCampaign;weaponOptions:{id:string;name:string;available:boolean;reason:string}[];gemChoices:GemTier[];compensation:boolean;resolved?:{weapon?:string;gems:RedemptionGem[]};record?:RedemptionRecord}
 export interface RedemptionHost {state():GameState;availability():{available:boolean;reason:string};prepareWeapon(next:GameState,id:string,source:string,amount?:number):boolean;commit(next:GameState):boolean}
 const copy=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
 export class Redemption {
@@ -21,6 +22,7 @@ export class Redemption {
   const s=this.host.state(),campaign=this.lookup(code),weaponOptions=REDEMPTION_WEAPONS.map(id=>({id,name:EQUIPMENT[id].name,available:!redemptionOwned(s,id),reason:redemptionOwned(s,id)?t('reason.owned'):''})),compensation=!!campaign?.weapon&&weaponOptions.every(v=>!v.available),gemChoices=campaign?redemptionGemChoices(campaign,compensation):[],record=s.redemption?.records.find(r=>r.campaignId===campaign?.id);
   const q:RedemptionQuote={allowed:false,reason:'',token:JSON.stringify([s.seed,s.sequence,s.revision,s.redemption?.revision??0,s.gems.version,s.gems.revision,campaign?.id??'',campaign?.version??0,weaponOptions.map(v=>v.available),[selection?.weapon??null,selection?.gems??[]]]),campaign,weaponOptions,gemChoices,compensation,...(record?{record:copy(record)}:{})};
   if(!campaign){q.reason=t('reason.invalid');return q;}if(record){q.reason=t('reason.claimed');return q;}
+  if(campaign.weapon&&!compensation&&!campaignChapterReady(s,3)){q.chapterLocked=true;q.reason=t('reason.earlyWeapon');return q;}
   const access=this.host.availability();if(!access.available){q.reason=access.reason||t('reason.busy');return q;}
   if((s.redemption?.records.length??0)>=REDEMPTION_RECORD_LIMIT||s.gems.transactions.length>=GEM_POLICY.ledgerLimit||s.sequence>=Number.MAX_SAFE_INTEGER-2){q.reason=t('reason.limit');return q;}
   if(!selection||!Array.isArray(selection.gems)||selection.gems.length!==gemChoices.length||selection.gems.some(stat=>!GEM_STATS.includes(stat))||campaign.weapon&&!compensation&&!weaponOptions.some(v=>v.id===selection.weapon&&v.available)||(!campaign.weapon||compensation)&&selection.weapon!==undefined){q.reason=t('reason.selection');return q;}

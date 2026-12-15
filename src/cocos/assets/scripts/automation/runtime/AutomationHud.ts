@@ -71,7 +71,7 @@ export class AutomationHud {
  private modeButton(parent:Node,choice:{label:string;action:string;icon:string;selected:boolean},x:number,width:number){
   const n=this.button(parent,choice.action,x,0,width,this.hit,()=>{this.setExpanded(false);this.hud.actions.click(choice.action);},this.hit);
   const role:FeedbackRole=this.state.paused?'state.paused':'state.running';
-  // Existing gold iconography stays symmetric above the two short labels.
+  // Existing gold iconography stays symmetric above the short labels.
   const icon=UiSkin.asset(n,choice.icon,20*this.scale,20*this.scale,false);icon.node.setPosition(0,9*this.scale);F.tint(icon,'state.ready');
   const text=this.label(n,choice.label,0,-12*this.scale,width,20*this.scale,13);F.tint(text,choice.selected?role:'text.normal');
  }
@@ -84,7 +84,7 @@ export class AutomationHud {
   const main=this.button(this.root,'automation',0,0,this.width,this.hit,()=>this.hud.actions.click('automation'),this.visualHeight,bar);
   const idle=s.mode==='idle',showXp=!!s.experience&&!s.bossChallenge;
   // Auto is centred on the entire fixed-width bar, independently of the caret.
-  const caption=s.bossChallenge?bossText(s.paused?'challengePaused':'challenge'):tr(idle?'mode.hunt':'mode.task');
+  const caption=s.bossChallenge?bossText(s.paused?'challengePaused':'challenge'):tr(s.mode==='bounty'?'mode.bounty':idle?'mode.hunt':'mode.task');
   this.statusLabel=this.label(main,caption,showXp?-this.width/2+21*this.scale:0,0,showXp?30*this.scale:this.width-40*this.scale,this.visualHeight,13);
   this.statusLabel.node.name='AutomationStatus';F.tint(this.statusLabel,running?role:'text.normal');
   if(showXp){
@@ -95,13 +95,18 @@ export class AutomationHud {
   const arrow=this.hud.node('AutomationChevron',main,this.width/2-10*this.scale,0,8*this.scale,6*this.scale).addComponent(CompactGraphics);arrow.strokeColor=UI_FRAME_GOLD.light;arrow.lineWidth=this.scale;
   const sign=this.opened?-1:1;arrow.moveTo(-3*this.scale,1.5*this.scale*sign);arrow.lineTo(0,-1.5*this.scale*sign);arrow.lineTo(3*this.scale,1.5*this.scale*sign);arrow.stroke();
   if(this.opened){
-   const tray=this.hud.node('AutomationModes',this.root,0,this.trayY,this.width,this.trayHeight);UiSkin.panel(tray,this.width,this.trayHeight,C.inset,'panel',false,this.scale/4);
+   const trayWidth=s.bossChallenge?this.width:188*this.scale;
+   const tray=this.hud.node('AutomationModes',this.root,0,this.trayY,trayWidth,this.trayHeight);UiSkin.panel(tray,trayWidth,this.trayHeight,C.inset,'panel',false,this.scale/4);
    tray.addComponent(BlockInputEvents);this.targets.push(tray);
    const choices=s.bossChallenge?[
     ...(s.paused?[{label:tr('action.resume'),action:'auto:resume',icon:'automation-battle-v5',selected:true}]:[]),
     {label:tr('action.stop'),action:'auto:stop',icon:'automation-battle-v5',selected:false},
-   ]:[{label:tr(s.waitingMain?'task.cancelWait':'mode.task'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},{label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'}];
-   const width=(this.width-16*this.scale-(choices.length-1)*this.gap)/choices.length,step=width+this.gap;
+   ]:[
+    {label:tr(s.waitingMain?'task.cancelWait':'mode.character'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},
+    {label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'},
+    {label:tr('mode.bounty'),action:'auto:bounty',icon:'rpg-coin-v2',selected:s.mode==='bounty'},
+   ];
+   const width=(trayWidth-16*this.scale-(choices.length-1)*this.gap)/choices.length,step=width+this.gap;
    choices.forEach((choice,i)=>this.modeButton(tray,choice,(i-(choices.length-1)/2)*step,width));
   }
   this.updateStatus();
@@ -109,6 +114,10 @@ export class AutomationHud {
  private updateStatus(){
   // Quota/status changes never replace a button during an ongoing press.
   if(!this.root.active||!this.experienceValue?.isValid)return;
+  if(this.state.mode==='bounty'){
+   this.experienceValue.string=this.state.status;
+   F.tint(this.experienceValue,this.state.paused?'state.paused':'text.secondary');return;
+  }
   const d=this.state.experience,full=!!d&&(d.capped??(d.cap>0&&d.earned>=d.cap));
   this.experienceValue.string=this.state.waitingMain?tr('task.waiting'):d?d.maxLevel?tr('daily.maxLevel'):d.cap<0?tr('daily.unlimited'):full?tr('daily.capped'):tr('daily.header',{earned:d.earned,cap:d.cap}):tr('daily.loading');F.tint(this.experienceValue,full||this.state.waitingMain?'state.paused':'text.secondary');
  }

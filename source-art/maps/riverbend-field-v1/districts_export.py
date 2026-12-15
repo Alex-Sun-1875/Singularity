@@ -84,20 +84,32 @@ def meta(out, filename):
 def dungeon_atlas(out):
     tiles = {}
     im = Image.open(art/'vault-buildings.png').convert('RGBA')
-    for n in range(9):
+    # V4 is unused in the sanctum. Keep its space for the close-up floor and lamps.
+    for n in (0,1,2,3,5,6,7,8):
         x,y = n%3,n//3
         tiles['V'+str(n)] = im.crop(tuple(round(a*im.width/3) for a in (x,y,x+1,y+1)))
     tiles['bell'] = Image.open(source/'sunken-bell.png').convert('RGBA')
+    tiles['rosette'] = Image.open(source/'sanctum-rosette.png').convert('RGBA')
+    # Same N8 cell as export.py, before the outdoor atlas reduces it to 72 x 119.
+    tiles['N8'] = Image.open(source.parent/'current/riverbend/03-harbour.png').crop((830,786,1254,1254))
     tiles['relic'] = Image.open(art/'dungeon-relic-mirror.png').convert('RGBA')
-    for k in ('stone','rosette','N8','C0','C1'):
+    from sanctum import chasm_texture, edge_art, rock_shelf
+    chasm_texture(source,out,root/'surfaces/stonebridge-shore.jpg.meta')
+    trim = edge_art(source,art)
+    tiles.update(trim)
+    for k in ('C0','C1'):
         tiles[k] = shared[k]
     result = Image.new('RGBA',(2048,1024))
     frames, heights = {},np.zeros(result.width,dtype=int)
-    for code in ['bell', 'stone','rosette','relic',*('V'+str(i) for i in range(9)),'N8','C0','C1']:
+    vaults = [k for k in tiles if k.startswith('V')]
+    for code in ['bell','rosette','N8','arch','relic',*vaults,'C0','C1','rail','finial','coping','inlay','cap']:
         tile = tiles[code].copy()
-        tile = tile.crop(tile.getchannel('A').point(lambda x:255 if x>60 else 0).getbbox())
-        limit = {'bell':800,'stone':455,'rosette':220,'relic':305}.get(code,242 if code[0]=='V' else 157)
-        tile.thumbnail((limit,limit), Image.Resampling.LANCZOS)
+        if code not in trim:
+            tile = tile.crop(tile.getchannel('A').point(lambda x:255 if x>60 else 0).getbbox())
+            limit = {'bell':800,'rosette':544,'N8':352,'relic':305}.get(code,242 if code[0]=='V' else 157)
+            tile.thumbnail((limit,limit), Image.Resampling.LANCZOS)
+        if code in ('C0','C1'):
+            tile = rock_shelf(tile)
         w,h = tile.size
         bands = np.lib.stride_tricks.sliding_window_view(heights,w+10).max(axis=1)
         x = int(bands.argmin())
@@ -227,9 +239,11 @@ def bake(key):
     if vault:
         lane[:]=1
         paving=clip(.32+.56*filtered(roads,2)+.1*broad+.06*fine)
+        # 3.75 m diameter, leaving two survey cells of paving before the doorstep.
+        r = 1.875 / scale
         for i in 'CEJKN':
             x,y=pins[i]
-            spans.append(['rosette',x-9,y-9,x+9,y-9,x-9,y+9,x+9,y+9])
+            spans.append(['rosette',x-r,y-r,x+r,y-r,x-r,y+r,x+r,y+r])
     props=[]
     shadow,occupied=blank(),blank()
     def prop(k,x,y,w):
@@ -268,7 +282,8 @@ def bake(key):
                         a=round(x+t*(u-x)+side*(v-y)*10/length)
                         b=round(y+t*(v-y)-side*(u-x)*10/length)
                         if occupied.getpixel((a,b)) or keep.getpixel((a,b)):continue
-                        prop('N8',a,b,1.35)
+                        # Match the Riverbend lamp scale, including pairs at gallery junctions.
+                        prop('N8',a,b,.86)
         # Basalt shelves trace the full perimeter of the rock-cut galleries.
         for j in range(18500):
             x,y=rng.randrange(8,W-8),rng.randrange(10,H-8)
@@ -300,25 +315,21 @@ def bake(key):
     shade*=1-.16*clip((.85-lane)*1.4)*clip(1-abs(edge-.5)*2.6)
     if vault:
         shade*=.85+.22*paving
-        shade*=.62+.38*clip(edge*1.45)
+        shade*=.67+.33*clip(edge*1.45)
+        # Darken the foot of the walk and break up the light on distant cliffs.
+        shade*=1-clip((coast-.5)*2)*clip(.21-.27*cloud)
         shade*=1-.47*clip((filtered(dry,7)-edge)*3)
-        for k,x,y,w in props:
-            if k=='N8':
-                a,b=int(x),int(y)
-                shade[b-5:b+6,a-5:a+6]+=np.outer(np.hanning(11),np.hanning(11))*.29
+        from sanctum import gallery_spans, gallery_light
+        spans.extend(gallery_spans(coast,scale))
+        barley,bank = gallery_light(props,dry,roads,broad,fine)
     save_channels('layers.png',coast,lane,paving)
     save_channels('light.png',shade/1.25,barley,bank)
     layout=dict(frames={k:frames[k] for k in sorted({p[0] for p in props+spans})},props=props,spans=spans)
+    if vault:
+        layout['belowDeck'] = ['C0','C1']
     (out/'objects.json').write_text(json.dumps(layout,separators=(',',':'))+'\n')
     meta(out,'objects.json')
-    chart(out,tiles,layout,coast,lane,paving,barley,bank,shade,vault)
-    meta(out,'chart.jpg')
-    print(key,len(props),'props',len(spans),'decks')
-
-def chart(out,tiles,layout,*channels):
-    from field_chart import render_chart
-    render_chart(art,out,tiles.__getitem__,layout['spans'],layout['props'],*channels)
-
+    print(key,len(props),'props',len(spans),'spans')
 
 def export_landings():
     target = resources.parent/'scripts/chapters/chapter-03/data/RiverPins.ts'
@@ -328,7 +339,7 @@ def export_landings():
         plan = json.loads((root/k/'plan.json').read_bytes())
         coordinates = {i:entry[1:3] for i,entry in plan['sites'].items()}
         lines.append(" '"+k+"':"+json.dumps(coordinates,separators=(',',':'))+",")
-    target.write_text('\n'.join(lines+['};','']))
+    target.write_text('\n'.join(lines+['};','']),newline='\n')
 
 
 if __name__=='__main__':

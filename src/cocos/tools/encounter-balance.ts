@@ -22,7 +22,6 @@ import {forgingStage,itemForgingView} from '../assets/scripts/crafting/common/Eq
 import {gemTierCap,gemCapacity,gemUnits,gemBankKey,type GemStat} from '../assets/scripts/gems/data/Gems';
 import {equippedGearBonus} from '../assets/scripts/equipment/common/EquipmentDice';
 import {synchronizeResource} from '../assets/scripts/combat/common/ClassResource';
-import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
 import {enemyContentHealth} from '../assets/scripts/combat/data/EnemyBalance';
 import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/progression/data/CampaignProgression';
 import {forgingLevelCap,FORGING_RANK_LEVELS} from '../assets/scripts/crafting/data/EquipmentForging';
@@ -45,7 +44,6 @@ if(levels.some(level=>!Number.isInteger(level)||level<1||level>CAMPAIGN_MAX_LEVE
 if(plannedPhaseCaps){
  throw new Error('--planned-phase-caps is obsolete: native character-level cultivation gates are authoritative');
 }
-if(BUILD_PROFILE.noSkillCooldown||BUILD_PROFILE.monsterExperienceMultiplier!==1)throw new Error('Use normal test rules');
 if(levels.some(n=>!Number.isInteger(n)||n<1||n>CAMPAIGN_MAX_LEVEL)||!Number.isInteger(seeds)||seeds<1||!Number.isFinite(limit)||limit<=0)throw new Error('Invalid numerical options');
 if(!Number.isInteger(preparationGoldBudget)||preparationGoldBudget<0||preparationGoldBudget>1000000||!Number.isInteger(preparationIron)||preparationIron<0||preparationIron>9999)throw new Error('Invalid finite preparation budget');
 const world:WorldQuery={move:(p,d)=>dummyTarget&&'kind' in p?{x:p.x,z:p.z}:({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[{x:a.x,z:a.z},{x:b.x,z:b.z}]};
@@ -89,14 +87,15 @@ function prepare(family:CombatFamily,level:number,gear:Gear,seed:number){
  if(gear!=='bare'){
   let weapon=gear==='developed'?artifactWeaponForStyle[family]:level>=16?`CJ2_HUNT_${family}`:level>=6?`CJ1_HUNT_${family}`:kit.weapon;
   const items=level<3?[]:['A01','A06','A09','A13','J03','J08'];
-  if(gear==='developed'&&level>=8){items.splice(items.indexOf('J03'),1,'LC1_T_L');items.splice(items.indexOf('J08'),1,'LC1_B_L');}
-  if(level>=14)items.splice(items.indexOf('A09'),1,'LC2_T_E');
+  if(gear==='developed'&&level>=8){items.splice(items.indexOf('J03'),1,'SQ_LUCKY_RING');items.splice(items.indexOf('A06'),1,'LC1_T_L');}
+  if(level>=14)items.splice(items.indexOf('A09'),1,gear==='developed'&&level>=18?'SQ_STAR_BRACERS':'LC2_T_E');
+  if(gear==='normal'&&level>20)weapon='LC2_T_L_'+family;
   if(lifecycleEquipment&&level>=21){
    const chapter=lifecyclePhase(level).chapter,pool=LIFECYCLE_ITEMS.filter(i=>(i.chapter??99)<=chapter&&(i.requiredLevel??99)<=level);
    if(gear==='normal')weapon=pool.filter(i=>i.slot==='weapon'&&i.quality==='史诗'&&i.id.endsWith('_'+family)).sort((a,b)=>(b.requiredLevel??0)-(a.requiredLevel??0)||(b.power??0)-(a.power??0))[0]?.id??weapon;
    const slots=equipmentPolicy==='lifecycle-full'?['head','chest','hands','feet','ringLeft','necklace','offhand'] as const:['chest','hands','ringLeft','necklace'] as const;
    for(const slot of slots){
-    if(slot==='offhand'&&(family!=='WAR'||EQUIPMENT[weapon].twoHanded))continue;
+    if(slot==='offhand'&&EQUIPMENT[weapon].twoHanded)continue;
     const replacement=pool.filter(i=>i.slot===slot&&(equipmentPolicy==='lifecycle-full'||gear==='developed'||i.quality==='史诗')).sort((a,b)=>(b.requiredLevel??0)-(a.requiredLevel??0)||(b.quality==='传奇'?1:0)-(a.quality==='传奇'?1:0))[0];
     if(replacement){const index=items.findIndex(id=>EQUIPMENT[id]?.slot===slot);if(index>=0)items.splice(index,1,replacement.id);else items.push(replacement.id);}
    }

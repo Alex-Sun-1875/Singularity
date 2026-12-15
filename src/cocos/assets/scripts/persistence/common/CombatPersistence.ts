@@ -1,4 +1,7 @@
 import {validOpening,OPENING_SOURCE} from '../../chapters/chapter-01/data/OpeningJourney';
+import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../equipment/data/FieldQuestEquipment';
+import {QUICK_LUCKY_RING_SOURCE} from '../../debug/common/DevelopmentTools';
+import {verification} from '../../debug/common/QuickState';
 import {validateTreasure,validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
 import {dungeonPlan} from '../../world/data/PalaceDungeons';
 import {validateEconomyRewards} from '../../economy/common/EconomyRewards';
@@ -32,8 +35,10 @@ import {validBossEquipmentSource,validMainBossEquipmentSource,validateBossLoot} 
 import {validateEnemyCombat,validateEnemyHazards,validateEnemyProjectile} from '../../combat/common/EnemyCombat';
 import {validateForging,itemForgingBonus} from '../../crafting/common/EquipmentForging';
 import {validateHuntingExperience} from '../../progression/common/HuntingExperience';
+import {validateMercenaryContracts} from '../../journey/common/MercenaryContracts';
 import {validateHighlandErrands} from '../../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandForgeSource,validHighlandForgeSource} from '../../chapters/chapter-02/common/HighlandPatrol';
+import {validBountySelection,BOUNTY_LEVEL,bountyTarget,bountyRoll,isBountyTarget} from '../../automation/common/Bounty';
 import {validateGems,itemGemBonus} from '../../gems/common/GemWorkshop';
 import {validateRedemptions,validRedemptionEquipmentSource} from '../../redemption/common/RedemptionLedger';
 import {validateChapterTwoEncounters} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
@@ -41,7 +46,7 @@ import {validatePets} from '../../pets/common/PetSystem';
 import {petMaxHealth} from '../../pets/common/PetBenefits';
 import {validatePetJourneys} from '../../pets/common/PetJourneys';
 import {validatePetAccess} from '../../pets/common/PetAccess';
-import {HUNT_RESPAWN_SECONDS} from '../../world/data/MonsterEcology';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_SECONDS} from '../../world/data/MonsterEcology';
 import {validateAchievementProgress} from '../../achievements/common/AchievementProgress';
 
 const record=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
@@ -54,7 +59,7 @@ const strings=(v:unknown,max=20000)=>Array.isArray(v)&&v.length<=max&&v.every(k=
 export function validateCurrentSnapshot(value:unknown):asserts value is GameState {
  const fail=()=>{throw new Error('无效的四系技能存档');};if(!record(value))return fail();const s=value as unknown as GameState;
  if(BUILD_PROFILE.name==='release'&&(riverChapterArea(s.area)||s.receipts?.['journey:stage:v2:c3-wind']||s.receipts?.['journey:boss:3']))throw new Error('此旅程包含尚未开放的第三章进度');
- const keys=['version','opening','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters','forging','groundLoot','gems','pets','redemption','treasure','achievements'];
+ const keys=[...('bounty' in s?['bounty']:[]),'version','opening','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters','forging','groundLoot','gems','pets','redemption','treasure','achievements'];
  if(Object.keys(s).some(k=>!keys.includes(k))||keys.some(k=>!(k in s))||s.version!==3||!integer(s.seed,1,2147483646)||!area(s.area)||!number(s.time)||!integer(s.sequence)||!integer(s.revision)||!['playing','dead','complete'].includes(s.status))return fail();
  if(!validOpening(s.opening,s.seed,s.receipts?.[OPENING_SOURCE]))return fail();
  if(s.opening.step==='guide'&&(s.equipment?.weapon!==s.receipts[OPENING_SOURCE]||s.combat?.family!==s.opening.family))return fail();
@@ -64,6 +69,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  const weaponExtras=Object.fromEntries(Array.from(new Set(s.combat.casts?.map(cast=>cast.weapon)??[])).map(id=>{
   const {enhancementAttack,gemsAttack}=weaponAttackExtras(s,id);return [id,enhancementAttack+gemsAttack];
  }));
+ if(s.combat.casts.some(c=>c.equipment?.includes(LUCKY_RING)&&(!s.inventory[LUCKY_RING]||c.growthLevel<LUCKY_RING_LEVEL)))return fail();
  validateCombat(s.combat,s.progression,Object.fromEntries(Object.entries(gearStats).map(([id,stats])=>[id,stats.power])),gearStats,{seed:s.seed,weaponExtras});
  const engagement=s.combat.engagement;if(engagement&&(!area(engagement.area)||engagement.quietSince!==undefined&&engagement.quietSince>s.time))return fail();
  const p=s.player;
@@ -80,6 +86,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  validateRedemptions(s);validateEconomyRewards(s);validateShopReceipts(s);
  validateHuntingExperience(s.receipts);
  validateHighlandErrands(s);
+ validateMercenaryContracts(s);
  validateChapterTwoEncounters(s);
  validatePeacefulBosses(s);
  validateBossLoot(s);
@@ -108,6 +115,9 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  }
  for(const [id,n]of Object.entries(s.inventory)){if(!EQUIPMENT[id]||!integer(n,1,equipmentStackLimit(id))||typeof s.provenance[id]!=='string')return fail();const source=s.provenance[id];if(['W01','W07','W11'].includes(id)){if(source!=='initial')return fail();}else {if(!s.receipts[`grant:${source}:${id}`])return fail();let valid=false;
  if(id.startsWith('OPEN_'))valid=n===1&&source===OPENING_SOURCE&&s.receipts[source]===id;
+ else if(id===LUCKY_RING)valid=n===1&&s.progression.level>=LUCKY_RING_LEVEL&&(
+  verification(s)&&source===QUICK_LUCKY_RING_SOURCE||
+  source==='campaign:star-smith'&&['star-grave','star-vow','star-bell','star-smith'].every(step=>s.receipts['campaign:'+step]===true&&CAMPAIGN_EVENTS[step].sets?.every(flag=>s.flags[flag]===true)));
  else if(GROWING_EQUIPMENT[id])valid=validGrowingSource(s,id,source);
  else if(source.startsWith('treasure:'))valid=validTreasureEquipmentSource(s,id,source);
  else if(source.startsWith('redeem:'))valid=validRedemptionEquipmentSource(s,id,source);
@@ -125,6 +135,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  if(['W01','W07','W11'].some(id=>!s.inventory[id])||Object.keys(s.provenance).some(id=>!s.inventory[id])||Object.keys(s.pending).length)return fail();
  const eq=s.equipment,slots=['weapon','offhand','head','chest','hands','feet','ringLeft','ringRight','necklace'] as const;if(!record(eq)||!Array.isArray(eq.spells)||eq.spells.length!==2||eq.spells.some(id=>id!==null)||Object.keys(eq).some(k=>!([...slots,'spells'] as string[]).includes(k)))return fail();
  const equipped:string[]=[];for(const slot of slots){const id=eq[slot];if(id===null&&slot!=='weapon')continue;const d=typeof id==='string'?EQUIPMENT[id]:null;if(!d||!s.inventory[id!]||equipped.includes(id!)||!(d.slot===slot||d.kind==='ring'&&(slot==='ringLeft'||slot==='ringRight')))return fail();equipped.push(id!);}if(EQUIPMENT[eq.weapon].twoHanded&&eq.offhand)return fail();
+ const exclusive=EQUIPMENT[eq.weapon].exclusiveFamily;if(exclusive&&exclusive!==s.combat.family)return fail();
  validateGrowingProgress(s);
  validateEquipmentOwnership(s);
  if(p.maxFocus!==resourceMaximum(s))return fail();
@@ -134,7 +145,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  validateChapterPatrols(s.receipts);
  if((s.flags.workers_departed||s.flags.workers_returned)&&s.receipts['campaign:c1-exit-test']!==true)return fail();
  const mainProof:Record<string,boolean>={M1_XP_1:!!s.flags.recovered&&!!s.flags.read_letter,M2_XP_1:!!s.flags.workers_departed||!!s.flags.workers_returned,M2_XP_2:!!s.flags.captain_defeated&&!!s.flags.gate_raised,M3_XP_1:!!s.flags.m3_heat_test,M4_XP_1:!!s.flags.m4_bridge_reward,M4_XP_2:!!s.flags.m4_contact,M5_XP_1:!!s.flags.m5_pressure,M5_XP_2:!!s.flags.m5_archive,M6_XP_1:!!s.flags.m6_verified};
- validateCampaignExperienceReceipts(s.progression.xpReceipts,s.receipts,entry=>entry.source in mainProof?mainProof[entry.source]:true,BUILD_PROFILE.monsterExperienceMultiplier);
+ validateCampaignExperienceReceipts(s.progression.xpReceipts,s.receipts,entry=>entry.source in mainProof?mainProof[entry.source]:true);
  const baseHp=equippedMaxHealth(s);
  if(p.maxHp!==petMaxHealth(s,baseHp))return fail();
  if(!strings(s.discoveredMerchants)||s.discoveredMerchants.some(id=>!MERCHANTS[id])||!point(s.checkpoint)||!area(s.checkpoint.area))return fail();
@@ -142,6 +153,20 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  for(const r of [s.cooldowns,s.effectCounters])if(Object.values(r).some(v=>!number(v)))return fail();
  const enemy=(e:any)=>point(e)&&typeof e.id==='string'&&e.id.length<200&&['raider','shield','archer','captain'].includes(e.kind)&&integer(e.maxHp,1,100000)&&number(e.hp,0,e.maxHp)&&integer(e.level,1,CAMPAIGN_MAX_LEVEL)&&['idle','approach','windup','active','recovery','stagger','dead'].includes(e.phase)&&number(e.phaseTime,-.1,30)&&number(e.angle,-1e6,1e6)&&number(e.targetAngle,-1e6,1e6)&&integer(e.attackCount)&&typeof e.struck==='boolean'&&typeof e.halfAnnounced==='boolean'&&(e.respawnSeconds===undefined||e.respawnSeconds===HUNT_RESPAWN_SECONDS)&&(e.respawnAt===undefined||number(e.respawnAt))&&(e.respawnCount===undefined||integer(e.respawnCount,0,10000000))&&(e.spawnedAt===undefined||number(e.spawnedAt))&&(e.diedAt===undefined||e.hp===0&&e.phase==='dead'&&number(e.diedAt,0,s.time))&&['markedUntil','lightningUntil','pushImmuneUntil','staggerProtectedUntil'].every(k=>number(e[k]));
  if(!Array.isArray(s.enemies)||s.enemies.length>200||!s.enemies.every(enemy)||Object.entries(s.encounters).some(([id,list])=>!area(id)||!Array.isArray(list)||list.length>200||!list.every(enemy)||new Set(list.map(e=>e.id)).size!==list.length)||s.encounters[s.area]&&JSON.stringify(s.enemies)!==JSON.stringify(s.encounters[s.area]))return fail();
+ if('bounty' in s){
+  const b=s.bounty;
+  if(!b||!validBountySelection(b)||('continuous'in b&&typeof b.continuous!=='boolean')||!area(b.area)||!integer(b.level,BOUNTY_LEVEL,s.progression.level)||!integer(b.chapter,1,8)||typeof b.lucky!=='boolean'||!integer(b.site,0,199)||!HUNT_ENCOUNTERS[b.area]?.[b.site]||!number(b.remaining,0,60)||!['track','fight','pursuit','paid','won','lost'].includes(b.phase))return fail();
+  if(b.phase!=='track'&&b.phase!=='fight'&&bountyRoll(s.seed,b).pursue!==(b.phase!=='paid'))return fail();
+  if(b.phase==='fight'||b.phase==='pursuit'){
+   const roster=b.area===s.area?s.enemies:s.encounters[b.area];
+   if(!roster?.some(e=>e.id===bountyTarget(b)))return fail();
+  }
+ }
+ for(const [id,list]of Object.entries(s.encounters))for(const e of list){
+  if(!isBountyTarget(e.id))continue;
+  const b=s.bounty;
+  if(!b||id!==b.area||(b.phase!=='fight'&&b.phase!=='pursuit')||e.id!==bountyTarget(b)||e.respawnSeconds||e.bossId)return fail();
+ }
  validatePetJourneys(s);validatePetAccess(s);
  for(const e of [...s.enemies,...Object.values(s.encounters).flat()]){if(e.lootChapter!==undefined&&(!PLAYABLE_CHAPTERS.some(c=>c.id===e.lootChapter)||!e.bossId||!(e.respawnCount!>0)))return fail();if(e.packId!==undefined&&(typeof e.packId!=='string'||e.packId.length>150||!e.respawnSeconds||!e.id.startsWith(`${e.packId}-`)))return fail();validateEnemyCombat(e,s.time);}validateEnemyHazards(s.enemyHazards,s.enemies);
  const feedback=(value:{feedbackTargetId?:string;feedbackTarget?:unknown;feedbackReported?:boolean;feedbackActionId?:string;feedbackFailure?:string})=>

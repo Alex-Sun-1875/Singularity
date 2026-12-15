@@ -2,6 +2,7 @@ import {Camera,Color,Material,Mesh,MeshRenderer,Node,Texture2D,gfx,primitives,ut
 import type {ExitDef} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
+import {INN,INN_ARRIVAL} from '../../navigation/common/FastTravel';
 import {SIGIL_FRAME,type PortalMount} from './PortalPlacement';
 
 type State='open'|'locked';
@@ -30,9 +31,11 @@ export class PortalPresentation {
  private flags:Record<string,boolean>={};
  private readonly mounts:readonly Mount[];
  private readonly brightGround:boolean;
+ private readonly inn:boolean;
  private readonly surveyScale:number;
  constructor(private readonly world:SceneBuilder,private camera:Camera,survey?:{gates:SurveyGate[];brightGround:boolean;scale?:number}){
   this.brightGround=!!survey?.brightGround;
+  this.inn=!survey&&world.area.id===INN;
   this.surveyScale=survey?.scale??1;
   this.mounts=survey?.gates.map((exit):Mount=>({id:exit.id,exit,kind:'exit-sigil',
    position:{x:exit.x,y:world.height(exit),z:exit.z},yaw:0,width:SIZE*this.surveyScale,height:SIZE*this.surveyScale,depth:.01,offset:0}))??world.portalMounts;
@@ -40,7 +43,7 @@ export class PortalPresentation {
 
  build():Promise<void>{if(this.disposed)return Promise.resolve();return this.building??=this.load();}
  private async load():Promise<void>{
-  if(!this.mounts.length)return;
+  if(!this.mounts.length&&!this.inn)return;
   const textures=await Promise.all([RESOURCE,GLOW_RESOURCE].map(path=>new Promise<Texture2D>((resolve,reject)=>this.world.loadAsset(path+'/texture',Texture2D,(error,asset)=>error?reject(new Error('Rune sigil '+path+': '+error.message)):resolve(asset)))));
   if(this.disposed||!this.world.root.isValid)return;
   [this.texture,this.glowTexture]=textures;
@@ -48,7 +51,18 @@ export class PortalPresentation {
   this.root=new Node('PortalPresentation');this.root.layer=this.world.root.layer;this.world.root.addChild(this.root);
   const geometry=primitives.quad();for(let i=1;i<geometry.uvs!.length;i+=2)geometry.uvs![i]=1-geometry.uvs![i];
   const quad=utils.createMesh(geometry);quad.name='RuneSigilQuad';this.meshes.add(quad);
-  this.stateMaterials('open');this.stateMaterials('locked');
+  if(this.inn){
+   // The compass is a landing, not an exit. Leave the floor walkable.
+   const ring=this.node('ThirdCupWaypoint',this.root),m=this.stateMaterials('open');
+   ring.setPosition(INN_ARRIVAL.x,this.world.height(INN_ARRIVAL)+.028,INN_ARRIVAL.z);
+   m.core.setProperty('mainColor',new Color(185,225,255,155));
+   for(const role of ['glow','core'] as const){
+    const card=this.node('Waypoint:'+role,ring);
+    card.setRotationFromEuler(-90,0,0);card.setScale(5.35,5.35,1);
+    this.renderer(card,quad,m[role],role==='core'?-5:-6);
+   }
+  }
+  if(this.mounts.length){this.stateMaterials('open');this.stateMaterials('locked');}
   const pitch=PITCH*Math.PI/180;
   for(const mount of this.mounts){
    const state:State=mount.exit.requiredLevel!==undefined?(mount.exit.requiredLevel>1?'locked':'open'):mount.exit.requires?'locked':'open',m=this.stateMaterials(state),holder=this.node('ExitSigilMount:'+mount.id,this.root);
@@ -95,14 +109,14 @@ export class PortalPresentation {
   }
   const glow=this.materials.get('open')?.glow;
   const pulse=GLOW_AMPLITUDE*Math.sin(this.time*Math.PI*2/PULSE_PERIOD);
-  glow?.setProperty('mainColor',this.brightGround?new Color(31,14,52,EDGE_ALPHA+pulse):new Color(255,255,255,GLOW_ALPHA+pulse));
+  glow?.setProperty('mainColor',this.brightGround?new Color(31,14,52,EDGE_ALPHA+pulse):new Color(255,255,255,(this.inn?65:GLOW_ALPHA)+pulse));
  }
 
  inspect(){
   const alpha=(state:State)=>(this.materials.get(state)?.glow.getProperty('mainColor') as Color|undefined)?.a??0;
-  const mean=this.brightGround?EDGE_ALPHA:GLOW_ALPHA;
+  const mean=this.brightGround?EDGE_ALPHA:this.inn?65:GLOW_ALPHA;
   const pulse={time:this.time,period:PULSE_PERIOD,wave:Math.sin(this.time*Math.PI*2/PULSE_PERIOD),glowAlpha:alpha('open'),lockedGlowAlpha:alpha('locked'),minimumAlpha:mean-GLOW_AMPLITUDE,maximumAlpha:mean+GLOW_AMPLITUDE,coreStatic:true};
-  return {ready:!!this.root?.isValid&&!this.disposed,resource:RESOURCE,glowResource:GLOW_RESOURCE,resources:{core:RESOURCE,glow:GLOW_RESOURCE},style:'bg3-inspired-rune-circle',shape:'open-center-circle',symmetry:'bilateral-fixed-world-circle',materialRoles:['core','glow'],count:this.portals.length,open:this.portals.filter(p=>p.state==='open').length,locked:this.portals.filter(p=>p.state==='locked').length,colliders:0,solidCarriers:0,placement:this.world.portalPlacementReview,orientation:'fixed-world-surface',visualYaw:this.mounts[0]?.yaw??YAW,visualPitch:PITCH,visualDimensions:{width:SIZE*this.surveyScale,height:SIZE*this.surveyScale},centerHeight:CENTER_HEIGHT*this.surveyScale,labelTop:LABEL_TOP*this.surveyScale,meshCount:this.meshes.size,renderers:this.portals.length*2,groundGlyphCopies:0,pulse,animation:{time:this.time,period:PULSE_PERIOD,mode:'glow-opacity-only',coreStatic:true},
+  return {ready:!!this.root?.isValid&&!this.disposed,resource:RESOURCE,glowResource:GLOW_RESOURCE,resources:{core:RESOURCE,glow:GLOW_RESOURCE},style:'bg3-inspired-rune-circle',shape:'open-center-circle',symmetry:'bilateral-fixed-world-circle',materialRoles:['core','glow'],count:this.portals.length,open:this.portals.filter(p=>p.state==='open').length,locked:this.portals.filter(p=>p.state==='locked').length,colliders:0,solidCarriers:0,placement:this.world.portalPlacementReview,orientation:'fixed-world-surface',visualYaw:this.mounts[0]?.yaw??YAW,visualPitch:PITCH,visualDimensions:{width:SIZE*this.surveyScale,height:SIZE*this.surveyScale},centerHeight:CENTER_HEIGHT*this.surveyScale,labelTop:LABEL_TOP*this.surveyScale,meshCount:this.meshes.size,renderers:(this.portals.length+Number(this.inn))*2,groundGlyphCopies:Number(this.inn),pulse,animation:{time:this.time,period:PULSE_PERIOD,mode:'glow-opacity-only',coreStatic:true},
    entries:this.portals.map(p=>({id:p.mount.id,to:p.mount.exit.to,label:p.mount.exit.label,position:{x:p.mount.exit.x,y:this.world.height(p.mount.exit),z:p.mount.exit.z},mount:{kind:p.mount.kind,position:p.mount.position,yaw:p.mount.yaw,width:p.mount.width,height:p.mount.height,depth:p.mount.depth,offset:0,collider:null},state:p.state,requires:p.mount.exit.requires??null,interactionRadius:1.35,cardDimensions:{width:SIZE*this.surveyScale,height:SIZE*this.surveyScale},cardPitch:PITCH,cardPosition:{x:p.card.worldPosition.x,y:p.card.worldPosition.y,z:p.card.worldPosition.z},anchorPosition:{x:p.holder.worldPosition.x,y:p.holder.worldPosition.y,z:p.holder.worldPosition.z},glowAlpha:alpha(p.state)}))};
  }
 

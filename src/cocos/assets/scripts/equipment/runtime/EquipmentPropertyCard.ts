@@ -12,7 +12,7 @@ import {itemForgingView} from '../../crafting/common/EquipmentForging';
 import {forgingAffixText} from '../../crafting/data/EquipmentForging';
 import {itemGemView} from '../../gems/common/GemWorkshop';
 import {gemName,gemValueText} from '../../gems/data/Gems';
-import {professionAcceptsItem} from '../../progression/common/CombatLoadouts';
+import {COMBAT_LOADOUTS,professionAcceptsItem} from '../../progression/common/CombatLoadouts';
 import {type EquipmentSlot,type ItemDef} from '../data/Equipment';
 import {equipmentChangeReason,equipmentText} from '../locales';
 import {EquipmentArt} from './EquipmentArt';
@@ -97,7 +97,7 @@ export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,ta
  caption('PropertyItemName',iv.name,titleY,lineH*1.32,quality,20);
  caption('PropertyItemType',`${item.quality} · ${equipmentTypeName(item)} · Lv${item.requiredLevel??1}`,top-headH/2,lineH,C.muted,13);
  const status=worn?'已穿戴 · '+EQUIPMENT_SLOT_NAMES[worn]:!fit?'其他职业':!change.available?equipmentChangeReason(change):'可穿戴';
- caption('PropertyItemStatus',status,top-headH/2-lineH,lineH,worn?F.color('state.selected'):C.ink,13);
+ caption('PropertyItemStatus',item.exclusiveFamily?COMBAT_LOADOUTS[item.exclusiveFamily].name+'专属 · '+status:status,top-headH/2-lineH,lineH,worn?F.color('state.selected'):C.ink,13);
  P.rule(ui,card,0,top-headH,inner/u);
  const content=ui.scroll(card,0,top-headH-4*u-bodyH/2,inner,bodyH,scrollH);content.name='PropertyStats';
  rows.forEach(({label,value},i)=>{

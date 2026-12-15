@@ -249,6 +249,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "native-weapons"
   },
   {
+    "prefix": "expedition/surfaces/",
+    "bundle": "river-surfaces"
+  },
+  {
     "prefix": "flat2d/waypoints-v1/",
     "bundle": "waystones"
   },

@@ -3,10 +3,9 @@ import {Label} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import {EQUIPMENT,MERCHANTS} from '../../equipment/data/Equipment';
-import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
 import {equipmentIconFrame} from '../../equipment/runtime/EquipmentIconFrame';
 import {forgingSlot} from '../../crafting/data/EquipmentForging';
-import {workshopHeader} from '../../crafting/runtime/ForgeWorkshop';
+import {workshopHeader,workshopItemArt} from '../../crafting/runtime/ForgeWorkshop';
 import {itemGemView,pendingGemView} from '../common/GemWorkshop';
 import {GEM_STATS,GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,GEM_POLICY,GEM_SYNTHESIS_BANDS,gemNextUnlock,gemValueText,gemName,gemLevelName,gemSynthesisUnits,gemBankKey,type GemStat} from '../data/Gems';
 import {gemText as t,type GemMessageKey} from '../locales';
@@ -15,11 +14,9 @@ import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {PreparationControls as Controls} from '../../shared/ui/PreparationControls';
 import {drawGemIcon} from './GemIcon';
 import {gemArtworkPath} from './GemArtwork';
-import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
-import {PREPARATION_DESIGN as D,preparationSkinAsset} from '../../shared/ui/PreparationTheme';
 import type {MenuRow,MenuChoice} from '../../shared/ui/MenuPanel';
 
 type Quote={allowed:boolean;reason?:string;reasonKey?:string;token:string;gold:number;drills:number;shards:number;units:number;stock:number};
@@ -99,7 +96,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const ids=Object.keys(game.state.inventory).filter(key=>key!==id&&game.state.inventory[key]>0&&EQUIPMENT[key]&&forgingSlot(EQUIPMENT[key])===forgingSlot(item));
   const reclaim=game.gems.reclaim(id);
   show(t('transfer.title'),t('transfer.description',{item:item.name}),ids.length?ids.map(to=>{
-   const q=game.gems.transfer(id,to);return {label:EQUIPMENT[to].name,detail:quoteDetail(q,t('cost.transfer')),action:`gem-transfer-preview:${id}:${to}`,disabled:!q.allowed,icon:equipmentIcon(EQUIPMENT[to])};
+   const q=game.gems.transfer(id,to);return {label:EQUIPMENT[to].name,detail:quoteDetail(q,t('cost.transfer')),action:`gem-transfer-preview:${id}:${to}`,disabled:!q.allowed,equipmentId:to};
   }):[{label:t('transfer.none'),detail:'',action:'gem-targets:'+id,disabled:true}],[back,{label:t('action.recycle'),action:'gem-recycle-preview:'+id,disabled:!reclaim.allowed}]);return true;
  }
  if(menu.startsWith('gem-recycle-preview:')){
@@ -150,8 +147,7 @@ function renderSockets(hud:Hud,game:GameSession,id:string){
  ids.forEach((key,i)=>{
   const d=EQUIPMENT[key],gv=itemGemView(s,key),n=ui.button(list,'',0,-ui.hit/2-i*row,196*u,'gems:'+key,true,false,ui.hit,undefined,'catalog');Controls.rowBackground(ui,n,196,ui.hit/u-3,key===id);
   const icon=hud.node('GemEquipmentIcon',n,-73*u,0,34*u,34*u),frame=equipmentIconFrame(icon,34*u,34*u,{quality:d.quality,scale:u});
-  const kind=['sword','bow','staff'].includes(d.kind)?d.kind:d.kind==='ring'?'ring':d.slot;
-  UiSkin.asset(frame.content,kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),31*u,31*u,false);
+  workshopItemArt(ui,frame.content,d,31);
   const name=ui.text(n,d.name,25*u,10*u,135*u,22*u,F.color(qualityFeedbackRole(d.quality)),13*u);name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;
   ui.text(n,t('item.sockets',{count:gv.sockets.slice(0,gv.capacity).filter(Boolean).length,capacity:gv.capacity}),25*u,-13*u,135*u,20*u,C.muted,11.5*u);
  });

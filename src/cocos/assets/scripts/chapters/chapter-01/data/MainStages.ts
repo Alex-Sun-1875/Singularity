@@ -16,7 +16,7 @@ export const CHAPTER_1_STAGES=[
  stage('c1-table',1,'阵亡者的晚饭','U1-04',150,4160,'在长桌听取伊芙琳与弥菈各自的解释。可以追问，也可以保持独立行动。',[action('U1-04','meeting','meeting'),event('U1-04','c1-table-truth')]),
  stage('c1-cells',1,'监区的两种接近法','U1-05',105,4860,'核验监区路线，选择击败守卫或从检修侧廊拆除诱片，真正释放工匠。',[event('U1-05','c1-cell-route'),action('U1-05','release_workers','workers_released')]),
  stage('c1-exit',1,'真正离开扣押间','U1-05',150,8000,'先清理撤离通道，再核验出口锚点和安全线，最后带获释工匠离开。',[event('U1-05','c1-exit-anchor'),event('U1-05','c1-exit-test'),{kind:'exit',area:'U1-05',flag:'workers_departed'}]),
- stage('c1-captain',1,'裂隘铁侯·莫德兰',mordran.area,120,8800,'获救的工匠被拦在关门外，山下的粮车也在等放行。到裂隘关见莫德兰，替两拨人争一条出路。',[boss(mordran.area,mordran.id)]),
- stage('c1-gate',1,'亲手抬起横杆','S10',135,9700,'亲手抬起关口横杆，沿用未熄之誓的真实获得来源。',[action('S10','captain_gate','gate_raised')]),
- stage('c1-return',1,'回来的人与留下的约定','S01-T6',135,10600,'确认工匠已经有地方落脚，再回长桌交代救援结果；合作与独立立场都能结束本章。',[event('S01-T6','c1-town-return'),event('U1-04','c1-renewed-oath')]),
+ stage('c1-captain',1,'无冕王的遗诏',mordran.area,120,8800,'无冕王临终前，把最后一道诏令刻在了麦穗纹的背面。百年来无人读过它。如今，封关者胸前正有一穗金麦。去裂隘关，击败裂隘铁侯·莫德兰。',[boss(mordran.area,mordran.id)]),
+ stage('c1-gate',1,'亲手抬起横杆','S10',135,9700,'金麦背后的遗诏只有一行。「城外尚有一人，城门便不得落锁。」抬起横杆，让工匠回家，取回「未熄之誓」。',[action('S10','captain_gate','gate_raised')]),
+ stage('c1-return',1,'传火人','S01-T6',135,10600,'把磨坊的火带回石桥镇，安顿工匠。回到地下长桌，问伊芙琳，谁还在等十八年前那班换岗人。',[event('S01-T6','c1-town-return'),event('U1-04','c1-renewed-oath')]),
 ];

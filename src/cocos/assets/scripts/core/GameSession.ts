@@ -18,14 +18,16 @@ import {equipmentText as gearText} from '../equipment/locales';
 import {bossKind} from '../combat/common/BossAwareness';
 import {BossDirectory} from '../combat/common/BossDirectory';
 import type { AreaDef, EnemySpawn, ExitDef, GameEvent, InputFrame, InteractionDef, Point, WorldQuery, SkillProjectileMetadata,AttackFeedbackMetadata } from './Contracts';
+import {LUCKY_RING} from '../equipment/data/FieldQuestEquipment';
 import { EQUIPMENT, MERCHANTS, canonicalItem, canonicalMerchant,equipmentDirectDamageMultiplier,equipmentGrowthStats,equipmentPowerMultiplier,equipmentStackLimit,isRegularEquipmentLoot, type EquipmentSlot,type ItemDef } from '../equipment/data/Equipment';
 import {SKILLS,freshDiceState,skillModifiers,rollMode,drawCheckRoll,checkChance,type DiceState,type DiceView,type CheckContext} from '../progression/common/SkillChecks';
 import {SKILL_CHECKS} from '../progression/data/SkillChecks';
-import {recordEquipmentAcquisition,equippedGearBonus,effectiveAttribute,combatCriticalChance,combatCriticalMultiplier,equippedDefense,equippedMaxHealth,equippedPenetration,equippedAttack,attackForAction,damageBonus} from '../equipment/common/EquipmentDice';
+import {recordEquipmentAcquisition,equippedGearBonus,effectiveAttribute,combatCriticalChance,combatCriticalMultiplier,finalCriticalFactor,equippedDefense,equippedMaxHealth,equippedPenetration,equippedAttack,attackForAction,damageBonus} from '../equipment/common/EquipmentDice';
 import {equipmentAfterChange,equipmentChange} from '../equipment/common/EquipmentChange';
 import {EquipmentForging,freshForging,itemForgingView,syncRandomForging,type ForgingState} from '../crafting/common/EquipmentForging';
 import {forgingAffixText} from '../crafting/data/EquipmentForging';
 import {CultivationRewards} from '../crafting/common/CultivationRewards';
+import {bountyLedger,bountyRoll,bountyTarget,bountyWanted,isBountyTarget,type BountyOrder} from '../automation/common/Bounty';
 import {GemWorkshop,freshGems,itemGemBonus,type GemState} from '../gems/common/GemWorkshop';
 import {Redemptions,freshRedemptions,redemptionEquipmentSourceLabel,type RedemptionState} from '../redemption/common/Redemption';
 import {gemCapacity} from '../gems/data/Gems';
@@ -67,10 +69,11 @@ import {GROWING_EQUIPMENT,growingDescription,growingQuestVisible,growingJournal}
 import {GrowingEquipmentLoot,growingOwned} from '../equipment/common/GrowingEquipmentLoot';
 import type {EnemyDamageElement} from '../combat/data/EnemyCombat';
 import {ChapterJourney} from '../journey/common/ChapterJourney';
+import {MercenaryContracts,BOARD,INN,MIRA} from '../journey/common/MercenaryContracts';
 import {CampaignDirector} from '../cinematics/common/CampaignDirector';
 import {EnemyHitResponse} from '../combat/common/EnemyHitResponse';
 import {playableArea,riverChapterArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../journey/data/ChapterJourney';
-import {COMBAT_LOADOUTS,prepareCombatLoadout,activateCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
+import {COMBAT_LOADOUTS,professionAcceptsItem,prepareCombatLoadout,activateCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '../progression/common/HuntingExperience';
 import {huntingKillExperience} from '../progression/data/HuntingExperience';
 import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../journey/data/CampaignStages';
@@ -80,8 +83,8 @@ import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
 import {isMainStoryBossRematch,mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
 import {borderMainStoryInteractionVisible} from '../chapters/chapter-01/data/MainBossStory';
 import {GARETH_BANNER,highlandMainStoryResponse,HRAG_HUNT_OPEN,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED} from '../chapters/chapter-02/data/MainBossStory';
-import {BUILD_PROFILE} from '../shared/BuildProfile';
-import {DevelopmentTools} from '../debug/common/DevelopmentTools';
+import {QUICK_TEST} from '../debug/common/QuickState';
+import {DevelopmentTools,QUICK_LUCKY_RING_SOURCE} from '../debug/common/DevelopmentTools';
 import {highlightedEquipment} from '../equipment/common/LootFeedback';
 import {PetSystem,freshPets,type PetState} from '../pets/common/PetSystem';
 import {PetCombat} from '../pets/common/PetCombat';
@@ -120,6 +123,7 @@ export interface GameState {
  pets:PetState;
  forging:ForgingState;
  gems:GemState;
+ bounty?:BountyOrder;
  dice:DiceState;
  version:3; progression:ProgressionState; combat:CombatState; seed:number; area:string; time:number; sequence:number; revision:number; status:'playing'|'dead'|'complete';
  player:PlayerState; enemies:EnemyState[]; encounters:Record<string,EnemyState[]>; projectiles:ProjectileState[]; fireZones:FireZone[]; barrels:BarrelState[];
@@ -164,7 +168,7 @@ type StepInput=InputFrame & {moveX:number;moveZ:number;moving:boolean;moveAngle:
  * Rules are independent of the renderer and storage platform. */
 export class GameSession {
  state:GameState;
- readonly developmentTools=new DevelopmentTools({state:()=>this.state,experience:(source,amount)=>this.gainExperience(source,amount),changed:()=>this.changed()});
+ readonly developmentTools=new DevelopmentTools({state:()=>this.state,changed:()=>this.changed(),grant:(id,source)=>this.grant(id,1,source)});
  dirty=false;
  private areaDef:AreaDef|null=null;
  private chapterTwoAnchor:{area:string;eventId:string;objectId:string}|undefined;
@@ -206,15 +210,19 @@ export class GameSession {
  private rewardedEvadeAction='';
  private lastPlayerHitId:string|undefined;
  private tacticalCounterAction:{id:string;until:number}|undefined;
- private combatRules:PureCombat=new PureCombat({state:()=>this.state,visible:(a,b)=>this.visible(a,b),height:p=>this.world.height(p),move:(p,d,r)=>this.move(p,d,r),id:p=>this.id(p),emit:(type,text,extra)=>this.emit(type,text,extra),damage:(e,value,cast,element,angle,critical,damageType,echo)=>this.damageEnemy(e,value,cast,element==='relic'||element==='relicPhysical'||element==='secondary'||element==='burn'?element:['FIR','THU'].includes(element)?'spell':'pure',angle,{element,critical,damageType,echo}),miss:(e,action,chance,roll)=>this.missEnemy(e,action,chance,roll),anchors:()=>this.enemyRules.anchors(),damageAnchor:(id,damage,cast)=>this.enemyRules.damageAnchor(id,petOutgoingDamage(this.state,damage),cast),changed:()=>this.changed()});
+ private combatRules:PureCombat=new PureCombat({state:()=>this.state,visible:(a,b)=>this.visible(a,b),height:p=>this.world.height(p),move:(p,d,r)=>this.move(p,d,r),id:p=>this.id(p),emit:(type,text,extra)=>this.emit(type,text,extra),damage:(e,value,cast,element,angle,critical,damageType,echo)=>this.damageEnemy(e,value,cast,element==='relic'||element==='relicPhysical'||element==='secondary'||element==='burn'?element:['FIR','THU'].includes(element)?'spell':'pure',angle,{element,critical,damageType,echo}),miss:(e,action,chance,roll)=>this.missEnemy(e,action,chance,roll),anchors:()=>this.enemyRules.anchors(),damageAnchor:(id,damage,action)=>{
+  const s=this.state,cast=s.combat.casts.find(c=>c.id===action);
+  const amount=Math.round(petOutgoingDamage(s,damage));
+  return this.enemyRules.damageAnchor(id,cast?.critical?amount*finalCriticalFactor(s,cast.equipment):amount,action);
+ },changed:()=>this.changed()});
  private lootRules=new CampaignLoot({state:()=>this.state,grant:(item,count,source,at)=>at?this.dropEquipment(item,source,at):this.grant(item,count,source),supply:(item,count,source,at)=>this.dropSupply(item,count,source,at),cultivation:enemy=>this.cultivation.defeat(enemy),changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
  readonly bossLoot=new BossLoot({state:()=>this.state,now:()=>this.calendarNow(),grant:(item,source,at)=>this.dropEquipment(item,source,at),collect:(item,source)=>this.grant(item,1,source),drills:(source,count)=>this.gems.reward(source,0,count),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
  revealBossDice(source:string){const view=this.canApproachInteraction()?this.bossLoot.claimDice(source):null;return {view,events:this.drain()};}
  private growingLoot=new GrowingEquipmentLoot({state:()=>this.state,changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x)});
  readonly forging=new EquipmentForging({state:()=>this.state,availability:()=>this.forgingAvailability(),id:p=>this.id(p),changed:()=>this.changed(),recalculate:()=>this.recalculate(),emit:(t,m)=>this.emit(t,m)});
  private combatRewardIdle=false;
- readonly cultivation=new CultivationRewards({materialBoost:()=>{const view=this.huntingExperience();return view.materialBoost||!BUILD_PROFILE.unlimitedDailyExperience&&this.combatRewardIdle&&view.idleEarned>=view.idleCap;},state:()=>this.state,availability:()=>this.forgingAvailability(),dismantlingAvailability:()=>this.state.dialogue?{available:false,reason:'请先结束当前交谈'}:this.equipmentAvailability(),id:p=>this.id(p),changed:()=>this.changed(),emit:(t,m,extra)=>this.emit(t,m,extra)});
- readonly gems=new GemWorkshop({state:()=>this.state,availability:()=>this.gemAvailability(),shopAvailability:merchant=>this.merchantAvailability(merchant),id:p=>this.id(p),changed:()=>this.changed(),recalculate:()=>this.recalculate(),emit:(t,m)=>this.emit(t,m)});
+ readonly cultivation=new CultivationRewards({materialBoost:()=>{const view=this.huntingExperience();return view.materialBoost||this.combatRewardIdle&&view.idleEarned>=view.idleCap;},state:()=>this.state,availability:()=>this.forgingAvailability(),dismantlingAvailability:()=>this.state.dialogue?{available:false,reason:'请先结束当前交谈'}:this.equipmentAvailability(),id:p=>this.id(p),changed:()=>this.changed(),emit:(t,m,extra)=>this.emit(t,m,extra)});
+ readonly gems=new GemWorkshop({state:()=>this.state,atMira:()=>this.mercenaries.atMira(),availability:()=>this.gemAvailability(),shopAvailability:merchant=>this.merchantAvailability(merchant),id:p=>this.id(p),changed:()=>this.changed(),recalculate:()=>this.recalculate(),emit:(t,m)=>this.emit(t,m)});
  readonly trading=new Trading({state:()=>this.state,access:m=>this.merchantAvailability(m),equipment:(m,id)=>this.buy(m,id),gems:(m,id,n)=>this.gems.purchase(m,id,n),id:p=>this.id(p),changed:()=>this.changed()});
  claimPendingGold(){const amount=collectGold(this.state);if(amount)this.changed();return amount;}
  pendingGold(){return pendingGold(this.state);}
@@ -225,17 +233,29 @@ export class GameSession {
  readonly petJourneys=new PetJourneys({state:()=>this.state,world:()=>this.world,safe:()=>this.safe(),spawn:spawns=>this.spawnPetTrial(spawns),changed:()=>this.changed(),emit:(t,m,x)=>this.emit(t,m,x),reward:source=>this.pets.recordProgress(source)});
  readonly journey=new ChapterJourney({state:()=>this.state,grant:(id,source)=>this.grant(id,1,source),experience:(source,amount)=>{this.gainExperience(source,amount);this.gems.reward(source,10,2);this.cultivation.reward(source,chapterForArea(this.state.area));},changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
  readonly treasure=new TreasureSystem({state:()=>this.state,safe:()=>this.safe()&&!this.inCombat(),visible:(a,b)=>this.visible(a,b),grant:(id,source)=>this.grant(id,1,source),grantGems:source=>this.gems.treasureReward(source),changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
+ private contractDay(commit=false){
+  if(commit&&ensureDailyExperience(this.state.receipts,this.calendarNow(),this.state.progression.level))this.changed();
+  return this.huntingExperience().day;
+ }
+ readonly mercenaries=new MercenaryContracts({
+  game:this,day:commit=>this.contractDay(commit),
+  near:id=>{
+   const s=this.state,anchor=this.areaDef?.objects.find(o=>o.id===id);
+   return s.area===INN&&this.areaDef?.id===INN&&!!anchor&&s.status!=='dead'&&!s.dice.active
+    &&this.safe()&&!this.inCombat()&&interactionInRange(this.world,s.player,anchor);
+  },
+  show:(id,title,text,options)=>this.dialogue(id,title,text,options),
+  changed:()=>this.changed(),emit:(type,text,data)=>this.emit(type,text,data),
+  offer:()=>{this.state.flags.offer_seen=true;this.offer();},
+ });
  readonly highlandErrands=new HighlandErrands({
-  state:()=>this.state,day:commit=>{
-   if(commit&&ensureDailyExperience(this.state.receipts,this.calendarNow(),this.state.progression.level))this.changed();
-   return this.huntingExperience().day;
-  },safe:()=>this.safe()&&!this.inCombat(),dialogue:(id,title,body,options)=>this.dialogue(id,title,body,options),
+  state:()=>this.state,day:commit=>this.contractDay(commit),safe:()=>this.safe()&&!this.inCombat(),dialogue:(id,title,body,options)=>this.dialogue(id,title,body,options),
   changed:()=>this.changed(),experience:(source,amount)=>this.gainExperience(source,amount),emit:(type,message,extra)=>this.emit(type,message,extra),
   treasure:()=>{const p=this.state.player;p.healthPotions=Math.min(SUPPLIES.SUPPLY_HEALTH.capacity,p.healthPotions+1);p.iron=Math.min(9999,p.iron+2);this.changed();},
   forge:(item,source)=>this.grant(item,1,source),
  });
  readonly campaign=new CampaignDirector({state:()=>this.state,spawnWave:enemies=>this.spawnCampaignWave(enemies),experience:(source,amount)=>{this.gainExperience(source,amount);},changed:()=>this.changed(),emit:(type,text,extra)=>this.emit(type,text,extra)});
- readonly chapterTwo=new ChapterTwoEncounters({state:()=>this.state,withdraw:ids=>this.withdrawChapterTwoEnemies(ids),battleReady:()=>this.campaign.battleReady(),changed:()=>this.changed(),emit:(type,text)=>this.emit(type,text)});
+ readonly chapterTwo=new ChapterTwoEncounters({state:()=>this.state,withdraw:ids=>this.withdrawEncounterEnemies(ids),battleReady:()=>this.campaign.battleReady(),changed:()=>this.changed(),emit:(type,text)=>this.emit(type,text)});
  get enemyWaves(){return this.enemyRules.waves;}
  private enemyRules:EnemyCombat=new EnemyCombat({speed:e=>this.combatRules.enemySpeed(e),playerRunSpeed:()=>this.movementSpeed,state:()=>this.state,id:prefix=>this.id(prefix),visible:(a,b)=>this.visible(a,b),move:(p,d,r)=>this.move(p,d,r),path:(a,b)=>this.world.path?.(a,b)??[],emit:(type,text,extra)=>this.emit(type,text,extra),hurt:(damage,source,heavy,element,ground,hitId,previousStepHitId)=>this.hurt(damage,source,heavy,element,ground,hitId,undefined,previousStepHitId),changed:()=>this.changed()});
  private hitResponse=new EnemyHitResponse({state:()=>this.state,move:(e,d,r)=>this.move(e,d,r),height:p=>this.world.height(p),shift:(e,d)=>this.enemyRules.shiftCaster(e,d),emit:(t,m,x)=>this.emit(t,m,x)});
@@ -249,6 +269,7 @@ export class GameSession {
   prepareCombatLoadout(this.state.combat,this.state.equipment.weapon,this.state.progression);
  }
  private redemptionAvailability():{available:boolean;reason:string}{
+  if(this.developmentTools.enabled)return {available:false,reason:'验证旅程不能兑换奖励'};
   const s=this.state;
   if(s.status==='dead'||s.player.hp<=0)return {available:false,reason:'请先返回检查点，再领取礼包'};
   if(s.dialogue||s.dice.active)return {available:false,reason:'请先完成当前交谈或检定'};
@@ -455,6 +476,39 @@ export class GameSession {
   const before=enemy.hp;enemy.hp=Math.max(0,enemy.hp-amount);this.recordCombat(enemy);
   this.emit('hit',undefined,{id:enemy.id,value:amount,hpLost:before-enemy.hp,source:'pet',element:'pet',action:this.id('pet-echo'),petEligible:false,critical:false,lethal:enemy.hp<=0,at:{x:enemy.x,z:enemy.z},pet});this.changed();return true;
  }
+ bountyLedger(){return bountyLedger(this.state,this.huntingExperience().day);}
+ /** A contract uses the local spawn art, never a regular pack member or its rewards. */
+ private revealBounty(b:BountyOrder,pursuit:boolean){
+  const s=this.state,p=s.player,clue=HUNT_ENCOUNTERS[b.area]?.[b.site];
+  if(!clue||s.area!==b.area||s.enemies.length>=200||(!pursuit&&dist(p,clue)>1.1))return false;
+  for(let i=0;i<8;i++){
+   const theta=Math.PI/4*((i+b.serial)%8),candidate={x:p.x+3.6*Math.cos(theta),z:p.z+3.6*Math.sin(theta)};
+   const point=this.world.recoverPosition?.(candidate,.55,s.area)??candidate;
+   if(dist(p,point)<2||!this.visible(p,point)||this.world.path&&!this.world.path(p,point).length)continue;
+   const wanted=bountyWanted(b),templateId=wanted?'R1-1':clue.templateId;
+   b.phase=pursuit?'pursuit':'fight';
+   s.enemies.push(this.spawn({id:bountyTarget(b),kind:wanted?'raider':clue.kind,templateId,contentId:templateId,level:b.level,x:point.x,z:point.z}));
+   this.changed();return true;
+  }
+  return false;
+ }
+ investigateBounty(){
+  const b=this.state.bounty;
+  return !!b&&b.phase==='track'&&this.revealBounty(b,false);
+ }
+ finishBountyFight(){
+  const s=this.state,b=s.bounty;
+  if(!b||b.area!==s.area||!(b.phase==='fight'||b.phase==='pursuit'))return false;
+  const target=s.enemies.find(e=>e.id===bountyTarget(b));
+  const expired=b.phase==='pursuit'&&b.remaining<=0;
+  if(!target||!expired&&(target.phase!=='dead'||b.phase==='fight'&&bountyWanted(b)&&dist(s.player,target)>1.2))return false;
+  const next=b.phase==='pursuit'?(expired?'lost':'won'):'paid';
+  if(b.phase==='fight'&&bountyRoll(s.seed,b).pursue){
+   if(!this.revealBounty(b,true))return false;
+  }else b.phase=next;
+  this.withdrawEncounterEnemies([target.id]);
+  return true;
+ }
  private spawnPetTrial(spawns:EnemySpawn[]):boolean {
   const s=this.state,area=this.areaDef;if(!petAvailable(s)||!area||!this.safe()||!spawns.length||spawns.length>8||s.enemies.length+spawns.length>200||spawns.some(spawn=>s.enemies.some(enemy=>enemy.id===spawn.id)))return false;
   const prepared:EnemySpawn[]=[];
@@ -644,12 +698,13 @@ export class GameSession {
   const access=this.merchantAvailability('lorn');
   return access.available?{available:true,reason:'洛恩的锻炉'}:access;
  }
- equip(item:string,slot?:string):boolean{
+ equip(item:string,slot?:string):boolean{return this.equipForFamily(item,slot);}
+ private equipForFamily(item:string,slot:string|undefined,family?:CombatFamily):boolean{
   const id=canonicalItem(item),def=EQUIPMENT[id];if(!def||!this.state.provenance[id]||!this.equipmentAvailability().available||this.state.progression.level<(def.requiredLevel??1))return false;
   if(def.kind==='spell'){
    const i=slot==='spell1'?1:0;if(this.state.equipment.spells[1-i]===id)return false;this.state.equipment.spells[i]=id;
   }else{
-   const change=this.equipmentChange(id,slot);if(!change.available&&change.block!=='equipped')return false;
+   const change=equipmentChange(this.state,id,slot,this.equipmentAvailability(),family);if(!change.available&&change.block!=='equipped')return false;
    this.state.equipment=equipmentAfterChange(this.state,change);
   }
   if(def.slot==='weapon')prepareCombatLoadout(this.state.combat,this.state.equipment.weapon,this.state.progression);
@@ -670,7 +725,7 @@ export class GameSession {
  claimJourneyWeapon(chapter:number,route:string,item:string){return this.state.status!=='dead'&&!this.state.dialogue&&!this.state.dice.active&&this.equipmentAvailability().available&&this.journey.claim(chapter,route,item);}
  setCounts():Record<string,number>{const counts:Record<string,number>={};for(const [key,id] of Object.entries(this.state.equipment)){if(key==='spells'||typeof id!=='string')continue;const set=EQUIPMENT[id]?.set;if(set)counts[set]=(counts[set]??0)+1;}return counts;}
  itemView(id:string):ItemDef {
-  const original=EQUIPMENT[id];if(!original)return original;const acquisitionSource=treasureEquipmentSourceLabel(this.state,id)??redemptionEquipmentSourceLabel(this.state,id),d=acquisitionSource?{...original,source:acquisitionSource,acquisitionSource}:original;const base=d.growthMode==='level'?{...d,maxHp:(d.maxHp??0)+equipmentGrowthStats(id,this.state.progression.level).maxHp,description:growingDescription(d,this.state.progression.level)}:d,f=itemForgingView(this.state,id)!,improvement=f.affixes.map(forgingAffixText).join('；'),description=[base.description,`强化＋${f.rank} · 当前上限＋${f.cap} · 装备极限＋${f.maximum}`,`强化属性 ${f.affixes.length}／${f.capacity}${improvement?'：'+improvement:''}`].filter(Boolean).join('\n');
+  const original=EQUIPMENT[id];if(!original)return original;const acquisitionSource=id===LUCKY_RING&&this.state.provenance[id]===QUICK_LUCKY_RING_SOURCE?'快速验证 · 旅程操作':treasureEquipmentSourceLabel(this.state,id)??redemptionEquipmentSourceLabel(this.state,id),d=acquisitionSource?{...original,source:acquisitionSource,acquisitionSource}:original;const base=d.growthMode==='level'?{...d,maxHp:(d.maxHp??0)+equipmentGrowthStats(id,this.state.progression.level).maxHp,description:growingDescription(d,this.state.progression.level)}:d,f=itemForgingView(this.state,id)!,improvement=f.affixes.map(forgingAffixText).join('；'),description=[base.description,`强化＋${f.rank} · 当前上限＋${f.cap} · 装备极限＋${f.maximum}`,`强化属性 ${f.affixes.length}／${f.capacity}${improvement?'：'+improvement:''}`].filter(Boolean).join('\n');
   const g=itemGemBonus(this.state,id),capacity=gemCapacity(d),count=this.state.gems?.items[id]?.sockets.slice(0,capacity).reduce((total,gem)=>total+Number(!!gem),0)??0;
   return {...base,name:base.name+(f.rank?` ＋${f.rank}`:''),maxHp:(base.maxHp??0)+f.bonus.maxHp+g.maxHp,armor:(base.armor??0)+f.bonus.armor+g.armor,description:description+'\n'+(capacity?gemText('item.sockets',{count,capacity}):gemText('item.noSockets'))};
  }
@@ -696,6 +751,7 @@ export class GameSession {
   // Creator's loose spread transform treats Set as one array element; materialise it explicitly.
   const describe=(flags:string[])=>Array.from(new Set(flags.map(flag=>d.prerequisiteHints?.[flag]??Object.values(CAMPAIGN_EVENTS).find(event=>event.sets?.includes(flag))?.label??campaignText('event.requires'))));
   const missing=d.requires?.filter(flag=>!s.flags[flag])??[],reasons:string[]=[];
+  if(d.requiredLevel&&s.progression.level<d.requiredLevel)reasons.push(`需达到 ${d.requiredLevel} 级`);
   if(missing.length)reasons.push(campaignText('event.requiresAll',{requirements:describe(missing).join('；')}));
   if(d.requiresAny?.length&&!d.requiresAny.some(flag=>s.flags[flag]))reasons.push(campaignText('event.requiresAny',{requirements:describe(d.requiresAny).join(' / ')}));
   if(d.requiresReceipts&&Object.entries(d.requiresReceipts).some(([key,value])=>s.receipts[key]!==value))reasons.push('需要先完成对应的现场选择与证据核验');
@@ -850,7 +906,7 @@ export class GameSession {
  assignActiveSkill(_slot:number,_id:string|null):boolean{this.emit('notice','技能栏已固定，解锁后自动启用；可在技能页调整加点。');return false;}
  combatLoadoutChange(family:CombatFamily,preferredWeapon?:string){
   const s=this.state,access=this.equipmentAvailability(),preset=Object.prototype.hasOwnProperty.call(COMBAT_LOADOUTS,family)?COMBAT_LOADOUTS[family]:undefined;
-  const valid=(id:string)=>!!preset&&s.inventory[id]>0&&!!s.provenance[id]&&EQUIPMENT[id]?.kind===EQUIPMENT[preset.weapon].kind&&s.progression.level>=(EQUIPMENT[id].requiredLevel??1);
+  const valid=(id:string)=>!!preset&&s.inventory[id]>0&&!!s.provenance[id]&&EQUIPMENT[id]?.slot==='weapon'&&professionAcceptsItem(family,id)&&s.progression.level>=(EQUIPMENT[id].requiredLevel??1);
   const owned=Object.keys(s.inventory).filter(valid).sort((a,b)=>equipmentPowerMultiplier(b,s.progression.level)-equipmentPowerMultiplier(a,s.progression.level)||a.localeCompare(b));
   const weapon=preferredWeapon?(valid(preferredWeapon)?preferredWeapon:undefined):valid(s.equipment.weapon)?s.equipment.weapon:owned[0];
   const token=JSON.stringify([family,weapon,s.equipment,s.progression.level,s.combat.family,s.combat.loadouts]);
@@ -860,7 +916,7 @@ export class GameSession {
  }
  applyCombatLoadout(family:CombatFamily,preferredWeapon?:string,expectedToken?:string):boolean{
   const change=this.combatLoadoutChange(family,preferredWeapon);if(!change.available||!change.weapon||expectedToken!==undefined&&expectedToken!==change.token)return false;
-  if(this.state.equipment.weapon!==change.weapon&&!this.equip(change.weapon))return false;
+  if(this.state.equipment.weapon!==change.weapon&&!this.equipForFamily(change.weapon,'weapon',family))return false;
   this.resetCombatTransient();prepareCombatLoadout(this.state.combat,this.state.equipment.weapon,this.state.progression,family);this.recalculate();this.changed();return true;
  }
  assignPassive(_slot:number,_id:string|null):boolean{this.emit('notice','职业被动已固定，解锁后自动生效。');return false;}
@@ -869,12 +925,10 @@ export class GameSession {
  allocateAttribute(key:Attribute,count=1):boolean{const p=this.state.progression;if(!ATTRIBUTES.includes(key)||!Number.isInteger(count)||count<1||count>p.unspentPoints||p.attributes[key]+count>10+attributePointBudget(p.level)||!this.allocationAvailability().available)return false;p.attributes[key]+=count;p.unspentPoints-=count;this.recalculate();this.changed();return true;}
  respecAttributes():boolean{if(!this.allocationAvailability().available)return false;const p=this.state.progression;this.resetCombatTransient();for(const key of ATTRIBUTES)p.attributes[key]=10;p.unspentPoints=attributePointBudget(p.level);this.recalculate();this.changed();return true;}
  campaignExperienceView(chapter=chapterForArea(this.state.area)){const p=this.state.progression;const credits=p.discardedXp?Object.fromEntries(Object.keys(p.xpReceipts).map(source=>[source,creditedXp(p,source)!])):p.xpReceipts;return campaignExperienceView(chapter,credits);}
- raiseToMaxLevel():boolean{const remaining=remainingPlayerXp(this.state.progression);return BUILD_PROFILE.name==='dev'&&remaining>0&&this.gainExperience(`local-playtest-level${PLAYER_MAX_LEVEL}`,remaining);}
  awardExperience(source:string):boolean{const event=MAIN_XP_EVENTS.find(e=>e.id===source);if(!event)return false;return this.gainExperience(source,event.experience);}
  huntingExperience(){return huntingExperienceView(this.state.receipts,this.calendarNow(),this.state.progression.level);}
  private gainExperience(source:string,amount:number,repeat=false,idleHunting=false){
   const quote=campaignExperienceQuote(source,amount,this.state.progression.xpReceipts);amount=quote.amount;
-  if(/^(enemy:|hunt:|growing-rematch:)/.test(source))amount*=BUILD_PROFILE.monsterExperienceMultiplier;
   const p=this.state.progression;
   if(ensureDailyExperience(this.state.receipts,this.calendarNow(),p.level))this.changed();
   if(!repeat&&p.xpReceipts[source]!==undefined)return false;
@@ -933,6 +987,7 @@ export class GameSession {
   while(remaining>1e-8){const step=Math.min(.02,remaining);this.step(step,clean,first,idleHunting);remaining-=step;first=false;if(this.state.player.hp<=0)break;}
   this.combatRules.pruneActionEffects();
   this.updateCombatEngagement();
+  if(this.state.bounty&&this.state.player.hp>0)this.mercenaries.progressBounty(dt);
   this.discoverWaypoint();
   const task=this.journey.currentTask();
   if(task&&task.goal!=='observe'&&this.state.player.hp>0&&this.safe()&&this.journey.complete(task.id))this.campaign.task(task.id);
@@ -1119,7 +1174,8 @@ export class GameSession {
   const contactWeapon=cast?.weapon??s.projectiles.find(q=>q.id===action)?.weapon??s.equipment.weapon;
   const sword=source!=='environment'&&EQUIPMENT[contactWeapon]?.kind==='sword';
   const rating=this.enemyHitRating(e,damageType,sword),pen=source==='environment'?0:equippedPenetration(s),mitigated=resolveDamage(value,rating,pen);
-  const applied=source==='environment'?mitigated:petOutgoingDamage(s,mitigated,e);
+  const criticalFactor=feedback?.critical?finalCriticalFactor(s,cast?.equipment):1;
+  const applied=source==='environment'?mitigated:petOutgoingDamage(s,mitigated,e)*criticalFactor;
   const oldHp=e.hp;e.hp=Math.max(e.trainingDummy?1:0,e.hp-applied);if(oldHp>0&&e.hp<=0){this.combatRules.growingKill(action,source,e);if(['main','pure','spell','skill','basic'].includes(source)&&Object.values(s.equipment).some(id=>typeof id==='string'&&EQUIPMENT[id]?.passive==='hunt-renewal')&&!(s.cooldowns.lifecycleHeal>0)&&s.player.hp>0){const healed=restorePlayerHealth(s,(s.player.maxHp-s.player.hp)*.03);s.cooldowns.lifecycleHeal=5;if(healed>0)this.emit('heal',gearText('loot.huntHeal',{amount:Math.round(healed)}),{value:healed});}}this.emit('hit',undefined,{id:e.id,value:applied,hpLost:oldHp-e.hp,...audio,material:guardedSource&&guardFactor<1||profile?.body==='machine'?'metal':'soft',element:feedback?.element??source,damageType,critical:feedback?.critical??false,lethal:e.hp<=0,petEligible:this.petEligibleTarget(e)&&direct&&skillId!=='FIR_04',skillId,stepGuarded,charged:s.projectiles.find(q=>q.id===action||q.feedbackActionId===action)?.charged??false,angle,source,action,comboStage:s.action?.id===action?s.action.comboStage:undefined,at:{x:e.x,z:e.z},opening:opening>1&&(e.phase==='recovery'||e.phase==='stagger')});
   if(feedback?.echo&&e.hp>0&&mitigated>0){
    // Every echo copies its own resolved parent hit, including a single bound ultimate wave.
@@ -1374,7 +1430,7 @@ export class GameSession {
   this.combatRewardIdle=idleHunting;
   const s=this.state;
   for(const e of s.enemies)if(e.hp<=0&&e.phase!=='dead'){e.phase='dead';e.hp=0;e.diedAt=s.time;
-   if(e.trainingEnemy){this.changed();this.emit('defeat',undefined,{id:e.id});continue;}
+   if(e.trainingEnemy||isBountyTarget(e.id)){this.changed();this.emit('defeat',undefined,{id:e.id});continue;}
    if(e.respawnSeconds){
     e.respawnAt=s.time+e.respawnSeconds;
     if(this.lootRules.hunt(e)){
@@ -1383,7 +1439,7 @@ export class GameSession {
      this.gainExperience(`hunt:${s.area}:${e.id}`,huntingKillExperience(e.level??1,s.progression.level,e.templateId?.includes('ALPHA')),true,idleHunting);
      if(!idleHunting)this.highlandErrands.hunt(s.area,e.id,cycle);
      const source=campaignPatrolExperience(s.area,e.id,cycle);if(source)this.gainExperience(source,0);
-     this.journey.hunt();this.growingLoot.hunt();
+     this.mercenaries.hunt(e);this.journey.hunt();this.growingLoot.hunt();
     }
     this.changed();this.emit('defeat',undefined,{id:e.id});continue;
    }
@@ -1403,7 +1459,7 @@ export class GameSession {
    const enemy=s.enemies[i];
    if(enemy.diedAt===s.time){latestDefeat=enemy;break;}
   }
-  this.lootRules.encounter(latestDefeat);if(s.player.hp<=0&&s.status!=='dead'){s.status='dead';s.dialogue=null;s.action=null;this.changed();this.emit('death','返回最近检查点；已击败敌人与已消耗物品保留');}
+  this.lootRules.encounter(latestDefeat);if(s.player.hp<=0&&s.status!=='dead'){s.status='dead';if(s.bounty?.phase==='pursuit')s.bounty.remaining=0;s.dialogue=null;s.action=null;this.changed();this.emit('death','返回最近检查点；已击败敌人与已消耗物品保留');}
   this.combatRewardIdle=false;
  }
  private rewardDefeat(e:EnemyState,idleHunting:boolean,fallenId=e.id){
@@ -1428,7 +1484,7 @@ export class GameSession {
   if(isHighlandPatrol(a)){this.highlandErrands.patrol.interact(def??object);return this.drain();}
   if(a==='pet_journey'){this.petJourneys.interact(object.id);return this.drain();}
   if(['offer','merchant','meeting','finish','checkpoint','recover','release_workers','disable_trap','cache'].includes(a)&&!this.safe()){this.emit('notice','附近仍有敌人或火焰');return this.drain();}
-  if(a==='journey_board'){this.emit('journey_open');}
+  if(a==='journey_board'){if(def?.id===BOARD)this.mercenaries.board();else this.emit('journey_open');}
   else if(a==='hunting_guide'){this.emit('hunting_open');}
   else if(a==='journey_task'){const task=this.journey.currentTask();if(!this.safe())this.emit('notice','先离开敌人的攻击范围');else if(this.journey.complete(object.eventId??''))this.campaign.task(object.eventId??'');else this.emit('notice',task?.goal==='hunt'?`本地游荡怪 ${this.journey.progress(task)} / ${task.kills}，达成后自动结算`:'先完成前一任务；本地固定守军与增援结束后自动结算');}
   else if(a==='growing_scene'){if(!this.safe()){this.emit('notice','先离开敌人的攻击范围再调查');return this.drain();}this.growingLoot.scene(object.eventId??'');}
@@ -1436,7 +1492,7 @@ export class GameSession {
   else if(a==='campaign_event'&&object.eventId){this.beginCampaignEvent(object.eventId);}
   else if(a==='skill_archive'){this.gainExperience(`archive:${s.area}:${object.id}`,s.area.startsWith('U2')?900:s.area.startsWith('H')?450:220);this.emit('inspect','永久技能档案已记录，按角色等级开放技能');}
   else if(a==='dice_check'&&object.check){this.beginCheck(object.check,object.id);}
-  else if(a==='offer'){s.flags.offer_seen=true;this.offer();}
+  else if(a==='offer'){if(def?.id!==MIRA||!this.mercenaries.mira()){s.flags.offer_seen=true;this.offer();}}
   else if(a==='independent_clue'){s.flags.independent_clue=true;s.receipts[`interaction:${s.area}:${object.id}`]=true;this.emit('notice',object.description||'信使的记录指向地下。无需接约也可追查。');this.changed();}
   else if(a==='recover'||a==='rescue_cart'){
    if(s.enemies.some(e=>e.hp>0&&!e.respawnSeconds)){this.emit('notice','先解除圣匣车旁的全部守军');return this.drain();}
@@ -1479,7 +1535,7 @@ export class GameSession {
   deployChainwellGuards(s,e=>this.spawn(e));
   this.changed();this.emit('notice',gearText(bossRewardKind(enemy)==='fixed'?'loot.mainRematchStarted':'loot.rematchStarted'));
  }
- private withdrawChapterTwoEnemies(ids:readonly string[]){
+ private withdrawEncounterEnemies(ids:readonly string[]){
   const s=this.state,removed=new Set(ids);if(!removed.size)return;
   s.enemies=s.enemies.filter(enemy=>!removed.has(enemy.id));
   // Finish the player's released actions before their saved target disappears.
@@ -1508,7 +1564,7 @@ export class GameSession {
   if(d.peacefulResolution){const retired:EnemyState[]=[];for(const e of s.enemies)if(e.hp>0&&!e.respawnSeconds&&!isExpeditionGuard(e.id)){
    if(e.bossId){if(!peacefulBossTarget(d.id,s.area,e))continue;e.hp=0;e.phase='dead';e.combat=undefined;delete e.bossReturning;delete e.diedAt;s.receipts[peacefulBossReceipt(d.id,e.id)]=true;retired.push(e);continue;}
    e.hp=0;e.phase='dead';this.once(`kill:${s.area}:${e.id}`,()=>{const level=e.level??1,template=CAMPAIGN_ENEMY_TEMPLATES[e.templateId??''];if(!isExpeditionGuard(e.id)&&!campaignFighter(e)?.deferExperience)this.gainExperience(`enemy:${s.area}:${e.id}`,template?.firstClearExperience??(20+8*(level-1)));this.lootRules.enemy(e);});
-  }if(retired.length){this.withdrawChapterTwoEnemies(retired.map(e=>e.id));s.enemies.push(...retired);}}s.encounters[s.area]=clone(s.enemies);this.lootRules.encounter();
+  }if(retired.length){this.withdrawEncounterEnemies(retired.map(e=>e.id));s.enemies.push(...retired);}}s.encounters[s.area]=clone(s.enemies);this.lootRules.encounter();
   if(!shared){if(!campaignExperienceQuote(d.experienceEvent??key,d.experience??0).registered){if(d.gold)this.gold(key,d.gold);s.player.iron=Math.min(9999,s.player.iron+(d.iron??0));s.player.runes=Math.min(9999,s.player.runes+(d.runes??0));s.player.cores=Math.min(9999,s.player.cores+(d.cores??0));}for(const item of d.items??[])this.grant(item,1,key);if(chosenItem)this.grant(chosenItem,1,key);else if(d.choiceItems?.length&&!d.choiceItems.some(item=>!s.inventory[item])){s.player.iron=Math.min(9999,s.player.iron+2);creditGold(s,12);}if(d.experienceEvent)this.awardExperience(d.experienceEvent);}
   s.receipts[key]=true;if(!shared)this.gainExperience(key,d.experience??0);if(choice)s.receipts[`campaign:choice:${d.id}`]=choice;if(!isExpeditionEvent(d.id))this.cultivation.reward(key,chapterForArea(d.area));s.dialogue=null;this.syncProgression();this.syncEarlyEnemies();this.syncCampaignStages();if(d.id.startsWith('investigate-'))this.growingLoot.opportunity();this.campaign.task(d.id);if(s.flags.m8_complete){s.flags.complete=true;s.status='complete';this.emit('complete','终局行动已完成，世界进度已保存');}this.changed();this.emit('quest',highlandMainStoryResponse(d.id,s.flags)??choiceDef?.text??d.completionText??campaignText('event.complete',{label:d.label}),{id:d.id});
   this.treasure.onCampaignEvent(d.id);
@@ -1531,6 +1587,7 @@ export class GameSession {
  choose(id:string):GameEvent[]{
   const s=this.state,d=s.dialogue;if(!d||s.dice.active||!d.options.some(o=>o.id===id))return [];
   if(d.id.startsWith('treasure:')){this.treasure.choose(d.id,id);this.syncCampaignStages();return this.drain();}
+  if(d.id.startsWith('mercenary:')){this.mercenaries.choose(id);return this.drain();}
   if(d.id===HIGHLAND_ERRAND_DIALOGUE){this.highlandErrands.choose(id);return this.drain();}
   if(isHighlandPatrolDialogue(d.id)){this.highlandErrands.patrol.choose(id);return this.drain();}
   if(d.id.startsWith('chapter2:')){
@@ -1697,5 +1754,6 @@ export function validateSnapshot(value:unknown):asserts value is GameState {
  };
  if(!jsonSafe(value))return fail();
  validateCurrentSnapshot(value);
+ if(!QUICK_TEST&&Object.keys(value.receipts).some(id=>id.startsWith('quick:')))return fail();
  if(value.progression.totalXp>PLAYER_MAX_XP)throw new Error('存档等级超出当前版本上限');
 }

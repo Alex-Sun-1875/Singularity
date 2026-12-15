@@ -1,7 +1,7 @@
 import {canonicalItem,EQUIPMENT,type EquipmentSlot} from '../data/Equipment';
 import type {GameState} from '../../core/GameSession';
 
-export type EquipmentChangeBlock='missing'|'unowned'|'level'|'slot'|'two-handed'|'equipped'|'busy'|null;
+export type EquipmentChangeBlock='missing'|'unowned'|'level'|'profession'|'slot'|'two-handed'|'equipped'|'busy'|null;
 export interface EquipmentChange {
  id:string;slot:EquipmentSlot;available:boolean;block:EquipmentChangeBlock;
  reason:string;requiredLevel:number;from?:EquipmentSlot;replaced?:string;offhand?:string;
@@ -14,7 +14,7 @@ export function equipmentAfterChange(state:GameState,change:EquipmentChange):Gam
  return equipment;
 }
 /** One query drives the visible action and the actual transaction. No UI or engine dependencies. */
-export function equipmentChange(state:GameState,item:string,requested:string|undefined,access:{available:boolean;reason:string}):EquipmentChange{
+export function equipmentChange(state:GameState,item:string,requested:string|undefined,access:{available:boolean;reason:string},family=state.combat.family):EquipmentChange{
  const id=canonicalItem(item),def=EQUIPMENT[id],eq=state.equipment;
  const from=(Object.keys(eq) as (keyof typeof eq)[]).find(k=>k!=='spells'&&eq[k]===id) as EquipmentSlot|undefined;
  let slot:EquipmentSlot=def?.slot==='spell'?'weapon':def?.slot??'weapon';
@@ -25,6 +25,7 @@ export function equipmentChange(state:GameState,item:string,requested:string|und
  const blocked=(block:EquipmentChangeBlock)=>({...result,block});
  if(!def||def.kind==='spell')return blocked('missing');
  if(!state.inventory[id]||!state.provenance[id])return blocked('unowned');
+ if(def.exclusiveFamily&&def.exclusiveFamily!==family)return blocked('profession');
  if(requested&&requested!==slot)return blocked('slot');
  if(eq[slot]===id)return blocked('equipped');
  if(state.progression.level<result.requiredLevel)return blocked('level');

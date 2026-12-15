@@ -2,16 +2,16 @@
 
 ## 成长、获取与效果
 
-- 当前传奇武器按角色当前等级成长至 Lv80，提升武器强度和对应主属性。四流派分别为单手剑／力量、双手弓／敏捷、双手火杖／智力、双手雷杖／智力。具名早期武器可从 Lv1 装备，章节武器需满足各自的佩戴等级。将定值武器改为成长武器时，门槛等级的强度至少保有原值。强化、宝石和独有效果继续从装备本身读取。[武器配置](../../../../src/cocos/assets/scripts/equipment/data/Equipment.ts) · [成长曲线](../../../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts) · [强度与伤害](../../../../docs/design/combat-damage-system.md)
-- 章节固定奖励承担构筑保障，随机奖励提供不同打法。第二章固定武器系列「断岳之誓」对应稳攻，增加直接攻击和技能的伤害。随机系列「山桥破阵」在敌人恢复或失衡时有额外直接伤害。固定系列的领取节点按当前首通结算配置核对，随机条目及流派匹配从同章首领奖池读取。后续章节的配表和开放状态分别核对。[章节装备](../../../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts) · [关底首通奖励](../../../../docs/design/story-boss-rewards-v1.md) · [首领奖池](../../../../src/cocos/assets/scripts/equipment/common/EquipmentLootPools.ts)
+- 当前传奇武器按角色当前等级成长至 Lv80，提升武器强度和对应主属性。仅弓占用双手。四流派分别为单手剑／力量、双手弓／敏捷、单手火杖／智力、单手雷杖／智力。具名早期武器可从 Lv1 装备，章节武器需满足各自的佩戴等级。将定值武器改为成长武器时，门槛等级的强度至少保有原值。强化、宝石和独有效果继续从装备本身读取。[武器配置](../../../../src/cocos/assets/scripts/equipment/data/Equipment.ts) · [成长曲线](../../../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts) · [强度与伤害](../../../../docs/design/combat-damage-system.md)
+- 章节固定奖励承担构筑保障，随机奖励提供不同打法。第二章首胜按当前职业固定掉落一件专属神器。战士获得「破晓」，弓手获得「惊鸿」，火法获得「星陨」，雷法获得「龙吟」。固定系列的领取节点按当前首通结算配置核对，随机条目及流派匹配从同章首领奖池读取。后续章节的配表和开放状态分别核对。[章节装备](../../../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts) · [关底首通奖励](../../../../docs/design/story-boss-rewards-v1.md) · [首领奖池](../../../../src/cocos/assets/scripts/equipment/common/EquipmentLootPools.ts)
 - 具名武器的独有效果应体现触发动作、时机和收获。设计和评审时核对多段命中的结算粒度、触发间隔、目标上限和次级效果重入，按实际战斗事件写说明。具名 DG 装备沿用同旅程唯一凭证。改来源时同时核对物品展示、真实发奖入口和旧档取得记录。[独有效果实现](../../../../src/cocos/assets/scripts/combat/common/GrowingEquipmentCombat.ts) · [装备词库](../../../../src/cocos/assets/scripts/equipment/locales/zh-CN.ts) · [存档兼容记录](../../../../docs/design/equipment-lifecycle-v3-integration.md)
 
 | 具名武器 | 流派 | 设计辨识点 |
 | --- | --- | --- |
 | 最后一班岗 `DG_L01` | 破军 · 单手剑 | 守岗。战技命中多目标或首领后，下一次近战战技首次命中获得护盾。 |
 | 逐月之弦 `DG_L02` | 逐风 · 双手弓 | 踏风。有效移动后，下一次弓术首次命中获增伤。 |
-| 长夜圣烛 `DG_L03` | 烈焰 · 双手火杖 | 余烬收束。命中已燃烧目标，提前结算并增强一部分剩余燃烧。 |
-| 雨前的静默 `DG_L04` | 雷霆 · 双手雷杖 | 迟雷。雷术留下延时雷印，另一施放可提前引爆并增强伤害。 |
+| 长夜圣烛 `DG_L03` | 烈焰 · 单手火杖 | 余烬收束。命中已燃烧目标，提前结算并增强一部分剩余燃烧。 |
+| 雨前的静默 `DG_L04` | 雷霆 · 单手雷杖 | 迟雷。雷术留下延时雷印，另一施放可提前引爆并增强伤害。 |
 
 成长装小集保存了原始叙事与造型简报。使用其中的外观描述前核对接入记录，改数值、发奖或效果前以现行代码为准。[成长装设计小集](../../../../docs/design/growing-equipment-catalog-v1.md) · [现行数值和物品定义](../../../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)
 

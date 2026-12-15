@@ -37,11 +37,11 @@ const chapterRows = model.chapters.map(chapter => {
   return {...chapter, main, boss, fixedCombat, exploration, mandatory};
 });
 const normalWeapon = EQUIPMENT.LC1_T_E_FIR;
-const normalRing = EQUIPMENT.LC1_T_L;
-if (!normalWeapon || !normalRing) throw Error('Current early equipment references changed');
+const normalMail = EQUIPMENT.LC1_T_L;
+if (!normalWeapon || !normalMail) throw Error('Current early equipment references changed');
 const early = model.earlyScenario;
-const firstForge = forgingCost(normalWeapon, 1).gold + forgingCost(normalRing, 1).gold;
-const secondForge = forgingCost(normalWeapon, 2).gold + forgingCost(normalRing, 2).gold;
+const firstForge = forgingCost(normalWeapon, 1).gold + forgingCost(normalMail, 1).gold;
+const secondForge = forgingCost(normalWeapon, 2).gold + forgingCost(normalMail, 2).gold;
 const earlyRows = [];
 for (const route of ['main', 'exploration']) {
   const counts = route === 'main' ? early.chapter1MainGemCounts : early.chapter1ExplorationGemCounts;

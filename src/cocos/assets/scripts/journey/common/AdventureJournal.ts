@@ -1,6 +1,9 @@
 import {specialTreasureQuests,treasureJournal} from '../../treasure/common/TreasureJournal';
 import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone,campaignStageExperience,campaignChapterReady,campaignStageKey,nextCampaignStage,type CampaignStage} from '../data/CampaignStages';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
+import {GUILD,guildDestination,contractDestination} from './MercenaryContracts';
+import {bountyReady,bountyWanted} from '../../automation/common/Bounty';
+import {mercenaryText as merc} from '../locales/MercenaryText';
 import {highlandErrandText} from '../../chapters/chapter-02/locales/HighlandErrandText';
 import type {AreaDef,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
@@ -13,14 +16,14 @@ import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../../campaign/data/Campaig
 import {chapterTwoEncounterView,type ChapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {campaignPrerequisiteTargets} from '../../campaign/common/CampaignNavigation';
 import {availableRoutes} from '../../automation/common/AutomationRoute';
-import {authoredWaypoint,waypointUnlocked} from '../../navigation/common/FastTravel';
+import {INN,authoredWaypoint,waypointUnlocked} from '../../navigation/common/FastTravel';
 import {CAMPAIGN_SCENES} from '../../cinematics/data/CampaignScenes';
 import {cinematicText} from '../../cinematics/locales';
 import {adventureJournalText as text} from '../locales/AdventureJournalText';
 import {pacingText,pacingRewardText,pacingQuestRewardText} from '../locales/PacingText';
 import {questRewardView} from './QuestRewardView';
 
-export type JournalEntryKind='chapter'|'main'|'side'|'area'|'replay'|'treasure';
+export type JournalEntryKind='mercenary'|'chapter'|'main'|'side'|'area'|'replay'|'treasure';
 export type JournalStatus='active'|'available'|'completed'|'locked'|'upcoming';
 export interface JournalSection {id:string;title:string;text:string}
 export interface JournalUpdate {id:string;title:string;text:string;status:'completed'|'current'|'locked';choice?:string;targetIds:string[]}
@@ -30,6 +33,7 @@ export interface JournalEntry {
  id:string;kind:JournalEntryKind;chapter:number;title:string;status:JournalStatus;statusText:string;summary:string;
  sections:JournalSection[];updates:JournalUpdate[];targets:JournalTarget[];actions:JournalAction[];
  parentId?:string;waypoint?:boolean;
+ commission?:{art:string;category:string;place:string;goal:string;amount:string;payment:string};
  artifactSearch?:{area:string;hint:string;found:number;total:number};
 }
 type Context={game:GameSession;known:Set<string>;routes:ReturnType<typeof availableRoutes>};
@@ -210,11 +214,55 @@ function areaEntry(context:Context,area:AreaDef,stories:JournalEntry[]):JournalE
  }
  mapAction(result);return result;
 }
+function commissionEntry(c:ReturnType<GameSession['mercenaries']['entries']>[number],signed:boolean){
+ const item=entry(signed?c.id:'posting:'+c.token,'mercenary',chapterForArea(c.area),c.name,c.paid?'completed':signed?'active':'available',c.story);
+ item.statusText=merc(c.paid?'paid':c.ready?'ready':signed?'taken':'available');
+ const goal=c.ready?merc('return'):signed?c.progress:c.terms,payment=merc(c.paid?'complete':'pay',{gold:c.gold});
+ item.commission={art:'contract-'+c.job.id+'-v1',category:merc(`${c.job.id}Type`),place:c.place,goal,payment,amount:merc('amount',{gold:c.gold})};
+ item.sections.push(section('current','section.current',goal),section('reward','section.reward',payment));
+ return item;
+}
+// The physical board shares the journal reader, never its portable index.
+export function boardEntries(game:GameSession):JournalEntry[]{
+ return game.mercenaries.postings().map(c=>{
+  const item=commissionEntry(c,c.signed);
+  item.actions.push({id:item.id+':choose',label:merc(c.signed?'log':'take'),action:'choice:'+c.choice,primary:true});
+  return item;
+ });
+}
 /** Read-only presentation snapshots. No selection, navigation, rewards or
  * progress writes live here; explicit action strings use existing controllers. */
 export function journalEntries(game:GameSession):JournalEntry[] {
  const c=context(game),stories:JournalEntry[]=CAMPAIGN_STAGES.filter(stage=>liveChapter(stage.chapter)).map(stage=>stageEntry(c,stage));
  for(const quest of SIDE_QUESTS){if(!liveChapter(quest.chapter))continue;const item=sideEntry(c,quest);if(item)stories.push(item);}
+ // The board owns unsigned postings. The journal only sees signed receipts.
+ const signed=game.mercenaries.entries().map(contract=>({item:commissionEntry(contract,true),ready:contract.ready,dest:contractDestination(game.state,contract)}));
+ const order=game.state.bounty;
+ if(order){
+  const ready=bountyReady(order),wanted=bountyWanted(order),place=AREAS[order.area].name;
+  const item=entry(GUILD,'mercenary',chapterForArea(order.area),merc(wanted?'outlaw':'wolf'),'active',merc(wanted?'outlawHint':'wolfHint'));
+  item.statusText=merc(ready?'ready':'taken');
+  const goal=ready?merc('return'):order.phase==='track'?merc('target',{area:place}):order.phase==='pursuit'?merc('chasing',{time:Math.ceil(order.remaining)}):merc(wanted?'capture':'slay');
+  item.commission={art:wanted?'contract-sweep-v1':'contract-trail-v1',category:merc(wanted?'wanted':'hunt'),place,goal,payment:merc('orderReward'),amount:merc('roll')};
+  item.sections.push(section('current','section.current',goal),section('reward','section.reward',merc('orderReward')));
+  signed.unshift({item,ready,dest:guildDestination(game.state)});
+ }
+ for(const {item,ready,dest} of signed){
+  const id=item.id;
+  if(dest){
+   const targetId=id+':destination';
+   addTarget(item,target(c,item,targetId,dest.area,dest.label,dest.point,{objectId:dest.objectId}));
+   const returning=ready&&game.state.area!==INN;
+   if(returning){
+    const status=game.fastTravelAvailability(AREAS[INN]);
+    item.actions.push({id:id+':travel',label:merc('travel'),action:'map-travel:'+INN,disabled:!status.available,reason:status.available?'':status.reason});
+   }
+   item.actions.push({id:targetId,label:returning?merc('walk'):ready?merc('returnGo'):merc('go',{area:AREAS[dest.area].name}),
+    action:'mercenary-go:'+id,primary:true,disabled:!c.routes.has(dest.area),reason:c.routes.has(dest.area)?'':text('gate.route')});
+   mapAction(item);
+  }
+  stories.push(item);
+ }
  const daily=game.highlandErrands.view();
  if(daily){
   const area=AREAS[daily.target.area],object=area?.objects.find(object=>object.id===daily.target.id);
@@ -276,6 +324,6 @@ export function defaultJournalEntry(game:GameSession):string {
 export function journalMarkers(game:GameSession,entryId?:string,area?:string):JournalTarget[] {
  const entries=journalEntries(game),selected=entryId?(entries.find(entry=>entry.id===entryId)??(entryId.startsWith('area:')?areaPreview(game,entryId.slice(5),entries):null)):undefined;
  if(entryId&&!selected)return [];
- const sites=selected?selected.targets:entries.filter(entry=>(entry.kind==='main'||entry.kind==='side'||entry.kind==='treasure')&&(entry.status==='active'||entry.status==='available')).flatMap(entry=>entry.targets);
+ const sites=selected?selected.targets:entries.filter(entry=>(entry.kind==='main'||entry.kind==='side'||entry.kind==='mercenary'||entry.kind==='treasure')&&(entry.status==='active'||entry.status==='available')).flatMap(entry=>entry.targets);
  return Array.from(new Map(sites.filter(target=>!target.regionOnly&&(!area||target.area===area)).map(target=>[target.id,target])).values());
 }

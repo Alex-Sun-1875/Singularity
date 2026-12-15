@@ -1,4 +1,5 @@
 import type {CampaignEventDef} from './CampaignEvents';
+import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../equipment/data/FieldQuestEquipment';
 import {fieldQuestText as text} from '../locales/FieldQuestText';
 import {EARLY_SIDE_EVENTS,EARLY_SIDE_QUESTS,EARLY_EXISTING_SIDE_EVENTS} from './EarlyChapterContent';
 
@@ -9,6 +10,11 @@ const step=(id:string,area:string,key:Parameters<typeof text>[0],requires:string
 });
 const npc=(actor:string,x:number,z:number,actorModel=`npc-${actor}`)=>({actor:'field-npc-'+actor,actorModel,at:{x,z}});
 export const FIELD_QUEST_EVENTS:CampaignEventDef[]=[
+ step('star-grave','S03','star.grave',[],'star:found',{at:{x:15,z:19}}),
+ step('star-vow','S12','star.vow',['star:found'],'star:vow',{at:{x:15,z:-30}}),
+ step('star-bell','U1-11','star.bell',['star:vow'],'star:seals',{at:{x:12,z:23}}),
+ step('star-smith','S01-T3','star.smith',['star:seals'],'star:forged',{at:{x:3,z:-3.6},requiredLevel:LUCKY_RING_LEVEL,items:[LUCKY_RING],
+  choices:[{id:'take',label:text('star.take'),text:text('star.take',true),sets:[]}]}),
  step('dg-letter-escort','S19','letter.start',[],'dg:letter-escort',{clearEncounter:true,...npc('orin',-12,-24)}),
  step('dg-letter-recipient','S06','letter.recipient',['dg:letter-escort'],'dg:letter-recipient',npc('eina-letter',12,-24,'npc-eina')),
  step('dg-letter-return','S19','letter.return',['dg:letter-recipient'],'dg:letter-complete',{...npc('orin',-12,-24),gold:65,iron:3,experience:150}),
@@ -42,6 +48,7 @@ export const FIELD_QUEST_EVENTS:CampaignEventDef[]=[
  ...EARLY_EXISTING_SIDE_EVENTS.filter(event=>event.id.startsWith('field-')),
 ];
 export const FIELD_QUESTS=[
+ {id:'star',chapter:1,name:text('quest.star'),hidden:'star:found',steps:['star-grave','star-vow','star-bell','star-smith'],reward:text('star.reward')},
  {id:'letter',chapter:1,name:text('quest.letter'),steps:['dg-letter-escort','field-letter-safe-route','dg-letter-recipient','field-letter-family-plan','dg-letter-return'],reward:text('letter.reward')},
  {id:'hunt',chapter:1,name:text('quest.hunt'),steps:['field-hunt-start','field-hunt-tracks','field-hunt-waterline','field-hunt-choice','field-hunt-return','field-hunt-watch-post'],reward:text('hunt.reward')},
  {id:'dawn',chapter:1,name:text('quest.dawn'),hidden:'dg:dawn-found',steps:['dg-dawn-name','field-dawn-record','field-dawn-rubbing','dg-dawn-return','field-dawn-bread'],reward:text('dawn.reward')},

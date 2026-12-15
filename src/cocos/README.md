@@ -10,11 +10,11 @@ TapTap 使用 `tap.login` / `tap.checkSession`，微信使用 `wx.login` / `wx.c
 
 ## 当前试玩入口（2026-11-10）
 
-根目录 `npm start` 默认启动本地 test 网页；`npm start test` / `npm run start:test` 使用正常玩法和正常本机存档，地址为[7469 测试入口](http://127.0.0.1:7469/?view=2d&player=3d)。`npm start dev` / `npm run start:dev` 启动[7470 开发入口](http://127.0.0.1:7470/?view=2d&player=3d)，技能采用正常冷却，启用怪物经验×5、每日经验不限、Boss传奇／神器分别保底和手动快速验证，使用独立 dev 存档。两档分别构建到 `build/concept-2d/`、`build/concept-2d-dev/`，可同时打开；源码或资源变化时自动重建，相同输入复用已校验的网页，启动不升版，dev 导出结束后恢复编辑器 test 配置。可用 `npm start dev -- -Build` 强制重建，或 `npm start dev -- -Port 7480` 更换端口。浏览器登录状态仍为 preview，不能替代 TapTap 平台登录和真机验收。
+本地网页使用 `npm start` 或 `npm run start:test`，默认[7469 测试入口](http://127.0.0.1:7469/?view=2d&player=3d)。主菜单 → 快速验证可在独立存档中选择进度、设置再战间隔或恢复验证档。浏览器预览不替代平台与真机验收。
 
 网页默认在既有绘制场景中显示3D主角。省略 `player` 参数也默认使用3D主角；显式 `player=2d` 可查看历史2D人物。`view=2d` 表示绘制场景模式，不再代表主角必须使用2D图集。攻击射程、移除脚边定位圈和小地图朝向箭头继续生效。
 
-仅 test 档可进入独立技能靶场。dev 和 release 均关闭。测试时从主菜单「技能靶场」进入（[本地 test 试玩](http://127.0.0.1:7469/?view=2d&player=3d)），设置 → 旅途和暂停菜单也有入口。靶场使用不保存的临时 Lv40 角色，提供5／10／20只近战＋盾兵＋远程的群怪实战（可击杀、再来一波），以及单靶／密集五靶／直线五靶、1.5—12米起始靶距、无限或正常资源、治疗用生命减半及可选反击演练。顶部「靶场设置」修改靶位、重置和查看统计；C / F8选择技能与1—5级，再点「装入选中技能与武器」，主动／终极／被动均可测试。统计读取实际伤害、命中、MISS、暴击和DPS，退出恢复原旅程。详见[独立靶场](../../docs/design/skill-training-range-v1.md)。
+仅 test 档可进入独立技能靶场。release 关闭。测试时从主菜单「技能靶场」进入（[本地 test 试玩](http://127.0.0.1:7469/?view=2d&player=3d)），设置 → 旅途和暂停菜单也有入口。靶场使用不保存的临时 Lv40 角色，提供5／10／20只近战＋盾兵＋远程的群怪实战（可击杀、再来一波），以及单靶／密集五靶／直线五靶、1.5—12米起始靶距、无限或正常资源、治疗用生命减半及可选反击演练。顶部「靶场设置」修改靶位、重置和查看统计；C / F8选择技能与1—5级，再点「装入选中技能与武器」，主动／终极／被动均可测试。统计读取实际伤害、命中、MISS、暴击和DPS，退出恢复原旅程。详见[独立靶场](../../docs/design/skill-training-range-v1.md)。
 
 技能效果对比使用[临时调试入口](http://127.0.0.1:7469/?view=2d&player=3d&test=max)。在标题页、设置或暂停菜单打开「技能效果调试」，桌面可按 F8 开关面板。选择流派与技能后直接点1—5级，实际施放、预瞄范围和技能说明立即使用对应等级；「本系同级」「全部同级」跟随当前选中技能的等级。选择技能会自动装入对应技能与武器，也可点「装入选中技能与武器」重新装配；额外主动技能放入第一槽，被动自动装入被动槽。「补满状态」恢复生命和当前职业资源。
 
@@ -144,7 +144,7 @@ python tools/report-build.py build/web-mobile
 
 ## TapTap 小游戏发布准备（2026-11-10）
 
-2026-11-15 起打包遵守[开发 skill](../../.agents/skills/singularity-development/SKILL.md)与[开发与打包规范](../../docs/development/build-profiles.md)：默认 `npm run pack:taptap` / `build:tap`（test），开发加速用 `pack:taptap:dev`；仅明确要求 release 时使用 `pack:taptap:release`，自动生成正式版本差异日志。三档版本持续递增，目录以 `-<档位>`、ZIP 以 `_<档位>.zip` 结尾；下方带日期的历史规则和命令不改变本约定。
+遵守[开发与打包规范](../../docs/development/build-profiles.md)，默认 `npm run pack:taptap` 生成 test 包。仅明确要求正式包时使用 `npm run pack:taptap:release` 并生成正式版本差异日志。
 
 **基础接入更新 0.3.2：** 版本、标识、运行配置、分包审计和上传清单已统一；新增保存后更新提示与启动资源失败重试。后续统一使用根目录 `npm run version:tap -- patch` 更新版本。当前要求、操作命令和仍待后台完成的事项见 [`release/README.md`](release/README.md)，下方 0.3.0/0.3.1 内容为此前阶段记录。
 

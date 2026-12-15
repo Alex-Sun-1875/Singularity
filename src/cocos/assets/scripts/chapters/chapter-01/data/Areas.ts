@@ -21,7 +21,7 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     building('广场回返亭', 'house', 0,-52,14,10,5,'S01-T6',180),
   ], [
     object('s01-cp','石桥镇整备处','checkpoint',0,-12,'长凳与清水旁可以安全整理装备；已领取的物资不会因休整补回。'),
-    evidence('s01-streets','镇内街路牌',-8,0,'西南的第三杯旅店供应药水；沿街向北到洛恩铁匠铺，可强化装备、合成神器，也能找琳娜镶嵌宝石。行会后巷通拘留所。'),
+    evidence('s01-streets','镇内街路牌',-8,0,'西南的第三杯旅店供应药水；沿街向北到洛恩铁匠铺，可强化装备、依图合铸，也能找琳娜镶嵌宝石。行会后巷通拘留所。'),
     evidence('s01-memorial','第七远征阵亡碑',5,9,'碑上称所有人已经阵亡，石缝却卡着近年更换灯油的收据；这不是完整真相。'),
     evidence('s01-riverwall','石桥旧水位',-54,-7,'墙面有三道洪水刻线，南渡的旧仓院曾淹过；桥下河水仍向南流。'),
   ], [], [obstacle('tree',-60,48,4,4,8),obstacle('tree',58,-48,4,4,8),obstacle('crate',49,-17,3,4,2)], p(0,-12), true),
@@ -223,17 +223,17 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     evidence('s20-view','军营侧背的观察位',29,16,'看得到军需仓的运水面，山脊石壁仍会挡住射线；情报要靠亲自接近才能利用。'),
   ],[],[obstacle('rock',44,-25,10,20,7),obstacle('rock',-43,1,8,14,5)]),
 
-  'S01-T1': townRoom('S01-T1','第三杯旅店','布兰在药柜后照看秤与药瓶，弥菈在公共厅的书案边等候。各扇门都直接通向镇街。',17,14,'news',[
-    object('s01-supplies','布兰 · 药剂与补给','merchant',5.2,-1.75,'布兰从药柜里取出一瓶红药：“出门前补齐药水吧，护具也在这里。”',{actor:'shop-npc-supplies',actorModel:'npc-bran',merchant:'supplies',staffPosition:p(5.2,-4.45)}),
-    object('t1-mira','弥菈 · 契约与探险装备','offer',-5,0,'弥菈把试光样片移到背光处：“拿回遗物匣，先谈清分成。”她衣内另有一份近日求援信抄件。',{actor:'mira',merchant:'mira',staffPosition:p(-5,-2.38)}),
+  'S01-T1': townRoom('S01-T1','第三杯旅店','布兰在吧台供应药剂，弥菈在委托板前的书案边等候。各扇门都直接通向镇街。',17,14,'news',[
+    object('s01-supplies','布兰 · 药剂与补给','merchant',5.2,-1.75,'布兰从吧台下取出一瓶红药：“出门前补齐药水吧，护具也在这里。”',{actor:'shop-npc-supplies',actorModel:'npc-bran',merchant:'supplies',staffPosition:p(4.84,-4.82)}),
+    object('t1-mira','弥菈 · 契约与探险装备','offer',-4.65,-1.1,'弥菈把试光样片移到背光处：“拿回遗物匣，先谈清分成。”她衣内另有一份近日求援信抄件。',{actor:'mira',merchant:'mira',staffPosition:p(-4.65,-4.31)}),
     object('t1-lockbox','拆械 · 遗落的铜簧匣','dice_check',6.8,2.05,'无人认领的铜簧匣；沿旧痕拆解锁舌，失败不影响委托。',{check:'inn-lockbox'}),
-    evidence('t1-thirdcup','倒扣的第三只杯子',-4.15,2.4,'杯底留着旧磨痕。问起给谁，弥菈说是一个欠她钱的人，却没有说出名字。'),
-    evidence('t1-sample','只含零散星点的试光样片',-2.55,0,'样片在背光下才有星点，无法显示完整路线；原信与完整星片仍在隘口的遗物匣里。'),
-    evidence('t1-guestbook','旅店最近的住客簿',4.15,3.4,'信使先送抄件与样片，再返程运原件。两次来访日期不同，来路可以独立核对。'),
+    evidence('t1-thirdcup','倒扣的第三只杯子',-2.89,1.08,'杯底留着旧磨痕。问起给谁，弥菈说是一个欠她钱的人，却没有说出名字。'),
+    evidence('t1-sample','只含零散星点的试光样片',-2.55,-1.33,'样片在背光下才有星点，无法显示完整路线；原信与完整星片仍在隘口的遗物匣里。'),
+    evidence('t1-guestbook','旅店最近的住客簿',4.15,3.06,'信使先送抄件与样片，再返程运原件。两次来访日期不同，来路可以独立核对。'),
   ],[
-    obstacle('counter',4.85,-3.4,5.35,1.28,1.12),obstacle('apothecary',5.6,-5.75,3.55,1.06,2.25),
-    obstacle('counter',-4.9,-1.35,4.8,1.26,1.08),obstacle('shelf',-5.45,-5.85,3.2,.8,1.7),
-    obstacle('desk',4.8,5.1,4,1,.85),obstacle('barrel',7.15,5.45,.85,.85,1.05),
+    obstacle('counter',4.84,-3.4,5.35,1.28,1.12),
+    obstacle('counter',-4.64,-2.89,4.8,1.26,1.08),
+    obstacle('desk',4.85,4.84,4.46,2.14,1.22),
   ],[]),
 
   'S01-T2': townRoom('S01-T2','行会办事处与副本室','等候厅通往两间副本室，纸上记录能独立核对。',14,12,'news',[

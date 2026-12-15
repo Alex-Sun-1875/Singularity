@@ -9,23 +9,26 @@ type Boundary={node:Node;mesh:Mesh;arena:BossArena};
 /** A terrain-following outline of the actual leash, cached for each encounter. */
 export class BossArenaBoundary {
  private readonly rings=new Map<string,Boundary>();
+ private readonly liveArenas=new Set<string>();
  private material?:Material;
 
  constructor(private readonly parent:Node,private readonly height:(p:Point)=>number){}
 
  update(enemies:readonly EnemyState[],player:Point){
+  this.liveArenas.clear();
   for(const enemy of enemies){
    const arena=enemy.hp>0?bossArena(enemy):undefined;
-   if(!arena)continue;
+   if(!arena||this.liveArenas.has(arena.id))continue;
+   this.liveArenas.add(arena.id);
    const nearby=Math.hypot(arena.center.x-player.x,arena.center.z-player.z)<=arena.radius+8;
-   let ring=this.rings.get(enemy.id);
+   let ring=this.rings.get(arena.id);
    if(ring&&(ring.arena.radius!==arena.radius||ring.arena.center.x!==arena.center.x||ring.arena.center.z!==arena.center.z)){
-    this.remove(enemy.id,ring);ring=undefined;
+    this.remove(arena.id,ring);ring=undefined;
    }
-   if(!ring&&nearby){ring=this.create(arena);this.rings.set(enemy.id,ring);}
+   if(!ring&&nearby){ring=this.create(arena);this.rings.set(arena.id,ring);}
    if(ring&&ring.node.active!==nearby)ring.node.active=nearby;
   }
-  for(const [id,ring] of this.rings)if(!enemies.some(e=>e.id===id&&e.hp>0&&e.bossHome))this.remove(id,ring);
+  for(const [id,ring] of this.rings)if(!this.liveArenas.has(id))this.remove(id,ring);
  }
 
  private create(arena:BossArena):Boundary {
@@ -57,7 +60,7 @@ export class BossArenaBoundary {
   const mesh=utils.createMesh({positions,colors,indices},undefined,{calculateBounds:true});
   const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(this.material,0);
   renderer.priority=-2;renderer.shadowCastingMode=0;renderer.receiveShadow=0;
-  return {node,mesh,arena:{center:{...center},radius}};
+  return {node,mesh,arena:{...arena,center:{...center}}};
  }
 
  private remove(id:string,ring:Boundary){ring.node.destroy();ring.mesh.destroy();this.rings.delete(id);}

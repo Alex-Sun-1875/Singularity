@@ -468,18 +468,11 @@ def pack():
     meta('scenery.png')
 
 
-def chart():
-    from field_chart import render_chart
-    render_chart(art,out,sprite,spans,props,coast,lane,paving,barley,bank,shade)
-    meta('chart.jpg')
-
-
 if __name__=='__main__':
     for name,weights in [('layers.png',layers),('light.png',light)]:
         Image.fromarray((sat(weights)*255+.5).astype('uint8')).save(out/name)
         meta(name)
     meta('riverbank.effect','walk-surface.effect')
-    chart()
     pack()
     # A changed coast or prop must update both manual and automatic movement.
     subprocess.run([sys.executable, '-B', atlas/'bake-walk.py', '3'], check=True)

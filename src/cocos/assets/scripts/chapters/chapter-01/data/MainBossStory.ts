@@ -11,6 +11,7 @@ const text=registerMessages('border-main-boss-story',{
  'cells.recorded':'伊芙琳在名单背面画了监区的两扇门：“受伤的人走检修道。先把卡扣复位，他就能走你进来的那条路。”弥菈留在拐角替你听守卫的脚步。',
  'cells.independent':'弥菈把公开名单钉在拐角：“三个人，谁先找到就报名字。”伊芙琳蹲下来，将检修门的卡扣和正门守卫的换岗方向各指给你看。',
  'cells.default':'伊芙琳指给你看两条能到扣押间的路。先复位检修门的卡扣，再决定走侧廊还是从正面接近。',
+ 'oath.flame':'伊芙琳用磨坊的火点亮门楣上那盏灯。「传火人把灯挂在这儿，好腾出两只手，把人拉上来。十八年了，今天终于有人接班。」',
  'oath.workbench':'回镇的工匠把刚修好的门闩放在桌上：“镇上让我自己挑了工位，这个先给你们。门从哪边都能打开。”伊芙琳试着拨了两次，叫弥菈把随时退出写进新约。',
  'oath.shelter':'拉斐尔送来休息棚的木牌。第三块是工匠自己挂上的。伊芙琳将木牌转给弥菈看：“他在这里歇一夜，明早去哪由他定。你写新约也照这个来。”',
  'oath.evidence.recorded':'弥菈把自己早已读过求援信这件事写在第一张纸上，另外铺开一张谈高地的安排。',
@@ -45,6 +46,7 @@ const text=registerMessages('border-main-boss-story',{
  'cells.recorded':'Evelyn sketches two doors on the back of the list. “The injured worker needs the service passage. Reset the latch and he can leave the same way you came in.” Mira stays at the corner, listening for the guards.',
  'cells.independent':'Mira pins the public list at the corner. “Three people. Whoever gets there first, call them by name.” Evelyn crouches to point out the service latch and the direction of the sentries’ rounds.',
  'cells.default':'Evelyn points out two ways to the holding cells. Reset the service latch before choosing between the side passage and the main approach.',
+ 'oath.flame':'Evelyn lights the lantern over the door with the mill flame. “We hung it here to keep both hands free to pull people out. My relief came at last. Eighteen years.”',
  'oath.workbench':'One of the workers puts a repaired latch on the table. “The town let me pick my bench. You can have this one. It opens from either side.” Evelyn tries the latch twice and tells Mira to put the right to leave in the new agreement.',
  'oath.shelter':'Raphael brings a wooden tag from the shelter. The third worker hung it himself. Evelyn turns it toward Mira. “He can sleep here tonight and decide where to go in the morning. Give people the same choice in the new agreement.”',
  'oath.evidence.recorded':'Mira records when she first read the appeal. She takes out a separate sheet for plans in the highlands.',
@@ -103,7 +105,7 @@ export function borderCellApproach(flags:Readonly<Record<string,boolean>>):strin
 export function borderRescueAgreement(flags:Readonly<Record<string,boolean>>):string {
  const handover=text(flags['early:town-workbench']?'oath.workbench':'oath.shelter');
  const evidence=text(flags['early:truth-recorded']?'oath.evidence.recorded':'oath.evidence.independent');
- return handover+'\n\n'+evidence;
+ return handover+'\n'+text('oath.flame')+'\n'+evidence;
 }
 
 export const BORDER_MAIN_BOSS_EVENTS:CampaignEventDef[]=[

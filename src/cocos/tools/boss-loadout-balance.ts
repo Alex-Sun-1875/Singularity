@@ -31,7 +31,6 @@ import { forgingLevelCap, forgingThreshold } from '../assets/scripts/crafting/da
 import { syncRandomForging } from '../assets/scripts/crafting/common/EquipmentForging';
 import { gemCapacity, gemSocketCapForLevel, gemTierCap, gemUnits, type GemStat, type GemTier } from '../assets/scripts/gems/data/Gems';
 import { Automation } from '../assets/scripts/automation/common/Automation';
-import { BUILD_PROFILE } from '../assets/scripts/shared/BuildProfile';
 import { recommendedAttributeSpend } from '../assets/scripts/combat/common/ClassResource';
 
 const fightLimitSeconds = 600;
@@ -50,7 +49,6 @@ if (!Number.isSafeInteger(trials) || trials < 1 || !Number.isSafeInteger(offset)
   families.some(family => !Object.hasOwn(COMBAT_LOADOUTS, family))) throw Error('Invalid family or seed range');
 const seeds = option('seeds')?.split(',').map(Number) ?? Array.from({ length: trials }, (_, i) => 73014 + (offset + i) * 7919);
 if (seeds.some(seed => !Number.isSafeInteger(seed) || seed < 1) || new Set(seeds).size !== seeds.length) throw Error('Invalid seeds');
-if (BUILD_PROFILE.name === 'dev') throw Error('Use normal test or release combat rules');
 
 const driver=option('driver')??'reaction';
 if(driver!=='reaction'&&driver!=='quest')throw Error('Use --driver=reaction or quest');
@@ -68,14 +66,14 @@ if(encounterType!=='first'&&encounterType!=='rematch')throw Error('Use --encount
 const firstChallenge=encounterType==='first';
 function gearFor(level: number, family: CombatFamily) {
   if(gearType==='starter')return {weapon:COMBAT_LOADOUTS[family].weapon,head:'A01',chest:'A06',feet:'A13'};
-  if(journeyGear)return {weapon:(level>=16?'CJ2_HUNT_':'CJ1_HUNT_')+family,head:'A01',chest:'A06',hands:level>=14?'LC2_T_E':'A09',feet:'A13',ringLeft:'J03',...(level>10?{ringRight:'LC1_T_L'}:{}),necklace:'J08'};
+  if(journeyGear)return {weapon:(level>20?'LC2_T_L_':level>=16?'CJ2_HUNT_':'CJ1_HUNT_')+family,head:'A01',chest:level>10?'LC1_T_L':'A06',hands:level>=14?'LC2_T_E':'A09',feet:'A13',ringLeft:'J03',necklace:'J08'};
   const slots = {
     head: 'A02',
-    chest: level >= 8 ? 'LC1_B_E' : 'A06',
-    hands: level >= 14 ? 'SQ_LAMP_HANDS' : 'A09',
+    chest: level >= 8 ? 'LC1_T_L' : 'A06',
+    hands: level >= 18 ? 'SQ_STAR_BRACERS' : level >= 14 ? 'SQ_LAMP_HANDS' : 'A09',
     feet: level >= 8 ? 'SQ_HUNT_BOOTS' : 'A14',
     ringLeft: 'DG_L05',
-    ringRight: level >= 18 ? 'SQ_HIGHLAND_PATROL_RING' : level >= 8 ? 'LC1_T_L' : 'SQ_LETTER_RING',
+    ringRight: level >= 8 ? 'SQ_LUCKY_RING' : 'SQ_LETTER_RING',
   };
   return { weapon: artifactWeaponForStyle[family], ...slots, necklace: 'DG_A02' };
 }
@@ -90,9 +88,9 @@ function prepare(game: GameSession, level: number, family: CombatFamily, secondC
   for (const [slot, id] of Object.entries(gear)) {
     s.inventory[id] = 1;
     s.provenance[id] = 'balance-fixture';
-    if (!game.equip(id, slot)) throw Error('Rejected equipment: ' + slot + '/' + id);
+    const equipped = slot === 'weapon' ? game.applyCombatLoadout(family, id) : game.equip(id, slot);
+    if (!equipped) throw Error('Rejected equipment: ' + slot + '/' + id);
   }
-  game.applyCombatLoadout(family, gear.weapon);
   const attributes = { strength: 10, dexterity: 10, intellect: 10, vitality: 10 };
   const {primary,secondary,primaryPoints,secondaryPoints}=recommendedAttributeSpend(family,attributePointBudget(level));
   if(attributePlan==='recommended'){

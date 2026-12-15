@@ -17,7 +17,7 @@
 
 室内按各区 [plan.json](../src/cocos/assets/resources/expedition/3/plan.json) 的直接入口计数。沉钟会盟殿已计入风暴河湾的 10 处室内，殿内另通沉舟墓室。五图之间有十组双向通道，详见[区域与路线](../source-art/maps/oathfall-atlas-v3/riverbend.md)。
 
-- **主图实景**　北桥、归帆镇、万丧钟堂和沿河湿地按原画重新布置。地表按米采样，地点图与小地图沿用同一份实景。草地、田埂和院落可以离路走。清理孤立雕像、拱门和墙段后，建筑与港口设施按街区固定摆放。[实景与通行记录](../source-art/maps/riverbend-field-v1/README.md) · [同机位对照](../source-art/maps/riverbend-field-v1/frontages.jpg)
+- **主图实景**　北桥、归帆镇、万丧钟堂和沿河湿地按原画重新布置。地表按米采样，地点图与小地图沿用同一份实景。草地、田埂和院落可以离路走。清理孤立雕像、拱门和墙段后，建筑与港口设施按街区固定摆放。[实景与通行记录](../source-art/maps/riverbend-field-v1/README.md)
 - **验证**　Web test 已对照 12 处街景，实走钟堂东侧、正厅和地下室并返回。主图 20 个据点的 380 个有向组合均能寻路。TypeScript 检查和 262 项既有测试通过。当前进度未制作新的发布包，TapTap 真机待验收。
 - **下一步**　其余四张分区按[地图制作流程](maps/map-art-style-v1.md#地图制作流程)逐张对照原画重绘。沿用前两章的角色尺度，核对各区出入口、路外通行、岸线、设施占地和小地图。第四至八章的九张试走图也仍需实景制作。
 

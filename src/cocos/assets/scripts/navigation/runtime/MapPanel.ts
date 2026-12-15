@@ -9,7 +9,7 @@ import {CHAPTER_THREE_OPEN} from '../../progression/data/CampaignProgression';
 import {expeditionNames,riverArea,riverPassages} from '../../world/data/ExpeditionAreas';
 import {playableArea,playableExits} from '../../journey/data/ChapterJourney';
 import type {GameSession} from '../../core/GameSession';
-import {authoredWaypoint,waypointUnlocked,type Waypoint} from '../common/FastTravel';
+import {INN,authoredWaypoint,waypointUnlocked,type Waypoint} from '../common/FastTravel';
 import {navigationText as T} from '../locales';
 import {ATLAS_ROADS} from '../../world/data/RegionalRoads';
 import {regionalSite,atlasPosition} from '../../world/data/RegionalAtlas';
@@ -73,7 +73,7 @@ export class MapPanel {
  private prepare(game:GameSession,visited:Record<string,boolean>):void{
   const replaced=this.game!==game;if(replaced){this.current='';this.selected='';this.waypoint='';this.marked='';this.focused=undefined;this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;}
   this.game=game;const current=game.state.area;
-  if(current!==this.current){this.localMode=riverArea(current)||!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
+  if(current!==this.current){this.waypoint=current===INN?'':INN;this.localMode=riverArea(current)||!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
   this.current=current;this.visited=visited;
  }
  show(game:GameSession,visited:Record<string,boolean>,selected?:string):void{
@@ -101,6 +101,7 @@ export class MapPanel {
  private applyFocus(target:MapFocus):boolean{
   const area=AREAS[target.area];if(!area||!playableArea(area.id))return false;
   if(target.custom!==true)this.localMark=null;
+  if(!target.custom&&area.id!==this.current&&waypointUnlocked(this.game.state.flags,area))this.waypoint=area.id;
   const layer=this.layerFor(area.id),local=!target.regionOnly&&area.id===this.current&&!!target.point&&(target.custom===true||Chart.revealed(area.id,target.point,this.game)),changed=this.worldMode||layer!==this.layer||local!==this.localMode;
   this.focusZoomNeeded=changed||this.focused?.area!==target.area;
   this.focused={...target,point:!target.regionOnly&&target.point?{...target.point}:undefined};this.focusPending=true;this.selected=area.id;this.worldMode=false;this.localMode=local;this.layer=layer;if(changed)this.reset();return changed;
@@ -283,8 +284,8 @@ export class MapPanel {
    return;
   }
   const rune=UI.place(side,new AtlasGraph(),'WaypointHeadingRune',0,3*u,16*u,16*u);rune.touchable=false;this.exitRune(rune);this.text(side,T('map.compactWaypoints'),22*u,0,w-22*u,23*u,15*u,GOLD);UI.image(side,'WaypointHeadingRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
-  const points=this.destinations().filter(point=>this.worldMode||this.layerFor(point.area)===this.layer);
-  if(!points.some(point=>point.id===this.waypoint))this.waypoint=points.find(point=>point.area===this.current)?.id??points[0]?.id??'';
+  const points=this.destinations().filter(point=>point.id===INN||this.worldMode||this.layerFor(point.area)===this.layer);
+  if(!points.some(point=>point.id===this.waypoint))this.waypoint=points.find(point=>point.area!==this.current)?.id??points[0]?.id??'';
   const destination=AREAS[this.waypoint],status=destination?this.game.fastTravelAvailability(destination):{available:false,reason:T('map.select')},busy=this.hud.mapTravel.busy,note=this.hud.mapTravel.error||(busy?T('map.busy'):!status.available&&destination?status.reason:'');
   const listY=26*u,listH=Math.max(0,h-34*u-this.controlH-(note?32*u:0)),rowH=28*u,host=this.hud.node('MapWaypointScroll',side.node,w/2,-listY-listH/2,w,listH),viewport=this.hud.node('MapWaypointViewport',host,0,0,w,listH);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
   const contentH=Math.max(listH,points.length*rowH),content=this.hud.node('MapWaypointContent',viewport,0,listH/2,w,contentH);content.getComponent(UITransform)!.setAnchorPoint(.5,1);
@@ -313,9 +314,10 @@ export class MapPanel {
   tab.getChild('EquipmentButton').visible=false;
   if(active)UI.image(tab,'ActiveUnderline','rpg-active-rule-v4',0,this.controlH-6*this.unit,w,6*this.unit,Color.WHITE);
  }
- private destinations():Waypoint[]{return this.game?Object.values(AREAS).filter(area=>waypointUnlocked(this.game.state.flags,area)).map(area=>authoredWaypoint(area)!).sort((a,b)=>this.layerFor(a.area)-this.layerFor(b.area)||a.id.localeCompare(b.id)):[];}
+ private destinations():Waypoint[]{return this.game?Object.values(AREAS).filter(area=>waypointUnlocked(this.game.state.flags,area)).map(area=>authoredWaypoint(area)!).sort((a,b)=>Number(b.id===INN)-Number(a.id===INN)||this.layerFor(a.area)-this.layerFor(b.area)||a.id.localeCompare(b.id)):[];}
  private selectWaypoint(id:string):void{this.waypoint=id;this.selected=id;this.localMode=false;this.worldMode=false;this.layer=this.layerFor(id);this.hud.mapTravel.error='';this.reset();this.build();this.zoom=Math.max(this.zoom,1.5);const p=this.position(id);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}
  openRegion(area:string):void{
+  this.waypoint=area===INN?'':INN;this.listOffset=0;
   this.layer=this.layerFor(area);this.worldMode=false;this.localMode=riverArea(area);
   this.selected=area.startsWith('S01-T')?'S01':area;this.marked='';this.focused=undefined;
   this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;this.regionMenuOpen=false;this.modeMenuOpen=false;

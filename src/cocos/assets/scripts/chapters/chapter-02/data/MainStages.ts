@@ -36,6 +36,6 @@ export const CHAPTER_2_STAGES=[
  stage('c2-interlock',2,'旧军令与沉钟钥','H08',450,65500,'在断岳前堡与布伦核对加雷斯军令上的联锁图，用奈洛斯留下的沉钟钥开锁。',[event('H08','c2-interlock-check')]),
  stage('c2-bridge',2,'放下矿桥','H08',300,67500,'联锁已开，接回手柄，让矿桥落到军械岸。',[event('H08','h08-lower-bridge')]),
  stage('c2-armory',2,'桥后的武备台','H09',225,68396,'过桥到武备台，取出工匠留下的装备与工艺补给。',[...expedition('bridge'),event('H09','m4-bridge-reward')]),
- stage('c2-hrag',2,'熄炬狼王·赫拉格',hrag.area,0,72500,'和伊妲、布伦定好救人分工，折返断岳前堡，从检修道进入泄洪闸。在闸外击败赫拉格，接回失散的母女。',[event('H09','c2-hrag-brief'),boss(hrag.area,hrag.id),event(hrag.area,'c2-hrag-aftermath')]),
- stage('c2-contact',2,'第一次可中止的接触','U1-08',480,74200,'试用在泄洪闸定下的撤回信号，到山驿更正事故记录，交接外闸钥匙。',[event('U1-08','m4-contact'),event('U1-08','c2-contact-failsafe'),event('H01','c2-inn-return')]),
+ stage('c2-hrag',2,'永夜初燃',hrag.area,0,72500,'十八年前，断岳连着七日不见天明。今夜，熄灭多年的第一盏灯又在狼巢亮了。和伊妲、布伦商定救援，从断岳前堡去泄洪闸，击败熄炬狼王·赫拉格，救回母女。',[event('H09','c2-hrag-brief'),boss(hrag.area,hrag.id),event(hrag.area,'c2-hrag-aftermath')]),
+ stage('c2-contact',2,'雪尽时','U1-08',480,74200,'在接触台试用撤回信号。灯熄之后，带母女回断岳山驿，更正名册，交接外闸钥匙。',[event('U1-08','m4-contact'),event('U1-08','c2-contact-failsafe'),event('H01','c2-inn-return')]),
 ];

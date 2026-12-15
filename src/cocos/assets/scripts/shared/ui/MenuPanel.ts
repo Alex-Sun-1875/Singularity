@@ -9,6 +9,7 @@ import {FeedbackView as F} from './FeedbackView';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
 import {qualityFeedbackRole,type FeedbackRole} from './FeedbackPalette';
 import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
+import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
 import {UI_FRAME_GOLD,UI_FRAME_LAYOUT,UI_GOLD_PANEL_CONTENT as CONTENT,UI_SETTINGS_REFERENCE as R} from './UiChrome';
 import {applyRpgFont} from './RpgFont';
 import {GoldMenuButton} from './GoldMenuButton';
@@ -19,7 +20,7 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {ButtonSurface} from './ButtonSurface';
 
 export interface MenuChoice {label:string;action:string;primary?:boolean;disabled?:boolean;/** Parent navigation, rendered by the shared adaptive header. */back?:boolean}
-export interface MenuRow extends MenuChoice {detail:string;icon?:string;skin?:string;/** Full local resource path; retain the illustrated item's original colors. */image?:string;selected?:boolean;disabled?:boolean;value?:string;toggle?:boolean;/** Optional semantic tone for non-equipment content. */tone?:FeedbackRole}
+export interface MenuRow extends MenuChoice {detail:string;icon?:string;skin?:string;/** A transfer row represents the destination, not its source. */equipmentId?:string;/** Full local resource path; retain the illustrated item's original colors. */image?:string;selected?:boolean;disabled?:boolean;value?:string;toggle?:boolean;/** Optional semantic tone for non-equipment content. */tone?:FeedbackRole}
 export interface MenuPresentation {
  placement?:'left'|'right'|'center';
  /** Width in the established 720-high Cocos design space. */
@@ -133,7 +134,7 @@ export class MenuPanel {
   return Math.max(40,this.width-2*this.pad-2*CONTENT.textInset*this.scale-m.iconSpace-m.accessoryWidth-CONTENT.accessoryGap*this.scale);
  }
  private rowMetrics(row:MenuRow){
-  const id=row.action.split(':')[1],item=row.image?undefined:EQUIPMENT[id],icon=row.image??row.skin??row.icon??(item?equipmentIcon(item):undefined),iconSize=row.image?40*this.scale:row.skin?21*this.scale:this.mobile?38:28;
+  const id=row.equipmentId??row.action.split(':')[1],item=row.image?undefined:EQUIPMENT[id],icon=row.image??row.skin??row.icon??(item?equipmentIcon(item):undefined),iconSize=row.image?40*this.scale:row.skin?21*this.scale:this.mobile?38:28;
   return {item,icon,iconSize,iconSpace:icon?iconSize+CONTENT.iconGap*this.scale:0,accessoryWidth:row.toggle?52*this.scale:row.value?(this.mobile?70:48):row.selected?(this.mobile?102:74):20};
  }
  private row(parent:Node,row:MenuRow,y:number,height:number,visualOffset=0,referenceSwitch=false){
@@ -145,7 +146,13 @@ export class MenuPanel {
   const label=this.text(n,row.label,textX,total/2-labelH/2,textWidth,labelH,labelSize,row.disabled?F.color('text.disabled'):row.tone?F.color(row.tone):item?F.color(qualityFeedbackRole(item.quality)):C.ink);
   label.node.name='MenuRowTitle';
   if(row.detail)this.text(n,row.detail,textX,-total/2+detailH/2,textWidth,detailH,detailSize,F.color(row.disabled?'text.disabled':'text.secondary')).node.name='MenuRowDetail';
-  if(icon){const size=r?R.iconSize*r:iconSize,sprite=row.image?UiSkin.sprite(n,row.image,size,size):row.skin?UiSkin.asset(n,row.skin,size,size,false):UiSkin.sprite(n,'ui/icons/'+icon,size,size,row.disabled?F.color('text.disabled'):item?F.color(qualityFeedbackRole(item.quality)):C.gold);sprite.node.setPosition(r?-this.width/2+R.iconX*r:-width/2+CONTENT.textInset*this.scale+size/2,0);}
+  if(icon){
+   const size=r?R.iconSize*r:iconSize;
+   const art=row.image?UiSkin.sprite(n,row.image,size,size).node:row.skin?UiSkin.asset(n,row.skin,size,size,false).node:
+    item&&!row.icon&&EquipmentArt.hasEvernightIcon(item)?EquipmentArt.rawIcon(n,item,size,size):
+    UiSkin.sprite(n,'ui/icons/'+icon,size,size,row.disabled?F.color('text.disabled'):item?F.color(qualityFeedbackRole(item.quality)):C.gold).node;
+   art.setPosition(r?-this.width/2+R.iconX*r:-width/2+CONTENT.textInset*this.scale+size/2,0);
+  }
   if(row.toggle){const sw=r?R.toggleWidth*r:accessoryWidth,sh=r?R.toggleHeight*r:25*this.scale,x=r?this.width/2-R.toggleRight*r-sw/2:width/2-CONTENT.textInset*this.scale-sw/2,track=this.hud.node('MenuToggle',n,x,0,sw,sh);track.addComponent(GoldPanelToggle).configure({width:sw,height:sh,on:!!row.selected,label:row.value,unit:this.scale,variant:this.variant});}
   else{const value=row.value??(row.selected?'已开启':'›'),valueWidth=accessoryWidth;const state=this.text(n,value,width/2-(r?12:CONTENT.textInset*this.scale)-valueWidth/2,0,valueWidth,height,row.value||row.selected?this.mobile?24:16:this.mobile?32:24,row.disabled?F.color('text.disabled'):row.selected?F.color('selection.highlight'):F.color('text.secondary'));state.horizontalAlign=Label.HorizontalAlign.RIGHT;state.node.name='MenuRowValue';}
   if(visualOffset)for(const child of n.children)if(child.name!=='MenuRowFace')child.setPosition(child.position.x,child.position.y+visualOffset);

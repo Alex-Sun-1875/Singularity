@@ -5,9 +5,9 @@ const legacyPath=version=>path.join(root,'src/out',version);
 require('../minigame/build.cjs')({
  platform:'taptap', directory:__dirname, report:'upload-settings.json', zipSize:'uploadZipBytes',
  values:['app-id','output-name'], flags:['guest'], python:process.env.TAPTAP_PYTHON,
- help:'npm run pack:taptap [-- --mode dev|test|release|audit|preview --guest --check]\nOutput: src/out/taptap/<version>/SwordAndFire_<version>.zip; src/out/<version> remains a compatible directory link.',
+ help:'npm run pack:taptap [-- --mode test|release|audit|preview --guest --check]\nOutput: src/out/taptap/<version>/SwordAndFire_<version>.zip; src/out/<version> remains a compatible directory link.',
  validateOptions(options){
-  if(!['dev','test','release','audit','preview'].includes(options.mode))throw new Error('Invalid --mode.');
+  if(!['test','release','audit','preview'].includes(options.mode))throw new Error('Invalid --mode.');
   if(options.mode==='audit'&&options.profile!=='test'||options.mode==='preview'&&options.profile==='release')throw new Error('Audit uses test gameplay; Web preview cannot be release.');
   if(options.guest&&options.mode!=='test')throw new Error('--guest requires --mode test.');
   if(options.mode==='audit'&&options['app-id'])throw new Error('Audit builds cannot bind an AppID.');

@@ -21,4 +21,4 @@
 
 ## 复核
 
-在 Web 测试版以 844 × 390 逻辑视口复核南渡码头、废磨坊村、石桥镇、岩炉镇和余火居所。地点图和小地图共用已更新的实景底图，石桥镇的六个室内入口均可达。49 张可游玩地图的路段与出口通过坐标及碰撞检查，232 项现有自动化检查全部通过。真机画面另行验收。[同机位前后对照](../../source-art/maps/building-scale-review/before-after.jpg) · [Web 复核记录](../../source-art/maps/building-scale-review/web-review.json)
+在 Web 测试版以 844 × 390 逻辑视口复核南渡码头、废磨坊村、石桥镇、岩炉镇和余火居所。地点图和小地图共用已更新的实景底图，石桥镇的六个室内入口均可达。49 张可游玩地图的路段与出口通过坐标及碰撞检查，232 项现有自动化检查全部通过。真机画面另行验收。[Web 复核记录](../../source-art/maps/building-scale-review/web-review.json)

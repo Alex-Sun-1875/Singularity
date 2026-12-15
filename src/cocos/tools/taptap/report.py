@@ -102,7 +102,7 @@ def measure(root, output, browser_report=None):
     if build_info.get('buildProfile') != profile or identity.get('buildProfile') != profile:
         raise SystemExit('Compiled gameplay profile and build manifest differ')
     profile_name = profile['name']
-    if profile_name not in ('dev', 'test', 'release'):
+    if profile_name not in ('test', 'release'):
         raise SystemExit('Unknown gameplay profile')
     markers = set()
     for script in game.rglob('*.js'):

@@ -8,7 +8,7 @@ import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {HIGHLAND_PATROL_RING} from '../../equipment/data/FieldQuestEquipment';
+import {STAR_BRACERS} from '../../equipment/data/FieldQuestEquipment';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';
 import {mountHomewardRing} from '../../equipment/runtime/HomewardRingDisplay';
 import {HIGHLAND_PATROL_RECIPE_ROUNDS,type HighlandPatrol} from '../../chapters/chapter-02/common/HighlandPatrol';
@@ -60,13 +60,16 @@ export function showHomewardRingForge(hud:Hud,view:NonNullable<ReturnType<Highla
   const text=hud.text(parent,value,x,y,w,size*u,color,size*1.45*u);
   text.node.name=name;text.enableWrapText=false;text.horizontalAlign=align;applyRpgFont(text);return text;
  };
- const item=EQUIPMENT[HIGHLAND_PATROL_RING],bodyTop=height/2-68*u,bodyBottom=-height/2+13*u;
+ const item=EQUIPMENT[STAR_BRACERS],bodyTop=height/2-68*u,bodyBottom=-height/2+13*u;
  const bodyHeight=bodyTop-bodyBottom,heroWidth=(width-58*u)*.41,heroX=-width/2+19*u+heroWidth/2;
  const artHeight=bodyHeight-68*u;
- mountHomewardRing(panel,item,heroX,bodyTop-artHeight/2,heroWidth,artHeight,u);
- label(panel,'HomewardRingKind',`${item.quality} · ${equipmentTypeName(item)} · Lv${item.requiredLevel}`,heroX,bodyBottom+52*u,heroWidth,12,C.gold,Label.HorizontalAlign.CENTER);
- label(panel,'HomewardRingName',item.name,heroX,bodyBottom+29*u,heroWidth,23,C.goldLight,Label.HorizontalAlign.CENTER);
- label(panel,'HomewardRingStats',`生命 +${item.maxHp}      护甲 +${item.armor}`,heroX,bodyBottom+6*u,heroWidth,12,C.ink,Label.HorizontalAlign.CENTER);
+ if(!view.done){
+  const mark=UiSkin.asset(panel,'prep-stat-plan-v5',Math.min(heroWidth,artHeight)*.72,Math.min(heroWidth,artHeight)*.72,false);
+  mark.node.setPosition(heroX,bodyTop-artHeight/2);
+ }else mountHomewardRing(panel,item,heroX,bodyTop-artHeight/2,heroWidth,artHeight,u);
+ label(panel,'HomewardRingKind',view.done?`${item.quality} · ${equipmentTypeName(item)} · Lv${item.requiredLevel}`:T('forgeBlueprint'),heroX,bodyBottom+52*u,heroWidth,12,C.gold,Label.HorizontalAlign.CENTER);
+ label(panel,'HomewardRingName',view.done?item.name:T('patrolArtifact'),heroX,bodyBottom+29*u,heroWidth,23,C.goldLight,Label.HorizontalAlign.CENTER);
+ label(panel,'HomewardRingStats',view.done?`生命 +${item.maxHp}      护甲 +${item.armor}`:`${view.blueprints} / ${HIGHLAND_BLUEPRINT_PIECES.length}`,heroX,bodyBottom+6*u,heroWidth,12,C.ink,Label.HorizontalAlign.CENTER);
 
  const inset=heroX+heroWidth/2+20*u,contentWidth=width/2-19*u-inset,contentX=inset+contentWidth/2;
  const content=hud.node('HomewardRingRecipe',panel,contentX,(bodyTop+bodyBottom)/2,contentWidth,bodyHeight);
