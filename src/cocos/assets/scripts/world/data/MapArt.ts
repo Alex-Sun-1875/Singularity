@@ -18,6 +18,7 @@ export interface MapArtProfile {
  readonly ground:MapArtSurface;
  readonly groundVariation?:MapArtSurface;
  readonly floorLight?:FloorLight;
+ readonly fixtures?:'mine'|'hearth'|'crypt'|'fortress';
  readonly road:MapArtSurface;
  readonly grass:MapArtSurface;
  readonly paving:MapArtSurface;
@@ -231,6 +232,7 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
   const natural=area.id==='S17'||/^U1-0[1239]$/.test(area.id);
   const livedIn=area.id==='U1-04'||area.id==='U1-10'||area.id==='U2-04';
   const iron=/^U1-0[3789]$/.test(area.id);
+  art.fixtures=livedIn||area.palette==='warm'?'hearth':area.id.startsWith('U2-')?'crypt':'mine';
   const early=earlyCavernFloors[area.id];
   const stone=early??(livedIn?cavernStone.inhabited:iron?cavernStone.iron:natural?cavernStone.limestone:cavernStone.deep);
   if(early)art.floorLight=early.light;
@@ -278,6 +280,7 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
  // Reserve the coolest slate for the inner citadel. Keep the outside
  // streets in daylight and the weathered limestone of the old abbeys.
  if(['F06','F11','F13','F14','F15','F17'].includes(area.id)){
+  art.fixtures='fortress';
   const inner=area.id==='F13'||area.id==='F15';
   art.ground={...art.ground,tint:inner?'#757C8B':'#90969E'};
   if(art.groundVariation)art.groundVariation={...art.groundVariation,tint:inner?'#87848B':'#999695'};
@@ -285,6 +288,7 @@ export function getMapArt(area:Pick<AreaDef,'id'|'kind'|'palette'>):MapArtProfil
   art.paving={...art.paving,tint:'#ACA8A0'};
   art.propTints={stone:'#BDBCC3',foliage:'#AABD9B',timber:'#DDC9AA'};
  }else if(area.id==='S12'||area.id==='B17'){
+  art.fixtures='fortress';
   art.ground={...art.ground,tint:'#969A93'};
   if(art.groundVariation)art.groundVariation={...art.groundVariation,tint:'#9A947E'};
   art.road={...art.road,tint:'#C7BCA4'};

@@ -28,14 +28,7 @@ export const highlandSites:Readonly<Record<string,readonly Site[]>>={
 // State-dependent machinery and speaking NPCs have their own presenters.
 // Only dress the remaining physical props at their actual interaction point.
 export function highlandProp(event:string):[string,number,number,number]|undefined{
- if(/hoist-latch-operate|stop-hoist|brake-return-operate|counterweight|bridge-load-operate|alarm-splice-operate/.test(event))return ['highland-winch',1.55,1.35,1.24];
  if(/kiln-intake|m3-heat-test/.test(event))return ['forge',1.72,1.51,1.37];
- if(/beacon$|lamp-steady|alarm$/.test(event))return ['lantern',.59,.96,.58];
- if(/supply|field-cargo|bridge-reward|armory-seal-operate|spare/.test(event))return ['cargo',1.47,1.1,1.05];
  if(/field-arms-tracks|quarry-survey/.test(event))return ['highland-ore-cart',1.68,1.48,1.27];
- if(/roadpost|route-survey|bridge-brief|field-outpost|order-road|inn-return/.test(event))return ['signpost',.95,1.6,.42];
- if(/carving|inscription|skill-archive/.test(event))return ['pillar',.83,1.47,.79];
- if(/survey|mark$|inspect|kiln$/.test(event))return ['rocks-b',1.21,.7,.94];
- if(/ledger|copy|brief|record|witness|order|seal|settle|date/.test(event))return ['counter-ledger',1.03,.68,.78];
  return undefined;
 }

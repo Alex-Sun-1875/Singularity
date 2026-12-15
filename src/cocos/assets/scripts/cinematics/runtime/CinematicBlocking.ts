@@ -1,6 +1,7 @@
 import type {Point} from '../../core/Contracts';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 
+export interface CinematicPose {dt:number;target?:Point}
 export interface CinematicFraming {members:Point[];speaker?:Point}
 
 // Match the fixed isometric shot, in ground metres along screen right and up.
@@ -8,7 +9,7 @@ const length=Math.hypot(18,15);
 const right={x:18/length,z:-15/length};
 const up={x:-15/length,z:-18/length};
 const marks=[
- [-2.1,.45],[2.15,.7],[-3.9,1.45],[3.95,1.65],
+ [-2.22,-.7],[2.15,.7],[-3.9,1.45],[3.95,1.65],
  [-1.45,1.95],[1.45,2.45],[-2.2,-.65],[2.2,-.65],
  [0,2.6],[0,-2.1],[-1.35,.15],[1.35,.15],
 ];

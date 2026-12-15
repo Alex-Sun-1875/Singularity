@@ -5,6 +5,7 @@ import type {GameEvent} from '../../core/Contracts';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {Actors} from './Actors';
 import {FlatActors} from './FlatActors';
+import type {CinematicPose} from '../../cinematics/runtime/CinematicBlocking';
 import type {CampaignBeat} from '../../cinematics/data/CampaignScenes';
 
 /** Reuse the native skinned hero inside the existing painted world and cast. */
@@ -41,7 +42,7 @@ export class Player3DActors {
   this.player.update(game,0,false);this.ready=true;onProgress?.(total+1,total+1);
  }
  preparePlayerWeapon(id:string){return this.player.preparePlayerWeapon(id);}
- update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation){if(!this.ready)return;this.cast.update(game,dt,moving,paused,moveAmount,conversation);if(this.ownsPlayer)this.player.update(game,dt,moving,paused,moveAmount);}
+ update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation,story?:CinematicPose){if(!this.ready)return;this.cast.update(game,dt,moving,paused,moveAmount,conversation);if(this.ownsPlayer)this.player.update(game,dt,moving,paused,moveAmount,story);}
  onCombatEvents(events:readonly GameEvent[],time:number){this.cast.onCombatEvents(events,time);this.player.onCombatEvents(events,time);}
  playerPresentation(){return this.player.playerPresentation();}
  playerModel(){return this.player.playerModel();}

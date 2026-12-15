@@ -2,7 +2,7 @@ import {Asset,EffectAsset,type Camera} from 'cc';
 import {gameResources} from '../../shared/assets/GameResources';
 import type {MapResources} from './MapResources';
 import {Node,Mesh,MeshRenderer,MeshCollider,Material,Vec3,Vec4,Color,Quat,utils,primitives,BoxCollider,Collider,PhysicsSystem,geometry,Texture2D,math,DirectionalLight,PointLight,gfx,director} from 'cc';
-import type {AreaDef,Point,Obstacle,WorldQuery,Building} from '../../core/Contracts';
+import type {AreaDef,InteractionDef,Point,Obstacle,WorldQuery,Building} from '../../core/Contracts';
 import {playableExits} from '../../journey/data/ChapterJourney';
 import {planWalkingRoads,roadSamples} from './WalkingRoads';
 import {groundNoise as paintedField,groundVariation} from './GroundVariation';
@@ -32,6 +32,7 @@ import {HOUSE_ATLAS,houseExterior,houseInterior} from './StonebridgeHouseArt';
 import {RoofOcclusion} from './RoofOcclusion';
 import {getMapArt} from '../data/MapArt';
 import {stonebridgeOutbuildings} from '../data/StonebridgeTown';
+import {interactionArt} from '../data/InteractionArt';
 import {highlandProp,highlandSites} from '../data/HighlandSites';
 import {regionalFacades} from '../data/RegionalArchitecture';
 import {mineTracks} from './HighlandWorks';
@@ -48,7 +49,7 @@ const noise=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;r
 const OCCLUSION_CELL_SIZE=2;
 const OCCLUSION_BOX_MARGIN=.1;
 /** Presentation metadata only. Physics and navigation retain their original nodes. */
-export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;dimensions?:Vec3;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
+export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;dimensions?:Vec3;interaction?:InteractionDef;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
 export type FlatEnvironmentPatch={node:Node;kind:'water'|'bridge'|'paving'|'rug';color:string};
 export class SceneBuilder implements WorldQuery {
  static preload(painted=false){return painted?EnvironmentAssets.loadLayout():EnvironmentAssets.load();}
@@ -102,6 +103,7 @@ export class SceneBuilder implements WorldQuery {
  private readonly houseWalkerFeet=new Vec3();
  private readonly vault:ReturnType<typeof dungeonPlan>;
  private caveIrradiance?:ReturnType<typeof cavernLight>;
+ readonly mapArt:ReturnType<typeof getMapArt>;
  private palaceRoot?:Node;
  private houseWalker=new Vec4(0,0,0,0);
  readonly fittedCounters:FittedCounter[]=[];
@@ -240,24 +242,38 @@ export class SceneBuilder implements WorldQuery {
   w.set(wx,center,wz,this.area.kind==='interior'?7:24);this.houseMaterial.setProperty('walker',w);
   this.materials.get('CavernRock')?.setProperty('walker',w);this.materials.get('UndergroundAccess')?.setProperty('walker',w);
  }
- constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources,private readonly surveyHeight?:(p:Point)=>number){this.area={...area,exits:playableExits(area)};this.vault=dungeonPlan(area.id);
+ // Sample the same occluded lamp field as the surrounding stonework only
+ // when the prop is installed. There is no light or material update per frame.
+ fixtureTint(p:Point){
+  const style=this.mapArt.fixtures;
+  if(!style)return new Color().fromHEX(this.area.id.startsWith('H')?'#E7E5E4':this.area.id.startsWith('B')?'#E6E8E2':'#FBF8F1');
+  if(style==='fortress')return new Color(222,225,237);
+  const light=this.caveIrradiance?.(p.x,p.z,.86);
+  const base=style==='hearth'?[255,228,198]:style==='crypt'?[187,211,243]:[226,234,248];
+  const channel=(i:number)=>Math.min(255,Math.round(base[i]*(light?.[i]??.84)/.93));
+  return new Color(channel(0),channel(1),channel(2));
+ }
+ get usesSurveyTerrain(){return !!this.surveyHeight;}
+ constructor(parent:Node,area:AreaDef,private readonly painted=false,private readonly resourceScope?:MapResources,private readonly surveyHeight?:(p:Point)=>number){this.area={...area,exits:playableExits(area)};this.vault=dungeonPlan(area.id);this.mapArt=getMapArt(area);
   if(area.id==='S01')this.area.buildings=[...area.buildings,...stonebridgeOutbuildings];
   if(usesCavernLamps(area.id))this.caveIrradiance=cavernLight(this.area);
   this.terrain=getTerrain(area);
+  const lift=this.terrain.liftBridge;
+  this.bridgeFootprints=lift?[...this.terrain.bridges,lift.deck]:this.terrain.bridges;
   if(surveyHeight){
    // The survey supplies a painted terrain mesh and an indexed collision raster.
    // Manual and routed movement share it without hundreds of static BoxColliders.
    this.terrain={...this.terrain,height:surveyHeight,barriers:[]};
    this.root=new Node(area.id);parent.addChild(this.root);
    this.navigation=new Navigation(area.width,area.depth,area.obstacles,true);
+   // The river fields supply their own floor and scenery.
+   if(painted)for(const o of area.objects)this.prop(o);
    const portals=planExitSigils(this.area,p=>this.height(p));
    this.mountedPortals.push(...portals.mounts);this.portalPlacementReport=portals.report;
    this.presentation=new EnvironmentPresentation(this,this.practicalSources);
    this.physicsDirty=false;
    return;
   }
-  const lift=this.terrain.liftBridge;
-  this.bridgeFootprints=lift?[...this.terrain.bridges,lift.deck]:this.terrain.bridges;
   if(area.id==='S01-T1')for(const placement of INN_OPENING)this.registerPlacement(placement);
   if(area.id==='U1-04'){
    const dinner=area.objects.find(o=>o.action==='meeting');
@@ -464,7 +480,7 @@ export class SceneBuilder implements WorldQuery {
  }
  private ground(){
   const plan=this.area.kind!=='interior'?planWalkingRoads(this.area,this.terrain,this.navigation):undefined;
-  if(this.painted&&plan)this.sampleGroundVariation=groundVariation(this.area,this.terrain,getMapArt(this.area),plan.roads);
+  if(this.painted&&plan)this.sampleGroundVariation=groundVariation(this.area,this.terrain,this.mapArt,plan.roads);
   const {width:logicalW,depth:logicalD}=this.area,w=logicalW+(this.area.kind==='interior'?0:70),d=logicalD+(this.area.kind==='interior'?0:70),positions:number[]=[],indices:number[]=[],uvs:number[]=[];const step=1.5,nx=Math.ceil(w/step),nz=Math.ceil(d/step),tile=SurfaceMaterials.tileMetres(SurfaceMaterials.ground(this.area));for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){const px=-w/2+w*x/nx,pz=-d/2+d*z/nz;positions.push(px,this.height({x:px,z:pz},true)-(this.onBridgeDeck(px,pz,.01)?.08:0),pz);uvs.push(px/tile,pz/tile);}for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){const i=z*(nx+1)+x;indices.push(i,i+nx+1,i+1,i+1,i+nx+1,i+nx+2);}const color=this.area.kind==='interior'?(this.area.id==='S01-T6'?'#938776':'#927353'):this.area.palette==='forest'?colors.forest:this.area.palette==='cave'?colors.cave:this.area.palette==='stone'?colors.stone:this.area.palette==='marsh'?'#697966':colors.grass;if(this.painted&&(this.area.kind!=='interior'||this.terrain.waters.length>0))this.chunkedGround(positions,indices,uvs,color,nx,nz);else this.surface('Ground',positions,indices,uvs,color);
   this.sampleGroundVariation=undefined;
   if(!plan){this.indoorFloor();return;}
@@ -895,16 +911,24 @@ export class SceneBuilder implements WorldQuery {
   return false;
  }
  private roadRibbon(path:Point[],width:number){
-  const samples:Point[]=[path[0]];
+  const samples=[{x:path[0].x,z:path[0].z,along:0}];let distance=0;
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.z-a.z);
    if(length<.015)continue;
-   const steps=Math.ceil(length/.65);
-   for(let j=1;j<=steps;j++)samples.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps});
+   const steps=Math.max(path.length===2?2:1,Math.ceil(length/.65));
+   for(let j=1;j<=steps;j++)samples.push({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps,along:distance+length*j/steps});
+   distance+=length;
   }
   const positions:number[]=[],indices:number[]=[],uvs:number[]=[],vertexColors:number[]=[];
   const tile=SurfaceMaterials.tileMetres(this.area.kind==='town'||this.area.kind==='underground'?'cobble':'earth');
-  const finish=getMapArt(this.area).road.key,paved=finish==='cobble'||finish==='flagstone';
+  const finish=this.mapArt.road.key,paved=finish==='cobble'||finish==='flagstone';
+  if(samples.length<2)return;
+  // The two wheel tracks share the road mesh and world UVs. Short footpaths
+  // and laid stone keep a continuous walking surface through the middle.
+  const cartway=!paved&&width>=2.4,columns=cartway?9:5;
+  const fadeLength=Math.min(distance*.38,paved?.75:1.35);
+  const join=(p:Point)=>this.onBridgeDeck(p.x,p.z,1.8)||this.area.exits.some(e=>e.doorway&&Math.hypot(e.x-p.x,e.z-p.z)<1.4);
+  const startJoint=join(samples[0]),endJoint=join(samples[samples.length-1]);
   for(let i=0;i<samples.length;i++){
    const {x,z}=samples[i],before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)];
    const dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1;
@@ -920,17 +944,42 @@ export class SceneBuilder implements WorldQuery {
     return low;
    };
    const left=shoulder(-1),right=shoulder(1);
-   const core=paved?.70:.48;
-   const leftWear=core+.13*paintedField(x*.31-12,z*.31),rightWear=core+.13*paintedField(x*.31+12,z*.31);
-   for(const [side,alpha] of [[-1,0],[-leftWear,.89],[0,1],[rightWear,.89],[1,0]]){
-    const edge=side<0?left:right,px=x-dz/len*edge*side,pz=z+dx/len*edge*side;
-    const shade=side===0?1:.90+.07*paintedField(px*.35,pz*.35);
-    positions.push(px,this.height({x:px,z:pz})+.035,pz);uvs.push(px/tile,pz/tile);vertexColors.push(shade,shade,shade,alpha);
+   // Fade across the junction, leaving stone thresholds and abutments intact.
+   const along=samples[i].along;
+   const fade=Math.min(1,startJoint?1:along/fadeLength,endJoint?1:(distance-along)/fadeLength);
+   const grain=paintedField(.72*x,.72*z),traffic=paintedField(.18*x+7,.18*z);
+   const wear=(paved?.65:.45)+.14*grain;
+   const vertex=(offset:number,alpha:number,shade:number)=>{
+    const px=x-dz/len*offset,pz=z+dx/len*offset;
+    positions.push(px,this.height({x:px,z:pz})+.035,pz);uvs.push(px/tile,pz/tile);
+    vertexColors.push(shade,shade,shade,alpha*fade);
+   };
+   const verge=(offset:number)=>vertex(offset*(.82+.18*fade),0,.85);
+   const track=(span:number)=>{
+    // Stable axle spacing, even where a rock or bank narrows one shoulder.
+    const gauge=Math.min(.58+.08*traffic,Math.abs(span)*.52);
+    const side=Math.sign(span);
+    const rut=.81+.15*paintedField(x*.53+side*5,z*.53);
+    const outer=span*(.63+.12*grain),inner=side*gauge*.64;
+    if(side<0)vertex(outer,.60+.24*grain,.94);
+    else vertex(inner,.93,1);
+    vertex(side*gauge,1,1-(1-rut)*fade);
+    if(side<0)vertex(inner,.93,1);
+    else vertex(outer,.60+.24*grain,.94);
+   };
+   verge(-left);
+   if(cartway){
+    track(-left);vertex(0,.67+.26*traffic,1);track(right);
+   }else{
+    vertex(-left*wear,.8+.14*grain,.94);
+    vertex(0,paved?1:.84+.14*traffic,1);
+    vertex(right*wear,.8+.14*grain,.94);
    }
+   verge(right);
    if(i===samples.length-1)continue;
    const midX=(x+after.x)/2,midZ=(z+after.z)/2;
    if(this.onBridgeDeck(midX,midZ))continue;
-   for(let k=0;k<4;k++){const j=i*5+k;indices.push(j,j+1,j+5,j+1,j+6,j+5);}
+   for(let k=0;k<columns-1;k++){const j=i*columns+k;indices.push(j,j+1,j+columns,j+1,j+columns+1,j+columns);}
   }
   if(indices.length)this.surface('Road',positions,indices,uvs,this.area.kind==='underground'?'#77756a':colors.dirt,vertexColors);
  }
@@ -1022,21 +1071,59 @@ export class SceneBuilder implements WorldQuery {
   const size={height:s*1.55,yaw:seed*67};if(framing)this.decoration('tree',x,this.height({x,z}),z,size,'framing');else this.asset('tree',x,this.height({x,z}),z,size);
   if(seed%3===0)this.asset('fern-'+Math.abs(seed%4),x+s*.23,this.height({x:x+s*.23,z}),z,{height:.55,yaw:seed*39});
  }
- private prop(o:any){
+ // Keep the trigger on the original approach tile. Move the upright
+ // structure towards the nearest verge, never across a wall or onto a bridge.
+ fixturePosition(o:InteractionDef,trail=false):Point{
+  if(this.area.kind==='interior')return o;
+  let x=o.x,z=o.z;
+  if(o.id==='s07-latch'){x-=.88;z+=.18;}
+  // At the fork, the freight survey table already occupies the west bank.
+  else if(o.id==='s02-slope'){x+=.98;z-=.79;}
+  else if(o.id==='s01-streets'){x-=.13;z+=.32;}
+  else if(o.eventId==='b04-mirror-test'){x-=.32;z-=.95;}
+  else if(o.action==='hunting_guide'){x+=.58;z-=.83;}
+  else if(o.action==='journey_board'&&this.area.id==='S02'){x+=.32;z+=1.04;}
+  else if(o.action==='journey_board')z-=this.area.objects.some(a=>a.action==='growing_rematch'&&a.x===o.x&&a.z===o.z)?1.18:.94;
+  else{
+   let nearest=Infinity;
+   for(const {path,width} of this.roadsForDressing){
+    if(!trail&&width<2.4)continue;
+    for(let i=1;i<path.length;i++){
+     const a=path[i-1],dx=path[i].x-a.x,dz=path[i].z-a.z;
+     const t=Math.max(0,Math.min(1,((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+     const nx=o.x-a.x-t*dx,nz=o.z-a.z-t*dz,d=Math.hypot(nx,nz);
+     if(d>=nearest||d>width/2+(trail?1.6:.35)||d<.02)continue;
+     // A broken branch just beyond a footpath may move inwards. A cart
+     // wheel in the road moves outwards. Stay within the original reach.
+     const limit=trail?Math.min(1.24,o.radius??1.35):.93;
+     const shift=math.clamp(width/2+.42-d,-limit,limit);
+     x=o.x+shift*nx/d;z=o.z+shift*nz/d;nearest=d;
+    }
+   }
+  }
+  if(x===o.x&&z===o.z)return o;
+  const site={x,z};
+  if(this.navigation.blocked(site,.32)||this.onBridgeDeck(x,z,.18)||!this.navigation.visible(o,site,.16)
+    ||Math.abs(this.height(site)-this.height(o))>.26)return o;
+  return site;
+ }
+ private prop(o:InteractionDef){
   const n=new Node(o.id);this.root.addChild(n);n.setPosition(o.x,this.height(o),o.z);this.propNodes.set(o.id,n);if(o.actor&&o.action!=='meeting')return;
   // Reversible workstation props are supplied by their saved-state presenter,
   // so they do not inherit the generic paper-on-stool placeholder underneath.
   if(o.action.startsWith('treasure_')||o.action==='highland_patrol_cache')return;
   if(o.action==='campaign_event'&&isEarlyStateProp(o.eventId))return;
+  // Returning a quest to a standing NPC needs no second prop at their feet.
+  if(o.action==='campaign_event'&&this.area.objects.some(a=>a.actor&&a.x===o.x&&a.z===o.z))return;
   if(this.painted&&highlandSites[this.area.id]&&o.action==='campaign_event'&&o.eventId){
    const prop=highlandProp(o.eventId);
    if(prop){
     const [key,w,h,d]=prop;
-    this.flatMapObjects.push({node:n,key,kind:'structure',dimensions:new Vec3(w,h,d)});
+    this.flatMapObjects.push({node:n,key,kind:'structure',dimensions:new Vec3(w,h,d),interaction:o});
     return;
    }
   }
-  if(o.action==='pet_journey'){
+  if(!this.painted&&o.action==='pet_journey'){
    // Physical field objectives, not menu checkboxes. Availability and repaired
    // states are supplied by PetJourneys; only current objectives stay visible.
    const part=/:switch:([0-2])$/.exec(o.id);
@@ -1074,7 +1161,8 @@ export class SceneBuilder implements WorldQuery {
    // The interact/spawn point is clear ground beside the hearth, never its fire.
    this.asset('firepit',1.65,0,.1,{width:1.3,height:.32,depth:1.3},n);
    for(let i=0;i<3;i++)this.shape('Firewood','cylinder',new Vec3(1.65,.17+i*.055,.1),new Vec3(.12,1.05,.12),colors.wood,n,new Vec3(90,i*60,0));
-   this.asset('stool',-1.7,0,-1.1,{height:.48},n);this.asset('jug',-1.7,.49,-1.1,{height:.2},n);this.asset('lantern',2.6,0,.65,{height:.4},n);return;
+   if(!this.painted){this.asset('stool',-1.7,0,-1.1,{height:.48},n);this.asset('jug',-1.7,.49,-1.1,{height:.2},n);}
+   this.asset('lantern',2.6,0,.65,{height:.4},n);return;
   }
   if(o.action==='cache'||o.action==='recover'||o.check==='inn-lockbox'){
    if(o.action==='recover')this.flatMapObjects.push({node:n,key:'wagon',kind:'structure',dimensions:new Vec3(2.8,1.9,4.4)});
@@ -1089,6 +1177,15 @@ export class SceneBuilder implements WorldQuery {
   }
   if(o.action==='captain_gate'){this.flatMapObjects.push({node:n,key:'gate',kind:'structure',dimensions:new Vec3(3.7,2.5,.6)});this.box('GateBar',0,1.15,0,3.7,.2,.22,colors.wood,n);for(const x of [-1.6,1.6])this.box('GatePost',x,1.25,0,.25,2.5,.3,colors.timber,n);return;}
   if(o.action==='meeting'){this.asset('table',0,0,0,{width:3.5,height:.9,depth:1.5},n);this.box('TimberDiningBoard',0,.925,0,3.56,.05,1.53,colors.wood,n);this.tableware(0,.96,0,3.5,1.5,n);if(this.area.id==='U1-04')this.dinnerResidence(o,n);return;}
+  if(this.painted){
+   const {key,size,trail}=interactionArt(o,!!this.mapArt.fixtures);
+   // These points already have a bell, desk or signal shared by both tasks.
+   if(o.eventId&&['river-stairs','c2-ridge-battle','c2-oath-battle','side-bridge-boss'].includes(o.eventId))return;
+   const place=this.fixturePosition(o,trail);
+   n.setPosition(place.x,this.height(place),place.z);
+   this.flatMapObjects.push({node:n,key,kind:'structure',dimensions:new Vec3(...size),interaction:o});
+   return;
+  }
   const cup=/thirdcup|cup|dinner|living/.test(o.id),ledger=/book|ledger|registry|contract|letter|copy/.test(o.id);
   this.asset('stool',0,0,0,{width:.72,height:.72,depth:.65},n);
   if(cup)this.asset('jug',0,.73,0,{height:.24,width:.24,depth:.2},n);
@@ -1458,7 +1555,12 @@ export class SceneBuilder implements WorldQuery {
     }
    }else if(town){
     const crate=tall%3!==1,key=crate?'crate':'barrel',height=crate?.72:.94;
-    this.asset(key,xx,yy,zz,{width:crate?.87:.75,height,depth:crate?.73:.75,yaw:seed*37});
+    if(this.painted&&crate&&this.area.id==='S01'){
+     // Low flowering rails at the corners of the market retain the original
+     // solid centre; the leaves outside it are only ground cover.
+     const node=new Node('MarketVerge');this.root.addChild(node);node.setPosition(xx,yy,zz);
+     this.flatMapObjects.push({node,key:'wayside-verge',kind:'asset',dimensions:new Vec3(1.64,.93,.96),decorative:true,terrainRole:'verge'});
+    }else this.asset(key,xx,yy,zz,{width:crate?.87:.75,height,depth:crate?.73:.75,yaw:seed*37});
     this.addDressingObstacle(key,xx,zz,.85,.85,height);
    }else{
     this.asset('rocks-'+seed%6,xx,yy-.12,zz,{width:1.3,height:.7+noise(seed,38)*.7,depth:1.1,yaw:seed*43});

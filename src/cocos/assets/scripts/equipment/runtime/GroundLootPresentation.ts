@@ -97,6 +97,7 @@ export class GroundLootPresentation {
   }
   return pile.label;
  }
+ hideForStory(){for(const pile of this.piles.values())pile.root.active=false;}
  update(game:GameSession,labelsVisible=true){
   if(this.disposed)return;
   const drops=game.state.groundLoot.filter(d=>d.area===game.state.area),ids=new Set(drops.map(d=>d.id));

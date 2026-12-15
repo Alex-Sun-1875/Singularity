@@ -31,7 +31,7 @@ export class FlatWorldPresentation {
  update(camera?:Camera,game?:GameSession,subjects?:readonly Point[]):void {
   if(camera)this.camera=camera;
   if(game&&this.world.terrain.mineCrossing)this.roomWalker(game.state.player.x,game.state.player.z);
-  this.layers?.update(camera,subjects);this.portals?.update(camera,game);
+  this.layers?.update(camera,subjects,game);this.portals?.update(camera,game);
  }
 
  roomWalker(x:number,z:number){this.layers?.roomWalker(x,z);}

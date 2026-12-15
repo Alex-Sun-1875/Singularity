@@ -407,7 +407,7 @@ export class ChapterGame extends Component {
   // Capture environment renderers before starting actors, then overlap their
   // independent resource loads instead of waiting for the entire map first.
   let presentationReady:Promise<void>;
-  if(this.flatMode&&!field&&!practice?.gridMap){this.flatWorld=new FlatWorldPresentation(this.world,this.camera);presentationReady=this.flatWorld.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Map presentation load failed',error);});}
+  if(this.flatMode&&!practice?.gridMap){this.flatWorld=new FlatWorldPresentation(this.world,this.camera);presentationReady=this.flatWorld.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Map presentation load failed',error);});}
   else{this.nativePortals=new PortalPresentation(this.world,this.camera);presentationReady=this.nativePortals.build().catch(error=>{presentationFailure=String(error);console.error('[Chapter] Waystone presentation load failed',error);});}
   presentationReady=Promise.all([presentationReady,field?undefined:this.world.prepareHouseArt(),this.world.presentation.prepare()]).then(()=>undefined).catch(error=>{presentationFailure=String(error);console.error('[Chapter] Building presentation failed',error);});
   this.actors=this.modelPlayer?new Player3DActors(director.getScene()!,this.world,this.camera,retainedPlayer):this.flatMode?new FlatActors(director.getScene()!,this.world,this.camera):new Actors(director.getScene()!,this.world,false,this.camera);
@@ -2039,10 +2039,21 @@ export class ChapterGame extends Component {
  private updateCampaign(dt:number){
   if(this.trainingRange)return false;
   const allowed=!this.menu&&!this.loading&&!this.failure&&!this.hud.portrait&&!this.session.state.dialogue&&!this.session.state.dice.active&&this.session.state.status!=='dead';
-  if(allowed&&!this.campaignView?.active){const scene=this.session.campaign.pending()[0];if(scene){this.clearInput(true,'story');this.effects?.suspend();this.save();this.campaignView?.start(scene);}}
+  if(allowed&&!this.campaignView?.active){
+   const scene=this.session.campaign.pending()[0];
+   if(scene){
+    this.clearInput(true,'story');
+    // Finish the last strike with neutral input. Never restart a nearly finished swing after dialogue.
+    if(this.session.canFinishActionBeforeStory())return false;
+    this.effects?.suspend();this.groundLootView?.hideForStory();this.save();this.campaignView?.start(scene);
+   }
+  }
   if(this.campaignView?.active){this.clearInput(true,'story');this.hud.setSpecialQuestNotice(this.session,false);}
   if(!this.campaignView?.update(dt,allowed))return false;
-  this.actors?.update(this.session,0,false,true);this.enemyFeedback?.update(this.session,true);this.flatWorld?.update(this.camera,this.session,this.campaignView.foreground);this.nativePortals?.update(this.camera,this.session);this.portalHud?.update(this.session,true);this.taskPresence?.update(this.session,this.hud.activeGuidance,true);this.hud.refreshMiniMap(this.session,this.camera,true);this.sceneInteraction?.update(null,true);return true;
+  const pose=this.campaignView.active?{dt:Math.min(dt,.1),target:this.campaignView.playerTarget}:undefined;
+  if(this.actors instanceof Actors)this.actors.update(this.session,0,false,true,1,pose);
+  else this.actors?.update(this.session,0,false,true,1,undefined,pose);
+  this.enemyFeedback?.update(this.session,true);this.flatWorld?.update(this.camera,this.session,this.campaignView.foreground);this.nativePortals?.update(this.camera,this.session);this.portalHud?.update(this.session,true);this.taskPresence?.update(this.session,this.hud.activeGuidance,true);this.hud.refreshMiniMap(this.session,this.camera,true);this.sceneInteraction?.update(null,true);return true;
  }
  private positionCamera(dt:number){
   if(!this.camera||!this.session)return;

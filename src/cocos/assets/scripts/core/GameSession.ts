@@ -526,6 +526,11 @@ export class GameSession {
   return d;
  }
  private safe(){return !this.state.enemies.some(e=>(!e.trainingDummy||e.trainingAttacks)&&e.hp>0&&dist(e,this.state.player)<3)&&!this.state.projectiles.some(p=>p.owner==='enemy'&&dist(p,this.state.player)<3)&&!this.state.fireZones.some(f=>dist(f,this.state.player)<f.radius+1)&&!this.enemyRules.dangerAt(this.state.player);}
+ /** A short, safe follow-through can finish before the story takes over. Never wait through a threat or a held aim. */
+ canFinishActionBeforeStory(){
+  const a=this.state.action;
+  return !!a&&a.kind!=='bowAim'&&a.duration-a.elapsed<=.45&&this.safe();
+ }
  private checkpointNear(){const p=this.state.player,a=this.areaDef;return !!a&&((a.checkpoint&&dist(p,a.spawn)<3)||(this.state.checkpoint.area===a.id&&dist(p,this.state.checkpoint)<2)||a.objects.some(o=>o.action==='checkpoint'&&dist(p,o)<=1.35&&this.visible(p,o)));}
  private setCheckpoint(){this.state.checkpoint={area:this.state.area,x:this.state.player.x,z:this.state.player.z};this.state.flags[`checkpoint:${this.state.area}`]=true;}
  private threateningEnemy(e:EnemyState){

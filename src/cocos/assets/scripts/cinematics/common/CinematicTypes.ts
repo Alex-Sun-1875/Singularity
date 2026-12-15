@@ -22,7 +22,7 @@ export const CAMPAIGN_SPEAKERS = {
  'speaker.bells':null, 'field.record':null, 'early.core':null,
 } as const satisfies Partial<Record<CinematicMessageKey,string|null>>;
 type Speaker=keyof typeof CAMPAIGN_SPEAKERS;
-export interface CampaignBeat {speaker:Speaker;text:CinematicMessageKey;seconds:number;focus?:Point;cue?:CampaignCue;turnArmy?:boolean}
+export interface CampaignBeat {speaker:Speaker;text:CinematicMessageKey;seconds:number;focus?:Point;lookAtEvent?:string;cue?:CampaignCue;turnArmy?:boolean}
 export interface CampaignScene {id:string;chapter:1|2|3;area:string;title:CinematicMessageKey;focusActor?:string;at?:Point;radius?:number;trigger:'approach'|'victory'|'task';task?:string;boss?:string;witnesses?:readonly string[];beats:CampaignBeat[]}
 export const beat=(speaker:Speaker,text:CinematicMessageKey,seconds=5,extra:Partial<CampaignBeat>={}):CampaignBeat=>({speaker,text,seconds,...extra});
 export function campaignCastModels(scene:CampaignScene):string[]{

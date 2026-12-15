@@ -13,6 +13,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "boss-ash-tide-commander"
   },
   {
+    "prefix": "chapters/chapter-04/bosses/black-crown-adrian/",
+    "bundle": "boss-black-crown-adrian"
+  },
+  {
     "prefix": "chapters/chapter-02/bosses/roadblock-warlord/",
     "bundle": "boss-roadblock-warlord"
   },
@@ -23,6 +27,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
   {
     "prefix": "chapters/chapter-02/bosses/furnace-colossus/",
     "bundle": "boss-furnace-colossus"
+  },
+  {
+    "prefix": "chapters/chapter-04/bosses/ironthorn-jailer/",
+    "bundle": "boss-ironthorn-jailer"
   },
   {
     "prefix": "chapters/chapter-02/bosses/cargo-reclaimer/",
@@ -177,8 +185,20 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "cast-r3-4"
   },
   {
+    "prefix": "flat2d/characters/r4-1/",
+    "bundle": "cast-r4-1"
+  },
+  {
+    "prefix": "flat2d/characters/r4-2/",
+    "bundle": "cast-r4-2"
+  },
+  {
     "prefix": "flat2d/characters/r4-3/",
     "bundle": "cast-r4-3"
+  },
+  {
+    "prefix": "flat2d/characters/r4-4/",
+    "bundle": "cast-r4-4"
   },
   {
     "prefix": "flat2d/characters/u1-1/",
@@ -518,6 +538,70 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/wet-earth-v3/texture": {
     "bundle": "regional-terrain",
     "uuid": "bd2411b5-5483-5ead-a5be-df3054149c0d@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-gauge-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "511ce11d-21bd-45ec-b18b-dc013628bffd"
+  },
+  "flat2d/terrain-v1/worksite-gauge-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "511ce11d-21bd-45ec-b18b-dc013628bffd@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-lamp-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "376a45e8-7146-47e3-a508-2c2b24f7c184"
+  },
+  "flat2d/terrain-v1/worksite-lamp-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "376a45e8-7146-47e3-a508-2c2b24f7c184@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-lever-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "d2498dc6-db43-40da-8c63-ec023f57e2df"
+  },
+  "flat2d/terrain-v1/worksite-lever-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "d2498dc6-db43-40da-8c63-ec023f57e2df@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-ratchet-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "287d0d63-3c36-4052-8406-f5f10db53e29"
+  },
+  "flat2d/terrain-v1/worksite-ratchet-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "287d0d63-3c36-4052-8406-f5f10db53e29@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-scales-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "b8d1cefe-c1e0-4dc0-be0d-7d31691306a4"
+  },
+  "flat2d/terrain-v1/worksite-scales-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "b8d1cefe-c1e0-4dc0-be0d-7d31691306a4@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-slate-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "e8c13d68-d392-4ff6-87c7-9cdf7ee6466e"
+  },
+  "flat2d/terrain-v1/worksite-slate-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "e8c13d68-d392-4ff6-87c7-9cdf7ee6466e@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-valve-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "67621b02-4305-4ef8-95a2-7cf562027284"
+  },
+  "flat2d/terrain-v1/worksite-valve-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "67621b02-4305-4ef8-95a2-7cf562027284@6c48a"
+  },
+  "flat2d/terrain-v1/worksite-winch-v1": {
+    "bundle": "regional-terrain",
+    "uuid": "56ddf52b-26f1-465f-a601-63ed3e459bf2"
+  },
+  "flat2d/terrain-v1/worksite-winch-v1/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "56ddf52b-26f1-465f-a601-63ed3e459bf2@6c48a"
   },
   "flat2d/terrain-v1/crypt-fractured-bed": {
     "bundle": "dungeon-terrain",

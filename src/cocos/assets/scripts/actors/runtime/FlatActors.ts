@@ -10,7 +10,7 @@ import {Actors} from './Actors';
 import {MONSTER_ACTORS} from '../../world/data/MonsterEcology';
 import {campaignBattle,type CampaignBeat} from '../../cinematics/data/CampaignScenes';
 import {CAMPAIGN_SPEAKERS,campaignCastModels,type CampaignScene} from '../../cinematics/common/CinematicTypes';
-import {cinematicMark,type CinematicFraming} from '../../cinematics/runtime/CinematicBlocking';
+import {cinematicMark,type CinematicFraming,type CinematicPose} from '../../cinematics/runtime/CinematicBlocking';
 import type {GameEvent,InteractionDef,Point} from '../../core/Contracts';
 import {npcTurn,type NpcConversation} from './NpcMotion';
 import {impactStyle,impactKey,falconLean,type EnemyContact} from '../../combat/data/CombatImpact';
@@ -150,6 +150,7 @@ export class FlatActors {
  private pending=new Map<string,Promise<FlatAsset>>();
  private enemyTextures=new Set<Texture2D>();
  private cinematicScene?:CampaignScene;
+ private readonly hiddenFallen:Node[]=[];
  private readonly cinematicCast=new Map<string,FlatActor>();
  private readonly cinematicOriginals=new Map<FlatActor,CampaignActorSnapshot>();
  private readonly quad:Mesh;
@@ -657,7 +658,7 @@ export class FlatActors {
   geometry.AABB.set(this.presentationBounds,x,y,z,radius,radius,radius);
   return !geometry.intersect.aabbFrustum(this.presentationBounds,frustum);
  }
- update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation){
+ update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,conversation?:NpcConversation,story?:CinematicPose){
   if(this.disposed)return;
   if(this.nativeEnemies){this.nativeEnemies.reducedMotion=this.reducedMotion;this.nativeEnemies.update(game,dt,false,paused);}
   const enemies=game.state.enemies;
@@ -679,7 +680,12 @@ export class FlatActors {
    // Preserve sampled ordinals/progress as well as clocks. Re-sampling from
    // FPS here would jump a manually held bow pose backwards while paused.
    const player=this.active.get('player'),equipped=game.state.equipment.weapon;
-   if(player&&player.renderedWeaponId!==equipped){
+   if(player&&story){
+    const p=game.state.player,to=story.target;
+    if(to&&Math.hypot(to.x-p.x,to.z-p.z)>.12)player.angle=npcTurn(player.angle,Math.atan2(to.x-p.x,to.z-p.z),story.dt,this.reducedMotion);
+    this.show(player,'idle',story.dt,undefined,false,this.playerAction(player,'idle',weaponFamily(equipped),equipped));
+    player.actionId=undefined;player.motion=undefined;
+   }else if(player&&player.renderedWeaponId!==equipped){
     // Equipment menus freeze time, but their changed item must appear now.
     // Begin a complete idle pose for the new item, never an old bow phase.
     const weapon=weaponFamily(equipped);
@@ -1022,6 +1028,11 @@ export class FlatActors {
  private stageCampaignCast(scene:CampaignScene,game:GameSession){
   this.clearCampaignCast();
   this.cinematicScene=scene;
+  for(const [id,enemy] of this.frameEnemies){
+   if(enemy.hp>0||enemy.bossId)continue;
+   const root=this.active.get(id)?.root;
+   if(root?.active){root.active=false;this.hiddenFallen.push(root);}
+  }
   const player=game.state.player;
   const occupied:Point[]=[player];
   for(const model of campaignCastModels(scene)){
@@ -1081,6 +1092,8 @@ export class FlatActors {
  }
  clearCampaignCast(){
   if(!this.cinematicScene)return;
+  for(const root of this.hiddenFallen)if(root.isValid)root.active=true;
+  this.hiddenFallen.length=0;
   for(const [actor,snapshot] of this.cinematicOriginals){
    actor.root.setPosition(snapshot.position);
    actor.root.active=snapshot.active;
@@ -1102,11 +1115,11 @@ export class FlatActors {
   this.cinematicOriginals.clear();
   this.cinematicScene=undefined;
  }
- animateCampaignCast(beat:CampaignBeat,dt:number,game:GameSession){
+ animateCampaignCast(beat:CampaignBeat,dt:number,game:GameSession,lookAt?:Point){
   const part=CAMPAIGN_SPEAKERS[beat.speaker],speaker=part&&this.cinematicCast.get(part);
   for(const [name,actor] of this.cinematicCast){
    if(name==='boss'||!actor.root.active)continue;
-   const target=speaker&&speaker!==actor?speaker.root.position:game.state.player;
+   const target=lookAt??(speaker&&speaker!==actor?speaker.root.position:game.state.player);
    const at=actor.root.position,dx=target.x-at.x,dz=target.z-at.z;
    if(Math.hypot(dx,dz)>.12)actor.angle=npcTurn(actor.angle,Math.atan2(dx,dz),dt,this.reducedMotion);
    this.presentNpc(actor,dt,actor===speaker?'talk':'idle');

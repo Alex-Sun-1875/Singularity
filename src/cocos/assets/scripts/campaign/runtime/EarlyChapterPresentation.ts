@@ -7,6 +7,12 @@ import {WALKING_VIEW_LAYER} from '../../world/runtime/FlatWorldLayers';
 type Visual={node:Node;renderer:MeshRenderer;complete:boolean};
 type Art={texture:Texture2D;material:Material;meshes:readonly [Mesh,Mesh]};
 const STATE_ART:Readonly<Record<EarlyWorldKind,{asset:string;size:number}>>={
+ winch:{asset:'worksite-winch-v1',size:2.03},
+ valve:{asset:'worksite-valve-v1',size:1.87},
+ scales:{asset:'worksite-scales-v1',size:1.94},
+ lever:{asset:'worksite-lever-v1',size:1.82},
+ gauge:{asset:'worksite-gauge-v1',size:1.81},
+ relayLamp:{asset:'worksite-lamp-v1',size:1.85},
  switch:{asset:'highland-workshop-switch-v1',size:1.28},
  wheel:{asset:'highland-quarry-hoist-v1',size:1.92},
  waterwheel:{asset:'story-prop-mill-wheel-v1',size:1.92},
@@ -30,7 +36,8 @@ export class EarlyChapterPresentation {
  }
 
  private async prepareArt(kind:EarlyWorldKind):Promise<void>{
-  const {asset,size}=STATE_ART[kind];
+  const {size}=STATE_ART[kind];
+  const asset=this.world.mapArt.fixtures&&(kind==='lever'||kind==='switch')?'worksite-ratchet-v1':STATE_ART[kind].asset;
   const texture=await new Promise<Texture2D|undefined>(resolve=>this.world.loadAsset(`flat2d/terrain-v1/${asset}/texture`,Texture2D,(error,loaded)=>{
    if(error)console.warn(`[World] ${asset} art unavailable`,error);
    resolve(error?undefined:loaded);
@@ -70,8 +77,10 @@ export class EarlyChapterPresentation {
    const object=this.world.area.objects.find(object=>object.eventId===state.eventId);if(!object)continue;
    if(!this.root){this.root=new Node('EarlyChapterSavedState');this.world.root.addChild(this.root);}
    const node=new Node('SavedState:'+state.id);node.layer=WALKING_VIEW_LAYER;this.root.addChild(node);
-   node.setPosition(object.x,this.world.height(object)+.02,object.z);node.setWorldRotation(this.artRotation);
+   const site=this.world.fixturePosition(object);
+   node.setPosition(site.x,this.world.height(site)+.02,site.z);node.setWorldRotation(this.artRotation);
    const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(art.material,0);renderer.shadowCastingMode=0;renderer.receiveShadow=0;
+   renderer.getMaterialInstance(0)?.setProperty('mainColor',this.world.fixtureTint(site));
    this.visuals.set(state.id,{node,renderer,complete:state.complete});
   }
  }
