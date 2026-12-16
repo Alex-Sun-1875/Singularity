@@ -1,16 +1,16 @@
 import {claimEconomyGold,economyReward} from '../../economy/common/EconomyRewards';
-import {nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../data/CampaignStages';
-import {equipmentGrowthPlan} from '../../equipment/data/CampaignEquipmentGrowth';
+import {nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../../data/journey/CampaignStages';
+import {equipmentGrowthPlan} from '../../data/equipment/CampaignEquipmentGrowth';
 import {journeyText as tr} from '../locales';
 import type {GameState,EnemyState} from '../../core/GameSession';
-import {JOURNEY_CHAPTERS,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey,journeyBossKey,chapterForArea,type JourneyTask} from '../data/ChapterJourney';
-import {campaignBattle} from '../../cinematics/data/CampaignScenes';
-import {countsForCampaignClear} from '../../campaign/data/CampaignBattles';
-import {LIFECYCLE_GROUPS} from '../../equipment/data/EquipmentLifecycle';
+import {JOURNEY_CHAPTERS,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey,journeyBossKey,chapterForArea,type JourneyTask} from '../../data/journey/ChapterJourney';
+import {campaignBattle} from '../../data/cinematics/CampaignScenes';
+import {countsForCampaignClear} from '../../data/campaign/CampaignBattles';
+import {LIFECYCLE_GROUPS} from '../../data/equipment/EquipmentLifecycle';
 import {mainBossEquipmentSource,chapterTaskEquipment,chapterTaskEquipmentSource} from '../../equipment/common/BossLoot';
 import {chapterTwoEncounterResolved} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {creditedXp,levelForXp,remainingPlayerXp} from '../../progression/common/Progression';
-import {campaignExperienceQuote} from '../../progression/data/CampaignExperience';
+import {campaignExperienceQuote} from '../../data/progression/CampaignExperience';
 import {campaignSourceMaterials} from '../../progression/common/CampaignRewards';
 
 interface Host {state():GameState;experience(source:string,amount:number):void;grant(id:string,source:string):void;changed():void;emit(type:string,text:string,extra?:Record<string,unknown>):void}

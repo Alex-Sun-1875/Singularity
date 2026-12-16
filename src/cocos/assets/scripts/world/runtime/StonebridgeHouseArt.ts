@@ -1,12 +1,12 @@
 import type {AreaDef} from '../../core/Contracts';
-import {houseFabric} from '../data/StonebridgeInteriors';
+import type {StreetHouse} from '../../data/world/StonebridgeTown';
+import {houseFabric} from '../../data/world/StonebridgeInteriors';
 import {doorOpening} from './TownDoorLeaves';
 import {HouseGeometry,Finish as F,type P} from './HouseGeometry';
 
 export const HOUSE_ATLAS='flat2d/terrain-v1/stonebridge-house-kit';
 type Style={eaves:number;rise:number;roof:F;wall:F;wood:number;plaster:number;accent:number;hip:boolean};
 const styles:Record<string,Style>={
- 'S01-T1':{eaves:4.65,rise:3.05,roof:F.Clay,wall:F.Plaster,wood:0xa68668,plaster:0xffebce,accent:0xd1a16a,hip:false},
  'S01-T2':{eaves:4.78,rise:2.9,roof:F.Slate,wall:F.Plaster,wood:0x957762,plaster:0xf5e8ce,accent:0xccb184,hip:true},
  'S01-T3':{eaves:3.62,rise:2.08,roof:F.Slate,wall:F.Stone,wood:0x968271,plaster:0xc3b6a7,accent:0xa28d73,hip:false},
  'S01-T4':{eaves:4.4,rise:3,roof:F.Clay,wall:F.Oak,wood:0x978370,plaster:0xcdb197,accent:0xb59872,hip:false},
@@ -68,15 +68,11 @@ function portal(g:HouseGeometry,room:AreaDef,main:boolean,head:number,closed:boo
  }
 }
 
-function windowBay(g:HouseGeometry,x:number,y:number,z:number,w:number,h:number,stone:boolean,shutters:boolean){
+function windowBay(g:HouseGeometry,x:number,y:number,z:number,w:number,h:number,stone:boolean){
  const f=stone?F.Stone:F.Oak;
  g.box(x,y,z,w+.22,h+.22,.20,f,stone?0xd7c7b0:0xa98c6e);
  g.panel(x,y+.11,z+.107,w,h,F.Glass);
  g.box(x,y-.035,z+.025,w+.39,.10,.37,f,0xc3ae8e);
- if(shutters)for(const s of [-1,1]){
-  const xx=x+s*(w*.72+.11);g.box(xx,y+.09,z-.005,w*.40,h,.14,F.Oak,0x91836d);
-  for(const v of [.2,.78])g.box(xx,y+h*v,z+.072,w*.39,.075,.055,F.Solid,iron);
- }
 }
 
 function roof(g:HouseGeometry,width:number,depth:number,eaves:number,rise:number,f:F,hip:boolean,timber:number){
@@ -118,7 +114,7 @@ function chimney(g:HouseGeometry,x:number,z:number,y:number,w:number,h:number){
 }
 function dormer(g:HouseGeometry,x:number,z:number,y:number,w:number,style:Style){
  const bay=g.frame(x,y,z);bay.box(0,0,0,w,1.53,1.94,F.Plaster,style.plaster);
- windowBay(bay,0,.28,1.00,w*.70,.98,false,false);
+ windowBay(bay,0,.28,1.00,w*.70,.98,false);
  for(const sign of [-1,1])bay.box(sign*(w/2-.075),.04,1.01,.14,1.48,.19,F.Oak,style.wood);
  roof(bay,w+.39,2.34,1.52,.99,style.roof,false,style.wood);
 }
@@ -132,7 +128,7 @@ function elevation(g:HouseGeometry,span:number,head:number|undefined,s:Style,id:
   g.box(mid,base-.04,.018,w,.11,.17,F.Stone,0xd6c6ae);
   const bays=Math.max(1,Math.round(w/3.55)),step=w/bays;
   for(let i=0;i<bays;i++){
-   const x=lo+(i+.5)*step;windowBay(g,x,1.47,.07,Math.min(1.24,step*.46),id==='S01-T5'?.68:1.04,s.wall===F.Stone,id==='S01-T1');
+   const x=lo+(i+.5)*step;windowBay(g,x,1.47,.07,Math.min(1.24,step*.46),id==='S01-T5'?.68:1.04,s.wall===F.Stone);
    if(s.wall!==F.Stone){
     const post=lo+i*step+.075;g.box(post,base,.032,.16,s.eaves-base,.135,F.Oak,s.wood);
     if(s.eaves>4)g.beam([post,s.eaves-.9,.06],[post+.79,s.eaves-.13,.06],.13,.16,F.Oak,s.wood);
@@ -157,6 +153,87 @@ function elevation(g:HouseGeometry,span:number,head:number|undefined,s:Style,id:
  if(head!==undefined)g.box(0,head,-.14,2.50,s.eaves-head,.25,s.wall,s.plaster);
 }
 
+// Neighbourhood buildings have no interior scene. A single mesh shares the
+// street's masonry atlas and walker cutaway, including in the overhead survey.
+export function streetHouse(width:number,depth:number,height:number,style:StreetHouse){
+ const g=new HouseGeometry(),shed=style==='granary',gable=style==='gable'||shed;
+ const slate=style==='slate',stone=style==='stone',hip=style==='hip';
+ const w=width-.36,d=depth-.36,rise=shed?1.26:gable?1.7:hip?1.35:1.53;
+ const eaves=height-rise+(shed?.03:gable?.32:.18),wood=shed?0xa5927e:slate?0x807571:stone?0x85654b:0x93735a;
+ const roofFinish=slate||shed?F.Slate:F.Clay;
+ // Bury the stone plinth slightly on a slope. Keep the ridge horizontal.
+ g.box(0,-.57,0,w+.09,1.13,d+.09,F.Stone,0xcabda9);
+ g.box(0,.56,0,w,eaves-.56,d,shed?F.Oak:stone?F.Stone:F.Plaster,shed?0xc9b39b:stone?0xe0d3bc:0xffefd2);
+ for(const [nx,nz] of [[0,1],[1,0],[0,-1],[-1,0]]){
+  const face=g.frame(nx*w/2,0,nz*d/2,nx,nz),span=nx?d:w;
+  const entry=nz===1;
+  face.box(0,.51,.045,span+.11,.13,.14,F.Oak,wood);
+  face.box(0,eaves-.22,.05,span+.16,.21,.18,F.Oak,wood);
+  for(const side of [-1,1]){
+   const post=side*(span/2-.06);
+   if(stone){
+    // Alternate the long and short faces of each corner stone.
+    const course=(eaves-.56)/5;
+    for(let i=0;i<5;i++){
+     const length=(i%2===0)===(nx!==0) ? .51 : .30;
+     face.box(side*(span/2-length/2+.05),.56+i*course,.04,length,course-.018,.15,F.Stone,i%2?0xe3ccab:0xe9dbc6);
+    }
+   }else{
+    face.box(post,.56,.045,.18,eaves-.56,.17,F.Oak,wood);
+    face.beam([post,eaves-.96,.05],[post-side*.72,eaves-.19,.05],.11,.12,F.Oak,wood);
+   }
+   if(shed){
+    if(!entry)face.beam([post,.62,.05],[0,eaves-.16,.05],.13,.12,F.Oak,wood);
+   }else{
+    const x=side*span*(entry?.305:.25);
+    windowBay(face,x,1.07,.05,span>5.5?.88:.68,.92,stone);
+    if(nz&&style!=='hip'){
+     for(const edge of [-1,1])face.box(x+edge*.61,1.19,.165,.25,.91,.07,F.Oak,slate?0x6a8477:0x8b6954);
+    }
+   }
+  }
+  if(!entry){
+   if(!stone)face.box(0,.55,.068,.15,eaves-.56,.14,F.Oak,wood);
+   continue;
+  }
+  const half=shed?1.16:.59;
+  face.box(0,.01,.13,half*2+.48,2.27,.21,F.Oak,wood);
+  if(shed){
+   for(const s of [-1,1])face.panel(s*half/2,.12,.25,half,2.06,F.IronDoor,0xeadabd,s>0);
+   face.box(0,2.18,.24,2.94,.16,.29,F.Oak,wood);
+  }else{
+   face.panel(0,.14,.25,half*2,2.06,stone?F.ShellDoor:F.PanelDoor,0xe5c2a1);
+   lantern(face,.98,1.61,.32);
+  }
+  face.box(0,-.06,.25,half*2+.52,.21,.66,F.Stone,0xe6dac1);
+ }
+ const rafters=gable?g:g.frame(0,0,0,1,0);
+ roof(rafters,(gable?w:d)+.62,(gable?d:w)+.62,eaves,rise,roofFinish,hip,wood);
+ if(hip){
+  // Cap all four cut tile edges along the hips, up to the short ridge.
+  const x=(d+.62)/2,z=(w+.62)/2,run=Math.min(x*.84,z*.78),span=Math.hypot(run,x);
+  for(const side of [-1,1])for(const end of [-1,1]){
+   const seam=rafters.frame(0,eaves,end*(z-run),-end*run/span,side*x/span);
+   seam.beam([0,rise+.02,0],[span,.025,0],.14,.17,F.Clay,0xf4c29a);
+  }
+ }
+ if(shed){
+  // Raised loading hatch, two doors and the hoist all share one axis.
+  const loft=g.frame(0,eaves,d/2+.33);
+  loft.panel(0,.045,.13,1.08,.79,F.Tackle);
+  loft.box(0,.87,.37,.16,.16,1.18,F.Oak,wood);
+ }else{
+  chimney(g,(slate||gable?-1:1)*w*.28,-d*.19,eaves,.63,rise+.37);
+  if(slate||stone){
+   const bay=g.frame(-w*.18,eaves+.12,d*.36);
+   bay.box(0,0,0,1.35,.92,1.4,F.Plaster,0xffebcc);
+   windowBay(bay,0,.03,.72,.71,.62,false);
+   roof(bay,1.62,1.67,.91,.48,roofFinish,false,wood);
+  }
+ }
+ return g.data;
+}
+
 export function houseExterior(room:AreaDef){
  const g=new HouseGeometry(),upper=new HouseGeometry(),s=styles[room.id],w=room.width-.9,d=room.depth-.9;
  for(const [nx,nz] of [[0,1],[1,0],[0,-1],[-1,0]]){
@@ -166,7 +243,7 @@ export function houseExterior(room:AreaDef){
   elevation(wall,nx?d:w,opening?.head,s,room.id);
   if(opening){
    portal(wall,room,opening.main,opening.head,true);
-   if(opening.main&&['S01-T1','S01-T2','S01-T3'].includes(room.id)){
+   if(opening.main&&['S01-T2','S01-T3'].includes(room.id)){
     streetCanopy(wall,upper.frame(nx*w/2,0,nz*d/2,nx,nz),opening.head,s);
    }
   }
@@ -174,13 +251,10 @@ export function houseExterior(room:AreaDef){
  // Put the ridge across the long footprint. Secondary masses belong to the
  // building's work: a smoke stack, a loading loft or a landmark cupola.
  roof(upper.frame(0,0,0,1,0),d+.88,w+.92,s.eaves,s.rise,s.roof,s.hip,s.wood);
- if(room.id==='S01-T1'){
-  dormer(upper,-w*.25,d*.37,s.eaves+.78,2.7,s);dormer(upper,w*.21,d*.37,s.eaves+.78,2.3,s);
-  chimney(upper,-w*.33,-.9,s.eaves,1.03,3.93);
- }else if(room.id==='S01-T2'||room.id==='S01-T6'){
+ if(room.id==='S01-T2'||room.id==='S01-T6'){
   const pavilion=room.id==='S01-T6',tower=upper.frame(pavilion?0:-w*.24,s.eaves+s.rise-.67,0);
   const size=pavilion?3.55:2.65;tower.box(0,0,0,size,1.54,size,F.Stone,s.plaster);
-  for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0]])windowBay(tower.frame(a*size/2,0,b*size/2,a,b),0,.19,.025,size*.56,.93,true,false);
+  for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0]])windowBay(tower.frame(a*size/2,0,b*size/2,a,b),0,.19,.025,size*.56,.93,true);
   roof(tower,size+.36,size+.36,1.52,pavilion?1.65:1.22,s.roof,true,s.wood);
  }else if(room.id==='S01-T3'){
   chimney(upper,-w*.30,-d*.17,s.eaves,1.62,3.72);chimney(upper,-w*.13,-d*.17,s.eaves,1.02,2.9);
@@ -192,7 +266,7 @@ export function houseExterior(room:AreaDef){
  }else{
   const turret=g.frame(w*.28,0,-d*.24);
   turret.box(0,0,0,3.0,s.eaves+2.05,3.1,F.Stone,0xcbbdaa);
-  windowBay(turret,0,s.eaves+.52,1.59,.7,.85,true,false);
+  windowBay(turret,0,s.eaves+.52,1.59,.7,.85,true);
   roof(upper.frame(w*.28,0,-d*.24),3.46,3.55,s.eaves+2.03,1.65,F.Slate,true,s.wood);
  }
  return {walls:g.data,roof:upper.data};
@@ -264,7 +338,7 @@ export function houseInterior(room:AreaDef){
   fittedRecess(front,F.Keys,w,1.94,s,true);
   thresholdLight(g,0,0,2.37,7.3,0);
   back.box(0,.16,0,2.18,2.32,.26,F.Stone,0xae9980);
-  windowBay(back,0,.79,.14,1.29,.97,true,false);
+  windowBay(back,0,.79,.14,1.29,.97,true);
   for(const dx of [-.42,-.14,.14,.42])back.box(dx,.87,.29,.047,.97,.07,F.Solid,iron);
   break;
  case 'S01-T6':
@@ -281,6 +355,6 @@ export function houseInterior(room:AreaDef){
  // The projecting sill locates the casement above its pool of daylight.
  const windowX=-room.width*.29;
  const casement=g.frame(windowX,0,-room.depth/2+.52);
- windowBay(casement,0,1.55,.015,1.48,1.22,fabric.entry==='stone',false);
+ windowBay(casement,0,1.55,.015,1.48,1.22,fabric.entry==='stone');
  return g.data;
 }

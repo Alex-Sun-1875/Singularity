@@ -1,8 +1,8 @@
 import {Color,Label,Node,Sprite,UITransform} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import {itemForgingView} from '../common/EquipmentForging';
-import {EQUIPMENT,type ItemDef} from '../../equipment/data/Equipment';
-import {forgingAffixText,forgingValue,forgingNextUnlock,FORGING_AFFIX_RANKS,FORGING_STAT_NAMES} from '../data/EquipmentForging';
+import {EQUIPMENT,type ItemDef} from '../../data/equipment/Equipment';
+import {forgingAffixText,forgingValue,forgingNextUnlock,FORGING_AFFIX_RANKS,FORGING_STAT_NAMES} from '../../data/crafting/EquipmentForging';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';

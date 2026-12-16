@@ -2,7 +2,7 @@ import type {GameState} from '../../core/GameSession';
 import type {CombatFamily} from '../../progression/common/CombatLoadouts';
 import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {CHECKPOINTS,QUICK_CONTENT} from '../../shared/QuickData';
-import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone} from '../../journey/data/CampaignStages';
+import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone} from '../../data/journey/CampaignStages';
 
 export interface Checkpoint {
  id:string;stage:string;level:number;chapter:number;name:string;before:string;goal:string;area:string;skills:number;

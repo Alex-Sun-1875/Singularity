@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
 import type {CombatCast} from '../assets/scripts/combat/common/PureCombat';
-import {WARRIOR_ULTIMATE,warriorUltimateFanScale,warriorUltimateDistance,warriorUltimateTouches} from '../assets/scripts/combat/common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,warriorUltimateFanScale,warriorUltimateDistance,warriorUltimateTouches} from '../assets/scripts/data/combat/WarriorUltimate';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 

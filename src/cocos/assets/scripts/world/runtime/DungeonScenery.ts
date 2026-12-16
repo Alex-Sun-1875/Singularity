@@ -1,7 +1,7 @@
 import type {AreaDef,Point} from '../../core/Contracts';
-import {dungeonElevation,type DungeonPlan,type StoneSpan} from '../data/PalaceDungeons';
-import {UNDERCITY_PASSAGES} from '../data/UndercityPassages';
-import {bellSluiceLamp,UNDERGROUND_ACCESS} from '../data/UndergroundAccess';
+import {dungeonElevation,type DungeonPlan,type StoneSpan} from '../../data/world/PalaceDungeons';
+import {UNDERCITY_PASSAGES} from '../../data/world/UndercityPassages';
+import {bellSluiceLamp,UNDERGROUND_ACCESS} from '../../data/world/UndergroundAccess';
 import {HouseGeometry,type P} from './HouseGeometry';
 import {dungeonPavement} from './DungeonPavement';
 

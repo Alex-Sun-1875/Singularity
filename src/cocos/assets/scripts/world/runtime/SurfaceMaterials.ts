@@ -1,7 +1,7 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Color,Material,Texture2D,Vec3,Vec4,gfx} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
-import {getMapArt} from '../data/MapArt';
+import {getMapArt} from '../../data/world/MapArt';
 
 export type Surface='wood'|'cobble'|'grass'|'earth'|'rock'|'plaster'|'leather'|'fabric'|'roof'|'metal';
 const SURFACES:Surface[]=['wood','cobble','grass','earth','rock','plaster','leather','fabric','roof','metal'];

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import {SaveStore,checksum,CAMPAIGN_SAVE_PREFIX,type KeyValueStore} from '../assets/scripts/persistence/common/SaveStore';
 import {AutoSavePolicy} from '../assets/scripts/persistence/common/AutoSavePolicy';
-import {AREAS,getArea} from '../assets/scripts/world/data/WorldData';
-import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/chapters/data/MainStoryBosses';
-import {supplyDrop,supplySource} from '../assets/scripts/equipment/data/Supplies';
+import {AREAS,getArea} from '../assets/scripts/data/world/WorldData';
+import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/data/chapters/MainStoryBosses';
+import {supplyDrop,supplySource} from '../assets/scripts/data/equipment/Supplies';
 const world={move:(p:any,d:any)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 class Memory implements KeyValueStore {
  data=new Map<string,string>();fail=false;truncate=false;

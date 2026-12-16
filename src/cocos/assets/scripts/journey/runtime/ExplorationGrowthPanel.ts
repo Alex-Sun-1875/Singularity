@@ -1,18 +1,18 @@
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import type {MenuRow} from '../../shared/ui/MenuPanel';
-import {campaignExperienceSources,type CampaignExperienceSource} from '../../progression/data/CampaignExperience';
+import {campaignExperienceSources,type CampaignExperienceSource} from '../../data/progression/CampaignExperience';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
 import {campaignSourceMaterials} from '../../progression/common/CampaignRewards';
-import {equipmentGrowthPlan} from '../../equipment/data/CampaignEquipmentGrowth';
-import {forgingLevelCap,forgingNextUnlock} from '../../crafting/data/EquipmentForging';
-import {gemTierForLevel,gemSocketCapForLevel} from '../../gems/data/Gems';
-import {LIFECYCLE_GROUPS} from '../../equipment/data/EquipmentLifecycle';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {equipmentGrowthPlan} from '../../data/equipment/CampaignEquipmentGrowth';
+import {forgingLevelCap,forgingNextUnlock} from '../../data/crafting/EquipmentForging';
+import {gemTierForLevel,gemSocketCapForLevel} from '../../data/gems/Gems';
+import {LIFECYCLE_GROUPS} from '../../data/equipment/EquipmentLifecycle';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {chapterTaskEquipmentSource,mainBossEquipmentView} from '../../equipment/common/BossLoot';
-import {AREAS,getArea} from '../../world/data/WorldData';
-import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
-import {JOURNEY_CHAPTERS,JOURNEY_TASKS} from '../data/ChapterJourney';
+import {AREAS,getArea} from '../../data/world/WorldData';
+import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
+import {JOURNEY_CHAPTERS,JOURNEY_TASKS} from '../../data/journey/ChapterJourney';
 import {pacingText as text,pacingRewardText} from '../locales/PacingText';
 import {taskPanelTabs} from './TaskPanelNavigation';
 

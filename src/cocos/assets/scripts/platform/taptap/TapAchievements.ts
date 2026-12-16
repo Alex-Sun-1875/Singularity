@@ -1,4 +1,4 @@
-import type {AchievementId} from '../../achievements/data/AchievementCatalog';
+import type {AchievementId} from '../../data/achievements/AchievementCatalog';
 
 interface AchievementListener {
  onAchievementSuccess(code:number,result:{achievementId:string}):void;

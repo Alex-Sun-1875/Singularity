@@ -2,7 +2,7 @@ import {Camera,EffectAsset,JsonAsset,Material,MeshRenderer,Node,Texture2D,utils,
 import {Actors} from '../../actors/runtime/Actors';
 import {GameSession,type EquipmentState} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
-import {riverMaps,roomKey,passages,expeditionArea,expeditionRoute,type ExpeditionStep,interiorPlan,type ExpeditionPlan,type ExpeditionRoom} from '../data/ExpeditionAreas';
+import {riverMaps,roomKey,passages,expeditionArea,expeditionRoute,type ExpeditionStep,interiorPlan,type ExpeditionPlan,type ExpeditionRoom} from '../../data/world/ExpeditionAreas';
 import {PortalPresentation} from '../../portals/runtime/PortalPresentation';
 import {SIGIL_FRAME} from '../../portals/runtime/PortalPlacement';
 import {MapResources} from './MapResources';

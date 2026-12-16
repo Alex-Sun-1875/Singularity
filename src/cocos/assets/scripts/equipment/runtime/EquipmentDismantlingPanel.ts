@@ -1,6 +1,6 @@
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
-import {EQUIPMENT} from '../data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {equipmentText as et} from '../locales';
 import {dismantlingYield,materialName,type DismantlingMode} from '../../crafting/common/CultivationRewards';
 import {equipmentIcon} from './EquipmentPresentation';

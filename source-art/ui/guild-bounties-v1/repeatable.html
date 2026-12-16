@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>剑与火 · 第三杯旅店 · 重复悬赏交互提案</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;color:var(--normal);background:#100f0d}
+#frame{width:min(1340px,100vw);position:relative;overflow:hidden}
+#screen:before{filter:brightness(.51) saturate(.82)}
+#panel{inset:12px 31px;grid-template-rows:61px minmax(0,1fr) 62px}
+#panel .bar{justify-content:space-between;padding:0 22px;gap:9px}
+#panel .tabs{gap:8px}
+#panel .tabs button{width:94px;font-size:16px}
+#panel .tabs button:last-child{width:65px}
+#panel .tabs button:last-child:after{width:62px}
+#panel .progress{position:static;min-width:98px}
+.progress p{margin-bottom:0}
+#panel .bar img{width:68px;height:auto}
+.titlebox{display:flex;align-items:center;gap:10px}
+#panel select,#panel button{min-height:48px;touch-action:manipulation}
+#panel select{padding:0 8px;color:var(--gold);border:none;min-width:0;font-size:14px;letter-spacing:.02em;cursor:pointer;background:#20191399;border-radius:4px;box-shadow:inset 0 0 0 1px #b8915059}
+#panel option{color:#ffefd3;background:#231c16}
+#panel select:disabled,#panel button:disabled{opacity:.58;cursor:default}
+#panel .tabs .on:disabled{opacity:1}
+#profile{max-width:165px}
+#panel .paper{display:grid;grid-template-columns:237px minmax(0,1fr);gap:17px;margin:7px 21px;min-height:0}
+#panel .jobs{display:grid;grid-template-rows:48px repeat(3,1fr);gap:8px;min-height:0}
+#panel .jobs select{width:100%}
+#panel .jobs .slip{border:1px solid #99774688;overflow:hidden;border-radius:5px;text-align:left;display:grid;grid-template-columns:1fr auto;align-items:center;justify-content:stretch;gap:0 8px;padding:4px 13px;background:linear-gradient(93deg,#60463044,#170f0960);line-height:1.33}
+#panel .jobs .slip[aria-pressed=true]{background:linear-gradient(92deg,#26394ccc,#192432e0);box-shadow:inset 0 0 0 1px var(--edge);border-color:#ab8854}
+.slip strong{font-size:16px;color:var(--ink)}
+.slip small{font-size:12px;color:var(--dim);grid-column:1}
+.slip span{color:var(--accent);grid-column:2;grid-row:1/3;font-size:13px}
+.slip[aria-pressed=true] span{color:#9adacc}
+.brief{min-height:0;position:relative;isolation:isolate;margin-top:1px;border-radius:7px;border:1px solid #8c683f9e;overflow:hidden;background:#171410;display:flex;flex-direction:column;justify-content:space-between;padding:13px 18px 11px}
+.brief:before,.brief:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.brief:before{background:var(--cover,var(--art)) var(--pos,right center)/var(--size,auto 100%) no-repeat;opacity:.97;transform:scaleX(var(--flip,1))}
+.brief:after{background:linear-gradient(90deg,#120f0dfc 4%,#17130fe8 41%,#16120c33 88%),linear-gradient(0deg,#100c0bf7 4%,#120f0ccd 25%,transparent 65%)}
+#panel .meta{display:flex;align-items:center;gap:10px;color:var(--teal);font-size:13px;letter-spacing:.02em}
+#panel .meta em{font-style:normal;color:var(--dim);font-size:12px}
+#panel .brief h2{font-size:22px;line-height:1.44;color:var(--gold);margin:2px 0 0}
+#panel .brief h2 span{color:var(--normal);font-size:14px;letter-spacing:.02em}
+#panel .brief .quote{font-size:14px;line-height:1.55;max-width:285px;color:#ecddbf;text-shadow:0 1px 2px #000}
+.route{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.4;text-shadow:0 1px 3px #000}
+.route .marker{color:#b9925b}
+.route strong{color:var(--gold)}
+#panel .brief .payout{border-top:1px solid #aa865459;padding-top:7px;display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:0}
+.payout img{width:25px;height:25px;object-fit:contain}
+.payout b{color:var(--accent)}
+.payout .add{color:#a7d5ca}
+#panel .foot{gap:8px;padding:0 21px 3px}
+#panel .foot .control{min-width:118px;padding:0 15px}
+#panel .day{color:var(--accent);font-size:14px;padding-right:9px}
+#panel .foot .msg{color:var(--dim);font-size:13px;line-height:1.45;flex:1;max-width:100%}
+.msg strong{color:var(--teal)}
+#panel .guide{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin:14px 27px;min-height:0;font-size:14px}
+#panel .guide h2{font-size:18px;color:var(--gold);margin:0 0 6px}
+#panel .guide p{margin:5px 0;color:var(--normal);line-height:1.54}
+#panel .guide b{color:var(--teal)}
+#panel .guide article{overflow:auto}
+#panel .brief .ready{color:#9fe1ce}
+#panel .meta strong{color:var(--gold)}
+#panel .brief .lock{font-size:16px;color:#f5dec0;max-width:315px;line-height:1.65}
+@media(max-width:740px) and (orientation:portrait){
+body{align-items:flex-start}#screen:before{position:fixed}#panel{width:100%;inset:0 auto auto 0;position:relative;display:flex;flex-direction:column;min-height:100dvh}
+#panel .bar{flex-wrap:wrap;padding:12px 17px 3px;gap:0 8px}
+#panel .bar img{width:55px}#panel .titlebox{gap:6px}
+#panel .tabs{order:3;width:100%;justify-content:center}
+#panel .paper{display:flex;flex-direction:column;gap:10px;margin:12px 16px;flex:1}
+#panel .jobs{grid-template-columns:repeat(3,1fr);grid-template-rows:48px 64px;gap:8px}
+#panel .jobs select{grid-column:1/-1}
+#panel .jobs .slip{padding:4px 2px;display:flex;flex-direction:column;justify-content:center}
+#panel .jobs .slip strong{font-size:14px;text-align:center}
+#panel .jobs .slip small{display:none}#panel .jobs .slip span{font-size:12px}
+#panel .brief{min-height:271px;padding:12px;flex:1}
+#panel .brief .payout{flex-wrap:wrap;gap:5px;font-size:12px}
+#panel .foot{flex-wrap:wrap;padding:12px 18px 16px}
+#panel .foot .msg{min-width:180px}
+#panel .foot .control{flex:auto;min-width:112px}
+#panel .guide{grid-template-columns:1fr;gap:12px;flex:1}
+#frame,#screen{height:auto!important;transform:none!important;width:100%!important;position:relative}
+}
+</style>
+</head>
+<body>
+<main id="frame"><div id="screen"><section id="panel" aria-label="第三杯旅店悬赏设计试演"></section></div></main>
+<script>
+// 独立提案。切换等级模拟已抵达对应章节的角色，所有进度只在本页内有效。
+const root='../../../src/cocos/assets/resources/';
+const levelNames=['兽潮之夜','群山战火','沉钟回响'];
+const job=(type,name,author,place,quote,...routes)=>({type,name,author,place,quote,routes});
+const pools=[
+[6,'渡口与磨坊',
+ job('追缉','丢失的封签','艾妲琳','南渡码头','船缆还在，捆货的结却换了。去看看今天谁碰过货。','认出反结|截住挑夫|追缴铜签','查船尾泥印|查验小舟|拘捕接头人','比对货簿|辨出假印|追回货箱'),
+ job('狩猎','伏在路旁的牙','赫斯','猎径伏杀地','货车一响，兽群就往路上扑。替下一班车清出条路。','查看抓痕|引出暮影猎兽|留下路标','寻找折枝|截断侧翼|护住车辙','辨认足迹|赶走荆背猎兽|检查草丛'),
+ job('寻物','仓底的响声','洛恩','暗仓货栈','每回盘货都少几个铜零件。留意脚下的响动。','循声查箱|清除锈壳齿甲|取回齿轮','追查油迹|封住裂隙|回收铜轴','移开空箱|守住工具柜|清点铆钉')],
+[9,'铁誓山道',
+ job('狩猎','崖顶的哨声','赫斯','峭壁洞窟','每次巡山都得吹一声哨。弄清这次是谁先回应。','辨认爪痕|引出荆背群首|插旗示警','布置诱饵|分离兽群|收回猎哨','查侧洞|护住巡山人|驱散兽群'),
+ job('追缉','冒名的巡哨','弥菈','松岬哨塔','夜哨换人了。可今天的口令，山下竟有两个人知道。','核对值簿|辨认腰牌|拘捕假哨','跟踪信鸦|截住送信人|收缴伪令','查验营火|找出假岗|截住逃犯'),
+ job('寻物','石缝里的工钱','洛恩','断镐石场','新运来的钱匣又被震开了。别让齿甲先找到它。','循散钱找匣|击退齿甲|收回钱袋','检查断镐|翻开石筐|收回工牌','听车轮声|拦下矿车|找回铜锁')],
+[11,'熔镜山脚',
+ job('检修','失灵的炉心','杜洛','熔镜工匠院','每一炉都得重新校准。今天的火色偏蓝，留意风箱。','查风箱|移走炉渣|调准炉火','检查传动轴|取下裂齿|装好备件','守住冷却槽|驱离钻爬机|重启水泵'),
+ job('狩猎','扑向车灯的兽','珂拉','熔镜工匠院','送药的车天黑才到，先替车夫探一遍路。','循爪印找巢|驱走碎岩猎兽|点亮灯桩','修好路灯|守住药车|清点药箱','检查断绳|赶走伏兽|重设警铃'),
+ job('追缉','多盖的一枚印','瑟维恩','熔镜工匠院','一炉铜料领了两份工钱。顺着第二枚印去找。','核对领料单|堵住后门|扣住冒领者','找出重号铜锭|追查推车|追回铜料','辨认印泥|找出假账|截住销赃人')],
+[15,'采坑与石梁',
+ job('护送','石梁换班','珂拉','天堑石梁','换班的人不能停在桥心。先查清今天哪一段不安全。','加固桥头|护送矿工|驱走霜脊奔兽','检查风绳|清出落脚处|送过药车','救下掉队者|清除伏兽|引路下桥'),
+ job('追缉','空车重秤','杜洛','双裂采坑','矿车回程是空的，称重的指针却没有归零。','找出夹层|追查车辙|收回矿石','核对秤砣|揭穿假秤工|拘捕同伙','查看轨道|拦截私车|扣下赃物'),
+ job('检修','井下三声','杜洛','封炉矿井','矿工只敲两声。要是听到第三声，先别放下吊笼。','听敲击|找出钻爬机|恢复升降','查看钢索|固定吊笼|救出矿工','开备用井门|清除碎石|重接信号铃')],
+[18,'高地猎契',
+ job('狩猎','岩林夜巡','奥丹','鹰背岩林','猎兽每晚换一条路下山。今晚得看它们留下了什么。','查霜痕|绕到背风处|截住霜脊奔兽','查碎甲|沿着石屑追踪|赶走矿脊重颚兽','查断枝|守住风口|护送采药人'),
+ job('检修','悬在半空的货','杜洛','天索吊崖','又一班货笼卡在崖壁。先看清断在哪儿，别急着拉。','辨认磨痕|锁住主轮|取回货笼','驱离钻爬机|修复制动|运回工具','核对吊牌|放下副梯|救出吊工'),
+ job('追缉','矿门换牌人','瑟维恩','巨岩矿门','每批矿货出门要换一枚牌。有人把旧牌又送了回来。','查对牌号|追踪搬运工|收缴旧牌','比对车轴|搜查假底|扣押私矿','辨别伪章|找到刻模人|取回印模')],
+[21,'河口风道',
+ job('救援','逆风回岸','芮拉','北岸风道','风向天天换。帮我把落在岸上的人带到背风处。','循灯光寻人|驱散荆背猎兽|引路回岸','寻找断桨|抬起船板|救出水手','辨别哨音|护住救生索|接回领航员'),
+ job('寻物','失散的帆包','萝伊','北岸风道','每一包帆布都有自己的针脚。只收带我记号的。','对针脚|查漂流木|找回蓝帆','查破网|寻回封蜡|带回缆绳','追查湿脚印|核对船号|找回布卷'),
+ job('狩猎','风里的嚎叫','弥菈','北岸风道','引航灯一亮，风道里总有别的东西先过来。','查兽径|引开兽群|击退荆背群首','点侧灯|救下灯手|赶走伏兽','辨认回声|封住岔路|守到渡船靠岸')],
+[25,'沉潮旧道',
+ job('寻物','网里的铜铃','芮拉','沉潮长厅','铜铃挂在潜水绳上。今天又有几串没跟人回来。','辨认绳色|清开蛛网|收回潜水铃','摸查裂缝|赶走岩尾蝎|追回铃铛','循着回音|解开绳结|取出铜铃'),
+ job('狩猎','山岗的换灯人','萝伊','沉钟山岗','每一次换灯，兽群都会趁黑爬上来。','查灯油|点亮副灯|击退铁鬃撞兽','检查栅栏|追上碎岩猎兽|收回灯芯','检查背坡|护住灯手|恢复信号'),
+ job('追缉','假领航员','弥菈','北岸风道','总有人在潮水涨起前，把船领到错误的岸边。','比对旗语|拦下假向导|取回信旗','检查航灯|找到暗号|拘捕接头人','查验渡票|循声追船|截住假船主')],
+[30,'东岸渡契',
+ job('护送','最后一班渡船','海桑','东岸古渡','芦苇得在日落前过河。接下来这一班，能托付你吗？','查栈桥|赶走棘牙野猪|护送苇车','加固缆桩|守住跳板|接船入港','查漏水处|封住船舱|送工匠过河'),
+ job('狩猎','芦苇里的浪','芮拉','听骨湿地','水面没有风，却有两道浪正往药田里钻。','辨认泥印|引开棘牙野猪|护住药田','听水声|守住小艇|击退荆背群首','检查缺口|救出采药人|驱离猎兽'),
+ job('追缉','空白的回程票','萝伊','东岸古渡','每一班船都有几张空白票。数清谁拿走了它们。','查售票簿|辨认船印|抓住票贩','跟踪空船|比对票根|截住接头人','检查旧缆桩|找出暗袋|没收假票')]
+];
+const legends=[
+[20,'群山战火',
+ job('狩猎','废窑里的余火','奥丹','余烬废窑','每逢开窑，烬牙群首都会带着新兽群守在窑门口。','查窑口|引开护群|截住烬牙群首','沿灰迹追踪|解救窑工|守住归路','找到侧洞|切断兽径|截住烬牙群首'),
+ job('检修','失控的震炉','杜洛','震炉工坊','每班工人都得重启震炉。这一回，别让火越过警戒线。','读压力表|选择泄压阀|护住主炉','查备用炉|驱离钻爬机|抢修冷却泵','辨认假警报|追回控制杆|重开通风口'),
+ job('追缉','山道上的假印','瑟维恩','天索吊崖','他们用我的印章放货，今天下山的车队里就有他们的人。','核对货票|查吊笼夹层|截住收货人','辨别封蜡|跟踪驮队|抓住领路人','查空绳结|追回货匣|揪出内应')],
+[25,'沉钟回响',
+ job('救援','听见沉钟的人','芮拉','沉潮长厅','每次潮水退下，都有人来找失落的钟。请把人带回去。','敲钟定位|清除蛛网|救出潜水人','辨别回声|守住气室|带队撤离','检查缆索|驱离岩尾蝎|放下救生梯'),
+ job('追缉','黑帆的信使','萝伊','北岸风道','每一批走私货都换新暗号。先找出今天的那面旗。','辨认反旗|追踪信使|扣押船印','调换灯色|辨认空船|截住接应人','追查湿靴|比对货票|抓住假船长'),
+ job('狩猎','山岗最后一盏灯','弥菈','沉钟山岗','换岗时总有一盏灯熄灭。别让它们靠近钟楼。','守住灯油|点亮备用灯|截击兽群','排查山道|赶走铁鬃撞兽|修复灯架','布下诱饵|引开兽群|护住换班人')]
+];
+const panel=document.getElementById('panel');
+const daily=10, runs=new Map();
+let reading=false, warn=false, level=20, passed=true, mode='normal', prev='normal', page=4, slot=0, active=false, day=1, done=0, used=false, message='';
+const list=()=>mode==='legend'?legends:pools;
+const openPages=()=>list().filter(p=>level>=p[0] && (mode!=='legend'||passed));
+const current=()=>openPages()[page]||null;
+const order=()=>current()?.[slot+2];
+const times=()=>runs.get(order()?.name)||0;
+const available=()=>done<daily && !(mode==='legend'&&used);
+const capFor=i=>(pools[i+1]?.[0]||31)-1;
+const deadline=()=>mode==='legend'?level:Math.min(level,capFor(page));
+function letter(j,k){
+ const notes={
+ '岩林夜巡':['石头上卡着几片碎甲。赶车的说，车轮都被咬穿了。','有人在风口看见了珂拉的药篮。她的伙计还没回来。'],
+ '失灵的炉心':['传动轴每转一圈就跳一下。听准了，再拆。','冷却槽已经见底，泵里还在响。清掉下面的钻爬机。'],
+ '丢失的封签':['船尾有半枚泥脚印。到岸边那排小舟里找。','两笔货用了同一个船号，账房把假印留给你了。'],
+ '悬在半空的货':['制动杆上爬满钻爬机，谁也没法靠近。','工牌还挂在架上。查清今天谁留在崖下。'],
+ '废窑里的余火':['窑口有一路拖痕。今天点卯还少了两个窑工。','侧洞也有了爪印，正门的哨兵看不到那边。'],
+ '网里的铜铃':['水下有金属碰石头的响声，灯照过去却什么也看不见。','有根潜水绳打了死结，铜铃被水卷走了。'],
+ '逆风回岸':['捞到了半截桨，船板下面好像还有声音。','有人在滩头吹引航哨。把救生索带上。']
+ };
+ return notes[j.name]?.[k-1]||j.quote;
+}
+// 每封信只解锁一次。试演先展示三种案情，之后换序，跨轮也不连出同一条。
+const branch=n=>[0,1,2,0,2,1][n%6];
+const letters={
+ '丢失的封签':'我换了个法子。每卸完一船，船夫和挑夫各收半枚签。今早头一趟船靠岸，两半正好合上。你教的那个结，我也没忘。',
+ '伏在路旁的牙':'车夫说，昨晚一路都没听到扑咬声。倒是有个孩子，在车上睡得打起了小呼噜。',
+ '仓底的响声':'你取回的零件凑成了一架小铃。现在齿甲钻进货架，先会把自己吓一跳。',
+ '崖顶的哨声':'旧猎哨我留下了。昨天徒弟吹了第一声，山那边回了两声。巡山的人，齐了。',
+ '冒名的巡哨':'你交来的两枚假腰牌，已经钉在哨塔门口。新兵头一课，先找找它们哪里不对。',
+ '石缝里的工钱':'钱袋一只不少。采石工托我带句话，等下个发薪日，酒算他们的。',
+ '失灵的炉心':'今早开炉，风箱只响了一声。等第一批铜扣凉透，我给你的旧背带换一枚。',
+ '扑向车灯的兽':'药车这一趟准时到了。车夫说不用提灯也能找到路，你修的灯桩，隔过两道弯都看得见。',
+ '多盖的一枚印':'追回的铜料刚好补足一炉。那枚伪印我收着了，往后教新账房认印，就从它讲起。',
+ '石梁换班':'桥那边多了一盏小灯。先过桥的矿工提着它，等最后一个同伴走过来才肯熄。',
+ '空车重秤':'秤针终于回了零。今天孩子们排队站上去，非要分清谁比谁重一块矿石。',
+ '井下三声':'吊笼落稳，井下敲了两声。等工友都出来，又多敲了一声。这回那一声是谢你。',
+ '岩林夜巡':'风口那条路又能走了。今早珂拉送来一篮药，最上面压着一小片你找到的碎甲。她说你认得。',
+ '悬在半空的货':'我把值班牌挪到了绞盘旁。现在每收一只货笼，都得先把人名点齐。',
+ '矿门换牌人':'山门口添了道小炉。旧牌当着车夫的面熔掉，隔天再铸一批。总算堵上了这个漏。',
+ '逆风回岸':'救回来的领航员把那截断桨挂在门口。敲一声，不论什么时辰，他都愿意出船。',
+ '失散的帆包':'拼好的第一张帆已经升起来了。认准最下边那排蓝针脚，那是专门给你看的。',
+ '风里的嚎叫':'从前过了黄昏就没人敢等船。昨儿最后一班还有客人，拎着一包刚出炉的面包。',
+ '网里的铜铃':'找回来的铃我都试过了。最响的一串挂在医舍门口，夜里有人求医，远远就能听见。',
+ '山岗的换灯人':'换班的孩子把新灯芯分成两半，一半留在岗上，一半塞进了自己的靴子里。他说这回丢不了了。',
+ '假领航员':'我把今天的旗语写在店门口。小船工们一早就来背，谁先背下来，谁就替我带第一趟船。',
+ '最后一班渡船':'苇车赶上了末班船。你要是哪天来晚了，就喊我的名字。我给你留个靠船头的座。',
+ '芦苇里的浪':'药田保住了。今早我在岸边坐了一会儿，水面平得能把天上的鸟数清。',
+ '空白的回程票':'空票如今都夹进了装订线，撕下来就会留印。第一张真票，我给你留在窗口。',
+ '废窑里的余火':'窑工都回来点了名。今夜守窑的新人照着你画的侧洞图走了一遍，一处都没走错。',
+ '失控的震炉':'现在炉工进门先看三样东西。表、阀，还有身边的人。第三样是你教我的。',
+ '山道上的假印':'那枚收缴的印模拆开后，底下还藏着半行字。等我查到另一半，再托弥菈给你递信。',
+ '听见沉钟的人':'今天下水的人全回来了。收队时他们一齐摇响了铜铃。那声音一路传到了医舍。',
+ '黑帆的信使':'黑帆已经拆了。干净的那一面，我裁成了三面小旗，借给孩子们学旗语。',
+ '山岗最后一盏灯':'山岗送来一瓶没用完的灯油。我把它添在第三杯旅店门口，给晚归的人照路。'
+};
+function locationFor(j){
+ const upgrades={'扑向车灯的兽':[13,'双裂采坑'],'失灵的炉心':[14,'封炉矿井'],'悬在半空的货':[19,'震炉工坊'],'失散的帆包':[23,'沉钟山岗'],'假领航员':[27,'听骨湿地']};
+ const rule=upgrades[j.name];
+ return rule&&level>=rule[0]&&branch(runs.get(j.name)||0)===1?rule[1]:j.place;
+}
+function tierInfo(l){
+ const upper=l<10?[19,20]:l<20?[15,19,20]:l<30?[12,19,20]:[8,18,20];
+ return upper.map((v,i)=>{const low=(upper[i-1]||0)+1;return (low===v?v:low+'～'+v)+' 点得'+['一','二','三'][i]+'级'}).join('，');
+}
+const el=(action,label,primary=false,disable=false)=>'<button data-act="'+action+'" class="control '+(primary?'primary':'')+'" '+(disable?'disabled':'')+'>'+label+'</button>';
+const opt=(val,label,selected)=>'<option value="'+val+'" '+(selected?'selected':'')+'>'+label+'</option>';
+const avatar=type=>type==='狩猎'?'--pos:right center':type==='追缉'?'--pos:left center;--flip:-1':
+ type==='检修'?'--cover:url(../../maps/highland-quarry-hoist-v1/source.png);--pos:106% 50%;--size:auto 102%':
+ type==='寻物'?'--cover:url(../treasure-v2/assets/chest-closed.webp);--pos:right center':
+ type==='救援'?'--cover:url(../third-cup-mercenary/caravan-captain.png);--pos:right 32%;--size:auto 138%':
+ '--cover:url(../../maps/riverbend-field-v1/riverside.png);--size:auto 263%;--pos:109% 52%';
+function header(){
+ const levels=Array.from({length:25},(_,i)=>i+6).flatMap(l=>l===20?
+  [opt('20a','20 级 · 决战前',l===level&&!passed),opt('20','20 级 · 章末',l===level&&passed)]:
+  [opt(l,l+' 级 · '+levelNames[Math.floor((l-1)/10)],l===level)]);
+ const tabs=[['normal','常驻悬赏'],['legend','传奇悬赏'],['guide','规则']].map(([key,txt])=>'<button data-act="'+key+'" class="'+(key===mode?'on':'')+'" aria-pressed="'+(key===mode)+'" '+(active?'disabled':'')+'>'+txt+'</button>').join('');
+ return '<header class="bar"><div class="titlebox"><img src="'+root+'ui/quiet-bronze/prep-logo-v5.png" alt="剑与火"><select id="profile" aria-label="模拟等级和章节" '+(active?'disabled':'')+'>'+levels.join('')+'</select></div><div class="tabs">'+tabs+'</div><div class="progress"><p>今日已结<b>'+done+' <em>/ 10</em></b></p><div class="steps">'+Array.from({length:daily},(_,i)=>'<i class="'+(i<done?'done':'')+'"></i>').join('')+'</div></div></header>';
+}
+function brief(){
+ const leg=mode==='legend';
+ const pageData=current();
+ if(!pageData)return '<div class="paper" style="grid-template-columns:1fr"><article class="brief" style="--cover:url(../treasure-v2/assets/chest-closed.webp)"><div class="meta">传奇悬赏 · 每天一份</div><h2>待群山烽火平息</h2><p class="lock">达到 20 级并完成第二章，弥菈会在第三杯旅店贴出首批传奇悬赏。<br>试演可切换到「20 级 · 章末」。</p><div class="payout">交差 20 点得神铸宝箱，开箱再掷出 20 点得神器。</div></article></div>';
+ const opts=openPages().map(([rank,area],i)=>opt(i,rank+' 级起 · '+area,i===page)).reverse().join('');
+ const j=order(),turn=times(),index=branch(turn),l=deadline(),ch=leg?Math.ceil(level/10):Math.ceil(pageData[0]/10);
+ const posters=pageData.slice(2).map((o,k)=>'<button class="slip" data-act="pick'+k+'" aria-pressed="'+(k===slot)+'" '+(active?'disabled':'')+'><strong>'+o.name+'</strong><small>'+o.author+' · '+locationFor(o)+'</small><span>'+o.type+'</span></button>').join('');
+ const text=j.routes[index].split('|').map((item,k)=>k===2?'<strong>'+item+'</strong>':item).join('<span class="marker">›</span>');
+ if(reading&&turn>=3)return '<div class="paper" style="grid-template-columns:1fr"><article class="brief memo" style="'+avatar(j.type)+'"><div class="meta">第三杯旅店　·　寄给完成「'+j.name+'」的旅人</div><p class="lock" style="max-width:440px;line-height:1.9">'+letters[j.name]+'</p><h2>—— '+j.author+'</h2></article></div>';
+ const status=active?'已接取':leg?(used?'今日已结清':'每日一份'):'可重复接取';
+ return '<div class="paper"><nav class="jobs" aria-label="已开放的委托"><select aria-label="切换已开放的委托组" id="pool" '+(active?'disabled':'')+'>'+opts+'</select>'+posters+'</nav><article class="brief" style="'+avatar(j.type)+'"><div><div class="meta">'+status+'<em>第 '+(turn+1)+' 趟 · '+(leg?'8～12':'2～4')+' 分钟</em><em>回信 '+Math.min(turn,3)+'/3</em></div><h2>'+j.name+' <span>　'+locationFor(j)+'</span></h2><p class="quote">'+j.author+'　「'+letter(j,index)+'」</p></div><div class="route">'+text+'</div><div class="payout"><img alt="" src="'+root+'equipment/gem-jewels-v1/tier-'+(l<10?2:3)+'.png"><b>'+l+' 级奖池</b><span>宝石 ×1 · 开孔材料 ×1 · '+(1+3*(ch-1))+'～'+(20+3*(ch-1))*2+' 金</span><span class="add">'+(leg?'＋ 宝箱 ×1':'15 点起得箱')+'</span></div></article></div>';
+}
+function guide(){
+ return '<div class="guide"><article><h2>常驻委托 · 随时再接</h2><p>6 级起每档三份委托，可重接或回旧榜。办完同一委托的三种案情可读回信。</p><p><b>按接单等级结算</b>，旧榜有等级上限。'+level+' 级宝石分档为 '+tierInfo(level)+'。</p><p>每单独立掷骰，照发宝石、开孔材料和赏金。15～17 点附白银箱，18～19 点黄金箱，20 点龙纹箱。低点不补箱，可连续得箱。</p></article><article><h2>传奇委托 · 每日一次</h2><p>20 级完成第二章后开放。与常驻共用每日 10 单，只在交差时计数。失败可重来，传奇不追加追赏。</p><p><b>交差决定箱级</b>　1～12 白银，13～18 黄金，19 龙纹，20 神铸。随箱附专钥，神铸箱再掷出 20 才获得神器。</p><p>试演只看接单、变体与每日次数。跳过战斗和掷骰，不写存档。切换等级保留次数，次日重置。</p></article></div>';
+}
+function footer(){
+ const dayButton='<button class="day" data-act="day" '+(active?'disabled':'')+'>次日 ›</button>';
+ let note=message,act='';
+ if(mode==='guide')return '<footer class="foot"><div class="msg">交互提案　·　已开放区域按所选等级模拟，实际接单还要检查地图通路。</div>'+el('back','返回榜单',true)+'</footer>';
+ if(reading)return '<footer class="foot"><div class="msg">三种案情都已完成，回信收进委托簿。以后仍可反复接取。</div>'+el('backletter','收好回信',true)+'</footer>';
+ if(!current()){note='预览未解锁状态，常驻悬赏仍可接取。';act=el('normal','查看常驻',true)}
+ else if(warn){note='最后 1 单。接常驻会用掉今天的传奇名额。';act=el('legend','去看传奇')+el('confirm','仍接常驻',true)}
+ else if(active){note='接单成功 · 本次试演跳过战斗与奖励骰，交差后查看下一趟。';act=el('retry','模拟失败')+el('settle','模拟交差',true)}
+ else if(!available()){note=done===daily?'今日 10 单已结。次日可再接同名委托。':'今日传奇已结。明日可再接，常驻委托仍在。';act=done===daily?el('day','模拟次日',true):el('normal','查看常驻',true)}
+ else {note=note||(mode==='legend'?'每天任选一份。交差 20 点得神铸箱，开箱 20 点得神器。':'试演 · 切换等级看新榜，连续接同名委托体验不同目标。');act=el('take',times()?'再接此单':'试接委托',true)}
+ if(order()&&times()>=3&&!active&&!warn)act=el('letter','读回信')+act;
+ return '<footer class="foot">'+(done===daily?'':dayButton)+'<div class="msg" role="status">'+note+'</div>'+act+'</footer>';
+}
+function render(){panel.innerHTML=header()+(mode==='guide'?guide():brief())+footer()}
+function chooseMode(next){
+ mode=next;slot=0;page=openPages().length-1;message='';
+}
+panel.addEventListener('change',e=>{
+ if(active)return;
+ reading=false;
+ if(e.target.id==='profile'){
+  const v=e.target.value;level=parseInt(v,10);passed=level>=20&&v!=='20a';chooseMode(mode==='guide'?'normal':mode);
+ }else if(e.target.id==='pool'){page=Number(e.target.value);slot=0;message=''}
+ warn=false;render();
+});
+panel.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
+ const a=b.dataset.act;
+ if(active&&a!=='retry'&&a!=='settle')return;
+ reading=a==='letter';
+ if(a==='normal'||a==='legend'){chooseMode(a)}
+ else if(a==='guide'){if(mode!=='guide'){prev=mode;mode='guide'}}
+ else if(a==='back'){mode=prev}
+ else if(a.startsWith('pick')){slot=Number(a.slice(4));message=''}
+ else if(a==='day'){day++;done=0;used=false;message='第 '+day+' 天 · 次数已恢复，委托沿用下一趟。'}
+ else if(a==='take'&&available()&&order()){
+  if(done===daily-1&&mode==='normal'&&passed&&!used){warn=true;render();return}
+  active=true;message=''
+ }
+ else if(a==='confirm'&&warn){active=true;message=''}
+ else if(a==='retry'){active=false;message='<strong>未扣次数</strong>　沿用这份委托与目标，可再次挑战。'}
+ else if(a==='settle'&&order()){
+  runs.set(order().name,times()+1);done++;active=false;if(mode==='legend')used=true;
+  message=times()===3?'<strong>'+order().author+'寄来了回信。</strong>　这份委托还可以再接。':'<strong>交差成功</strong>　已列出同名下一单，看看这回要做什么。';
+ }
+ warn=false;render();
+});
+function fit(){
+ const w=Math.min(innerWidth,1340),scale=Math.min(w/844,innerHeight/390);
+ const f=document.getElementById('frame'),s=document.getElementById('screen');
+ f.style.width=844*scale+'px';f.style.height=390*scale+'px';s.style.transform='scale('+scale+')';
+}
+window.addEventListener('resize',fit);fit();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剑与火 · 普通悬赏收益试算</title>
+<style>
+:root{color-scheme:dark;--gold:#f5d48d;--ink:#f9f0dc;--muted:#ccbea9;--teal:#86ddc5;--line:#91754c68;--silver:#b6c9de;--red:#fa9670}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#35291a,transparent 58%),#131311;color:var(--ink);font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1160px,96vw);margin:24px auto 46px}
+h1,h2,p{margin:0}h1,h2{font-family:"Songti SC",STSong,serif;color:var(--gold)}h1{font-size:clamp(24px,3.4vw,36px)}h2{font-size:19px;margin-bottom:6px}
+header,.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{margin:0 0 17px}header small{letter-spacing:.12em;color:var(--teal)}
+button,select,input{font:inherit;accent-color:var(--teal);cursor:pointer}button,select{background:#181714;border-radius:5px;border:1px solid #93724b;color:var(--ink);min-height:48px;padding:0 10px}button{color:var(--gold);white-space:nowrap}
+button:hover,select:hover{border-color:var(--gold)}select{display:block;width:100%;margin-top:4px}input[type=checkbox]{width:19px;height:19px;margin:0}
+input[type=range]{width:100%;min-height:36px;margin:0;display:block}label{display:block;margin:12px 0;font-size:14px;color:var(--muted)}
+label strong{color:var(--gold)}.tick{display:flex;gap:8px;align-items:center;min-height:48px;border-top:1px solid var(--line)}
+label:has(input:disabled){opacity:.55}
+.wrap{display:grid;grid-template-columns:minmax(215px,25%) minmax(0,1fr);gap:17px}
+form,article,details{background:linear-gradient(135deg,#29251f,#1e1c18);border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 0 0 3px #110e0b45;padding:20px}
+article{min-width:0}aside,small,.hint,details{font-size:13px;color:var(--muted)}
+aside{border-top:1px solid var(--line);padding:12px 0 0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.metrics div+div{border-left:1px solid var(--line);padding-left:18px}.metrics span{display:block;color:var(--muted);font-size:13px}
+.metrics strong{display:block;color:var(--teal);font:normal clamp(23px,3vw,35px)/1.5 Georgia,serif}.metrics div:last-child strong{color:var(--red)}
+#chart{margin:14px 0 6px}.bar{display:grid;grid-template-columns:65px 1fr 57px;align-items:center;gap:10px;margin:7px 0}.bar>span{font-size:14px}.bar div{background:#13120f;display:flex;height:15px;overflow:hidden;border-radius:3px}.bar b{text-align:right;font-weight:500}.legend{font-size:13px;color:var(--muted);display:flex;gap:12px}.legend i{display:inline-block;width:10px;height:10px;margin-right:4px}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 12px}.faces div{background:#13120f66;border-top:2px solid currentColor;padding:6px;text-align:center;font-size:13px}.faces strong{display:block;font-size:16px}#load{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 2px;border-bottom:1px solid #a88a542e;text-align:right}th{font-weight:400;color:var(--muted)}td:first-child,th:first-child{text-align:left}tr.focus{color:var(--teal);background:#80ccbc0c}
+.sub{margin:16px 0 4px;color:var(--gold);font-size:16px}
+#loot,#context{color:var(--muted);margin-top:6px;font-size:14px}b{color:var(--teal);font-weight:500}
+details{margin-top:16px;padding:0 20px}summary{line-height:48px;color:var(--gold);cursor:pointer;font-size:16px}details p{margin:5px 0 12px}
+@media(max-width:950px){form,article{padding:13px}.wrap{gap:12px}main{margin-top:14px}td,th{font-size:13px}.metrics div+div{padding-left:8px}}
+@media(max-width:735px){.wrap{display:block}form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+form h2,aside{grid-column:1/-1}label{margin:0;font-size:13px}select{font-size:13px;padding:0 5px}.metrics{gap:4px}
+.metrics span,small{font-size:11px}.metrics strong{font-size:22px}.metrics div+div{padding-left:5px}
+#chart .between,.sub{display:block}.bar{grid-template-columns:50px 1fr 44px;gap:6px}
+td,th{font-size:12px}summary{font-size:14px}article{padding:11px}form h2{display:none}header{margin-bottom:10px}.faces div{font-size:11px;padding:4px 0}.faces strong{font-size:13px}.legend{margin-bottom:8px}form,article{padding:9px}td,th{padding:5px 1px}button{font-size:13px}#modes td{font-size:11px}.sub small{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>剑与火　 /　 奖励设计试案</small><h1>普通悬赏收益试算</h1></div><button form="params" type="reset">恢复建议值</button></header>
+<div class="wrap">
+<form id="params">
+<h2>游玩方式</h2>
+<label>等级与章节<select id="level"></select></label>
+<label><span class="between">每天普通悬赏 <strong id="nval"></strong></span><input id="n" type="range" min="1" max="10" value="9"></label>
+<label>追赏策略<select id="mode"><option value="safe">手动 / 稳妥收钱</option><option value="low">低点追赏</option><option value="best">追求极品</option></select></label>
+<label><span class="between">追赏成功率 <strong id="winval"></strong></span><input id="win" type="range" min="0" max="100" step="5" value="80"></label>
+<label>白银和黄金的起始点数<select id="tier"><option value="16,18">16 银 · 18 金</option><option value="15,18" selected>15 银 · 18 金 · 建议</option><option value="14,18">14 银 · 18 金</option><option value="13,17">13 银 · 17 金</option></select></label>
+<label class="tick"><input type="checkbox" id="ring" checked>交差和开箱均戴幸运之戒</label>
+<aside id="limits"></aside>
+</form>
+<article aria-live="polite">
+<div class="metrics" id="metrics"></div>
+<div id="chart"></div>
+<table><thead><tr><th>周期</th><th>白银箱</th><th>黄金箱</th><th>龙纹箱</th><th>总箱数</th><th>赏金</th></tr></thead><tbody id="cycle"></tbody></table>
+<p id="context"></p>
+<h2 class="sub">开箱装备品质 <small>　30 天抽中次数的期望，含重复</small></h2>
+<table><thead><tr><th>方案</th><th>精良</th><th>稀有</th><th>史诗</th><th>传奇</th></tr></thead><tbody id="gear"></tbody></table>
+<p id="loot"></p>
+<h2 class="sub">追赏策略对比　<small id="compareWin"></small></h2>
+<table><thead><tr><th>策略</th><th>追赏/日</th><th>总箱/日</th><th>龙纹/30天</th><th>传奇/30天</th><th>赏金/日</th></tr></thead><tbody id="modes"></tbody></table>
+<p class="hint" id="load"></p>
+</article>
+</div>
+<details open><summary>开箱规则与计算口径</summary>
+<p><b>每单独立掷骰。</b> 普通悬赏按交差的最终点数结算，每单最多一箱。默认 1～14 点只有基础奖励，15～17 点附白银，18～19 点附黄金，20 点必得龙纹。前一单的结果不影响下一单，连续低点不补箱，连续高点都能得箱。佩戴幸运之戒时双骰取高。</p>
+<p><b>计算方法。</b> p 为每单最终点数达到所选白银门槛的概率，n 为每天完成的普通单数。每日平均拿箱数为 n × p，当天没有箱子的概率为 (1 − p)ⁿ。周按 7 天、月按 30 天，每天配置相同。未计传奇悬赏、藏宝图、图样、Boss 和重复折算。</p>
+<p><b>追赏与收益。</b> 按当前工程的宝石分档和赏金公式逐点枚举。低点追赏只追该等级最低宝石档，追求极品在未到最高宝石档时追赏。成功再投一轮取高，失败保留首轮宝石和附加箱、开孔材料，赏金归零。默认比较成功率 80%，可自行调整，下方三种策略同步重算。只计交差收益，不扣耗时或药水成本。</p>
+<p><b>奖励边界。</b> 每单给一颗宝石、一份开孔材料。白银箱开出 20 点的额外宝石另计。每箱一件装备。白银 16 点起稀有，黄金 11 点起稀有、20 点史诗，龙纹 16 点起史诗、20 点传奇。未计尚未确定的附加材料。采用 V4 拟议品质表，前两章随机传奇奖池仍需补齐。收支均为概率推算，未改动游戏。</p>
+</details>
+</main>
+<script>
+const bands=[[19,20],[15,19,20],[12,19,20],[8,18,20],[4,16,20],[0,13,19,20],[0,11,18,20],[0,8,16,19,20],[0,6,15,19,20]];
+function forecast({n=9,ring=true,level=20,chapter=2,silver=15,golden=18,mode="safe",success=1}={}){
+  const k=ring?2:1, hi=bands[Math.min(8,Math.floor(level/10))];
+  const mass=s=>(s/20)**k-((s-1)/20)**k;
+  const stat={gems:[0,0,0,0,0],gold:0,faces:new Array(21).fill(0),attempts:0};
+  function add(score,prob,lost=false){
+    stat.faces[score]+=prob;
+    stat.gems[hi.findIndex(h=>h>=score)]+=prob*n;
+    if(!lost)stat.gold+=n*prob*(score+3*(chapter-1))*(score===20?2:1);
+  }
+  const limit=mode==='safe'?0:mode==='best'?hi[hi.length-2]:hi.find(x=>x>0);
+  for(let a=1;a<=20;a++){
+    if(a>limit){add(a,mass(a));continue;}
+    stat.attempts+=mass(a)*n;
+    add(a,mass(a)*(1-success),true);
+    for(let b=1;b<=20;b++)add(Math.max(a,b),mass(a)*mass(b)*success);
+  }
+  const range=(a,b)=>stat.faces.slice(a,b+1).reduce((u,v)=>u+v,0);
+  const s=range(silver,golden-1),h=range(golden,19),dragon=stat.faces[20],p=s+h+dragon,empty=1-p;
+  const counts=[s*n,h*n,dragon*n];
+  const silverHigh=1-.75**k,goldHigh=1-.5**k,top=1-.95**k;
+  const [ms,mg,md]=counts;
+  const gear=[ms*(1-silverHigh)+mg*(1-goldHigh),ms*silverHigh+mg*(goldHigh-top)+md*(1-silverHigh),mg*top+md*(silverHigh-top),md*top];
+  // Each settlement contributes zero or one chest, independently of earlier rolls.
+  let pmf=[1];
+  for(let i=1;i<=n;i++){
+    const next=Array(i+1).fill(0);
+    pmf.forEach((q,j)=>{next[j]+=q*empty;next[j+1]+=q*p});
+    pmf=next;
+  }
+  // Total sealed chest weight before any storage or carry bonuses.
+  let weights=[1];
+  for(let i=1;i<=n;i++){
+    const next=Array(i*12+1).fill(0);
+    weights.forEach((q,j)=>{
+      next[j]+=q*empty;
+      next[j+5]+=q*s;
+      next[j+8]+=q*h;
+      next[j+12]+=q*dragon;
+    });
+    weights=next;
+  }
+  const overload=weights.slice(51).reduce((a,b)=>a+b,0);
+  return {...stat,overload,weights,p,empty,s,h,dragon,counts,gear,pmf,total:p*n,
+   bonus:ms*top,weight:ms*5+mg*8+md*12,
+   dDay:1-(1-dragon)**n,dWeek:1-(1-dragon)**(7*n),dMonth:1-(1-dragon)**(30*n),
+   lMonth:1-(1-dragon*top)**(30*n),multi:pmf.slice(2).reduce((a,b)=>a+b,0)}
+}
+const el=id=>document.getElementById(id);
+const num=v=>(Math.round((v+1e-10)*100)/100).toFixed(2);
+const pct=v=>num(100*v)+'%';
+const colors=['var(--silver)','var(--gold)','var(--red)'];
+const labels=['白银','黄金','龙纹'];
+const policy={safe:'稳妥收钱',low:'低点追赏',best:'追求极品'};
+const row=(heading,values,focus=false)=>'<tr class="'+(focus?'focus':'')+'"><td>'+heading+'</td>'+values.map(v=>'<td>'+num(v)+'</td>').join('')+'</tr>';
+const metric=(title,value)=>'<div><span>'+title+'</span><strong>'+value+'</strong></div>';
+const band=(title,prob,color)=>'<div style="color:'+color+'">'+title+'<strong>'+pct(prob)+'</strong></div>';
+const levels=[...Array.from({length:25},(_,i)=>i+6),40,50,60,70,80];
+for(const l of levels)el('level').add(new Option(l+' 级 · 第 '+Math.ceil(l/10)+' 章'+(l>30?'（预估）':''),String(l),l===20,l===20));
+
+function update(){
+  const n=+el('n').value,level=+el('level').value,mode=el('mode').value;
+  const chapter=Math.ceil(level/10),success=+el('win').value/100;
+  const [silver,golden]=el('tier').value.split(',').map(Number);
+  const ring=level>=8&&el('ring').checked;
+  el('ring').disabled=level<8;
+  el('ring').indeterminate=level<8;
+  el('nval').textContent=n+' 单';
+  el('winval').textContent=el('win').value+'%';
+  el('compareWin').textContent='假设追赏成功率 '+el('winval').textContent;
+  el('limits').textContent=(level<8?'8 级才可取得戒指，本次按单骰计算。':'')+
+    (level>30?'该等级为远期推算。':'')+
+    '每日合计最多 10 单。'+(n===10?'今天不留传奇名额。':'只统计普通悬赏，不计传奇单。')+
+    '每单独立掷骰，20 点必出龙纹，每箱随附专钥。';
+  const opt={n,level,chapter,mode,success,silver,golden,ring},f=forecast(opt);
+  const comparison=level<8?[f]:[ring?forecast({...opt,ring:false}):f,ring?f:forecast({...opt,ring:true})];
+  const names=['单骰','双骰取高'],maxTotal=Math.max(...comparison.map(g=>g.total));
+  el('metrics').innerHTML=metric('日均总箱数',num(f.total))+
+    metric('当天拿到龙纹的概率',pct(f.dDay))+metric('30 天龙纹箱',num(f.counts[2]*30));
+  const bar=(title,values,total)=>'<div class="bar"><span>'+title+'</span><div>'+values.map((v,i)=>'<i title="'+labels[i]+' '+num(v)+'" style="background:'+colors[i]+';width:'+(100*v/maxTotal)+'%"></i>').join('')+'</div><b>'+num(total)+'</b></div>';
+  el('chart').innerHTML='<h2>每单交差的最终点数</h2><div class="faces">'+
+    band('1～'+(silver-1)+' 基础',f.empty,'var(--muted)')+
+    band(silver+'～'+(golden-1)+' 白银',f.s,colors[0])+
+    band(golden+'～19 黄金',f.h,colors[1])+band('20 龙纹',f.dragon,colors[2])+'</div>'+
+    '<div class="between"><h2>每日宝箱期望</h2><div class="legend">'+labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+s+'</span>').join('')+'</div></div>'+
+    comparison.map((g,i)=>bar(names[i],g.counts,g.total)).join('');
+  el('cycle').innerHTML=[1,7,30].map(days=>row(days+' 天',[...f.counts,f.total,f.gold].map(v=>v*days),days===30)).join('');
+  const gems=f.gems.map((v,i)=>v?(i+1)+' 级 '+num(v):'').filter(Boolean);
+  el('context').innerHTML='每单出箱率 <b>'+pct(f.p)+'</b>。当天 '+n+' 单都没出箱的概率为 '+pct(f.pmf[0])+'，至少拿到两箱的概率为 '+pct(f.multi)+'。'+
+    '<br>每天另有 '+n+' 份开孔材料、'+n+' 颗宝石（'+gems.join('，')+'）。';
+  el('gear').innerHTML=comparison.map((g,i)=>row(names[i],g.gear.map(v=>30*v),g===f)).join('');
+  el('loot').innerHTML='全开后，30 天内至少抽到一件传奇的概率 <b>'+pct(f.lMonth)+'</b>。白银箱另送约 '+num(f.bonus*30)+' 颗宝石。龙纹最高出传奇，普通悬赏不直接产出神器。';
+  el('modes').innerHTML=Object.keys(policy).map(value=>{
+    const g=forecast({...opt,mode:value});
+    return row(policy[value],[g.attempts,g.total,30*g.counts[2],30*g.gear[3],g.gold],mode===value);
+  }).join('');
+  el('load').innerHTML='按所选策略，若把当天的箱子全装进空背包，平均重 <b>'+num(f.weight)+' kg</b>，超过初始 50 kg 的概率为 <b>'+pct(f.overload)+'</b>。可在旅店开箱或寄存。';
+}
+el('params').addEventListener('input',update);
+el('params').addEventListener('change',update);
+el('params').addEventListener('reset',()=>requestAnimationFrame(update));
+update();
+</script>
+</body>
+</html>

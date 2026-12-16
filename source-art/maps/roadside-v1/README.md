@@ -13,9 +13,9 @@
 
 ## 接入
 
-[地图样式](../../../src/cocos/assets/scripts/world/data/MapArt.ts)决定材质组。[场景构建](../../../src/cocos/assets/scripts/world/runtime/SceneBuilder.ts)在放置时读取既有的地下灯光和遮挡，分别调整有人居住的厅室、矿井、沉水墓室与内城的色温。地表保留浅石和暖木，高地、河湾各有偏色。机关和寻宝线索沿用同一规则。
+[地图样式](../../../src/cocos/assets/scripts/data/world/MapArt.ts)决定材质组。[场景构建](../../../src/cocos/assets/scripts/world/runtime/SceneBuilder.ts)在放置时读取既有的地下灯光和遮挡，分别调整有人居住的厅室、矿井、沉水墓室与内城的色温。地表保留浅石和暖木，高地、河湾各有偏色。机关和寻宝线索沿用同一规则。
 
-[物件选择](../../../src/cocos/assets/scripts/world/data/InteractionArt.ts)按交互 ID 和事件 ID 匹配。设施只在可走、视线可达且高差较小的位置靠向路肩。29 处调查点以低矮的路边景物提示位置，脚印和轮痕的含义留在调查内容中。靠近小路的折枝顺着最近的路沿放置，南渡泥坡的残轮与货运调查桌分列两侧。路面没有单独的脚印、爪印、短车辙或碎片贴图。宽土路的连续磨损来自路面网格的顶点颜色，窄路和铺石路保留连续路心。桥面仍由桥梁提供。任务条件、[机关进度](../../../src/cocos/assets/scripts/campaign/common/EarlyChapterState.ts)、导航、触发点、交互半径和奖励沿用原配置。
+[物件选择](../../../src/cocos/assets/scripts/data/world/InteractionArt.ts)按交互 ID 和事件 ID 匹配。设施只在可走、视线可达且高差较小的位置靠向路肩。29 处调查点以低矮的路边景物提示位置，脚印和轮痕的含义留在调查内容中。靠近小路的折枝顺着最近的路沿放置，南渡泥坡的残轮与货运调查桌分列两侧。路面没有单独的脚印、爪印、短车辙或碎片贴图。宽土路的连续磨损来自路面网格的顶点颜色，窄路和铺石路保留连续路心。桥面仍由桥梁提供。任务条件、[机关进度](../../../src/cocos/assets/scripts/campaign/common/EarlyChapterState.ts)、导航、触发点、交互半径和奖励沿用原配置。
 
 ## 核验
 

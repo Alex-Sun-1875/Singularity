@@ -1,7 +1,7 @@
 import {drawCheckRoll,skillModifiers,type CheckContext} from '../../progression/common/SkillChecks';
-import {SKILL_CHECKS,INSPIRATION_SOURCES} from '../../progression/data/SkillChecks';
+import {SKILL_CHECKS,INSPIRATION_SOURCES} from '../../data/progression/SkillChecks';
 import {validateEquipmentDice} from '../../equipment/common/EquipmentDice';
-import {treasureCheck} from '../../treasure/data/TreasureCatalog';
+import {treasureCheck} from '../../data/treasure/TreasureCatalog';
 import {treasureText} from '../../treasure/locales/TreasureText';
 const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const exact=(v:Record<string,any>,keys:string[])=>Object.keys(v).length===keys.length&&keys.every(k=>k in v);

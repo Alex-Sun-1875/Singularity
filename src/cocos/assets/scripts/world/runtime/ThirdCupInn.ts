@@ -1,5 +1,5 @@
 import type {AreaDef} from '../../core/Contracts';
-import {INN_OPENING} from '../data/SceneDressing';
+import {INN_OPENING} from '../../data/world/SceneDressing';
 import {HouseGeometry} from './HouseGeometry';
 import {doorOpening} from './TownDoorLeaves';
 

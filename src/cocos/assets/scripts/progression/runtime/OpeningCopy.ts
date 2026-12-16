@@ -1,6 +1,6 @@
 import {echoCountForRank} from '../../combat/common/CombatEchoes';
-import {warriorUltimateWaveCount} from '../../combat/common/WarriorUltimate';
-import type {CombatSkillDef,CombatSkillRank} from '../../combat/data/PureSkills';
+import {warriorUltimateWaveCount} from '../../data/combat/WarriorUltimate';
+import type {CombatSkillDef,CombatSkillRank} from '../../data/combat/PureSkills';
 
 export const roles = {
   WAR:{weapon:'剑',tag:'近身连斩',style:'贴近敌人连续斩击，开盾接招后反攻。'},
@@ -60,7 +60,7 @@ const previews:Record<string,SkillPreview>={
   FIR_01:{description:'射出火核，命中首个敌人并点燃它。',rows:[damage,burning]},
   FIR_02:{description:'召下陨石打击周围敌人。',rows:[radius,hits],
     bonus:['refreshBurn',()=> '末段命中可刷新已有的燃烧。']},
-  FIR_03:{description:'护盾吸收伤害，升级后可延长下次赤焰枪的燃烧。',rows:[shield,['燃烧延长',r=>duration(r.upgradeEffects?.shieldBurnSeconds)]],
+  FIR_03:{description:'护盾吸收伤害，升级后让下次赤焰枪燃烧更久。',rows:[shield,['燃烧延长',r=>duration(r.upgradeEffects?.shieldBurnSeconds)]],
     bonus:['shieldMeteorRefresh',()=> '也强化陨石。']},
   FIR_04:{description:'沿前方布下成列法阵，向上持续喷焰。',rows:[['喷焰宽度',r=>r.geometry.widthMetres+'米'],burning]},
   FIR_05:{description:'铺开火域，灼烧并减速敌人。',rows:[area,damage],
@@ -70,7 +70,7 @@ const previews:Record<string,SkillPreview>={
 
   THU_01:{description:'放出一道直线雷矛，击中首个敌人。',rows:[damage,range]},
   THU_02:{description:'雷弧从首个目标连向周围敌人，可短暂打断普通首目标。',rows:[targets,['连锁半径',r=>r.connectionRadiusMetres+'米']]},
-  THU_03:{description:'移动后雷技命中，为三次普攻附雷。',rows:[['附雷时长',r=>duration(r.upgradeEffects?.buffSeconds??6)],['附雷总倍率',damageRatio]],
+  THU_03:{description:'移动后雷技命中，三次普攻附雷。',rows:[['附雷时长',r=>duration(r.upgradeEffects?.buffSeconds??6)],['附雷总倍率',damageRatio]],
     bonus:['nextSpearPercent',()=> '第三击命中强化下次雷矛。']},
   THU_04:{description:'向指定区域释放两次扇形雷击。',rows:[targets,['扇形角度',r=>r.geometry.angleDegrees+'°']]},
   THU_05:{description:'在选定区域布下雷网，连续打击范围内的敌人三次。',rows:[targets,radius]},
@@ -90,11 +90,11 @@ export function openingSkillPreview(skill:CombatSkillDef){
 
 export const hairDescriptions={dante:'额前中分，银发沿脸侧自然垂落。',curly:'松卷层层叠起，发顶蓬松。',nero:'鬓角收紧，短碎发梢微微翘起。',vergil:'发丝整齐向后梳拢，露出额头。'};
 export const topics = [
- {"id":"story","name":"主线与支线","title":"从南渡的足迹开始","caption":"第一章 · 石桥镇","intro":"在南渡码头调查爪痕，弄清兽群为何向石桥镇迁徙。与沿途居民交谈，也会遇到需要单独追查的支线。","facts":[["下一步","在任务日志选中主线，查看当前目标和所在地点。"],["现场行动","走近人物、痕迹或机关，进行交谈、调查或操作。"]]},
+ {"id":"story","name":"主线与支线","title":"从南渡的足迹开始","caption":"第一章 · 石桥镇","intro":"在南渡码头调查爪痕，弄清兽群为何向石桥镇迁徙。\n与沿途居民交谈，也会遇到需要单独追查的支线。","facts":[["下一步","在任务日志选中主线，查看当前目标和所在地点。"],["现场行动","走近人物、痕迹或机关，进行交谈、调查或操作。"]]},
  {"id":"treasure","name":"寻宝与探险"},
- {"id":"combat","name":"实时战斗","title":"抓住敌人的收招时机","caption":"实时战斗","intro":"用左摇杆调整站位，右侧普攻和技能出手。敌人亮起攻击预警时，用独立闪避键避开，再找机会反击。","facts":[["瞄准","轻点技能可自动瞄准，按住并拖动可以调整方向。"],["补给","生命或职业资源不足时可用对应药水。回镇后可去旅店补充。"]]},
- {"id":"hunt","name":"狩猎与首领","title":"观察首领的出招","caption":"裂隘铁侯 · 莫德兰","intro":"野外巡猎会遇到游荡怪和精英。主线首领有独立招式和阶段变化，先看清突进方向和连招的收势。","facts":[["巡猎","在开放猎区击败怪物，获得经验并拾取地面掉落。"],["首领","部分主线首胜会给固定装备。靠近地面战利品即可拾取。"]]},
- {"id":"growth","name":"装备与成长","title":"把战利品带回石桥镇","caption":"石桥镇 · 洛恩铁匠铺","intro":"升级后可分配属性点和技能点。拿到新装备时，在背包比较属性，再决定穿戴或继续培养现有武器。","facts":[["强化与宝石","洛恩负责强化装备，琳娜负责宝石镶嵌。"],["调整职业","脱战后可切换职业，也可以重新分配点数。"]]},
+ {"id":"combat","name":"实时战斗","title":"抓住敌人的收招时机","caption":"实时战斗","intro":"用左摇杆调整站位，右侧普攻和技能出手。\n敌人亮起攻击预警时，用独立闪避键避开，再找机会反击。","facts":[["瞄准","轻点技能可自动瞄准，按住并拖动可以调整方向。"],["补给","用药水恢复生命或职业资源，回镇后可去旅店补充。"]]},
+ {"id":"hunt","name":"狩猎与首领","title":"观察首领的出招","caption":"裂隘铁侯 · 莫德兰","intro":"野外有游荡怪和精英，主线首领有独特的招式。\n留意首领的阶段变化，看清突进方向和连招的收势。","facts":[["巡猎","在开放猎区击败怪物，获得经验并拾取地面掉落。"],["首领","部分主线首胜奖励固定装备。靠近战利品即可拾取。"]]},
+ {"id":"growth","name":"装备与成长","title":"把战利品带回石桥镇","caption":"石桥镇 · 洛恩铁匠铺","intro":"升级后可分配属性点和技能点。拿到新装备时，\n在背包比较属性，再决定穿戴或继续培养现有武器。","facts":[["强化与宝石","洛恩负责强化装备，琳娜负责宝石镶嵌。"],["调整职业","脱战后可切换职业，也可以重新分配点数。"]]},
  {"id":"dice","name":"奖励与掉落"},
- {"id":"navigation","name":"导航与挂机","title":"找到目标，再决定怎么走","caption":"区域地图","intro":"地图上可以查看目标区域。选中主线并出发，角色会沿实际道路前往目标。想自己探索时，可以随时接管。","facts":[["自动任务","沿所选任务赶路、战斗和拾取，随时可以手动接管。"],["挂机","留在当前场景刷怪并拾取掉落，挂机经验受每日额度限制。"]]},
+ {"id":"navigation","name":"导航与挂机","title":"找到目标，再决定怎么走","caption":"区域地图","intro":"在地图上查看目标区域，选中主线并出发。\n角色会沿道路前往目标。想自己探索时，随时可以接管。","facts":[["自动任务","沿所选任务赶路、战斗和拾取，随时可以手动接管。"],["挂机","在当前场景刷怪拾取掉落，挂机经验受每日额度限制。"]]},
 ];

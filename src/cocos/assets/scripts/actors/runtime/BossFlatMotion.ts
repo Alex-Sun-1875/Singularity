@@ -1,5 +1,5 @@
 import {MeshRenderer,Vec3,utils} from 'cc';
-import type {BossAppearance} from '../../combat/data/EnemyCombat';
+import type {BossAppearance} from '../../data/combat/EnemyCombat';
 import type {BossActionSample} from './BossActionPresentation';
 
 import {BossFootwork,type BootFrame} from './BossFootwork';

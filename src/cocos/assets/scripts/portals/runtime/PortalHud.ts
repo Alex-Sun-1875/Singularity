@@ -3,11 +3,11 @@ import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {Camera,Color,Graphics,Label,Node,Quat,UITransform,Vec3,sys} from 'cc';
 import type {ExitDef} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
-import {AREAS} from '../../world/data/WorldData';
+import {AREAS} from '../../data/world/WorldData';
 import type {Hud} from '../../app/Hud';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {LocalCartography as Chart} from '../../navigation/runtime/LocalCartography';
-import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
+import {UNDERGROUND_ACCESS} from '../../data/world/UndergroundAccess';
 import {SIGIL_FRAME,type PortalMount} from './PortalPlacement';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 
@@ -67,22 +67,23 @@ export class PortalHud {
    sign.distance=distance;sign.near=near;sign.locked=!!game.exitRequirement(e);
    // Captions only appear within four metres. Distant exits need neither
    // screen projection (five for sigils) nor text/skin/layout submissions.
-   if(distance>4||e.id===interactionId){sign.node.active=false;sign.edge=true;continue;}
+   const reach=e.visit==='enter'?6:4;
+   if(distance>reach||e.id===interactionId){sign.node.active=false;sign.edge=true;continue;}
    const seen=Chart.revealed(this.world.area.id,e,game);
    const mount=this.world.portalMounts.find(m=>m.id===e.id),standing=mount?.kind==='side-waystone'||mount?.kind==='exit-sigil';
-   const top=standing?new Vec3(mount.position.x,mount.position.y+mount.height+.15,mount.position.z).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,.3)):new Vec3(e.x,this.world.height(e),e.z).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,3));
+   const top=standing?new Vec3(mount.position.x,mount.position.y+mount.height+.15,mount.position.z).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,.3)):new Vec3(e.x,this.world.height(e),e.z).add(Vec3.multiplyScalar(new Vec3(),this.camera.node.up,e.visit==='leave'?.1:e.visit?1.7:3));
    const projected=this.camera.worldToScreen(top),label=mount?.kind==='exit-sigil'?this.sigilLabelPoint(mount):new Vec3(projected.x/Math.max(1,pixels.width)*this.width-halfW,projected.y/Math.max(1,pixels.height)*this.height-halfH,0),x=label.x,y=label.y;
    const onScreen=x>-halfW+this.plateW/2+12&&x<halfW-this.plateW/2-12&&y>-halfH+this.plateH/2+125&&y<halfH-this.plateH/2-24;
    const maxY=x<-halfW+350?halfH-235:x>halfW-300?halfH-265:halfH-60;
    // The minimap already gives off-screen bearings. Keep world captions at the
    // entrance itself instead of moving a duplicate card into a HUD corner.
-   sign.edge=!onScreen;sign.node.active=e.id!==interactionId&&onScreen&&y<=maxY&&distance<=4&&(seen||this.world.visible(p,e));
+   sign.edge=!onScreen;sign.node.active=e.id!==interactionId&&onScreen&&y<=maxY&&distance<=reach&&(seen||this.world.visible(p,e));
    if(onScreen){
     sign.node.setPosition(x,y,0);sign.mark.node.angle=0;
    }
    this.skin(sign);
    const destination=UNDERGROUND_ACCESS[e.id]?.name??AREAS[e.to]?.name??e.label,name=destination.length>12?destination.slice(0,11)+'…':destination,expanded=sign.locked;
-   sign.title.string=name+(expanded?'':` · ${Math.ceil(distance)}m`);sign.title.node.setPosition(8,expanded?this.plateH*.19:0);sign.detail.node.active=expanded;
+   sign.title.string=(e.visit==='leave'?'返回':name)+(expanded?'':` · ${Math.ceil(distance)}m`);sign.title.node.setPosition(8,expanded?this.plateH*.19:0);sign.detail.node.active=expanded;
    sign.detail.string=sign.locked?`Lv${e.requiredLevel??1} · ${Math.ceil(distance)}m`:'';
   }
  }

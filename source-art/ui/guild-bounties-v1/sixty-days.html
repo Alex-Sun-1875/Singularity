@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>剑与火 · 60 天首套神器试算</title>
+<style>
+:root{color-scheme:dark;--gold:#f5d491;--teal:#91dac7;--ink:#f8eddb;--dim:#c4b59d;--rule:#7e64446e;--panel:#211e19}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at top left,#34291b,transparent 65%),#121210;font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,96%);margin:0 auto;padding:26px 12px 50px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Songti SC","STSong",serif;font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(24px,3.5vw,37px);letter-spacing:.045em;color:var(--gold)}
+small,.caption,.legend,.note{font-size:13px;color:var(--dim)}
+header small{letter-spacing:.13em;color:var(--teal)}
+button,select{font:inherit;color:var(--ink);border:1px solid #856c49;background:#1a1916;border-radius:5px;min-height:48px;cursor:pointer;padding:0 11px}
+select{width:100%;font-size:14px}
+button{color:var(--gold);flex:none}
+button:hover,select:hover{border-color:var(--gold)}
+input{accent-color:var(--teal);width:19px;height:19px;margin:0}
+.layout{display:grid;grid-template-columns:266px minmax(0,1fr);gap:20px}
+aside,.result,details{border-radius:10px;background:linear-gradient(130deg,#29251ee0,#1d1c19);border:1px solid #82684280;box-shadow:inset 0 0 0 3px #16141072;padding:20px}
+h2{font-size:21px;color:var(--gold);margin-bottom:8px;letter-spacing:.045em}
+label{display:block;color:var(--dim);font-size:14px;margin:8px 0}
+label select{margin-top:4px}
+.tick{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--ink);cursor:pointer;margin-top:8px;border-top:1px solid var(--rule);padding-top:5px}
+.note{margin-top:8px}
+.result{min-width:0;padding:20px 24px}
+.summary{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:15px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.summary>div+div{border-left:1px solid var(--rule);padding-left:20px}
+.summary span,.summary small{display:block;font-size:13px;color:var(--dim)}
+.summary strong{font:500 clamp(23px,2.5vw,33px)/1.6 Georgia,"Songti SC",serif;color:var(--gold)}
+.summary>div:first-child strong{color:var(--teal)}
+.title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:13px}
+h3{font-size:17px;color:var(--ink)}
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;background:var(--teal);width:19px;height:3px;vertical-align:middle;margin-right:4px}
+.legend .raw{height:2px;background:repeating-linear-gradient(to right,var(--gold) 0 5px,transparent 5px 8px)}
+svg{display:block;width:100%;overflow:visible;min-height:170px;margin:0 auto}
+svg text{fill:var(--dim);font-family:"PingFang SC",sans-serif;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid #b08a5230;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--dim);font-weight:400}tfoot{color:var(--gold)}
+#insight{line-height:1.65;margin:9px 0 0;color:#e9daba;font-size:14px}
+b{color:var(--teal);font-weight:500}
+details{margin-top:16px;padding:0 21px 12px}
+summary{cursor:pointer;min-height:48px;line-height:48px;color:var(--gold)}
+details p{margin-bottom:8px;color:#deceba}
+details:not([open]){padding-bottom:0}
+@media(max-width:960px){main{padding:12px 3px}.layout{grid-template-columns:223px minmax(0,1fr);gap:12px}aside,.result{padding:14px}.summary{gap:8px}.summary>div+div{padding-left:10px}.summary small{font-size:12px}header{margin-bottom:10px}}
+@media(max-width:735px){.layout{display:flex;flex-direction:column}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+aside h2,aside .note{grid-column:1/-1}label{margin:0;font-size:13px}select{padding:0 4px;font-size:13px}.tick{padding:0 2px;margin:0}.title{display:block}.summary{gap:4px}.summary span{font-size:12px}.summary strong{font-size:20px}.summary>div+div{padding-left:5px}.summary small{font-size:11px}.result{padding:12px}main{width:97%}h1{font-size:22px}header small{font-size:11px}table{font-size:12px}th,td{padding:6px 2px}.legend{font-size:12px}svg{min-height:120px}button{padding:0 7px;font-size:13px}details{padding:0 12px 10px}}
+.firstRing{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:9px 0;border-block:1px solid var(--rule)}
+.firstRing img{width:44px;height:44px;object-fit:contain}
+.firstRing small{display:block}
+#rates{margin:10px 0;color:var(--dim);font-size:14px}.active{color:var(--teal);background:#91dac70e}
+#drops small{display:block} #insight{border-top:1px solid var(--rule);padding-top:10px}
+@media(max-width:500px){.summary strong{font-size:18px}th,td{padding:6px 1px;font-size:11px}.summary span{font-size:11px}select{width:100%;font-size:12px}.result,aside{padding:9px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>剑与火　/　首套神器设计试算</small><h1>60 天能穿齐神器吗？</h1></div><button type="reset" form="settings">恢复默认</button></header>
+<div class="layout">
+<aside>
+<h2>游玩方式</h2>
+<form id="settings" style="display:contents">
+<label>神铸箱开启规则<select id="plan"><option value="0">20 点 · 5% · 多拿箱</option><option value="1" selected>17～20 点 · 20% · 高掉率</option><option value="2">20 点 · 5% · 原获取率</option></select></label>
+<label>目标职业<select id="gear"><option value="9">剑士、火法、雷法 · 9 件</option><option value="8">双手弓 · 8 件</option></select></label>
+<label>拿齐戒指与职业武器<select id="start"><option>8</option><option>10</option><option selected>15</option><option>18</option><option>20</option><option>25</option><option>30</option></select></label>
+<label>每周游玩天数<select id="freq"></select></label>
+<label>每件神器所需图样<select id="pages"><option value="5">5 页</option><option value="6" selected>6 页 · 建议</option><option value="7">7 页</option><option value="8">8 页</option><option value="10">10 页 · 原成本</option></select></label>
+<label>每周参加几次藏宝房<select id="rooms"><option value="0">不参加</option><option value="1">1 次</option><option selected value="2">2 次</option><option value="3">3 次（含悬赏赠图）</option></select></label>
+<label>游玩日普通悬赏单数<select id="ordinary"><option value="0">不参加</option><option value="1">1 单</option><option value="2">2 单</option><option selected value="3">3 单</option><option value="6">6 单</option><option value="9">9 单</option></select></label>
+<label class="tick"><input id="legend" type="checkbox" checked>游玩日完成 1 单传奇</label>
+<label class="tick"><input id="ring" type="checkbox" checked>交差和探索时佩戴幸运之戒</label>
+</form>
+<p class="note" id="limits"></p>
+</aside>
+<section class="result" aria-live="polite">
+<div class="summary" id="totals"></div>
+<div class="title"><h3>穿齐首套的累计概率</h3><div class="legend"><span><i></i>开箱加锻造</span><span><i class="raw"></i>只靠开箱</span></div></div>
+<svg id="chart" role="img" aria-label="新建角色至第 60 天的穿齐概率"></svg>
+<p id="rates"></p>
+<div class="title"><h3>神铸箱掉率对比</h3><span class="caption">前三行均只掷一枚 D20</span></div>
+<table><thead><tr><th>方案</th><th>单箱出神器</th><th>神铸箱数</th><th>神器件数</th><th>至少一件</th></tr></thead><tbody id="drops"></tbody></table>
+<p class="note">表中件数仅统计神铸箱的直接产出，含穿齐后继续开箱。所有方案沿用所选的游玩安排，最后一行仅供比较旧版掷骰方式。</p>
+<p id="insight"></p>
+</section>
+</div>
+<details open><summary>为什么最晚能在第 57 天穿齐？</summary>
+<p>举例以第 15 天拿齐幸运之戒和职业武器、每天至少开一个有效箱、每件 6 页为准。单手职业还缺 7 件，共需 42 页，最晚第 57 天完成。双手弓还缺 6 件，需 36 页，最晚第 51 天完成。若提前开出神器，可将图样留给下一个空位。</p>
+<p>拿到两件固定神器的次日起，每个自然日积攒一次图样机会，未用机会可以跨日保留。每开一个符合等级的悬赏箱或当期藏宝房箱，消耗一次可用机会取得一页图样。凑够图样后完成部位专属工匠任务。当日拿齐当日完成，未做任务或箱子不足会推迟穿齐。</p>
+</details>
+<details open><summary>两种提高掉率的方法</summary>
+<p><b>提高单箱掉率</b>　传奇交差 1～12 点给白银，藏宝房 1～5 点给材料、6～12 点给白银。两者 13～16 点给黄金、17～18 点给龙纹、19～20 点给神铸。神铸箱开出 1～10 点给史诗，11～16 点给传奇，17～19 点随机补一件缺位神器，20 点自选一件缺位神器。该方案放宽了只有 20 点出神器的条件。</p>
+<p><b>保留 20 点</b>　传奇交差和藏宝房的 1～12 点奖励同上，13～14 点给黄金、15～16 点给龙纹、17～20 点给神铸。神铸箱开出 1～15 点给史诗，16～19 点给传奇，20 点才给神器。对照组「只改单骰」保留原来的 20 点获取神铸箱及 20 点开出神器。</p>
+<p>开神铸箱时均只投一枚公平 D20，佩戴戒指不加骰，不能重投。传奇交差按原设计投两枚，藏宝房投一枚，佩戴戒指时各加一枚，均取最高。表中原 V4 仅用于对照，交差和开神铸箱均为两枚起投，戴戒指再加一枚。</p>
+</details>
+<details><summary>测算方法和边界</summary>
+<p>建角日为第 1 天。只测拿齐戒指和武器的次日至第 60 天的收益。以七天为一周，按起点后经过天数分配游玩日，每周内第 d 天累计游玩天数为 d × 周频率 ÷ 7 向下取整。藏宝房同样按游玩日均匀分配。每周做满 6 份普通悬赏可用第三张图。</p>
+<p>普通悬赏每单独立掷骰，1～14 点只发基础奖励，15～17 点白银、18～19 点黄金、20 点龙纹。连续低点不补箱，出箱次数不限，本表不计追赏。传奇每天一单、必有一箱。藏宝房 1～5 点仅材料。全程不计主线额外奖励、首领、活动和旧地图箱。</p>
+<p>逐日计算已得图样和随机神器件数的联合分布。首套未满时直接掉落必补空位，工匠可更改未完成的锻造目标。中位日表示至少一半玩家穿齐的第一天，最晚日仅依赖必得箱和图样。若第 60 天还没穿齐，按同一玩法继续推算日期至第 100 天。所有结果都是设计试算，不读写游戏存档。</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id), per=(val,guaranteed=false)=>guaranteed?'100%':val<=0?'0%':val<0.0001?'<0.01%':val>0.9999?'>99.99%':(100*val).toFixed(2)+'%';
+$('freq').innerHTML=Array.from({length:7},(_,i)=>'<option value="'+(i+1)+'" '+(i===6?'selected':'')+'>'+(i+1)+' 天</option>').join('');
+[...$('start').options].forEach(o=>{o.value=o.textContent;o.textContent='第 '+o.value+' 天'});
+// Probabilities for one settlement. A single independent D20 opens every divine chest.
+const variants=[
+  {label:'保留 20 点',source:17,face:20},
+  {label:'提高单箱掉率',source:19,face:17},
+  {label:'只改单骰',source:20,face:20},
+  {label:'原 V4 多骰',source:20,face:20,old:true}
+];
+function simulate({gear=9,start=15,freq=7,rooms=2,ordinary=3,legend=true,ring=true,pages=6,plan=0}={}){
+ const {source,face,old}=variants[plan],need=gear-2,limit=need*pages,k=ring?2:1;
+ const fromLegend=1-((source-1)/20)**(k+1),fromRoom=1-((source-1)/20)**k;
+ const hit=old?(1-.95**(k+1)):((21-face)/20);
+ const width=need+1,curves=Array(101).fill(0),raw=curves.slice();
+ const weights=new Float64Array(ordinary+1);
+ weights[0]=1;
+ const empty=.7**k;
+ for(let i=1;i<=ordinary;i++){
+   for(let j=i;j>=1;j--)weights[j]=weights[j]*empty+weights[j-1]*(1-empty);
+   weights[0]*=empty;
+ }
+ const sites=Math.min(rooms,ordinary*freq>=6?3:2);
+ let state=new Float64Array((limit+1)*width),worst=0,median=0,must=0;
+ let nLeg=0,nRoom=0,nOrd=0;
+ state[0]=1;
+ // Joint distribution of pages and direct artifacts. Banked opportunities can be used later.
+ function collect(quota,boxes,drop){
+   const arr=new Float64Array(state.length);
+   for(let i=0;i<state.length;i++){
+     const p=state[i];if(!p)continue;
+     const stored=Math.floor(i/width),remain=quota-stored;
+     for(let j=0;j<boxes.length;j++){
+       if(!boxes[j])continue;
+       const m=i+Math.min(j,remain)*width;
+       const success=j===1?drop:0;
+       arr[m]+=p*(boxes[j]-success);
+       if(success)arr[m+(i%width<need?1:0)]+=p*success;
+     }
+   }
+   state=arr;
+   if(boxes[0]===0)worst=Math.min(quota,worst+1);
+ }
+ for(let day=start+1;day<=100;day++){
+   const time=day-start,quota=Math.min(time,limit),weekday=(time-1)%7+1;
+   const i=Math.floor(weekday*freq/7);
+   if(i>Math.floor((weekday-1)*freq/7)){
+     if(ordinary){collect(quota,weights,0);if(day<=60)nOrd+=ordinary}
+     if(legend){collect(quota,[0,1],fromLegend*hit);if(day<=60)nLeg++}
+     const visits=Math.floor(i*sites/freq)-Math.floor((i-1)*sites/freq);
+     const miss=.25**k;
+     for(let j=0;j<visits;j++)collect(quota,[miss,1-miss],fromRoom*hit);
+     if(day<=60)nRoom+=visits;
+   }
+   for(let ix=0;ix<state.length;ix++){
+     const num=ix%width,craft=Math.floor(ix/(pages*width));
+     if(num+craft>=need)curves[day]+=state[ix];
+     if(num>=need)raw[day]+=state[ix];
+   }
+   if(!must&&worst===limit)must=day;
+   if(!median&&curves[day]>=.5)median=day;
+ }
+ const boxes=fromLegend*nLeg+fromRoom*nRoom;
+ return {must,median,curves,raw,limit,sites,nLeg,nRoom,nOrd,fromLegend,fromRoom,hit,
+    ordinaryBoxes:nOrd*(1-empty),boxes,artifacts:boxes*hit,atLeast:1-(1-fromLegend*hit)**nLeg*(1-fromRoom*hit)**nRoom};
+}
+function plot(c,raw){
+ const el=$('chart'),w=Math.max(280,el.clientWidth),h=w<450?176:209,l=44,r=w-11,t=16,b=h-30;
+ const x=i=>l+(r-l)*i/60,y=p=>b-(b-t)*p;
+ el.setAttribute('viewBox','0 0 '+w+' '+h);
+ const path=arr=>arr.slice(0,61).map((p,i)=>i?'H'+x(i)+'V'+y(p):'M'+x(0)+' '+y(p)).join('');
+ let out='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#7dcdb6" stop-opacity=".22"/><stop offset="1" stop-color="#7dcdb6" stop-opacity="0"/></linearGradient></defs>';
+ for(const p of [0,.25,.5,.75,1])out+='<path stroke="#736449" opacity=".5" d="M'+l+' '+y(p)+'H'+r+'"/><text text-anchor="end" x="'+(l-5)+'" y="'+(y(p)+4)+'">'+100*p+'%</text>';
+ for(const k of (w<450?[0,15,30,45,60]:[0,10,20,30,40,50,60]))out+='<text x="'+x(k)+'" y="'+(b+22)+'" text-anchor="'+(k===60?'end':'middle')+'">'+k+(k===60?' 天':'')+'</text>';
+ el.innerHTML=out+'<path d="'+path(c)+'V'+b+'H'+l+'Z" fill="url(#fade)"/><path d="'+path(c)+'" fill="none" stroke="#91dac7" stroke-width="2.5"/><path d="'+path(raw)+'" fill="none" stroke="#f5d491" stroke-dasharray="6 4" stroke-width="2"/>';
+}
+
+function update(){
+ const f={};for(const el of $('settings').elements)if(el.id)f[el.id]=el.type==='checkbox'?el.checked:+el.value;
+ const results=variants.map((_,plan)=>simulate({...f,plan})),s=results[f.plan];
+ const metric=(name,value,hint)=>'<div><span>'+name+'</span><strong>'+value+'</strong><small>'+hint+'</small></div>';
+ const date=n=>n?'第 '+n+' 天':'百日内未达';
+ const num=n=>(Math.round((n+1e-10)*100)/100).toFixed(2);
+ $('totals').innerHTML=metric('第 60 天穿齐',per(s.curves[60],s.must>0&&s.must<=60),'只开箱 '+per(s.raw[60]))+
+   metric('穿齐中位日',date(s.median),'第 45 天 '+per(s.curves[45],s.must>0&&s.must<=45))+
+   metric('最晚穿齐日',s.must?date(s.must):'百日内无保证','全靠锻造需 '+s.limit+' 页');
+ $('limits').textContent='每周安排 '+s.sites+' 间藏宝房。'+(s.sites<f.rooms?'第三张图需要每周交差六次普通悬赏。':'')+
+   '每日新增一次图样机会，未用可积攒。神铸箱不受戒指加骰影响。';
+ $('rates').innerHTML='第 '+(f.start+1)+'～60 天共做 '+s.nOrd+' 单普通悬赏，平均得 <b>'+num(s.ordinaryBoxes)+'</b> 箱。完成 '+s.nLeg+' 单传奇悬赏，探索 '+s.nRoom+' 间藏宝房。每份传奇悬赏拿到神铸箱的概率为 <b>'+per(s.fromLegend)+'</b>，每间藏宝房为 <b>'+per(s.fromRoom)+'</b>。';
+ $('drops').innerHTML=results.map((o,i)=>'<tr class="'+(f.plan===i?'active':'')+'"><td>'+variants[i].label+'</td><td>'+per(o.hit)+'</td><td>'+num(o.boxes)+'</td><td>'+num(o.artifacts)+'</td><td>'+per(o.atLeast)+'</td></tr>').join('');
+ $('insight').innerHTML='首套还缺 <b>'+(f.gear-2)+' 件</b>。'+
+   (s.must&&s.must<=60?'按当前安排，即使神铸箱一次也没出神器，仍能在第 60 天内穿齐。':
+   '这个安排无法保证在第 60 天内穿齐。'+(f.start+s.limit>60?'图样机会不足，请提早起步或减少每件图样成本。':'普通悬赏可能整天不出箱。完成传奇悬赏可确保当天至少有一箱。'));
+ plot(s.curves,s.raw);
+}
+$('settings').addEventListener('change',update);
+$('settings').addEventListener('reset',()=>requestAnimationFrame(update));
+window.addEventListener('resize',update);update();
+</script>
+</body>
+</html>

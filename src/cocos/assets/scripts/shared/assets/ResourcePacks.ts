@@ -245,6 +245,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "native-materials"
   },
   {
+    "prefix": "expedition/interiors/",
+    "bundle": "indoor-scenes"
+  },
+  {
     "prefix": "actors/props-native/",
     "bundle": "native-weapons"
   },
@@ -391,6 +395,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "regional-terrain",
     "uuid": "61926d64-0b5b-5bf8-822d-19016d807f29@6c48a"
   },
+  "flat2d/terrain-v1/crown-borough-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "14462ba1-eb70-42b0-8af6-d6eeeb973909"
+  },
+  "flat2d/terrain-v1/crown-borough-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "14462ba1-eb70-42b0-8af6-d6eeeb973909@6c48a"
+  },
   "flat2d/terrain-v1/crown-buildings": {
     "bundle": "regional-terrain",
     "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae"
@@ -398,6 +410,46 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/crown-buildings/texture": {
     "bundle": "regional-terrain",
     "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae@6c48a"
+  },
+  "flat2d/terrain-v1/crown-citadel-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "2035dc4a-9d9a-4c28-bc23-244cebdbafa9"
+  },
+  "flat2d/terrain-v1/crown-citadel-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "2035dc4a-9d9a-4c28-bc23-244cebdbafa9@6c48a"
+  },
+  "flat2d/terrain-v1/crown-court-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "171ac98c-1fb3-482a-962b-a1ed3c5b2e2c"
+  },
+  "flat2d/terrain-v1/crown-court-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "171ac98c-1fb3-482a-962b-a1ed3c5b2e2c@6c48a"
+  },
+  "flat2d/terrain-v1/crown-furniture-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "74e084c2-1c86-4c3e-95f9-f427526dc0f6"
+  },
+  "flat2d/terrain-v1/crown-furniture-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "74e084c2-1c86-4c3e-95f9-f427526dc0f6@6c48a"
+  },
+  "flat2d/terrain-v1/crown-setts": {
+    "bundle": "regional-terrain",
+    "uuid": "2fb8f0e6-4b11-4e48-938b-0c464eb38161"
+  },
+  "flat2d/terrain-v1/crown-setts/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "2fb8f0e6-4b11-4e48-938b-0c464eb38161@6c48a"
+  },
+  "flat2d/terrain-v1/crown-works-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "1ed18dde-5f72-472f-a735-4209b4466450"
+  },
+  "flat2d/terrain-v1/crown-works-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "1ed18dde-5f72-472f-a735-4209b4466450@6c48a"
   },
   "flat2d/terrain-v1/earth-v3": {
     "bundle": "regional-terrain",
@@ -430,6 +482,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/highland-quarry-hoist-v1/texture": {
     "bundle": "regional-terrain",
     "uuid": "886d40df-d447-425d-8073-84ed875292d2@6c48a"
+  },
+  "flat2d/terrain-v1/highland-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "485c2288-f00c-488a-87c2-8c33701f95ca"
+  },
+  "flat2d/terrain-v1/highland-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "485c2288-f00c-488a-87c2-8c33701f95ca@6c48a"
   },
   "flat2d/terrain-v1/highland-trades": {
     "bundle": "regional-terrain",
@@ -470,6 +530,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/river-buildings/texture": {
     "bundle": "regional-terrain",
     "uuid": "3a29b17e-bc39-566e-b269-243ea9b744d1@6c48a"
+  },
+  "flat2d/terrain-v1/river-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "ce099691-62cf-48a3-b6f8-0a25bad4825f"
+  },
+  "flat2d/terrain-v1/river-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "ce099691-62cf-48a3-b6f8-0a25bad4825f@6c48a"
   },
   "flat2d/terrain-v1/schist-scree": {
     "bundle": "regional-terrain",
@@ -534,6 +602,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/tidal-silt/texture": {
     "bundle": "regional-terrain",
     "uuid": "7c87ba44-d1b3-5cef-b5f4-8357b714836b@6c48a"
+  },
+  "flat2d/terrain-v1/vault-streets": {
+    "bundle": "regional-terrain",
+    "uuid": "244eb6bd-750c-438f-aa0e-589d562b32e9"
+  },
+  "flat2d/terrain-v1/vault-streets/texture": {
+    "bundle": "regional-terrain",
+    "uuid": "244eb6bd-750c-438f-aa0e-589d562b32e9@6c48a"
   },
   "flat2d/terrain-v1/wet-earth-v3": {
     "bundle": "regional-terrain",

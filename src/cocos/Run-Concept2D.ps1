@@ -12,7 +12,8 @@ function Get-PreviewFingerprint {
   Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $directory) -File -Recurse | Where-Object {$_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.FullName -ne (Join-Path $PSScriptRoot 'assets/scripts/shared/BuildProfile.ts')}
  })
  $inputs+=Get-Item -LiteralPath @((Join-Path $PSScriptRoot '../../package.json'),(Join-Path $PSScriptRoot 'Build-Local.ps1'),(Join-Path $PSScriptRoot 'Run-Concept2D.ps1'),(Join-Path $PSScriptRoot 'release/shared/resources.json'),(Join-Path $PSScriptRoot 'release/taptap/project.json'),(Join-Path $PSScriptRoot 'release/taptap/auth.json'))
- $textExtensions=@('.ts','.json','.meta','.ps1','.py','.cjs','.js','.mjs','.html','.scene','.prefab','.effect','.glsl','.txt','.yaml','.yml','.xml','.svg')
+ $inputs+=Get-Item -LiteralPath @((Join-Path $PSScriptRoot '../../source-art/ui/guild-bounties-v1/chest-yields-v5.js'),(Join-Path $PSScriptRoot '../../tools/design/gem-simulation.cjs'),(Join-Path $PSScriptRoot '../../docs/design/shop-economy-v1.json'))
+ $textExtensions=@('.ts','.json','.meta','.ps1','.py','.cjs','.js','.mjs','.html','.scene','.prefab','.effect','.glsl','.txt','.yaml','.yml','.xml','.svg','.css','.conf')
  $description=($inputs | Sort-Object FullName | ForEach-Object {
   $stamp=if($_.Extension -in $textExtensions){(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}else{[string]$_.Length+'|'+$_.LastWriteTimeUtc.Ticks}
   $_.FullName+'|'+$stamp

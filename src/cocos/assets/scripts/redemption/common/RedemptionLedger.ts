@@ -1,7 +1,7 @@
 import type {GameState} from '../../core/GameSession';
 import {bossDiceReservation} from '../../equipment/common/EquipmentLootPools';
-import {GEM_STATS,type GemStat,type GemTier} from '../../gems/data/Gems';
-import {REDEMPTION_WEAPONS,REDEMPTION_RECORD_LIMIT,redemptionCampaignById,redemptionGemChoices,type RedemptionReward} from '../data/RedemptionCampaigns';
+import {GEM_STATS,type GemStat,type GemTier} from '../../data/gems/Gems';
+import {REDEMPTION_WEAPONS,REDEMPTION_RECORD_LIMIT,redemptionCampaignById,redemptionGemChoices,type RedemptionReward} from '../../data/redemption/RedemptionCampaigns';
 import {redemptionText} from '../locales';
 
 export interface RedemptionGem {stat:GemStat;tier:GemTier;units:number}

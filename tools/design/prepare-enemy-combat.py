@@ -222,9 +222,9 @@ def prepare():
     (OUTPUT/'enemy-combat-profiles.json').write_text(text+'\n','utf-8')
     ts=(
         '/** Prepared by tools/design/prepare-enemy-combat.py. Adapter tuning is explicitly separated from authored damage/timings. */\n'
-        "import {MONSTER_COMBAT_PROFILES,installHuntProfiles} from '../../world/data/MonsterEcology';\n"
+        "import {MONSTER_COMBAT_PROFILES,installHuntProfiles} from '../world/MonsterEcology';\n"
         "import {applyEarlyChapterProfiles} from './EarlyChapterProfiles';\n"
-        "import {installBossEncounters} from '../../chapters/data/BossEncounters';\n"
+        "import {installBossEncounters} from '../chapters/BossEncounters';\n"
         "import {tuneOrdinaryEnemyAttacks} from './OrdinaryEnemyAttacks';\n"+TYPES+
         'export const ENEMY_COMBAT_PROFILES:Record<string,EnemyCombatProfile> = {\n  ...MONSTER_COMBAT_PROFILES,'+text[1:]+';\n'
         'installHuntProfiles(ENEMY_COMBAT_PROFILES);\n'
@@ -240,7 +240,7 @@ def prepare():
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--install',action='store_true');args=parser.parse_args();ts,report=prepare()
-    if args.install:(ROOT/'src/cocos/assets/scripts/combat/data/EnemyCombat.ts').write_text(ts,'utf-8',newline='\n')
+    if args.install:(ROOT/'src/cocos/assets/scripts/data/combat/EnemyCombat.ts').write_text(ts,'utf-8',newline='\n')
     print(json.dumps(report))
 
 if __name__=='__main__':main()

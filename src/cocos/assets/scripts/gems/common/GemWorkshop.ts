@@ -2,18 +2,18 @@ import {validBountySelection,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyLedger,bountyRoll,t
 import {creditGold} from '../../economy/common/GoldWallet';
 import {treasureGemGift} from '../../treasure/common/TreasureRules';
 import type {GameState} from '../../core/GameSession';
-import {EQUIPMENT,canonicalItem,type ItemDef} from '../../equipment/data/Equipment';
+import {EQUIPMENT,canonicalItem,type ItemDef} from '../../data/equipment/Equipment';
 import {equipmentD20} from '../../equipment/common/EquipmentRandom';
 import {bossDiceDrills} from '../../equipment/common/BossLoot';
-import {PLAYABLE_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyTaskKey,playableArea} from '../../journey/data/ChapterJourney';
-import {GEM_STATS,GEM_POLICY,GEM_OPEN_COST,gemUnits,gemBankKey,gemTierCap,gemTierForLevel,gemSocketCapForLevel,gemCapacity,gemAmount,gemOpenCost,gemOpeningInvestment,gemSynthesisUnits,type GemStat,type GemTier} from '../data/Gems';
+import {PLAYABLE_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyTaskKey,playableArea} from '../../data/journey/ChapterJourney';
+import {GEM_STATS,GEM_POLICY,GEM_OPEN_COST,gemUnits,gemBankKey,gemTierCap,gemTierForLevel,gemSocketCapForLevel,gemCapacity,gemAmount,gemOpenCost,gemOpeningInvestment,gemSynthesisUnits,type GemStat,type GemTier} from '../../data/gems/Gems';
 import {gemText} from '../locales';
 import {redemptionGemBank,redemptionRecordBySource,redemptionSource,type RedemptionRecord} from '../../redemption/common/RedemptionLedger';
-import {GOLD_CAPACITY,GEM_SYNTHESIS_FEES} from '../../economy/data/Economy';
-import {shopProduct,shopChapter} from '../../trading/data/Shops';
+import {GOLD_CAPACITY,GEM_SYNTHESIS_FEES,GEM_TRADE_CHAPTERS} from '../../data/economy/Economy';
+import {shopProduct,shopChapter} from '../../data/trading/Shops';
 import {cultivationRevision} from '../../crafting/common/CultivationRewards';
 
-export type {GemStat,GemTier} from '../data/Gems';
+export type {GemStat,GemTier} from '../../data/gems/Gems';
 export interface SocketGem {stat:GemStat;tier:GemTier;units:number}
 export interface ItemGems {opened:number;sockets:(SocketGem|null)[]}
 export interface GemBonus {power:number;maxHp:number;armor:number;criticalChance:number;criticalDamage:number;strength:number;dexterity:number;intellect:number;vitality:number}
@@ -106,10 +106,10 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
  else if(t.kind==='synthesis'){
   if(!validStat(t.stat)||!integer(t.tier,4,1)||!integer(t.score,20,1))throw new Error('reason.invalid');
   if(t.tier>=stage)throw new Error('reason.maxTier');
-  if((t.chapter??0)<([0,1,2,4,5,7][t.tier+1]??99))throw new Error('reason.shopLocked');
+  if((t.chapter??0)<(GEM_TRADE_CHAPTERS[t.tier+1]??99))throw new Error('reason.shopLocked');
   const input=gemBankKey(t.stat,t.tier),output=gemBankKey(t.stat,t.tier+1),base=GEM_POLICY.synthesisUnits;
-  if((g.bank[input]??0)<3*base)throw new Error('reason.noCrystals');
-  put(g.bank,input,-3*base);put(g.bank,output,base);
+  if((g.bank[input]??0)<GEM_POLICY.inputGems*base)throw new Error('reason.noCrystals');
+  put(g.bank,input,-GEM_POLICY.inputGems*base);put(g.bank,output,base);
   const extra=gemSynthesisUnits(t.score!)-base,stored=Math.min(extra,GEM_POLICY.capacity-g.bank[output]);
   if(stored)put(g.bank,output,stored);
   holdCrystal(g,output,extra-stored,t.request);
@@ -165,7 +165,7 @@ export class GemWorkshop {
    // Verify capacity for the best possible outcome without exposing the next roll.
    t.rules=6;t.score=20;
    quote.gold=GEM_SYNTHESIS_FEES[t.tier??0]??0;quote.stock=g.bank[gemBankKey(t.stat!,t.tier!)]??0;
-   quote.result=GEM_POLICY.synthesisUnits;quote.fromUnits=3*GEM_POLICY.synthesisUnits;quote.toUnits=GEM_POLICY.synthesisUnits;
+   quote.result=GEM_POLICY.synthesisUnits;quote.fromUnits=GEM_POLICY.inputGems*GEM_POLICY.synthesisUnits;quote.toUnits=GEM_POLICY.synthesisUnits;
   }
   if(t.kind==='transfer'&&t.from&&t.to){quote.source=copy(itemAtLevel(g.items[t.from],EQUIPMENT[t.from],s.progression.level));quote.target=copy(itemAtLevel(g.items[t.to],EQUIPMENT[t.to],s.progression.level));quote.investment=EQUIPMENT[t.from]?gemOpeningInvestment(quote.source.opened,gemUnits(EQUIPMENT[t.from])):0;}
   if(t.kind==='claim'&&t.claim){quote.bank=copy(t.claim.bank);quote.drills=t.claim.drills;quote.result=Object.values(t.claim.bank).reduce((n,v)=>n+v,0);}

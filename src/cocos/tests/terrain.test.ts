@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs';
-import {riverDistrict,riverObstacles} from '../assets/scripts/chapters/chapter-03/data/RiverFields';
+import {riverDistrict,riverObstacles} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AREAS,getArea} from '../assets/scripts/world/data/WorldData';
+import {AREAS,getArea} from '../assets/scripts/data/world/WorldData';
 import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
 import type {Point} from '../assets/scripts/core/Contracts';
 import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';

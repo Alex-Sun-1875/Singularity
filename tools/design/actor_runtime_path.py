@@ -10,7 +10,7 @@ RESOURCES = PROJECT / 'assets/resources'
 
 @cache
 def boss_actor_paths():
-    registry = PROJECT / 'assets/scripts/chapters/data/BossAssets.ts'
+    registry = PROJECT / 'assets/scripts/data/chapters/BossAssets.ts'
     source = registry.read_text(encoding='utf-8')
     return json.loads(re.search(r'BOSS_FLAT_ASSETS:[^=]+=(\{.*?\});', source, re.S)[1])
 

@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont
 
 ROOT=Path(__file__).resolve().parents[3];BASE=Path(__file__).resolve().parent/'runtime';SOURCE=BASE/'after'
 record=json.loads((SOURCE/'frames.json').read_text())
-text=(ROOT/'src/cocos/assets/scripts/features/equipment/data/EquipmentCatalog.ts').read_text(encoding='utf-8')
+text=(ROOT/'src/cocos/assets/scripts/data/equipment/EquipmentCatalog.ts').read_text(encoding='utf-8')
 catalog=json.loads(text[text.index('= [')+2:text.rindex(']')+1]);names={x['id']:x['name'] for x in catalog}
 ids=['W01','W02','L01','W07','W08','L02','W11']
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',21);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',16)

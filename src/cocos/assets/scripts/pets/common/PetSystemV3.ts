@@ -1,10 +1,10 @@
 import type {GameState,EnemyState} from '../../core/GameSession';
-import {playableArea} from '../../journey/data/ChapterJourney';
-import {PET_POLICY,PET_SPECIES,PET_SKILLS,PET_QUALITIES,PET_PROMOTIONS,PET_RESEARCH_COSTS,PET_RESEARCH_VALUES,petSpecies,petSkill,petSignatureGrowth,type PetSpeciesId,type PetRole,type PetSkillId,type PetQuality,type PetBranch} from '../data/Pets';
+import {playableArea} from '../../data/journey/ChapterJourney';
+import {PET_POLICY,PET_SPECIES,PET_SKILLS,PET_QUALITIES,PET_PROMOTIONS,PET_RESEARCH_COSTS,PET_RESEARCH_VALUES,petSpecies,petSkill,petSignatureGrowth,type PetSpeciesId,type PetRole,type PetSkillId,type PetQuality,type PetBranch} from '../../data/pets/Pets';
 import {petAcquisitionReady,petManualUnlocked,petJournal,petSpeciesProofs,petProgressReward} from './PetJourneys';
 import {petAccess,petAvailable} from './PetAccess';
 
-export type {PetSpeciesId,PetRole,PetSkillId,PetQuality,PetBranch} from '../data/Pets';
+export type {PetSpeciesId,PetRole,PetSkillId,PetQuality,PetBranch} from '../../data/pets/Pets';
 export interface Pet {id:string;species:PetSpeciesId;quality:PetQuality;xp:number;bond:number;evolution:number;skills:PetSkillId[];signatureRank:1|2|3;branch:PetBranch|null;traitSlots:[PetSkillId|null,PetSkillId|null];catchupLevel:number}
 export type PetAction={kind:'adopt';species:PetSpeciesId}|{kind:'deploy'|'rest'|'train'|'bond'|'promote';pet:string}|{kind:'research';skill:PetSkillId}|{kind:'assign';pet:string;slot:0|1;skill:PetSkillId|null}|{kind:'study';pet:string;branch?:PetBranch}|{kind:'branch';pet:string;branch:PetBranch};
 interface DefeatRecord {cycle:number;count:number;boss:boolean;experience:Record<string,number>;discarded:number}

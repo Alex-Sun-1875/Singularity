@@ -3,8 +3,8 @@ import type {GameSession} from '../../core/GameSession';
 import type {MenuChoice,MenuRow} from '../../shared/ui/MenuPanel';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import type {PetAction} from '../common/PetSystem';
-import {PET_SKILLS,PET_SPECIES,PET_PROMOTIONS} from '../data/Pets';
-import {getArea} from '../../world/data/WorldData';
+import {PET_SKILLS,PET_SPECIES,PET_PROMOTIONS} from '../../data/pets/Pets';
+import {getArea} from '../../data/world/WorldData';
 import {petUiText as t} from '../locales/PetUiText';
 
 export const isPetMenu=(menu:string)=>menu==='pets'||menu.startsWith('pets:');

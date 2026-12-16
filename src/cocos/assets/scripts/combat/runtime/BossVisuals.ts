@@ -2,7 +2,7 @@ import type {Camera,Vec3} from 'cc';
 import type {GameEvent,Point} from '../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../core/GameSession';
 import type {EnemyResolvedGeometry} from '../common/EnemyCombat';
-import type {EnemyAttackStep} from '../data/EnemyCombat';
+import type {EnemyAttackStep} from '../../data/combat/EnemyCombat';
 import type {BossGroundEffects} from './BossGroundEffects';
 import type {SkillVfxHost} from './NativeSkillVfx';
 

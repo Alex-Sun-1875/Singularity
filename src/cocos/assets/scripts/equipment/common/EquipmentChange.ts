@@ -1,4 +1,4 @@
-import {canonicalItem,EQUIPMENT,type EquipmentSlot} from '../data/Equipment';
+import {canonicalItem,EQUIPMENT,type EquipmentSlot} from '../../data/equipment/Equipment';
 import type {GameState} from '../../core/GameSession';
 
 export type EquipmentChangeBlock='missing'|'unowned'|'level'|'profession'|'slot'|'two-handed'|'equipped'|'busy'|null;

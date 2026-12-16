@@ -15,8 +15,8 @@ import type {JourneyGuidance} from '../journey/common/JourneyGuide';
 import {journeyText} from '../journey/locales';
 import {QuestTracker,type QuestTrackerLine} from '../journey/runtime/QuestTracker';
 import {encounterText} from '../chapters/chapter-02/locales/ChapterTwoEncounterText';
-import {AREAS} from '../world/data/WorldData';
-import {EQUIPMENT,type ItemDef} from '../equipment/data/Equipment';
+import {AREAS} from '../data/world/WorldData';
+import {EQUIPMENT,type ItemDef} from '../data/equipment/Equipment';
 import {MapPanel} from '../navigation/runtime/MapPanel';
 import {AdventureJournalPanel,type JournalOpenOptions} from '../journey/runtime/AdventureJournalPanel';
 import {specialQuestNotices} from '../journey/common/AdventureJournal';
@@ -27,7 +27,7 @@ import {UI_COLORS as C,UI_DESIGN_SIZE,UI_HUD_INSETS} from '../shared/ui/UiTheme'
 import {UiChrome} from '../shared/ui/UiChrome';
 import type {HairstyleOption} from '../actors/runtime/Hairstyles';
 import {MiniMap,MINIMAP_RENDER_ORDER} from '../navigation/runtime/MiniMap';
-import {COMBAT_SKILLS} from '../combat/data/PureSkills';
+import {COMBAT_SKILLS} from '../data/combat/PureSkills';
 import {COMBAT_SKILL_ICONS} from '../combat/runtime/CombatSkillIcons';
 import {skillRoleLabel,skillRankFacts} from '../combat/runtime/CombatSkillDescription';
 import {assignedLoadout} from '../progression/common/CombatLoadouts';
@@ -40,7 +40,7 @@ import type {BossFieldNotice} from '../combat/common/BossDirectory';
 import type {TrainingRange} from '../debug/common/TrainingRange';
 import {trainingText} from '../debug/locales';
 import {TrainingStatsHud} from '../debug/runtime/TrainingRangeView';
-import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../equipment/data/Supplies';
+import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../data/equipment/Supplies';
 import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
 export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;}

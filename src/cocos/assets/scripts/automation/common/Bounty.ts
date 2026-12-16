@@ -1,9 +1,11 @@
+import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_TERMS,BOUNTY_BANDS,BOUNTY_LIMIT,BOUNTY_LEVEL} from '../../data/automation/AutomationPolicy';
+export {BOUNTY_KINDS,BOUNTY_POLICIES};
 import type {GameState} from '../../core/GameSession';
 import {equipmentD20,equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
-import {GEM_STATS,type GemTier} from '../../gems/data/Gems';
+import {GEM_STATS,type GemTier} from '../../data/gems/Gems';
 
-export const BOUNTY_LIMIT=10,BOUNTY_LEVEL=6;
-export const BOUNTY_KINDS=['wanted','hunt'] as const,BOUNTY_POLICIES=['safe','low','best'] as const;
+export {BOUNTY_LIMIT,BOUNTY_LEVEL};
+
 export type BountyKind=typeof BOUNTY_KINDS[number];
 export type BountyPolicy=typeof BOUNTY_POLICIES[number];
 // Old alternating orders have neither field. Their deterministic streams and receipts stay unchanged.
@@ -21,13 +23,12 @@ export const validBountySelection=(o:BountyTerms)=>o.kind===undefined&&o.policy=
 export const isBountyTarget=(id:string)=>id.startsWith('bounty:');
 
 // Upper face of each gem tier. Acceptance locks the row and both D20 streams.
-const bands=[
- [19,20],[15,19,20],[12,19,20],[8,18,20],[4,16,20],
- [0,13,19,20],[0,11,18,20],[0,8,16,19,20],[0,6,15,19,20]
-];
-const rowFor=(level:number)=>bands[Math.min(8,Math.floor(level/10))];
+const rowFor=(level:number)=>{
+ for(let i=BOUNTY_BANDS.length-1;i>0;i--)if(level>=BOUNTY_BANDS[i].level)return BOUNTY_BANDS[i].faces;
+ return BOUNTY_BANDS[0].faces;
+};
 export const bountyBands=(level:number)=>rowFor(level).flatMap((hi,i,row)=>hi?[{tier:i+1,lo:(row[i-1]??0)+1,hi}]:[]);
-export const bountyGold=(chapter:number,score:number)=>(score+3*(chapter-1))*(score===20?2:1);
+export const bountyGold=(chapter:number,score:number)=>(score+BOUNTY_TERMS.chapterBonus*(chapter-1))*(score===20?BOUNTY_TERMS.criticalMultiplier:1);
 export function bountyRoll(seed:number,order:BountyTerms,outcome:BountyOutcome='paid'){
  const key='bounty:'+order.serial;
  const roll=(round:number)=>[equipmentD20(seed,key+':gold:'+round),...(order.lucky?[equipmentD20(seed,key+':silver:'+round)]:[])];

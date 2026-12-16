@@ -104,11 +104,11 @@
 
 ## 实现与验收
 
-1. **战斗规则。** 每场 Boss 在 `combat/data/bosses/` 有独立模块，维护招式范围和冷却、阶段条件、外观资源、动作映射及特效参数。`BossEncounters.ts` 负责注册。沿用 `EnemyCombat.ts` 的出手、锁定、位移、活动范围和命中流程。新编排的 Boss 招式在统一结束路径内按 `castId` 提交一次冷却，选招同时检查招式和组冷却。侧踏和收盾使用零伤害的位移段，可和下一段预警同时开始。下一段使用锁定后的路线终点。碰撞改变终点时，从实际落脚点重新开始该段预警或结束连招。撞墙、打断、归位和死亡统一清理本次施放。已有招式 ID、剧情触发和掉落回执继续有效。旧存档若恢复到已重排的连段，保留血量与阶段，从可安全复位的收招点续战。独立保存组冷却，旧档缺少该字段时按各招剩余 CD 继续计时。
+1. **战斗规则。** 每场 Boss 在 `data/combat/bosses/` 有独立模块，维护招式范围和冷却、阶段条件、外观资源、动作映射及特效参数。`BossEncounters.ts` 负责注册。沿用 `EnemyCombat.ts` 的出手、锁定、位移、活动范围和命中流程。新编排的 Boss 招式在统一结束路径内按 `castId` 提交一次冷却，选招同时检查招式和组冷却。侧踏和收盾使用零伤害的位移段，可和下一段预警同时开始。下一段使用锁定后的路线终点。碰撞改变终点时，从实际落脚点重新开始该段预警或结束连招。撞墙、打断、归位和死亡统一清理本次施放。已有招式 ID、剧情触发和掉落回执继续有效。旧存档若恢复到已重排的连段，保留血量与阶段，从可安全复位的收招点续战。独立保存组冷却，旧档缺少该字段时按各招剩余 CD 继续计时。
 2. **范围可读。** 预警边、波锋与命中都取实际伤害几何。长线与扇扫使用不同的开端提示，缺口在相邻两段之间有连续可达路线。按最低常规移动速度和角色碰撞半径验证，玩家在锁定后仍能通过普通移动或常规翻滚离开；遇边墙、窄廊或已有危险区时，优先选择留得出逃生路线的招式。新的位置提示从实际落脚点发出，实际位移受碰撞限制。
 3. **动作同步。** 为每段明确动画、起手帧、接触帧、结束帧、脚锚和武器锚。`BossActionPresentation.ts` 以同一施放的战斗进度取样，接触时发出伤害与特效事件。`FlatActors.ts` 根据动作 ID 取图集帧。位移由战斗模拟产生，动画与拖尾读取实际路径。铺地弱光、波锋亮边与 2D 半透明主体沿用已有色系。
 4. **验收。** 每场单独录 30 秒，记录出招次数、招牌间隔、锁定至首次伤害时间、收招反击窗与命中轮廓。按施放 ID 核对 CD 只登记一次，共享 CD 影响同族招式。测出招到期、末段分支落空、半血转换和旧档恢复。剑、弓、法杖各验证基本站位，额外覆盖贴墙、冲撞被挡、拆链、内弩、回血打断和脱战清理。用游戏实际帧确认脚底、武器和特效起点，网页测试版与 TapTap Android 横屏分别验收。
 
 网页测试版以独立存档从半血进入战斗，沿用实际命中、药水和移动规则。每场 30 秒内按施放计数，八场依次为 **13、17、13、12、11、13、12、14**。这些片段用于核对动作、有效伤害和收招 CD，单次录制的频率受站位和半血开场触发影响。守桥铠卫在该站位持续交替短招，计数高于目标区间。TapTap Android 横屏待真机验收。
 
-相关实现位置见 [首领招式](../../src/cocos/assets/scripts/chapters/data/BossEncounters.ts)、[敌人战斗状态机](../../src/cocos/assets/scripts/combat/common/EnemyCombat.ts)、[动作取样](../../src/cocos/assets/scripts/actors/runtime/BossActionPresentation.ts)、[2D 角色](../../src/cocos/assets/scripts/actors/runtime/FlatActors.ts) 和 [当前战斗技术方案](combat-damage-system.md)。
+相关实现位置见 [首领招式](../../src/cocos/assets/scripts/data/chapters/BossEncounters.ts)、[敌人战斗状态机](../../src/cocos/assets/scripts/combat/common/EnemyCombat.ts)、[动作取样](../../src/cocos/assets/scripts/actors/runtime/BossActionPresentation.ts)、[2D 角色](../../src/cocos/assets/scripts/actors/runtime/FlatActors.ts) 和 [当前战斗技术方案](combat-damage-system.md)。

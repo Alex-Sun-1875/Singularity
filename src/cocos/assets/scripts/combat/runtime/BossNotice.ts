@@ -8,7 +8,7 @@ import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {bossPortrait} from './BossPresentation';
 import {bossDiceName} from './BossRewardPresentation';
 import {bossText as tr} from '../locales/bosses';
-import {BOSS_PORTRAITS} from '../../chapters/data/BossAssets';
+import {BOSS_PORTRAITS} from '../../data/chapters/BossAssets';
 
 /** Only the 48px travel action captures input; the frame and captions are passive. */
 export class BossNotice {

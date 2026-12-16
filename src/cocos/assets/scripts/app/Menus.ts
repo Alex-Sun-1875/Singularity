@@ -7,24 +7,24 @@ import {BUILD_INFO} from './BuildInfo';
 import {currentLocale} from '../shared/i18n/Localization';
 import {cinematicText as ct} from '../cinematics/locales';
 import type {GameSession} from '../core/GameSession';
-import {EQUIPMENT,MERCHANTS,canonicalMerchant,type EquipmentSlot} from '../equipment/data/Equipment';
-import {getArea,AREAS} from '../world/data/WorldData';
+import {EQUIPMENT,MERCHANTS,canonicalMerchant,type EquipmentSlot} from '../data/equipment/Equipment';
+import {getArea,AREAS} from '../data/world/WorldData';
 import {campaignPrerequisiteTargets} from '../campaign/common/CampaignNavigation';
 import {Hud} from './Hud';
 import type {SkillId} from '../progression/common/SkillChecks';
-import {SKILL_CHECKS} from '../progression/data/SkillChecks';
-import {COMBAT_RULES} from '../combat/data/PureSkills';
+import {SKILL_CHECKS} from '../data/progression/SkillChecks';
+import {COMBAT_RULES} from '../data/combat/PureSkills';
 import {renderAppearancePanel} from '../equipment/runtime/CharacterPanel';
 import {renderEquipmentGallery} from '../equipment/runtime/EquipmentGallery';
 import {renderCombatPanel,discardCombatSkillPreview} from '../progression/runtime/CombatPanel';
 import {renderJourney} from '../journey/runtime/JourneyPanel';
 import {adventureJournalRoute} from '../journey/common/AdventureJournalRoutes';
 import {specialQuestNotices} from '../journey/common/AdventureJournal';
-import {isArtifactClue} from '../treasure/data/TreasureCatalog';
+import {isArtifactClue} from '../data/treasure/TreasureCatalog';
 import {journalUiText} from '../journey/locales/AdventureJournalUiText';
-import {chapterForArea} from '../journey/data/ChapterJourney';
+import {chapterForArea} from '../data/journey/ChapterJourney';
 import {taskPanelText} from '../journey/locales/TaskPanelText';
-import {SHOP_SERVICES} from '../trading/data/Shops';
+import {SHOP_SERVICES} from '../data/trading/Shops';
 import {renderForging} from '../crafting/runtime/ForgingPanel';
 import {renderGemPanel} from '../gems/runtime/GemPanel';
 import {redemptionText} from '../redemption/locales';
@@ -33,8 +33,8 @@ import {petUiText} from '../pets/locales/PetUiText';
 import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../equipment/runtime/EquipmentPanels';
 import {renderBackpackStock} from '../equipment/runtime/BackpackStock';
 import {renderEquipmentDismantling} from '../equipment/runtime/EquipmentDismantlingPanel';
-import {CAMPAIGN_SCENES,campaignScene} from '../cinematics/data/CampaignScenes';
-import {HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS} from '../world/data/MonsterEcology';
+import {CAMPAIGN_SCENES,campaignScene} from '../data/cinematics/CampaignScenes';
+import {HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS} from '../data/world/MonsterEcology';
 import {sys} from 'cc';
 import type {MenuPresentation,MenuRow} from '../shared/ui/MenuPanel';
 import {UI_SETTINGS_REFERENCE} from '../shared/ui/UiChrome';
@@ -102,13 +102,13 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    hud.show(object.label,body,status.completed||status.readOnly?[{label:worldText('interaction.return'),action:'close'}]:[navigation??{label:status.available?status.confirmLabel:worldText('interaction.locked'),action:'interaction-confirm:'+object.id,disabled:!status.available},{label:worldText('talk.later'),action:'close'}],false,conversationPanel);return;
   }
   const merchant=object.action==='merchant'?MERCHANTS[canonicalMerchant(object.merchant??object.actor??'')]:undefined;
-  const title=merchant?.name??(object.actor?object.label.split(/[：:]/)[0]:object.label);
+  const title=object.id.startsWith('resident-')?object.label:merchant?.name??(object.actor?object.label.split(/[：:]/)[0]:object.label);
   const counterLines:Record<string,string>={
    supplies:'布兰把药瓶放在柜上：“红瓶补生命，其他药水按你的职业挑。要带几瓶？”',
    lorn:'洛恩搁下铁锤：“把装备给我看看。要升阶的强化石也带来。炉子另一侧的铸台可以照图纸合铸古物。”',
    jeweler:'琳娜转过细工台上的放大镜：“挑颗宝石吧。要是想镶在装备上，我也可以帮忙。”',
   };
-  const body=merchant?(counterLines[object.merchant??'']??shopGreeting(game)):object.actor==='kael'?worldText('talk.kael'):`${object.description}\n\n${object.action==='journey_task'?worldText('talk.task'):status.reason}`;
+  const body=object.id.startsWith('resident-')?object.description:merchant?(counterLines[object.merchant??'']??shopGreeting(game)):object.actor==='kael'?worldText('talk.kael'):`${object.description}\n\n${object.action==='journey_task'?worldText('talk.task'):status.reason}`;
   const choice=merchant?worldText('talk.shop'):object.action==='journey_task'?autoText('interaction.investigate'):object.actor==='kael'?worldText('talk.route'):status.confirmLabel;
   hud.show(title,body,[...(object.merchant==='lorn'?[{label:'装备强化',action:'counter:forge'},{label:'强化石合成',action:'counter:materials'}]:SHOP_SERVICES[object.merchant??'']?.gems?[{label:'宝石加工',action:'counter:gems'}]:[]),{label:object.merchant==='supplies'?'购买药水与护具':choice,action:'interaction-confirm:'+object.id},{label:worldText(merchant?'talk.noThanks':'talk.later'),action:'close'}],false,conversationPanel);return;
  }

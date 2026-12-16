@@ -8,7 +8,9 @@ TapTap 使用 `tap.login` / `tap.checkSession`，微信使用 `wx.login` / `wx.c
 
 正式工程：Cocos Creator 3.8.8，入口 `assets/FirstChapter.scene`。这是独立的 TypeScript/Cocos 工程，旧 Lua 规则作为迁移用例基线保留。
 
-## 当前试玩入口（2026-11-10）
+## 当前试玩入口
+
+[游戏数据与 Web 调试](../../docs/development/game-data.md)统一维护配表、校验和计算器。Web 测试版点击顶部「数据调试」或按 F9 进入。单独试算可运行 `npm run data:web`。
 
 本地网页使用 `npm start` 或 `npm run start:test`，默认[7469 测试入口](http://127.0.0.1:7469/?view=2d&player=3d)。主菜单 → 快速验证可在独立存档中选择进度、设置再战间隔或恢复验证档。浏览器预览不替代平台与真机验收。
 
@@ -16,9 +18,7 @@ TapTap 使用 `tap.login` / `tap.checkSession`，微信使用 `wx.login` / `wx.c
 
 仅 test 档可进入独立技能靶场。release 关闭。测试时从主菜单「技能靶场」进入（[本地 test 试玩](http://127.0.0.1:7469/?view=2d&player=3d)），设置 → 旅途和暂停菜单也有入口。靶场使用不保存的临时 Lv40 角色，提供5／10／20只近战＋盾兵＋远程的群怪实战（可击杀、再来一波），以及单靶／密集五靶／直线五靶、1.5—12米起始靶距、无限或正常资源、治疗用生命减半及可选反击演练。顶部「靶场设置」修改靶位、重置和查看统计；C / F8选择技能与1—5级，再点「装入选中技能与武器」，主动／终极／被动均可测试。统计读取实际伤害、命中、MISS、暴击和DPS，退出恢复原旅程。详见[独立靶场](../../docs/design/skill-training-range-v1.md)。
 
-技能效果对比使用[临时调试入口](http://127.0.0.1:7469/?view=2d&player=3d&test=max)。在标题页、设置或暂停菜单打开「技能效果调试」，桌面可按 F8 开关面板。选择流派与技能后直接点1—5级，实际施放、预瞄范围和技能说明立即使用对应等级；「本系同级」「全部同级」跟随当前选中技能的等级。选择技能会自动装入对应技能与武器，也可点「装入选中技能与武器」重新装配；额外主动技能放入第一槽，被动自动装入被动槽。「补满状态」恢复生命和当前职业资源。
-
-此面板仅允许本机 localhost / 127.0.0.1 的 `test=max` 临时配置使用；角色等级固定40，技能等级可独立切换，不受正常技能点预算限制。切换清除旧动作、技能、玩家弹体、灼烧、护盾和增益，避免混入上一等级效果。本次测试和新建测试旅程均不写入普通存档；返回普通链接恢复原进度。TapTap发布入口关闭此功能。当前已接入按实际技能范围绘制的强化刃面、三段普攻骨骼动作，以及更实的火焰爆发／炎墙／火浪。概念整图仍保留为方向参考，实际接入、素材来源与验证边界见[技能特效范围接入记录](../../docs/design/skill-vfx-range-integration-v1.md)。
+技能效果对比在独立靶场内进行。进入靶场后切换技能与等级，核对施放、预瞄及伤害，退出后检查原旅程。普通旅程从 1 级开始，网页参数不能开启满级调试。参见[档位隔离](../../docs/development/build-profiles.md#机制隔离)和[技能特效接入记录](../../docs/design/skill-vfx-range-integration-v1.md)。
 
 ## 历史2D人物入口（2026-11-06）
 
@@ -166,7 +166,7 @@ npm run pack:taptap           # 默认正常测试包；release 仅在明确要�
 
 `Build-TapTap.ps1` 统一准备配置并执行 Cocos；旧的 `Build-Local.ps1 -Platform wechatgame` 也转到此入口。正式身份构建不允许空 AppID；审计模式不填造 AppID，并清除 Cocos 中间产物自动插入的微信示例身份。AppID 是 TapTap 小游戏身份，不是 Maker 项目 ID。转换前将 `game.json` 分包键统一为官方要求的 `subPackages`。
 
-本段历史发布方案固定为当时的绘制场景与 3D 主角，横屏，从 Lv1 新旅程开始，不执行 localhost 满级或 `test=max` 入口。2026-11-15 起，无冷却、怪物双倍经验和取消每日经验限制归入 dev 覆盖；test / release 使用正常玩法，具体实现及隔离状态须按新规范核实，不能因本段历史记录继续携带开发加速。
+本段保留当时的发布准备记录。现行 [test 与 release 流程](../../docs/development/build-profiles.md)使用正常玩法，旧开发档位已停用。
 
 资源按地图图册、室内、地形、场景物件、传送点、环境、装备、战斗特效、3D 主角、材质和各个 2D NPC/敌人拆包。只在发布构建中过滤历史 2D 主角图集、旧主角模型和未使用的旧地图/传送点图片，源素材与原 UUID 不移动、不删除。`GameResources.ts` 将既有资源路径接到 Cocos 按需 Bundle 加载，Web 验证使用相同路径规则。构建参数使用本机 3.8.8 自带的 `bundleConfigs` 与资源过滤能力，未修改官方插件。
 
@@ -208,7 +208,7 @@ FeedbackView.ink(graphics, 'map.task', 'stroke'); // 绘制路径之前调用
 
 ## 命中与打击反馈
 
-[`CombatImpact.ts`](assets/scripts/features/combat/data/CombatImpact.ts) 统一普通、重击、暴击、格挡、火焰、雷电、击杀和持续灼烧的显示参数。[`CombatImpactFeedback.ts`](assets/scripts/features/combat/runtime/CombatImpactFeedback.ts) 复用公共配色，负责按怪物实际身体高度投影的局部冲击、分层音效与有上限的镜头冲击。角色复用原动画、材质与碰撞击退；32—65毫秒接触姿态停顿只影响显示，游戏时间、输入、判定与敌方预警正常推进。持续伤害不反复触发完整停顿与镜头冲击。
+[`CombatImpact.ts`](assets/scripts/data/combat/CombatImpact.ts) 统一普通、重击、暴击、格挡、火焰、雷电、击杀和持续灼烧的显示参数。[`CombatImpactFeedback.ts`](assets/scripts/features/combat/runtime/CombatImpactFeedback.ts) 复用公共配色，负责按怪物实际身体高度投影的局部冲击、分层音效与有上限的镜头冲击。角色复用原动画、材质与碰撞击退；32—65毫秒接触姿态停顿只影响显示，游戏时间、输入、判定与敌方预警正常推进。持续伤害不反复触发完整停顿与镜头冲击。
 
 接触效果池最多12个、同批次音效择强播放并限频；镜头强度配置上限2逻辑像素，每帧先还原偏移以防漂移。菜单、后台、过图和重建清理效果。设置中的“减少动态”关闭镜头冲击、短闪和接触姿态停顿，保留局部命中提示。
 

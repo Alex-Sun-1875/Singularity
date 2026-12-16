@@ -1,6 +1,6 @@
 # 手绘地图材质与环境变化接入
 
-2026-11-08。按照[已采用的地图画风](../../../docs/maps/map-art-style-v1.md)，将静态方向板转化为可重复使用的地面与环境切片。运行资源在[terrain-v1](../../../src/cocos/assets/resources/flat2d/terrain-v1/)，区域选择由[MapArt.ts](../../../src/cocos/assets/scripts/features/world/data/MapArt.ts)定义。
+2026-11-08。按照[已采用的地图画风](../../../docs/maps/map-art-style-v1.md)，将静态方向板转化为可重复使用的地面与环境切片。运行资源在[terrain-v1](../../../src/cocos/assets/resources/flat2d/terrain-v1/)，区域选择由[MapArt.ts](../../../src/cocos/assets/scripts/data/world/MapArt.ts)定义。
 
 ## 生成素材
 

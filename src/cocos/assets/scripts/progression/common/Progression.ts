@@ -1,7 +1,9 @@
-import {PURE_SKILLS,type CombatSkillRank} from '../../combat/data/PureSkills';
-import {COMBAT_BALANCE,attributeBenefit} from '../../combat/data/CombatBalance';
-import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../data/CampaignProgression';
-export {CAMPAIGN_MAX_LEVEL,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../data/CampaignProgression';
+import {ATTRIBUTES,SKILL_RANK_COSTS,MAX_TOTAL_XP} from '../../data/progression/Training';
+export {ATTRIBUTES,SKILL_RANK_COSTS};
+import {PURE_SKILLS,type CombatSkillRank} from '../../data/combat/PureSkills';
+import {COMBAT_BALANCE,attributeBenefit} from '../../data/combat/CombatBalance';
+import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../../data/progression/CampaignProgression';
+export {CAMPAIGN_MAX_LEVEL,xpToNext,cumulativeXp,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../../data/progression/CampaignProgression';
 
 export type Attribute='strength'|'dexterity'|'intellect'|'vitality';
 export interface ProgressionState {
@@ -15,14 +17,14 @@ export interface ProgressionView {
  level:number;totalXp:number;xp:number;xpToNext:number;baseSkillPower:number;
  attributes:Record<Attribute,number>;unspentPoints:number;maxLevel:number;skillPoints:number;totalSkillPoints:number;
 }
-export const ATTRIBUTES:Attribute[]=['strength','dexterity','intellect','vitality'];
+
 /** Each level grants one intrinsic point in each stat. Saved attributes only track discretionary investment. */
 export function levelAttributeBonus(level:number,_attribute:Attribute):number {return Math.max(0,Math.min(CAMPAIGN_MAX_LEVEL,level)-1);}
 export const characterAttribute=(p:ProgressionState,attribute:Attribute)=>p.attributes[attribute]+levelAttributeBonus(p.level,attribute);
-export const SKILL_RANK_COSTS=[0,0,1,2,3,4] as const;
+
 export const skillRankSpent=(rank:number)=>rank*(rank-1)/2;
 export function levelForXp(total:number){let level=1;while(level<CAMPAIGN_MAX_LEVEL&&total>=cumulativeXp(level+1))level++;return level;}
-const MAX_TOTAL_XP=10000000;
+
 export const skillPower=(p:ProgressionState)=>COMBAT_BALANCE.skillPowerBase+COMBAT_BALANCE.skillPowerPerLevel*(combatBudgetLevel(p.level)-1);
 export const basicPowerMultiplier=(p:ProgressionState)=>1+COMBAT_BALANCE.basicPowerPerLevel*(combatBudgetLevel(p.level)-1);
 export function baseMaxHp(p:ProgressionState,family='WAR',vitality=characterAttribute(p,'vitality')):number {

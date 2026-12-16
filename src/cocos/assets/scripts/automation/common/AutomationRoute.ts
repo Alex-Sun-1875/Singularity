@@ -1,7 +1,9 @@
+import {BOSS_FIGHT_INSET,BOSS_EDGE_INSET} from '../../data/automation/AutomationPolicy';
+export {BOSS_FIGHT_INSET,BOSS_EDGE_INSET};
 import type {AreaDef,ExitDef,Point,WorldQuery} from '../../core/Contracts';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import {bossArena,bossDisengaged,enemyHurtRadius,type BossArena} from '../../combat/common/EnemyCombat';
-import {playableArea} from '../../journey/data/ChapterJourney';
+import {playableArea} from '../../data/journey/ChapterJourney';
 import {journeyText as text} from '../../journey/locales';
 
 export interface NavigationBlockage {code:'level'|'prerequisite'|'unreleased'|'route'|'path'|'stuck';summary:string;reason:string;hint:string}
@@ -42,8 +44,7 @@ export function pathBlockage(target:string,enemy=false,stuck=false):NavigationBl
 }
 
 // Leave room for an evade and for the boss to follow without hitting its leash.
-export const BOSS_FIGHT_INSET=4.5;
-export const BOSS_EDGE_INSET=.65;
+
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 function bossApproachPath(world:WorldQuery,player:Point,goal:Point,arena:BossArena):Point[] {

@@ -63,7 +63,15 @@ for old in legacy:
   for x in range(im.width):
    r,g,b,_=px[x,y];a=max(0,min(1,(r-bg[0])/(230-bg[0]))) if r>38 and r>=g and g>=b else 0
    px[x,y]=tuple(round(max(0,min(255,bg[i]+(c-bg[i])/a))) for i,c in enumerate((r,g,b)))+(round(a*255),) if a>.015 else (0,0,0,0)
+ method='warm gold unmatting over original18/14/9 matte; preserves source composite luminance'
+ if old['file']=='prep-shell-rule-v2.png':
+  # The crop also contains a partial second line and highlights from adjacent artwork.
+  # Retain the full-width stroke (rows 6–8) and both engraved tips at their original size.
+  tip=28
+  im.paste((0,0,0,0),(tip,0,im.width-tip,6))
+  im.paste((0,0,0,0),(tip,9,im.width-tip,im.height))
+  method+='; retain only rows 6–8 between the 28 px end ornaments'
  p=OUT/old['file'].replace('-v2.png','-v5.png');im.save(p)
- rows.append({'asset':str(p.relative_to(ROOT)).replace('\\','/'),'reference':screen+'.png','sourceBox':old['source_box'],'method':'warm gold unmatting over original18/14/9 matte; preserves source composite luminance','sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
+ rows.append({'asset':str(p.relative_to(ROOT)).replace('\\','/'),'reference':screen+'.png','sourceBox':old['source_box'],'method':method,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
 (HERE/'reference-parts.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
 print('Extracted',len(rows),'reference components')

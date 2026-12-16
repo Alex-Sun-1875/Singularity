@@ -22,7 +22,7 @@ import {ThunderContactLights} from './ThunderContactLights';
 import {ThunderArcField} from './ThunderArcField';
 import {THUNDER_COLORS,isThunderColor,ARROW_COLORS,drawThunderDart,drawThunderDartContact} from './SkillEnergyStrokes';
 import {actionReleaseAt,type PlayerPresentation} from '../../actors/runtime/PlayerActionPresentation';
-import {COMBAT_SKILLS} from '../data/PureSkills';
+import {COMBAT_SKILLS} from '../../data/combat/PureSkills';
 import {weaponCombatFamily} from '../../progression/common/CombatLoadouts';
 import {SkillAimIndicators} from './SkillAimIndicators';
 import {drawSpellCast} from './SpellCastEffects';

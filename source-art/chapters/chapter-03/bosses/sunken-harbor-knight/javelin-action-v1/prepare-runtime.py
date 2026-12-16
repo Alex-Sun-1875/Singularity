@@ -220,9 +220,10 @@ for png in (appearance / 'rider.png', appearance / 'charge.png', appearance / 's
     meta(png, reference / 'whole-body.png.meta')
 meta(appearance / 'manifest.json', reference / 'manifest.json.meta')
 directory_meta = ASSETS / 'scripts/chapters/chapter-03/bosses/ash-tide-commander.meta'
-script_reference = ASSETS / 'scripts/chapters/chapter-01/bosses/hrag/data/Hrag.ts.meta'
+script_reference = ASSETS / 'scripts/data/chapters/chapter-01/bosses/hrag/Hrag.ts.meta'
 scripts = ASSETS / 'scripts' / RELATIVE
-for folder in (RUNTIME, appearance, vfx, scripts, scripts / 'data', scripts / 'runtime'):
+data = ASSETS / 'scripts/data' / RELATIVE
+for folder in (RUNTIME, appearance, vfx, scripts, data, scripts / 'runtime'):
     meta(folder, directory_meta)
-for script in scripts.rglob('*.ts'):
+for script in (*scripts.rglob('*.ts'), *data.glob('*.ts')):
     meta(script, script_reference)

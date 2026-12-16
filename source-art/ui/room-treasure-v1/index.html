@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>剑与火 · 门后的宝藏</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../treasure-v2/d20.js"></script>
+  <script defer src="../guild-bounties-v1/motion.js"></script>
+  <script defer src="../guild-bounties-v1/dice-stage.js"></script>
+  <script defer src="demo.js"></script>
+  <!-- DiceStage loads its own illustrations relative to the original review page. -->
+  <base href="../guild-bounties-v1/">
+</head>
+<body>
+<header>
+  <div><img src="../../../src/cocos/assets/resources/ui/quiet-bronze/prep-logo-v5.png" alt="剑与火">自由寻宝　/　交互提案</div>
+  <h1>门后的宝藏</h1>
+  <p>黑签仓院有两扇门。手里的一把白银钥匙，你会先开哪只箱子？</p>
+</header>
+<div id="screen">
+  <main id="panel">
+    <section id="scene" aria-label="房间与小地图示意"></section>
+    <aside id="detail" aria-live="polite"></aside>
+    <nav aria-label="切换演示地点" id="routes"></nav>
+  </main>
+</div>
+<section class="lab" aria-label="试投设置">
+  <div id="keys"></div>
+  <div class="controls">
+    <label><input type="checkbox" id="ring"> 幸运之戒</label>
+    <select id="faces" aria-label="演示骰面">
+      <option value="random">随机试投</option>
+      <option value="1">保底 · 1 点</option>
+      <option value="20">满点 · 20 点</option>
+      <option value="pair">金 7 / 银 16</option>
+    </select>
+    <button id="empty">空手开局</button>
+    <button id="reset">带钥匙重置</button>
+  </div>
+</section>
+<div id="legend"></div>
+<section class="guide">
+  <div>
+    <h2>一张船票的两半</h2>
+    <p>在「黑签封存仓」和「伪签账房」之间做一次选择。钥匙用完后，在另一间屋拓印锁孔，试试看几场战斗能让门标重新亮起。</p>
+    <p>去「祭仪内库」试投 1 点和 20 点，看看神铸宝箱的保底与额外奖励。「空手开局」从第一章开始，五阶钥匙都能自己打出来。</p>
+  </div>
+  <div>
+    <h2 id="caption"></h2>
+    <table id="odds"></table>
+    <p>每只敌人至多掉一把。这里显示本章基础概率，未计拓印和持有上限。</p>
+  </div>
+</section>
+<footer>六只宝箱与两处故事地点供试玩。门标示意借用区域图，战斗直接模拟击杀。所有结果只在本页保留，不会写入游戏。</footer>
+</body>
+</html>

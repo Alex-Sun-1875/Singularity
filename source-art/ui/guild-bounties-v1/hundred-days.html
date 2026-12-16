@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>剑与火 · 百日神器养成试算</title>
+<style>
+:root{color-scheme:dark;--gold:#f5d491;--teal:#91dac7;--ink:#f8eddb;--dim:#c4b59d;--rule:#7e64446e;--panel:#211e19}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at top left,#34291b,transparent 65%),#121210;font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1150px,96%);margin:0 auto;padding:26px 12px 50px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Songti SC","STSong",serif;font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(24px,3.5vw,37px);letter-spacing:.045em;color:var(--gold)}
+small,.caption,.legend,.note{font-size:13px;color:var(--dim)}
+header small{letter-spacing:.13em;color:var(--teal)}
+button,select{font:inherit;color:var(--ink);border:1px solid #856c49;background:#1a1916;border-radius:5px;min-height:48px;cursor:pointer;padding:0 11px}
+select{width:100%;font-size:14px}
+button{color:var(--gold);flex:none}
+button:hover,select:hover{border-color:var(--gold)}
+input{accent-color:var(--teal);width:19px;height:19px;margin:0}
+.layout{display:grid;grid-template-columns:266px minmax(0,1fr);gap:20px}
+aside,.result,details{border-radius:10px;background:linear-gradient(130deg,#29251ee0,#1d1c19);border:1px solid #82684280;box-shadow:inset 0 0 0 3px #16141072;padding:20px}
+h2{font-size:21px;color:var(--gold);margin-bottom:8px;letter-spacing:.045em}
+label{display:block;color:var(--dim);font-size:14px;margin:8px 0}
+label select{margin-top:4px}
+.tick{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--ink);cursor:pointer;margin-top:8px;border-top:1px solid var(--rule);padding-top:5px}
+.note{margin-top:8px}
+.result{min-width:0;padding:20px 24px}
+.summary{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:15px;border-bottom:1px solid var(--rule);padding-bottom:12px}
+.summary>div+div{border-left:1px solid var(--rule);padding-left:20px}
+.summary span,.summary small{display:block;font-size:13px;color:var(--dim)}
+.summary strong{font:500 clamp(23px,2.5vw,33px)/1.6 Georgia,"Songti SC",serif;color:var(--gold)}
+.summary>div:first-child strong{color:var(--teal)}
+.title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:13px}
+h3{font-size:17px;color:var(--ink)}
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;background:var(--teal);width:19px;height:3px;vertical-align:middle;margin-right:4px}
+.legend .raw{height:2px;background:repeating-linear-gradient(to right,var(--gold) 0 5px,transparent 5px 8px)}
+svg{display:block;width:100%;overflow:visible;min-height:170px;margin:0 auto}
+svg text{fill:var(--dim);font-family:"PingFang SC",sans-serif;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid #b08a5230;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--dim);font-weight:400}tfoot{color:var(--gold)}
+#insight{line-height:1.65;margin:9px 0 0;color:#e9daba;font-size:14px}
+b{color:var(--teal);font-weight:500}
+details{margin-top:16px;padding:0 21px 12px}
+summary{cursor:pointer;min-height:48px;line-height:48px;color:var(--gold)}
+details p{margin-bottom:8px;color:#deceba}
+details:not([open]){padding-bottom:0}
+@media(max-width:960px){main{padding:12px 3px}.layout{grid-template-columns:223px minmax(0,1fr);gap:12px}aside,.result{padding:14px}.summary{gap:8px}.summary>div+div{padding-left:10px}.summary small{font-size:12px}header{margin-bottom:10px}}
+@media(max-width:735px){.layout{display:flex;flex-direction:column}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+aside h2,aside .note{grid-column:1/-1}label{margin:0;font-size:13px}select{padding:0 4px;font-size:13px}.tick{padding:0 2px;margin:0}.title{display:block}.summary{gap:4px}.summary span{font-size:12px}.summary strong{font-size:20px}.summary>div+div{padding-left:5px}.summary small{font-size:11px}.result{padding:12px}main{width:97%}h1{font-size:22px}header small{font-size:11px}table{font-size:12px}th,td{padding:6px 2px}.legend{font-size:12px}svg{min-height:120px}button{padding:0 7px;font-size:13px}details{padding:0 12px 10px}}
+.firstRing{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:9px 0;border-block:1px solid var(--rule)}
+.firstRing img{width:44px;height:44px;object-fit:contain}
+.firstRing small{display:block}
+</style>
+<main>
+<header><div><small>剑与火　/　养成设计提案</small><h1>百日内能穿齐神器吗？</h1></div><button type="reset" form="settings">恢复默认</button></header>
+<div class="layout">
+<aside>
+<h2>一次旅程</h2>
+<div class="firstRing"><img src="lucky-ring.png" alt=""><div><b>8 级 · 幸运之戒</b><small>完成「命运之轮」· 首日可争取</small></div></div>
+<form id="settings" style="display:contents">
+<label>目标职业<select id="gear"><option value="9">剑士、火法、雷法 · 9 件</option><option value="8">双手弓 · 8 件</option></select></label>
+<label>凑齐戒指和职业武器<select id="start"><option>10</option><option selected>15</option><option>20</option><option>25</option><option>30</option><option>40</option></select></label>
+<label>每周游玩天数（共 7 天）<select id="freq"></select></label>
+<label>锻成一件所需图样<select id="pages"><option value="8">8 页 · 较快</option><option value="10" selected>10 页 · 建议</option><option value="12">12 页 · 较慢</option></select></label>
+<label>每周参加几次藏宝房<select id="rooms"><option value="0">不参加</option><option value="1">1 次</option><option selected value="2">2 次</option><option value="3">3 次（含悬赏赠图）</option></select></label>
+<label>后续主线战利品<select id="story"><option value="0">仅算循环活动</option><option value="1">计入三至八章拟增的 12 处</option></select></label>
+<label class="tick"><input id="ordinary" type="checkbox" checked>游玩日做 3 单常驻，各掷一次</label>
+<label class="tick"><input id="legend" type="checkbox" checked>游玩日做 1 单传奇</label>
+<label class="tick"><input id="ring" type="checkbox" checked>取得后一直佩戴</label>
+</form>
+<p class="note" id="limits"></p>
+</aside>
+<section class="result" aria-live="polite">
+<div class="summary" id="totals"></div>
+<div class="title"><h3>已穿齐首套的玩家占比</h3><div class="legend"><span><i></i>加上定向锻造</span><span><i class="raw"></i>只靠随机开箱</span></div></div>
+<svg id="chart" role="img" aria-label="从新建角色起，每日凑齐整套神器的累计概率"></svg>
+<div class="title"><h3>各途径的百日预期产出</h3><span class="caption">从两件都持有的次日起算</span></div>
+<table><thead><tr><th>途径</th><th>参与次数</th><th>额外宝箱</th><th>其中神铸</th><th>随机神器</th></tr></thead><tbody id="sources"></tbody><tfoot id="sum"></tfoot></table>
+<p id="insight"></p>
+</section>
+</div>
+<details open><summary>幸运之戒 · 8 级合铸</summary>
+<p><b>1 级启程，6 级开放悬赏。</b>领取初始武器后按正常路线冒险。拿到戒指以前，普通悬赏使用单骰。</p>
+<p><b>8 级取得完整神器。</b>调查空誓墓园、铁誓残院与沉钟闸室，找齐两枚印骰，回石桥镇请琳娜合铸。佩戴后获得 36 点生命、3 点护甲、暴击结算翻倍和悬赏双投。8～9 级悬赏首轮获得二级宝石的概率从 5% 提高到 9.75%。</p>
+<p><b>首日可达。</b>一条从 1 级正常推进的测试路线在 41 分 58 秒升至 8 级，50 分 51 秒取得戒指。计模拟移动、战斗和交互用时，未计人工阅读和探索试错。百日试算默认第 15 天拿齐前两件，日期可调。</p>
+</details>
+<details open><summary>如何获得宝箱和定向神器</summary>
+<p><b>常驻与传奇</b>　每天合计最多 10 单。常驻每单独立掷骰，沿用宝石与金币的最终点数。1～14 点只发基础奖励，15～17 点附白银箱、18～19 点黄金箱、20 点龙纹箱。每单最多一箱，连续低点不补箱，出箱次数不限。本表按每个游玩日做 3 单、不追赏计算。传奇每天一次，1～12 白银、13～18 黄金、19 龙纹、20 神铸。两类都照发宝石、开孔材料和赏金。</p>
+<p><b>主线与探索</b>　每章两处独立战利品，1～10 点给材料、11～16 黄金、17～19 龙纹、20 神铸。每周有两条藏宝房传闻，完成六单常驻再多一张图。未发现时显示区域，发现后标出入口，重新进房不会重置奖励。藏宝房 1～5 点给材料、6～12 白银、13～18 黄金、19 龙纹、20 神铸。找到目标后再揭晓，进出房间不重抽。目标房遇到的守库人必给专钥。</p>
+<p><b>优先填空位</b>　神铸箱 20 点出神器。传奇交差和开神铸箱各投两枚独立 D20，戴戒指各加一枚。主线战利品和藏宝房用一枚，戴戒指加一枚。每轮只取最高点。首套优先给本职业还缺的部位，含两枚不同戒指，已拥有或待领的也算。双手弓无需副手。</p>
+<p><b>工匠的保证</b>　拿齐幸运之戒和第二章职业武器的次日起，每天自动积攒一次收集图样的机会，每周七次。没上线也会积攒，已有机会可以跨周保留。每开一个本等级段的悬赏箱、主线战利品箱或本周藏宝房宝箱自动用一次，获得一页图样。建议每十页找工匠选一个缺位，完成对应的固定收尾任务，直接锻成一件神器。无需再付稀有材料。只补首套还差的部位。收齐后停发图样，已开过的箱子和补领不能重复记账。</p>
+</details>
+<details><summary>首套有哪些部位？</summary>
+<p><b>首套起点</b>　8 级起完成「命运之轮」取得幸运之戒，第二章最终首领首胜给职业神器武器。现有项链「第二次黎明」可列为缺位奖励。弓占双手，凑齐八件即可。剑、火杖和雷杖另有副手，共需九件。</p>
+<p><b>需新增的装备</b>　头、胸、手、脚、副手、第二枚可同时佩戴的不同戒指。每个部位先做一件四职业通用的候选，副手只供单手职业使用。装备要能在第二章通关后领取和穿戴，后期按角色等级成长。</p>
+<p><b>工匠任务举例</b>　图样集齐后，做靴子可去鹰背岩林找奥丹，循足迹完成一次风口试穿。做副手可找杜洛，回熔镜工匠院调好铸模。接取后如果开箱出了同一部位，可保留全部进度改造其他部位。固定锻造不掷骰，不改变神铸箱必须掷出 20 点的规则。</p>
+<p><b>重复收益</b>　常驻、传奇及每周房间的奖励箱以装备和少量材料为主。常驻箱不再叠加地图箱整套金币、宝石和核心。地图原本的一次性宝箱及其奖励独立保留。</p>
+</details>
+<details><summary>测算假设与边界</summary>
+<p>以新建角色当天为第 1 天。模型假设取得第二章武器时已完成「命运之轮」。勾选项只影响佩戴。若较晚拿到戒指，改用两件都已持有的日期起算。百日曲线从两件都已持有的次日起计入额外宝箱，未把此前开箱收益算入。每周按完整七天计算，100 天共 14 周零 2 天。游玩日均匀安排，拿齐两件后重新起算每一周，未满一周按实际经过天数计算。藏宝房均匀分配在本周游玩日，同日可走多间。第三张图要做满六次常驻才可用。后续主线按项目八章目标估算，与默认起点相对间隔为 5、11、17、23、29、35、42、48、55、62、69、75 天，顺延至最近的下一个游玩日。</p>
+<p>按各次独立掷骰的概率逐日计算，跟踪图样数与随机神器数的联合分布。所有目标箱均在拿到当天打开，有可用名额就记一页。图样收齐后当天完成锻造。单次奖励只计一次。中位日表示累计至少一半玩家首次达成的日期。最晚日按所有随机奖励都落空计算。</p>
+<p>不计 Boss 随机掉落、旧地图箱、活动赠礼及其他额外补给。产出表统计整段计划里随机抽中神器的期望次数，含集齐后的继续参与。目标是单职业穿满，未计强化、开孔、镶嵌、其他流派和全图鉴。未接入真实存档，数据为拟议规则的推算。</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id), per=(val,guaranteed=false)=>guaranteed?'100%':val<=0?'0%':val<0.0001?'<0.01%':val>0.9999?'>99.99%':(100*val).toFixed(2)+'%';
+$('freq').innerHTML=Array.from({length:7},(_,i)=>'<option value="'+(i+1)+'" '+(i===6?'selected':'')+'>'+(i+1)+' 天</option>').join('');
+[...$('start').options].forEach(o=>{o.value=o.textContent;o.textContent='第 '+o.value+' 天'});
+function simulate({gear,start,freq,rooms,story,ordinary,legend,ring,pages=10}){
+ const need=gear-2,limit=need*pages,bonus=Number(ring),special=1-Math.pow(.95,2+bonus),regular=1-Math.pow(.95,1+bonus);
+ const orders=ordinary?3:0,ordinaryChance=1-(14/20)**(1+bonus);
+ const sites=Math.min(rooms,orders*freq>=6?3:2);
+ const milestones=story?[5,11,17,23,29,35,42,48,55,62,69,75]:[];
+ const labels=['常驻悬赏','传奇悬赏','藏宝房','主线节点'],rows=labels.map(()=>[0,0,0,0]);
+ const curves=Array(101).fill(0),raw=curves.slice(),width=need+1;
+ let distribution=new Float64Array((limit+1)*width),quota=0,worst=0,must=0,median=0;
+ distribution[0]=1;
+ function event(type,box,divine){
+  const drop=divine*special,row=rows[type];
+  row[0]++;row[1]+=box;row[2]+=divine;row[3]+=drop;
+  const next=new Float64Array(distribution.length);
+  for(let ix=0;ix<distribution.length;ix++){
+   const p=distribution[ix];if(p===0)continue;
+   const advance=ix+(Math.floor(ix/width)<quota?width:0);
+   next[ix]+=p*(1-box);
+   next[advance]+=p*(box-drop);
+   next[advance+(ix%width<need?1:0)]+=p*drop;
+  }
+  if(box===1)worst=Math.min(worst+1,quota);
+  distribution=next;
+ }
+ for(let day=start+1;day<=100;day++){
+  const offset=day-start-1,weekday=offset%7+1;
+  quota=Math.min(limit,quota+1);
+  const i=Math.floor(weekday*freq/7);
+  if(i>Math.floor((weekday-1)*freq/7)){
+   for(let j=0;j<orders;j++)event(0,ordinaryChance,0);
+   if(legend)event(1,1,special);
+   const n=Math.floor(i*sites/freq)-Math.floor((i-1)*sites/freq);
+   for(let j=0;j<n;j++)event(2,1-Math.pow(.25,1+bonus),regular);
+   while(milestones.length&&day-start>=milestones[0]){milestones.shift();event(3,1-Math.pow(.5,1+bonus),regular)}
+  }
+  for(let idx=0;idx<distribution.length;idx++){
+   const num=idx%width,craft=Math.floor(idx/(pages*width));
+   if(num+craft>=need)curves[day]+=distribution[idx];
+   if(num>=need)raw[day]+=distribution[idx];
+  }
+  if(!must&&worst===limit)must=day;
+  if(!median&&curves[day]>=.5)median=day;
+ }
+ return {must,median,worst,raw,curves,rows,sites,labels,limit,totals:rows.reduce((a,r)=>a.map((v,i)=>v+r[i]),[0,0,0,0])};
+}
+function plot(c,raw){
+ const el=$('chart'),w=Math.max(280,el.clientWidth),h=w<450?176:209,l=44,r=w-11,t=16,b=h-30;
+ const x=i=>l+(r-l)*i/100,y=p=>b-(b-t)*p;
+ el.setAttribute('viewBox','0 0 '+w+' '+h);
+ const path=arr=>arr.map((p,i)=>i?'H'+x(i)+'V'+y(p):'M'+x(0)+' '+y(p)).join('');
+ let out='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#7dcdb6" stop-opacity=".22"/><stop offset="1" stop-color="#7dcdb6" stop-opacity="0"/></linearGradient></defs>';
+ for(const p of [0,.25,.5,.75,1])out+='<path stroke="#736449" opacity=".5" d="M'+l+' '+y(p)+'H'+r+'"/><text text-anchor="end" x="'+(l-5)+'" y="'+(y(p)+4)+'">'+100*p+'%</text>';
+ for(const k of (w<450?[0,25,50,75,100]:[0,15,30,45,60,75,90,100]))out+='<text x="'+x(k)+'" y="'+(b+22)+'" text-anchor="'+(k===100?'end':'middle')+'">'+k+(k===100?' 天':'')+'</text>';
+ el.innerHTML=out+'<path d="'+path(c)+'V'+b+'H'+l+'Z" fill="url(#fade)"/><path d="'+path(c)+'" fill="none" stroke="#91dac7" stroke-width="2.5"/><path d="'+path(raw)+'" fill="none" stroke="#f5d491" stroke-dasharray="6 4" stroke-width="2"/>';
+}
+function update(){
+ const f={};for(const el of $('settings').elements)if(el.id)f[el.id]=el.type==='checkbox'?el.checked:+el.value;
+ const s=simulate(f),summary=(a,b,c)=>'<div><span>'+a+'</span><strong>'+b+'</strong><small>'+c+'</small></div>';
+ const date=n=>n?'第 '+n+' 天':'超出百日';
+ $('totals').innerHTML=summary('第 100 天穿齐',per(s.curves[100],s.must>0),'只开箱 '+per(s.raw[100]))+summary('穿齐中位日',date(s.median),'第 90 天 '+per(s.curves[90],s.must>0&&s.must<=90))+summary('穿齐保底日',s.must?date(s.must):'百日内无保证','保底图样 '+s.worst+' / '+s.limit+' 页');
+ $('limits').textContent='每周试算 '+s.sites+' 间藏宝房。'+(s.sites<f.rooms?'第三张图需要每周交差六次常驻。':'')+'每天积攒 1 次图样机会，余量可补用。';
+ const row=(title,r)=>'<tr><td>'+title+'</td>'+r.map((v,i)=>'<td>'+(i===0?v:v.toFixed(2))+'</td>').join('')+'</tr>';
+ $('sources').innerHTML=s.rows.map((r,i)=>row(s.labels[i],r)).join('');
+ $('sum').innerHTML=row('合计',s.totals);
+ $('insight').innerHTML='8 级起可取戒。按第 '+f.start+' 天已拿齐戒指和职业武器计算，首套还差 <b>'+(f.gear-2)+' 件</b>。'+(s.must?'按这个节奏，即使所有神铸箱都没出神器，也能靠图样补齐。':'最差还缺 <b>'+(s.limit-s.worst)+' 页</b>。普通悬赏可能整天不出箱，可多做传奇悬赏或提早完成第二章。')+'首套期间若提前开出目标部位，可改选下一件。';
+ plot(s.curves,s.raw);
+}
+$('settings').addEventListener('change',update);
+$('settings').addEventListener('reset',()=>requestAnimationFrame(update));
+window.addEventListener('resize',update);update();
+</script>
+</html>

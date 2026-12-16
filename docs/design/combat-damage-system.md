@@ -24,7 +24,7 @@
 | 智力 | 烈焰和雷霆普攻和技能的主属性倍率增加 0.8 个百分点，法力上限增加 2。所有职业的火焰、雷电、奥术抗性各增加 0.25 |
 | 体质 | 最大生命增加 4，护甲增加 0.35 |
 
-四项属性初始各 10 点。Lv5 四项基础属性均为 11，Lv80 分别为 30、30、30、29。基础成长按等级推导，自由点走原有分配与重配事务；Lv80 共可获得 177 点自由属性点。玩家可在加点页预览并确认，也可保留以后再用。自动任务和挂机只分配技能点。有效属性由等级基础属性、自由投入、强化词条和成长装备累加。普通攻击与直接技能按攻击系别取一个主属性。灼烧和雷霆附魔按施放时记录的技能威力和主属性计算。敏捷、体质和智力的通用收益给跨属性分配留出空间。加点页和应用后的角色属性使用同一个计算入口。 [等级与点数](../../src/cocos/assets/scripts/progression/data/CampaignProgression.ts) · [实战属性与加点预览](../../src/cocos/assets/scripts/core/GameSession.ts)
+四项属性初始各 10 点。Lv5 四项基础属性均为 11，Lv80 分别为 30、30、30、29。基础成长按等级推导，自由点走原有分配与重配事务；Lv80 共可获得 177 点自由属性点。玩家可在加点页预览并确认，也可保留以后再用。自动任务和挂机只分配技能点。有效属性由等级基础属性、自由投入、强化词条和成长装备累加。普通攻击与直接技能按攻击系别取一个主属性。灼烧和雷霆附魔按施放时记录的技能威力和主属性计算。敏捷、体质和智力的通用收益给跨属性分配留出空间。加点页和应用后的角色属性使用同一个计算入口。 [等级与点数](../../src/cocos/assets/scripts/data/progression/CampaignProgression.ts) · [实战属性与加点预览](../../src/cocos/assets/scripts/core/GameSession.ts)
 
 ## 一次攻击的结算
 
@@ -34,19 +34,19 @@
 4. **护甲和抗性。** 物理攻击读取护甲。火焰、雷电、奥术读取对应抗性并加上四分之一护甲。穿透按比例折减本次命中的防御值。减伤状态和雷霆护佑分别乘算，各自的减伤上限为 50%。护甲和抗性继续按曲线提高减伤。
 5. **取整及吸收。** 对正伤害四舍五入并保留 1 点最低伤害。玩家承伤再应用宠物减伤、临时护盾和生命扣除。宠物复击按触发攻击实际扣除的生命计算。纯环境火伤不继承武器穿透，着火后的持续跳伤不重复检定命中或暴击。
 
-暴击率默认 5%，与敏捷和词条累加，上限 30%。暴击伤害默认 150%，词条提高至最高 250%。护盾以可吸收的生命量计算，每次命中先算减伤再消耗护盾。宠物的独立百分比收益在普攻或技能取整之后计算，低等级也能获得收益。 [普攻、技能和持续伤害](../../src/cocos/assets/scripts/combat/common/PureCombat.ts) · [命中规则](../../src/cocos/assets/scripts/combat/common/CombatAccuracy.ts) · [共用减伤函数](../../src/cocos/assets/scripts/combat/data/CombatBalance.ts)
+暴击率默认 5%，与敏捷和词条累加，上限 30%。暴击伤害默认 150%，词条提高至最高 250%。护盾以可吸收的生命量计算，每次命中先算减伤再消耗护盾。宠物的独立百分比收益在普攻或技能取整之后计算，低等级也能获得收益。 [普攻、技能和持续伤害](../../src/cocos/assets/scripts/combat/common/PureCombat.ts) · [命中规则](../../src/cocos/assets/scripts/combat/common/CombatAccuracy.ts) · [共用减伤函数](../../src/cocos/assets/scripts/data/combat/CombatBalance.ts)
 
 ## 防御、穿透与装备
 
 ### 武器属性与招式
 
-剑、弓、法杖共用武器增伤和穿透曲线。装备本身的战斗收益来自武器强度、强化和宝石提供的伤害加成、属性词条及明确写在装备上的被动。武器强度相同时，武器提供的基础伤害倍率和穿透相同。第一章的四件职业任务武器都具有 48 点武器强度，因此各提供 41.4% 基础伤害加成和 37.1% 防御穿透。 [武器强度配置](../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts) · [武器倍率](../../src/cocos/assets/scripts/equipment/data/WeaponPower.ts)
+剑、弓、法杖共用武器增伤和穿透曲线。装备本身的战斗收益来自武器强度、强化和宝石提供的伤害加成、属性词条及明确写在装备上的被动。武器强度相同时，武器提供的基础伤害倍率和穿透相同。第一章的四件职业任务武器都具有 48 点武器强度，因此各提供 41.4% 基础伤害加成和 37.1% 防御穿透。 [武器强度配置](../../src/cocos/assets/scripts/data/equipment/EquipmentLifecycle.ts) · [武器倍率](../../src/cocos/assets/scripts/data/equipment/WeaponPower.ts)
 
 剑、弓、法杖的操作差异来自可用招式、攻击距离、节奏与伤害系别。一次命中造成多少伤害，还取决于招式倍率、角色加点、暴击及目标对该伤害系别的防御。例如，火焰命中读取火焰抗性，雷电命中读取雷电抗性。两把同强度的武器可以因为招式和目标不同而打出不同结果。
 
 ### 武器强度与品质
 
-装备有普通、精良、稀有、史诗、传奇和神器六档。传奇装备最多强化至 +6、开启 4 个宝石孔，神器最多强化至 +8、开启 5 个宝石孔。实战按武器强度、角色主属性和装备效果计算，品质没有额外的伤害倍率。自动换装按输出、穿透、暴击、常态武器效果和有效生命评分。 [装备目录](../../src/cocos/assets/scripts/equipment/data/Equipment.ts) · [成长武器配置](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)
+装备有普通、精良、稀有、史诗、传奇和神器六档。传奇装备最多强化至 +6、开启 4 个宝石孔，神器最多强化至 +8、开启 5 个宝石孔。实战按武器强度、角色主属性和装备效果计算，品质没有额外的伤害倍率。自动换装按输出、穿透、暴击、常态武器效果和有效生命评分。 [装备目录](../../src/cocos/assets/scripts/data/equipment/Equipment.ts) · [成长武器配置](../../src/cocos/assets/scripts/data/equipment/GrowingEquipment.ts)
 
 普通玩法的随机首领战利品基础抽取概率为史诗 10%、传奇 3.6%、神器 1%。章节传奇使用对应章节奖池，四件神器武器与一件神器项链共用独立奖池。开发档每次有效击杀分别结算传奇与神器。 [首领战利品](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts) · [宝箱装备](../../src/cocos/assets/scripts/treasure/common/TreasureRules.ts)
 
@@ -59,7 +59,7 @@
 | 矿火征途 | 史诗 | 16 | 72 | 较高基础伤害和穿透，也能提高读取武器威力的持续伤害 |
 | 山桥破阵 | 传奇 | 18 | 74，随等级成长 | 攻击收招或失衡目标时，直接伤害额外提高 8% |
 
-表中强度以装备所需等级计算。矿火征途在 Lv16 提供固定的 72 强度，断岳之誓在同级提供 68 强度、4 点对应主属性和稳攻效果。山桥破阵适合把伤害留给收招或失衡的破绽。 [阶段武器配置](../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts) · [归还者装备配置](../../src/cocos/assets/scripts/equipment/data/FieldQuestEquipment.ts)
+表中强度以装备所需等级计算。矿火征途在 Lv16 提供固定的 72 强度，断岳之誓在同级提供 68 强度、4 点对应主属性和稳攻效果。山桥破阵适合把伤害留给收招或失衡的破绽。 [阶段武器配置](../../src/cocos/assets/scripts/data/equipment/EquipmentLifecycle.ts) · [归还者装备配置](../../src/cocos/assets/scripts/data/equipment/FieldQuestEquipment.ts)
 
 ### 成长武器的 Lv1–80 曲线
 
@@ -81,7 +81,7 @@
 
 最后一班岗、逐月之弦、长夜圣烛与雨前的静默分别保留护盾、走射、燃烧收束和雷印的用途。王庭四件武器有独立的成长表及残影效果。两组剑加力量，弓加敏捷，火杖和雷杖加智力。曲线由武器配置决定，品质标签继续承担掉落和养成标识。
 
-Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关底推荐等级 Lv10，最后一班岗达到 51。由固定数值转为成长的传奇武器，在原装备门槛等级至少保有原来的强度。Lv80 的最后一班岗和第八章破阵武器同为 472 强度并提供 12 点主属性，分别侧重护盾和破绽直击。第八章是规划数值对照，实装流程的验收覆盖前两章。 [成长曲线](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts) · [各章武器](../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts)
+Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关底推荐等级 Lv10，最后一班岗达到 51。由固定数值转为成长的传奇武器，在原装备门槛等级至少保有原来的强度。Lv80 的最后一班岗和第八章破阵武器同为 472 强度并提供 12 点主属性，分别侧重护盾和破绽直击。第八章是规划数值对照，实装流程的验收覆盖前两章。 [成长曲线](../../src/cocos/assets/scripts/data/equipment/GrowingEquipment.ts) · [各章武器](../../src/cocos/assets/scripts/data/equipment/EquipmentLifecycle.ts)
 
 ### 敌人防御与武器穿透
 
@@ -121,7 +121,7 @@ Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关�
 
 近身接触与直接弹体先走精准闪避和命中检定，敏捷提高角色闪避。体质每点同时加 4 点生命和 0.35 护甲，智力每点提高三种元素抗性各 0.25。护甲达到 10、20、30 点时，单独计算物理减伤分别为 25%、40%、50%。生命池决定可以承受多少次命中，固定百分比治疗也随生命上限增加。实际扣血在临时减伤、宠物效果和护盾吸收后结算，正伤害在防御层保留 1 点下限。
 
-近战、弹体和危险区域在接触时读取当前防御。灼烧与场景火焰每跳读取角色火抗，场景火焰使用自己的威力。角色页、加点、换装、宝石预览及自动装备使用同一角色减伤函数。 [伤害函数](../../src/cocos/assets/scripts/combat/data/CombatBalance.ts) · [首领阶段](../../src/cocos/assets/scripts/combat/data/EnemyBalance.ts) · [结算入口](../../src/cocos/assets/scripts/core/GameSession.ts)
+近战、弹体和危险区域在接触时读取当前防御。灼烧与场景火焰每跳读取角色火抗，场景火焰使用自己的威力。角色页、加点、换装、宝石预览及自动装备使用同一角色减伤函数。 [伤害函数](../../src/cocos/assets/scripts/data/combat/CombatBalance.ts) · [首领阶段](../../src/cocos/assets/scripts/data/combat/EnemyBalance.ts) · [结算入口](../../src/cocos/assets/scripts/core/GameSession.ts)
 
 ## 首领配置
 
@@ -136,7 +136,7 @@ Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关�
 | 截路督军 | 70 | 30 | 31 | 32 | 22 米 |
 | 裂脊兽 | 62 | 36 | 32 | 26 | 24 米 |
 
-首领在 50% 和 25% 生命附近切换招式组合，最终阶段有一次可打断的 8% 回血。三阶段招式命中压力系数分别为 1.22、1.34、1.48。越出活动范围会触发归位，取消当前攻击和残留伤害，归位恢复满血后重开。可通过收招时进攻、对症穿戴防御装备和提前留资源应对后段高压。 [敌人防御表](../../src/cocos/assets/scripts/combat/data/EnemyBalance.ts) · [六场首领的招式与活动范围](../../src/cocos/assets/scripts/chapters/data/BossEncounters.ts)
+首领在 50% 和 25% 生命附近切换招式组合，最终阶段有一次可打断的 8% 回血。三阶段招式命中压力系数分别为 1.22、1.34、1.48。越出活动范围会触发归位，取消当前攻击和残留伤害，归位恢复满血后重开。可通过收招时进攻、对症穿戴防御装备和提前留资源应对后段高压。 [敌人防御表](../../src/cocos/assets/scripts/data/combat/EnemyBalance.ts) · [六场首领的招式与活动范围](../../src/cocos/assets/scripts/data/chapters/BossEncounters.ts)
 
 ### 实际范围与锁定预警
 
@@ -149,7 +149,7 @@ Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关�
 | 截路督军 · 落点重击 | 半径 2.25 米 | 半径 3.25 米 | 0.67 秒 |
 | 裂脊兽 · 踏地震波 | 外半径 5.65 米、内半径 1.4 米 | 外半径 7.65 米、内半径 2.25 米，保留 95° 缺口 | 0.58 秒 |
 
-截路督军反击的第二击使用 9×2.9 米裂地。雷震、链锁和踏地震波的波带最厚为 2.4 米，熔炉过载的火墙最厚为 2 米。表现和命中读同一个波前函数。落点招式固定目标后，玩家可赶在波锋前离开。线形招式锁定后预示方向和宽度。 [招式配置](../../src/cocos/assets/scripts/chapters/data/BossEncounters.ts) · [命中与波前](../../src/cocos/assets/scripts/combat/common/EnemyCombat.ts)
+截路督军反击的第二击使用 9×2.9 米裂地。雷震、链锁和踏地震波的波带最厚为 2.4 米，熔炉过载的火墙最厚为 2 米。表现和命中读同一个波前函数。落点招式固定目标后，玩家可赶在波锋前离开。线形招式锁定后预示方向和宽度。 [招式配置](../../src/cocos/assets/scripts/data/chapters/BossEncounters.ts) · [命中与波前](../../src/cocos/assets/scripts/combat/common/EnemyCombat.ts)
 
 ### 出招节奏
 
@@ -177,7 +177,7 @@ Lv6 的最后一班岗强度为 42，第一章同级任务武器为 48。到关�
 
 连段的后一段从前一段的收势接入，最长衔接 0.14 秒，计入已有前摇。灰披队长的两次挥锤、夺料机首的三波火墙和截路督军的盾击接落锤都使用同一套衔接规则。井链号令卫的三段斩分别取三张已有动作帧，号令、回血与最终追击的斩击取中位姿势。
 
-冲锋和侧移按实际位移驱动。具备步态素材的首领在位移期间用步态，井链号令卫保留石台滑行。冲锋撞墙、受打断、归位或死亡时停止对应动作。低动效模式保留姿势和衔接，关闭附加的身体倾斜和压低。2D 复用现有图集，骨骼呈现使用同一时序取样已有动画。 [招式动作取样](../../src/cocos/assets/scripts/actors/runtime/BossActionPresentation.ts) · [首领招式](../../src/cocos/assets/scripts/chapters/data/BossEncounters.ts)
+冲锋和侧移按实际位移驱动。具备步态素材的首领在位移期间用步态，井链号令卫保留石台滑行。冲锋撞墙、受打断、归位或死亡时停止对应动作。低动效模式保留姿势和衔接，关闭附加的身体倾斜和压低。2D 复用现有图集，骨骼呈现使用同一时序取样已有动画。 [招式动作取样](../../src/cocos/assets/scripts/actors/runtime/BossActionPresentation.ts) · [首领招式](../../src/cocos/assets/scripts/data/chapters/BossEncounters.ts)
 
 ## 规则来源
 

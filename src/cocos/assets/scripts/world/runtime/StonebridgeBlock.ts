@@ -1,7 +1,7 @@
 import {Camera,Collider,Node} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
-import {AREAS} from '../data/WorldData';
+import {AREAS} from '../../data/world/WorldData';
 import {Actors} from '../../actors/runtime/Actors';
 import {FlatActors} from '../../actors/runtime/FlatActors';
 import {PortalPresentation} from '../../portals/runtime/PortalPresentation';

@@ -2,10 +2,10 @@ import {Vec3} from 'cc';
 import type {GameEvent,Point} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
 import {enemyActiveGeometry,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {ease} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {MORDRAN_AXE} from '../data/GreyCaptain';
+import {MORDRAN_AXE} from '../../../../../data/chapters/chapter-01/bosses/grey-captain/GreyCaptain';
 
 const axes={left:'mordranAxeLeft',right:'mordranAxeRight'} as const;
 const throwingHands={left:'axeThrowLeft',right:'axeThrowRight'} as const;

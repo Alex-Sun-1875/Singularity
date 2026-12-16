@@ -1,13 +1,13 @@
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
-import {JOURNEY_CHAPTERS,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyBossKey,journeyChapterDisplay} from '../data/ChapterJourney';
+import {JOURNEY_CHAPTERS,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyBossKey,journeyChapterDisplay} from '../../data/journey/ChapterJourney';
 import {campaignText} from '../../campaign/locales';
 import {campaignPrerequisiteTargets} from '../../campaign/common/CampaignNavigation';
 import {fieldQuestText as fieldText} from '../../campaign/locales/FieldQuestText';
-import {getArea,AREAS} from '../../world/data/WorldData';
+import {getArea,AREAS} from '../../data/world/WorldData';
 import {journeyText as tr} from '../locales';
 import {Label} from 'cc';
-import {campaignChapterReady,nextCampaignStage} from '../data/CampaignStages';
+import {campaignChapterReady,nextCampaignStage} from '../../data/journey/CampaignStages';
 import {chapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {encounterText} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
 import {renderEncounterJourney} from './EncounterJourneyPanel';

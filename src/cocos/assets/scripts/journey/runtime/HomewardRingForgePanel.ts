@@ -7,12 +7,12 @@ import {GoldPanelShell} from '../../shared/ui/GoldPanelShell';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {STAR_BRACERS} from '../../equipment/data/FieldQuestEquipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {STAR_BRACERS} from '../../data/equipment/FieldQuestEquipment';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';
 import {mountHomewardRing} from '../../equipment/runtime/HomewardRingDisplay';
 import {HIGHLAND_PATROL_RECIPE_ROUNDS,type HighlandPatrol} from '../../chapters/chapter-02/common/HighlandPatrol';
-import {HIGHLAND_BLUEPRINT_PIECES} from '../../chapters/chapter-02/data/HighlandBlueprints';
+import {HIGHLAND_BLUEPRINT_PIECES} from '../../data/chapters/chapter-02/HighlandBlueprints';
 import {highlandErrandText as T} from '../../chapters/chapter-02/locales/HighlandErrandText';
 
 const FILLED=F.color('state.selected'),TRACK=new Color(72,60,45);

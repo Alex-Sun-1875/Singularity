@@ -3,11 +3,11 @@ import type {Hud} from '../../app/Hud';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../../equipment/data/Supplies';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../../data/equipment/Supplies';
 import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
 import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
-import type {ShopProduct} from '../data/Shops';
+import type {ShopProduct} from '../../data/trading/Shops';
 
 export function shopItemArt(ui:{hud:Hud;scale:number},parent:Node,p:ShopProduct,size:number){
  const u=ui.scale;

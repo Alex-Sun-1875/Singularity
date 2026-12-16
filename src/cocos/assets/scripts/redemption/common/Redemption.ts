@@ -1,12 +1,12 @@
 import type {GameState} from '../../core/GameSession';
-import {campaignChapterReady} from '../../journey/data/CampaignStages';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {GEM_STATS,GEM_POLICY,type GemStat,type GemTier} from '../../gems/data/Gems';
+import {campaignChapterReady} from '../../data/journey/CampaignStages';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {GEM_STATS,GEM_POLICY,type GemStat,type GemTier} from '../../data/gems/Gems';
 import {grantRedemptionGems} from '../../gems/common/GemWorkshop';
 import {creditGold} from '../../economy/common/GoldWallet';
-import {SUPPLIES} from '../../equipment/data/Supplies';
+import {SUPPLIES} from '../../data/equipment/Supplies';
 import {materialStock} from '../../crafting/common/CultivationRewards';
-import {REDEMPTION_WEAPONS,REDEMPTION_RECORD_LIMIT,redemptionCampaign,redemptionGemChoices,type RedemptionCampaign} from '../data/RedemptionCampaigns';
+import {REDEMPTION_WEAPONS,REDEMPTION_RECORD_LIMIT,redemptionCampaign,redemptionGemChoices,type RedemptionCampaign} from '../../data/redemption/RedemptionCampaigns';
 import {redemptionText as t} from '../locales';
 import {freshRedemption,redemptionOwned,redemptionSource,type RedemptionGem,type RedemptionRecord,type RedemptionRecordView} from './RedemptionLedger';
 export * from './RedemptionLedger';

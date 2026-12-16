@@ -1,8 +1,8 @@
-import type {CampaignEventDef} from '../../campaign/data/CampaignEvents';
-import {MAIN_XP_EVENTS} from '../../campaign/data/Campaign';
-import {campaignExperienceQuote} from '../../progression/data/CampaignExperience';
+import type {CampaignEventDef} from '../../data/campaign/CampaignEvents';
+import {MAIN_XP_EVENTS} from '../../data/campaign/Campaign';
+import {campaignExperienceQuote} from '../../data/progression/CampaignExperience';
 import {campaignSourceMaterials} from '../../progression/common/CampaignRewards';
-import {chapterForArea} from '../data/ChapterJourney';
+import {chapterForArea} from '../../data/journey/ChapterJourney';
 import type {GameState} from '../../core/GameSession';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
 

@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {CheckpointCompass} from '../assets/scripts/navigation/runtime/CheckpointCompass';
-import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {AREAS} from '../assets/scripts/data/world/WorldData';
 test('compass chooses the nearest discovered checkpoint over physical open paths',()=>{
  const compass=new CheckpointCompass(AREAS),flags={'visited:S01':true,'visited:S01-T1':true,'checkpoint:S01':true,'checkpoint:S01-T1':true};
  const near=compass.find('S01',{x:0,z:-12},flags);

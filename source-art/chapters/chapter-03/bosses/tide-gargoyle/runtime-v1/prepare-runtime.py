@@ -250,9 +250,11 @@ def main():
     code = CODE / 'tide-gargoyle'
     example = CODE / 'sunken-harbor-knight'
     meta(code, example.with_suffix('.meta'))
-    for folder, file in (('data', 'Nailos.ts'), ('runtime', 'NailosEffects.ts')):
-        meta(code / folder, example / (folder + '.meta'))
-        meta(code / folder / file, example / folder / ('Gareth.ts.meta' if folder == 'data' else 'GarethEffects.ts.meta'))
+    data = ASSETS / 'scripts/data' / CHAPTER
+    meta(data / code.name, data / (example.name + '.meta'))
+    meta(data / code.name / 'Nailos.ts', data / example.name / 'Gareth.ts.meta')
+    meta(code / 'runtime', example / 'runtime.meta')
+    meta(code / 'runtime/NailosEffects.ts', example / 'runtime/GarethEffects.ts.meta')
 
 
 if __name__ == '__main__':

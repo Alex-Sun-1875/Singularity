@@ -1,9 +1,9 @@
-import {CAMPAIGN_MAX_LEVEL,combatBudgetLevel} from '../../progression/data/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL,combatBudgetLevel} from '../../data/progression/CampaignProgression';
 import type {EnemySpawn,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
 import type {EnemyState,GameState} from '../../core/GameSession';
-import {petSpecies,type PetSpeciesId,type PetSkillId} from '../data/Pets';
+import {petSpecies,type PetSpeciesId,type PetSkillId} from '../../data/pets/Pets';
 import {petAccess,petAvailable} from './PetAccess';
-import {PET_JOURNEYS,PET_JOURNEY_STEPS,petJourney,petJourneyStep,petJourneyObject,petTrialKinds,petTrialEnemyId,petTrialSpawns,petTrialBaseHp,type PetJourneyStep,type PetTrialKind} from '../data/PetJourneys';
+import {PET_JOURNEYS,PET_JOURNEY_STEPS,petJourney,petJourneyStep,petJourneyObject,petTrialKinds,petTrialEnemyId,petTrialSpawns,petTrialBaseHp,type PetJourneyStep,type PetTrialKind} from '../../data/pets/PetJourneys';
 import {petJourneyText as t} from '../locales/PetJourneyText';
 
 type Category='exploration'|'rescue'|'combat'|'mechanism';

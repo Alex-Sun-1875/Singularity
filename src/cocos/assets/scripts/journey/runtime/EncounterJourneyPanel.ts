@@ -1,9 +1,9 @@
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import type {MenuRow,MenuChoice} from '../../shared/ui/MenuPanel';
-import {JOURNEY_TASKS,type JourneyTask} from '../data/ChapterJourney';
-import {AREAS,getArea} from '../../world/data/WorldData';
-import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
+import {JOURNEY_TASKS,type JourneyTask} from '../../data/journey/ChapterJourney';
+import {AREAS,getArea} from '../../data/world/WorldData';
+import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
 import {campaignPrerequisiteTargets} from '../../campaign/common/CampaignNavigation';
 import {chapterTwoEncounterView,chapterTwoChoiceHint} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {encounterText as text} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';

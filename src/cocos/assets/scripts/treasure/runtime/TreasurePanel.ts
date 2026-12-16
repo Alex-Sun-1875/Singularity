@@ -1,4 +1,4 @@
-import {BlockInputEvents,Color,Label,Node,sys} from 'cc';
+import {BlockInputEvents,Color,Label,Node,sys,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
@@ -8,17 +8,15 @@ import {GoldPanelShell} from '../../shared/ui/GoldPanelShell';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';
-import {GEM_STAT_NAMES,gemName,type GemStat} from '../../gems/data/Gems';
+import {GEM_STAT_NAMES,gemName,type GemStat} from '../../data/gems/Gems';
 import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
 import {CHEST_QUALITY_BANDS,type ChestRemainder} from '../common/TreasureRules';
 import type {TreasureChestView} from '../common/TreasureSystem';
 import {treasureText as T,type TreasureTextKey} from '../locales/TreasureText';
-import {TREASURE_ART} from './TreasureDie';
-
-const CHEST_TINT=[new Color(208,168,137),new Color(177,214,255),new Color(255,235,178),new Color(239,164,139),Color.WHITE] as const;
+import {chestArt,chestWidth} from './ChestArt';
 
 /** Chest preview and receipt. The shared D20 overlay presents rolls. */
 export class TreasurePanel {
@@ -60,9 +58,21 @@ export class TreasurePanel {
   shell.configure({title:opened?T('result'):view.title,width:w,height:h,hit:48*u,unit:u,mobile:this.hud.touchTargetSize>=48,titleRuleY:56*u,fill:C.panel,viewport:this.hud,dismissAction:opened?undefined:'choice:leave'},action=>this.hud.actions.click(action));
   const gap=15*u,bodyWidth=w-30*u,bodyHeight=h-71*u,leftWidth=bodyWidth*.43,rightWidth=bodyWidth-leftWidth-gap;
   const heroX=-w/2+15*u+leftWidth/2,bodyY=h/2-58*u-bodyHeight/2,textX=heroX+leftWidth/2+gap+rightWidth/2;
-  const stage=this.tile(panel,'TreasureChestArtwork',heroX,bodyY,leftWidth,bodyHeight,new Color(35,25,19),new Color(96,67,39));
-  const artHeight=bodyHeight*.70,artWidth=Math.min(leftWidth-10*u,artHeight*(opened?1:1.46));
-  UiSkin.sprite(stage,TREASURE_ART+(opened?'chest-open':'chest-closed'),artWidth,artWidth/(opened?1:1.46),CHEST_TINT[view.chest.tier-1]).node.setPosition(0,8*u);
+  const stage=this.tile(panel,'TreasureChestArtwork',heroX,bodyY,leftWidth,bodyHeight,new Color(25,21,19),new Color(96,67,39));
+  const tier=view.chest.blueprint?3:view.chest.tier,path=chestArt(tier,opened);
+  const maxWidth=leftWidth*.78*chestWidth(tier)/chestWidth(3);
+  // Reuse the opening guide's soft light. Fit the contact shadow to each lid state.
+  UiSkin.sprite(stage,'ui/treasure-v2/choice-light',leftWidth,bodyHeight,new Color(204,164,105,60));
+  const shadow=UiSkin.sprite(stage,'ui/treasure-v2/shadow',1,1).node;
+  const art=UiSkin.sprite(stage,path,1,1).node;
+  art.setPosition(0,8*u);
+  void UiSkin.frame(path,0,art).then(frame=>{
+   if(!art.isValid)return;
+   const {width,height}=frame.rect,scale=Math.min(maxWidth/width,bodyHeight*.69/height);
+   art.getComponent(UITransform)!.setContentSize(width*scale,height*scale);
+   shadow.getComponent(UITransform)!.setContentSize(Math.min(leftWidth,width*scale*1.2),width*scale*.18);
+   shadow.setPosition(0,8*u-height*scale*.44);
+  }).catch(error=>{if(art.isValid)console.warn('[Treasure] Chest artwork unavailable',path,error);});
   this.label(stage,'TreasureLocation',areaName,-leftWidth*.19,bodyHeight/2-18*u,leftWidth*.56,18*u,11,C.muted);
   const status=opened?T('stageOpened'):view.sealed?T('stageLocked'):view.chest.sealed?T('stageUnsealed'):'';
   if(status)this.label(stage,'TreasureStage',status,leftWidth*.27,bodyHeight/2-18*u,leftWidth*.40,18*u,11,C.goldLight,true);

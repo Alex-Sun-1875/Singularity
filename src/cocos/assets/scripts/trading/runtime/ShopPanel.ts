@@ -1,10 +1,10 @@
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
-import {MERCHANTS} from '../../equipment/data/Equipment';
-import {SHOP_SERVICES} from '../data/Shops';
+import {MERCHANTS} from '../../data/equipment/Equipment';
+import {SHOP_SERVICES} from '../../data/trading/Shops';
 import {tradingText as t} from '../locales/TradingText';
-import {AREAS} from '../../world/data/WorldData';
-import {playableArea} from '../../journey/data/ChapterJourney';
+import {AREAS} from '../../data/world/WorldData';
+import {playableArea} from '../../data/journey/ChapterJourney';
 import {renderShopInventory} from './ShopInventoryPanel';
 
 export function shopGreeting(game:GameSession):string {return t('greet')+(game.state.flags.workers_returned?'\n\n'+t('returned'):'');}

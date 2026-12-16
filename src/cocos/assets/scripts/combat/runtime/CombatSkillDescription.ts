@@ -1,5 +1,5 @@
-import {FIRE_SLOW,damageRangeText,type AttackRange} from '../data/CombatBalance';
-import type {CombatSkillDef,CombatSkillRank} from '../data/PureSkills';
+import {FIRE_SLOW,damageRangeText,type AttackRange} from '../../data/combat/CombatBalance';
+import type {CombatSkillDef,CombatSkillRank} from '../../data/combat/PureSkills';
 
 /** Shared facts for the skill page, growth preview and HUD long press. */
 export function skillRoleLabel(skill:CombatSkillDef):string {

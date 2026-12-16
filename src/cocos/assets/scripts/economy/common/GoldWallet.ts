@@ -1,5 +1,5 @@
 import type {GameState} from '../../core/GameSession';
-import {GOLD_CAPACITY,GOLD_PENDING_LIMIT} from '../data/Economy';
+import {GOLD_CAPACITY,GOLD_PENDING_LIMIT} from '../../data/economy/Economy';
 
 const PENDING='wallet:pending-gold';
 export const pendingGold=(s:GameState)=>Number(s.receipts[PENDING]??0);

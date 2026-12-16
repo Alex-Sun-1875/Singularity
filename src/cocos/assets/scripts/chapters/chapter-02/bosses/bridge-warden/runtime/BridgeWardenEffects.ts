@@ -1,7 +1,7 @@
 import type {GameEvent,Point} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
 import {enemyActiveGeometry,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
 import {THUNDER_COLORS} from '../../../../../combat/runtime/SkillEnergyStrokes';
 import {FEEDBACK_PALETTE} from '../../../../../shared/ui/FeedbackPalette';

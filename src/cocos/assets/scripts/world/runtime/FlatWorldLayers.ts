@@ -2,7 +2,7 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,JsonAsset,Material,Mesh,MeshRenderer,Node,Quat,Rect,Size,SpriteFrame,Texture2D,Vec3,Vec4,gfx,geometry,primitives,utils} from 'cc';
 import type {SceneBuilder,FlatEnvironmentObject,FlatEnvironmentPatch} from './SceneBuilder';
-import {ironwood,mapArtSurface,MAP_ART_SURFACES,MAP_ART_TEXTURE_ROOT,type MapArtSurface,type MapArtProfile} from '../data/MapArt';
+import {ironwood,mapArtSurface,MAP_ART_SURFACES,MAP_ART_TEXTURE_ROOT,type MapArtSurface,type MapArtProfile} from '../../data/world/MapArt';
 import {usesIronwood} from './HighlandWorks';
 import {SurfaceMaterials} from './SurfaceMaterials';
 import {PaintedTerrainDetails} from './PaintedTerrainDetails';
@@ -11,8 +11,9 @@ import type {Point,InteractionDef} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import {gableFaces,reliefResource} from './TownArchitecture';
 import {DOOR_LEAF_ATLAS,TownDoorLeaves} from './TownDoorLeaves';
-import {townGround} from '../data/StonebridgeTown';
-import {dungeonPlan} from '../data/PalaceDungeons';
+import {townGround} from '../../data/world/StonebridgeTown';
+import {streetBench} from './ThirdCupExterior';
+import {dungeonPlan} from '../../data/world/PalaceDungeons';
 
 const ROOM_PLASTER={...MAP_ART_SURFACES.flagstone,resource:MAP_ART_TEXTURE_ROOT+'room-plaster',tileMetres:2};
 
@@ -74,7 +75,7 @@ export class FlatWorldLayers {
     asset.addRef();this.textures.add(asset);
    const tile=[this.style.ground,this.style.road,this.style.grass,this.style.wood,this.style.paving,this.style.water,this.style.groundVariation,ROOM_PLASTER,...Object.values(MAP_ART_SURFACES),...Object.values(townGround)].some(surface=>surface?.resource===path);
     asset.setWrapMode(tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE,tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE);
-    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);const mip=tile||path===ironwood.resource||path===MAP_ART_TEXTURE_ROOT+'wayside-v1'||path===MAP_ART_TEXTURE_ROOT+'worksite-slate-v1'||path===MAP_ART_TEXTURE_ROOT+'highland-trades'||path===MAP_ART_TEXTURE_ROOT+'gothic-landmarks'||/\/(river|crown|vault)-buildings$/.test(path)||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id);asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
+    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);const mip=tile||path===ironwood.resource||path===MAP_ART_TEXTURE_ROOT+'wayside-v1'||path===MAP_ART_TEXTURE_ROOT+'worksite-slate-v1'||path===MAP_ART_TEXTURE_ROOT+'highland-trades'||path.endsWith('-streets')||path===MAP_ART_TEXTURE_ROOT+'gothic-landmarks'||/\/(river|crown|vault)-buildings$/.test(path)||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id);asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
    }resolve(asset);
   }));this.textureCache.set(key,pending);return pending;
  }
@@ -180,6 +181,25 @@ export class FlatWorldLayers {
   const composites=new Set(this.world.flatMapObjects.filter(o=>o.kind==='building'||o.key==='wagon').map(o=>o.node));
   for(const object of this.world.flatMapObjects){
    if(object.node.name==='BridgeRail')continue;
+   if(object.kind==='building'&&object.dimensions){
+    const p=object.node.position,d=object.dimensions;
+    // Shared by the walking and survey cameras. The cool eave shadow reaches
+    // beyond the plinth and the tighter contact stays beneath the threshold.
+    const shade=this.style.facadeTint?[.034,.048,.09]:[.095,.074,.062];
+    this.ellipse(p.x+.29,p.z+.05,d.x*.77,d.z*.75,shade,.31);
+    this.ellipse(p.x,p.z,d.x*.63,d.z*.63,shade,.54);
+    this.groundAccents+=2;
+    if(object.key.startsWith('vault-')){
+     // Open stone rooms project a corner towards the walking camera.
+     this.ellipse(p.x+d.x*.22,p.z+d.z*.32,d.x*.40,d.z*.38,shade,.51);
+     this.groundAccents++;
+    }
+   }
+   if(object.interior==='S01-T1'){
+    const bench=streetBench,base=object.node.position;
+    this.ellipse(base.x+bench.x,base.z+bench.z,bench.width*.62,bench.depth*.89,[.10,.065,.035],.54);
+    this.groundAccents++;
+   }
    if(object.kind==='asset'&&this.hasAncestor(object.node,composites))continue;
    if(object.kind==='asset'&&this.insideForge(object))continue;
    const key=this.spriteFor(object);if(key)this.object(object,key,images.get(this.spriteImage(key))!);
@@ -222,10 +242,9 @@ export class FlatWorldLayers {
  }
  private spriteFor(object:FlatEnvironmentObject):string|null{
   const key=object.key;let sprite=key;
-  if(this.world.area.id==='S01'&&object.interior)return null; // The roof itself is visible to both cameras.
-  if(this.world.area.id==='S01'&&object.kind==='building'&&!object.interior)sprite=key==='barn'?'town-granary':key==='tent'?'town-booth':'town-cottage';
-  else if(object.kind==='building'&&this.world.area.kind==='underground'&&key==='ruin')sprite='crypt-ruin';
-  else if(object.kind==='building')sprite=(this.world.area.id==='S01'&&object.interior?STONEBRIDGE_BUILDINGS[object.interior]:undefined)??(['house','inn','workshop','barn','mill'].includes(key)?'house':key);
+  if(object.streetHouse||this.world.area.id==='S01'&&object.interior)return null; // Both cameras see the model.
+  if(object.kind==='building'&&this.world.area.kind==='underground'&&key==='ruin')sprite='crypt-ruin';
+  else if(object.kind==='building')sprite=['house','inn','workshop','barn','mill'].includes(key)?'house':key;
   else if((this.world.area.id==='S01'||STONEBRIDGE_BUILDINGS[this.world.area.id])&&(key==='crate'||key==='chest'))sprite=key==='crate'?'town-freight-box':'town-strongbox';
   else if(key==='tree'&&this.world.area.id==='S01'&&!object.decorative)sprite='town-orchard';
   else if(key==='tree'&&this.world.area.campaignRegion==='R2')sprite='pine';
@@ -271,8 +290,8 @@ export class FlatWorldLayers {
    }
    return;
   }
-  if(!['grass-a','grass-b','fern-a','fern-b','reed-a','reed-b','lantern','candlestick','books','bowl','jug','highland-ferry'].includes(key)&&p.y-this.world.height(p)<.4){
-   this.ellipse(p.x,p.z,Math.min(8,d.x*.48),Math.min(7,d.z*.48),[.12,.115,.09],object.kind==='building'?.2:.18);this.groundAccents++;
+  if(object.kind!=='building'&&!['grass-a','grass-b','fern-a','fern-b','reed-a','reed-b','lantern','candlestick','books','bowl','jug','highland-ferry'].includes(key)&&p.y-this.world.height(p)<.4){
+   this.ellipse(p.x,p.z,Math.min(8,d.x*.48),Math.min(7,d.z*.48),[.12,.115,.09],.18);this.groundAccents++;
   }
   if(key.startsWith('gothic-')){
    // Carry the shadow past the base of the steps, with reflected light
@@ -282,6 +301,26 @@ export class FlatWorldLayers {
    if(key==='gothic-throne'||key==='gothic-chancery')for(const side of [-1,1])
     this.ellipse(p.x+d.x*.23*side,p.z+d.z*.41,1.86,1.54,[1,.56,.18],.24);
   }
+  if(key.startsWith('crown-detail-')&&key!=='crown-detail-banner'){
+   const span=key==='crown-detail-brazier'?3.2:key==='crown-detail-lamp'?2.6:1.45;
+   this.ellipse(p.x,p.z,span,span,[1,.47,.13],.24);
+   this.ellipse(p.x,p.z,span*.56,span*.56,[1,.64,.25],.22);
+   this.lampPools++;
+  }
+  if(key.startsWith('crown-night-')){
+   // Baked into the existing ground batch. Lanterns light only the sill
+   // and the first few stones, leaving the main route free of orange haze.
+   const forge=key==='crown-night-forge',front=p.z+d.z*.49;
+   const twin=['crown-night-gate','crown-night-archive','crown-night-prison','crown-night-treasury','crown-night-hall','crown-night-store'].includes(key);
+   const offset=forge?.18:key==='crown-night-house'?.14:0;
+   for(const at of twin?[-.23,.18]:[offset]){
+    const x=p.x+d.x*at,span=forge?3.5:twin?1.75:Math.min(2.3,d.x*.42);
+    this.ellipse(x,front,span*1.4,span,[1,.4,.075],forge?.32:.16);
+    this.ellipse(x,front,span*.71,span*.51,[1,.63,.17],forge?.36:.19);
+    this.lampPools++;
+   }
+  }
+  if(key==='vault-kitchen')this.ellipse(p.x-d.x*.18,p.z+d.z*.37,2.6,1.85,[1,.50,.14],.27);
   if(key==='vault-furnace'||key==='crown-forge')this.ellipse(p.x+1,p.z+d.z*.42,4.5,3.4,[1,.48,.105],.34);
   if(key==='vault-mirror')this.ellipse(p.x,p.z+d.z*.37,3.3,2.8,[.26,.88,.79],.18);
   if(key==='smithy-hearth')this.ellipse(p.x,p.z+.65,d.x*.55,d.z*.85,[1,.49,.13],.23);
@@ -292,7 +331,8 @@ export class FlatWorldLayers {
   if(object.kind==='building'||object.kind==='structure'&&object.node.name.startsWith('Landmark:')&&key!=='lantern'){
    // Furnished vaults include their own cutaway floor and stone sill.
    if(key==='crypt-ruin')this.foundation(object,p,d);
-   this.card(p,d,key,texture,undefined,true,object.node.forward.z>0);return;
+   const tint=this.style.facadeTint;
+   this.card(p,d,key,texture,undefined,true,object.node.forward.z>0,tint?new Color().fromHEX(tint):undefined);return;
   }
   // These paintings already contain their three-quarter perspective. Keep
   // their source aspect on a facing card instead of projecting them a second
@@ -314,10 +354,10 @@ export class FlatWorldLayers {
    const nx=Math.max(1,Math.ceil(d.x/3)),nz=Math.max(1,Math.ceil(d.z/3));
    for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){const q=new Vec3(p.x+(x+.5)/nx*d.x-d.x/2,0,p.z+(z+.5)/nz*d.z-d.z/2);q.y=this.world.height(q)-.04;const variant='rocks-'+String.fromCharCode(97+(x*3+z+Math.abs(Math.round(p.x+p.z)))%4),rect=this.art!.sprites[variant].rect;this.card(q,new Vec3(d.x/nx,Math.min(d.y,3.2),d.z/nz),variant,texture,rect[3]/rect[2]);}return;
   }
-  const natural=key==='wayside-verge'||key.startsWith('edge-')||key.startsWith('rocks-')||/^(?:grass|fern|reed)-/.test(key)||key==='shipwreck',rect=this.art!.sprites[key].rect;
+  const natural=key==='town-orchard'||key==='wayside-verge'||key.startsWith('edge-')||key.startsWith('rocks-')||/^(?:grass|fern|reed)-/.test(key)||key==='shipwreck',rect=this.art!.sprites[key].rect;
   // A painted cask or crate contains its own top face. Projecting ground
   // depth a second time cuts its front edge off at the terrain plane.
-  const standing=['crate','barrel','chest','stool','lantern'].includes(key)&&p.y-this.world.height(p)<.2;
+  const standing=['crate','barrel','chest','stool','lantern','firepit'].includes(key)&&p.y-this.world.height(p)<.2;
   const tint=standing&&this.style.fixtures&&key!=='lantern'?this.world.fixtureTint(p):undefined;
   this.card(p,d,key,texture,natural||standing?rect[3]/rect[2]:undefined,false,false,tint);
  }
@@ -447,7 +487,7 @@ export class FlatWorldLayers {
    if(!mesh){const geometry=primitives.quad();geometry.uvs=uvs;mesh=utils.createMesh(geometry,undefined,{calculateBounds:true});FlatWorldLayers.cardMeshes.set(layout,mesh);}
    this.spriteMeshes.set(key,mesh);
   }
-  if(!material){material=this.material(texture,false,false,true);const tint=key.startsWith('edge-')?(/grass|fern|reed/.test(key)?this.style.propTints.foliage:this.style.propTints.stone):key==='rocks'||key.startsWith('rocks-')?this.style.propTints.stone:['oak','birch','pine','grass-a','grass-b','fern-a','fern-b','reed-a','reed-b'].includes(key)?this.style.propTints.foliage:['house','wood-fence','wagon'].includes(key)?this.style.propTints.timber:undefined;if(tint)material.setProperty('mainColor',new Color().fromHEX(tint));if(light)material.setProperty('mainColor',light);this.spriteMaterials.set(finish,material);}
+  if(!material){material=this.material(texture,false,false,true);const tint=(key.startsWith('edge-')||key==='wayside-verge')?(/grass|fern|reed|verge/.test(key)?this.style.propTints.foliage:this.style.propTints.stone):key==='rocks'||key.startsWith('rocks-')?this.style.propTints.stone:['oak','birch','pine','grass-a','grass-b','fern-a','fern-b','reed-a','reed-b'].includes(key)?this.style.propTints.foliage:['house','wood-fence','wagon'].includes(key)?this.style.propTints.timber:undefined;if(tint)material.setProperty('mainColor',new Color().fromHEX(tint));if(light)material.setProperty('mainColor',light);this.spriteMaterials.set(finish,material);}
   const node=new Node('PaintedWorld:'+key);this.root!.addChild(node);node.layer=WALKING_VIEW_LAYER;const renderer=this.renderer(node,mesh,material);
   const occluder=anchorToBase||['oak','birch','pine','pillar','town-orchard','apothecary','smithy-hearth','jewel-bench'].includes(key)||key.startsWith('rocks-')&&dimensions.y>.8;
   const card:Card={node,renderer,key,opaque:material,occluder,fadedOut:false,base,dimensions,sourceRatio,anchorToBase,reverseRoof};
@@ -462,9 +502,10 @@ export class FlatWorldLayers {
   for(const card of this.cards){
    if(card.conditional)continue;
    const {base,dimensions:d,key}=card;
-   const roofKey=this.townAtlas&&(key.startsWith('stonebridge-')||key.startsWith('town-'))?'town-roof-'+key.slice(key.indexOf('-')+1):'';
+   const canopy=key.startsWith('market-');
+   const roofKey=canopy?'roof-'+key:this.townAtlas&&(key.startsWith('stonebridge-')||key.startsWith('town-'))?'town-roof-'+key.slice(key.indexOf('-')+1):'';
    const roof=this.art!.sprites[roofKey],rect=(roof??this.art!.sprites[key]).rect;
-   const opaque=roof?(this.roofMaterial??=this.material(this.townAtlas!,false,false,true)):card.opaque;
+   const opaque=roof&&!canopy?(this.roofMaterial??=this.material(this.townAtlas!,false,false,true)):card.opaque;
    const width=Math.max(.1,d.x)*(roof?1.035:1),depth=card.anchorToBase?d.z*(roof?1.035:1):Math.min(Math.max(d.z,d.y*.65),width*rect[3]/rect[2]);
    const z0=base.z-depth/2,z1=base.z+depth/2,x0=base.x-width/2,x1=base.x+width/2;
    // Put symbols above their terrain. Taller landmarks cover smaller details.
@@ -475,7 +516,7 @@ export class FlatWorldLayers {
    batch.positions.push(x0,y,z0,x0,y,z1,x1,y,z1,x1,y,z0);
    const texture=opaque.getProperty('mainTexture')as Texture2D;
    const u=rect[0]/texture.width,v=rect[1]/texture.height,u1=(rect[0]+rect[2])/texture.width,v1=(rect[1]+rect[3])/texture.height;
-   if(roof&&card.reverseRoof)batch.uvs.push(u1,v,u1,v1,u,v1,u,v);
+   if(roof&&!canopy&&card.reverseRoof)batch.uvs.push(u1,v,u1,v1,u,v1,u,v);
    else batch.uvs.push(u,v1,u,v,u1,v,u1,v1);
    batch.indices.push(i,i+1,i+2,i,i+2,i+3);
   }
@@ -543,7 +584,8 @@ export class FlatWorldLayers {
     // Uniformly fit low art inside the projected width and a low-object
     // height envelope. Its painted perspective already supplies depth; using
     // the full ground span again makes a table several metres tall.
-    h=Math.max(.08,Math.min(w*card.sourceRatio,Math.abs(up.y)*d.y+.4*foot));w=h/card.sourceRatio;
+    const limit=card.key==='town-orchard'?d.y:Math.abs(up.y)*d.y+.4*foot;
+    h=Math.max(.08,Math.min(w*card.sourceRatio,limit));w=h/card.sourceRatio;
     anchor=h/2;
    }
    // Put the front edge of a low prop over the near side of its shadow.
@@ -593,7 +635,11 @@ export class FlatWorldLayers {
   for(let i=0;i<this.cards.length;i++){const card=this.cards[i];if(!card.occluder||!card.node.activeInHierarchy)continue;
    let obscures=false;
    for(let j=0;j<headCount&&!obscures;j++){
-    const delta=Vec3.subtract(this.occlusionDelta,heads?heads[j]:this.playerHead,card.node.worldPosition),x=Vec3.dot(delta,right),y=Vec3.dot(delta,up),behind=Vec3.dot(delta,forward)>.05;
+    const delta=Vec3.subtract(this.occlusionDelta,heads?heads[j]:this.playerHead,card.node.worldPosition),x=Vec3.dot(delta,right),y=Vec3.dot(delta,up);
+    // The head sample can clear a camera-facing wall while the body still
+    // intersects it. Include the legs down to the ankle on tall facades.
+    const clearance=card.anchorToBase&&card.dimensions.y>2 ? .8*Math.abs(forward.y) : 0;
+    const behind=Vec3.dot(delta,forward)+clearance>.05;
     // The sides of a fixture are mostly low rubble and foliage. Only its
     // upright centre can hide the player, unlike a tree or a building.
     const size=card.node.scale;

@@ -1,10 +1,10 @@
 import type {Point} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
 import {enemyActiveGeometry,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {ease,unit} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {NAILOS_BARRIERS,NAILOS_BURST,NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../data/Nailos';
+import {NAILOS_BARRIERS,NAILOS_BURST,NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../../../../../data/chapters/chapter-03/bosses/tide-gargoyle/Nailos';
 
 type StoneMark={key:string;shape:EnemyResolvedGeometry;at:number};
 type WingWake={enemy:EnemyState;shape:EnemyResolvedGeometry;step:EnemyAttackStep;at:number};

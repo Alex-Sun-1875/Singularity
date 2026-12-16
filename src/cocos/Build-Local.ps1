@@ -1,6 +1,8 @@
 param([ValidateSet('web-desktop','web-mobile','wechatgame')][string]$Platform='web-mobile',[string]$TapAppId='',[ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')][string]$OutputName='',[string]$EditorUserData='',[ValidateSet('test')][string]$Profile='test',[switch]$ResourceBundles)
 $ErrorActionPreference='Stop'
 $Profile=$Profile.ToLowerInvariant()
+& node (Join-Path $PSScriptRoot 'tools/game-data/generate.cjs') --check
+if($LASTEXITCODE -ne 0){throw 'Game data verification failed.'}
 $project=$PSScriptRoot
 if($ResourceBundles -and $Platform -ne 'web-mobile'){throw 'ResourceBundles is the Web-mobile resource-graph validation mode.'}
 if([string]::IsNullOrWhiteSpace($OutputName)){$OutputName=$Platform}
@@ -116,6 +118,10 @@ if($LASTEXITCODE -ne 0){throw 'WebGL engine upload corrections failed.'}
 $notices=Join-Path $project 'build-templates/web-desktop/THIRD_PARTY_NOTICES.txt'
 & node (Join-Path $project 'tools/copy-branding.cjs') $output
 if($LASTEXITCODE -ne 0){throw 'Web game icon export failed.'}
+if($Platform -in @('web-mobile','web-desktop') -and $Profile -eq 'test'){
+ & node (Join-Path $project 'tools/data-lab/build.cjs') --embed $output
+ if($LASTEXITCODE -ne 0){throw 'Web data lab export failed.'}
+}
 if(Test-Path -LiteralPath $notices){Copy-Item -LiteralPath $notices -Destination (Join-Path $output 'THIRD_PARTY_NOTICES.txt') -Force}
 if($stagePreview){
  [IO.Directory]::CreateDirectory((Split-Path -Parent $previous)) | Out-Null

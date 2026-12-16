@@ -1,6 +1,6 @@
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
-import type {RedemptionReward} from '../data/RedemptionCampaigns';
-import {SUPPLIES} from '../../equipment/data/Supplies';
+import type {RedemptionReward} from '../../data/redemption/RedemptionCampaigns';
+import {SUPPLIES} from '../../data/equipment/Supplies';
 import {BlockInputEvents,Color,EditBox,Label,Node,sys,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
@@ -12,12 +12,12 @@ import {UI_FRAME_LAYOUT as L,UI_GOLD_PANEL_CONTENT as CONTENT} from '../../share
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import type {MenuRow,MenuChoice} from '../../shared/ui/MenuPanel';
-import {EQUIPMENT,equipmentGrowthStats,equipmentWeaponStrength} from '../../equipment/data/Equipment';
+import {EQUIPMENT,equipmentGrowthStats,equipmentWeaponStrength} from '../../data/equipment/Equipment';
 import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
-import {weaponPowerBonusPercent} from '../../equipment/data/WeaponPower';
-import {GEM_STATS,GEM_TIER_NAMES,GEM_TIER_LEVELS,gemValueText,gemName,gemLevelName,type GemStat} from '../../gems/data/Gems';
+import {weaponPowerBonusPercent} from '../../data/equipment/WeaponPower';
+import {GEM_STATS,GEM_TIER_NAMES,GEM_TIER_LEVELS,gemValueText,gemName,gemLevelName,type GemStat} from '../../data/gems/Gems';
 import {redemptionUiText as t} from '../locales/RedemptionUiText';
-import {redemptionCampaignById} from '../data/RedemptionCampaigns';
+import {redemptionCampaignById} from '../../data/redemption/RedemptionCampaigns';
 
 export interface RedemptionViewState {
  code:string;selection:{weapon?:string;gems:GemStat[]};feedback:string;

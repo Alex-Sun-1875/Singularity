@@ -1,8 +1,10 @@
+import {INN,INN_ARRIVAL} from '../../data/world/Travel';
+export {INN,INN_ARRIVAL};
 import type {AreaDef,Point} from '../../core/Contracts';
-import {playableArea} from '../../journey/data/ChapterJourney';
+import {playableArea} from '../../data/journey/ChapterJourney';
 
 // The brass compass in the Third Cup is separate from the opening spawn.
-export const INN='S01-T1',INN_ARRIVAL={x:0,z:-1.05} as const;
+
 export type Waypoint={id:string;name:string;area:string;point:Point};
 /** One authored safe arrival per location. Ordinary exits never become destinations. */
 export function authoredWaypoint(area:AreaDef):Waypoint|undefined {

@@ -1,7 +1,7 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Camera,Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Vec3,Vec4,Quat,Texture2D,gfx,utils} from 'cc';
 import {WHIRLWIND,whirlwindPose,whirlwindFinisher} from '../common/WhirlwindSkill';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateFanScale} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_OUTER,WARRIOR_ULTIMATE_INNER,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateFanScale} from '../../data/combat/WarriorUltimate';
 type Layer={key:string;node:Node;renderer:MeshRenderer;touched:boolean;phase:string;family:string;solid?:{material:Material;color:Color};flowMaterial?:Material;ultimateMaterial?:Material};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};

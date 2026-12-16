@@ -1,5 +1,5 @@
-import type {PalaceKind} from '../data/PalaceSites';
-import type {PassageKind} from '../data/UndercityPassages';
+import type {PalaceKind} from '../../data/world/PalaceSites';
+import type {PassageKind} from '../../data/world/UndercityPassages';
 import {HouseGeometry,type P} from './HouseGeometry';
 import {masonry,Stone} from './DungeonScenery';
 

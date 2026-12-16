@@ -1,10 +1,10 @@
+import {ARTIFACT_POOL} from '../../data/equipment/ItemParameters';
 import type {GameState} from '../../core/GameSession';
-import {STYLE_WEAPONS} from '../data/WeaponPower';
-import {EQUIPMENT,equipmentStackLimit,isEpicOrHigher} from '../data/Equipment';
-import {FIELD_QUEST_ITEMS} from '../data/FieldQuestEquipment';
-import {lifecycleBattlePool,type LootStyle} from '../data/EquipmentLifecycle';
+import {STYLE_WEAPONS} from '../../data/equipment/WeaponPower';
+import {EQUIPMENT,equipmentStackLimit,isEpicOrHigher} from '../../data/equipment/Equipment';
+import {FIELD_QUEST_ITEMS} from '../../data/equipment/FieldQuestEquipment';
+import {lifecycleBattlePool,type LootStyle} from '../../data/equipment/EquipmentLifecycle';
 
-const ARTIFACT_POOL=['DG_A01','DG_A03','DG_A04','DG_A05','DG_A02'] as const;
 /** A permanent ground pile or inventory entry is the saved proof of a unique drop. */
 export function equipmentDropBlocked(s:GameState,id:string):boolean{
  const owned=s.inventory[id]??0;

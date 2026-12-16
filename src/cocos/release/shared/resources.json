@@ -5,6 +5,7 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
+    {"path": "expedition/interiors", "name": "indoor-scenes", "includeFiles": ["house.jpg", "store.jpg", "lamp.jpg", "archive.jpg", "crypt.jpg", "derelict.jpg", "herbs.jpg", "gears.jpg", "gilded.jpg", "bell-hall.jpg", "bell-crypt.jpg"]},
     {"path": "expedition/surfaces", "name": "river-surfaces", "excludeFromRelease": true, "includeFiles": ["stonebridge-shore.jpg", "stonebridge-barley.jpg", "crypt-fractured-bed.jpg", "crypt-salvaged-flags.jpg"]},
     {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "scenery.png", "riverbank.effect"]},
     {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
@@ -427,6 +428,9 @@
         "flat2d/terrain-v1/bedrock-v4.jpg", "flat2d/terrain-v1/birch-litter.jpg",
         "flat2d/terrain-v1/earth-v3.jpg", "flat2d/terrain-v1/forest-v3.jpg",
         "flat2d/terrain-v1/highland-quarry-hoist-v1.png", "flat2d/terrain-v1/highland-workshop-switch-v1.png",
+        "flat2d/terrain-v1/highland-streets.png", "flat2d/terrain-v1/river-streets.png", "flat2d/terrain-v1/vault-streets.png",
+        "flat2d/terrain-v1/crown-citadel-streets.png", "flat2d/terrain-v1/crown-borough-streets.png",
+        "flat2d/terrain-v1/crown-court-streets.png", "flat2d/terrain-v1/crown-works-streets.png", "flat2d/terrain-v1/crown-furniture-streets.png",
         "flat2d/terrain-v1/highland-trades.png", "flat2d/terrain-v1/worksite-*.png",
         "flat2d/terrain-v1/river-buildings.png", "flat2d/terrain-v1/crown-buildings.png",
         "flat2d/terrain-v1/gothic-landmarks.png",
@@ -434,7 +438,7 @@
         "flat2d/terrain-v1/schist-scree.jpg", "flat2d/terrain-v1/shipwreck.png",
         "flat2d/terrain-v1/stonebridge-buildings.png", "flat2d/terrain-v1/story-prop-mill-wheel-v1.png",
         "flat2d/terrain-v1/story-prop-record-board-v1.png", "flat2d/terrain-v1/story-prop-watch-lamp-v1.png",
-        "flat2d/terrain-v1/street-setts.jpg", "flat2d/terrain-v1/tidal-silt.jpg",
+        "flat2d/terrain-v1/street-setts.jpg", "flat2d/terrain-v1/crown-setts.jpg", "flat2d/terrain-v1/tidal-silt.jpg",
         "flat2d/terrain-v1/wet-earth-v3.jpg"
       ]
     },

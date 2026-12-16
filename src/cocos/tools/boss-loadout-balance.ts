@@ -11,25 +11,25 @@
  * Navigation uses authored collision footprints and terrain elevation. The test runs without a Cocos scene.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { riverDistrict, riverObstacles } from '../assets/scripts/chapters/chapter-03/data/RiverFields';
+import { riverDistrict, riverObstacles } from '../assets/scripts/data/chapters/chapter-03/RiverFields';
 import { GameSession, freshEnemyState, type EnemyState } from '../assets/scripts/core/GameSession';
 import type { AreaDef, EnemySpawn, InputFrame, Point, WorldQuery } from '../assets/scripts/core/Contracts';
-import { AREAS } from '../assets/scripts/world/data/WorldData';
-import { dungeonPlan, dungeonElevation } from '../assets/scripts/world/data/PalaceDungeons';
+import { AREAS } from '../assets/scripts/data/world/WorldData';
+import { dungeonPlan, dungeonElevation } from '../assets/scripts/data/world/PalaceDungeons';
 import { getTerrain } from '../assets/scripts/world/runtime/Terrain';
 import { Navigation } from '../assets/scripts/navigation/runtime/Navigation';
-import { EARLY_CONTENT_PACKS } from '../assets/scripts/campaign/data/EarlyChapterContent';
-import { MAIN_STORY_BOSSES } from '../assets/scripts/chapters/data/MainStoryBosses';
-import { chapterForArea, playableArea } from '../assets/scripts/journey/data/ChapterJourney';
+import { EARLY_CONTENT_PACKS } from '../assets/scripts/data/campaign/EarlyChapterContent';
+import { MAIN_STORY_BOSSES } from '../assets/scripts/data/chapters/MainStoryBosses';
+import { chapterForArea, playableArea } from '../assets/scripts/data/journey/ChapterJourney';
 import { COMBAT_LOADOUTS, type CombatFamily } from '../assets/scripts/progression/common/CombatLoadouts';
 import { awardXp, cumulativeXp, attributePointBudget, skillRankSpent, skillPointBudget } from '../assets/scripts/progression/common/Progression';
-import { PLAYER_MAX_LEVEL } from '../assets/scripts/progression/data/CampaignProgression';
-import { EQUIPMENT } from '../assets/scripts/equipment/data/Equipment';
-import { artifactWeaponForStyle } from '../assets/scripts/equipment/data/GrowingEquipment';
-import { CHECKPOINT_SUPPLIES, SUPPLIES } from '../assets/scripts/equipment/data/Supplies';
-import { forgingLevelCap, forgingThreshold } from '../assets/scripts/crafting/data/EquipmentForging';
+import { PLAYER_MAX_LEVEL } from '../assets/scripts/data/progression/CampaignProgression';
+import { EQUIPMENT } from '../assets/scripts/data/equipment/Equipment';
+import { artifactWeaponForStyle } from '../assets/scripts/data/equipment/GrowingEquipment';
+import { CHECKPOINT_SUPPLIES, SUPPLIES } from '../assets/scripts/data/equipment/Supplies';
+import { forgingLevelCap, forgingThreshold } from '../assets/scripts/data/crafting/EquipmentForging';
 import { syncRandomForging } from '../assets/scripts/crafting/common/EquipmentForging';
-import { gemCapacity, gemSocketCapForLevel, gemTierCap, gemUnits, type GemStat, type GemTier } from '../assets/scripts/gems/data/Gems';
+import { gemCapacity, gemSocketCapForLevel, gemTierCap, gemUnits, type GemStat, type GemTier } from '../assets/scripts/data/gems/Gems';
 import { Automation } from '../assets/scripts/automation/common/Automation';
 import { recommendedAttributeSpend } from '../assets/scripts/combat/common/ClassResource';
 

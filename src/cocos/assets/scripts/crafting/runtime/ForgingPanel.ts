@@ -1,8 +1,8 @@
 import type {GameSession} from '../../core/GameSession';
 import {Label} from 'cc';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {equipmentText as et} from '../../equipment/locales';
-import {forgingSlot} from '../data/EquipmentForging';
+import {forgingSlot} from '../../data/crafting/EquipmentForging';
 import {Hud} from '../../app/Hud';
 import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
 import {renderForgeWorkshop,workshopHeader,workshopStatus,workshopConfirm} from './ForgeWorkshop';

@@ -32,7 +32,7 @@
 - [通行标定](painted_paths.py)以宽 768、高 512 为坐标基准，只描述脚下能走的区域。地点名、原有道路端点与叙事出自 [regions.js](regions.js) 和 [districts.py](districts.py)。室内和线索仍用 [river_rooms.py](river_rooms.py) 的配置。角色碰撞半径为 0.32 米，障碍以半米格合并。
 - 第三章五图各 360×240 米，浮空两区各 240×160 米，龙狱 66×44 米，其他区域各 192×128 米。破碎皇道的两岸与逆雨潭之间有三对符文阵，选中彼岸的地点后自动经阵通过。跨地图传送仍须确认。
 - 已有 Pillow、NumPy 和 Cocos 项目依赖时，在仓库根目录运行 `python source-art/maps/oathfall-atlas-v3/bake-walk.py` 同步原画、生成通行数据并调用项目寻路器。可在命令后附区域编号。旧版地表拼装脚本 [bake-material-study.py](bake-material-study.py) 只输出到临时目录。
-- 运行时代码见 [ExpeditionAreas](../../../src/cocos/assets/scripts/world/data/ExpeditionAreas.ts)、[ExpeditionField](../../../src/cocos/assets/scripts/world/runtime/ExpeditionField.ts) 和 [ExpeditionWalk](../../../src/cocos/assets/scripts/app/ExpeditionWalk.ts)。
+- 运行时代码见 [ExpeditionAreas](../../../src/cocos/assets/scripts/data/world/ExpeditionAreas.ts)、[ExpeditionField](../../../src/cocos/assets/scripts/world/runtime/ExpeditionField.ts) 和 [ExpeditionWalk](../../../src/cocos/assets/scripts/app/ExpeditionWalk.ts)。
 
 ### 2026-12-13 原画接入检查
 

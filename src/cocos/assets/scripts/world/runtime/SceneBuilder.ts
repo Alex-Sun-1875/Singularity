@@ -3,7 +3,7 @@ import {gameResources} from '../../shared/assets/GameResources';
 import type {MapResources} from './MapResources';
 import {Node,Mesh,MeshRenderer,MeshCollider,Material,Vec3,Vec4,Color,Quat,utils,primitives,BoxCollider,Collider,PhysicsSystem,geometry,Texture2D,math,DirectionalLight,PointLight,gfx,director} from 'cc';
 import type {AreaDef,InteractionDef,Point,Obstacle,WorldQuery,Building} from '../../core/Contracts';
-import {playableExits} from '../../journey/data/ChapterJourney';
+import {playableExits} from '../../data/journey/ChapterJourney';
 import {planWalkingRoads,roadSamples} from './WalkingRoads';
 import {groundNoise as paintedField,groundVariation} from './GroundVariation';
 import {planEdgeDressing} from './EdgeDressing';
@@ -17,28 +17,29 @@ import {FlatWorldLayers,PAINTED_TERRAIN_LAYER,WALKING_VIEW_LAYER} from './FlatWo
 import {COUNTER_ATLAS,counterGeometry,type FittedCounter} from './CounterJoinery';
 import {buildTownArchitecture,gableFaces,reliefResource,type RoomSurface} from './TownArchitecture';
 import {DOOR_LEAF_ATLAS,TownDoorLeaves} from './TownDoorLeaves';
-import {houseFabric} from '../data/StonebridgeInteriors';
-import {AREAS} from '../data/WorldData';
+import {houseFabric} from '../../data/world/StonebridgeInteriors';
+import {AREAS} from '../../data/world/WorldData';
 import {PALACE_ATLAS,palaceGeometry,cavernPassageGeometry} from './PalaceArchitecture';
-import {PALACE_SITES,PALACE_SCALE} from '../data/PalaceSites';
-import {UNDERGROUND_ACCESS} from '../data/UndergroundAccess';
+import {PALACE_SITES,PALACE_SCALE} from '../../data/world/PalaceSites';
+import {UNDERGROUND_ACCESS} from '../../data/world/UndergroundAccess';
 import {bellSluiceGeometry,undergroundAccessGeometry} from './UndergroundAccessArt';
-import {UNDERCITY_PASSAGES} from '../data/UndercityPassages';
-import {dungeonElevation,dungeonPlan} from '../data/PalaceDungeons';
+import {UNDERCITY_PASSAGES} from '../../data/world/UndercityPassages';
+import {dungeonElevation,dungeonPlan} from '../../data/world/PalaceDungeons';
 import {chasmHaze} from './DungeonChasmHaze';
 import {DUNGEON_ATLAS,dungeonGeometry,isEarlyCavern,usesCavernLamps,cavernLight,cavernShell,cavernLampStands} from './DungeonScenery';
 import {mountDungeonRelic} from './DungeonRelics';
-import {HOUSE_ATLAS,houseExterior,houseInterior} from './StonebridgeHouseArt';
+import {HOUSE_ATLAS,houseExterior,houseInterior,streetHouse} from './StonebridgeHouseArt';
+import {INN_EXTERIOR_ATLAS,streetBench,thirdCupExterior} from './ThirdCupExterior';
 import {INN_ATLAS,innDoorLeaf,thirdCupGeometry} from './ThirdCupInn';
 import {LocalMapCapture} from '../../navigation/runtime/LocalMapCapture';
 import {RoofOcclusion} from './RoofOcclusion';
-import {getMapArt} from '../data/MapArt';
-import {stonebridgeOutbuildings} from '../data/StonebridgeTown';
-import {interactionArt} from '../data/InteractionArt';
-import {highlandProp,highlandSites} from '../data/HighlandSites';
-import {regionalFacades} from '../data/RegionalArchitecture';
+import {getMapArt} from '../../data/world/MapArt';
+import {stonebridgeOutbuildings,streetHouses,marketStalls,type StreetHouse} from '../../data/world/StonebridgeTown';
+import {interactionArt} from '../../data/world/InteractionArt';
+import {highlandProp,highlandSites} from '../../data/world/HighlandSites';
+import {regionalFacades} from '../../data/world/RegionalArchitecture';
 import {mineTracks} from './HighlandWorks';
-import {CACHE_DRESSING,INN_OPENING,ScenePlacement} from '../data/SceneDressing';
+import {CACHE_DRESSING,INN_OPENING,ScenePlacement} from '../../data/world/SceneDressing';
 import {EnvironmentPresentation,type PracticalSource} from './EnvironmentPresentation';
 import {planExitSigils,type PortalMount,type PortalPlacementReport} from '../../portals/runtime/PortalPlacement';
 import {isEarlyStateProp} from '../../campaign/common/EarlyChapterState';
@@ -51,7 +52,7 @@ const noise=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;r
 const OCCLUSION_CELL_SIZE=2;
 const OCCLUSION_BOX_MARGIN=.1;
 /** Presentation metadata only. Physics and navigation retain their original nodes. */
-export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;dimensions?:Vec3;interaction?:InteractionDef;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
+export type FlatEnvironmentObject={node:Node;key:string;kind:'asset'|'building'|'structure';interior?:string;streetHouse?:StreetHouse;dimensions?:Vec3;interaction?:InteractionDef;centered?:boolean;decorative?:boolean;terrainRole?:'verge'|'ground-cluster'|'framing'};
 export type FlatEnvironmentPatch={node:Node;kind:'water'|'bridge'|'paving'|'rug';color:string};
 export class SceneBuilder implements WorldQuery {
  static preload(painted=false){return painted?EnvironmentAssets.loadLayout():EnvironmentAssets.load();}
@@ -124,12 +125,13 @@ export class SceneBuilder implements WorldQuery {
   // A palace can have its own atlas in a cavern without side passages.
   const inn=this.area.id==='S01-T1';
   const texture=inn?INN_ATLAS:palace||passages?PALACE_ATLAS:dungeon||cave?DUNGEON_ATLAS:HOUSE_ATLAS;
-  const [atlas,effect,entranceAtlas,caveAtlas,floorArt,hazeEffect]=await Promise.all([load(texture+'/texture',Texture2D),load('flat2d/terrain-v1/room-cutaway',EffectAsset),
+  const [atlas,effect,entranceAtlas,caveAtlas,floorArt,hazeEffect,innFacade]=await Promise.all([load(texture+'/texture',Texture2D),load('flat2d/terrain-v1/room-cutaway',EffectAsset),
    approaches.some(exit=>!UNDERGROUND_ACCESS[exit.id]?.art)&&texture!==HOUSE_ATLAS?load(HOUSE_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
    cave&&texture!==DUNGEON_ATLAS?load(DUNGEON_ATLAS+'/texture',Texture2D):Promise.resolve(undefined),
    dungeon?Promise.all([load('flat2d/terrain-v1/dungeon-floors/texture',Texture2D),load('flat2d/terrain-v1/dungeon-floor',EffectAsset),
     load('flat2d/terrain-v1/crypt-midnight-bed/texture',Texture2D)]):Promise.resolve(undefined),
-   dungeon?.stairs?load('flat2d/terrain-v1/vault-chasm-haze',EffectAsset):Promise.resolve(undefined)]);
+   dungeon?.stairs?load('flat2d/terrain-v1/vault-chasm-haze',EffectAsset):Promise.resolve(undefined),
+   street?load(INN_EXTERIOR_ATLAS+'/texture',Texture2D):Promise.resolve(undefined)]);
   if(!this.root.isValid)return;
   const firstCaves=cave&&(this.area.id==='S17'||this.area.id.startsWith('U1-'));
   const architecture={effectAsset:effect,defines:{CAVERN_RELIEF:firstCaves,INN_ATLAS:inn}};
@@ -217,7 +219,16 @@ export class SceneBuilder implements WorldQuery {
    };
    if(palace&&this.palaceRoot){
     this.palaceRoot.setScale(PALACE_SCALE,PALACE_SCALE,PALACE_SCALE);
-    fit('Palace:'+this.area.id,this.palaceRoot,palaceGeometry(palace.kind),0,PALACE_SCALE);
+    const geometry=palaceGeometry(palace.kind);
+    if(palace.kind==='command'){
+     // Preserve the illuminated gilding, with cool shadow on slate and brick.
+     const rgb=geometry.colors;
+     for(let j=0;j<rgb.length;j+=4){
+      const gold=rgb[j]>rgb[j+2]*1.8&&rgb[j+1]>.43;
+      rgb[j]*=gold?.94:.62;rgb[j+1]*=gold?.89:.73;rgb[j+2]*=.96;
+     }
+    }
+    fit('Palace:'+this.area.id,this.palaceRoot,geometry,0,PALACE_SCALE);
    }
    for(const passage of passages??[]){
     const wall=new Node('PassageWall');this.root.addChild(wall);
@@ -228,14 +239,29 @@ export class SceneBuilder implements WorldQuery {
   }
   if(street){
    for(const o of this.flatMapObjects){
+    if(o.streetHouse&&o.dimensions){
+     const {x,y,z}=o.dimensions;
+     mount('StreetHouse:'+o.streetHouse,o.node,streetHouse(x,z,y,o.streetHouse));
+     continue;
+    }
     if(!o.interior)continue;
-    const {walls,roof}=houseExterior(AREAS[o.interior]);
-    mount('HouseExterior:'+o.interior,o.node,walls);
+    const room=AREAS[o.interior],exterior=o.interior==='S01-T1'?innFacade:undefined;
+    let parts:ReturnType<typeof houseExterior>;
+    let wallMaterial=material;
+    if(exterior){
+     const frontage=thirdCupExterior(room);parts=frontage;
+     wallMaterial=new Material();
+     wallMaterial.initialize({effectAsset:effect,defines:{INN_EXTERIOR:true}});
+     wallMaterial.setProperty('mainTexture',exterior);
+     this.materials.set('InnFacade',wallMaterial);
+     mount('ThirdCupFrontage',this.root,frontage.street,wallMaterial).node.setPosition(o.node.position);
+    }else parts=houseExterior(room);
+    mount('HouseExterior:'+o.interior,o.node,parts.walls,wallMaterial);
     const roofMaterial=new Material();
-    roofMaterial.initialize({effectAsset:effect,defines:{FADE_ROOF:true}});
-    roofMaterial.setProperty('mainTexture',atlas);
+    roofMaterial.initialize({effectAsset:effect,defines:{FADE_ROOF:true,INN_EXTERIOR:!!exterior}});
+    roofMaterial.setProperty('mainTexture',exterior??atlas);
     this.materials.set('Roof:'+o.interior,roofMaterial);
-    this.addOccludingRoof(mount('HouseRoof:'+o.interior,o.node,roof,roofMaterial),roofMaterial);
+    this.addOccludingRoof(mount('HouseRoof:'+o.interior,o.node,parts.roof,roofMaterial),roofMaterial);
    }
   }else if(houseFabric[this.area.id])mount('HouseInterior:'+this.area.id,this.root,houseInterior(this.area));
  }
@@ -258,6 +284,7 @@ export class SceneBuilder implements WorldQuery {
   const center=wy+.98;
   if(w.w&&Math.abs(w.x-wx)+Math.abs(w.y-center)+Math.abs(w.z-wz)<.01)return;
   w.set(wx,center,wz,this.area.kind==='interior'?7:24);this.houseMaterial.setProperty('walker',w);
+  this.materials.get('InnFacade')?.setProperty('walker',w);
   this.materials.get('CavernRock')?.setProperty('walker',w);this.materials.get('UndergroundAccess')?.setProperty('walker',w);
  }
  // Sample the same occluded lamp field as the surrounding stonework only
@@ -265,7 +292,7 @@ export class SceneBuilder implements WorldQuery {
  fixtureTint(p:Point){
   const style=this.mapArt.fixtures;
   if(!style)return new Color().fromHEX(this.area.id.startsWith('H')?'#E7E5E4':this.area.id.startsWith('B')?'#E6E8E2':'#FBF8F1');
-  if(style==='fortress')return new Color(222,225,237);
+  if(style==='fortress')return new Color().fromHEX(this.area.campaignRegion==='R4'?'#BDC9E1':'#DEE1ED');
   const light=this.caveIrradiance?.(p.x,p.z,.86);
   const base=style==='hearth'?[255,228,198]:style==='crypt'?[187,211,243]:[226,234,248];
   const channel=(i:number)=>Math.min(255,Math.round(base[i]*(light?.[i]??.84)/.93));
@@ -314,8 +341,17 @@ export class SceneBuilder implements WorldQuery {
    this.registerPlacement({key:'crate',x,z,width:1.1,height:.85,depth:.95,yaw:12});
    this.registerPlacement({key:'barrel',x:x+1.4,z:z+.3,width:.78,height:1.05,depth:.78});
   }
+  for(const [stall,goods] of marketStalls){
+   const fish=goods==='market-fish';
+   if(!fish&&goods!=='market-greens')continue;
+   this.registerPlacement({key:fish?'barrel':'crate',x:stall.x+(fish?1:-1)*(stall.width/2+.42),z:stall.z-.2,width:.76,height:fish?.9:.56,depth:.74,yaw:12});
+  }
   for(const [index,b] of this.area.buildings.entries()){
    if(!b.enter)continue;
+   if(b.enter==='S01-T1'){
+    this.layoutObstacles.push({...streetBench,kind:'building',x:b.x+streetBench.x,z:b.z+streetBench.z});
+    continue;
+   }
    const angle=(b.rotation??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
    const place=(key:string,x:number,z:number,width:number,height:number,depth:number,yaw=0)=>this.registerPlacement({key,x:b.x+x*c+z*s,z:b.z-x*s+z*c,width,height,depth,yaw:(b.rotation??0)+yaw});
    // Paired objects belong to a doorway/work bay, never a random street pile.
@@ -504,7 +540,7 @@ export class SceneBuilder implements WorldQuery {
   if(!plan){this.indoorFloor();return;}
   this.buildRoads(plan);
   if(this.painted&&this.area.id==='S01')this.stonebridgePaving();
-  if(this.painted&&regionalFacades[this.area.id])this.forecourts();
+  if(this.painted&&(regionalFacades[this.area.id]||highlandSites[this.area.id]))this.forecourts();
   if(this.area.kind!=='underground'&&(this.area.palette==='forest'||this.area.palette==='marsh'||this.area.palette==='meadow'&&this.area.kind!=='town'))this.forestGroundCover();
  }
  // One feathered batch at the thresholds. Follow the walking grade without
@@ -512,21 +548,29 @@ export class SceneBuilder implements WorldQuery {
  private forecourts(){
   const positions:number[]=[],indices:number[]=[],uvs:number[]=[],colors:number[]=[];
   const tile=SurfaceMaterials.tileMetres(this.area.kind==='town'||this.area.kind==='underground'?'cobble':'earth');
-  const facades=regionalFacades[this.area.id]!;
+  const facades=regionalFacades[this.area.id],sites=highlandSites[this.area.id];
   for(const [index,b] of this.area.buildings.entries()){
-   const key=facades[index];if(!key||['pillar','shipwreck','ruin','broken-wall'].includes(key))continue;
+   const key=facades?.[index]??sites?.[index]?.[6];if(!key||['pillar','shipwreck','ruin','broken-wall'].includes(key))continue;
    const masonry=key.startsWith('crown-')||key.startsWith('vault-')||key.startsWith('gothic-');
-   const rx=b.width*.62+1.5,rz=b.depth*.39+1.65,cx=b.x+b.width*.1,cz=b.z+b.depth*.35;
-   const nx=Math.ceil(rx*1.5),nz=Math.ceil(rz*1.5);
+   // Keep the apron at the doorway. A full-width patch on all four sides
+   // read as a road running through the building, especially at a junction.
+   const night=key.startsWith('crown-night-');
+   const rx=night?b.width*.49:Math.min(4.8,b.width*.37+.6);
+   const rz=night?3.25:Math.min(2.65,b.depth*.17+1.2);
+   const cx=b.x,cz=b.z+b.depth/2+.36;
+   const nx=Math.ceil(rx*2),nz=Math.ceil(rz*2);
    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
     const u=i*2/nx-1,v=j*2/nz-1,x=cx+u*rx,z=cz+v*rz;
     const wear=(paintedField(x*.65,z*.65)-.5)*.25;
     const r=masonry?Math.max(Math.abs(u),Math.abs(v),.66*(Math.abs(u)+Math.abs(v))):Math.hypot(u,v);
     const alpha=Math.min(1,Math.max(0,(1-r+wear)*3.2));
-    const dry=this.terrain.waters.every(w=>Math.abs(z-w.z)>w.depth/2+1||waterInset(w,x,z)<-1);
+    const dry=this.terrain.waters.every(w=>Math.abs(z-w.z)>w.depth/2+1||waterInset(w,x,z)<-1)
+     &&this.terrain.gorges.every(g=>gorgeEdge(g,x,z)<-1)
+     &&(!this.terrain.atlasBanks||this.terrain.atlasBanks.distance(x,z)<-.5)
+     &&!this.onBridgeDeck(x,z,.35);
     const a=positions.length/3;
     positions.push(x,this.height({x,z})+.036,z);uvs.push(x/tile,z/tile);
-    colors.push(.91,.86,.79,dry?alpha*.76:0);
+    colors.push(.94,.93,masonry?.98:.87,dry?alpha*.73:0);
     if(i<nx&&j<nz)indices.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);
    }
   }
@@ -928,6 +972,7 @@ export class SceneBuilder implements WorldQuery {
   // The two wheel tracks share the road mesh and world UVs. Short footpaths
   // and laid stone keep a continuous walking surface through the middle.
   const cartway=!paved&&width>=2.4,columns=cartway?9:5;
+  const nightPaving=paved&&this.area.campaignRegion==='R4';
   const fadeLength=Math.min(distance*.38,paved?.75:1.35);
   const join=(p:Point)=>this.onBridgeDeck(p.x,p.z,1.8)||this.area.exits.some(e=>e.doorway&&Math.hypot(e.x-p.x,e.z-p.z)<1.4);
   const startJoint=join(samples[0]),endJoint=join(samples[samples.length-1]);
@@ -950,7 +995,7 @@ export class SceneBuilder implements WorldQuery {
    const along=samples[i].along;
    const fade=Math.min(1,startJoint?1:along/fadeLength,endJoint?1:(distance-along)/fadeLength);
    const grain=paintedField(.72*x,.72*z),traffic=paintedField(.18*x+7,.18*z);
-   const wear=(paved?.65:.45)+.14*grain;
+   const wear=(nightPaving?.74:paved?.65:.45)+.14*grain;
    const vertex=(offset:number,alpha:number,shade:number)=>{
     const px=x-dz/len*offset,pz=z+dx/len*offset;
     positions.push(px,this.height({x:px,z:pz})+.035,pz);uvs.push(px/tile,pz/tile);
@@ -990,13 +1035,16 @@ export class SceneBuilder implements WorldQuery {
   if(this.area.id==='S17'&&b.name==='洞口石门框')return;
   const index=this.area.buildings.indexOf(b),site=highlandSites[this.area.id]?.[index];
   const facade=regionalFacades[this.area.id]?.[index];
-  const key=facade??site?.[6]??(this.area.kind==='underground'?'ruin':b.style);
+  const house=streetHouses.get(b);
+  // Public doors use -Z as the local front. HouseGeometry draws towards +Z.
+  if(house)n.setRotationFromEuler(0,(b.rotation??0)+180,0);
+  const key=marketStalls.get(b)??facade??site?.[6]??(this.area.kind==='underground'?'ruin':b.style);
   // Allow taller silhouettes inside the original blocked plot. This only
   // changes the height budget of the painting, never the collision bounds.
   const elevation=key==='gothic-chancery'||key==='gothic-nave'?Math.max(h,w*.88):h;
-  this.flatMapObjects.push({node:n,key,kind:'building',interior:b.enter,dimensions:new Vec3(w,elevation,d)});
+  this.flatMapObjects.push({node:n,key,kind:'building',interior:b.enter,streetHouse:house,dimensions:new Vec3(w,elevation,d)});
   // The regional paintings include their doors, machinery and timberwork.
-  if(this.painted&&facade)return;
+  if(house||this.painted&&facade)return;
   if(this.area.id==='S01'&&b.enter){n.setRotationFromEuler(0,0,0);n.setPosition(b.x,this.height(b)+.22,b.z);return;}
   if(this.painted&&this.area.id==='S01'&&!b.enter)return;
   if(b.style==='tent'){this.shape('Canvas','cone',new Vec3(0,h/2,0),new Vec3(w,h,d),this.area.id==='S09'?'#596c78':'#bfc9c6',n);this.box('Door',0,h*.28,-d*.43,w*.28,h*.5,.06,colors.timber,n);return;}
@@ -1113,7 +1161,7 @@ export class SceneBuilder implements WorldQuery {
   const n=new Node(o.id);this.root.addChild(n);n.setPosition(o.x,this.height(o),o.z);this.propNodes.set(o.id,n);if(o.actor&&o.action!=='meeting')return;
   // Reversible workstation props are supplied by their saved-state presenter,
   // so they do not inherit the generic paper-on-stool placeholder underneath.
-  if(o.action.startsWith('treasure_')||o.action==='highland_patrol_cache')return;
+  if(this.area.id.startsWith('room-')||o.action.startsWith('treasure_')||o.action==='highland_patrol_cache')return;
   if(o.action==='campaign_event'&&isEarlyStateProp(o.eventId))return;
   // Returning a quest to a standing NPC needs no second prop at their feet.
   if(o.action==='campaign_event'&&this.area.objects.some(a=>a.actor&&a.x===o.x&&a.z===o.z))return;
@@ -1358,7 +1406,30 @@ export class SceneBuilder implements WorldQuery {
     }
    }
    for(const [i,b] of this.area.buildings.entries()){
-    const key=facades[i];if(!key)continue;
+    const key=facades[i];
+    if(key?.startsWith('crown-night-')||id==='F13'&&!key){
+     // Reserve the entire walking approach. The two bases sit just inside
+     // the front corners of the parcel, behind its collision edge.
+     const palace=!key;
+     const front=b.z+(palace?-1:1)*(b.depth/2-.57);
+     const place=(prop:string,side:number,w:number,h:number,d:number)=>{
+      const x=b.x+side*(b.width/2-w/2-.16);
+      display('crown-detail-'+prop,x,front,w,h,d);
+     };
+     if(palace||key==='crown-night-gate'||key==='crown-night-prison'){
+      for(const side of [-1,1])place('brazier',side,1.22,2.1,1);
+     }else if(key==='crown-night-archive'||key==='crown-night-hall'||key==='crown-night-shrine'){
+      for(const side of [-1,1])place('lamp',side,1,3.65,.74);
+     }else if(key==='crown-night-pavilion'||key==='crown-night-barracks'||key==='crown-night-tower'){
+      place('banner',-1,1.42,4.65,.9);
+      place('brazier',1,1.05,1.95,.86);
+     }else if(key==='crown-night-forge'||key==='crown-night-store'||key==='crown-night-hoist'||key==='crown-night-pump'){
+      place('cargo',-1,1.79,2.12,1.05);
+      place('lamp',1,.94,3.4,.72);
+     }else if(key!=='crown-night-kiosk')place('lamp',-1,.94,3.3,.72);
+     continue;
+    }
+    if(!key)continue;
     const side=i%2?-1:1,x=b.x+side*(b.width/2-.62),z=b.z-b.depth/2+.5;
     if(key==='gothic-tomb'||key==='gothic-nave'){
      for(const s of [-1,1]){
@@ -1366,15 +1437,11 @@ export class SceneBuilder implements WorldQuery {
       if(key==='gothic-tomb')display('gravestone',corner,front,1.12,1.54,.78);
       else display('rocks-d',corner,front,2.59,1.31,1.8);
      }
-    }else if(['river-lodge','river-fisher','river-inn','river-mill','town-cottage'].includes(key)){
+    }else if(['river-lodge','river-fisher','river-inn','town-cottage'].includes(key)){
      this.decoration('tree',x,this.height({x,z})-.1,z,{height:4.8+noise(i,23)*1.8},'framing');
      this.decoration('fern-'+i,x-side*1.1,this.height({x,z}),z,{height:.92},'verge');
-    }else if(['crown-gate','crown-arcade','crown-hall','crown-treasury'].includes(key)){
-     for(const sign of [-1,1])display('pillar',b.x+sign*(b.width/2-.43),b.z+b.depth/2-.55,.96,2.25,.96);
     }else if(['vault-hoist','vault-furnace','highland-headframe'].includes(key)){
      display('highland-ore-cart',x,b.z+b.depth/2-.55,2.05,1.58,1.45);
-    }else if(['river-warehouse','river-market','highland-depot','crown-forge'].includes(key)){
-     display('cargo',x,b.z+b.depth/2-.54,1.9,1.42,1.4);
     }
    }
    return;
@@ -1397,13 +1464,15 @@ export class SceneBuilder implements WorldQuery {
   for(const [i,b] of this.area.buildings.entries()){
    // Anchor tall scenery to the occupied back corners. Keep the doorway,
    // the interaction apron and both directions along the path clear.
-   const corner=b.x+(i%2?-1:1)*(b.width/2-.38),rear=b.z+b.depth/2-.4;
+   const corner=b.x+(i%2?-1:1)*(b.width/2-.38),rear=b.z-b.depth/2+.4;
    if(['H01','H06','H14','H16'].includes(this.area.id)){
     this.decoration('tree',corner,this.height({x:corner,z:rear})-.14,rear,{height:4.3+noise(i,4)*2},'framing');
     this.decoration('tree',corner-1.7,this.height({x:corner-1.7,z:rear})-.11,rear,{height:3.1+noise(i,3)},'framing');
    }
    if(crossing&&Math.abs(b.x-crossing.deck.x)<17)continue;
-   const left=b.x-b.width/2+.34,front=b.z-b.depth/2+.18;
+   const key=highlandSites[id][i][6];
+   if(key.startsWith('market-')||key.startsWith('highland-')||key.startsWith('river-'))continue;
+   const left=b.x-b.width/2+.62,front=b.z+b.depth/2-.54;
    if(b.style==='ruin'||b.style==='gate'){
     display('broken-wall',left,front,2.85,1.48,.84);
     display('rocks-d',left+1.45,front-.64,1.7,.81,1.1);
@@ -1459,7 +1528,7 @@ export class SceneBuilder implements WorldQuery {
   }
   // Stonebridge already has individually placed frontage props. Elsewhere,
   // use the building's purpose to pick a small ground-level group.
-  if(this.area.id!=='S01'&&(this.area.kind==='town'||this.area.kind==='camp'))for(const [index,b] of this.area.buildings.entries()){
+  if(this.area.id!=='S01'&&!(this.painted&&(highlandSites[this.area.id]||regionalFacades[this.area.id]))&&(this.area.kind==='town'||this.area.kind==='camp'))for(const [index,b] of this.area.buildings.entries()){
    if(b.style==='ruin'||b.style==='gate')continue;
    const yaw=b.rotation??0,a=yaw*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a);
    const service=b.style==='barn'||b.style==='workshop'||b.style==='mill',side=index%2?-1:1,along=b.width*.32*side;
@@ -1517,6 +1586,9 @@ export class SceneBuilder implements WorldQuery {
   }
  }
  private pathsideDressing(){
+  // The market is a paved through-route. Its stock belongs to individual
+  // stalls, never to the shoulder of a path sampled from the spawn point.
+  if(this.painted&&this.area.id==='S01')return;
   const cave=this.area.kind==='underground',stone=this.area.palette==='stone',town=this.area.kind==='town'||this.area.kind==='camp',points:{x:number;z:number;seed:number}[]=[],used=new Set<string>();
   // Keep the established framing/collider candidates stable. Low decoration
   // selects separated groups from these candidates instead of filling each one.
@@ -1556,12 +1628,7 @@ export class SceneBuilder implements WorldQuery {
     }
    }else if(town){
     const crate=tall%3!==1,key=crate?'crate':'barrel',height=crate?.72:.94;
-    if(this.painted&&crate&&this.area.id==='S01'){
-     // Low flowering rails at the corners of the market retain the original
-     // solid centre; the leaves outside it are only ground cover.
-     const node=new Node('MarketVerge');this.root.addChild(node);node.setPosition(xx,yy,zz);
-     this.flatMapObjects.push({node,key:'wayside-verge',kind:'asset',dimensions:new Vec3(1.64,.93,.96),decorative:true,terrainRole:'verge'});
-    }else this.asset(key,xx,yy,zz,{width:crate?.87:.75,height,depth:crate?.73:.75,yaw:seed*37});
+    this.asset(key,xx,yy,zz,{width:crate?.87:.75,height,depth:crate?.73:.75,yaw:seed*37});
     this.addDressingObstacle(key,xx,zz,.85,.85,height);
    }else{
     this.asset('rocks-'+seed%6,xx,yy-.12,zz,{width:1.3,height:.7+noise(seed,38)*.7,depth:1.1,yaw:seed*43});

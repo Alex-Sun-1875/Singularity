@@ -5,7 +5,7 @@ import {deflateSync,inflateSync,strFromU8,strToU8} from '../../../../node_module
 import {GameSession,validateSnapshot,type GameState} from '../../core/GameSession';
 import type {WorldQuery} from '../../core/Contracts';
 import {achievementProgress} from '../../achievements/common/AchievementProgress';
-import {ACHIEVEMENTS} from '../../achievements/data/AchievementCatalog';
+import {ACHIEVEMENTS} from '../../data/achievements/AchievementCatalog';
 import {decodeJourneySnapshot,encodeJourneySnapshot,refreshReloadedEncounters} from './JourneySnapshot';
 
 /** New campaign rules use their own slots; historical saves are not migrated. */

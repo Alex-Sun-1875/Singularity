@@ -13,7 +13,7 @@ export function worksMesh(){
  });
 }
 export function usesIronwood(terrain:TerrainDef){
- return terrain.bridges.some(b=>b.material==='wood')||!!terrain.mineCrossing||['H04','H05','H07','H15','H19'].includes(terrain.id);
+ return terrain.bridges.some(b=>b.material==='wood')||!!terrain.mineCrossing||['S07','S15','H04','H05','H07','H15','H19'].includes(terrain.id);
 }
 
 // Local Z runs along the road. Transverse planks have a single continuous
@@ -153,8 +153,52 @@ function quays(mesh:Works,terrain:TerrainDef){
   }
  }
 }
+// Face the intake and outfall into the channel. All fittings stay inside
+// the existing wet rectangle, clear of the towpath and the mill chest.
+function sluices(mesh:Works,terrain:TerrainDef){
+ const water=terrain.waters[0],width=water.width-.32;
+ const count=terrain.id==='S07'?2:5,step=width/count;
+ const race=mesh.frame(water.x,water.y,water.z);
+ for(const dir of [-1,1]){
+  const end=race.frame(0,0,dir*(water.depth/2-.63),0,-dir);
+  end.box(0,-.36,-.12,width,1.78,.77,Granite,0x918d82);
+  end.box(0,1.42,-.04,width+.14,.18,.99,Granite,0xded7c9);
+  for(let i=0;i<count;i++){
+   const x=(i+.5)*step-width/2,r=step/2-.34;
+   const bay=end.frame(x,0,.32);
+   // Dark recessed mouth behind individual keyed stones and iron bars.
+   bay.panel(0,-.06,0,r*2,.53,Iron,0x423e36);
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/8,b=a+Math.PI/8;
+    const p:P=[r*Math.cos(a),.46+.65*Math.sin(a),0],q:P=[r*Math.cos(b),.46+.65*Math.sin(b),0];
+    bay.quad([0,.46,0],p,q,[0,.46,0],Iron,0x423e36);
+   }
+   bay.arch(0,.46,.09,r,.65,.24,.29,Granite,0xe3d9c0,9);
+   for(const sign of [-1,1])bay.box(sign*(r+.12),-.16,.09,.24,.64,.29,Granite,0xc2b5a3);
+   for(let j=-2;j<=2;j++)bay.box(j*r*.33,-.06,.05,.069,1.17-.08*j*j,.08,Iron);
+  }
+  if(dir===1)continue;
+  end.box(0,1.89,.12,width-.35,.17,.22,Oak);
+  for(let i=0;i<=count;i++){
+   const x=(i-count/2)*(width-.67)/count;
+   end.box(x,1.6,.12,.21,.62,.23,Bound);
+   end.box(x,2.2,.12,.25,.07,.27,Brass);
+  }
+  sheave(end,0,1.98,.25,.44);
+ }
+ const mill=terrain.id==='S07';
+ const side=mill?-1:1;
+ // The timber stays below the wheel and the pump's copper elbow.
+ const chute=race.frame(side*(water.width/2-.64),0,mill?-3.5:0,side,0);
+ chute.box(0,.34,0,2.55,.17,1.38,Boards,0xb49d79);
+ for(const s of [-1,1]){
+  chute.box(s*1.24,.38,0,.16,.47,1.41,Oak);
+  chute.box(s*1.15,-.23,-.58,.24,1.19,.25,Bound);
+ }
+}
 export function industrialDetails(mesh:Works,terrain:TerrainDef){
  quays(mesh,terrain);
+ if(terrain.id==='S07'||terrain.id==='S15')sluices(mesh,terrain);
  if(terrain.mineCrossing)riverRock(mesh,terrain,terrain.mineCrossing.deck);
  if(terrain.id==='H07'){
   const deck=terrain.bridges[0],g=mesh.frame(deck.x,deck.deckHeight,deck.z);

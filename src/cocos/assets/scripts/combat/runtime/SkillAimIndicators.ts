@@ -2,7 +2,7 @@ import {Camera,Color,Material,Mesh,MeshRenderer,Node,Vec3,gfx,utils} from 'cc';
 import type {Point} from '../../core/Contracts';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import type {FeedbackRole} from '../../shared/ui/FeedbackPalette';
-import {COMBAT_SKILLS} from '../data/PureSkills';
+import {COMBAT_SKILLS} from '../../data/combat/PureSkills';
 import type {SkillPreview} from './NativeSkillVfx';
 
 type Geometry={positions:number[];colors:number[];indices:number[];minPos:Vec3;maxPos:Vec3};

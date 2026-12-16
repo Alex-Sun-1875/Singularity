@@ -40,6 +40,5 @@ if __name__ == '__main__':
     facade('river-front', 'riverbend', (480, 92), [
         (119, 145), (165, 133), (191, 66), (220, 120), (265, 123), (302, 54),
         (333, 124), (365, 149), (359, 236), (338, 270), (278, 294), (166, 298), (126, 230)])
-    facade('crown-front', 'city', (610, 0), [
-        (22, 95), (60, 28), (133, 18), (183, -8), (325, -8), (375, 21), (478, 34),
-        (503, 130), (454, 175), (325, 174), (179, 178), (40, 159)])
+    # Night painting registered to the original day composite (same street and palace coordinates).
+    export(Image.open(source.parent / 'black-crown-v2/night-city.png'), 'crown-front')

@@ -1,10 +1,10 @@
 import type {GameSession,GameState} from '../../core/GameSession';
-import {STYLE_WEAPONS} from '../data/WeaponPower';
-import {EQUIPMENT,equipmentDirectDamageMultiplier,type EquipmentSlot} from '../data/Equipment';
+import {STYLE_WEAPONS} from '../../data/equipment/WeaponPower';
+import {EQUIPMENT,equipmentDirectDamageMultiplier,type EquipmentSlot} from '../../data/equipment/Equipment';
 import {equippedGearBonus,equippedDefense,equippedMaxHealth,equippedAttack,damageBonus,equippedPenetration,combatCriticalChance,combatCriticalMultiplier} from './EquipmentDice';
 import {equipmentAfterChange,type EquipmentChange} from './EquipmentChange';
 import {professionAcceptsItem,weaponCombatFamily} from '../../progression/common/CombatLoadouts';
-import {COMBAT_BALANCE,ELEMENTS,meanAttack,typeForCombatFamily,damageTakenMultiplier,playerDamageTakenMultiplier,defenseRating} from '../../combat/data/CombatBalance';
+import {COMBAT_BALANCE,ELEMENTS,meanAttack,typeForCombatFamily,damageTakenMultiplier,playerDamageTakenMultiplier,defenseRating} from '../../data/combat/CombatBalance';
 
 /** General-purpose auto gear evaluates a copied loadout's attack, critical,
  * reliable weapon bonuses and effective health. */

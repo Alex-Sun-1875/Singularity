@@ -1,14 +1,14 @@
 import {Camera,Color,Label,Material,Mesh,MeshRenderer,Node,SpriteFrame,Vec3,Vec4,gfx,isValid,primitives,screen,sys,utils} from 'cc';
 import type {GameSession,GroundLoot} from '../../core/GameSession';
-import {EQUIPMENT} from '../data/Equipment';
-import {SUPPLIES,isSupplyId} from '../data/Supplies';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {SUPPLIES,isSupplyId} from '../../data/equipment/Supplies';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {EquipmentArt} from './EquipmentArt';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import type {Hud} from '../../app/Hud';
-import type {ItemDef} from '../data/Equipment';
+import type {ItemDef} from '../../data/equipment/Equipment';
 import {equipmentDropPriority} from '../common/LootFeedback';
 import {equipmentText} from '../locales';
 

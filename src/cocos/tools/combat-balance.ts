@@ -3,10 +3,10 @@
  */
 import {writeFileSync} from 'node:fs';
 import {TrainingRange} from '../assets/scripts/debug/common/TrainingRange';
-import {COMBAT_SKILLS} from '../assets/scripts/combat/data/PureSkills';
+import {COMBAT_SKILLS} from '../assets/scripts/data/combat/PureSkills';
 import {COMBAT_LOADOUTS,prepareCombatLoadout,type CombatFamily} from '../assets/scripts/progression/common/CombatLoadouts';
 import {skillRankSpent,cumulativeXp,unlockSkills,baseMaxHp} from '../assets/scripts/progression/common/Progression';
-import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/progression/data/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL,attributePointBudget,skillPointBudget,combatBudgetLevel} from '../assets/scripts/data/progression/CampaignProgression';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 
 const stationaryThunder=process.argv.includes('--stationary-thunder');

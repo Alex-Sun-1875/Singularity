@@ -3,11 +3,11 @@ import {FIRE_MAGE_PALETTE} from '../../shared/assets/FireMagePalette';
 import {Vec3} from 'cc';
 import type {CombatSkillEvent,GameEvent,Point} from '../../core/Contracts';
 import type {GameSession,ProjectileState} from '../../core/GameSession';
-import {PURE_SKILLS,type SkillGeometry} from '../data/PureSkills';
+import {PURE_SKILLS,type SkillGeometry} from '../../data/combat/PureSkills';
 import type {VfxKind,VfxLineStyle,VfxLineTaper} from '../../shared/assets/VfxAssets';
-import {skillVfxGeometry} from '../data/SkillVfxGeometry';
+import {skillVfxGeometry} from '../../data/combat/SkillVfxGeometry';
 import {drawMeleeSweep,drawMeleeContact} from './MeleeSkillEffects';
-import {WARRIOR_ULTIMATE} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE} from '../../data/combat/WarriorUltimate';
 import {drawLightning,drawArrowWake,drawArrowContact,THUNDER_COLORS,ARROW_COLORS} from './SkillEnergyStrokes';
 import {drawThunderCharge,drawThunderFan,drawThunderThirdContact,drawThunderWardContact,drawThunderWardStep,drawThunderWardWrist} from './ThunderSupportEffects';
 

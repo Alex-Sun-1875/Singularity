@@ -1,19 +1,21 @@
-import {riverDistrict} from '../assets/scripts/chapters/chapter-03/data/RiverFields';
-import {RIVER_PINS} from '../assets/scripts/chapters/chapter-03/data/RiverPins';
+import {VISITS,visitFor} from '../assets/scripts/data/world/VisitCatalog';
+import {SHOP_SERVICES} from '../assets/scripts/data/trading/Shops';
+import {riverDistrict} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
+import {RIVER_PINS} from '../assets/scripts/data/chapters/chapter-03/RiverPins';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, R1_ROADS, getArea } from '../assets/scripts/world/data/WorldData';
+import { AREAS, R1_ROADS, getArea } from '../assets/scripts/data/world/WorldData';
 import type { AreaDef, Point, WorldQuery } from '../assets/scripts/core/Contracts';
-import {PALACE_SITES,PALACE_SCALE} from '../assets/scripts/world/data/PalaceSites';
-import {PALACE_DUNGEONS,dungeonPlan} from '../assets/scripts/world/data/PalaceDungeons';
+import {PALACE_SITES,PALACE_SCALE} from '../assets/scripts/data/world/PalaceSites';
+import {PALACE_DUNGEONS,dungeonPlan} from '../assets/scripts/data/world/PalaceDungeons';
 import { Navigation } from '../assets/scripts/navigation/runtime/Navigation';
 import { GameSession } from '../assets/scripts/core/GameSession';
-import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/campaign/data/Campaign';
-import {CAMPAIGN_EVENTS} from '../assets/scripts/campaign/data/CampaignEvents';
+import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/data/campaign/Campaign';
+import {CAMPAIGN_EVENTS} from '../assets/scripts/data/campaign/CampaignEvents';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
-import {CAMPAIGN_ROADS} from '../assets/scripts/world/data/CampaignGeography';
-import {MAIN_STORY_BOSSES} from '../assets/scripts/chapters/data/MainStoryBosses';
-import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/campaign/data/EarlyChapterContent';
+import {CAMPAIGN_ROADS} from '../assets/scripts/data/world/CampaignGeography';
+import {MAIN_STORY_BOSSES} from '../assets/scripts/data/chapters/MainStoryBosses';
+import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/data/campaign/EarlyChapterContent';
 
 const expectedRoads = `01-02 01-03 01-04 01-20 02-18 02-19 03-04 03-19 04-07 04-08 05-19 05-06 05-07 06-14 06-15 07-08 07-13 07-14 07-17 08-09 08-11 09-10 09-20 10-11 11-12 11-17 12-13 12-16 13-14 13-16 13-17 14-15 15-16`.split(' ').map(edge => edge.split('-').map(id => `S${id}`).sort().join('|')).sort();
 const edge = (a: string, b: string) => [a, b].sort().join('|');
@@ -42,7 +44,7 @@ test('town districts and the first underground loop preserve the geography graph
   const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')&&!dungeonPlan(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')&&!dungeonPlan(exit.to)).map(exit => edge(area.id, exit.to))));
   assert.deepEqual([...underground].sort(), CAMPAIGN_ROADS.filter(road=>road.a.startsWith('U1-')).map(road=>edge(road.a,road.b)).sort());
   assert.equal(Object.keys(AREAS).filter(id => id.startsWith('U2-')&&!dungeonPlan(id)).length,9);
-  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(PALACE_DUNGEONS)].sort());
+  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(PALACE_DUNGEONS),...Object.keys(VISITS)].sort());
   for(const plan of Object.values(PALACE_DUNGEONS)){
     assert.ok(getArea(plan.parent).exits.some(exit=>exit.to===plan.id&&exit.doorway));
     assert.deepEqual(getArea(plan.id).exits.map(exit=>exit.to),[plan.parent]);
@@ -91,7 +93,7 @@ test('permanent equipment sources remain finite and do not duplicate merchant st
   assert.ok(!caches.some(cache=>cache.item?.startsWith('T')));
   assert.ok(getArea('S07').objects.some(object=>object.eventId==='s07-skill-archive'));
   assert.ok(!objects().some(object => object.action === 'cache' && ['A10','A13','J03','W02','T03'].includes(object.item!)));
-  assert.deepEqual(objects().filter(object => object.merchant).map(object => [object.area,object.merchant]).sort(), [['S01-T3','jeweler'],['S01-T1','supplies'],['S01-T1','mira'],['S01-T3','lorn'],['S05','nightqi'],['H02','severin'],['B03','elise']].sort());
+  assert.deepEqual(objects().filter(object => object.merchant).map(object => [object.area,object.merchant]).sort(), Object.entries(SHOP_SERVICES).filter(([,s])=>AREAS[s.area]).map(([id,s])=>[s.area,id]).sort());
 });
 
 // Test real navigation: a 0.6m radius walker must reach every interactive point,
@@ -130,7 +132,7 @@ test('all local points and return entries are collision free and physically reac
     for (const exit of area.exits) {
       const destination = getArea(exit.to);
       assert.ok(walkable(destination, exit.entry), `${area.id}/${exit.id} return entry is safe`);
-      const pin=district&&RIVER_PINS[district.key][district.exits[exit.to]];
+      const pin=visitFor(exit.to)?.landing??(district&&RIVER_PINS[district.key][district.exits[exit.to]]);
       assert.ok(district?pin&&pin[0]===exit.x&&pin[1]===exit.z:Math.abs(exit.x) >= area.width / 2 - 3 || Math.abs(exit.z) >= area.depth / 2 - 3 || exit.id.includes('door') || exit.id.includes('E0'), `${area.id}/${exit.id} is on an actual border or doorway`);
       for (const other of area.exits) if (other.id !== exit.id) assert.ok(distance(exit,other) > 3, `${area.id} has distinct walking thresholds for ${exit.id} and ${other.id}`);
     }

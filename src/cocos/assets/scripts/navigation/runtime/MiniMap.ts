@@ -1,3 +1,4 @@
+import {visitFor} from '../../data/world/VisitCatalog';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {Camera,Color,Graphics,Label,Node,Quat,Sorting2D,Sprite,SpriteFrame,Texture2D,UITransform,director} from 'cc';
@@ -7,9 +8,9 @@ import type {GameSession,EnemyState} from '../../core/GameSession';
 import {bossKind,bossName,nearestBoss,BOSS_NOTICE_RANGE} from '../../combat/common/BossAwareness';
 import type {JourneyGuidance} from '../../journey/common/JourneyGuide';
 import {objectiveTarget,type ObjectiveTarget} from '../../journey/common/ObjectiveTarget';
-import {riverArea,riverPassages} from '../../world/data/ExpeditionAreas';
-import {AREAS} from '../../world/data/WorldData';
-import {playableExits} from '../../journey/data/ChapterJourney';
+import {riverArea,riverPassages} from '../../data/world/ExpeditionAreas';
+import {AREAS} from '../../data/world/WorldData';
+import {playableExits} from '../../data/journey/ChapterJourney';
 import {LocalCartography as Chart,type MiniMapFogState} from './LocalCartography';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {HUD_FEEDBACK_PREFIX,UiSkin} from '../../shared/ui/UiSkin';
@@ -128,7 +129,7 @@ export class MiniMap {
   this.guidance=guide;
   const area=AREAS[game.state.area];if(!area)return;
   const p=game.state.player,areaChanged=this.area!==area.id||this.journey!==game,oldBearing=this.bearing,oldTilt=this.tilt,oldScale=this.scale;this.journey=game;
-  const surveyed=riverArea(area.id);
+  const surveyed=riverArea(area.id)||!!visitFor(area.id);
   const explored=Chart.track(game);
   this.orient(camera,areaChanged,surveyed&&area.kind!=='interior');
   const projectionChanged=oldBearing!==this.bearing||oldTilt!==this.tilt,tilt=Math.max(.1,this.tilt);

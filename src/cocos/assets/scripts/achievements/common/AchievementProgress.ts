@@ -1,8 +1,8 @@
 import type {GameState} from '../../core/GameSession';
-import {JOURNEY_TASKS,journeyBossKey,journeyTaskKey} from '../../journey/data/ChapterJourney';
+import {JOURNEY_TASKS,journeyBossKey,journeyTaskKey} from '../../data/journey/ChapterJourney';
 import {highlandBlueprintCount,trailComplete} from '../../treasure/common/TreasureRules';
-import {TREASURE_TRAILS} from '../../treasure/data/TreasureCatalog';
-import {ACHIEVEMENTS,type AchievementId} from '../data/AchievementCatalog';
+import {TREASURE_TRAILS} from '../../data/treasure/TreasureCatalog';
+import {ACHIEVEMENTS,type AchievementId} from '../../data/achievements/AchievementCatalog';
 
 export type AchievementProgress = Partial<Record<AchievementId,number>>;
 

@@ -102,8 +102,14 @@ def bake(key):
         plan['crossings'] = [['8', '19'], ['8', '18'], ['18', '21']]
     if key in rooms:
         plan['rooms'] = rooms[key]
-        plan['inspect'] = {i: [*world(x-10, y-21), *world(x+10, y+3)]
-                           for i, (x, y) in pins.items() if i in rooms[key]}
+        fronts = json.loads((output/key/'objects.json').read_bytes()).get('frontages', {})
+        plan['inspect'] = {}
+        for i in rooms[key]:
+            x, y = pins[i]
+            u, v, size = fronts.get(i, (x, y-6, 9.375))
+            half = size*384/width
+            plan['inspect'][i] = [*world(min(x-3, u-half), min(y-3, v-15)),
+                                  *world(max(x+3, u+half), max(y+3, v))]
     # Keep the shared doorway and the regional gate independently selectable.
     if key in ('3', '6'):
         site, front, hall, name, box = {

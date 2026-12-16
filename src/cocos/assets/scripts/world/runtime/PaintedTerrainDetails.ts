@@ -1,8 +1,8 @@
 import {Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Texture2D,Vec4,gfx,primitives,utils} from 'cc';
-import {ironwood,MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../data/MapArt';
+import {ironwood,MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../../data/world/MapArt';
 import {bridgeHeads,industrialDetails,timberSpan,worksMesh} from './HighlandWorks';
 import {gorgeEdge,waterInset,waterX} from './Terrain';
-import {marketPaving,townGround,townPlots,type TownGround} from '../data/StonebridgeTown';
+import {marketPaving,townGround,townPlots,type TownGround} from '../../data/world/StonebridgeTown';
 import type {SceneBuilder,FlatEnvironmentPatch} from './SceneBuilder';
 import type {BridgeDef} from './Terrain';
 
@@ -53,6 +53,10 @@ export class PaintedTerrainDetails {
    if(this.world.area.kind==='underground'){
     material.setProperty('sunlit',new Vec4(.115,.46,.50,1));
     material.setProperty('shallows',new Vec4(.35,.64,.61,1));
+   }else if(this.world.area.id==='S07'||this.world.area.id==='S15'){
+    // Reflected stone and silt in the narrow millrace and pump channel.
+    material.setProperty('sunlit',new Vec4(.095,.47,.49,1));
+    material.setProperty('shallows',new Vec4(.40,.67,.56,1));
    }else if(this.style.family==='reed-marsh'&&!this.world.area.id.startsWith('H')){
     material.setProperty('sunlit',new Vec4(.085,.535,.59,1));
     material.setProperty('shallows',new Vec4(.43,.78,.72,1));
@@ -145,7 +149,7 @@ export class PaintedTerrainDetails {
   };
   for(const tree of this.world.terrain.barriers)if(tree.kind==='orchard')softPatch('leaf',tree.x+.5,tree.z-.4,tree.height*.99,tree.height*.82,.88);
   // Worn shared forecourts join neighbouring buildings into distinct streets.
-  for(const [x,z,rx,rz] of [[-28,-20,26,13],[-26,20,26,14],[36,19,23,15],[40,-23,24,14],[-1,-10,20,17],[25,2,14,10],[-4,46,15,9],[-2,-48,13,11]])
+  for(const [x,z,rx,rz] of [[-28,-20,26,13],[-26,20,26,14],[36,19,23,15],[40,-23,24,14],[-1,-10,20,17],[25,2,14,10],[-10,43,14,8],[-11,-41,13,9]])
    softPatch('lane',x,z,rx,rz,.92);
   for(const [kind,x,z,w,d] of townPlots)softPatch('lane',x,z,w*.73,d*.83,kind==='garden'?.83:.68);
   const plot=(key:TownGround,cx:number,cz:number,w:number,d:number,yaw:number)=>{
@@ -384,20 +388,23 @@ export class PaintedTerrainDetails {
   for(const {key,node,dimensions:d,kind} of this.world.flatMapObjects){
    if(kind!=='building'||!d||!key.startsWith('crown-')&&!key.startsWith('vault-'))continue;
    const base=node.worldPosition,front=base.z+d.z/2,span=Math.min(4.5,d.x*.45);
-   const grand=['crown-hall','crown-gate','crown-arcade','crown-treasury'].includes(key);
-   if(grand||key==='vault-library'||key==='vault-stairs'||key==='vault-shrine'){
+   const publicDoor=['crown-night-hall','crown-night-gate','crown-night-archive','crown-night-treasury','crown-night-prison','crown-night-shrine'].includes(key);
+   if(publicDoor){
+    // Low stepped plinth, flush with the pictured doorway. Keep the side
+    // stones below the lamp sills and behind the leading edge of the plot.
+    for(let i=0;i<3;i++){
+     const z=front-.17-i*.33,y=this.world.height({x:base.x,z});
+     this.box(true,base.x,y-.07+i*.055,z,span+.48-i*.26,.32+i*.11,.33);
+    }
+    for(const side of [-1,1]){
+     const x=base.x+side*(span/2+.56),z=front-.62,y=this.world.height({x,z});
+     this.box(true,x,y+.04,z,.5,.76,1.08);
+     this.box(true,x,y+.47,z,.58,.1,1.16);
+    }
+   }else if(key==='vault-library'||key==='vault-stairs'||key==='vault-shrine'){
     for(let i=0;i<3;i++){
      const x=base.x,z=front-.27-i*.48,y=this.world.height({x,z});
      this.box(true,x,y-.06+i*.06,z,span+.9-i*.33,.35+i*.12,.46);
-    }
-   }
-   if(!grand)continue;
-   for(const side of [-1,1]){
-    const x=base.x+side*(d.x/2-.54);
-    for(let i=0;i<4;i++){
-     const z=front-1.51-i*1.29,y=this.world.height({x,z}),h=.87+(3-i)*.18;
-     this.box(true,x,y+(h-.55)/2,z,.71,h+.55,1.27);
-     this.box(true,x,y+h+.08,z,.86,.16,1.28);
     }
    }
   }

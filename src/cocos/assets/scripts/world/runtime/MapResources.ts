@@ -1,7 +1,7 @@
 import {Asset,Texture2D} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
 import {gameResources as resources} from '../../shared/assets/GameResources';
-import {getMapArt} from '../data/MapArt';
+import {getMapArt} from '../../data/world/MapArt';
 
 type AssetType<T extends Asset>={new(...args:any[]):T};
 type Region={assets:Set<Asset>;pending:Map<string,Promise<Asset>>;prefetched:Set<string>};

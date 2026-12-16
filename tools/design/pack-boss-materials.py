@@ -14,7 +14,7 @@ RESOURCES = COCOS / 'assets/resources'
 SOURCE = ROOT / 'source-art/encounters/boss-2d-redesign-v4'
 RENDERED = COCOS / 'assets/scripts/combat/runtime/BossMaterialAtlases.ts'
 SKILL_STROKES = RENDERED.with_name('SkillEnergyStrokes.ts')
-REGISTRY = COCOS / 'assets/scripts/chapters/data/BossAssets.ts'
+REGISTRY = COCOS / 'assets/scripts/data/chapters/BossAssets.ts'
 OWNERS = {
     'BOSS_R1': 'limestone limestoneAlt slabBank slabBed slabCrest stoneLedge captainDust captainSweepDust captainSweepFront captainChipA captainChipB captainChipC crosscutLeft crosscutRight',
     'BOSS_R2': 'thunder waterCrest waterBreaker wardenFilament wardenSurge',

@@ -1,4 +1,4 @@
-import {bellSluiceFooting,bellSluiceLamp,type UndergroundAccessKind} from '../data/UndergroundAccess';
+import {bellSluiceFooting,bellSluiceLamp,type UndergroundAccessKind} from '../../data/world/UndergroundAccess';
 import {Finish as F,HouseGeometry,type P} from './HouseGeometry';
 import {masonry,Stone} from './DungeonScenery';
 

@@ -1,7 +1,7 @@
 import {skillResourceText,resourceCostText} from '../../combat/common/ClassResource';
 import {Label,Node,ScrollView,UITransform,Vec2} from 'cc';
 import type {GameSession} from '../../core/GameSession';
-import {COMBAT_SKILLS,COMBAT_SKILL_LIST} from '../../combat/data/PureSkills';
+import {COMBAT_SKILLS,COMBAT_SKILL_LIST} from '../../data/combat/PureSkills';
 import {COMBAT_LOADOUTS,type CombatFamily} from '../common/CombatLoadouts';
 import {preparationText} from '../locales';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';

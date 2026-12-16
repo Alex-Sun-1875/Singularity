@@ -1,6 +1,6 @@
 import {Color,Node,UITransform} from 'cc';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
-import type {ItemDef} from '../data/Equipment';
+import type {ItemDef} from '../../data/equipment/Equipment';
 import {EquipmentArt} from './EquipmentArt';
 
 /** The engraved compass and the item sprite share the same inset in both views. */

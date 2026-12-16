@@ -40,7 +40,7 @@
 
 后续若增加章节传奇，可复用「断岳之誓」四流派款 `LC2_T_L_*`（Lv16）或「山桥破阵」四流派款 `LC2_B_L_*`（Lv18），保留其真实装备等级。首批选择成长传奇，适合不同角色等级的玩家。
 
-依据：[成长传奇定义及成长计算](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)、[唯一性及来源校验](../../src/cocos/assets/scripts/equipment/common/GrowingEquipmentLoot.ts)、[章节传奇定义](../../src/cocos/assets/scripts/equipment/data/EquipmentLifecycle.ts)、[首领掉落与保底](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts)。
+依据：[成长传奇定义及成长计算](../../src/cocos/assets/scripts/data/equipment/GrowingEquipment.ts)、[唯一性及来源校验](../../src/cocos/assets/scripts/equipment/common/GrowingEquipmentLoot.ts)、[章节传奇定义](../../src/cocos/assets/scripts/data/equipment/EquipmentLifecycle.ts)、[首领掉落与保底](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts)。
 
 ## 高级宝石自选
 
@@ -68,7 +68,7 @@
 
 提前领取时显示「已入库 · Lv40可镶嵌」等真实状态。宝石库存页和兑换记录须能查看尚未达到使用等级的高阶库存，不能只列当前可镶嵌的级别而让已领宝石不可见。兑换不提高角色等级、不解除镶嵌限制。
 
-依据：[宝石级别、属性、容量与计算](../../src/cocos/assets/scripts/gems/data/Gems.ts)、[镶嵌和合成规则](../../src/cocos/assets/scripts/gems/common/GemWorkshop.ts)、[现有宝石界面](../../src/cocos/assets/scripts/gems/runtime/GemPanel.ts)。
+依据：[宝石级别、属性、容量与计算](../../src/cocos/assets/scripts/data/gems/Gems.ts)、[镶嵌和合成规则](../../src/cocos/assets/scripts/gems/common/GemWorkshop.ts)、[现有宝石界面](../../src/cocos/assets/scripts/gems/runtime/GemPanel.ts)。
 
 ## 选择与领取流程
 

@@ -1,4 +1,5 @@
-import {chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
+import {HEALTH_POTION_THRESHOLD,QUEST_BOSS_EVADE_CHANCE} from '../../data/automation/AutomationPolicy';
+import {chainwellTarget} from '../../data/chapters/chapter-02/bosses/chainwell-warden/ChainwellTriad';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {allocatedSkillRank} from '../../progression/common/Progression';
 import type {AreaDef,ExitDef,GameEvent,InputFrame,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
@@ -6,25 +7,25 @@ import {interactionApproachPath,interactionInRange} from '../../navigation/commo
 import type {BossDirectory} from '../../combat/common/BossDirectory';
 import {bossText} from '../../combat/locales/bosses';
 import type {GameSession,EnemyState} from '../../core/GameSession';
-import {EQUIPMENT,type EquipmentSlot} from '../../equipment/data/Equipment';
+import {EQUIPMENT,type EquipmentSlot} from '../../data/equipment/Equipment';
 import {recommendedEquipmentChange} from '../../equipment/common/EquipmentRecommendation';
 import {equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
 import {bossArena,bossDisengaged,enemyHurtRadius,enemyContains,enemyProfile,type BossArena} from '../../combat/common/EnemyCombat';
-import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
+import {COMBAT_SKILLS} from '../../data/combat/PureSkills';
 import {ellipseTouches} from '../../combat/common/CombatGeometry';
-import {WARRIOR_ULTIMATE_CONTACT,warriorUltimateTouches} from '../../combat/common/WarriorUltimate';
-import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
-import {JOURNEY_TASKS,chapterForArea} from '../../journey/data/ChapterJourney';
-import {CAMPAIGN_STAGES,nextCampaignStage} from '../../journey/data/CampaignStages';
-import {PLAYER_MAX_LEVEL} from '../../progression/data/CampaignProgression';
+import {WARRIOR_ULTIMATE_CONTACT,warriorUltimateTouches} from '../../data/combat/WarriorUltimate';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../data/world/MonsterEcology';
+import {JOURNEY_TASKS,chapterForArea} from '../../data/journey/ChapterJourney';
+import {CAMPAIGN_STAGES,nextCampaignStage} from '../../data/journey/CampaignStages';
+import {PLAYER_MAX_LEVEL} from '../../data/progression/CampaignProgression';
 import {journeyGuidance,journeyQueueStatus,journeyTargetKey,type JourneyGuidance} from '../../journey/common/JourneyGuide';
 import {BOUNTY_LIMIT,bountyTarget,bountyWanted,bountyReady,type BountyKind,type BountyPolicy} from './Bounty';
 import {BOARD,MIRA,INN} from '../../journey/common/MercenaryContracts';
 import {bountyRewardText} from '../locales';
 import {availableRoute,BOSS_EDGE_INSET,BOSS_FIGHT_INSET,enemyApproachPath,routeBlockage,exitBlockage,pathBlockage,navigationBlockageText} from './AutomationRoute';
-import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
-import {CHAPTER_EXPEDITIONS,expeditionChestId} from '../../chapters/chapter-02/data/ChapterExpeditions';
-import {remainingPatrol} from '../../chapters/chapter-02/data/ChapterPatrols';
+import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
+import {CHAPTER_EXPEDITIONS,expeditionChestId} from '../../data/chapters/chapter-02/ChapterExpeditions';
+import {remainingPatrol} from '../../data/chapters/chapter-02/ChapterPatrols';
 import {automationText as tr} from '../locales';
 export {availableRoute} from './AutomationRoute';
 
@@ -35,8 +36,7 @@ export interface AutomationStep {input:InputFrame;travel?:ExitDef;pickup?:string
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const still=():InputFrame=>({x:0,z:0});
 const arenaLanding=(arena:BossArena|undefined,p:Point)=>!arena||distance(arena.center,p)<=arena.radius-BOSS_EDGE_INSET;
-const HEALTH_POTION_THRESHOLD=.5;
-const QUEST_BOSS_EVADE_CHANCE=.5;
+
 function healthPotionReady(game:GameSession):boolean {
  const {player,cooldowns}=game.state;
  return player.hp>0&&player.hp<=player.maxHp*HEALTH_POTION_THRESHOLD&&player.healthPotions>0&&(cooldowns.consumable??0)<=1e-6;

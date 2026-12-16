@@ -19,7 +19,7 @@
 
 ## 数据契约与兼容
 
-- `journey/data/ChapterJourney.ts` 保留章节 ID、首领、战场、等级、任务目标、奖励和真实首领击败判定。
+- `data/journey/ChapterJourney.ts` 保留章节 ID、首领、战场、等级、任务目标、奖励和真实首领击败判定。
 - `journeyChapterDisplay(chapter)` 提供 `id`、`name`、`title`、`story`、`available`；第三章标题为“第3章 · 敬请期待”。未来章节的内部规划名保留供内容维护，不参与当前展示。
 - 中英文简介随 `journey/locales/ChapterStoryText.ts` 维护；游戏界面沿用当前中文展示规则。
 - 已有任务完成凭证、导航、奖励与回看记录无需迁移；不存在未来章节的伪任务或提前领取入口。

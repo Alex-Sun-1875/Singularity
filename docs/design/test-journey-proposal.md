@@ -128,6 +128,6 @@
 ### 本次核对依据
 
 - [构建配置](../../src/cocos/tools/build-profile.cjs) · [原开发工具](../../src/cocos/assets/scripts/debug/common/DevelopmentTools.ts) · [自动任务](../../src/cocos/assets/scripts/automation/common/Automation.ts)
-- [等级与章节](../../src/cocos/assets/scripts/progression/data/CampaignProgression.ts) · [阶段与前置](../../src/cocos/assets/scripts/journey/data/CampaignStages.ts) · [经验来源](../../src/cocos/assets/scripts/progression/data/CampaignExperience.ts) · [地图门槛](../../src/cocos/assets/scripts/world/data/MonsterEcology.ts)
-- [主线 Boss](../../src/cocos/assets/scripts/chapters/data/MainStoryBosses.ts) · [再战结算](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts) · [首领目录](../../src/cocos/assets/scripts/combat/common/BossDirectory.ts)
+- [等级与章节](../../src/cocos/assets/scripts/data/progression/CampaignProgression.ts) · [阶段与前置](../../src/cocos/assets/scripts/data/journey/CampaignStages.ts) · [经验来源](../../src/cocos/assets/scripts/data/progression/CampaignExperience.ts) · [地图门槛](../../src/cocos/assets/scripts/data/world/MonsterEcology.ts)
+- [主线 Boss](../../src/cocos/assets/scripts/data/chapters/MainStoryBosses.ts) · [再战结算](../../src/cocos/assets/scripts/equipment/common/BossLoot.ts) · [首领目录](../../src/cocos/assets/scripts/combat/common/BossDirectory.ts)
 - [本机存储](../../src/cocos/assets/scripts/platform/PlatformStorage.ts) · [存档与备份](../../src/cocos/assets/scripts/persistence/common/SaveStore.ts) · [存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts) · [平台成就入口](../../src/cocos/assets/scripts/platform/taptap/TapPlatform.ts)

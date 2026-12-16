@@ -1,8 +1,8 @@
-import type {EquipmentSlot,ItemDef} from '../data/Equipment';
-import {itemGrowthStats} from '../data/GrowingEquipment';
+import type {EquipmentSlot,ItemDef} from '../../data/equipment/Equipment';
+import {itemGrowthStats} from '../../data/equipment/GrowingEquipment';
 import {equipmentStory} from '../common/EquipmentStories';
-import {equipmentAttackRange} from '../data/Equipment';
-import {attackRangeText,defensePenetration,ELEMENTS} from '../../combat/data/CombatBalance';
+import {equipmentAttackRange} from '../../data/equipment/Equipment';
+import {attackRangeText,defensePenetration,ELEMENTS} from '../../data/combat/CombatBalance';
 import {itemResistance} from '../common/EquipmentDice';
 
 export const EQUIPMENT_SLOT_NAMES:Record<EquipmentSlot,string>={weapon:'主手',offhand:'副手',head:'头部',chest:'身体',hands:'手套',feet:'靴',ringLeft:'左戒',ringRight:'右戒',necklace:'项链'};

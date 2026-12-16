@@ -10,9 +10,9 @@ import {PreparationControls} from '../../shared/ui/PreparationControls';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {HIGHLAND_BLUEPRINT_CACHES} from '../../chapters/chapter-02/data/HighlandBlueprints';
+import {HIGHLAND_BLUEPRINT_CACHES} from '../../data/chapters/chapter-02/HighlandBlueprints';
 import {achievementProgress} from '../common/AchievementProgress';
-import {ACHIEVEMENTS,type AchievementGrade,type AchievementId} from '../data/AchievementCatalog';
+import {ACHIEVEMENTS,type AchievementGrade,type AchievementId} from '../../data/achievements/AchievementCatalog';
 import {achievementText as text} from '../locales/AchievementText';
 
 const chest='ui/treasure-v2/chest-open';

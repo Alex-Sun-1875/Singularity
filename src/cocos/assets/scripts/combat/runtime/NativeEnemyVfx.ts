@@ -2,7 +2,7 @@ import {Node,MeshRenderer,Vec3,Camera,Texture2D} from 'cc';
 import type {GameEvent,Point} from '../../core/Contracts';
 import type {GameSession,EnemyState,ProjectileState} from '../../core/GameSession';
 import {enemyProfile,enemyContains,enemyActiveGeometry,type EnemyResolvedGeometry,type EnemyHazardState} from '../common/EnemyCombat';
-import {ENEMY_COMBAT_PROFILES,type BossReleaseMaterial,type EnemyAttackStep,type EnemyDamageElement} from '../data/EnemyCombat';
+import {ENEMY_COMBAT_PROFILES,type BossReleaseMaterial,type EnemyAttackStep,type EnemyDamageElement} from '../../data/combat/EnemyCombat';
 import type {SkillVfxHost} from './NativeSkillVfx';
 import {VfxAssets,type VfxLineStyle} from '../../shared/assets/VfxAssets';
 import {damageFeedbackRole,FEEDBACK_PALETTE} from '../../shared/ui/FeedbackPalette';

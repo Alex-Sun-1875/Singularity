@@ -1,7 +1,7 @@
 import type {EnemyState,GameState} from '../../core/GameSession';
 import type {GameEvent,Point} from '../../core/Contracts';
 import {petCombatProfile,petSignatureView} from './PetSystem';
-import {petSpecies} from '../data/Pets';
+import {petSpecies} from '../../data/pets/Pets';
 import {petAvailable} from './PetAccess';
 import {clearPetSkillEffects,petEffectActive,type PetEffectKind} from './PetSkillEffects';
 

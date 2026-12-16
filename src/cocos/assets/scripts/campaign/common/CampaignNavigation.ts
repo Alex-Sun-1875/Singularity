@@ -2,14 +2,14 @@ import type {AreaDef} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
 import {availableRoutes} from '../../automation/common/AutomationRoute';
-import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../data/CampaignEvents';
-import {CAMPAIGN_ENEMY_TEMPLATES} from '../data/Campaign';
+import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../../data/campaign/CampaignEvents';
+import {CAMPAIGN_ENEMY_TEMPLATES} from '../../data/campaign/Campaign';
 import {campaignText} from '../locales';
-import {CHAINWELL_LEADER,chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
+import {CHAINWELL_LEADER,chainwellTarget} from '../../data/chapters/chapter-02/bosses/chainwell-warden/ChainwellTriad';
 import {chapterTwoEncounterView} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
-import {pacingFightEnemies} from '../data/EarlyChapterContent';
-import {remainingPatrol} from '../../chapters/chapter-02/data/ChapterPatrols';
-import {clueObjectId} from '../../treasure/data/TreasureCatalog';
+import {pacingFightEnemies} from '../../data/campaign/EarlyChapterContent';
+import {remainingPatrol} from '../../data/chapters/chapter-02/ChapterPatrols';
+import {clueObjectId} from '../../data/treasure/TreasureCatalog';
 
 export interface CampaignPrerequisiteTarget {id:string;destination:NavigationTarget;blocked:boolean}
 

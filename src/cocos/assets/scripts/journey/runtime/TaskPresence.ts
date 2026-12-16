@@ -35,7 +35,7 @@ export class TaskPresence {
  update(game:GameSession,guide:JourneyGuidance|null,hidden=false,interactionId?:string){
   const target=objectiveTarget(game,guide);this.target=target?.id??'';
   // Enemy names and HP belong to EnemyCombatFeedback, not a second quest caption.
-  if(hidden||!target||target.type==='enemy'||target.id===interactionId){this.placement=undefined;this.hide();return;}
+  if(hidden||!target||target.type==='enemy'||target.id===interactionId||target.type==='exit'&&this.world.area.id.startsWith('room-')){this.placement=undefined;this.hide();return;}
   if(!this.root?.isValid||this.width!==this.hud.width||this.height!==this.hud.height)this.build();
   const p=game.state.player,{x,z}=target.point,revision=this.world.groundProjectionVersion;
   const priorSight=this.sight;

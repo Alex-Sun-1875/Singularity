@@ -36,7 +36,7 @@
 
 - 0.3.129 通过类型检查、262 项项目测试、官方转换和包体校验。核对 100 个分包，5 份试走地图配置、35 个房间入口对应的 7 种室内底图、共用着色器、地图面板用图和 30 份在用敌人外观清单都能从最终 ZIP 的 Cocos 配置解析。按 UUID 和 SHA-256 比较，0.3.127 的 1,047 张 ASTC 4×4 贴图中排除了 96 张，剩余 951 张内容完全一致。
 - 0.3.129 使用平台登录和正常玩法规则，保留 test 靶场，未上传、未在 TapTap 真机验收。后续实机检查标题和日志入口、区域间往返、室内与地下二层返回、首领与增援显示，并记录冷启动到可操作时的流量。
-- 开放章节或修改试走入口时，将 [资源配置](../../src/cocos/release/shared/resources.json) 中的 `htmlOnlyFolders`、`htmlOnlyFiles` 和 `map-atlas.includeFiles` 与 [试走区域表](../../src/cocos/assets/scripts/world/data/ExpeditionAreas.ts)、[可玩区域](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts)、增援、靶场及 [地图面板](../../src/cocos/assets/scripts/navigation/runtime/MapPanel.ts) 对照。重新打包时，[分包脚本](../../src/cocos/tools/minigame/resources.py) 同步生成路由，并阻止排除目录回落到 `resources`。
+- 开放章节或修改试走入口时，将 [资源配置](../../src/cocos/release/shared/resources.json) 中的 `htmlOnlyFolders`、`htmlOnlyFiles` 和 `map-atlas.includeFiles` 与 [试走区域表](../../src/cocos/assets/scripts/data/world/ExpeditionAreas.ts)、[可玩区域](../../src/cocos/assets/scripts/data/journey/ChapterJourney.ts)、增援、靶场及 [地图面板](../../src/cocos/assets/scripts/navigation/runtime/MapPanel.ts) 对照。重新打包时，[分包脚本](../../src/cocos/tools/minigame/resources.py) 同步生成路由，并阻止排除目录回落到 `resources`。
 - 已检查小游戏与网页的 test、dev、release 六种配置。网页 test 保留全部 14 个试走区域，小游戏 test 保留 5 个。其余档位都排除试走资源。本次实包验证仅覆盖 TapTap test。
 
 0.3.129 完整 ZIP 的 SHA-256 为 `d3ed98a7784bfade0a6e4810d638267e81d4c9126e95f33bf32ed6c9cb76d391`。

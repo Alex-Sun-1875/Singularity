@@ -1,7 +1,7 @@
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {BlockInputEvents,ButtonComponent as Button,Color,isValid,Label,Node} from 'cc';
 import type {GameSession} from '../../core/GameSession';
-import {EQUIPMENT} from '../data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {EquipmentArt,type EquipmentArtDef,type EquipmentArtManifest,type EquipmentFamily} from './EquipmentArt';
 import type {Hud} from '../../app/Hud';
 import {GoldPanelHeader} from '../../shared/ui/GoldPanelHeader';

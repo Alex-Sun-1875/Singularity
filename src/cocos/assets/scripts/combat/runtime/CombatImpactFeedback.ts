@@ -3,7 +3,7 @@ import {HUD_FEEDBACK_PREFIX,UiSkin} from '../../shared/ui/UiSkin';
 import {Camera,Color,Node,Sprite,SpriteFrame,UITransform,Vec2,Vec3,isValid} from 'cc';
 import type {GameEvent,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
-import {impactKey,impactStyle,combatOutcomeStyle,type ImpactStyle} from '../data/CombatImpact';
+import {impactKey,impactStyle,combatOutcomeStyle,type ImpactStyle} from '../../data/combat/CombatImpact';
 import type {Hud} from '../../app/Hud';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';

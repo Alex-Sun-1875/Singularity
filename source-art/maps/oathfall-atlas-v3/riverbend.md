@@ -108,7 +108,7 @@
 
 岸石和小型植被复用原裁片，单独排入 1024×1024 的 `river-banks.png`，各格留出缩小过滤边距。烘焙时按落脚点从北向南排序，实景按同一顺序合批绘制，保留深度测试并关闭这批裁片的深度写入。建筑与大型道具继续使用 `river-details.png`。
 
-[river_rooms.py](river_rooms.py) 保存各处见闻，门槛、基座与地标随地图一同生成。室内的落脚点、点击范围与障碍按原图像素标在 [ExpeditionAreas.ts](../../../src/cocos/assets/scripts/world/data/ExpeditionAreas.ts)。这些角色视角图来自 Cocos 测试档 Web 预览。生成原图与实景验收分开记录，尚未做 TapTap 真机验收。
+[river_rooms.py](river_rooms.py) 保存各处见闻，门槛、基座与地标随地图一同生成。室内的落脚点、点击范围与障碍按原图像素标在 [ExpeditionAreas.ts](../../../src/cocos/assets/scripts/data/world/ExpeditionAreas.ts)。这些角色视角图来自 Cocos 测试档 Web 预览。生成原图与实景验收分开记录，尚未做 TapTap 真机验收。
 
 ### Web 试走记录
 

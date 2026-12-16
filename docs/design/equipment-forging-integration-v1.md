@@ -44,7 +44,7 @@
 
 ## 代码位置
 
-- [装备目录与逐件上限](../../src/cocos/assets/scripts/equipment/data/Equipment.ts)、[成本与经验曲线](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)。
+- [装备目录与逐件上限](../../src/cocos/assets/scripts/data/equipment/Equipment.ts)、[成本与经验曲线](../../src/cocos/assets/scripts/data/crafting/EquipmentForging.ts)。
 - [强化与传承事务](../../src/cocos/assets/scripts/crafting/common/EquipmentForging.ts)、[会话及实际属性](../../src/cocos/assets/scripts/core/GameSession.ts)、[存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts)。
 - [养成面板](../../src/cocos/assets/scripts/crafting/runtime/ForgingPanel.ts)、[菜单与商店入口](../../src/cocos/assets/scripts/app/Menus.ts)、[行囊入口](../../src/cocos/assets/scripts/equipment/runtime/CharacterPanel.ts)。
 

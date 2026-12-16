@@ -1,6 +1,6 @@
 import {Camera,Vec3} from 'cc';
 import type {Point} from '../../core/Contracts';
-import type {CombatSkillRank} from '../../combat/data/PureSkills';
+import type {CombatSkillRank} from '../../data/combat/PureSkills';
 
 /** Presentation bounds sampled from authored skill geometry; never used for damage. */
 export function skillFramingPoints(player:Point,target:Point,angle:number,rank:CombatSkillRank|undefined,height:(p:Point)=>number):Vec3[]{

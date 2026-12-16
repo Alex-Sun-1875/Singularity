@@ -1,11 +1,13 @@
+import {CHEST_REWARDS,CHEST_POLICY,CHEST_QUALITY_BANDS,BLUEPRINT_EXTRAS} from '../../data/treasure/ChestRewards';
+export {CHEST_QUALITY_BANDS};
 import type {GameState} from '../../core/GameSession';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {REGIONAL_LOOT_POOLS} from '../../campaign/data/CampaignLoot';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {REGIONAL_LOOT_POOLS} from '../../data/campaign/CampaignLoot';
 import {equipmentD20,equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
-import {gemTierForLevel,GEM_STATS,gemBankKey} from '../../gems/data/Gems';
-import {CHESTS,TREASURE_TRAILS,TREASURE_POLICY,chestById,chestName,chestSource,treasureCheckId,treasureCheck,trailById,type ChestDef,type ChestTier,type TreasureClue,type TreasureTrail} from '../data/TreasureCatalog';
+import {gemTierForLevel,GEM_STATS,gemBankKey} from '../../data/gems/Gems';
+import {CHESTS,TREASURE_TRAILS,TREASURE_POLICY,chestById,chestName,chestSource,treasureCheckId,treasureCheck,trailById,type ChestDef,type ChestTier,type TreasureClue,type TreasureTrail} from '../../data/treasure/TreasureCatalog';
 import {treasureText as T} from '../locales/TreasureText';
-import {HIGHLAND_BLUEPRINT_CACHES,highlandPatrolRounds,type HighlandBlueprintCache} from '../../chapters/chapter-02/data/HighlandBlueprints';
+import {HIGHLAND_BLUEPRINT_CACHES,highlandPatrolRounds,type HighlandBlueprintCache} from '../../data/chapters/chapter-02/HighlandBlueprints';
 
 export type ChestOpening='roll'|'lock'|'force'|'key'|'kit';
 export interface ChestRemainder {iron:number;runes:number;cores:number;healthPotions:number}
@@ -50,45 +52,34 @@ export function trailDiscovered(s:GameState,trail:TreasureTrail):boolean {
 export const nextHighlandBlueprintTrail=(s:GameState)=>TREASURE_TRAILS.find(trail=>trail.blueprint&&trailDiscovered(s,trail)&&!blueprintCollected(s,trail.blueprint));
 export function chestSiteRevealed(s:GameState,d:ChestDef):boolean {
  const trail=d.chain?trailById(d.chain):undefined;
- return !trail?.lead&&!trail?.blueprint||!!trail&&trailDiscovered(s,trail)&&trailComplete(s,trail.id);
+ return !trail?.lead&&!trail?.blueprint&&!trail?.riddle||!!trail&&trailDiscovered(s,trail)&&trailComplete(s,trail.id);
 }
 export const checkPassed=(s:GameState,d:ChestDef,method:Parameters<typeof treasureCheckId>[1])=>s.flags[`check:${treasureCheckId(d.id,method)}:passed`]===true;
 export const trapState=(s:GameState,d:ChestDef):'none'|'armed'|'disarmed'|'triggered'=>!d.trap?'none':checkPassed(s,d,'disarm')?'disarmed':s.flags[`check:${treasureCheckId(d.id,'disarm')}:failed`]||s.treasure?.chests[d.id]?.opened?'triggered':'armed';
 export const remainingTreasure=(r:ChestRecord)=>Object.values(r.left).some(n=>n>0);
 const random=(seed:number,id:string,part:string)=>equipmentRandomWord(seed,`${chestSource(id)}:${part}`)/4294967296;
 export const chestScore=(seed:number,id:string)=>equipmentD20(seed,`${chestSource(id)}:opening-d20`);
-const BLUEPRINT_EXTRAS=[['iron',4],['runes',2],['cores',1],['healthPotions',2]] as const;
-
-type ChestEquipmentQuality='普通'|'精良'|'稀有';
-export const CHEST_QUALITY_BANDS:Readonly<Record<ChestTier,readonly {high:number;quality:ChestEquipmentQuality}[]>>={
- 1:[{high:12,quality:'普通'},{high:20,quality:'精良'}],
- 2:[{high:6,quality:'普通'},{high:16,quality:'精良'},{high:20,quality:'稀有'}],
- 3:[{high:10,quality:'精良'},{high:20,quality:'稀有'}],
- 4:[{high:4,quality:'精良'},{high:20,quality:'稀有'}],
- 5:[{high:20,quality:'稀有'}],
-};
-
 /** D20 openings use the shown quality bands. Other methods use a seeded roll. */
 export function chestReward(seed:number,d:ChestDef,r:Pick<ChestRecord,'level'|'score'>):ChestReward {
  if(d.blueprint){
   const [kind,amount]=BLUEPRINT_EXTRAS[Math.floor(random(seed,d.id,'blueprint-extra')*BLUEPRINT_EXTRAS.length)];
   return {...emptyRemainder(),[kind]:amount,gold:0,item:null,bank:{},gemTier:1};
  }
- const n=random(seed,d.id,'quality');
+ const row=CHEST_REWARDS[d.tier-1],n=random(seed,d.id,'quality');
  const scored=r.score!==undefined,score=r.score??Math.floor(n*20)+1,bands=CHEST_QUALITY_BANDS[d.tier];
- const quality=!scored&&d.tier===1?(n<.25?'普通':'精良'):!scored&&d.tier===2?(n<.35?'稀有':'精良'):bands.find(b=>score<=b.high)?.quality;
- const candidates=quality==='普通'?Object.values(EQUIPMENT):(REGIONAL_LOOT_POOLS[d.chapter===1?'R1':'R2']??[]).map(v=>EQUIPMENT[v.id]);
+ const quality=!scored&&d.tier===1?(n<row.alternateChance?'普通':'精良'):!scored&&d.tier===2?(n<row.alternateChance?'稀有':'精良'):bands.find(b=>score<=b.high)?.quality;
+ const candidates=quality==='普通'?Object.values(EQUIPMENT):(REGIONAL_LOOT_POOLS[d.chapter===1?'R1':d.chapter===2?'R2':'R3']??[]).map(v=>EQUIPMENT[v.id]);
  const pool=Array.from(new Set(candidates.filter(item=>!item.id.startsWith('OPEN_')&&item.quality===quality&&(item.requiredLevel??item.level)<=d.chapter*10).map(item=>item.id))).sort();
- const pays=scored||d.tier>=3||random(seed,d.id,'equipment')<(d.tier===2?.7:.4),item=pays&&pool.length?pool[Math.min(pool.length-1,Math.floor(random(seed,d.id,'item')*pool.length))]:null;
- if((scored||d.tier>=3)&&!item)throw new Error('Missing treasure reward pool '+d.id);
- const gemTier=Math.max(1,Math.min(gemTierForLevel(r.level),gemTierForLevel(d.chapter*10),Math.ceil(d.tier/2))),bank:Record<string,number>={};
- if(d.tier>=3||d.tier===2&&random(seed,d.id,'gem')<.35){const stat=GEM_STATS[Math.floor(random(seed,d.id,'gem-stat')*GEM_STATS.length)];bank[gemBankKey(stat,gemTier)]=d.tier===5?10:5;}
- return {gold:[0,8,16,30,60,100][d.tier]*d.chapter,iron:[0,1,2,3,5,8][d.tier],runes:Math.max(0,d.tier-2),cores:d.tier===5?1:0,healthPotions:d.tier<=2?1:0,item,bank,gemTier};
+ const pays=scored||random(seed,d.id,'equipment')<row.equipmentChance,item=pays&&pool.length?pool[Math.min(pool.length-1,Math.floor(random(seed,d.id,'item')*pool.length))]:null;
+ if((scored||row.equipmentChance===1)&&!item)throw new Error('Missing treasure reward pool '+d.id);
+ const gemTier=Math.max(1,Math.min(gemTierForLevel(r.level),gemTierForLevel(d.chapter*10),row.gemCap)),bank:Record<string,number>={};
+ if(random(seed,d.id,'gem')<row.gemChance){const stat=GEM_STATS[Math.floor(random(seed,d.id,'gem-stat')*GEM_STATS.length)];bank[gemBankKey(stat,gemTier)]=row.units;}
+ return {gold:row.gold*d.chapter,iron:row.iron,runes:row.runes,cores:row.cores,healthPotions:row.potions,item,bank,gemTier};
 }
 export function materialReward(seed:number,d:ChestDef,r:ChestRecord):ChestReward {
  const reward=chestReward(seed,d,r);
- if(r.method==='force'){reward.gold=Math.floor(reward.gold*.75);reward.iron=Math.floor(reward.iron*.75);}
- if(r.duplicate){reward.gold+=d.tier*16;reward.iron+=d.tier*2;}
+ if(r.method==='force'){reward.gold=Math.floor(reward.gold*CHEST_POLICY.forcedShare);reward.iron=Math.floor(reward.iron*CHEST_POLICY.forcedShare);}
+ if(r.duplicate){reward.gold+=d.tier*CHEST_POLICY.duplicateGold;reward.iron+=d.tier*CHEST_POLICY.duplicateIron;}
  return reward;
 }
 export function treasureGemGift(s:GameState,source:string):{bank:Record<string,number>;level:number;stage:number}|null {

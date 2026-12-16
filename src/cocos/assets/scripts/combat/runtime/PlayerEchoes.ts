@@ -4,7 +4,7 @@ import type {Point} from '../../core/Contracts';
 import {actionReleaseAt} from '../../actors/runtime/PlayerActionPresentation';
 import {combatSegmentInterval} from '../common/CombatActionTiming';
 import {type EchoCount,echoInterval} from '../common/CombatEchoes';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateSections,warriorUltimateContactRange,warriorUltimateWaveDelay} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateSections,warriorUltimateContactRange,warriorUltimateWaveDelay} from '../../data/combat/WarriorUltimate';
 import {WHIRLWIND,whirlwindPose} from '../common/WhirlwindSkill';
 import {VfxAssets} from '../../shared/assets/VfxAssets';
 import {WarriorSkillEffects} from './WarriorSkillEffects';

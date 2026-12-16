@@ -22,7 +22,7 @@
 
 实施前 UI 的 `sockets` 是人物头、胸、手、脚、项链、戒指及主副手的穿戴位置，不是宝石孔。当时数据、工坊与存档均没有五孔宝石接口；本次作为新系统接入，不把历史概念或视觉占位视作旧功能。
 
-核对入口：[装备定义](../../src/cocos/assets/scripts/equipment/data/Equipment.ts)、[穿戴位置](../../src/cocos/assets/scripts/equipment/runtime/EquipmentPanels.ts)、[强化数据](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)、[强化事务](../../src/cocos/assets/scripts/crafting/common/EquipmentForging.ts)、[工坊界面](../../src/cocos/assets/scripts/crafting/runtime/ForgeWorkshop.ts)、[普通狩猎产出](../../src/cocos/assets/scripts/campaign/data/CampaignLoot.ts)、[存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts)。历史依据见[精炼与镶嵌规划](equipment-forging-and-gold-v1.md#精炼与镶嵌)。
+核对入口：[装备定义](../../src/cocos/assets/scripts/data/equipment/Equipment.ts)、[穿戴位置](../../src/cocos/assets/scripts/equipment/runtime/EquipmentPanels.ts)、[强化数据](../../src/cocos/assets/scripts/data/crafting/EquipmentForging.ts)、[强化事务](../../src/cocos/assets/scripts/crafting/common/EquipmentForging.ts)、[工坊界面](../../src/cocos/assets/scripts/crafting/runtime/ForgeWorkshop.ts)、[普通狩猎产出](../../src/cocos/assets/scripts/data/campaign/CampaignLoot.ts)、[存档校验](../../src/cocos/assets/scripts/persistence/common/CombatPersistence.ts)。历史依据见[精炼与镶嵌规划](equipment-forging-and-gold-v1.md#精炼与镶嵌)。
 
 ## 值得保留的材料商品
 

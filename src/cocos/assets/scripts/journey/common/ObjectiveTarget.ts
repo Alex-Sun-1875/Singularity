@@ -1,8 +1,8 @@
 import type {Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import {enemyDisplayName} from '../../combat/common/BossAwareness';
-import {AREAS} from '../../world/data/WorldData';
-import {JOURNEY_TASKS} from '../data/ChapterJourney';
+import {AREAS} from '../../data/world/WorldData';
+import {JOURNEY_TASKS} from '../../data/journey/ChapterJourney';
 import type {JourneyGuidance} from './JourneyGuide';
 import {journeyText as text} from '../locales';
 

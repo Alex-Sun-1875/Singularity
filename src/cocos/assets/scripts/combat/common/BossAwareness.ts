@@ -1,13 +1,14 @@
+import {BOSS_NOTICE_RANGE} from '../../data/combat/CombatParameters';
+export {BOSS_NOTICE_RANGE};
 import type {EnemyState,GameSession} from '../../core/GameSession';
-import {CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
+import {CAMPAIGN_ENEMY_TEMPLATES} from '../../data/campaign/Campaign';
 import {enemyProfile} from './EnemyCombat';
 import {trainingText} from '../../debug/locales';
-import {HUNT_VARIANTS} from '../../world/data/MonsterEcology';
+import {HUNT_VARIANTS} from '../../data/world/MonsterEcology';
 import {sideBossText} from '../../chapters/chapter-02/locales/SideBossText';
-import {SIDE_BOSS_ORDERS} from '../../chapters/chapter-02/data/SideBosses';
-import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
+import {SIDE_BOSS_ORDERS} from '../../data/chapters/chapter-02/SideBosses';
+import {mainStoryBoss} from '../../data/chapters/MainStoryBosses';
 
-export const BOSS_NOTICE_RANGE=48;
 export type BossKind='boss'|'elite';
 export function bossKind(enemy:Pick<EnemyState,'bossId'|'templateId'|'kind'>):BossKind|null {
  const id=enemy.bossId??enemy.templateId??'';

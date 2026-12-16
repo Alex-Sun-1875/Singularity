@@ -1,7 +1,7 @@
 import {atlasBanks} from './AtlasBanks';
 import type {AreaDef,Obstacle,Point} from '../../core/Contracts';
-import {CAMPAIGN_TERRAIN} from '../data/CampaignTerrain';
-import {stonebridgeOutbuildings,stonebridgeTrees} from '../data/StonebridgeTown';
+import {CAMPAIGN_TERRAIN} from '../../data/world/CampaignTerrain';
+import {stonebridgeOutbuildings,stonebridgeTrees} from '../../data/world/StonebridgeTown';
 
 /** All dimensions and elevations are metres in the area's local +X east/+Z north frame. */
 export interface WaterDef extends Point {
@@ -108,7 +108,7 @@ const WATER_SPECS:Record<string,WaterSpec[]>={
   S01:[['s01-stonebridge-river',14,0,6,180,'river']],
   S02:[['s02-south-harbor',-38,-28,22,18,'harbor']],
   S06:[['s06-reed-pool',43,0,12,22,'pool']],
-  S07:[['s07-waterwheel-race',-56,31,12,28,'canal']],
+  S07:[['s07-waterwheel-race',-42.4,43,6.8,18,'canal']],
   S11:[['s11-broken-bridge-gully',-10,-23,6,18,'river']],
   S14:[['s14-wet-wood-pool',-53,-44,12,10,'pool']],
   S15:[['s15-old-pump-canal',-47,-29,16,30,'canal']],
@@ -158,7 +158,7 @@ function curvedWaterBarriers(w:WaterDef,area:AreaDef):Rect[]{
 // Height is sampled by movement, collision, actors and effects. Keep bank
 // interpolation outside that hot path instead of allocating a closure per bank.
 const shore=(distance:number,half:number,width:number)=>1-smooth((distance-half)/width);
-import {riverDistrict} from '../../chapters/chapter-03/data/RiverFields';
+import {riverDistrict} from '../../data/chapters/chapter-03/RiverFields';
 export function getTerrain(area:AreaDef):TerrainDef{
   if(riverDistrict(area.id)&&area.width===360)return {id:area.id,height:()=>0,waters:[],bridges:[],brokenBridges:[],gorges:[],ramps:[],barriers:[]};
   const existing=cache.get(area);if(existing)return existing;
@@ -252,7 +252,11 @@ export function getTerrain(area:AreaDef):TerrainDef{
       const water=waters[waterIndex];
       // 1.2m beds / 6m banks and 8m bridge approaches keep the combined
       // gradient below35degrees. Smooth endpoints meet flat deck tops exactly.
-      let depression=shore(-waterInset(water,p.x,p.z),0,water.id==='s01-west-reach'?10:6)*shore(Math.abs(p.z-water.z),water.depth/2,6);
+      // The mill and pump have a masonry lip. Retain a level working
+      // apron up to that lip instead of tilting the whole building plot.
+      const lined=water.id==='s07-waterwheel-race'||water.id==='s15-old-pump-canal';
+      const bank=lined?1.75:water.id==='s01-west-reach'?10:6;
+      let depression=shore(-waterInset(water,p.x,p.z),0,bank)*shore(Math.abs(p.z-water.z),water.depth/2,lined?bank:6);
       for(let deckIndex=0;deckIndex<decks.length;deckIndex++){
         const deck=decks[deckIndex];
         if(waterInset(water,deck.x,deck.z)<-deck.width/2||Math.abs(deck.z-water.z)>water.depth/2+deck.depth/2)continue;
@@ -260,7 +264,7 @@ export function getTerrain(area:AreaDef):TerrainDef{
         const half=(deck.axis==='x'?deck.depth:deck.width)/2;
         depression*=smooth((across-half)/8);
       }
-      elevation-=(water.id==='highland-millrace'?.48:1.2)*depression;
+      elevation-=(lined?.69:water.id==='highland-millrace'?.48:1.2)*depression;
     }
     for(let gorgeIndex=0;gorgeIndex<gorges.length;gorgeIndex++){
       const gorge=gorges[gorgeIndex];

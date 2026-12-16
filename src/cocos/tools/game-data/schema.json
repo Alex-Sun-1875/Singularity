@@ -1,0 +1,81 @@
+{
+  "bounty": {
+    "id": "int",
+    "level": "int",
+    "one": "int",
+    "two": "int",
+    "three": "int",
+    "four": "int",
+    "five": "int"
+  },
+  "chapter": {
+    "id": "int",
+    "total": "int",
+    "ordinaryGold": "int"
+  },
+  "chest": {
+    "id": "int",
+    "gold": "int",
+    "iron": "int",
+    "runes": "int",
+    "cores": "int",
+    "potions": "int",
+    "gemChance": "probability",
+    "units": "int",
+    "gemCap": "int",
+    "equipmentChance": "probability",
+    "alternateChance": "probability"
+  },
+  "contract": {
+    "id": "int",
+    "unlock": "int",
+    "dailyLimit": "int",
+    "chapterBonus": "int",
+    "criticalMultiplier": "int"
+  },
+  "forge": {
+    "id": "int",
+    "gold": "int",
+    "iron": "int",
+    "runes": "int",
+    "cores": "int"
+  },
+  "gem": {
+    "id": "int",
+    "level": "int",
+    "socketLevel": "int",
+    "drillCost": "int",
+    "price": "int",
+    "tradeLevel": "int",
+    "chapter": "int",
+    "fee": "int"
+  },
+  "quality": {
+    "id": "int",
+    "tier": "int",
+    "high": "int",
+    "grade": [
+      "普通",
+      "精良",
+      "稀有"
+    ]
+  },
+  "rank": {
+    "id": "int",
+    "level": "int",
+    "endStep": "int"
+  },
+  "shop": {
+    "id": "int",
+    "health": "int",
+    "resource": "int",
+    "drills": "int",
+    "inputGems": "int",
+    "units": "int"
+  },
+  "synthesis": {
+    "id": "int",
+    "high": "int",
+    "units": "int"
+  }
+}

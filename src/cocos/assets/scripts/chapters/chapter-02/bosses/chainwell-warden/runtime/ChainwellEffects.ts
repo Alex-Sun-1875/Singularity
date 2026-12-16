@@ -1,8 +1,8 @@
 import type {EnemyState,GameSession} from '../../../../../core/GameSession';
 import {enemyActiveGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {SIDE_BOSS_ORDERS} from '../../../data/SideBosses';
+import {SIDE_BOSS_ORDERS} from '../../../../../data/chapters/chapter-02/SideBosses';
 
 export class ChainwellEffects implements BossVisuals {
  constructor(private readonly context:BossVisualContext){}

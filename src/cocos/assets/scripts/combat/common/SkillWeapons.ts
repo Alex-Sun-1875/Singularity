@@ -1,5 +1,5 @@
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import type {CombatSkillDef} from '../data/PureSkills';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import type {CombatSkillDef} from '../../data/combat/PureSkills';
 
 type Requirement=Pick<CombatSkillDef,'compatibleWeapons'>;
 export function skillWeaponCompatible(skill:Requirement,weapon:string|null|undefined):boolean {

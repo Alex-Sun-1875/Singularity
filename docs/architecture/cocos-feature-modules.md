@@ -20,18 +20,18 @@ src/cocos/assets/
     journey/             章节导航、任务进度及旧档续接
     cinematics/          过场播放与跨章索引
     equipment/           装备系统，其余系统也直接使用域名
+    data/                全部玩法配置的统一入口
+      tables/            JSON 源表和生成快照
+      combat/            技能、战斗参数与派生查询
+      chapters/          跨章 Boss 注册和资源索引
+        chapter-01/      地图、路线、任务、剧情
+          bosses/grey-captain/  灰披队长招式与阶段
+        chapter-02/      守桥铠卫及第二章内容
+        chapter-03/      地宫等第三章内容
+        chapter-04/      第四章规划内容
     chapters/
-      data/             跨章 Boss 注册和形象资源索引
-      runtime/          专属演出注册
-      chapter-01/
-        data/           地图、路线、任务、剧情
-        bosses/
-          grey-captain/
-            data/       灰披队长招式与阶段
-            runtime/    灰披队长的释放与特效表现
-      chapter-02/       守桥铠卫及第二章内容
-      chapter-03/       地宫等规划内容
-      chapter-04/       当前第四章规划内容
+      runtime/           专属演出注册
+      chapter-01/bosses/grey-captain/runtime/   灰披队长的释放与特效表现
   resources/
     chapters/chapter-01/bosses/grey-captain/
       appearance/      形象、动作清单和图集
@@ -43,11 +43,11 @@ src/cocos/assets/
     shared/vfx/boss-ground/  共用的粒子贴图和材质
 ```
 
-功能域内用 `common/` 存放无引擎规则，以 `data/`、`runtime/`、`locales/` 区分数据、引擎呈现和文字。章节文件维护各自的地图资料、主线、过场和遭遇。跨章入口继续提供 `AREAS`、`CAMPAIGN_STAGES`、`CAMPAIGN_SCENES` 和 `ENEMY_COMBAT_PROFILES`，并使用原有顺序和 ID。
+按[游戏数据与 Web 调试规范](../development/game-data.md)，所有配置从 `scripts/data/<领域>/` 按需引用。功能域内的 `common/`、`runtime/`、`locales/` 分别维护无引擎规则、引擎呈现和文字。章节文件维护各自的地图资料、主线、过场和遭遇。跨章入口继续提供 `AREAS`、`CAMPAIGN_STAGES`、`CAMPAIGN_SCENES` 和 `ENEMY_COMBAT_PROFILES`，并使用原有顺序和 ID。
 
-Boss 图片和装饰性头像通过 `chapters/data/BossAssets.ts` 查询。灰披队长和守桥铠卫有直属演出脚本，其他 Boss 可从所属目录交给共享的波锋、弹道及材质实现。`BossGroundEffects` 按需要的图集分批绘制，专属图集由当前地图在开战前加载，图鉴图标单独走小图包。共享骨骼和共用贴图只有一个资源所有者。
+Boss 图片和装饰性头像通过 `data/chapters/BossAssets.ts` 查询。灰披队长和守桥铠卫有直属演出脚本，其他 Boss 可从所属目录交给共享的波锋、弹道及材质实现。`BossGroundEffects` 按需要的图集分批绘制，专属图集由当前地图在开战前加载，图鉴图标单独走小图包。共享骨骼和共用贴图只有一个资源所有者。
 
-战斗共用 `EnemyCombat` 的阶段、锁向、命中和冷却，使用 `BossEncounterRules` 组装冲锋、区域攻击及多段连招。每位 Boss 在自己的 `data/` 定义数值和招式。专属演出按需实现 `BossVisuals`，由 `chapters/runtime/BossVisualRegistry.ts` 按 Boss ID 注册。未提供或未接管的演出调用公共特效。
+战斗共用 `EnemyCombat` 的阶段、锁向、命中和冷却，使用 `BossEncounterRules` 组装冲锋、区域攻击及多段连招。每位 Boss 在 `data/chapters/chapter-XX/bosses/<name>/` 定义数值和招式。专属演出按需实现 `BossVisuals`，由 `chapters/runtime/BossVisualRegistry.ts` 按 Boss ID 注册。未提供或未接管的演出调用公共特效。
 
 移动既有 Cocos 资产和脚本时保留 `.meta` 和 UUID。拆出的新图集各有自己的 UUID。跨章复战按稳定的 Boss ID、技能 ID、地图 ID 和凭证读取既有存档。
 
@@ -91,7 +91,7 @@ Boss 图片和装饰性头像通过 `chapters/data/BossAssets.ts` 查询。灰�
 
 ## 剧情过场
 
-`cinematics/` 集中管理当前全部 21 段过场、54 条对白。章节内容在 `chapters/chapter-01/data/Cinematics.ts`、`chapters/chapter-02/data/Cinematics.ts`；`CampaignScenes.ts` 是显式内容入口。
+`cinematics/` 集中管理当前全部 21 段过场、54 条对白。章节内容在 `data/chapters/chapter-01/Cinematics.ts`、`data/chapters/chapter-02/Cinematics.ts`；`CampaignScenes.ts` 是显式内容入口。
 
 - `common/CampaignDirector.ts`：触发、排队、已看回执；存档逻辑不依赖字幕与镜头。
 - `common/CinematicTypes.ts`：稳定内容契约；文案使用语义键。`focusActor` 指向已有场景人物，仅在该人物实际存在时参与取景。

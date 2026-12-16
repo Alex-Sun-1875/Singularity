@@ -1,11 +1,11 @@
-import type {CombatSkillDef,CombatSkillRank} from '../data/PureSkills';
+import {ACTOR_BEATS} from '../../data/combat/CombatParameters';
+import type {CombatSkillDef,CombatSkillRank} from '../../data/combat/PureSkills';
 
 type HitCount=Pick<CombatSkillRank,'authoredDamageHits'> & Pick<Partial<CombatSkillRank>,'upgradeEffects'|'geometry'>;
 type BeatSource={id?:string;skillId?:string;rank?:HitCount;ranks?:readonly HitCount[]};
 
 // These beats are performed by the actor. Placed fire, a meteor's secondary
 // ignition, ground aftershocks and healing/buff ticks remain world effects.
-const ACTOR_BEATS=new Set(['WAR_01','WAR_02','WAR_04','WAR_05','BOW_03','BOW_05','THU_04','THU_05']);
 
 /** Shared authoritative spacing. The optional argument is a hit payload (or
  * the authored hit count), not a character/skill level. */

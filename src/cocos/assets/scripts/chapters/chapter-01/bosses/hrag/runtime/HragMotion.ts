@@ -3,7 +3,7 @@ import type {EnemyState} from '../../../../../core/GameSession';
 import {enemyChargeDistance} from '../../../../../combat/common/EnemyCombat';
 import type {BossActionSample} from '../../../../../actors/runtime/BossActionPresentation';
 import {TwoBoneLegIK} from '../../../../../actors/runtime/TwoBoneLegIK';
-import {HRAG_LEFT_CLAW,HRAG_MOVES,HRAG_RIGHT_CLAW} from '../data/Hrag';
+import {HRAG_LEFT_CLAW,HRAG_MOVES,HRAG_RIGHT_CLAW} from '../../../../../data/chapters/chapter-01/bosses/hrag/Hrag';
 
 type Joint={node:Node;rest:Quat};
 const degrees=180/Math.PI;

@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[3]
 BASE=Path(__file__).resolve().parent
 OUT=BASE/'runtime'
 IDS=['W01','W02','L01']
-catalog=(ROOT/'src/cocos/assets/scripts/features/equipment/data/EquipmentCatalog.ts').read_text(encoding='utf-8')
+catalog=(ROOT/'src/cocos/assets/scripts/data/equipment/EquipmentCatalog.ts').read_text(encoding='utf-8')
 NAMES={row['id']:row['name'] for row in json.loads(catalog[catalog.index('= [')+2:catalog.rindex(']')+1])}
 FONT=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',22)
 SMALL=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',17)

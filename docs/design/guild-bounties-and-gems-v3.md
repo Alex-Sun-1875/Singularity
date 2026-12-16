@@ -2,6 +2,8 @@
 
 > 2026-12-16 实装说明见[第三杯旅店](../../source-art/ui/third-cup-mercenary/README.md)和[自动悬赏](../interactions/automation.md)。悬赏榜、连续接单策略和今日战报已接入。按后续确认的地点限制，接取只在第三杯旅店公告板，交付只找弥菈。手动单保留首轮，连续模式按策略追赏。以下保留原始设计记录。
 
+> 最新宝箱与全身五级目标见 [V5.2 宝石分配和百日测算](chest-rewards-v5.md#约-100-天镶满全身五级宝石)。按工程的同属性三合一计算，日常逐级合成中位第 99 天镶满。本文保留早期五合一、120 天目标和旧模拟记录。8 级合铸与任务见[幸运之戒与悬赏设计](bounties-treasure-and-artifacts-v4.md)。
+
 2026-12-15 · V3.7 设计稿 · 幸运之戒与收益掷骰 · 悬赏掉落表已确认 · [复算脚本](../../tools/design/guild-bounty-pacing.cjs)
 
 [界面设计稿 01](../../source-art/ui/guild-bounties-v1/README.md) · [六屏总览](../../source-art/ui/guild-bounties-v1/overview.jpg) · [离线交互稿](../../source-art/ui/guild-bounties-v1/preview.html)

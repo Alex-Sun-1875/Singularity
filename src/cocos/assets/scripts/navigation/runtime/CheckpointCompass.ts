@@ -1,5 +1,5 @@
 import type {AreaDef,Point} from '../../core/Contracts';
-import {playableArea,playableExits} from '../../journey/data/ChapterJourney';
+import {playableArea,playableExits} from '../../data/journey/ChapterJourney';
 import {Navigation} from './Navigation';
 import {getTerrain} from '../../world/runtime/Terrain';
 export interface HomeDirection {area:string;target:Point;distance:number}

@@ -1,4 +1,5 @@
-import {PURE_SKILLS,type CombatSkillRank} from '../../combat/data/PureSkills';
+import {BASIC_KEYS} from '../../data/progression/Training';
+import {PURE_SKILLS,type CombatSkillRank} from '../../data/combat/PureSkills';
 import {allocatedSkillRank} from './Progression';
 import type {EnemyState,GameState} from '../../core/GameSession';
 import type {CombatCast,CombatStatus} from '../../combat/common/PureCombat';
@@ -6,7 +7,6 @@ import type {CombatCast,CombatStatus} from '../../combat/common/PureCombat';
 type Values=Record<string,number>;
 type Host={state():GameState;status(e:EnemyState):CombatStatus;poise(e:EnemyState,value:number,skillId:string):void};
 const effects=(r?:CombatSkillRank):Values=>r?.upgradeEffects??{};
-const BASIC_KEYS=['slashBasic','shieldBasic','evadeBasic','hunterBasic'];
 
 /** Rank-specific additions share the existing cast, hit, shield and buff paths. */
 export class SkillUpgrades {

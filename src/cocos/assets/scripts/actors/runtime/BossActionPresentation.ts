@@ -1,6 +1,6 @@
 import type {EnemyState} from '../../core/GameSession';
 import {enemyCompletedBossStep,enemyMoveRecovery} from '../../combat/common/EnemyCombat';
-import type {BossAppearance,EnemyAttackDef,EnemyAttackStep,EnemyCombatProfile} from '../../combat/data/EnemyCombat';
+import type {BossAppearance,EnemyAttackDef,EnemyAttackStep,EnemyCombatProfile} from '../../data/combat/EnemyCombat';
 
 type BossBeat='prepare'|'contact'|'follow'|'travel'|'handoff'|'recover';
 export type BossActionSample={

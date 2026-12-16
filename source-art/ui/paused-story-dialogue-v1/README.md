@@ -18,11 +18,11 @@
 
 使用项目的宋体字库、底部渐变和金线。姓名与正文以画面中线为准，沿下缘为操作留出单独的触区。844 × 390 逻辑像素下，正文 20，行高 27，姓名 15.2，操作文字 13.5。长句按字宽分为一到两行，逐页推进。换句时文字交替淡入淡出。开启减少动态效果时跳过镜头和字幕缓动。
 
-[布局与交互规范](../../../.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md#剧情字幕与推进) · [过场实现](../../../src/cocos/assets/scripts/cinematics/runtime/CampaignPresentation.ts) · [第一章过场](../../../src/cocos/assets/scripts/chapters/chapter-01/data/Cinematics.ts)
+[布局与交互规范](../../../.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md#剧情字幕与推进) · [过场实现](../../../src/cocos/assets/scripts/cinematics/runtime/CampaignPresentation.ts) · [第一章过场](../../../src/cocos/assets/scripts/data/chapters/chapter-01/Cinematics.ts)
 
 ## 来源及验证
 
-确认稿使用项目 S08 实景和原有界面素材排版。正式界面由 Cocos 在运行时绘制，没有加入角色立绘或整张字幕位图。三种候选布局的原始对比和录屏保存在本机 `src/.tmp/paused-story-ui/`。其中 `review-B.html` 和 `pause-B.mp4` 为设计演示，`ingame-B.mp4` 为接入后的 Web 版实景逐帧录制，采用独立的第六次击杀样本，按 30 帧每秒回放，点击时机仅作演示。
+确认稿使用项目 S08 实景和原有界面素材排版。正式界面由 Cocos 在运行时绘制，没有加入角色立绘或整张字幕位图。三种候选布局的原始对比和录屏保存在本机 `src/cocos/test-results/paused-story-ui/`。其中 `review-B.html` 和 `pause-B.mp4` 为设计演示，`ingame-B.mp4` 为接入后的 Web 版实景逐帧录制，采用独立的第六次击杀样本，按 30 帧每秒回放，点击时机仅作演示。
 
 本地验证使用 Chrome 横屏预览。检查 S08 的击杀触发、计时暂停、换句、跳过、恢复操作及目标续接，并抽查 S02 渡口和 S01-T1 开场。检查中英文切换、横屏宽度变化、两行字幕和过场挂起恢复。尚未验证 TapTap 真机上的系统胶囊、触控、音频或切后台恢复。
 

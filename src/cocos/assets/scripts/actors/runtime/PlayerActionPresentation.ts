@@ -1,7 +1,7 @@
 import type {ActionState,GameSession} from '../../core/GameSession';
 import type {CombatCast} from '../../combat/common/PureCombat';
 import {combatActionBeatCount,combatSegmentInterval} from '../../combat/common/CombatActionTiming';
-import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
+import {COMBAT_SKILLS} from '../../data/combat/PureSkills';
 import type {Vec3} from 'cc';
 
 type Clip={frames?:number;frameIndices?:number[];phaseStarts?:number[]};

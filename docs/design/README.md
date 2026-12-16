@@ -11,7 +11,11 @@
 | 石桥镇的建筑、铺面和实景地图如何对齐 | [石桥镇样例](warrior-echo-and-map-art-v1.md#石桥镇作为建筑与地图样例) · [地图美术规范](../maps/map-art-style-v1.md) |
 | 哪些奖励必须掷骰，寻宝何时开骰，幸运之戒如何双投取高 | [收益掷骰开发规范](../development/reward-dice.md) |
 
-设计稿 · 2026-12-15 [行会悬赏与宝石养成 V3.7](guild-bounties-and-gems-v3.md) 已确认悬赏每 10 级升档，70 级起掷出 20 点获得五级宝石。包含「幸运之戒」获取任务、[收益双投动效](../../source-art/ui/guild-bounties-v1/dice.html)、追赏、五合一与全身五级测算，尚未接入游戏。 [界面设计稿 01](../../source-art/ui/guild-bounties-v1/README.md) · [交互预览](../../source-art/ui/guild-bounties-v1/preview.html)
+**2026-12-16 · [章节固定宝箱](chapter-treasure-sites.md)**　前两章共 42 只，第三章开放后共 66 只。按章节查询神铸宝箱位置、室内新增箱位和实际奖励范围。
+
+**2026-12-16 · 养成方案**　[幸运之戒、悬赏、寻宝与百日神器 V4](bounties-treasure-and-artifacts-v4.md) 汇总 8 级合铸、重复任务、额外宝箱、神器奖池与百日首套。游戏现状和拟议规则分列。可直接查看[等级与委托试演](../../source-art/ui/guild-bounties-v1/repeatable.html)、[百日概率试算](../../source-art/ui/guild-bounties-v1/hundred-days.html)及[行囊、地图与钥匙方案](treasure-and-backpack-v3.md)。
+
+[行会悬赏与宝石养成 V3.7](guild-bounties-and-gems-v3.md) 保留每 10 级升档、宝石五合一、全身五级测算及[双投动效](../../source-art/ui/guild-bounties-v1/dice.html)。普通悬赏与战报接入情况见[自动悬赏](../interactions/automation.md)。[界面设计稿 01](../../source-art/ui/guild-bounties-v1/README.md) · [交互预览](../../source-art/ui/guild-bounties-v1/preview.html)
 
 下方按日期保留先前版本。上述主题若有数值或表现冲突，以本节链接为准。
 
@@ -25,7 +29,7 @@
 
 2026-11-16 [战斗节奏与技巧 v1](combat-tactics-v1.md)：修复薄血增援与第二章主线Boss耐久，接入红黄预警、独立首领招式、精准闪避反击、连段削韧和绕盾／收招收益；规则、受控输出、实战与横屏画面分开验收。
 
-长期界面规范统一维护于 [`singularity-ui-design`](../../.agents/skills/singularity-ui-design/SKILL.md) 及其[布局参考](../../.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)；本目录的版本设计和验收记录继续保留。[开发与打包规范](../development/build-profiles.md)定义 dev / test / release 的玩法区别，界面不能自行改变对应的冷却、经验与限额。
+长期界面规范见[手机界面技能](../../.agents/skills/singularity-ui-design/SKILL.md)及其[布局参考](../../.agents/skills/singularity-ui-design/references/ui-layout-guidelines.md)。本目录保留各版设计和验收记录。[开发与打包规范](../development/build-profiles.md)定义 test 与 release 的验证入口和存档隔离。界面沿用正常冷却、经验与限额。
 
 2026-11-16 [宠物获取、培养与西方伙伴目录v3](pet-system-v3-acquisition.md)：接入赤狐、岩龟、白兔、花猫、猎犬五种普通，苍狼、山虎、猎鹰、花鹿四种珍兽，凤凰、白虎、巨龙三种神兽；12条相遇与各自同行目标、共享八项五阶特性、真实伴行技与蜕变分支、升格及存档迁移。计划从真实进入第三章后解锁，解锁后可返章使用；当前第三章敬请期待，现可玩章节继续关闭宠物。受控规则、真实地图几何、运行画面与平台验收分别记录。
 

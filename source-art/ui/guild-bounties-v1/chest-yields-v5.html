@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剑与火 · 宝箱收益试算</title>
+<style>
+:root{color-scheme:dark;--ink:#f5e6cf;--brass:#e8c389;--sub:#b9ac9b;--hair:#514332;--jade:#9ad6c5;--panel:#201d19;--serif:"Songti SC","STSong","Noto Serif CJK SC",serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top left,#30251c,transparent 52rem),#131311;color:var(--ink);font:15px/1.55 "PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,95%);margin:32px auto 46px}
+header,.head,.controls,.picker,.metrics,.line,.roll{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,.head,.line{justify-content:space-between}
+h1,h2,h3{font:700 25px/1.32 var(--serif);margin:0;letter-spacing:.045em}
+h1{font-size:36px;margin:4px 0}h3{font-size:20px}
+small,.hint,label,th,footer{font-size:13px;color:var(--sub);font-weight:400}
+.over{font-size:12px;letter-spacing:.23em;color:var(--brass)}
+button,select,.tag{font:inherit;border:1px solid var(--hair);border-radius:6px;padding:8px 13px;background:#211e19;color:var(--ink);cursor:pointer;min-height:42px}
+button:hover,select:hover,.tag:hover{border-color:#cca66b}
+:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+input{accent-color:#e5bb7d;cursor:pointer}
+select{min-width:66px}
+.tag{display:flex;gap:6px;align-items:center;font-size:14px}
+.tag:has(:checked){color:var(--brass);border-color:#806444}
+.tag:has(:disabled){opacity:.45}
+.controls{gap:9px}.controls label:not(.tag){display:flex;gap:8px;align-items:center}
+section{margin-top:22px;background:linear-gradient(125deg,#24201bee,#1c1b18f5);border:1px solid var(--hair);border-radius:10px;box-shadow:0 14px 34px #0002;padding:23px 26px}
+.num{font:italic 20px Georgia;color:#b68e56;margin-right:12px}
+.switch{display:flex;gap:4px}.switch button{font-size:14px;padding:7px 15px}
+button[aria-pressed=true]{color:#ffe4aa;background:linear-gradient(#4e3924,#30271b);border-color:#c99c5c}
+.picker{margin:18px 0 8px;gap:9px;flex-wrap:nowrap}
+.picker button{display:flex;flex:1;align-items:center;justify-content:center;font:700 17px var(--serif);gap:8px;padding:3px 9px;background-color:#191814;min-width:0}
+.picker img{width:69px;height:61px;object-fit:contain;filter:drop-shadow(1px 4px 4px #0006)}
+.hero{display:grid;grid-template-columns:33% auto;gap:22px;align-items:center;margin:18px 0}
+.illustration{background:radial-gradient(ellipse,#83603345,transparent 70%);text-align:center}
+#open{width:100%;max-width:300px;height:182px;object-fit:contain;filter:drop-shadow(0 12px 8px #09070691)}
+#tier{color:var(--brass);font-size:21px}
+#detail{margin-top:4px}
+#grade{font:700 24px var(--serif);color:var(--brass)}
+#outcome{font-size:17px}
+#face{font:28px Georgia;color:#f3cd8b}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:12px 0}
+.grid button{font:17px Georgia;padding:4px 0;background-color:#171613;min-height:36px}
+.grid button:last-child{color:#f8cc7a}
+.roll{gap:12px}
+#try{background:linear-gradient(#edce91,#c29859);border:1px solid #ebce94;color:#231e16;font-weight:650;min-width:130px}
+.metrics{gap:10px;align-items:stretch;margin-top:18px}
+.metrics div{flex:1;min-width:122px;border-left:2px solid #886740;background:#16151285;padding:9px 14px}
+.metrics b{font-size:21px;color:#f4dfbf;display:block;line-height:1.55;font-weight:550}
+.metrics div:last-child b,.hi{color:var(--jade)}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:14px}
+th,td{border-bottom:1px solid #40372a;padding:9px 10px}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+tr.pick{background:#af875316;color:#f6d297}
+td:last-child{color:var(--jade)}
+.scroll{overflow:auto}
+.subhead{border-top:1px solid var(--hair);margin:20px 0 6px;padding-top:18px}
+p{margin:10px 0 0;line-height:1.75}
+strong{font-weight:600;color:var(--brass)}
+#days{min-width:78px}
+footer{padding:18px 4px}
+a{color:var(--brass)}
+summary{cursor:pointer;color:var(--brass);padding:13px 0 4px}details{border-top:1px solid var(--hair);margin-top:16px}
+@media(max-width:940px){main{margin:17px auto 26px}section{padding:16px}h1{font-size:30px}h2{font-size:22px}.hero{gap:10px;grid-template-columns:29% auto}.picker img{width:50px;height:49px}.picker button{font-size:16px}.metrics div{min-width:90px;padding:8px}.metrics b{font-size:18px}.metrics{gap:6px}th,td{padding:9px 6px}#open{height:155px}}
+@media(max-width:640px){body{font-size:14px}.head,header{gap:10px}section{padding:13px;margin-top:15px}.picker{gap:4px;margin-top:14px}.picker button{flex-direction:column;gap:1px;padding:4px 1px 8px;font-size:14px}.picker img{max-width:100%}.hero{display:block}.illustration{display:flex;text-align:left;gap:8px;align-items:center;margin-bottom:12px}#open{width:34%;height:85px}.line{gap:5px}#grade{font-size:19px}#face{font-size:23px}.grid{gap:3px}.grid button{font-size:15px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.metrics div{min-width:0}.metrics b{font-size:16px}th,td{font-size:13px}.switch{width:100%}.switch button{flex:1}.tag,select{padding:7px}.controls{gap:7px}#detail{font-size:12px}}
+@media(max-width:640px){#results{grid-template-columns:repeat(2,minmax(0,1fr))}#strategy{max-width:64vw}}
+</style>
+<main>
+<header><div><div class="over">剑与火　／　经济设计　·　V5.2</div><h1>宝箱收益试算</h1></div></header>
+<section id="journey">
+<div class="head"><h2>全身五级宝石</h2><label>成长模拟　<select id="strategy" aria-label="成长模拟方案"></select></label></div>
+<div id="results" class="metrics" aria-live="polite"></div>
+<p class="hint" id="method"></p>
+<details><summary>展开 100 天总收益和全部模拟结果</summary>
+<div class="scroll"><table id="journeyTotals"></table></div>
+<p class="hint">前 100 天累计获得，未扣工费，未计主线金币。默认从第 4 天起每天 10 单，第 16 天起每天 9 单普通、1 单传奇，每周 2 间藏宝房。下表使用规划的主线预算，每项独立模拟 10,000 次。</p>
+<div class="scroll"><table id="completion"></table></div>
+<p class="hint">单手职业 45 个实际孔共消耗 40 颗标准宝石，攻击只入主手。未指定流派。现行四升五工费 1,080 金，4,320 金只用于敏感性分析。此处为完整八章的固定模拟，与下方单箱及指定等级试算分开。</p></details>
+</section>
+<div class="line subhead"><h3>指定等级试算</h3>
+<div class="controls"><label>进度<select id="chapter"><option value="1">第一章 · 10 级</option><option value="2">第二章 · 20 级</option><option value="3">第三章 · 30 级</option><option value="32">规划 · 32 级</option><option value="4">规划 · 40 级</option><option value="48">规划 · 48 级</option><option value="5">规划 · 50 级</option><option value="6">规划 · 60 级</option><option value="64">规划 · 64 级</option><option value="69">规划 · 69 级</option><option selected value="7">规划 · 70 级</option><option value="8">规划 · 80 级</option></select></label>
+<label class="tag"><input type="checkbox" id="ring" checked>佩戴幸运之戒</label></div></div>
+<section>
+<div class="head"><h2><span class="num">01</span>开一只宝箱</h2>
+<div class="switch" id="source"><button data-key="map">地图固定箱</button><button data-key="repeat">悬赏与藏宝房</button></div></div>
+<div class="picker" id="picker"></div>
+<div class="hero">
+<div class="illustration"><img id="open" alt=""><div><h3 id="tier"></h3><div id="detail" class="hint"></div></div></div>
+<div><div class="line"><span id="outcome">开箱点数　<b id="face"></b></span><b id="grade"></b></div>
+<div class="grid" id="grid" aria-label="选择最终点数"></div><div class="roll"><button id="try">模拟掷骰</button><span class="hint" id="rolled"></span></div></div>
+</div>
+<div class="metrics" id="one" aria-live="polite"></div>
+<p id="gemInfo"></p>
+<div class="head subhead"><h3>五阶对照</h3><div id="mode" class="switch"><button data-key="score">相同点数</button><button data-key="avg">每箱平均</button></div></div>
+<div class="scroll"><table id="compare"></table></div><p id="caption" class="hint"></p>
+<details><summary>查看所选箱级的全部点数档位</summary><div class="scroll"><table id="faces"></table></div><p class="hint">金币范围从该档最低点算到最高点。地图神铸额外的探索奖励已含在表内。</p></details>
+<details><summary>查看其他等级段的宝石搭配</summary><div class="scroll"><table id="future"></table></div><p class="hint">按当前选择的箱级和点数计算。32 级起为后续章节预览。宝石随来源等级确定，最高五级。</p></details>
+</section>
+<section>
+<div class="head"><h2><span class="num">02</span>悬赏与藏宝房</h2><small>每周 7 天 · 不含追赏与固定箱</small></div>
+<div class="controls subhead"><label>每天普通单<select id="orders"></select></label><label class="tag"><input type="checkbox" id="legend" checked>每天 1 单传奇</label><label>每周藏宝房<select id="rooms"><option value="0">不探索</option><option value="2" selected>2 间</option><option value="3">2 间 + 赠图</option></select></label><label>统计周期<select id="days"><option>1</option><option>7</option><option selected>30</option><option>45</option><option>60</option></select>天</label></div>
+<p class="hint" id="terms"></p><div class="metrics" id="summary"></div>
+<div class="scroll"><table id="wallet"></table></div><p id="diff"></p>
+<div class="head subhead"><h3>各级宝箱贡献</h3><small>全部开启 · 仅统计箱内奖励</small></div>
+<div class="scroll"><table id="byTier"></table></div>
+<div class="head subhead"><h3>装备品质</h3><small>保留集齐后的重复产出</small></div>
+<div class="scroll"><table id="boxes"></table></div>
+<p id="chances"></p><p class="hint">自选神器计入神器总数。未计装备折价、图样锻造、首领、战斗和活动奖励。</p>
+<details id="spread"><summary>查看开箱收益的波动范围</summary><div class="scroll"><table id="dist"></table></div><p class="hint">只统计开箱追加的资源。各行分别计算，第 10、50、90 百分位表示累计概率首次达到 10%、50%、90% 时的数量。</p></details>
+</section>
+<section id="maps">
+<div class="head"><h2><span class="num">03</span>一次性探索</h2><label class="tag"><input id="story" type="checkbox">另计每章两次主线首通抽箱</label></div>
+<p class="hint">假设每章满级，以当前戒指状态开完所有固定箱。图纸匣单列。主线抽箱只计尚未包含在地图里的新增节点。</p>
+<div class="scroll"><table id="fixed"></table></div><p class="hint" id="maphint"></p>
+<div class="head subhead"><h3>加上本期悬赏与藏宝房</h3><small>固定箱与首通奖励每个存档只计一次</small></div>
+<div class="scroll"><table id="combined"></table></div>
+<p id="both"></p></section>
+<footer>设计试算 · 数据在本地计算，不读取存档。<a href="../../../docs/design/chest-rewards-v5.md">阅读完整设计与测算说明</a></footer></main>
+<script src="chest-yields-v5.js"></script>
+<script>
+const M=ChestYields, $=id=>document.getElementById(id);
+const fmt=(n,p=2)=>Number(n.toFixed(9)).toLocaleString('zh-CN',{maximumFractionDigits:p}), percent=x=>fmt(x*100)+'%';
+const art=(i,s='closed')=>'../../../src/cocos/assets/resources/ui/treasure-v2/'+M.art[i]+'-'+s+'.png';
+function cfg(){
+ const v=+$('chapter').value,level=v<=8?v*10:v;
+ return {chapter:Math.ceil(level/10),level,ring:$('ring').checked,source};
+}
+let tier=4,face=20,source='repeat',mode='score',rolled='';
+const buttons=(id,count,label)=>$(id).innerHTML=Array.from({length:count},(_,i)=>'<button data-key="'+(i+1)+'">'+label(i)+'</button>').join('');
+const tag=(id,key)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===String(key)));
+const bind=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.key);if(id!=='mode')rolled='';show()}};
+const metrics=(id,list)=>$(id).innerHTML=list.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+function table(id,heads,rows,pick=-1){
+ $(id).innerHTML='<thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===pick?'pick':'')+'">'+r.map(v=>'<td>'+(typeof v==='number'?fmt(v):v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+const gems=r=>[1,2,3,4,5].map(i=>r['g'+i]?(i+'级 × '+fmt(r['g'+i])):'').filter(Boolean).join('　')||'—';
+buttons('picker',5,i=>'<img src="'+art(i)+'" alt="">'+M.names[i]);
+buttons('grid',20,i=>i+1);
+bind('picker',key=>tier=+key);bind('source',key=>source=key);bind('grid',key=>face=+key);bind('mode',key=>mode=key);
+$('try').onclick=()=>{
+ const rolls=Array.from({length:M.rollCount(tier,cfg().ring)},()=>1+Math.floor(Math.random()*20));
+ face=Math.max(...rolls);rolled='掷出 '+rolls.join('、')+' 点　·　结算 '+face+' 点';show();
+};
+function show(){
+ const c=cfg(),r=M.reward(tier,face,c),map=source==='map',avg=mode==='avg';
+ tag('picker',tier);tag('grid',face);tag('source',source);tag('mode',mode);
+ $('open').src=art(tier-1,'open');$('tier').textContent=M.names[tier-1]+'宝箱';
+ $('detail').textContent=tier===5?'仅掷一枚 D20，戒指不加骰':c.ring?'两枚 D20 取最高点':'掷一枚 D20';
+ $('face').textContent=face;$('grade').textContent=M.grade(r);
+ $('rolled').textContent=rolled||'可直接点选 1～20，查看任意结果';
+ metrics('one',[['金币',r.gold],['宝石',r.gems+' 颗'],['废铁',r.iron],['符纹',r.runes],['核心',r.cores],['生命药水',r.potions]]);
+ const hint=r.gemChoice?'　其中一颗高阶宝石可自选属性。':r.choice?'　可自选一个尚未拥有的神器部位。':'';
+ $('gemInfo').innerHTML=(r.gems?'<strong>'+gems(r)+'</strong>':'该点数不附带宝石。')+hint+
+   (r.g4&&c.level<48?'　四级宝石在 48 级可镶嵌。':r.g3&&c.level<32?'　三级宝石在 32 级可镶嵌。':c.chapter===1&&r.g2?'　二级宝石在 16 级可镶嵌。':'');
+ table('compare',[avg?'单箱期望':'开出 '+face+' 点','金币','宝石合计','一级','二级','三级','四级','五级','废铁','符纹','核心',avg?'最高品质概率':'装备品质'],
+ M.names.map((name,i)=>{
+  const x=avg?M.mean(i+1,c):M.reward(i+1,face,c),hi=M.quality.findLastIndex((_,j)=>x['q'+j]>0);
+  return [name,x.gold,x.gems,x.g1,x.g2,x.g3,x.g4,x.g5,x.iron,x.runes,x.cores,avg?M.quality[hi]+' '+percent(x['q'+hi]):M.grade(x)]
+ }),tier-1);
+ $('caption').textContent=(map?'地图神铸已计入额外的 '+50*c.chapter+' 金、3 废铁和 1 核心。':'青铜仅作对照，悬赏与藏宝房最低出白银。')+
+ '青铜至龙纹随点数升档。仅神铸低点多给资源，高点补缺位神器。'+(avg?'平均值按全部骰面概率计算。':'');
+ let lo=1,index=0;
+ const list=M.bands[tier-1].map(([hi],i)=>{
+   const a=M.reward(tier,lo,c),b=M.reward(tier,hi,c),n=M.rollCount(tier,c.ring);
+   const pct=percent((hi/20)**n-((lo-1)/20)**n);
+   if(lo<=face&&face<=hi)index=i;
+   const row=[lo===hi?hi:lo+'～'+hi,pct,M.grade(a),a.gold===b.gold?a.gold:a.gold+'～'+b.gold,gems(a)+(a.gemChoice?' · 自选一颗属性':''),a.iron,a.runes,a.cores,a.potions];
+   lo=hi+1;return row
+ });
+ table('faces',['点数','概率','装备','金币','宝石','废铁','符纹','核心','药水'],list,index);
+ const levels=[1,16,32,48,64,70];
+ table('future',[M.names[tier-1]+' · '+face+' 点','一级','二级','三级','四级','五级','合计'],levels.map((level,i)=>{
+   const x=M.reward(tier,face,{...c,chapter:Math.ceil(level/10),level});
+   return [level+'～'+((levels[i+1]||81)-1)+' 级',x.g1,x.g2,x.g3,x.g4,x.g5,x.gems];
+ }),levels.findLastIndex(v=>c.level>=v));
+}
+$('orders').innerHTML=Array.from({length:11},(_,i)=>'<option>'+i+'</option>').join('');
+$('orders').value=9;
+let spreadData;
+function spread(){
+ if(!$('spread').open)return;
+ const [times,c]=spreadData;
+ table('dist',['开箱产出','第 10 百分位','中位数','第 90 百分位','一份都没有'],['gold','gems','iron','runes','cores','q5'].map((field,i)=>{
+   const d=M.quantiles(field,times,c);
+   return [['金币','宝石','废铁','符纹','核心','神器'][i],d.p10,d.median,d.p90,d.zero>0&&d.zero<.00005?'低于 0.01%':percent(d.zero)]
+ }));
+}
+$('spread').ontoggle=spread;
+function update(){
+ const c=cfg(),days=+$('days').value,legend=$('legend').checked&&c.chapter>=2;
+ $('legend').disabled=c.chapter<2;
+ if(c.chapter===1)$('legend').checked=false;
+ $('orders').options[10].disabled=legend;
+ if(legend&&+$('orders').value===10)$('orders').value=9;
+ const ordinary=+$('orders').value,weekly=+$('rooms').value,rooms=M.roomCount(days,ordinary,weekly);
+ const {loot:l,base:b,total:t,atLeast,times}=M.plan({...c,ordinary,legend,days,rooms});
+ spreadData=[times,c];spread();
+ $('terms').textContent=(c.chapter===1?'传奇需 20 级并完成第二章。':'假设已完成第二章。')+'普通每单独立掷骰，无三单保底。共 '+days*ordinary+' 单普通、'+(legend?days:0)+' 单传奇、'+rooms+' 间藏宝房。'+(weekly===3?'每完整周完成 6 单普通可多探索一间。':'');
+ metrics('summary',[['获得宝箱',fmt(t.boxes)],['开箱金币',fmt(l.gold)],['开箱宝石',fmt(l.gems)],['合计金币',fmt(t.gold)],['合计宝石',fmt(t.gems)],['至少 1 件神器',percent(atLeast)]]);
+ table('wallet',['来源','金币','宝石合计','一级','二级','三级','四级','五级','开孔材料','废铁','符纹','核心'],[b,l,t].map((r,i)=>[['交单与空房','开箱追加','合计'][i],r.gold,r.gems,r.g1,r.g2,r.g3,r.g4,r.g5,r.drills,r.iron,r.runes,r.cores]),2);
+ const old=M.plan({...c,ordinary,legend,days,rooms,legacy:true});
+ $('diff').innerHTML='按当前选择，五级宝石从 V5.1 的 <strong>'+fmt(old.total.g5)+'</strong> 颗变为 <strong>'+fmt(t.g5)+'</strong> 颗，其中交单 '+fmt(b.g5)+' 颗，开箱 '+fmt(l.g5)+' 颗。未计合成。';
+ const contributions=M.names.slice(1).map((name,i)=>{
+   const n=l['b'+(i+2)],r=M.add(M.blank(),M.mean(i+2,{...c,source:'repeat'}),n);
+   return [name,n,r.gold,r.gems,r.g1,r.g2,r.g3,r.g4,r.g5,r.iron,r.runes,r.cores]
+ });
+ table('byTier',['箱级','箱数','金币','宝石合计','一级','二级','三级','四级','五级','废铁','符纹','核心'],contributions);
+ table('boxes',['周期',...M.quality,'其中自选神器'],[[days+' 天',t.q0,t.q1,t.q2,t.q3,t.q4,t.q5,t.choice]]);
+ $('chances').innerHTML='预计获得 <strong>'+fmt(t.b5,3)+'</strong> 只神铸箱，开出 <strong>'+fmt(t.q5,3)+'</strong> 件神器。至少一件的概率为 <strong>'+percent(atLeast)+'</strong>。';
+ $('maps').hidden=c.chapter>3;
+ if(c.chapter<=3)combine(c,t,atLeast);
+ else $('terms').textContent+='第四章起暂无完整箱位清单，省略一次性探索。';
+}
+function combine(c,t,atLeast){
+ const story=$('story').checked,a=M.exploration(c.chapter,c.ring,story);
+ const line=(n,r)=>[n,r.boxes,r.gold,r.gems,r.iron,r.runes,r.cores,r.potions];
+ const rows=a.rows.map((r,i)=>line(['第一章','第二章','第三章 · 测试'][i],r));
+ rows.push(line('现行固定箱',a.current),line('方案固定箱',a.fixed));
+ if(story)rows.push(line('主线新增',a.extra));
+ table('fixed',['地图范围','箱数','金币','宝石','废铁','符纹','核心','药水'],rows,c.chapter+1);
+ $('maphint').textContent='固定神铸箱 '+a.fixed.b5+' 只。'+(story?'另计 '+2*c.chapter+' 次独立首通抽箱，未出箱时的材料未定价。':'')+'一次性探索至少获得 1 件神器的概率为 '+percent(a.atLeast)+'。';
+ const both=M.add(M.add(M.blank(),t),a.total);
+ table('combined',['来源','箱数','金币','宝石','一级','二级','三级','四级','五级','废铁','符纹','核心','神器'],[t,a.total,both].map((r,i)=>[['本期可重复','一次性','合计'][i],r.boxes,r.gold,r.gems,r.g1,r.g2,r.g3,r.g4,r.g5,r.iron,r.runes,r.cores,r.q5]),2);
+ $('both').innerHTML='以上奖励合计，至少一件神器的概率为 <strong>'+percent(1-(1-atLeast)*(1-a.atLeast))+'</strong>。如已开完固定箱，请单独查看第二部分。';
+}
+for(const id of ['orders','days','rooms','legend','story'])$(id).onchange=update;
+for(const id of ['chapter','ring'])$(id).onchange=()=>{rolled='';show();update()};
+// Offline simulation summary from tools/design/gem-pacing-v5.cjs --json.
+const outcomes=[["V5.1 只用直掉",77,77,77,100,100,0,0],["V5.2 各级合成",93,99,107,60.32,96.66,15.43,67878.37],["V5.2 只用直掉",105,113,121,1.44,36.89,0,0],["V5.2 专合五级",77,77,77,100,100,40.7,40339.51],["各级合成 · 双手弓",92,99,106,63.63,97.29,15.42,67667.36],["各级合成 · 章节活跃日",94,102,110,42.64,91.6,15.11,64303.98],["各级合成 · 每日 8 单",100,108,118,12.42,61.51,11.41,64770.75],["各级合成 · 每日 4 单",153,153,160,0,0,5.76,59185.57],["各级合成 · 每日 4 单补购开孔材料",125,141,159,0.01,0.22,6.39,56243.06],["专合五级 · 只花悬赏和箱内金币",85,88,92,99.99,100,28.87,28607.47],["敏感性 · 专合五级工费 4320",93,99,105,61.32,98.28,16.51,65408.26],["敏感性 · 各级合成工费 4320",105,113,121,1.44,36.89,0,74073.08]],historyRows=[[29526.466,970,129.774,363.972625,337.121875,114.6485,24.483],[6247.080719,964.621956,126.476187,220.805714,345.697012,266.488288,5.154755],[35773.546719,1934.621956,256.250187,584.778339,682.818887,381.136787,29.637755]];
+$('strategy').innerHTML=outcomes.map((row,i)=>'<option value="'+i+'">'+row[0]+'</option>').join('');
+$('strategy').value=1;
+function simulateView(){
+ const i=+$('strategy').value, [label,p10,median,p90,d100,d110,made,spent]=outcomes[i];
+ metrics('results',[['镶满中位日','第 '+median+' 天'],['中间 80% 的角色',p10+'～'+p90+' 天'],['第 100 天已镶满',fmt(d100)+'%'],['第 110 天已镶满',fmt(d110)+'%']]);
+ $('method').textContent=(i===0?'旧版 V5.1 对照，宝石只靠掉落。':i===2?'只用直接掉落，不合成宝石。':[3,9,10].includes(i)?'只做四升五，保留金币到第七章使用。':'每天按高阶到低阶的顺序，合成负担得起的各级宝石。')+'按八章规划从新角色起算，70 级开放第五孔。每项模拟 10,000 次。下方等级与单量只控制局部试算。';
+ table('journeyTotals',['默认路线','金币','宝石','一级','二级','三级','四级','五级'],historyRows.map((r,j)=>[['交单','箱内','100 天合计'][j],...r]),2);
+ table('completion',['方案','第 10 百分位','中位日','第 90 百分位','100 天达标','110 天达标'],outcomes.map(([name,a,b,c,d,e])=>[name,a,b,c,d+'%',e+'%']),i);
+}
+$('strategy').onchange=simulateView;simulateView();
+show();update();
+</script></html>

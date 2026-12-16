@@ -16,7 +16,66 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "source-art/skills/pure-skills-v2"
 TARGET = ROOT / "src/cocos/assets/scripts"
-DESTINATIONS = {"PureSkills.ts":"combat/data", "Campaign.ts":"campaign/data", "CampaignGeography.ts":"world/data", "EquipmentCatalog.ts":"equipment/data"}
+DESTINATIONS = {"PureSkills.ts":"data/combat", "Campaign.ts":"data/campaign", "CampaignGeography.ts":"data/world", "EquipmentCatalog.ts":"data/equipment"}
+
+
+REVISIONS = TARGET / 'data/campaign/StoryRevisions.json'
+CHECK_ONLY = False
+
+
+def emit(output: Path, text: str) -> None:
+    before = output.read_text(encoding='utf-8') if output.is_file() else None
+    if before == text:
+        return
+    if CHECK_ONLY:
+        raise ValueError(f'Stale game data: {output}. Re-run tools/design/export-combat-runtime.py')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    newline = '\r\n' if before and b'\r\n' in output.read_bytes() else '\n'
+    output.write_text(text, encoding='utf-8', newline=newline)
+
+
+def patch_rows(rows: list[dict], edits: dict) -> None:
+    index = {item['id']: item for item in rows}
+    for key, fields in edits.items():
+        row = index[key]
+        for field, value in fields.items():
+            if value is None:
+                del row[field]
+            else:
+                row[field] = value
+
+
+def story_literals(records: list[dict]) -> str:
+    # Only allow named references to the existing boss registry and the locale lookup.
+    text = literal(records)
+    text = re.sub(r'"@boss:([a-z]+)\.(id|level|firstClearExperience|area)"',
+                  r'MAIN_STORY_BOSSES.\1.\2', text)
+    return re.sub(r'"@bossName:([a-z]+)"', r"combatText('boss.\1Name')", text)
+
+
+def apply_story_revisions(campaign: dict, revision: dict) -> list[dict]:
+    patch_rows(campaign['levels'], revision['levels'])
+    patch_rows(campaign['bosses'], revision['bosses'])
+    for key, after in [('highland', 'H17'), ('newUnderground', 'U1-05')]:
+        rows = campaign['levels']
+        at = next(i for i, level in enumerate(rows) if level['id'] == after) + 1
+        if key == 'newUnderground':
+            rows.insert(at, revision[key])
+            continue
+        for entry in revision[key]:
+            data = dict(entry)
+            boss = '@boss:' + data.pop('boss')
+            rows.insert(at, dict(id=boss+'.area', encounter=boss+'.id', encounterLevel=boss+'.level', **data))
+            at += 1
+    extra = []
+    for entry in revision['storyBosses']:
+        data = dict(entry)
+        key = data.pop('key')
+        boss = '@boss:' + key
+        data.setdefault('firstClearExperience', boss+'.firstClearExperience')
+        extra.append(dict(id=boss+'.id', arena=boss+'.area', name='@bossName:'+key, level=boss+'.level',
+                          mandatory=True, **data))
+    return extra
 
 
 def literal(value: object) -> str:
@@ -24,7 +83,7 @@ def literal(value: object) -> str:
 
 
 def write(name: str, text: str) -> None:
-    (TARGET / DESTINATIONS[name] / name).write_text(text, encoding="utf-8", newline="\n")
+    emit(TARGET / DESTINATIONS[name] / name, text)
 
 
 def chapter_level_group(level: dict) -> tuple[int, str]:
@@ -47,14 +106,14 @@ def export_chapter_levels(levels: list[dict], header: str) -> tuple[str, str]:
         count = occurrences.get(group, 0) + 1
         occurrences[group] = count
         name = f'CHAPTER_{chapter}_{kind}_LEVELS' + (f'_{count}' if count > 1 else '')
-        files.setdefault(chapter, []).append(f'export const {name}:CampaignLevelDef[] = {literal(list(rows))};\n')
-        imports.append(f"import {{{name}}} from '../../chapters/chapter-{chapter:02d}/data/MapCatalog';\n")
+        files.setdefault(chapter, []).append(f'export const {name}:CampaignLevelDef[] = {story_literals(list(rows))};\n')
+        imports.append(f"import {{{name}}} from '../chapters/chapter-{chapter:02d}/MapCatalog';\n")
         ordered.append('...'+name)
     for chapter, declarations in files.items():
-        output = TARGET / f'chapters/chapter-{chapter:02d}/data/MapCatalog.ts'
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(header + "import type {CampaignLevelDef} from '../../../campaign/data/Campaign';\n\n"
-                          + '\n'.join(declarations), encoding='utf-8', newline='\n')
+        output = TARGET / f'data/chapters/chapter-{chapter:02d}/MapCatalog.ts'
+        extra = "import {MAIN_STORY_BOSSES} from '../MainStoryBosses';\n" if chapter == 2 else ''
+        emit(output, header + "import type {CampaignLevelDef} from '../../campaign/Campaign';\n"
+             + extra + '\n' + '\n'.join(declarations))
     return ''.join(imports), '[\n ' + ',\n '.join(ordered) + ',\n]'
 
 
@@ -266,6 +325,8 @@ export interface CombatSkillDef {
 export type PureSkillDef = CombatSkillDef;
 export type PureSkillRank = CombatSkillRank;
 '''
+    revision = json.loads(REVISIONS.read_text(encoding='utf-8'))
+    skills['equipmentEffects'].update(revision['equipmentText'])
     write("PureSkills.ts", header + types
           + "export const COMBAT_SKILL_LIST:CombatSkillDef[] = " + literal(skills["skills"]) + ";\n"
           + "export const COMBAT_SKILLS:Record<string,CombatSkillDef> = Object.fromEntries(COMBAT_SKILL_LIST.map(skill=>[skill.id,skill]));\n"
@@ -291,13 +352,19 @@ export interface CampaignEquipmentDef {id:string;name:string;effect:string;regio
 export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:string;experience:number;minimumMainOnlyLevel:number}
 '''
     events = [dict(event, mainQuestId=reward["id"]) for reward in campaign["mainRewards"] for event in reward["experienceEvents"]]
+    additional_bosses = apply_story_revisions(campaign, revision)
+    for piece in campaign['legacyEquipment'] + campaign['newEquipment'] + campaign['retainedLegendaries']:
+        if piece['id'] in revision['equipmentText']:
+            piece['effect'] = revision['equipmentText'][piece['id']]
     level_imports, level_list = export_chapter_levels(campaign['levels'], header)
-    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../../world/data/MonsterEcology';\n" + level_imports + campaign_types
+    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../world/MonsterEcology';\n" + level_imports
+          + "import {MAIN_STORY_BOSSES} from '../chapters/MainStoryBosses';\n"
+          + "import {combatText} from '../../combat/locales';\n" + campaign_types
           + "export const CAMPAIGN_REGIONS:CampaignRegionDef[] = " + literal(campaign["regions"]) + ";\n"
           + "export const CAMPAIGN_LEVEL_LIST:CampaignLevelDef[] = " + level_list + ";\n"
           + "export const CAMPAIGN_LEVELS:Record<string,CampaignLevelDef> = Object.fromEntries(CAMPAIGN_LEVEL_LIST.map(level=>[level.id,level]));\n"
           + "export const CAMPAIGN_COMMON_ENEMIES:CampaignEnemyDef[] = " + literal(campaign["enemies"]) + ";\n"
-          + "export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = " + literal(campaign["bosses"]) + ";\n"
+          + "export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = " + story_literals(additional_bosses + campaign["bosses"]) + ";\n"
           + "export const CAMPAIGN_ENEMY_TEMPLATES:Record<string,CampaignEnemyDef> = Object.fromEntries([...CAMPAIGN_COMMON_ENEMIES,...CAMPAIGN_BOSSES,...MONSTER_ENEMIES].map(enemy=>[enemy.id,enemy]));\n"
           + "export const CAMPAIGN_EQUIPMENT:CampaignEquipmentDef[] = " + literal(campaign["legacyEquipment"] + campaign["newEquipment"] + campaign["retainedLegendaries"]) + ";\n"
           + "export const MAIN_REWARDS = " + literal(campaign["mainRewards"]) + ";\n"
@@ -318,8 +385,19 @@ export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:strin
             if "data-a" in attrs and "data-b" in attrs:
                 edges.append({"a": attrs["data-a"], "b": attrs["data-b"], "conditional": attrs.get("data-kind") != "walk-both"})
     assert len(coordinates) == 91
+    positions = revision['positions']
+    for before, inserts in [('U1-10', ['U1-11']), ('B01', ['H18', 'H19'])]:
+        assert before in coordinates
+        items = list(coordinates.items())
+        at = list(coordinates).index(before)
+        items[at:at] = [(name, positions[name]) for name in inserts]
+        coordinates = dict(items)
+    for road in revision['roads']:
+        assert road['a'] in coordinates and road['b'] in coordinates
+        at = max(i for i, edge in enumerate(edges) if edge['a'] == road['a']) + 1
+        edges.insert(at, road)
     write("CampaignGeography.ts", header
-          + "import type {Point} from '../../../core/Contracts';\n"
+          + "import type {Point} from '../../core/Contracts';\n"
           + "export const CAMPAIGN_ATLAS:Record<string,Point> = " + literal(coordinates) + ";\n"
           + "export const CAMPAIGN_ROADS:{a:string;b:string;conditional:boolean}[] = " + literal(edges) + ";\n")
     equipment = []
@@ -349,10 +427,13 @@ export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:strin
     write("EquipmentCatalog.ts", header
           + "import type {ItemDef} from './Equipment';\n"
           + "export const EQUIPMENT_CATALOG:ItemDef[] = " + literal(equipment) + ";\n")
-    print(f"Exported {len(order)} skills / {len(order)*5} ranks, 74 equipment, 97 nodes, 24 archetypes and 12 bosses")
+    print(f"Exported {len(order)} skills / {len(order)*5} ranks, {len(equipment)} equipment, {len(campaign['levels'])} nodes, 24 archetypes and {len(campaign['bosses']) + len(additional_bosses)} bosses")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skills-only", action="store_true", help="Regenerate only PureSkills.ts")
-    export(skills_only=parser.parse_args().skills_only)
+    parser.add_argument('--check', action='store_true', help='Compare with the installed tables without writing')
+    args = parser.parse_args()
+    CHECK_ONLY = args.check
+    export(skills_only=args.skills_only)

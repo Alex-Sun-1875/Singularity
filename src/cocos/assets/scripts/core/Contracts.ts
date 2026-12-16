@@ -1,7 +1,7 @@
 export interface Point { x: number; z: number }
 export interface Obstacle extends Point { width: number; depth: number; height: number; kind?: string }
 export interface Building extends Obstacle { name: string; style: 'inn'|'house'|'tower'|'mill'|'tent'|'ruin'|'workshop'|'gate'|'barn'; rotation?: number; enter?: string }
-export interface ExitDef extends Point { id: string; to: string; label: string; entry: Point; doorway?: {threshold:Point; direction:Point}; requires?: string; unlock?: string; requiredLevel?:number; storyGate?:true }
+export interface ExitDef extends Point { id: string; to: string; label: string; entry: Point; visit?: 'enter'|'leave'; doorway?: {threshold:Point; direction:Point}; requires?: string; unlock?: string; requiredLevel?:number; storyGate?:true }
 export interface InteractionDef extends Point {
   id: string; label: string; action: string; description: string; radius?: number;
   /** Staff stand inside the counter. The interaction point is on its customer side. */
@@ -37,7 +37,7 @@ export interface CombatSkillEvent extends GameEvent {
  skillId:string; family:string; rank:number; echoCount?:import('../combat/common/CombatEchoes').EchoCount; castId:string; shape:string;
  from:Point; to?:Point; sourceId?:string; targetId?:string; segment:number; duration?:number;
  radius?:number; width?:number; length?:number; depth?:number; angle?:number; angleDegrees?:number;anglesDegrees?:number[];
- geometry?:import('../combat/data/PureSkills').SkillGeometry; projectileId?:string; child?:boolean;
+ geometry?:import('../data/combat/PureSkills').SkillGeometry; projectileId?:string; child?:boolean;
  /** Authoritative final-stage wave clock and independent damage contact identity. */
  startedAt?:number; waveIndex?:number; waveAge?:number; waveOrigin?:Point;
 }

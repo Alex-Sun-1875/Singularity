@@ -1,6 +1,6 @@
-import {CAMPAIGN_STAGES} from '../data/CampaignStages';
-import {FIELD_QUESTS} from '../../campaign/data/FieldQuests';
-import {CHAPTER_TWO_SIDE_QUESTS} from '../../chapters/chapter-02/data/ChapterTwoSideQuests';
+import {CAMPAIGN_STAGES} from '../../data/journey/CampaignStages';
+import {FIELD_QUESTS} from '../../data/campaign/FieldQuests';
+import {CHAPTER_TWO_SIDE_QUESTS} from '../../data/chapters/chapter-02/ChapterTwoSideQuests';
 
 /** Legacy shortcuts enter the same workspace without carrying gameplay state. */
 export interface AdventureJournalRequest {

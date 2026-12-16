@@ -4,7 +4,7 @@ import {synchronizeResource} from '../../combat/common/ClassResource';
 import type {GameSession} from '../../core/GameSession';
 import {COMBAT_LOADOUTS,prepareCombatLoadout,type CombatFamily} from '../../progression/common/CombatLoadouts';
 import {skillRankSpent,totalSkillPoints} from '../../progression/common/Progression';
-import {COMBAT_SKILLS,COMBAT_SKILL_LIST,type CombatStyle} from '../../combat/data/PureSkills';
+import {COMBAT_SKILLS,COMBAT_SKILL_LIST,type CombatStyle} from '../../data/combat/PureSkills';
 import type {Hud} from '../../app/Hud';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';

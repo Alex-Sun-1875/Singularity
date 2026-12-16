@@ -1,16 +1,19 @@
-import {advanceOpening,openingWeapon,OPENING_SOURCE,type OpeningJourney} from '../chapters/chapter-01/data/OpeningJourney';
+import {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS} from '../data/combat/CombatParameters';
+export {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS};
+import {visitFor} from '../data/world/VisitCatalog';
+import {advanceOpening,openingWeapon,OPENING_SOURCE,type OpeningJourney} from '../data/chapters/chapter-01/OpeningJourney';
 import {tradingText} from '../trading/locales/TradingText';
 import {Trading} from '../trading/common/Trading';
-import {SHOP_SERVICES,shopProduct,shopChapter} from '../trading/data/Shops';
+import {SHOP_SERVICES,shopProduct,shopChapter} from '../data/trading/Shops';
 import {claimEconomyGold} from '../economy/common/EconomyRewards';
 import {creditGold,collectGold,pendingGold} from '../economy/common/GoldWallet';
-import {earlyEnemyActive,earlyPendingSpawns,pacingFightEnemies} from '../campaign/data/EarlyChapterContent';
-import {isExpeditionEvent,isExpeditionGuard} from '../chapters/chapter-02/data/ChapterExpeditions';
+import {earlyEnemyActive,earlyPendingSpawns,pacingFightEnemies} from '../data/campaign/EarlyChapterContent';
+import {isExpeditionEvent,isExpeditionGuard} from '../data/chapters/chapter-02/ChapterExpeditions';
 import {HighlandErrands,HIGHLAND_ERRAND_DIALOGUE,isHighlandErrand} from '../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandPatrol,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
-import {campaignPatrolExperience,remainingPatrol} from '../chapters/chapter-02/data/ChapterPatrols';
+import {campaignPatrolExperience,remainingPatrol} from '../data/chapters/chapter-02/ChapterPatrols';
 import {campaignSourceMaterials} from '../progression/common/CampaignRewards';
-import {campaignExperienceQuote,campaignExperienceView} from '../progression/data/CampaignExperience';
+import {campaignExperienceQuote,campaignExperienceView} from '../data/progression/CampaignExperience';
 import {authoredWaypoint,waypointUnlocked} from '../navigation/common/FastTravel';
 import {interactionInRange} from '../navigation/common/InteractionApproach';
 import {navigationText as mapText} from '../navigation/locales';
@@ -18,71 +21,71 @@ import {equipmentText as gearText} from '../equipment/locales';
 import {bossKind} from '../combat/common/BossAwareness';
 import {BossDirectory} from '../combat/common/BossDirectory';
 import type { AreaDef, EnemySpawn, ExitDef, GameEvent, InputFrame, InteractionDef, Point, WorldQuery, SkillProjectileMetadata,AttackFeedbackMetadata } from './Contracts';
-import {LUCKY_RING} from '../equipment/data/FieldQuestEquipment';
-import { EQUIPMENT, MERCHANTS, canonicalItem, canonicalMerchant,equipmentDirectDamageMultiplier,equipmentGrowthStats,equipmentPowerMultiplier,equipmentStackLimit,isRegularEquipmentLoot, type EquipmentSlot,type ItemDef } from '../equipment/data/Equipment';
+import {LUCKY_RING} from '../data/equipment/FieldQuestEquipment';
+import { EQUIPMENT, MERCHANTS, canonicalItem, canonicalMerchant,equipmentDirectDamageMultiplier,equipmentGrowthStats,equipmentPowerMultiplier,equipmentStackLimit,isRegularEquipmentLoot, type EquipmentSlot,type ItemDef } from '../data/equipment/Equipment';
 import {SKILLS,freshDiceState,skillModifiers,rollMode,drawCheckRoll,checkChance,type DiceState,type DiceView,type CheckContext} from '../progression/common/SkillChecks';
-import {SKILL_CHECKS} from '../progression/data/SkillChecks';
+import {SKILL_CHECKS} from '../data/progression/SkillChecks';
 import {recordEquipmentAcquisition,equippedGearBonus,effectiveAttribute,combatCriticalChance,combatCriticalMultiplier,finalCriticalFactor,equippedDefense,equippedMaxHealth,equippedPenetration,equippedAttack,attackForAction,damageBonus} from '../equipment/common/EquipmentDice';
 import {equipmentAfterChange,equipmentChange} from '../equipment/common/EquipmentChange';
 import {EquipmentForging,freshForging,itemForgingView,syncRandomForging,type ForgingState} from '../crafting/common/EquipmentForging';
-import {forgingAffixText} from '../crafting/data/EquipmentForging';
+import {forgingAffixText} from '../data/crafting/EquipmentForging';
 import {CultivationRewards} from '../crafting/common/CultivationRewards';
 import {bountyLedger,bountyRoll,bountyTarget,bountyWanted,isBountyTarget,type BountyOrder} from '../automation/common/Bounty';
 import {GemWorkshop,freshGems,itemGemBonus,type GemState} from '../gems/common/GemWorkshop';
 import {Redemptions,freshRedemptions,redemptionEquipmentSourceLabel,type RedemptionState} from '../redemption/common/Redemption';
-import {gemCapacity} from '../gems/data/Gems';
+import {gemCapacity} from '../data/gems/Gems';
 import {gemText} from '../gems/locales';
 import {ACTION_NAMES} from '../progression/common/SkillChecks';
 import {PureCombat,freshCombat,type CombatState} from '../combat/common/PureCombat';
 import {MeleeCombo,meleeCombo,MELEE_INPUT_BUFFER} from '../combat/common/MeleeCombo';
-import {COMBAT_TACTICS} from '../combat/common/CombatTactics';
+import {COMBAT_TACTICS} from '../data/combat/CombatTactics';
 import {loadoutEchoCount,type EchoCount,type EchoContact} from '../combat/common/CombatEchoes';
-import {COMBAT_BALANCE,defenseRating,type AttackRange,damageTakenMultiplier,professionRematchDamageMultiplier,resolveDamage,resolvePlayerDamage,typeForCombatFamily} from '../combat/data/CombatBalance';
+import {COMBAT_BALANCE,defenseRating,type AttackRange,damageTakenMultiplier,professionRematchDamageMultiplier,resolveDamage,resolvePlayerDamage,typeForCombatFamily} from '../data/combat/CombatBalance';
 import {tacticsText} from '../combat/locales/TacticsText';
 import {freshProgression,allocatedSkillRank,skillPlanRemaining,unlockSkills,awardXp,progressionView,validateProgression,remainingPlayerXp,creditedXp,type ProgressionState,type Attribute,ATTRIBUTES} from '../progression/common/Progression';
 import {automaticAllocation} from '../progression/common/AutomaticAllocation';
 import {preparationText} from '../progression/locales';
-import {CHAPTER_THREE_OPEN,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_RULE_RECEIPTS,attributePointBudget} from '../progression/data/CampaignProgression';
-import {PURE_SKILLS,COMBAT_RULES,RETIRED_SPELL_TO_SKILL} from '../combat/data/PureSkills';
-import {CAMPAIGN_ENEMY_TEMPLATES,CAMPAIGN_LEVELS,MAIN_XP_EVENTS} from '../campaign/data/Campaign';
-import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../campaign/data/CampaignEvents';
+import {CHAPTER_THREE_OPEN,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_RULE_RECEIPTS,attributePointBudget} from '../data/progression/CampaignProgression';
+import {PURE_SKILLS,COMBAT_RULES,RETIRED_SPELL_TO_SKILL} from '../data/combat/PureSkills';
+import {CAMPAIGN_ENEMY_TEMPLATES,CAMPAIGN_LEVELS,MAIN_XP_EVENTS} from '../data/campaign/Campaign';
+import {CAMPAIGN_EVENTS,type CampaignEventDef} from '../data/campaign/CampaignEvents';
 import {campaignText} from '../campaign/locales';
 import {ChapterTwoEncounters,chapterTwoActionAvailability,chapterTwoEnemyRetired,chapterTwoBattleStopped} from '../chapters/chapter-02/common/ChapterTwoEncounters';
-import {chapterTwoAction} from '../chapters/chapter-02/data/ChapterTwoEncounters';
+import {chapterTwoAction} from '../data/chapters/chapter-02/ChapterTwoEncounters';
 import {encounterText} from '../chapters/chapter-02/locales/ChapterTwoEncounterText';
-import {CHAPTER_TWO_SIDE_QUEST_EVENTS,chapterTwoSideQuestEventVisible} from '../chapters/chapter-02/data/ChapterTwoSideQuests';
+import {CHAPTER_TWO_SIDE_QUEST_EVENTS,chapterTwoSideQuestEventVisible} from '../data/chapters/chapter-02/ChapterTwoSideQuests';
 import {sideQuestText} from '../chapters/chapter-02/locales/ChapterTwoSideQuestText';
-import {alertChainwellGuards,chainwellTarget,chainwellVictory,deployChainwellGuards,isChainwellGuard} from '../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
-import {sideBossById} from '../chapters/chapter-02/data/SideBosses';
+import {alertChainwellGuards,chainwellTarget,chainwellVictory,deployChainwellGuards,isChainwellGuard} from '../data/chapters/chapter-02/bosses/chainwell-warden/ChainwellTriad';
+import {sideBossById} from '../data/chapters/chapter-02/SideBosses';
 import {worldText} from '../world/locales';
-import {countsForCampaignClear,campaignFighter,CAMPAIGN_FORMATION} from '../campaign/data/CampaignBattles';
+import {countsForCampaignClear,campaignFighter,CAMPAIGN_FORMATION} from '../data/campaign/CampaignBattles';
 import {validateCurrentSnapshot} from '../persistence/common/CombatPersistence';
 import {CampaignLoot} from '../campaign/common/CampaignLoot';
 import {peacefulBossTarget,peacefulBossReceipt,peacefulBossRetired} from '../campaign/common/PeacefulBosses';
 import {EnemyCombat,bossDisengaged,consumeEnemyStepGuard,enemyProfile,enemyHurtRadius,enemyDamageMultiplier,enemyGuardMultiplier,type EnemyMoveState,type EnemyHazardState,type EnemyProjectileMetadata} from '../combat/common/EnemyCombat';
-import {BOSS_DEFENSE_OPENING,BOSS_INCOMING,bossDefense,enemyDefense,enemyContentHealth} from '../combat/data/EnemyBalance';
-import {HUNT_ENCOUNTERS,HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS,locationEntryLevel} from '../world/data/MonsterEcology';
+import {BOSS_DEFENSE_OPENING,BOSS_INCOMING,bossDefense,enemyDefense,enemyContentHealth} from '../data/combat/EnemyBalance';
+import {HUNT_ENCOUNTERS,HUNTING_GROUNDS,HUNT_RESPAWN_DISTANCE,HUNT_RESPAWN_SECONDS,locationEntryLevel} from '../data/world/MonsterEcology';
 import {ACCURACY_RULES,playerCombatAttributes,enemyCombatAttributes,rollContactHit} from '../combat/common/CombatAccuracy';
 import {RESOURCE_RULES,fireManaRegen,resourceMaximum,resourceProfile,synchronizeResource,type ResourceKind} from '../combat/common/ClassResource';
-import {SUPPLIES,CHECKPOINT_SUPPLIES,SUPPLY_LOOT_POLICY,isSupplyId,type SupplyId} from '../equipment/data/Supplies';
-import {GROWING_EQUIPMENT,growingDescription,growingQuestVisible,growingJournal} from '../equipment/data/GrowingEquipment';
+import {SUPPLIES,CHECKPOINT_SUPPLIES,SUPPLY_LOOT_POLICY,isSupplyId,type SupplyId} from '../data/equipment/Supplies';
+import {GROWING_EQUIPMENT,growingDescription,growingQuestVisible,growingJournal} from '../data/equipment/GrowingEquipment';
 import {GrowingEquipmentLoot,growingOwned} from '../equipment/common/GrowingEquipmentLoot';
-import type {EnemyDamageElement} from '../combat/data/EnemyCombat';
+import type {EnemyDamageElement} from '../data/combat/EnemyCombat';
 import {ChapterJourney} from '../journey/common/ChapterJourney';
 import {MercenaryContracts,BOARD,INN,MIRA} from '../journey/common/MercenaryContracts';
 import {CampaignDirector} from '../cinematics/common/CampaignDirector';
 import {EnemyHitResponse} from '../combat/common/EnemyHitResponse';
-import {playableArea,riverChapterArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../journey/data/ChapterJourney';
+import {playableArea,riverChapterArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../data/journey/ChapterJourney';
 import {COMBAT_LOADOUTS,professionAcceptsItem,prepareCombatLoadout,activateCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '../progression/common/HuntingExperience';
-import {huntingKillExperience} from '../progression/data/HuntingExperience';
-import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../journey/data/CampaignStages';
+import {huntingKillExperience} from '../data/progression/HuntingExperience';
+import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../data/journey/CampaignStages';
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
 import {bossDiceReservation,equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
-import {releasedEquipmentChapter} from '../equipment/data/EquipmentLifecycle';
-import {isMainStoryBossRematch,mainStoryBoss,NAILOS_TRAIL_OPEN} from '../chapters/data/MainStoryBosses';
-import {borderMainStoryInteractionVisible} from '../chapters/chapter-01/data/MainBossStory';
-import {GARETH_BANNER,highlandMainStoryResponse,HRAG_HUNT_OPEN,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED} from '../chapters/chapter-02/data/MainBossStory';
+import {releasedEquipmentChapter} from '../data/equipment/EquipmentLifecycle';
+import {isMainStoryBossRematch,mainStoryBoss,NAILOS_TRAIL_OPEN} from '../data/chapters/MainStoryBosses';
+import {borderMainStoryInteractionVisible} from '../data/chapters/chapter-01/MainBossStory';
+import {GARETH_BANNER,highlandMainStoryResponse,HRAG_HUNT_OPEN,HRAG_SLUICE_SAFE,INTERLOCK_CONFIRMED} from '../data/chapters/chapter-02/MainBossStory';
 import {QUICK_TEST} from '../debug/common/QuickState';
 import {DevelopmentTools,QUICK_LUCKY_RING_SOURCE} from '../debug/common/DevelopmentTools';
 import {highlightedEquipment} from '../equipment/common/LootFeedback';
@@ -95,20 +98,12 @@ import {petBonuses} from '../pets/common/PetSystem';
 import {TreasureSystem} from '../treasure/common/TreasureSystem';
 import {freshTreasure,treasureEquipmentSourceLabel,type TreasureState} from '../treasure/common/TreasureRules';
 
-export const ENEMY_ARCHER_START_RANGE=14;
-export const ENEMY_ARCHER_SHOT_RANGE=18;
-export const DISENGAGEMENT_SECONDS={cleared:1,retreat:5} as const;
 // Shared by basic attack execution and its targeting and character displays.
-export const BASIC_ATTACK={
- sword:{rangeMetres:1.85,angleDegrees:110,baseDamage:24},
- bow:{rangeMetres:7.3,angleDegrees:0,baseDamage:COMBAT_BALANCE.bowTapDamage},
- staff:{rangeMetres:5.9,angleDegrees:0,baseDamage:16},
-} as const;
+
 export interface PlayerState extends Point { hp:number; maxHp:number; focus:number; maxFocus:number; resourceVersion:1; staminaPotions:number; manaPotions:number; healthPotions:number; focusPotions:number; gold:number; iron:number; runes:number; cores:number; angle:number; hurtTime:number; shield:number; movingTime:number }
 export interface EnemyState extends EnemySpawn { hp:number; maxHp:number; angle:number; phase:'idle'|'approach'|'windup'|'active'|'recovery'|'stagger'|'dead'; phaseTime:number; attackCount:number; targetAngle:number; attackKind:'swing'|'charge'|'shot'|'short'; struck:boolean; markedUntil:number; lightningUntil:number; pushImmuneUntil:number; staggerProtectedUntil:number; halfAnnounced:boolean;combat?:EnemyMoveState;respawnAt?:number;respawnCount?:number;diedAt?:number;spawnedAt?:number;bossHome?:Point;bossReturning?:true }
 export interface GroundLoot extends Point {id:string;area:string;item:string;source:string;createdAt:number;count?:number;supplyVersion?:3}
-export const LOOT_PICKUP_RADIUS=1.35;
-export const CORPSE_SECONDS=30;
+
 export interface ProjectileState extends Point, SkillProjectileMetadata, EnemyProjectileMetadata { id:string; kind:'arrow'|'staff'|'spell'|'crossbow'|'blade'|'flame'; accuracy?:number; angle:number; speed:number; remaining:number; damage:number; owner:'player'|'enemy'; weapon:string; hits:string[]; leg:'out'|'back'; returning:boolean; charged:boolean; pierce:number; age:number; target?:Point; origin?:Point; releasedAt?:number }
 export interface DialogueState { id:string; speaker:string; speakerActor?:string; text:string; options:{id:string;label:string}[] }
 export interface ActionState extends AttackFeedbackMetadata { accuracy?:number;attackDamage?:number; id:string; kind:string; elapsed:number; duration:number; angle:number; hits:string[]; emitted:boolean; damage:number; target?:Point; charged?:boolean; skillId?:string; rank?:number; echoCount?:EchoCount; releaseAt?:number;comboStage?:number }
@@ -1514,6 +1509,10 @@ export class GameSession {
    if(this.canComplete())this.once('chapter_complete',()=>{s.flags.chapter1_complete=true;this.gold('design_reward_coin_ch01_obj05',20);this.emit('quest','被截获的星片 · 首章完成。高地、河湾与黑冠城域已可继续探索。');});else this.emit('objective',this.questObjective());
   }else if(a==='checkpoint'){this.setCheckpoint();this.rest();}
   else if(a==='cache')this.cache(object);
+  else if(a==='resident'&&def){
+   const find=this.areaDef?.objects.find(o=>o.action==='inspect'),seen=find&&s.receipts['interaction:'+s.area+':'+find.id];
+   this.dialogue('resident:'+def.id,def.label,def.description,find?[[seen?'discuss':'ask',seen?'谈谈'+find.label:'还有什么值得留意？'],['leave','告辞']]:[['leave','告辞']],def.actor);
+  }
   else if(a==='merchant'){
    const id=canonicalMerchant(object.merchant??object.actor??'');if(MERCHANTS[id]){if(id==='mira'&&!s.flags.accepted){this.emit('notice','弥菈的补给只向接约者开放');}else{if(!s.discoveredMerchants.includes(id))s.discoveredMerchants.push(id);this.merchant=id;this.merchantAnchor=def??object;this.emit('shop',MERCHANTS[id].name,{id});this.changed();}}
   }else if(a==='secret_pass'){s.flags[`evidence:${object.id}`]=true;s.receipts[`interaction:${s.area}:${object.id}`]=true;this.emit('inspect',object.description,{id:object.id});this.changed();}
@@ -1586,6 +1585,19 @@ export class GameSession {
  }
  choose(id:string):GameEvent[]{
   const s=this.state,d=s.dialogue;if(!d||s.dice.active||!d.options.some(o=>o.id===id))return [];
+  if(d.id.startsWith('resident:')){
+   s.dialogue=null;
+   const actor=this.areaDef?.objects.find(o=>o.action==='resident'&&o.id===d.id.slice(9));
+   const find=this.areaDef?.objects.find(o=>o.action==='inspect');
+   if(actor&&find&&id!=='leave'&&dist(s.player,actor)<=1.35&&this.visible(s.player,actor)){
+    const side=find.x<-1?'左手边':find.x>1?'右手边':'正中';
+    const reply=visitFor(s.area)?.resident?.reply;
+    const seen=s.receipts['interaction:'+s.area+':'+find.id]===true;
+    const text=seen&&reply?reply:'进门往'+side+'看，留意那里的'+find.label+'。';
+    this.dialogue(d.id,actor.label,text,[['leave','告辞']],actor.actor);
+   }
+   return this.drain();
+  }
   if(d.id.startsWith('treasure:')){this.treasure.choose(d.id,id);this.syncCampaignStages();return this.drain();}
   if(d.id.startsWith('mercenary:')){this.mercenaries.choose(id);return this.drain();}
   if(d.id===HIGHLAND_ERRAND_DIALOGUE){this.highlandErrands.choose(id);return this.drain();}

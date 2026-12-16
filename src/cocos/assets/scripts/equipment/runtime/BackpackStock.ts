@@ -1,17 +1,17 @@
 import {Label,type Color,type Node} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {RESOURCE_RULES} from '../../combat/common/ClassResource';
-import {COMBAT_BALANCE} from '../../combat/data/CombatBalance';
+import {COMBAT_BALANCE} from '../../data/combat/CombatBalance';
 import type {GameSession} from '../../core/GameSession';
 import {MATERIAL_TIER_NAMES,materialName,materialStock} from '../../crafting/common/CultivationRewards';
-import {GEM_STATS,GEM_TIERS,GEM_STAT_NAMES,gemBankKey,gemName,gemValueText} from '../../gems/data/Gems';
+import {GEM_STATS,GEM_TIERS,GEM_STAT_NAMES,gemBankKey,gemName,gemValueText} from '../../data/gems/Gems';
 import {gemText} from '../../gems/locales';
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../data/Supplies';
+import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../../data/equipment/Supplies';
 import {backpackCellQuantity,backpackSheet,renderBackpackGrid} from './EquipmentPanels';
 import {backpackPropertyCard} from './EquipmentPropertyCard';
 

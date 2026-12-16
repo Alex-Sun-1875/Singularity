@@ -18,7 +18,7 @@
 
 [图标读取](../../../src/cocos/assets/scripts/equipment/runtime/EquipmentArt.ts)按装备 ID 匹配独立图集。仅以上七件使用新图。背包、穿戴槽、属性卡、获得提示、奖励展示和地面掉落共用同一裁片。四件传奇武器各有独立的手持和背负造型。装备规则、掉落条件和动作不变。
 
-[四职业终极神器](../../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)沿用王庭的黄昏、王庭的逐星、王庭的余烬、王庭的惊雷原有图标及手持模型。[另行定稿](../selected-artifacts.md)的风暴王的遗嘱也保留原图标与手持造型。两把剑的入鞘外观随[全套背剑](../../weapons/scabbards-v1/README.md)一起更新。厄兰图斯之戒仍使用[开场寻宝原图](../../ui/opening-journey-v1/eranthus-ring.png)。
+[四职业终极神器](../../../src/cocos/assets/scripts/data/equipment/GrowingEquipment.ts)沿用王庭的黄昏、王庭的逐星、王庭的余烬、王庭的惊雷原有图标及手持模型。[另行定稿](../selected-artifacts.md)的风暴王的遗嘱也保留原图标与手持造型。两把剑的入鞘外观随[全套背剑](../../weapons/scabbards-v1/README.md)一起更新。厄兰图斯之戒仍使用[开场寻宝原图](../../ui/opening-journey-v1/eranthus-ring.png)。
 
 ## 制作
 

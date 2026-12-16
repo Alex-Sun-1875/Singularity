@@ -1,9 +1,9 @@
 import type {GameState,EnemyState} from '../../core/GameSession';
-import {GROWING_EQUIPMENT,GROWING_SCENES,GROWING_QUESTS} from '../data/GrowingEquipment';
+import {GROWING_EQUIPMENT,GROWING_SCENES,GROWING_QUESTS} from '../../data/equipment/GrowingEquipment';
 import {validBossEquipmentSource} from './BossLoot';
-import {FIELD_DISCOVERIES} from '../../campaign/data/FieldQuests';
+import {FIELD_DISCOVERIES} from '../../data/campaign/FieldQuests';
 import {fieldQuestText as text} from '../../campaign/locales/FieldQuestText';
-import {chapterForArea} from '../../journey/data/ChapterJourney';
+import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {equipmentRandomWord} from './EquipmentDice';
 import {validRedemptionEquipmentSource} from '../../redemption/common/RedemptionLedger';
 

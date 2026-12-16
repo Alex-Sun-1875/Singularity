@@ -6,7 +6,7 @@ import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {Actors} from './Actors';
 import {FlatActors} from './FlatActors';
 import type {CinematicPose} from '../../cinematics/runtime/CinematicBlocking';
-import type {CampaignBeat} from '../../cinematics/data/CampaignScenes';
+import type {CampaignBeat} from '../../data/cinematics/CampaignScenes';
 
 /** Reuse the native skinned hero inside the existing painted world and cast. */
 export class Player3DActors {

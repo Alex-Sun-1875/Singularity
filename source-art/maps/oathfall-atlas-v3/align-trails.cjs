@@ -4,7 +4,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const base=path.resolve(__dirname,'../../../src/cocos/assets')
 const {Navigation}=require(path.join(base,'scripts/navigation/runtime/Navigation.ts'))
-const {expeditionArea}=require(path.join(base,'scripts/world/data/ExpeditionAreas.ts'))
+const {expeditionArea}=require(path.join(base,'scripts/data/world/ExpeditionAreas.ts'))
 for(const key of process.argv.slice(2)){
  const file=path.join(base,'resources/expedition',key,'plan.json')
  const plan=JSON.parse(fs.readFileSync(file,'utf8'))

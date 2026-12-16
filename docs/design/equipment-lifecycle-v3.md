@@ -233,4 +233,4 @@
 
 奖励件数、路线分配、武器形态数、基础概率和示例预算见[数值核算](equipment-lifecycle-v3-budget.json)。该核算检查设计数据的一致性，不代表战斗平衡或运行功能通过。
 
-当前内容和实现依据：[八章剧情](campaign-v8.md)、[原武器系统](weapon-system-v2.md)、[DG成长特例](growing-equipment-catalog-v1.md)、[随机强化](equipment-random-enhancement-v2.md)、[旅程奖励](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts)、[当前武器目录](../../src/cocos/assets/scripts/equipment/data/ChapterWeapons.ts)、[成长装备与旧概率](../../src/cocos/assets/scripts/equipment/data/GrowingEquipment.ts)、[当前强化费用与容量](../../src/cocos/assets/scripts/crafting/data/EquipmentForging.ts)。
+当前内容和实现依据：[八章剧情](campaign-v8.md)、[原武器系统](weapon-system-v2.md)、[DG成长特例](growing-equipment-catalog-v1.md)、[随机强化](equipment-random-enhancement-v2.md)、[旅程奖励](../../src/cocos/assets/scripts/data/journey/ChapterJourney.ts)、[当前武器目录](../../src/cocos/assets/scripts/data/equipment/ChapterWeapons.ts)、[成长装备与旧概率](../../src/cocos/assets/scripts/data/equipment/GrowingEquipment.ts)、[当前强化费用与容量](../../src/cocos/assets/scripts/data/crafting/EquipmentForging.ts)。

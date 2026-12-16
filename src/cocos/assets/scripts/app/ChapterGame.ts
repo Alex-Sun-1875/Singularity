@@ -2,13 +2,14 @@ import {QuickPanel} from './QuickPanel';
 import {QUICK_TEST,chartId,verification} from '../debug/common/QuickState';
 import {duplicateJourney,startCheckpoint} from '../debug/common/QuickJourney';
 import {testStorage} from '../platform/PlatformStorage';
-import {riverDistrict} from '../chapters/chapter-03/data/RiverFields';
-import {prepareRiverField} from '../world/runtime/Riverbend';
+import {riverDistrict} from '../data/chapters/chapter-03/RiverFields';
+import {visitFor} from '../data/world/VisitCatalog';
+import {prepareVisit,prepareRiverField} from '../world/runtime/Riverbend';
 import {TreasurePresentation} from '../treasure/runtime/TreasurePresentation';
 import {TreasurePanel} from '../treasure/runtime/TreasurePanel';
-import {isArtifactClue} from '../treasure/data/TreasureCatalog';
+import {isArtifactClue} from '../data/treasure/TreasureCatalog';
 import {OpeningPanel} from '../progression/runtime/OpeningPanel';
-import {OPENING_SOURCE,openingWeapon} from '../chapters/chapter-01/data/OpeningJourney';
+import {OPENING_SOURCE,openingWeapon} from '../data/chapters/chapter-01/OpeningJourney';
 import {D20RollPanel} from '../dice/runtime/D20RollPanel';
 import {showBossDice} from '../combat/runtime/BossRewardPresentation';
 import {journalEntries,journalEntry,specialQuestNotices} from '../journey/common/AdventureJournal';
@@ -16,7 +17,7 @@ import {BOARD,INN,MIRA,POSTINGS,GUILD,ROLL,guildDestination,contractDestination}
 import {mercenaryText} from '../journey/locales/MercenaryText';
 import {HIGHLAND_ERRAND_DIALOGUE,isHighlandErrand} from '../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandPatrol,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
-import {SHOP_SERVICES} from '../trading/data/Shops';
+import {SHOP_SERVICES} from '../data/trading/Shops';
 import {tradingText} from '../trading/locales/TradingText';
 import {viewportMetrics,retainViewportMetrics} from '../platform/ViewportMetrics';
 import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
@@ -24,7 +25,7 @@ import {updateJourneyCooldowns} from '../journey/runtime/JourneyPanel';
 import {journeyText as lifecycleText} from '../journey/locales';
 import {BUILD_INFO} from './BuildInfo';
 import {worldText} from '../world/locales';
-import {CAMPAIGN_EVENTS} from '../campaign/data/CampaignEvents';
+import {CAMPAIGN_EVENTS} from '../data/campaign/CampaignEvents';
 import {campaignPrerequisiteTargets} from '../campaign/common/CampaignNavigation';
 import {PreparationResources} from './PreparationResources';
 import {currentLocale,LOCALE_PREFERENCE,setLocale} from '../shared/i18n/Localization';
@@ -33,7 +34,7 @@ import {DEV} from 'cc/env';
 import {gameResources as resources,usesAssetBundles} from '../shared/assets/GameResources';
 import {htmlPreviewOption} from '../platform/html/HtmlPreview';
 import type {AreaDef,GameEvent,InputFrame,InteractionDef,ExitDef,Point,WorldQuery} from '../core/Contracts';
-import {UNDERGROUND_ACCESS} from '../world/data/UndergroundAccess';
+import {UNDERGROUND_ACCESS} from '../data/world/UndergroundAccess';
 import {GameSession,type GroundLoot} from '../core/GameSession';
 import {MELEE_INPUT_BUFFER} from '../combat/common/MeleeCombo';
 import {Automation,type AutomationPause,type NavigationTarget} from '../automation/common/Automation';
@@ -45,20 +46,20 @@ import {BOUNTY_LEVEL,BOUNTY_LIMIT,bountyReady,bountyRoll} from '../automation/co
 import {automationText as autoText} from '../automation/locales';
 import {journeyGuidance,resetJourneyGuidance,navigationGuidance,type JourneyGuidance} from '../journey/common/JourneyGuide';
 import {TaskPresence} from '../journey/runtime/TaskPresence';
-import {JOURNEY_TASKS,chapterForArea,playableArea} from '../journey/data/ChapterJourney';
+import {JOURNEY_TASKS,chapterForArea,playableArea} from '../data/journey/ChapterJourney';
 import {SceneInteraction,type SceneInteractionTarget} from '../world/runtime/SceneInteraction';
 import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
 import {GroundLootPresentation} from '../equipment/runtime/GroundLootPresentation';
-import {SUPPLIES,isSupplyId} from '../equipment/data/Supplies';
+import {SUPPLIES,isSupplyId} from '../data/equipment/Supplies';
 import {CombatImpactFeedback} from '../combat/runtime/CombatImpactFeedback';
 import {enemyProfile} from '../combat/common/EnemyCombat';
-import type {BossAppearance} from '../combat/data/EnemyCombat';
+import type {BossAppearance} from '../data/combat/EnemyCombat';
 import {eventFeedbackRole,qualityFeedbackRole,type FeedbackRole} from '../shared/ui/FeedbackPalette';
 import {SaveStore,type SaveCommand} from '../persistence/common/SaveStore';
 import {replacementText,showJourneySaves,type SavePanelState} from '../journey/runtime/JourneySavePanel';
 import {startMenuText} from '../journey/locales/StartMenuText';
 import {achievementProgress,completedAchievements} from '../achievements/common/AchievementProgress';
-import type {AchievementId} from '../achievements/data/AchievementCatalog';
+import type {AchievementId} from '../data/achievements/AchievementCatalog';
 import {achievementText} from '../achievements/locales/AchievementText';
 import {AutoSavePolicy} from '../persistence/common/AutoSavePolicy';
 import {discardCombatSkillPreview} from '../progression/runtime/CombatPanel';
@@ -68,8 +69,8 @@ import {TrainingRange,TRAINING_AREA,TRAINING_DISTANCES,TRAINING_MONSTER_COUNTS,t
 import {buildTrainingFloor,renderTrainingMaps,renderTrainingRange,trainingStatsLines} from '../debug/runtime/TrainingRangeView';
 import {trainingText} from '../debug/locales';
 import {TouchOwnership} from '../shared/input/TouchOwnership';
-import {getArea,AREAS} from '../world/data/WorldData';
-import {EQUIPMENT,equipmentStackLimit,type EquipmentSlot} from '../equipment/data/Equipment';
+import {getArea,AREAS} from '../data/world/WorldData';
+import {EQUIPMENT,equipmentStackLimit,type EquipmentSlot} from '../data/equipment/Equipment';
 import {highlightedEquipment} from '../equipment/common/LootFeedback';
 import {dismissEquipmentPropertyCard} from '../equipment/runtime/EquipmentPropertyCard';
 import {inspectEquipmentInBag,recordEquipmentChange,recordEquipmentPreparing,beginEquipmentVisit,isBackpackPage,selectEquipmentCategory,selectEquipmentSocket} from '../equipment/runtime/EquipmentPanels';
@@ -84,7 +85,7 @@ import {createRedemptionViewState,renderRedemptionMenu,handleRedemptionAction,su
 import {redemptionText} from '../redemption/locales';
 import {isPetMenu,petCommitRequest,petActionReturnMenu} from '../pets/runtime/PetPanel';
 import {petUiText} from '../pets/locales/PetUiText';
-import type {GemStat} from '../gems/data/Gems';
+import type {GemStat} from '../data/gems/Gems';
 import {SceneBuilder} from '../world/runtime/SceneBuilder';
 import {MapResources} from '../world/runtime/MapResources';
 import {Actors} from '../actors/runtime/Actors';
@@ -120,7 +121,7 @@ import {LocalCartography} from '../navigation/runtime/LocalCartography';
 import {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {prepareNavigationWasm,setComputationWasmEnabled,navigationWasmState} from '../navigation/runtime/NavigationWasm';
 import {Navigation} from '../navigation/runtime/Navigation';
-import {COMBAT_RULES,COMBAT_SKILLS} from '../combat/data/PureSkills';
+import {COMBAT_RULES,COMBAT_SKILLS} from '../data/combat/PureSkills';
 import {resourceProfile} from '../combat/common/ClassResource';
 import {ATTRIBUTES,allocatedSkillRank,type Attribute} from '../progression/common/Progression';
 import {roomCameraFrame} from '../navigation/runtime/RoomCamera';
@@ -131,7 +132,7 @@ import {BossPanel} from '../combat/runtime/BossPanel';
 import {bossText} from '../combat/locales/bosses';
 import {EnemyCombatFeedback} from '../combat/runtime/EnemyCombatFeedback';
 import {CampaignPresentation} from '../cinematics/runtime/CampaignPresentation';
-import type {CampaignBeat} from '../cinematics/data/CampaignScenes';
+import type {CampaignBeat} from '../data/cinematics/CampaignScenes';
 const {ccclass}=_decorator;
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // Keep ordinary exploration comfortable; slow walking retains its own pace.
@@ -389,8 +390,9 @@ export class ChapterGame extends Component {
   const practice=this.trainingRange,entry={x:this.session.state.player.x,z:this.session.state.player.z};
   let area=practice?.map??getArea(this.session.state.area);
   const district=!practice&&riverDistrict(area.id);
-  if(district)this.mapResources.select(area,id=>AREAS[id]);
-  const field=district?await prepareRiverField(area,district.key,this.mapResources):undefined;
+  const visit=!practice&&visitFor(area.id);
+  if(district||visit)this.mapResources.select(area,id=>AREAS[id]);
+  const field=visit?await prepareVisit(area,visit.style,this.mapResources):district?await prepareRiverField(area,district.key,this.mapResources):undefined;
   if(this.destroyed)return;
   if(field)area=field.area;
   const mountWorld=(definition:AreaDef)=>{
@@ -1020,9 +1022,12 @@ export class ChapterGame extends Component {
    return {object,prompt:{id:object.id,name:object.label,verb:mercenaryText('read'),point:object,height,anchorHeight:1,
     avoid:{point:p,height:this.world.height(p)+1},objective:this.hud.activeGuidance?.targetId===object.id}};
   }
-  if(object){const status=this.session.interactionAvailability(object);const verbs:Record<string,string>={treasure_chest:'开启',treasure_trace:'搜查',treasure_clue:'阅读',treasure_tools:'查看工具',offer:'交谈',merchant:'交易',meeting:'交谈',inspect:'查看',dice_check:'调查',cache:'开启',locked_cache:'开启',recover:'取回',letter:'读信',checkpoint:'休整',journey_task:'调查',journey_board:'查看旅程',hunting_guide:'查看猎区',release_workers:'解救',disable_trap:'拆除',captain_gate:'开启',finish:'确认',growing_scene:'调查',growing_rematch:'挑战',skill_archive:'阅读'};return {object,prompt:{id:object.id,name:object.label,verb:status.completed?worldText('interaction.viewResult'):!status.available?worldText('interaction.viewRequirements'):object.action==='campaign_event'?status.confirmLabel:verbs[object.action]??'操作',point:object.staffPosition??object,height:this.world.height(object),objective:object.id===this.hud.activeGuidance?.targetId,avoid:object.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};}
+  if(object){const status=this.session.interactionAvailability(object);const verbs:Record<string,string>={treasure_chest:'开启',treasure_trace:'搜查',treasure_clue:'阅读',treasure_tools:'查看工具',offer:'交谈',resident:'交谈',merchant:'交易',meeting:'交谈',inspect:'查看',dice_check:'调查',cache:'开启',locked_cache:'开启',recover:'取回',letter:'读信',checkpoint:'休整',journey_task:'调查',journey_board:'查看旅程',hunting_guide:'查看猎区',release_workers:'解救',disable_trap:'拆除',captain_gate:'开启',finish:'确认',growing_scene:'调查',growing_rematch:'挑战',skill_archive:'阅读'};return {object,prompt:{id:object.id,name:object.label,verb:status.completed?worldText('interaction.viewResult'):!status.available?worldText('interaction.viewRequirements'):object.action==='campaign_event'?status.confirmLabel:verbs[object.action]??'操作',point:object.staffPosition??object,height:this.world.height(object),objective:object.id===this.hud.activeGuidance?.targetId,
+   // A wall-side chest can sit just under the quest tracker. Allow a prompt beside the player or below the chest.
+   anchorHeight:object.action==='treasure_chest'?1.45:undefined,
+   avoid:object.action==='treasure_chest'||object.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};}
   const exit=a.exits.filter(e=>!e.doorway&&distance(p,e)<=1.35&&visible(e)).sort((u,v)=>distance(u,p)-distance(v,p))[0];
-  if(exit)return {exit,prompt:{id:exit.id,name:getArea(exit.to).name,verb:UNDERGROUND_ACCESS[exit.id]?.verb??'进入',point:exit,height:this.world.height(exit),blocked:this.session.exitRequirement(exit)??undefined,objective:exit.id===this.hud.activeGuidance?.targetId,avoid:exit.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};
+  if(exit)return {exit,prompt:{id:exit.id,name:getArea(exit.to).name,verb:exit.visit==='leave'?'返回':UNDERGROUND_ACCESS[exit.id]?.verb??'进入',point:exit,height:this.world.height(exit),blocked:this.session.exitRequirement(exit)??undefined,objective:exit.id===this.hud.activeGuidance?.targetId,avoid:exit.id===this.hud.activeGuidance?.targetId?{point:p,height:this.world.height(p)+1}:undefined}};
   // Full supplies explain their limit without taking priority over usable targets.
   const full=this.session.nearbyLoot(true)[0];return full?lootTarget(full):{};
  }
@@ -1057,7 +1062,7 @@ export class ChapterGame extends Component {
   if(!c.exit||this.automation.mode!=='quest')this.takeControl();
   if(c.loot){this.process(this.session.pickupLoot(c.loot));this.save();}
   else if(c.object){
-   if(!this.session.interactionAvailability(c.object).available||c.object.actor||['merchant','offer','meeting','letter','journey_task','campaign_event','pet_journey'].includes(c.object.action)){this.arrivalInteraction(c.object.id);return;}
+   if(!this.session.interactionAvailability(c.object).available||c.object.actor||c.object.action==='inspect'&&visitFor(this.world.area.id)||['merchant','offer','meeting','letter','journey_task','campaign_event','pet_journey'].includes(c.object.action)){this.arrivalInteraction(c.object.id);return;}
    this.performInteraction(c.object);this.save();
   }else if(c.exit)this.process(this.session.travel(c.exit));
   else this.say('靠近人物或场景物件后，会显示对应的操作。');
@@ -1089,7 +1094,7 @@ export class ChapterGame extends Component {
   }
   // Authored choices are already a confirmation; do not put a second one before them.
   const hasChoices=!!(event?.chapterTwoAction||event?.choices?.length||event?.choiceItems?.length);
-  if(!confirmed&&!automaticObservation&&!hasChoices&&!isHighlandErrand(object.action)&&!isHighlandPatrol(object.action)&&!['offer','meeting','letter','dice_check','journey_board','hunting_guide','treasure_chest','treasure_trace','treasure_clue','treasure_tools'].includes(object.action)){
+  if(!confirmed&&!automaticObservation&&!hasChoices&&!isHighlandErrand(object.action)&&!isHighlandPatrol(object.action)&&!['resident','offer','meeting','letter','dice_check','journey_board','hunting_guide','treasure_chest','treasure_trace','treasure_clue','treasure_tools'].includes(object.action)){
    this.open('interaction:'+id);return;
   }
   this.performInteraction(object,shopMenu);this.save();
@@ -2337,6 +2342,9 @@ export class ChapterGame extends Component {
   if(!enemy){let best=Infinity;for(const candidate of s.enemies)if(candidate.hp>0){const metres=distance(candidate,p);if(metres<best){enemy=candidate;best=metres;}}}
   if(!enemy)return ['S01','S01-T1'].includes(s.area)?'':battle;
   const d=distance(enemy,p);if(d<6)return battle;
+  // Do not put a remote pack's bearing across a nearby visit prompt.
+  // The battle hint, boss feedback and all combat warnings stay available.
+  if(!boss&&d>10&&this.world?.area.exits.some(e=>e.visit==='enter'&&distance(e,p)<=6.5))return battle;
   const dx=enemy.x-p.x,dz=enemy.z-p.z,r=this.camera.node.right,u=this.camera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrows=['↑','↗','→','↘','↓','↙','←','↖'];
   if(boss&&d<=35&&(boss.phase!=='idle'||boss.hp<boss.maxHp||(s.combat.buffs[`aggro:${boss.id}`]??0)>s.time))return battle;
   return `${battle?battle+'\n':''}${arrows[(Math.round(angle/(Math.PI/4))+8)%8]} ${boss?`${bossKind(boss)==='elite'?'精英':'首领'} · ${bossName(boss)}`:enemy.respawnSeconds?'野外怪群':'敌方阵地'} · ${Math.ceil(d)}米`;
@@ -2364,7 +2372,7 @@ export class ChapterGame extends Component {
   if(!this.camera||!this.session)return;
   if(dt<1&&(this.menu||this.loading||this.failure||this.session.state.dialogue||this.session.state.dice.active))return;
   const s=this.session.state,p=s.player,height=(point:Point)=>this.world?.height(point)??0,y=height(p);
-  const node=this.camera.node,room=this.inTownRoom(),rotation=room?(s.area==='S01-T1'?this.innCameraRotation:this.roomCameraRotation):riverDistrict(this.world.area.id)?this.fieldRotation:this.followCameraRotation;
+  const node=this.camera.node,room=this.inTownRoom(),rotation=room?(s.area==='S01-T1'?this.innCameraRotation:this.roomCameraRotation):(riverDistrict(this.world.area.id)||visitFor(this.world.area.id))?this.fieldRotation:this.followCameraRotation;
   if(!Quat.equals(node.rotation,rotation)){
    // Orbit the current point of interest during a doorway transition. Rotating
    // about the camera node first would sweep the walker across the screen.
@@ -2383,6 +2391,18 @@ export class ChapterGame extends Component {
    const frame=roomCameraFrame(this.camera,this.world.area,p,this.hud.width/this.hud.height,orthoHeight);
    const f=node.forward,desired=new Vec3(frame.focus.x-f.x*this.cameraBoom,y+.94-f.y*this.cameraBoom,frame.focus.z-f.z*this.cameraBoom);
    this.easeCamera(desired,frame.height,dt>=1?1:1-Math.exp(-dt*9));
+   return;
+  }
+  if(visitFor(s.area)){
+   // The painted walls end at the edge of the plate. Keep the full width of
+   // small rooms in frame and pan north/south inside the painted floor.
+   const {width,depth}=this.world.area,aspect=this.hud.width/this.hud.height;
+   const half=Math.min(this.manualCameraHeight,width/(2*aspect),depth*Math.abs(node.up.z)/2);
+   const clip=(v:number,limit:number)=>Math.min(limit,Math.max(-limit,v));
+   const x=clip(p.x,Math.max(0,width/2-half*aspect)),inset=half/Math.abs(node.up.z);
+   const z=clip(width<=18?p.z*.61-.45:p.z,Math.max(0,depth/2-inset));
+   const f=node.forward,b=this.cameraBoom;
+   this.easeCamera(new Vec3(x-f.x*b,-f.y*b,z-f.z*b),half,dt>=1?1:1-Math.exp(-dt*9));
    return;
   }
   // Painted-world follow frames only the player, except the S02 discovery.

@@ -1,9 +1,9 @@
 import type {GameState} from '../../core/GameSession';
 import {equippedGearBonus,equippedAttack,equippedDefense,combatCriticalChance,combatCriticalMultiplier} from '../../equipment/common/EquipmentDice';
-import {playerDamageTakenMultiplier} from '../../combat/data/CombatBalance';
+import {playerDamageTakenMultiplier} from '../../data/combat/CombatBalance';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {itemGemView} from './GemWorkshop';
-import {gemAmount,type GemStat} from '../data/Gems';
+import {gemAmount,type GemStat} from '../../data/gems/Gems';
 import {gemText} from '../locales';
 
 function effective(s:GameState,gear=equippedGearBonus(s)){

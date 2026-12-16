@@ -1,7 +1,7 @@
-import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../equipment/data/FieldQuestEquipment';
+import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../data/equipment/FieldQuestEquipment';
 import {verification} from './QuickState';
 import type {GameState} from '../../core/GameSession';
-import {SUPPLIES} from '../../equipment/data/Supplies';
+import {SUPPLIES} from '../../data/equipment/Supplies';
 
 export const QUICK_LUCKY_RING_SOURCE='quick:lucky-ring';
 interface Host {state():GameState;changed():void;grant(id:string,source:string):void}

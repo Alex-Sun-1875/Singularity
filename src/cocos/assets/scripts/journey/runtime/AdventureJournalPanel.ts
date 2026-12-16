@@ -17,11 +17,11 @@ import {PREPARATION_DESIGN as D,PREPARATION_SKINS} from '../../shared/ui/Prepara
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {MapPanel,type MapFocus} from '../../navigation/runtime/MapPanel';
 import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyBands,bountyGold,bountyWanted,bountyRoll,type BountyKind,type BountyPolicy} from '../../automation/common/Bounty';
-import {shopChapter} from '../../trading/data/Shops';
-import {hasLuckyRing} from '../../equipment/data/FieldQuestEquipment';
-import {GEM_STATS,GEM_STAT_NAMES,gemName,gemLevelName} from '../../gems/data/Gems';
+import {shopChapter} from '../../data/trading/Shops';
+import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
+import {GEM_STATS,GEM_STAT_NAMES,gemName,gemLevelName} from '../../data/gems/Gems';
 import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
-import {AREAS} from '../../world/data/WorldData';
+import {AREAS} from '../../data/world/WorldData';
 import {GUILD,POSTINGS} from '../common/MercenaryContracts';
 import {boardEntries,journalEntries,journalEntry,defaultJournalEntry,journalMarkers,type JournalEntry,type JournalTarget,type JournalAction} from '../common/AdventureJournal';
 import {mercenaryText} from '../locales/MercenaryText';

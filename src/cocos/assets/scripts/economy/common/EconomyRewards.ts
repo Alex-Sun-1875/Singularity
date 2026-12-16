@@ -1,10 +1,10 @@
 import type {AreaDef} from '../../core/Contracts';
 import type {GameState} from '../../core/GameSession';
-import {campaignExperienceSources,campaignExperienceQuote} from '../../progression/data/CampaignExperience';
-import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
-import {CAMPAIGN_STAGES} from '../../journey/data/CampaignStages';
-import {chapterForArea,playableArea,journeyBossKey,PLAYABLE_CHAPTERS} from '../../journey/data/ChapterJourney';
-import {CHAPTER_ECONOMY} from '../data/Economy';
+import {campaignExperienceSources,campaignExperienceQuote} from '../../data/progression/CampaignExperience';
+import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
+import {CAMPAIGN_STAGES} from '../../data/journey/CampaignStages';
+import {chapterForArea,playableArea,journeyBossKey,PLAYABLE_CHAPTERS} from '../../data/journey/ChapterJourney';
+import {CHAPTER_ECONOMY} from '../../data/economy/Economy';
 import {creditGold} from './GoldWallet';
 
 export interface EconomyReward {source:string;chapter:number;kind:'main'|'fixed'|'boss'|'exploration';gold:number}

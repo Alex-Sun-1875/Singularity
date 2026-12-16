@@ -1,5 +1,6 @@
+import {visitFor} from '../../data/world/VisitCatalog';
 import {Camera,Color,Director,Layers,Node,RenderTexture,Sprite,Texture2D,SpriteFrame,UITransform,Vec3,director} from 'cc';
-import {riverArea} from '../../world/data/ExpeditionAreas';
+import {riverArea} from '../../data/world/ExpeditionAreas';
 import type {AreaDef} from '../../core/Contracts';
 
 /** One surveyed frame per visit. The chart and minimap borrow the same frame
@@ -26,7 +27,7 @@ export class LocalMapCapture {
    const texture=this.texture=new RenderTexture(),scale=Math.min(768/area.width,768/area.depth);
    texture.reset({width:Math.max(1,Math.round(area.width*scale)),height:Math.max(1,Math.round(area.depth*scale))});
    // The standalone survey uses -Z at the top. Campaign pin positions use +Z.
-   const north=riverArea(area.id)?-1:1;
+   const north=riverArea(area.id)||visitFor(area.id)?-1:1;
    const frame=this.image=new SpriteFrame();frame.texture=texture;frame.packable=false;frame.flipUVX=north===1;
    const node=new Node('LocalMapCaptureCamera');scene.addChild(node);node.setPosition(0,180,0);node.lookAt(Vec3.ZERO,new Vec3(0,0,north));
    const camera=this.camera=node.addComponent(Camera);camera.projection=Camera.ProjectionType.ORTHO;camera.orthoHeight=area.depth/2;

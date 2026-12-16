@@ -2,7 +2,7 @@ import {Mat4,Node,Quat,Texture2D,Vec3,type Camera} from 'cc';
 import type {BossActionSample} from '../../../../../actors/runtime/BossActionPresentation';
 import {BossGroundMesh} from '../../../../../combat/runtime/BossGroundMesh';
 import {gameResources} from '../../../../../shared/assets/GameResources';
-import {BOSS_ASSET_ROOTS} from '../../../../data/BossAssets';
+import {BOSS_ASSET_ROOTS} from '../../../../../data/chapters/BossAssets';
 
 type Anchor={bone:Node;local:Vec3;tile:number;width:number;height:number;strength:number};
 type Flame=[joint:string,x:number,y:number,z:number,tile:number,width:number,height:number,strength:number];

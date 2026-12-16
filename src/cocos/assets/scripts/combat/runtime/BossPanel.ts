@@ -5,7 +5,7 @@ import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import {BossDirectory,type BossEntry,BOSS_LEVEL_WINDOW} from '../common/BossDirectory';
 import {availableRoutes} from '../../automation/common/AutomationRoute';
-import {AREAS} from '../../world/data/WorldData';
+import {AREAS} from '../../data/world/WorldData';
 import {GoldPanelShell} from '../../shared/ui/GoldPanelShell';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
 import {UI_FRAME_LAYOUT,UI_GOLD_PANEL_CONTENT} from '../../shared/ui/UiChrome';

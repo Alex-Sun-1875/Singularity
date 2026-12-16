@@ -1,6 +1,6 @@
 import {Node,Quat} from 'cc';
 import type {AreaDef,Point} from '../../core/Contracts';
-import {houseFabric} from '../data/StonebridgeInteriors';
+import {houseFabric} from '../../data/world/StonebridgeInteriors';
 import {doorOpening} from './TownDoorLeaves';
 
 export type RoomSurface='wood'|'stone'|'ashlar'|'plaster'|'plain'|'roof'|'relief';

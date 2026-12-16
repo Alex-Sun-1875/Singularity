@@ -1,7 +1,7 @@
 import type {AreaDef,InteractionDef,Point} from '../../../core/Contracts';
 import type {GameState} from '../../../core/GameSession';
-import {HUNT_ENCOUNTERS} from '../../../world/data/MonsterEcology';
-import {CAMPAIGN_PHASES} from '../../../progression/data/CampaignProgression';
+import {HUNT_ENCOUNTERS} from '../../../data/world/MonsterEcology';
+import {CAMPAIGN_PHASES} from '../../../data/progression/CampaignProgression';
 import {remainingPlayerXp} from '../../../progression/common/Progression';
 import {highlandErrandText as T,type HighlandErrandTextKey} from '../locales/HighlandErrandText';
 import {HighlandPatrol,HIGHLAND_PATROL_DAILY,installHighlandPatrol,validateHighlandPatrol} from './HighlandPatrol';

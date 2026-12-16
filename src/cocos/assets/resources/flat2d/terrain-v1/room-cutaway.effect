@@ -78,8 +78,10 @@ CCProgram room-cutaway-fs %{
     #endif
     vec4 texel = texture(mainTexture, uv);
     vec3 stone = texel.rgb;
-    #if INN_ATLAS
+    #if INN_ATLAS || INN_EXTERIOR
       if (texel.a < .45) discard;
+    #endif
+    #if INN_ATLAS
       // Only the oak tile receives the walker's contact shadow.
       if (uv.x < .61 && uv.y < .5) {
         vec2 feet = footOffset * vec2(1.48, 1.92);

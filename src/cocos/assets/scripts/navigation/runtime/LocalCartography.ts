@@ -1,16 +1,17 @@
+import {visitFor} from '../../data/world/VisitCatalog';
 import {Color,Graphics} from 'cc';
 import {verification,chartId} from '../../debug/common/QuickState';
 import {platformStorage,testStorage} from '../../platform/PlatformStorage';
 import {HISTORY_LIMIT} from '../../persistence/common/SaveStore';
 import type {AreaDef,Building,ExitDef,Obstacle,Point} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
-import {riverArea} from '../../world/data/ExpeditionAreas';
-import {AREAS} from '../../world/data/WorldData';
-import {dungeonPlan} from '../../world/data/PalaceDungeons';
-import {UNDERGROUND_ACCESS} from '../../world/data/UndergroundAccess';
-import {getMapArt,type MapArtFamily,type MapArtTexture} from '../../world/data/MapArt';
-import {INN_OPENING} from '../../world/data/SceneDressing';
-import {stonebridgeOutbuildings} from '../../world/data/StonebridgeTown';
+import {riverArea} from '../../data/world/ExpeditionAreas';
+import {AREAS} from '../../data/world/WorldData';
+import {dungeonPlan} from '../../data/world/PalaceDungeons';
+import {UNDERGROUND_ACCESS} from '../../data/world/UndergroundAccess';
+import {getMapArt,type MapArtFamily,type MapArtTexture} from '../../data/world/MapArt';
+import {INN_OPENING} from '../../data/world/SceneDressing';
+import {stonebridgeOutbuildings} from '../../data/world/StonebridgeTown';
 import {getTerrain} from '../../world/runtime/Terrain';
 import {groundNoise} from '../../world/runtime/GroundVariation';
 import {Navigation} from './Navigation';
@@ -145,7 +146,7 @@ export class LocalCartography {
   this.current=game;
   // The supplied chapter survey is already complete. Keep both its cells and
   // the player's permanent chart history out of the temporary map session.
-  if(game===this.preview||riverArea(game.state.area))return false;
+  if(game===this.preview||riverArea(game.state.area)||visitFor(game.state.area))return false;
   const memory=this.memory(game),s=game.state,area=AREAS[s.area];if(!area)return false;
   if(memory.lastArea===area.id&&Math.hypot(s.player.x-memory.last.x,s.player.z-memory.last.z)<1.2)return false;
   memory.lastArea=area.id;memory.last={x:s.player.x,z:s.player.z};
@@ -174,7 +175,7 @@ export class LocalCartography {
   return !!(hint&&game?.state.flags[hint])||this.revealed(area,exit,game);
  }
  static revealed(area:string,p:Point,game=this.current):boolean{
-  if(!game)return false;if(riverArea(area)&&game.state.area===area)return true;const cells=this.memory(game).cells.get(area);return !!cells?.has(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
+  if(!game)return false;if((riverArea(area)||visitFor(area))&&game.state.area===area)return true;const cells=this.memory(game).cells.get(area);return !!cells?.has(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
  }
  static canSee(area:string,from:Point,to:Point):boolean{return this.vision.get(AREAS[area])?.visible(from,to)??false;}
  static drawTerrain(g:Graphics,area:AreaDef,scale:number,ox:number,oy:number):void{

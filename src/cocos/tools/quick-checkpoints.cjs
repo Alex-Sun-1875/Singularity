@@ -2,12 +2,12 @@
 // Kept outside assets: teleporting, resolving waves and granting XP are never runtime commands.
 require('tsx/cjs');
 const use=n=>require('../assets/scripts/'+n+'.ts');
-const {GameSession}=use('core/GameSession'),{AREAS}=use('world/data/WorldData');
-const {nextCampaignStage:next,nextCampaignStageAction:action,campaignStageActionDone}=use('journey/data/CampaignStages');
-const {CAMPAIGN_EVENTS:ev}=use('campaign/data/CampaignEvents');
+const {GameSession}=use('core/GameSession'),{AREAS}=use('data/world/WorldData');
+const {nextCampaignStage:next,nextCampaignStageAction:action,campaignStageActionDone}=use('data/journey/CampaignStages');
+const {CAMPAIGN_EVENTS:ev}=use('data/campaign/CampaignEvents');
 const w={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
 
-const {cumulativeXp}=use('progression/data/CampaignProgression');
+const {cumulativeXp}=use('data/progression/CampaignProgression');
 function make(family,checkpoint){
  const g=new GameSession(217,w,()=>1767225600000),s=g.state;
  const go=id=>{if(!g.areaDef||s.area!==id)g.enter(AREAS[id]);};

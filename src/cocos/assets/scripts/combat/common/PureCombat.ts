@@ -1,28 +1,30 @@
+import {FALCON_TURN_SECONDS,FALCON_RETURN_SPEED} from '../../data/combat/CombatParameters';
+export {FALCON_TURN_SECONDS};
 import {playerCombatAttributes,enemyCombatAttributes,rollContactHit} from './CombatAccuracy';
 import {SkillUpgrades} from '../../progression/common/SkillUpgrades';
 import {resourceProfile,skillResourceText} from './ClassResource';
 import {skillWeaponCompatible,skillWeaponRequirement} from './SkillWeapons';
 import type {CombatSkillEvent, Point} from '../../core/Contracts';
 import type {ActionState,EnemyState,GameState,ProjectileState} from '../../core/GameSession';
-import {COMBAT_RULES,PURE_SKILLS,type CombatSkillDef,type CombatSkillRank} from '../data/PureSkills';
+import {COMBAT_RULES,PURE_SKILLS,type CombatSkillDef,type CombatSkillRank} from '../../data/combat/PureSkills';
 import {ellipseTouches} from './CombatGeometry';
-import {EQUIPMENT,equipmentGrowthStats,equipmentAttackRange} from '../../equipment/data/Equipment';
+import {EQUIPMENT,equipmentGrowthStats,equipmentAttackRange} from '../../data/equipment/Equipment';
 import {allocatedSkillRank,skillUnlocked,levelAttributeBonus,attributePointBudget,type ProgressionState} from '../../progression/common/Progression';
 import {effectiveAttribute,attackForAction,damageBonus,combatCriticalChance,baseCriticalMultiplier,equipmentRandomWord,equipmentSetBonus} from '../../equipment/common/EquipmentDice';
-import type {RandomForgingBonus} from '../../crafting/data/EquipmentForging';
+import type {RandomForgingBonus} from '../../data/crafting/EquipmentForging';
 import {GrowingEquipmentCombat,validateGrowingPulses,type GrowingPulse} from './GrowingEquipmentCombat';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
-import {COMBAT_BALANCE,FIRE_SLOW,attributeBenefit,primaryAttack,attackRoll,typeForCombatFamily} from '../data/CombatBalance';
+import {COMBAT_BALANCE,FIRE_SLOW,attributeBenefit,primaryAttack,attackRoll,typeForCombatFamily} from '../../data/combat/CombatBalance';
 import {stormWardBonus} from './ClassResource';
-import type {EnemyDamageElement} from '../data/EnemyCombat';
+import type {EnemyDamageElement} from '../../data/combat/EnemyCombat';
 import {bossDisengaged,enemyProfile,enemyCanInterrupt,enemyHurtRadius,enemyRagePoiseScale} from './EnemyCombat';
 import {validateCombatLoadouts,weaponCombatFamily,type CombatFamily,type CombatLoadout} from '../../progression/common/CombatLoadouts';
 import {combatActionBeatCount,combatActionDuration,combatSegmentInterval} from './CombatActionTiming';
-import {COMBAT_TACTICS} from './CombatTactics';
+import {COMBAT_TACTICS} from '../../data/combat/CombatTactics';
 import {tacticsText} from '../locales/TacticsText';
 import {WHIRLWIND,whirlwindTouches} from './WhirlwindSkill';
 import {CombatEchoes,hasAttackEchoes,loadoutEchoCount,type EchoCount,type EchoContact} from './CombatEchoes';
-import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateTouches,warriorUltimateContactRange} from './WarriorUltimate';
+import {WARRIOR_ULTIMATE,WARRIOR_ULTIMATE_CONTACT,warriorUltimateWaveCount,warriorUltimateWaveDelay,warriorUltimateDistance,warriorUltimateTouches,warriorUltimateContactRange} from '../../data/combat/WarriorUltimate';
 export {combatActionBeatCount,combatActionDuration,combatSegmentInterval} from './CombatActionTiming';
 
 export interface CombatSkillView {
@@ -70,8 +72,7 @@ function random(seed:number,id:string){return equipmentRandomWord(seed,`combat:$
 export {random as combatRandomRoll};
 export function freshCombat():CombatState{return {version:5,activeSlots:['WAR_01',null,null,null],passiveSlots:[null,null],ultimate:null,charge:0,ultimateLock:0,cooldowns:{},buffs:{},statuses:{},casts:[]};}
 
-export const FALCON_TURN_SECONDS=.18;
-const FALCON_RETURN_SPEED=16; // metres per second after the turn
+ // metres per second after the turn
 /** Geometry, damage and projectile contacts are authoritative here; the renderer only consumes their events. */
 export class PureCombat {
  readonly echoes=new CombatEchoes();

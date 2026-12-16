@@ -1,4 +1,6 @@
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {COMBAT_LOADOUTS} from '../../data/progression/Training';
+export {COMBAT_LOADOUTS};
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {skillUnlocked,type ProgressionState} from './Progression';
 import type {CombatState} from '../../combat/common/PureCombat';
 
@@ -6,12 +8,7 @@ export type CombatFamily='WAR'|'BOW'|'FIR'|'THU';
 export type CombatSlots=[string|null,string|null,string|null,string|null];
 /** Intended assignments retain locked skills without making them castable. */
 export interface CombatLoadout {activeSlots:CombatSlots;ultimate:string|null;}
-export const COMBAT_LOADOUTS:Record<CombatFamily,{name:string;weapon:string;activeSlots:CombatSlots;ultimate:string}>={
- WAR:{name:'破军战技',weapon:'W01',activeSlots:['WAR_01','WAR_02','WAR_03','WAR_04'],ultimate:'WAR_05'},
- BOW:{name:'逐风弓术',weapon:'W07',activeSlots:['BOW_01','BOW_02','BOW_07','BOW_06'],ultimate:'BOW_05'},
- FIR:{name:'烈焰秘术',weapon:'W11',activeSlots:['FIR_01','FIR_04','FIR_03','FIR_05'],ultimate:'FIR_02'},
- THU:{name:'雷霆秘术',weapon:'W11',activeSlots:['THU_01','THU_02','THU_06','THU_04'],ultimate:'THU_05'},
-};
+
 type UnlockProgress=number|ProgressionState;
 function fixedPassiveSlots(family:CombatFamily,progress:UnlockProgress):[string|null,string|null] {
  const level=typeof progress==='number'?progress:progress.level,second=typeof progress!=='number'&&progress.secondChapter;

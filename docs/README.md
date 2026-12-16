@@ -2,7 +2,19 @@
 
 [当前进度](PROGRESS.md) · [第三章五图试走](../source-art/maps/oathfall-atlas-v3/riverbend.md) · [风暴河湾实景与通行记录](../source-art/maps/riverbend-field-v1/README.md)
 
-2026-12-13 [后六章地图设计](maps/campaign-chapters-03-08.md)沿用八章剧情。[七张新增大地图与龙狱](../source-art/maps/oathfall-atlas-v3/atlas.jpg)共设 69 处目的地，含独立古龙战场。可在[路线预演](../source-art/maps/oathfall-atlas-v3/index.html)中切换区域。当前游戏仍只开放前两章。
+[游戏数据与 Web 调试](development/game-data.md) · [打开本机数据调试页](http://127.0.0.1:7469/data-lab/)
+
+## 给 Codex 的任务说明
+
+直接说希望达成的变化。需要限定范围时，补充交付物和能观察到的结果。实现方式、排错和复测可交给 Codex。项目约定见[任务入口](../AGENTS.md)，打包见[test 与 release](development/build-profiles.md)。
+
+> 修复打开地图后误触底层技能的问题。交付可操作的界面和复测结果。手机横屏下，关闭地图的那次触摸不施放技能，下一次正常点击仍能施放。
+
+> 只评审这次存档改动。给出能复现的风险、对应代码位置和影响范围，重点检查切换验证档后能否回到原旅程。
+
+## 项目记录
+
+2026-12-13 [后六章地图设计](maps/campaign-chapters-03-08.md)沿用八章剧情。[七张新增大地图与龙狱](../source-art/maps/oathfall-atlas-v3/atlas.jpg)共设 69 处目的地，含独立古龙战场。可在[路线预演](../source-art/maps/oathfall-atlas-v3/index.html)中切换区域。各档位实际开放范围见[章节配置](../src/cocos/assets/scripts/data/progression/CampaignProgression.ts)。
 
 ## 2026-12-03 生效的战斗与场景设计
 
@@ -10,8 +22,6 @@
 - [战斗与场景表现](design/warrior-echo-and-map-art-v1.md)规定战士三段普攻、断空斩与旋风斩的二维分身，两招位移的残影，石桥镇街面与建筑的参考范围，并登记网页对照和待真机验收项。
 
 下方资料按日期保留。上述两篇是本次涉及的属性、资源、遭遇时长和视觉表现的现行依据。
-
-长期规范入口：[开发 skill](../.agents/skills/singularity-development/SKILL.md)、[UI 设计 skill](../.agents/skills/singularity-ui-design/SKILL.md)、[dev / test / release 打包与 release 日志](development/build-profiles.md)。未指定打包类型时默认 test；UI 布局规范已迁入 UI 设计 skill，原文档保留跳转。
 
 2026-11-11 [装备与经验生命周期v3已接入](design/equipment-lifecycle-v3-integration.md)：前两章十天成长预算、按等级共享战斗经验日限额、四份任务装备与四类战斗随机目标、所有Boss共享神器1%／传奇3.6%及10分钟复战。八章目录已配表，后六章保持关闭；旧档保留，TapTap真机待验。
 

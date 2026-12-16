@@ -17,7 +17,7 @@
 
 战士普攻从 **1.85 米、110°** 调至 **2.65 米、48°**。两名靶子的距离和朝向在两次录制中相同。现版三刀都打中 1.63 米、偏轴 44° 的近靶，调整稿三刀都打中 2.53 米的正面靶。一级断空斩从 3 米、110° 调至 3.75 米、40°。一级破晓裁决从 4.375 米、120° 调至 5.03 米、62°。
 
-现版的扇形判定和刀光绘法可从以下入口核对。[普攻判定](../../../src/cocos/assets/scripts/core/GameSession.ts) · [各等级技能范围](../../../src/cocos/assets/scripts/features/combat/data/PureSkills.ts) · [战士挥砍](../../../src/cocos/assets/scripts/features/combat/runtime/MeleeSkillEffects.ts) · [刀光网格](../../../src/cocos/assets/scripts/features/actors/runtime/MeleeBladeSurfaces.ts)
+现版的扇形判定和刀光绘法可从以下入口核对。[普攻判定](../../../src/cocos/assets/scripts/core/GameSession.ts) · [各等级技能范围](../../../src/cocos/assets/scripts/data/combat/PureSkills.ts) · [战士挥砍](../../../src/cocos/assets/scripts/features/combat/runtime/MeleeSkillEffects.ts) · [刀光网格](../../../src/cocos/assets/scripts/features/actors/runtime/MeleeBladeSurfaces.ts)
 
 焚星坠落接替焚天火海的终极位，焚天火海进入空出的常规主动位。这一版把陨石前摇设为 0.78 秒，让外缘、内纹和下落方向各有可见时间。范围圈正视图直接使用录制模块同一组线条坐标，实战列截自技能生效前。
 

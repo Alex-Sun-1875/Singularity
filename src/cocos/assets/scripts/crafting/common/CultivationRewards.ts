@@ -1,17 +1,16 @@
+import {MATERIAL_TIER_NAMES,MATERIAL_TIER_LEVELS,MATERIAL_RANK_TIERS} from '../../data/crafting/Materials';
+export {MATERIAL_TIER_NAMES,MATERIAL_TIER_LEVELS,MATERIAL_RANK_TIERS};
 import {redemptionStoneBalance} from '../../redemption/common/RedemptionLedger';
 import type {GameState,EnemyState} from '../../core/GameSession';
-import {GEM_STATS,GEM_POLICY,gemBankKey,type GemStat} from '../../gems/data/Gems';
-import {chapterForArea,playableArea,JOURNEY_TASKS,journeyTaskKey} from '../../journey/data/ChapterJourney';
-import {CAMPAIGN_STAGES,campaignStageKey,campaignStageSatisfied} from '../../journey/data/CampaignStages';
-import {CAMPAIGN_EVENTS} from '../../campaign/data/CampaignEvents';
-import {campaignFighter} from '../../campaign/data/CampaignBattles';
-import {campaignExperienceQuote} from '../../progression/data/CampaignExperience';
-import {EQUIPMENT,canonicalItem,equipmentStackLimit,isEpicOrHigher} from '../../equipment/data/Equipment';
+import {GEM_STATS,GEM_POLICY,gemBankKey,type GemStat} from '../../data/gems/Gems';
+import {chapterForArea,playableArea,JOURNEY_TASKS,journeyTaskKey} from '../../data/journey/ChapterJourney';
+import {CAMPAIGN_STAGES,campaignStageKey,campaignStageSatisfied} from '../../data/journey/CampaignStages';
+import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
+import {campaignFighter} from '../../data/campaign/CampaignBattles';
+import {campaignExperienceQuote} from '../../data/progression/CampaignExperience';
+import {EQUIPMENT,canonicalItem,equipmentStackLimit,isEpicOrHigher} from '../../data/equipment/Equipment';
 import {equipmentText as et} from '../../equipment/locales';
 
-export const MATERIAL_TIER_NAMES=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'] as const;
-export const MATERIAL_TIER_LEVELS=[1,20,40,60,80] as const;
-export const MATERIAL_RANK_TIERS=[1,2,2,3,3,4,4,5] as const;
 export const materialTierForLevel=(level:number)=>MATERIAL_TIER_LEVELS.filter(required=>level>=required).length;
 export function materialNextUnlock(level:number):{tier:number;level:number}|undefined {const index=MATERIAL_TIER_LEVELS.findIndex(required=>required>level);return index<0?undefined:{tier:index+1,level:MATERIAL_TIER_LEVELS[index]};}
 export type MaterialTier=1|2|3|4|5;

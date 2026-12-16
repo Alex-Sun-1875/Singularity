@@ -4,7 +4,7 @@ import type {WorldQuery} from '../../core/Contracts';
 import type {CombatFamily} from '../../progression/common/CombatLoadouts';
 import {CHECKPOINTS,ROUTES} from '../../shared/QuickData';
 import {decodeJourneySnapshot} from '../../persistence/common/JourneySnapshot';
-import {nextCampaignStage} from '../../journey/data/CampaignStages';
+import {nextCampaignStage} from '../../data/journey/CampaignStages';
 import {INTERVAL,QUICK_ID,QUICK_TEST,ORIGIN,verification,type Checkpoint} from './QuickState';
 
 function identify(s:GameState,origin:string){

@@ -2,11 +2,11 @@ import {Vec3} from 'cc';
 import type {Point,GameEvent} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
 import {enemyGuardContactAge,enemyHurtRadius,enemyProfile,enemyStepGuard,GUARD_BRACE_SECONDS,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {sampleBossAction} from '../../../../../actors/runtime/BossActionPresentation';
 import {ease,unit} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {GARETH_CHARGE,GARETH_CHARGE_THROW_INDEX,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_RETURN_CUT,GARETH_RIPOSTE,GARETH_SABRE,GARETH_SPEAR,GARETH_STOMP} from '../data/Gareth';
+import {GARETH_CHARGE,GARETH_CHARGE_THROW_INDEX,GARETH_GUARD,GARETH_ID,GARETH_JAVELIN,GARETH_RETURN_CUT,GARETH_RIPOSTE,GARETH_SABRE,GARETH_SPEAR,GARETH_STOMP} from '../../../../../data/chapters/chapter-03/bosses/sunken-harbor-knight/Gareth';
 
 type ChargeTrail={origin:Point;last:Point;angle:number;castId:string;hoof:number};
 type HoofPrint={at:Point;angle:number;start:number;flip:boolean;brake:boolean};

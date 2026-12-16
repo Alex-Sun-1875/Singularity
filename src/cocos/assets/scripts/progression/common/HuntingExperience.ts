@@ -1,5 +1,5 @@
-import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL} from '../data/CampaignProgression';
-import {HUNT_EXPERIENCE_POLICY as POLICY,dailyCombatExperienceCap} from '../data/HuntingExperience';
+import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL} from '../../data/progression/CampaignProgression';
+import {HUNT_EXPERIENCE_POLICY as POLICY,dailyCombatExperienceCap} from '../../data/progression/HuntingExperience';
 
 type Receipts=Record<string,string|number|boolean>;
 const DAY='hunt:daily:day',EARNED='hunt:daily:earned',CARRY='hunt:daily:carry';

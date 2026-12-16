@@ -23,15 +23,31 @@ root = resources / 'expedition'
 scale = 360 / 768
 W, H = 768, 512
 # Geography in original survey coordinates. Each entry names the landmark
-# on the north side of the landing, with its footprint in world metres.
+# beside the landing, with its footprint in world metres.
 fronts = {
     '31': 'A:Q0:7 B:D2:6 C:H8:3 D:Q1:8 E:H4:9 F:H5:5 G:crypt:6 H:T1:4 I:H5:5 J:S4:6 K:N8:1.7 L:D3:6 M:H8:3 N:Q1:7 O:H4:8 P:H7:5 Q:Q1:8 R:N0:11 S:R5:7 T:Q1:7',
-    '32': 'A:D0:8 B:S3:6 C:D2:7 D:H8:3 E:H0:5 F:N6:5 G:H4:10 H:F4:6 I:N1:4 J:F4:6 K:H3:9 L:S4:6 M:N6:5 N:H5:5 O:N8:1.5 P:H7:5 Q:D0:7 R:S3:6 S:H0:5 T:H5:6',
+    '32': 'A:D0:8 B:S3:6 C:D2:7 D:H8:3 E:H0:5 F:N6:5 G:H4:10 H:F4:6 I:N1:4 J:F4:6 K:H3:9 L:S4:6 M:N6:5 N:H5:5 O:N8:1.5 P:H7:5 Q:D0:7 R:S3:6 S:H0:5 T:H7:6',
     '33': 'A:Q2:8 B:H8:3 C:N1:5 D:D0:7 E:S4:7 F:D3:9 G:R5:9 H:H4:10 I:N1:5 J:H4:12 K:N1:5 L:H3:8 M:D3:7 N:Q2:9 O:N1:6 P:S3:7 Q:Q2:8 R:H7:5 S:N0:11 T:Q1:6',
     '34': 'A:V7:9 B:V2:7 C:V1:9 D:V6:7 E:V5:9 F:V7:6 G:V0:7 H:V3:8 I:bell:15 J:V2:7 K:V0:9 L:V1:7 M:V5:8 N:relic:8 O:V8:8 P:V2:7 Q:V6:6 R:V1:8 S:V7:7 T:V8:9'
 }
 # Individually drawn headlands, embankments, inlets and buildings. Site letters
 # anchor the surveyed roads. Adjacent districts use the same unit as Riverbend.
+# Final foot anchors relative to the landing centre. Split at real forks,
+# keep the floor of a bridge clear, and moor boats on the water side.
+front_offsets = {
+    '31': dict(A=(-8,-8), B=(-15,-6), C=(-2,-6), E=(-14,-5), F=(13,-20),
+               G=(0,-7), I=(-13,28), J=(2,-9), K=(-2,-7), L=(11,-4), M=(5,-6),
+               N=(-1,-6), P=(5,-9), Q=(11,-10), R=(-9,-22), S=(11,-8)),
+    '32': dict(A=(-9,-10), B=(4,-15), D=(0,-8), E=(-10,-6), H=(0,-9), I=(8,-7),
+               J=(8,-10), L=(-7,-21), N=(23,-10), P=(-2,-8), Q=(-1,-9),
+               R=(-7,-8), S=(2,-11), T=(-8,-9)),
+    '33': dict(A=(0,-8), B=(7,-7), C=(-11,-6), D=(3,-9), F=(-7,-11), G=(4,-9),
+               H=(14,-18), I=(-7,-8), K=(1,-7), L=(-11,-6), N=(-13,-5),
+               O=(4,-7), P=(10,-5), S=(-30,-49), T=(-10,-6)),
+    '34': dict(A=(-14,-10), B=(0,-10), C=(0,-11), D=(-13,-11), E=(4,-11), F=(-7,-14),
+               G=(-14,-5), H=(4,-18), J=(14,-8), K=(0,-9), L=(0,-8), M=(-17,-4),
+               N=(22,4), O=(16,-5), P=(5,-14), Q=(-2,-9), R=(18,-27), S=(0,-7), T=(0,-8)),
+}
 banks = {
     '31': [
         '17,155 42,65 109,29 151,75 122,134 88,154 113,226 144,274 195,270 255,247 310,247 323,305 240,322 210,348 261,380 228,457 121,489 91,391 18,427 3,362 78,307 40,240',
@@ -65,10 +81,10 @@ plots = {
 }
 # Hand-placed work yards, boat racks and cottages, outside travel lanes.
 yards = {
-    '31': [('N0',55,317,11),('H8',109,195,3),('D2',246,47,6),('H5',283,95,6),('H4',562,51,8),('N0',614,284,10),('D3',705,383,6),('H8',682,389,3)],
-    '32': [('F4',53,370,6),('S3',91,398,5),('H7',64,59,5),('D2',98,44,6),('H5',380,105,6),('H8',402,77,3),('H7',621,56,5),('D0',375,457,7),('S3',325,435,6),('H4',666,371,9)],
-    '33': [('D3',147,124,9),('D3',155,153,8),('R1',112,172,8),('H4',271,151,14),('D3',350,98,8),('D3',377,103,8),('H8',204,164,4),('N0',385,185,13),('N0',460,199,12),('S3',583,129,7),('R1',656,119,8),('D3',695,164,8),('H7',176,425,6),('D0',545,420,8),('D3',699,372,7)],
-    '34': [('V7',153,90,8),('V8',249,86,7),('V2',447,61,6),('V3',114,414,8),('V0',226,415,7),('V7',581,396,7),('V5',678,204,7)]
+    '31': [('N0',55,317,11),('H8',99,200,3),('D2',238,47,6),('H5',265,108,6),('H4',553,51,8),('N0',606,273,10),('D3',701,383,6),('H8',682,389,3)],
+    '32': [('F4',60,364,6),('S3',91,398,5),('H7',64,59,5),('D2',101,44,6),('H5',371,115,6),('H8',402,68,3),('H7',621,47,5),('D0',375,457,7),('S3',326,433,6),('H4',654,371,9)],
+    '33': [('D3',147,124,9),('D3',155,153,8),('R1',112,176,8),('H4',271,151,14),('D3',332,53,5),('H8',344,54,2),('D3',372,94,8),('D3',385,113,8),('H8',204,164,4),('N0',385,185,13),('N0',460,199,12),('S3',584,108,7),('R1',656,119,8),('D3',695,164,8),('H7',176,425,6),('D0',545,420,8),('D3',715,372,7)],
+    '34': [('V2',447,61,6),('V3',129,408,8),('V0',217,415,7),('V5',670,203,7)]
 }
 
 
@@ -188,6 +204,24 @@ def bake(key):
         circle(keep,x,y,r*.62)
         if vault or key=='33' and y<310 or key=='31' and i in 'DQN':
             circle(quays,x,y,r+1)
+    # Build real side bays for the vaults and the quay buildings. Only their
+    # lower storey needs support. The upper silhouette can overhang the water.
+    # The bell hangs above the central shaft. Boats never create dry land.
+    frontages = {}
+    for token in fronts[key].split():
+        i,k,w = token.split(':')
+        x,y = pins[i]
+        dx,dy = front_offsets[key].get(i,(0,-6))
+        frontages[i] = (k,369,394,float(w)) if k=='bell' else (k,x+dx,y+dy,float(w))
+    if vault or key in ('31','33'):
+        for k,x,y,w in [*frontages.values(), *yards[key]]:
+            if k in ('bell','H5','N0','N8','T1'):
+                continue
+            half = math.ceil(w/(2*scale))+3
+            box = (x-half,y-half-3,x+half,y+4)
+            ImageDraw.Draw(dry).rounded_rectangle(box,4,255)
+            if vault or key=='33':
+                ImageDraw.Draw(quays).rounded_rectangle(box,4,255)
     if key=='33':
         for row in ['A E F B A','E J K M','P R Q P','F I N O','I J']:
             stroke(quays,points(row),30)
@@ -255,19 +289,13 @@ def bake(key):
             ImageDraw.Draw(occupied).ellipse((x-.51*a,y-h*.80,x+.51*a,y+a*.12),255)
         r=max(1,a*.47)
         ImageDraw.Draw(shadow).ellipse((x-r,y-r*.39,x+r*.7,y+r*.14),140)
-    for token in fronts[key].split():
-        i,k,w=token.split(':')
-        x,y=pins[i]
-        w=float(w)
-        if k=='bell':
-            prop(k,369,394,w)
-        else:
-            prop(k,x,y-6,w)
+    for item in frontages.values():
+        prop(*item)
     if key=='33':
-        for x,y in [(93,135),(100,158),(161,89),(319,51),(436,79),(603,98),(557,393),(167,378),(686,347)]:
+        for x,y in [(93,135),(100,155),(152,91),(436,79),(599,85),(557,393),(146,388),(714,338)]:
             for i,k in enumerate(['S3','D3','H8']):
                 prop(k,x+i*11,y+i*1.8,5 if k!='H8' else 2)
-        for x,y in [(312,220),(399,220),(480,220),(566,269),(76,287),(286,405)]:
+        for x,y in [(291,204),(398,86),(607,119),(74,287),(283,412)]:
             prop('N1',x,y,4)
     for p in yards[key]:
         prop(*p)
@@ -325,6 +353,9 @@ def bake(key):
     save_channels('layers.png',coast,lane,paving)
     save_channels('light.png',shade/1.25,barley,bank)
     layout=dict(frames={k:frames[k] for k in sorted({p[0] for p in props+spans})},props=props,spans=spans)
+    # The inspection box must include both the shifted door and the original
+    # landing. World coordinates and the story's site ID remain unchanged.
+    layout['frontages'] = {i:[x,y,w] for i,(_,x,y,w) in frontages.items()}
     if vault:
         layout['belowDeck'] = ['C0','C1']
     (out/'objects.json').write_text(json.dumps(layout,separators=(',',':'))+'\n')
@@ -332,7 +363,7 @@ def bake(key):
     print(key,len(props),'props',len(spans),'spans')
 
 def export_landings():
-    target = resources.parent/'scripts/chapters/chapter-03/data/RiverPins.ts'
+    target = resources.parent/'scripts/data/chapters/chapter-03/RiverPins.ts'
     lines = ['// Generated by districts_export.py from the five approved surveys.',
              'export const RIVER_PINS:Record<string,Record<string,[number,number]>>={']
     for k in ['3', *fronts]:

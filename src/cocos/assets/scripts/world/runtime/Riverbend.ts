@@ -1,6 +1,6 @@
-import {EffectAsset,JsonAsset,Material,MeshRenderer,Node,Texture2D,utils} from 'cc';
+import {Color,EffectAsset,JsonAsset,Material,MeshRenderer,Node,Texture2D,utils} from 'cc';
 import type {AreaDef} from '../../core/Contracts';
-import {riverObstacles} from '../../chapters/chapter-03/data/RiverFields';
+import {riverObstacles} from '../../data/chapters/chapter-03/RiverFields';
 import type {MapResources} from './MapResources';
 import {PAINTED_TERRAIN_LAYER} from './FlatWorldLayers';
 import type {SceneBuilder} from './SceneBuilder';
@@ -85,13 +85,31 @@ export async function prepareRiverField(area:AreaDef,key:string,resources:MapRes
  const obstacles=riverObstacles(plan.json as Parameters<typeof riverObstacles>[0]);
  return {area:{...area,obstacles},draw(world:SceneBuilder){
   const ground=new Material();ground.initialize({effectAsset:effect,defines:{USE_SUNKEN_VAULT:key==='34'}});
+  drawPaintedFloor(world,ground);
+  drawRiverbend(world,ground,effect,art);
+ }};
+}
+
+export async function prepareVisit(area:AreaDef,style:string,resources:MapResources){
+ const path='expedition/interiors/'+style+'/texture';
+ const texture=await new Promise<Texture2D>((resolve,reject)=>resources.load(area.id,path,Texture2D,
+  (error,asset)=>error||!asset?reject(error??new Error(path)):resolve(asset)));
+ return {area,draw(world:SceneBuilder){
+  const ground=new Material();
+  ground.initialize({effectName:'builtin-unlit',defines:{USE_TEXTURE:true}});
+  ground.setProperty('mainTexture',texture);
+  if(area.id.startsWith('room-F'))ground.setProperty('mainColor',new Color(164,171,201));
+  else if(area.id.startsWith('room-U'))ground.setProperty('mainColor',new Color(200,205,221));
+  drawPaintedFloor(world,ground);
+ }};
+}
+
+function drawPaintedFloor(world:SceneBuilder,ground:Material){
   world.materials.set('river-floor',ground);
-  const x=width/2,z=depth/2;
+  const x=world.area.width/2,z=world.area.depth/2;
   const mesh=utils.createMesh({positions:[-x,0,-z,x,0,-z,-x,0,z,x,0,z],
    indices:[0,2,1,1,2,3],uvs:[0,0,1,0,0,1,1,1]},undefined,{calculateBounds:true});
   world.meshes.set('river-floor',mesh);
   const node=new Node('RiverFloor');node.layer=PAINTED_TERRAIN_LAYER;world.root.addChild(node);
   const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(ground,0);
-  drawRiverbend(world,ground,effect,art);
- }};
 }

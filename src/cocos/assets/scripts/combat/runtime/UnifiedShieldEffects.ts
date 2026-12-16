@@ -4,7 +4,7 @@ import {gameResources as resources} from '../../shared/assets/GameResources';
 import type {GameSession} from '../../core/GameSession';
 import type {GameEvent,Point} from '../../core/Contracts';
 import {weaponCombatFamily} from '../../progression/common/CombatLoadouts';
-import {WARRIOR_ULTIMATE} from '../common/WarriorUltimate';
+import {WARRIOR_ULTIMATE} from '../../data/combat/WarriorUltimate';
 import {ARROW_COLORS,THUNDER_COLORS} from './SkillEnergyStrokes';
 
 type Family='WAR'|'BOW'|'FIR'|'THU';

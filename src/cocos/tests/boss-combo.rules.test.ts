@@ -3,18 +3,18 @@ import test from 'node:test';
 import {freshEnemyState,GameSession} from '../assets/scripts/core/GameSession';
 import {Automation,type AutomationStep} from '../assets/scripts/automation/common/Automation';
 import {bossCombatPhase,EnemyCombat,enemyActiveGeometry,enemyCompletedBossStep,enemyContains,enemyDamageMultiplier,enemyWeaponGrip,enemyProfile,validateEnemyCombat,validateEnemyProjectile,type EnemyResolvedGeometry} from '../assets/scripts/combat/common/EnemyCombat';
-import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/combat/data/BossEncounterRules';
-import {enemyDefense} from '../assets/scripts/combat/data/EnemyBalance';
-import {AREAS} from '../assets/scripts/world/data/WorldData';
-import {EARLY_CONTENT_PACKS} from '../assets/scripts/campaign/data/EarlyChapterContent';
+import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/data/combat/BossEncounterRules';
+import {enemyDefense} from '../assets/scripts/data/combat/EnemyBalance';
+import {AREAS} from '../assets/scripts/data/world/WorldData';
+import {EARLY_CONTENT_PACKS} from '../assets/scripts/data/campaign/EarlyChapterContent';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout,COMBAT_LOADOUTS,prepareCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
-import {mainStoryBoss,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/chapters/data/MainStoryBosses';
+import {mainStoryBoss,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {mainBossEquipment,mainBossEquipmentSource} from '../assets/scripts/equipment/common/BossLoot';
-import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/chapters/chapter-01/bosses/hrag/data/Hrag';
-import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/chapters/chapter-03/bosses/sunken-harbor-knight/data/Gareth';
-import {MORDRAN_AXE,MORDRAN_CUTOFF,MORDRAN_CLEAVE,MORDRAN_RAGE,MORDRAN_SWEEP,MORDRAN_THROW} from '../assets/scripts/chapters/chapter-01/bosses/grey-captain/data/GreyCaptain';
-import {NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../assets/scripts/chapters/chapter-03/bosses/tide-gargoyle/data/Nailos';
+import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/data/chapters/chapter-01/bosses/hrag/Hrag';
+import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/data/chapters/chapter-03/bosses/sunken-harbor-knight/Gareth';
+import {MORDRAN_AXE,MORDRAN_CUTOFF,MORDRAN_CLEAVE,MORDRAN_RAGE,MORDRAN_SWEEP,MORDRAN_THROW} from '../assets/scripts/data/chapters/chapter-01/bosses/grey-captain/GreyCaptain';
+import {NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../assets/scripts/data/chapters/chapter-03/bosses/tide-gargoyle/Nailos';
 import type {GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
 
 function preparePlayerLevel(game:GameSession,level:number){

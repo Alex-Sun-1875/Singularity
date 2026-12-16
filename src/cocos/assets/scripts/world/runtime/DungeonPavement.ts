@@ -1,5 +1,5 @@
 import type {Point} from '../../core/Contracts';
-import {dungeonElevation,type DungeonPlan} from '../data/PalaceDungeons';
+import {dungeonElevation,type DungeonPlan} from '../../data/world/PalaceDungeons';
 import type {P} from './HouseGeometry';
 
 type Bounds={left:number;right:number;low:number;high:number};

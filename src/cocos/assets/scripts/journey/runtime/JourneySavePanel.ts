@@ -10,8 +10,8 @@ import {PREPARATION_SKINS} from '../../shared/ui/PreparationTheme';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
-import {getArea} from '../../world/data/WorldData';
-import {chapterForArea} from '../data/ChapterJourney';
+import {getArea} from '../../data/world/WorldData';
+import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {startMenuText as t} from '../locales/StartMenuText';
 import {JourneyStartScreen} from './JourneyStartScreen';
 

@@ -1,7 +1,7 @@
 import {Camera,Color,EventTouch,Graphics,KeyCode,Label,Mask,Node,sys} from 'cc';
 import type {Point} from '../core/Contracts';
 import type {EquipmentState} from '../core/GameSession';
-import {riverMaps,expeditionNames,expeditionOrder as keyList,type ExpeditionRoom} from '../world/data/ExpeditionAreas';
+import {riverMaps,expeditionNames,expeditionOrder as keyList,type ExpeditionRoom} from '../data/world/ExpeditionAreas';
 import {ExpeditionField} from '../world/runtime/ExpeditionField';
 import type {Hud} from './Hud';
 

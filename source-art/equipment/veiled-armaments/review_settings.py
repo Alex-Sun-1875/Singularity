@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parent; game=root.parents[2]/'src/cocos';res=game/
 ref=Image.open(root.parent/'field-kit-icons/artifact-refinement.png').convert('RGBA')
 art=Image.open(root/'fitted-weapons.png').convert('RGBA')
 icons=Image.open(res/'v3/field-kit-icons.png').convert('RGBA')
-lookup=json.loads((game/'assets/scripts/equipment/data/EquipmentDisplayIcons.ts').read_text(encoding='utf8').split('>>=')[1].strip().rstrip(';'))
+lookup=json.loads((game/'assets/scripts/data/equipment/EquipmentDisplayIcons.ts').read_text(encoding='utf8').split('>>=')[1].strip().rstrip(';'))
 w,h=1168,610
 sheet=Image.new('RGB',(w,h),'#191a1c');d=ImageDraw.Draw(sheet)
 def text(x,y,s,size=17,color='#e7dfcd',bold=False):

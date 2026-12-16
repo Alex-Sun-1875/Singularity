@@ -1,5 +1,5 @@
 import {Label,Node,Sprite,UIOpacity,UITransform} from 'cc';
-import type {ItemDef} from '../data/Equipment';
+import type {ItemDef} from '../../data/equipment/Equipment';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {EquipmentArt} from './EquipmentArt';
 import {equipmentBasePresentation,equipmentTypeName} from './EquipmentPresentation';
@@ -9,7 +9,7 @@ import {UiSkin} from '../../shared/ui/UiSkin';
 import {UiChrome} from '../../shared/ui/UiChrome';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
-import {EQUIPMENT} from '../data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {EQUIPMENT_DROP_NOTICE_SECONDS,equipmentDropPriority,highlightedEquipment} from '../common/LootFeedback';
 import {equipmentText} from '../locales';
 

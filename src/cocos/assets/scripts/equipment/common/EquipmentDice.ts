@@ -1,19 +1,21 @@
-import {hasLuckyRing,LUCKY_RING} from '../data/FieldQuestEquipment';
+import {GEAR_GRADES,JEWELRY_RESISTANCE,ITEM_AFFINITY} from '../../data/equipment/ItemParameters';
+export {GEAR_GRADES};
+import {hasLuckyRing,LUCKY_RING} from '../../data/equipment/FieldQuestEquipment';
 import {equipmentRandomWord} from './EquipmentRandom';
-import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength,equipmentAttackRange} from '../data/Equipment';
-import {COMBAT_BALANCE,PROFESSION_ARMOR,PROFESSION_REMATCH_ARMOR,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,primaryAttack,attackRoll,type AttackRange,type DefenseRatings} from '../../combat/data/CombatBalance';
-import {GROWING_EQUIPMENT,growingStats} from '../data/GrowingEquipment';
+import {EQUIPMENT,equipmentGrowthStats,equipmentPowerMultiplier,equipmentWeaponStrength,equipmentAttackRange} from '../../data/equipment/Equipment';
+import {COMBAT_BALANCE,PROFESSION_ARMOR,PROFESSION_REMATCH_ARMOR,attributeBenefit,defensePenetration,offensiveAttributeMultiplier,primaryAttack,attackRoll,type AttackRange,type DefenseRatings} from '../../data/combat/CombatBalance';
+import {GROWING_EQUIPMENT,growingStats} from '../../data/equipment/GrowingEquipment';
 import {itemForgingBonus,itemForgingView} from '../../crafting/common/EquipmentForging';
-import {freshForgingBonus,type RandomForgingBonus} from '../../crafting/data/EquipmentForging';
-import type {EnemyDamageElement} from '../../combat/data/EnemyCombat';
+import {freshForgingBonus,type RandomForgingBonus} from '../../data/crafting/EquipmentForging';
+import type {EnemyDamageElement} from '../../data/combat/EnemyCombat';
 import {itemGemBonus,equippedGemBonus} from '../../gems/common/GemWorkshop';
 import {baseMaxHp,characterAttribute,type Attribute} from '../../progression/common/Progression';
 import type {GameState} from '../../core/GameSession';
-import {CAMPAIGN_MAX_LEVEL} from '../../progression/data/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL} from '../../data/progression/CampaignProgression';
 
 export interface EquipmentRoll {item:string;source:string;level:number;face:null;claimed:true}
 export type EquipmentRollBook=Record<string,EquipmentRoll>;
-export const GEAR_GRADES=['普通','精良','稀有','史诗','传奇','神器'];
+
 export {equipmentRandomWord} from './EquipmentRandom';
 export function equipmentSetBonus(equipped:ReadonlySet<string>){
  const counts:Record<string,number>={};
@@ -29,11 +31,7 @@ export function equippedGearBonus(s:GameState):RandomForgingBonus {
  for(const key of keys)result[key]=Math.round(result[key]*1e6)/1e6;
  return result;
 }
-const JEWELRY_RESISTANCE=[2,3,5,7,9,11];
-const ITEM_AFFINITY:Readonly<Record<string,Partial<Omit<DefenseRatings,'armor'>>>>={
- A03:{fire:5},'DR3-01':{fire:3},'DU1-01':{fire:3},
- J06:{lightning:-3,arcane:8},
-};
+
 export function itemResistance(id:string):Omit<DefenseRatings,'armor'>{
  const item=EQUIPMENT[id],affinity=ITEM_AFFINITY[id];
  const base=item&&(item.kind==='ring'||item.kind==='necklace')?(JEWELRY_RESISTANCE[GEAR_GRADES.indexOf(item.quality)]??0):0;

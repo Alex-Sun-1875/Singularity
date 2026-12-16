@@ -1,12 +1,13 @@
 import type {InteractionDef,Point} from '../../core/Contracts';
 import type {GameState} from '../../core/GameSession';
+import {interactionRange} from '../../navigation/common/InteractionApproach';
 import {drawCheckRoll,skillModifiers,type CheckContext} from '../../progression/common/SkillChecks';
 import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
 import {creditGold,pendingGold} from '../../economy/common/GoldWallet';
-import {GOLD_PENDING_LIMIT} from '../../economy/data/Economy';
-import {SUPPLIES} from '../../equipment/data/Supplies';
-import {GEM_POLICY,GEM_STAT_NAMES,gemLevelName,type GemStat} from '../../gems/data/Gems';
-import {CHESTS,TREASURE_TRAILS,TREASURE_CHECKS,TREASURE_POLICY,chestById,chestObjectId,chestName,chestSource,treasureCheckId,treasureCheck,trailById,isArtifactTrail,type ChestDef,type TreasureTrail} from '../data/TreasureCatalog';
+import {GOLD_PENDING_LIMIT} from '../../data/economy/Economy';
+import {SUPPLIES} from '../../data/equipment/Supplies';
+import {GEM_POLICY,GEM_STAT_NAMES,gemLevelName,type GemStat} from '../../data/gems/Gems';
+import {CHESTS,TREASURE_TRAILS,TREASURE_CHECKS,TREASURE_POLICY,chestById,chestObjectId,chestName,chestSource,treasureCheckId,treasureCheck,trailById,isArtifactTrail,type ChestDef,type TreasureTrail} from '../../data/treasure/TreasureCatalog';
 import {freshTreasure,emptyRemainder,clueKey,hasClue,clueSiteUnlocked,leadKey,trailDiscovered,validLeadSource,trailComplete,chestFound,chestSiteRevealed,checkPassed,trapState,remainingTreasure,chestReward,chestScore,materialReward,blueprintResultText,type ChestRecord,type ChestOpening,type ChestReward,type TreasureLeadSource} from './TreasureRules';
 import {treasureText as T,type TreasureTextKey} from '../locales/TreasureText';
 
@@ -24,12 +25,16 @@ export interface TreasureChestView {
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** Feature orchestration uses existing dice, inventory, gem replay and whole-session saves. */
 export class TreasureSystem {
+ private areaChests:ChestDef[]=[];
  private lastArea='';private lastPosition:Point={x:Infinity,z:Infinity};
  constructor(private readonly host:Host){}
  private get s(){return this.host.state();}
  private get t(){return this.s.treasure??=freshTreasure();}
  private notice(key:TreasureTextKey){this.host.emit('notice',T(key));}
- private accessible(d:ChestDef){return this.s.status!=='dead'&&d.area===this.s.area&&(d.chapter===1||this.s.progression.secondChapter)&&chestSiteRevealed(this.s,d)&&distance(this.s.player,d.at)<=1.35&&this.host.visible(this.s.player,d.at)&&this.host.safe();}
+ private withinReach(d:ChestDef,radius=1.35){
+  return d.area===this.s.area&&distance(this.s.player,d.at)<=radius&&this.host.visible(this.s.player,d.at);
+ }
+ private accessible(d:ChestDef){return this.s.status!=='dead'&&(d.chapter===1||this.s.progression.secondChapter)&&chestSiteRevealed(this.s,d)&&this.withinReach(d)&&this.host.safe();}
  private record(d:ChestDef):ChestRecord {
   let r=this.t.chests[d.id];if(!r){r={level:this.s.progression.level,style:this.s.combat.family??'WAR',foundBy:d.hidden?null:'visible',opened:false,method:null,duplicate:false,left:emptyRemainder()};this.t.chests[d.id]=r;this.host.changed();}return r;
  }
@@ -44,6 +49,10 @@ export class TreasureSystem {
  onCampaignEvent(id:string){
   for(const trail of TREASURE_TRAILS)if(trail.lead?.event.id===id)this.discoverLead(trail,'event');
  }
+ // The box is part of the scenery. Only journal discovery and actions depend on the player.
+ siteVisible(o:InteractionDef):boolean {
+  return o.action==='treasure_chest'&&chestById(o.eventId??'')?.area===this.s.area;
+ }
  visible(o:InteractionDef):boolean {
   if(o.action==='treasure_tools')return false;
   const s=this.s;
@@ -52,23 +61,33 @@ export class TreasureSystem {
    const index=trail.clues.findIndex(c=>c.id===o.eventId),clue=trail.clues[index],chapter=clue.chapter??trail.chapter;
    return (chapter===1||s.progression.secondChapter)&&clueSiteUnlocked(s,clue)&&(index===0||hasClue(s,trail.clues[index-1].id));
   }
-  const d=chestById(o.eventId??'');if(!d||d.chapter===2&&!s.progression.secondChapter||!chestSiteRevealed(s,d))return false;
+  const d=chestById(o.eventId??'');if(!d||d.chapter>=2&&!s.progression.secondChapter||!chestSiteRevealed(s,d))return false;
+  if(!this.withinReach(d,interactionRange(o)))return false;
   return o.action==='treasure_trace'?d.hidden&&!chestFound(this.s,d):!d.hidden||chestFound(this.s,d);
  }
  availability(o:InteractionDef){
   const d=chestById(o.eventId??''),r=d&&this.s.treasure?.chests[d.id],completed=o.action==='treasure_clue'?hasClue(this.s,o.eventId??''):!!r?.opened&&!remainingTreasure(r);
   const review=o.action==='treasure_chest';
-  return {available:this.visible(o)&&this.host.safe()&&(review||!completed),completed,readOnly:completed&&!review,reason:completed?(o.action==='treasure_clue'?o.description:T('opened')):this.host.safe()?T('siteHint'):T('unavailable'),confirmLabel:T('inspectChest')};
+  const answer=completed&&o.action==='treasure_clue'?TREASURE_TRAILS.find(t=>t.riddle&&t.clues[1].id===o.eventId)?.clues[1]:undefined;
+  return {available:this.visible(o)&&this.host.safe()&&(review||!completed),completed,readOnly:completed&&!review,reason:completed?(answer?T(answer.text):o.action==='treasure_clue'?o.description:T('opened')):this.host.safe()?T('siteHint'):T('unavailable'),confirmLabel:T('inspectChest')};
  }
  /** One passive check per authored site. Moving away, resting and loading cannot reroll it. */
  observe():void {
   const s=this.s;if(!this.host.safe()||s.status==='dead'||s.dialogue||s.dice.active||s.action)return;
-  if(this.lastArea===s.area&&distance(s.player,this.lastPosition)<.75)return;this.lastArea=s.area;this.lastPosition={x:s.player.x,z:s.player.z};
+  // The player may peek around a corner between two passive checks. Remember
+  // that first sighting without repeating the trail or dice checks every frame.
+  if(this.lastArea!==s.area)this.areaChests=CHESTS.filter(d=>d.area===s.area);
+  for(const d of this.areaChests){
+   if(d.hidden||d.chain||chestFound(s,d)||d.chapter>=2&&!s.progression.secondChapter)continue;
+   if(chestSiteRevealed(s,d)&&this.withinReach(d,d.area.startsWith('room-')?3.9-.25*d.tier:4.5))this.record(d);
+  }
+  if(this.lastArea===s.area&&distance(s.player,this.lastPosition)<.75)return;
+  this.lastArea=s.area;this.lastPosition={x:s.player.x,z:s.player.z};
   for(const trail of TREASURE_TRAILS){
    const first=trail.clues[0];
    if(trail.lead&&!trail.lead.eventOnly&&first.area===s.area&&!trailDiscovered(s,trail)&&distance(s.player,first.at)<=TREASURE_POLICY.leadRadius&&this.host.visible(s.player,first.at))this.discoverLead(trail,'site');
   }
-  for(const d of CHESTS){if(d.area!==s.area||d.chapter===2&&!s.progression.secondChapter||!chestSiteRevealed(s,d)||distance(s.player,d.at)>TREASURE_POLICY.passiveRadius||!this.host.visible(s.player,d.at))continue;
+  for(const d of this.areaChests){if(!d.hidden&&!d.chain||d.chapter>=2&&!s.progression.secondChapter||!chestSiteRevealed(s,d)||!this.withinReach(d,TREASURE_POLICY.passiveRadius))continue;
    const r=this.record(d);if(!d.hidden||r.foundBy)continue;
    if(trailComplete(s,d.chain)){this.found(d,'clues');continue;}
    if(d.sealed)continue;
@@ -120,15 +139,35 @@ export class TreasureSystem {
  interact(o:InteractionDef):void {
   if(o.action==='treasure_clue'){
    const trail=TREASURE_TRAILS.find(t=>t.clues.some(c=>c.id===o.eventId)),index=trail?.clues.findIndex(c=>c.id===o.eventId)??-1;if(!trail||index<0||!this.visible(o))return;
+   if(trail.riddle&&index===1&&!hasClue(this.s,trail.clues[index].id))this.ask(trail);
+   else this.readClue(trail,index);
+   return;
+  }
+  const d=chestById(o.eventId??'');if(d&&this.visible(o)&&this.accessible(d))this.chestMenu(d);
+ }
+ private readClue(trail:TreasureTrail,index:number){
    const clue=trail.clues[index];if(!hasClue(this.s,clue.id)){this.s.receipts[clueKey(clue.id)]=true;this.host.changed();this.host.emit('quest',T('clueRead'),{id:clue.id});}
    const d=chestById(trail.chest)!;if(trailComplete(this.s,trail.id))this.found(d,'clues');
    const artifact=isArtifactTrail(trail),progress=artifact?'\n\n'+T('artifactProgress',{found:trail.clues.filter(item=>hasClue(this.s,item.id)).length,total:trail.clues.length}):'';
    this.show('clue:'+clue.id,T(clue.name),T(clue.text)+progress,[['leave',T(artifact?'returnExplore':'leave')]]);return;
-  }
-  const d=chestById(o.eventId??'');if(d&&this.visible(o)&&this.accessible(d))this.chestMenu(d);
+ }
+ private ask(trail:TreasureTrail,retry=false){
+  const puzzle=trail.riddle!,clue=trail.clues[1];
+  this.show('riddle:'+trail.id,T(clue.name),(retry?T('roomWrong')+'\n':'')+T(puzzle.question),
+   [['answer-0',T(puzzle.answers[0])],['answer-1',T(puzzle.answers[1])],['leave',T('leave')]]);
  }
  choose(dialogueId:string,action:string):void {
   const id=dialogueId.slice(9),s=this.s;if(action==='leave'){s.dialogue=null;this.host.changed();return;}
+  if(id.startsWith('riddle:')){
+   const trail=trailById(id.slice(7)),clue=trail?.clues[1];
+   if(!trail?.riddle||!clue||s.dialogue?.id!==dialogueId||s.area!==clue.area||!this.host.safe()||s.status==='dead'
+      ||!hasClue(s,trail.clues[0].id)||hasClue(s,clue.id)||distance(s.player,clue.at)>1.35||!this.host.visible(s.player,clue.at)){
+    s.dialogue=null;this.notice('unavailable');return;
+   }
+   if(action==='answer-'+trail.riddle.correct)this.readClue(trail,1);
+   else this.ask(trail,true);
+   return;
+  }
   const d=chestById(id);if(!d||!this.accessible(d)){this.notice('unavailable');return;}
   const r=this.record(d);
   if(d.blueprint){

@@ -1,13 +1,14 @@
-import {attributeBenefit} from '../data/CombatBalance';
+import {ACCURACY_RULES,ENEMY_EVASION} from '../../data/combat/CombatParameters';
+export {ACCURACY_RULES};
+import {attributeBenefit} from '../../data/combat/CombatBalance';
 import type {GameState,EnemyState} from '../../core/GameSession';
 import {effectiveAttribute,equipmentRandomWord} from '../../equipment/common/EquipmentDice';
 import type {Attribute} from '../../progression/common/Progression';
 import {RESOURCE_RULES,resourceMaximum} from './ClassResource';
-import {combatBudgetLevel} from '../../progression/data/CampaignProgression';
+import {combatBudgetLevel} from '../../data/progression/CampaignProgression';
 
 /** Ratings are percentage points; contact geometry is always checked first. */
-export const ACCURACY_RULES={baseAccuracy:100,perFocusCapacity:.25,baseEvasion:5,perDexterity:.08,bowPerDexterity:.16,bowRematchPerDexterity:.22,bowProjectileEvasion:13,maxEvasion:25,minHitChance:.6,maxHitChance:1} as const;
-const ENEMY_EVASION={raider:3,shield:1,archer:8,captain:5} as const;
+
 export function playerCombatAttributes(s:GameState,attributes:Record<Attribute,number>=s.progression.attributes,storyRematch=false){
  const extraDex=attributes.dexterity-s.progression.attributes.dexterity,dex=effectiveAttribute(s,'dexterity')+extraDex;
  // Use permanent capacity, never the current (spendable) resource value.

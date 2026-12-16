@@ -1,9 +1,9 @@
 import type {AreaDef,InteractionDef,Point} from '../../../core/Contracts';
 import type {GameState} from '../../../core/GameSession';
-import {HUNT_ENCOUNTERS,HUNT_PACK_SIZE} from '../../../world/data/MonsterEcology';
+import {HUNT_ENCOUNTERS,HUNT_PACK_SIZE} from '../../../data/world/MonsterEcology';
 import {highlandErrandText as T} from '../locales/HighlandErrandText';
-import {STAR_BRACERS} from '../../../equipment/data/FieldQuestEquipment';
-import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_BLUEPRINT_PIECES,HIGHLAND_PATROL_RECORD} from '../data/HighlandBlueprints';
+import {STAR_BRACERS} from '../../../data/equipment/FieldQuestEquipment';
+import {HIGHLAND_BLUEPRINT_CACHES,HIGHLAND_BLUEPRINT_PIECES,HIGHLAND_PATROL_RECORD} from '../../../data/chapters/chapter-02/HighlandBlueprints';
 import {highlandBlueprintCount,nextHighlandBlueprintTrail} from '../../../treasure/common/TreasureRules';
 
 // Connected surface hunting grounds, all reachable before the bridge boss.

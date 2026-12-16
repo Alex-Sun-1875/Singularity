@@ -1,5 +1,5 @@
 import type {Point} from '../../core/Contracts';
-import {dungeonElevation,type DungeonPlan} from '../data/PalaceDungeons';
+import {dungeonElevation,type DungeonPlan} from '../../data/world/PalaceDungeons';
 
 // Sample the same rim surveyed for navigation, including inward bays. Each
 // layer fades before it touches the wall so the illuminated rock stays sharp.

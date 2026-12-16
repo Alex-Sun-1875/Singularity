@@ -1,9 +1,11 @@
+import {GUARD_CONTACT_SECONDS,GUARD_BRACE_SECONDS} from '../../data/combat/CombatParameters';
+export {GUARD_CONTACT_SECONDS,GUARD_BRACE_SECONDS};
 import type {Point} from '../../core/Contracts';
 import type {EnemyState,GameState,ProjectileState} from '../../core/GameSession';
-import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWeaponHand,type EnemyCombatProfile,type EnemyAttackDef,type EnemyAttackStep,type EnemyGeometry,type EnemyDamageElement,type EnemyStatusDef,type EnemyAttackableAnchor,type EnemySelfMove} from '../data/EnemyCombat';
-import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../data/BossEncounterRules';
-import {campaignFighter,combatGroup} from '../../campaign/data/CampaignBattles';
-import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_BOSS_TIMING} from '../../chapters/data/MainStoryBosses';
+import {ENEMY_COMBAT_PROFILES,type BossCooldownGroup,type BossPhase,type BossWeaponHand,type EnemyCombatProfile,type EnemyAttackDef,type EnemyAttackStep,type EnemyGeometry,type EnemyDamageElement,type EnemyStatusDef,type EnemyAttackableAnchor,type EnemySelfMove} from '../../data/combat/EnemyCombat';
+import {BOSS_CLOSE_TIMING,BOSS_PHASE_THRESHOLDS,BOSS_PRESSURE_DISTANCE,BOSS_PURSUIT_SPEED_BONUS,BOSS_SINGLE_BEAT_RECOVERY} from '../../data/combat/BossEncounterRules';
+import {campaignFighter,combatGroup} from '../../data/campaign/CampaignBattles';
+import {MAIN_STORY_BOSS_START_INTERVALS,MAIN_STORY_BOSS_TIMING} from '../../data/chapters/MainStoryBosses';
 
 export interface EnemyResolvedGeometry extends Point {kind:EnemyGeometry['kind'];angle:number;radius:number;innerRadius:number;angleDegrees:number;gapAngle:number;gapDirection:number;width:number;startWidth?:number;length:number;origin:EnemyGeometry['origin']}
 export interface EnemyMoveState {
@@ -61,8 +63,8 @@ export function enemyChargeDistance(move:EnemySelfMove,c:EnemyMoveState,heading:
  return clamp(forward-move.stopShortOfTarget,0,move.distance);
 }
 const clone=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
-export {enemyDamageMultiplier} from '../data/EnemyBalance';
-import {enemyDamageMultiplier} from '../data/EnemyBalance';
+export {enemyDamageMultiplier} from '../../data/combat/EnemyBalance';
+import {enemyDamageMultiplier} from '../../data/combat/EnemyBalance';
 const scale=(e:EnemyState,base:number)=>base*enemyDamageMultiplier(e);
 function impactDamage(damage:number,e:EnemyState|undefined,moveId:string|undefined,stepIndex=-1){
  const move=e?.bossId&&moveId?enemyProfile(e)?.attacks[moveId]:undefined;
@@ -135,8 +137,6 @@ export function enemyGuardContactAge(e:EnemyState,time:number){
  if(at!==undefined&&(e.phase==='active'||e.phase==='recovery'&&enemyCompletedBossStep(c)))return Math.max(0,time-at);
 }
 
-export const GUARD_CONTACT_SECONDS=.06;
-export const GUARD_BRACE_SECONDS=.20;
 export function enemyLaneWidthAt(g:EnemyResolvedGeometry,forward:number){
  return g.startWidth===undefined||g.length<=0?g.width:g.startWidth+(g.width-g.startWidth)*clamp(forward/g.length,0,1);
 }

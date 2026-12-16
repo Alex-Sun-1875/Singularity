@@ -1,8 +1,10 @@
-import {isChainwellGuard} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
+import {MERCHANTS} from '../../data/equipment/Equipment';
+import {SHOP_SERVICES} from '../../data/trading/Shops';
+import {isChainwellGuard} from '../../data/chapters/chapter-02/bosses/chainwell-warden/ChainwellTriad';
 import {freshEnemyState,type EnemyState,type GameState} from '../../core/GameSession';
 import type {EnemySpawn} from '../../core/Contracts';
-import {AREAS} from '../../world/data/WorldData';
-import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
+import {AREAS} from '../../data/world/WorldData';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../data/world/MonsterEcology';
 
 interface OrdinaryEnemyRecord {
  id:string;
@@ -68,7 +70,14 @@ export function decodeJourneySnapshot(value:unknown):unknown{
   if(!Array.isArray(roster)||roster.length>200)throw new Error('Invalid saved encounter');
   return [area,roster.map(enemy=>restoreEnemy(area,enemy))] as const;
  }));
- return {...value,encounters,enemies:encounters[value.area]??[],combat:{...value.combat,casts:[]},action:null,dialogue:null,projectiles:[],fireZones:[],barrels:[]};
+ // Indoor traders have independent stock. A journey started before those
+ // counters existed has none of their keys. Never refill a used counter.
+ let merchantStock=value.merchantStock;
+ const counters=Object.keys(SHOP_SERVICES).filter(id=>SHOP_SERVICES[id].area.startsWith('room-'));
+ if(object(merchantStock)&&counters.every(id=>!Object.prototype.hasOwnProperty.call(merchantStock,id))){
+  merchantStock={...merchantStock,...Object.fromEntries(counters.map(id=>[id,{...MERCHANTS[id].stock}]))};
+ }
+ return {...value,merchantStock,encounters,enemies:encounters[value.area]??[],combat:{...value.combat,casts:[]},action:null,dialogue:null,projectiles:[],fireZones:[],barrels:[]};
 }
 
 /** A reload starts fresh ordinary encounters. Fixed kills keep their progress. */

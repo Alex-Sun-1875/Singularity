@@ -1,17 +1,17 @@
-import {chainwellTarget} from '../../chapters/chapter-02/bosses/chainwell-warden/data/ChainwellTriad';
+import {BOSS_LEVEL_WINDOW,BOSS_NOTICE_SECONDS,BOSS_LOOT_NOTICE_SECONDS,BOSS_NOTICE_GAP_SECONDS} from '../../data/combat/CombatParameters';
+export {BOSS_LEVEL_WINDOW,BOSS_NOTICE_SECONDS};
+import {chainwellTarget} from '../../data/chapters/chapter-02/bosses/chainwell-warden/ChainwellTriad';
 import type {AreaDef,EnemySpawn,Point,WorldQuery} from '../../core/Contracts';
 import type {GameSession,EnemyState} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
 import {availableRoute,enemyApproachPath} from '../../automation/common/AutomationRoute';
-import {playableArea} from '../../journey/data/ChapterJourney';
+import {playableArea} from '../../data/journey/ChapterJourney';
 import {bossKind,BOSS_NOTICE_RANGE} from './BossAwareness';
-import {CAMPAIGN_ENEMY_TEMPLATES} from '../../campaign/data/Campaign';
+import {CAMPAIGN_ENEMY_TEMPLATES} from '../../data/campaign/Campaign';
 import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
-import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../world/data/MonsterEcology';
+import {HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../data/world/MonsterEcology';
 import type {BossDiceView} from '../../equipment/common/BossLoot';
 
-export const BOSS_LEVEL_WINDOW=5,BOSS_NOTICE_SECONDS=10;
-const BOSS_LOOT_NOTICE_SECONDS=12,BOSS_NOTICE_GAP_SECONDS=3;
 export type BossAvailability='unseen'|'alive'|'cooldown'|'ready'|'waiting';
 export interface BossEntry {
  key:string;area:string;spawn:EnemySpawn;name:string;kind:'boss'|'elite';level:number;

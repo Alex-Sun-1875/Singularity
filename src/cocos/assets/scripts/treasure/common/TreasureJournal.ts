@@ -1,7 +1,8 @@
+import {visitFor} from '../../data/world/VisitCatalog';
 import type {GameSession,GameState} from '../../core/GameSession';
 import type {JournalEntry,JournalTarget} from '../../journey/common/AdventureJournal';
 import type {AreaDef} from '../../core/Contracts';
-import {CHESTS,TREASURE_TRAILS,chestById,chestName,chestObjectId,clueObjectId,isArtifactTrail,type TreasureClue,type TreasureTrail} from '../data/TreasureCatalog';
+import {CHESTS,TREASURE_TRAILS,chestById,chestName,chestObjectId,clueObjectId,isArtifactTrail,type TreasureClue,type TreasureTrail} from '../../data/treasure/TreasureCatalog';
 import {hasClue,clueSiteUnlocked,recordedLead,trailDiscovered,chestFound,chestSiteRevealed,remainingTreasure,blueprintResultText,blueprintCollected} from './TreasureRules';
 import {treasureText as T} from '../locales/TreasureText';
 
@@ -33,7 +34,12 @@ export function treasureJournal(game:GameSession,areas:Record<string,AreaDef>,kn
  const make=(id:string,chapter:number,title:string,done:boolean,summary:string):JournalEntry=>({id,chapter,kind:'treasure',parentId:`chapter:${chapter}`,title,status:done?'completed':'active',statusText:T(done?'complete':'ongoing'),summary,sections:[],updates:[],targets:[],actions:[]});
  const destination=(e:JournalEntry,area:string,objectId:string,label:string)=>{
   const object=areas[area]?.objects.find(o=>o.id===objectId);if(!object)return;
-  const visited=known.has(area),located=visited&&game.interactionVisible(object),id=e.id+':target';
+  // A written address gives a route from a known street to the named
+  // building. Do not expose unrelated interiors or bypass chapter gates.
+  const parent=visitFor(area)?.parent;
+  const chest=object.action==='treasure_chest'?chestById(object.eventId??''):undefined;
+  const visited=known.has(area)||!!parent&&known.has(parent),id=e.id+':target';
+  const located=visited&&(chest?chestFound(s,chest)&&chestSiteRevealed(s,chest):game.interactionVisible(object));
   const t:JournalTarget={id,entryId:e.id,area,label,objectId,kind:'treasure',status:e.status,current:true,known:located,...(located?{point:{x:object.x,z:object.z}}:{})};e.targets.push(t);
   e.actions.push({id,label:T('chainNext',{area:areas[area].name,name:label}),action:'treasure-go:'+objectId,primary:true,disabled:!located||e.status==='completed',reason:!visited?T('unknown'):''});
   e.actions.push({id:e.id+':map',label:T('journal'),action:'journal:mode:map'});

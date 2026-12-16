@@ -1,5 +1,5 @@
 import type {GameState} from '../../core/GameSession';
-import {CHAPTER_EXPEDITIONS,expeditionEventId} from '../../chapters/chapter-02/data/ChapterExpeditions';
+import {CHAPTER_EXPEDITIONS,expeditionEventId} from '../../data/chapters/chapter-02/ChapterExpeditions';
 
 type State=Pick<GameState,'flags'|'progression'>;
 /** Named newcomers have a physical reason to be in their eventual return area.

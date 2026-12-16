@@ -1,8 +1,8 @@
 import type {GameState} from '../../core/GameSession';
-import {EQUIPMENT,MERCHANTS} from '../../equipment/data/Equipment';
-import {SUPPLIES} from '../../equipment/data/Supplies';
-import {GEM_POLICY,gemBankKey} from '../../gems/data/Gems';
-import {shopProduct,shopChapter,type ShopProduct} from '../data/Shops';
+import {EQUIPMENT,MERCHANTS} from '../../data/equipment/Equipment';
+import {SUPPLIES} from '../../data/equipment/Supplies';
+import {GEM_POLICY,gemBankKey} from '../../data/gems/Gems';
+import {shopProduct,shopChapter,type ShopProduct} from '../../data/trading/Shops';
 
 export interface ShopQuote {allowed:boolean;reason:string;token:string;product?:ShopProduct;quantity:number;total:number;balance:number;remaining:number;stock?:number}
 interface Host {state():GameState;access(merchant:string):{available:boolean;reason:string};equipment(merchant:string,item:string):boolean;gems(merchant:string,product:string,quantity:number):boolean;id(prefix:string):string;changed():void}

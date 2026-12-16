@@ -6,27 +6,16 @@ const path = require('node:path');
 const cocos = path.resolve(__dirname, '../../src/cocos');
 require(require.resolve('tsx/cjs', {paths: [cocos]}));
 const data = file => require(path.join(cocos, 'assets/scripts', file + '.ts'));
-const {CAMPAIGN_PACING: pace} = data('progression/data/CampaignProgression');
-const {CHAPTER_ECONOMY, GEM_SYNTHESIS_FEES, GEM_TRADE_CHAPTERS} = data('economy/data/Economy');
-const {GEM_STATS, GEM_OPEN_COST, GEM_SOCKET_LEVELS, GEM_TIER_LEVELS, gemSynthesisUnits} = data('gems/data/Gems');
+const {CAMPAIGN_PACING: pace} = data('data/progression/CampaignProgression');
+const {CHAPTER_ECONOMY, GEM_SYNTHESIS_FEES, GEM_TRADE_CHAPTERS} = data('data/economy/Economy');
+const {GEM_STATS, GEM_OPEN_COST, GEM_SOCKET_LEVELS, GEM_TIER_LEVELS, gemSynthesisUnits} = data('data/gems/Gems');
 const {equipmentD20, equipmentRandomWord} = data('equipment/common/EquipmentRandom');
-const {forgingThreshold} = data('crafting/data/EquipmentForging');
-const {EQUIPMENT} = data('equipment/data/Equipment');
+const {forgingThreshold} = data('data/crafting/EquipmentForging');
+const {EQUIPMENT} = data('data/equipment/Equipment');
 const {endScenario: budget} = require('../../docs/design/shop-economy-v1.json');
 
-// Minimum level at acceptance, then number of D20 faces for grades I to V.
-// These thresholds only affect bounties. Workshop and socket gates are separate.
-const rewards = [
-  [ 6, 19,  1, 0, 0, 0],
-  [10, 15,  4, 1, 0, 0],
-  [20, 12,  7, 1, 0, 0],
-  [30,  8, 10, 2, 0, 0],
-  [40,  4, 12, 4, 0, 0],
-  [50,  0, 13, 6, 1, 0],
-  [60,  0, 11, 7, 2, 0],
-  [70,  0,  8, 8, 3, 1],
-  [80,  0,  6, 9, 4, 1],
-];
+// Keep the historical pursuit and crafting scenarios, but read the active D20 payouts.
+const {bountyBands,bountyGold,BOUNTY_LEVEL}=data('automation/common/Bounty');
 const sum = values => values.reduce((a,b) => a+b, 0);
 const units = 5, slots = 1 + budget.otherSlots, target = slots * GEM_OPEN_COST.length;
 const drills = slots * sum(GEM_OPEN_COST), fitting = drills + units * target;
@@ -37,9 +26,8 @@ const gross = sum(CHAPTER_ECONOMY.map(c => c.total));
 const trials = 10000, dayLimit = 240, seed = 20261215;
 
 function bountyFaces(level) {
-  const band = rewards.findLast(row => level>=row[0]);
-  if (!band) return undefined;
-  const faces = band.slice(1).flatMap((count,i) => Array(count).fill(i+1));
+  if(level<BOUNTY_LEVEL)return undefined;
+  const faces=bountyBands(level).flatMap(({lo,hi,tier})=>Array(hi-lo+1).fill(tier));
   if (faces.length!==20) throw Error('Invalid D20 reward table');
   return faces;
 }
@@ -93,7 +81,7 @@ function settle(d, key, strategy, ring) {
     paid=equipmentRandomWord(key,'pursuit') < .8 * 2**32; // Model the fight's win rate only.
     if (paid) roll=Math.max(first,throwD20(key,'second',ring));
   }
-  const gold = (roll + 3*(d.chapter-1)) * (roll===20 ? 2 : 1);
+  const gold = bountyGold(d.chapter,roll);
   return {tier:d.faces[roll-1], gold:paid ? gold : 0, stat:equipmentRandomWord(key,'attr')%GEM_STATS.length};
 }
 

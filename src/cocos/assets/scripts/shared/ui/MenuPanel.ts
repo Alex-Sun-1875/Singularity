@@ -6,7 +6,7 @@ import type {Hud} from '../../app/Hud';
 import {UI_COLORS as C} from './UiTheme';
 import {UiSkin} from './UiSkin';
 import {FeedbackView as F} from './FeedbackView';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {qualityFeedbackRole,type FeedbackRole} from './FeedbackPalette';
 import {equipmentIcon} from '../../equipment/runtime/EquipmentPresentation';
 import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';

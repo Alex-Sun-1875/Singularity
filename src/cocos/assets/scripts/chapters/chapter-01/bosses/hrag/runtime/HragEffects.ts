@@ -2,10 +2,10 @@ import {Vec3} from 'cc';
 import type {GameEvent,Point} from '../../../../../core/Contracts';
 import type {EnemyState,GameSession,ProjectileState} from '../../../../../core/GameSession';
 import {enemyActiveGeometry,enemyCompletedBossStep,type EnemyResolvedGeometry} from '../../../../../combat/common/EnemyCombat';
-import type {EnemyAttackStep} from '../../../../../combat/data/EnemyCombat';
+import type {EnemyAttackStep} from '../../../../../data/combat/EnemyCombat';
 import {sector} from '../../../../../combat/runtime/BossGroundEffects';
 import {dist,local,type BossVisualContext,type BossVisuals} from '../../../../../combat/runtime/BossVisuals';
-import {HRAG_ID,HRAG_LEFT_CLAW,HRAG_MOVES,isHragClawStep} from '../data/Hrag';
+import {HRAG_ID,HRAG_LEFT_CLAW,HRAG_MOVES,isHragClawStep} from '../../../../../data/chapters/chapter-01/bosses/hrag/Hrag';
 
 const launchStyles:Readonly<Partial<Record<string,{wake:number;width:number;landing:number;life:number}>>>={
  [HRAG_MOVES.hunt]:{wake:1.85,width:.79,landing:1.26,life:.42},

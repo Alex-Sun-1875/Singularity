@@ -1,7 +1,9 @@
+import {WHIRLWIND} from '../../data/combat/CombatParameters';
+export {WHIRLWIND};
 import type {Point} from '../../core/Contracts';
 
 /** One clock for the approved two-turn pose, crescent meshes and real contacts. */
-export const WHIRLWIND={windup:.18,segmentSeconds:.48,spinSeconds:.96,finishSeconds:.36,recoverySeconds:.36,baseRadius:2.15,fractions:[.28,.28,.44] as readonly number[]};
+
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const ease=(x:number)=>{const q=clamp(x);return q*q*(3-2*q);};
 const delta=(x:number)=>Math.atan2(Math.sin(x),Math.cos(x));

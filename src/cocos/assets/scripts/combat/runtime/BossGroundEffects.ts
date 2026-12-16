@@ -1,7 +1,7 @@
 import {Camera,Color,Node,Texture2D,Vec3} from 'cc';
 import type {Point} from '../../core/Contracts';
 import {enemyContains,enemyLaneWidthAt,type EnemyResolvedGeometry} from '../common/EnemyCombat';
-import type {BossReleaseMaterial,EnemyDamageElement} from '../data/EnemyCombat';
+import type {BossReleaseMaterial,EnemyDamageElement} from '../../data/combat/EnemyCombat';
 import {gameResources} from '../../shared/assets/GameResources';
 
 import {BOSS_MATERIAL_ATLASES,BOSS_MATERIAL_CELLS} from './BossMaterialAtlases';

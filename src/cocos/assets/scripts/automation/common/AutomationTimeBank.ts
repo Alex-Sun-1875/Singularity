@@ -1,6 +1,7 @@
+import {AUTOMATION_VIDEO_SECONDS} from '../../data/automation/AutomationPolicy';
+export {AUTOMATION_VIDEO_SECONDS};
 import type {KeyValueStore} from '../../persistence/common/SaveStore';
 
-export const AUTOMATION_VIDEO_SECONDS=30*60;
 export const AUTOMATION_TIME_KEY='sword-fire.automation-time.v1';
 const REWARD_MS=AUTOMATION_VIDEO_SECONDS*1000,RESERVE_MS=15000;
 interface TimeRecord {version:1;grants:number;remainingMs:number}

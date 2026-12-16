@@ -1,4 +1,4 @@
-import {ATLAS_BANKS} from '../data/RegionalBanks';
+import {ATLAS_BANKS} from '../../data/world/RegionalBanks';
 import type {AreaDef,Obstacle} from '../../core/Contracts';
 
 /** The same surveyed cells define collision, rock relief and the visible shore.

@@ -1,96 +1,54 @@
 # 开发与打包规范
 
-2026-11-15 起生效，适用于 `src/cocos/` 的 TapTap 和微信小游戏工程。开发入口为 [singularity-development](../../.agents/skills/singularity-development/SKILL.md)，界面任务同时遵守 [singularity-ui-design](../../.agents/skills/singularity-ui-design/SKILL.md)。
+目标是从当前工作区生成指定渠道、可核验的候选包。交付以本次构建的 ZIP、报告、校验值和实际验证结果为准。正式包还要交付同渠道的更新日志。[渠道配置与上架说明](../../src/cocos/release/README.md)
+
+[数据调试页](game-data.md)仅嵌入 HTML 测试导出。所有渠道构建先检查源表与生成文件。TapTap 与微信的测试、审核、游客及正式包均不得包含调试页、入口和模拟脚本。
 
 ## 两种玩法档位
 
-| 档位 | 用途与选择条件 | 机制 |
-| --- | --- | --- |
-| `test` | 正常测试包；未指定类型时的默认值 | 新旅程从1级开始，正常技能冷却、正常经验倍率、正常每日经验限制及其他正常玩法规则；HTML参数不自动升满级 |
-| `release` | 用于正式发布；只有用户明确说明 release／正式发布包时制作 | 正常玩法规则，关闭开发覆盖和游客绕过，并附从上一正式发布版本到当前版本的 release 更新日志 |
-
-
-只有明确的 release／正式发布包请求才能选择 release。AppID 完整、版本号递增、测试通过、输出目录名称或旧脚本默认行为都不能代替该指令；本次指定 release 也不将以后的默认值改为 release。已明确要求时无需再次确认打包。制作 release 包不自动执行上传、提审、公开发布或 Git 提交／推送。
-
-## 机制隔离
-
-自 2026-12-15 起只保留 test / release。旧 dev 命令停用，显式选择该档位会在分配版本前失败。网页使用 `npm start` 或 `npm run start:test`，端口 7469。引擎开发标志、审计、Web 预览和游客登录与玩法档位相互独立。
-
-- 两档新旅程均从 1 级开始，沿用技能冷却、正常经验、每日限额、掉落和探索规则。网址、缓存和存档不能开启工具。
-- test 开放独立的快速验证和技能靶场。普通旅程使用 `singularity.test.normal.`，验证旅程使用 `singularity.test.quick.`。旧共享旅程只能在无普通档时由玩家选择复制。旧 `singularity.dev.` 原文保留，不参与读取、清理或迁移。
-- release 保留原键，拒绝验证档、验证入口及其操作。构建生成空的验证节点表。普通 test 的平台登录和成就流程保持不变，验证旅程不提交平台成就、不兑换真实奖励。
-
-## 版本与产物
-
-- 根 `package.json.version` 是唯一版本来源。沿用现有打包入口：每次实际打包 patch +1，同次调用内部重试不重复递增，Web 预览不递增。test / release 共用一直递增的版本序列，失败不回退；不因创建文档、准备日志或 `-ValidateOnly` 校验而递增版本。
-- 平台身份维护在 `src/cocos/release/taptap/project.json`；资源与分包复用 `release/shared/resources.json`、统一入口 `tools/taptap/build.cjs` 及现有官方转换工具（`Build-TapTap.ps1` 仅转发兼容）。不手改生成的运行版本或平台配置。
-- 交付统一为 `src/out/taptap/<版本号>/SwordAndFire_<版本号>.zip`，不增加日期、任务或档位后缀。test / release 在编译配置、包内 `release-info.json` 与包旁清单中区分。内部记录应包含版本、构建时间、源码提交及必要的工作区内容快照、登录方式、ZIP 与 SHA-256、验证结果及待办。
-- 版本号仍为三段整数，不以拼接 `-test` 替代平台版本；档位单独记录。现有 `guest-test` / `audit` 等包名用于既有登录或审计变体，不表示新增玩法档位。
-- 完整上传 ZIP、首包、可玩前资源量分别记录；本地审计量与平台实际限制分开。改动包内容后必须重新生成相关报告与校验值，不能沿用旧哈希。
-- 已有类型检查、规则检查、分包校验与手动验证优先复用；按本次变更检查档位和机制，不默认新增测试代码或依赖。
-- 本地导出、官方转换、Web 运行和 TapTap 平台／真机验收分别登记；未上传或尚未完成的平台检查如实标记。
-
-## release 更新日志
-
-这里的 release 日志指版本更新说明，不是构建控制台输出。
-
-每次 release 打包都要整理“上一次已正式发布的 release → 本次打包内容”的变化，覆盖两次正式发布之间经历的 test 版本。不能只取最近一次测试包、相邻提交或本次聊天的修改。`lastSubmittedVersion` 或 `-PreviousVersion` 仅能提供相应的版本校验信息，不能单凭它们认定某个版本已经上线或确定源码差异。
-
-1. 从已确认的发布记录、release 日志、标签、提交或产物清单确定上一正式发布的版本及内容基线。结合 Git 差异、工作区改动和资源／构建清单整理本次实际交付内容，不要求为了打包擅自提交代码。
-2. 按玩家可理解的功能、调整、修复，以及必要的兼容／存档变化归纳，合并重复记录，剔除已撤销或未进入本次包的内容。不把开发加速写成正式玩法，也不把计划或未验收内容写成完成。
-3. 写明本次版本、日期、对比基线、源码／产物范围、更新内容、验证结果和已知问题。首次正式发布标注“首次发布”，说明本次实际范围；确有上一版本但内容基线缺失时列出缺口并补齐，不能伪造完整差异。
-4. 归档到 `docs/releases/<平台>/<当前版本>.md`，并在本次 release 交付目录附同内容的 `RELEASE_NOTES.md`，与 ZIP、报告和校验文件一起交付。不能只在聊天中口述或拿构建日志替代；打包失败时只能记为草稿，不能记作已发布。
-5. 本地 release 包完成与线上发布是不同状态。没有实际发布证据时，不推进“上一次已发布版本”的基线，不写“已上线”。
-
-日志采用以下内容结构，按实际变化省略空类别；没有对应变化时不要填虚构条目：
-
-```markdown
-# <当前版本> release 更新日志
-
-日期：<本次打包日期>
-状态：<本地 release 包／已发布，按证据填写>
-对比：<上一正式发布版本及提交／清单> → <当前版本及提交／工作区清单>
-
-## 更新内容
-
-- <新增、调整和修复，说明实际效果>
-
-## 兼容与存档
-
-- <需要用户知晓的兼容或存档变化>
-
-## 验证与已知问题
-
-- <已完成检查及其范围>
-- <平台／真机待验证项和已知限制>
-```
+未指定时用 `test`，普通测试包保留正常登录。仅当本次明确要求 release 或正式发布包时选择 `release`。沿用已有授权，不因选择档位扩大为提交、推送、上传、提审或公开发布。
 
 ## 打包入口与实现
 
-以下入口已接入，均复用现有 Cocos 导出、官方转换与包体验证；`build:tap` 和脚本无参数调用均默认 test。
+从仓库根运行命令。只想检查参数、版本及路径时，在下列打包命令末尾加 `-- --check`，不会导出、分配版本或上传。
 
-| 命令 | 实际行为 |
-| --- | --- |
-| `npm run pack:taptap` | 默认正常 test 包、真实 AppID、正常平台登录 |
-| `npm run pack:taptap:test` | 显式正常 test 包 |
-| `npm run pack:taptap:release` | 显式 release，自动生成并携带正式版本更新日志 |
-| `npm run pack:taptap:guest` | 独立游客 test 包，普通 test 不自动使用 |
-| `npm run build:tap:audit` | 正常 test 规则、无身份本地审计 |
-| `npm run build:tap:preview` | 正常 test 规则的 Web 预览，不升版 |
+| 需求 | 命令 | 验收重点 |
+| --- | --- | --- |
+| TapTap 普通测试 | `npm run pack:taptap` | 真实小游戏 AppID、正常平台登录。尚待联调的服务据实列出。 |
+| TapTap 正式包 | `npm run pack:taptap:release` | 正式预检、平台身份、关闭验证工具及游客绕过、更新日志。 |
+| TapTap 游客测试 | `npm run pack:taptap:guest` | 仅明确指定时使用，游戏与清单标明游客，使用本机存档。 |
+| 无身份本地审计 | `npm run build:tap:audit` | 只审计本地转换与包体，使用 test 规则。 |
+| 分包 Web 预览 | `npm run build:tap:preview` | 仅预览资源路由，不升版。日常试玩用 `npm start` 或 `npm run start:test`，端口 7469。 |
+| 微信普通测试 | `npm run pack:wechat` | 核对开发者工具工程 `wechatgame/`、资源目录 `cdn/remote/` 与实际资源服务地址。 |
+| 微信正式包 | `npm run pack:wechat -- --mode release` | 已注册 AppID、公网 HTTPS 资源、微信渠道日志和交付清单。 |
 
-统一 Node 脚本使用 `--mode test|release`（兼容入口使用 `-Profile test|release`），默认 `test`；旧 `-TestPackage` 只作为 test 别名。`-GuestTest` 不允许与 release、audit 或 Web 预览混用；audit 只使用 test。`--check`（兼容 `-ValidateOnly`）可核对档位和路径，不分配版本、不调用引擎、不生成上传包。
+[TapTap](../../src/cocos/tools/taptap/build.cjs)与[微信](../../src/cocos/tools/wechat/build.cjs)入口共用[构建流程](../../src/cocos/tools/minigame/build.cjs)、[资源路由](../../src/cocos/release/shared/resources.json)及构建锁。平台身份取各自 `release/<平台>/` 配置。`build:tap`、`pack:taptap:test` 和脚本默认均为 test。`Build-TapTap.ps1` 兼容转发 `-Profile`、`-TestPackage` 和 `-ValidateOnly`。游客选项仅适用于测试包。
 
-档位由 `tools/build-profile.cjs` 生成到 `assets/scripts/shared/BuildProfile.ts`。导出与转换检查实际编译标记，旧导出或混合档位必须重新构建。Web 预览和小游戏共用构建锁。
+## 机制隔离
+
+- 两档新旅程均从 1 级开始，使用正常冷却、经验、日限、掉落和探索规则。平台、资源预览、登录方式和玩法档位独立。网页参数、缓存或存档不能启用满级、加速或验证工具。
+- `test` 普通旅程使用 `singularity.test.normal.`，快速验证使用 `singularity.test.quick.`。进度定位、补给、材料与再战调整只写验证档，验证旅程不上报成就、不兑换真实奖励。无普通档时玩家可选择复制旧共享旅程。保留旧 `singularity.dev.` 原文，不读取、清理或迁移。
+- `release` 保留原键，关闭验证档、快速验证和技能靶场，验证节点表为空。自 2026-12-15 起，旧 dev 档位在分配版本前被拒绝。
+- [档位工具](../../src/cocos/tools/build-profile.cjs)生成只读 `BuildProfile.ts`。核对导出与转换后的实际编译标记，旧产物或混合档位重新构建。结束后检查编辑器恢复 test 配置。
+
+## 版本与产物
+
+- 版本来自根 `package.json.version`，渠道和档位共用三段整数。每次实际分配版本时 patch +1，含游客和审计。内部重试不重复递增，失败不回退。Web 预览与预检不升版。仅主动调整版本基线时用 `npm run version:tap -- minor`、`major` 或指定版本。
+- 固定交付至 `src/out/<平台>/<版本号>/SwordAndFire_<版本号>.zip`，英文名取发布配置的 `projectName`，档位单独写入编译配置与清单。平台目录为 `taptap` 或 `wechat`，旧 TapTap 目录仅作兼容链接。交付目录由 Git 忽略。
+- 核对本次版本、构建时间、源码提交及工作区快照、身份与登录方式、ZIP CRC、SHA-256、渲染与资源检查。分列完整上传包、首包和可玩前资源量，区分内部预算与平台限制。包内容变化后重新生成报告与校验值。导出期间输入变化时废止该次结果，排除原因后重建。
+- 交付时标明档位、渠道、包路径、检查结果和已知问题。本地导出、官方转换、Web、开发者工具及真机分别记录。未验证的入口、登录、触控、前后台、存档或分包路径明确列出。
+
+## release 更新日志
+
+[日志工具](../../src/cocos/tools/release-notes.cjs)从同渠道上次已发布的正式版本对比到当前输入，包含中间测试版本最终保留的变化。以正式清单和实际内容为准，最近一次测试、相邻提交或上次提审号都不能独立确定上线基线。
+
+核对版本、上海日期、发布状态、对比范围、玩家可感知的新增与修复、存档兼容、验证结果及已知问题。合并重复说明，排除未进入本包或已撤销的内容。构建生成 `RELEASE_NOTES.md`、`source-manifest.json` 和 `release-changes.json`。校验通过后随 ZIP 交付，并将同版日志归档到 `docs/releases/<平台>/<版本>.md`。失败的草稿不作为交付记录。
 
 ## 更新条目与正式发布基线
 
-- 完成实际新增、调整、修复、兼容／存档或已知问题记录时，在 `src/cocos/release/changes.json` 追加唯一 `id`、`category` 与 `summary`。只写当前实际实现的行为；已发布条目不改写，后续修正使用新 ID。打包流程不需要再手工复制更新内容。
-- `tools/release-notes.cjs` 从 `release/<平台>/published-release.json` 查找该平台上一已登记正式版本，并校验其源码清单。未发布过且项目明确记录 `publiclyReleased: false` 时生成首次发布日志；若已有发布但基线缺失或损坏则停止，不能取最近 test 或 `lastSubmittedVersion` 代替。
-- 自动汇总上一正式清单未包含的更新条目，以及构建输入的新增、修改、删除与 SHA-256 差异。包括暂存、未暂存和未跟踪但未被忽略的源码／资源；不依赖先提交 Git。使用 Git 枚举与 Node 内置文件／哈希能力，无新增运行依赖。源码差异不能单独推断玩家效果，缺少语义条目时如实标注。
-- 导出前生成日志、`source-manifest.json` 和 `release-changes.json`；导出后复核输入未变化，再纳入官方 ZIP。包体检查通过后同时复制到交付目录，日志归档到 `docs/releases/<平台>/<版本>.md`。ZIP CRC、清单一致性与哈希继续检查，失败不归档成功日志。
-- 制作候选包不会修改发布基线。**实际正式上线后**，在已授权记录发布结果的任务中执行 `npm run release:tap:record -- <已发布包的交付目录>`，核对交付 ZIP 哈希及其内嵌说明／清单后保存正式清单。只记录已上线的 release，拒绝 test、旧版本、损坏包或不一致的旁置文件；该命令不上传、不提审、不公开发布。
-
-命名示例中的时间以 UTC 为准，日志日期使用 Asia/Shanghai。版本始终取仓库根版本；不可通过手改包名、清单或日志把低版本升级或改变档位。
+- 在 [changes.json](../../src/cocos/release/changes.json) 追加唯一 `id`、`category` 和说明实际效果的 `summary`。已发布条目的修正使用新 ID。工具自动汇总基线以外的条目和源码、资源哈希差异，包含进入构建的工作区变化。缺少语义记录时注明缺口。
+- 基线在 `src/cocos/release/<平台>/published-release.json`。确认从未发布才写首次发布。微信渠道历史状态未知时标注待核实。已上线但基线缺失或损坏时先恢复真实清单。
+- 仅在实际公开上线且获得登记授权后，检查已发布 ZIP、内嵌清单及旁置文件的一致性，登记对应渠道。TapTap 使用 `npm run release:tap:record -- <交付目录>`，微信使用 `node src/cocos/tools/release-notes.cjs --record-published <交付目录> --platform wechat`。本地出包不推进基线。
 
 ## test 快速验证
 

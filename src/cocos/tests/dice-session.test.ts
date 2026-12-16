@@ -1,7 +1,7 @@
 import {economyReward} from '../assets/scripts/economy/common/EconomyRewards';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
-import {getArea} from '../assets/scripts/world/data/WorldData';
+import {getArea} from '../assets/scripts/data/world/WorldData';
 import {drawCheckRoll,skillModifiers} from '../assets/scripts/progression/common/SkillChecks';
 import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';

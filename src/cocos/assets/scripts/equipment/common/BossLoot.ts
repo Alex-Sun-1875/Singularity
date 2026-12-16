@@ -1,19 +1,20 @@
+import {BOSS_LOOT_POLICY} from '../../data/equipment/BossDrops';
+export {BOSS_LOOT_POLICY};
 import {verification,interval,ROUND,INTERVAL} from '../../debug/common/QuickState';
 import {bossDiceReservation,bossRandomPool,equipmentDropBlocked} from './EquipmentLootPools';
 export {bossRandomPool} from './EquipmentLootPools';
 import {creditGold,pendingGold} from '../../economy/common/GoldWallet';
-import {GOLD_PENDING_LIMIT} from '../../economy/data/Economy';
+import {GOLD_PENDING_LIMIT} from '../../data/economy/Economy';
 import {equipmentText as tr} from '../locales';
 import type {GameState,EnemyState} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
-import {EQUIPMENT} from '../data/Equipment';
-import {BOSS_RESPAWN_SECONDS,lifecycleGroup,LIFECYCLE_GROUPS,releasedEquipmentChapter,mainBossChapter,type LootStyle} from '../data/EquipmentLifecycle';
-export {mainBossChapter} from '../data/EquipmentLifecycle';
-import {chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey} from '../../journey/data/ChapterJourney';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {BOSS_RESPAWN_SECONDS,lifecycleGroup,LIFECYCLE_GROUPS,releasedEquipmentChapter,mainBossChapter,type LootStyle} from '../../data/equipment/EquipmentLifecycle';
+export {mainBossChapter} from '../../data/equipment/EquipmentLifecycle';
+import {chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey} from '../../data/journey/ChapterJourney';
 import {equipmentD20,equipmentRandomWord} from './EquipmentRandom';
-import {mainStoryBoss} from '../../chapters/data/MainStoryBosses';
+import {mainStoryBoss} from '../../data/chapters/MainStoryBosses';
 
-export const BOSS_LOOT_POLICY={artifact:.01,legendary:.04,epic:.10,epicPity:10,legendaryPity:50,respawnSeconds:BOSS_RESPAWN_SECONDS} as const;
 const MAIN_ROLL=9,ELITE_ROLL=10,MAIN_DICE=11,ELITE_DICE=12;
 type RollKind=typeof MAIN_ROLL|typeof ELITE_ROLL|typeof MAIN_DICE|typeof ELITE_DICE;
 type Meta=[RollKind,number,number,LootStyle,number,number,number,string,string,string];

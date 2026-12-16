@@ -1,3 +1,5 @@
+import {ACTION_NAMES,SKILLS} from '../../data/progression/Training';
+export {ACTION_NAMES,SKILLS};
 export type DiceMode='normal'|'advantage'|'disadvantage';
 export type SkillId='insight'|'persuasion'|'investigation'|'sleight'|'athletics';
 export interface CheckModifier {label:string;value:number}
@@ -11,14 +13,7 @@ export interface DiceView {
  help:{label:string;enabled:boolean}|null;roll:DiceRoll|null;attempt:number;inspiration:number;canReroll:boolean;canCancel:boolean;
  successText:string;failureText:string;chance:number;
 }
-export const ACTION_NAMES:Record<SkillId,string>={insight:'察迹',persuasion:'对证',investigation:'寻痕',sleight:'拆械',athletics:'破障'};
-export const SKILLS:Record<SkillId,{name:string;ability:string;modifier:number;proficiency:number}>={
- insight:{name:'洞悉',ability:'感知',modifier:1,proficiency:0},
- persuasion:{name:'游说',ability:'魅力',modifier:2,proficiency:2},
- investigation:{name:'调查',ability:'智力',modifier:1,proficiency:2},
- sleight:{name:'巧手',ability:'敏捷',modifier:2,proficiency:2},
- athletics:{name:'运动',ability:'力量',modifier:2,proficiency:0},
-};
+
 export const freshDiceState=():DiceState=>({inspiration:2,earned:[],records:{},active:null,gear:{}});
 export function skillModifiers(skill:SkillId):CheckModifier[]{const s=SKILLS[skill];return[{label:s.ability,value:s.modifier},...(s.proficiency?[{label:'熟练',value:s.proficiency}]:[])];}
 export function rollMode(advantage:boolean,disadvantage:boolean):DiceMode{return advantage===disadvantage?'normal':advantage?'advantage':'disadvantage';}

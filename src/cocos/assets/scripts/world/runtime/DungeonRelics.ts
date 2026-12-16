@@ -1,6 +1,6 @@
 import {Color,Material,MeshRenderer,Node,Texture2D,Vec3,gfx,utils} from 'cc';
 import {LocalMapCapture} from '../../navigation/runtime/LocalMapCapture';
-import {dungeonPlan} from '../data/PalaceDungeons';
+import {dungeonPlan} from '../../data/world/PalaceDungeons';
 import {HouseGeometry} from './HouseGeometry';
 import {PAINTED_TERRAIN_LAYER,WALKING_VIEW_LAYER} from './FlatWorldLayers';
 import type {SceneBuilder} from './SceneBuilder';

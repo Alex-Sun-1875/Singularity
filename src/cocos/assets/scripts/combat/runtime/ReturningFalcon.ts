@@ -1,7 +1,7 @@
 import {Camera,Node,Texture2D,Vec3} from 'cc';
 import type {ProjectileState} from '../../core/GameSession';
 import {gameResources} from '../../shared/assets/GameResources';
-import {PURE_SKILLS} from '../data/PureSkills';
+import {PURE_SKILLS} from '../../data/combat/PureSkills';
 import {FALCON_TURN_SECONDS} from '../common/PureCombat';
 import {BossGroundMesh,MAX_VERTICES} from './BossGroundMesh';
 

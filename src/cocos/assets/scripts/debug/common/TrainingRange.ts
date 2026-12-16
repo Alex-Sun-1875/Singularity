@@ -1,11 +1,11 @@
-import {CAMPAIGN_MAX_LEVEL,attributePointBudget} from '../../progression/data/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL,attributePointBudget} from '../../data/progression/CampaignProgression';
 import type {AreaDef,GameEvent,Point,WorldQuery} from '../../core/Contracts';
 import {GameSession} from '../../core/GameSession';
 import {synchronizeResource} from '../../combat/common/ClassResource';
-import {COMBAT_SKILLS,COMBAT_SKILL_LIST} from '../../combat/data/PureSkills';
+import {COMBAT_SKILLS,COMBAT_SKILL_LIST} from '../../data/combat/PureSkills';
 import {COMBAT_LOADOUTS,prepareCombatLoadout} from '../../progression/common/CombatLoadouts';
 import {baseMaxHp,cumulativeXp,unlockSkills,skillRankSpent,totalSkillPoints} from '../../progression/common/Progression';
-import {AREAS} from '../../world/data/WorldData';
+import {AREAS} from '../../data/world/WorldData';
 
 export type TargetFormation='single'|'cluster'|'line'|'horde';
 export const TRAINING_MONSTER_COUNTS=[5,10,20] as const;

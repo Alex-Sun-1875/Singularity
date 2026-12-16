@@ -15,11 +15,13 @@ const distance=(x:number,z:number,p:Point)=>Math.hypot(p.x-x,p.z-z);
  * These cards have no collision, and share the scene's actual walking bed. */
 export function planEdgeDressing(area:AreaDef,terrain:TerrainDef,roads:readonly Route[],clear:(x:number,z:number,radius:number)=>boolean):Card[]{
  const cave=area.kind==='underground',stone=area.palette==='stone';
+ const imperial=area.campaignRegion==='R4'&&area.id!=='F05'&&area.id!=='F16'&&area.id!=='F17';
  const seed=area.id.split('').reduce((n,c)=>(n*31+c.charCodeAt(0))%521,0);
  const bosses=area.enemies.filter(e=>e.bossId).map(e=>({x:e.x,z:e.z,radius:enemyProfile(e)?.bossEncounter?.arenaRadius??17}));
  const allowed=(x:number,z:number,r:number)=>Math.abs(x)+r<area.width/2&&Math.abs(z)+r<area.depth/2
    &&!bosses.some(e=>distance(x,z,e)<e.radius+r+.8)
    &&!area.enemies.some(e=>distance(x,z,e)<3.7+r)
+   &&!area.buildings.some(b=>Math.abs(x-b.x)<b.width/2+r+.7&&Math.abs(z-b.z)<b.depth/2+r+1.8)
    &&clear(x,z,r+.27);
  const candidates:Record<Edge,Candidate[]>={bank:[],scree:[],road:[],court:[],fringe:[]};
  const add=(edge:Edge,x:number,z:number,angle:number)=>candidates[edge].push({edge,x,z,angle});
@@ -65,7 +67,7 @@ export function planEdgeDressing(area:AreaDef,terrain:TerrainDef,roads:readonly 
   if(o.kind==='tree'||o.kind==='rock'||o.kind==='wall')add('fringe',o.x+o.width/2+2,o.z-o.depth*.22,Math.PI/2);
  }
  const result:Card[]=[],ourGroups:Point[]=[];
- const limits:Record<Edge,number>={bank:area.id==='S01'?27:19,scree:15,court:9,road:cave?12:23,fringe:9};
+ const limits:Record<Edge,number>={bank:area.id==='S01'?27:19,scree:15,court:imperial?3:9,road:imperial?6:cave?12:23,fringe:9};
  for(const edge of ['bank','scree','court','road','fringe'] as const){
   // A stable shuffle spreads the finite budget along each feature.
   const order=candidates[edge].map((p,i)=>({p,i,score:random(seed+i,edge.length*11)})).sort((a,b)=>a.score-b.score);
@@ -74,7 +76,7 @@ export function planEdgeDressing(area:AreaDef,terrain:TerrainDef,roads:readonly 
    if(used>=limits[edge])break;
    if(ourGroups.some(q=>distance(p.x,p.z,q)<(edge==='bank'?5.1:6.1)))continue;
    if(!allowed(p.x,p.z,1.03))continue;
-   const plant=cave?'edge-slate':edge==='bank'?'edge-reed':area.palette==='forest'?'edge-fern':'edge-grass';
+   const plant=cave||imperial?'edge-slate':edge==='bank'?'edge-reed':area.palette==='forest'?'edge-fern':'edge-grass';
    const rock=edge==='bank'?'edge-bank-stone':cave||stone||edge==='scree'?'edge-slate':'edge-gravel';
    const dominant=!(cave||edge==='scree'||stone&&random(i,seed)<.6);
    const layout:readonly [Sprite,number,number][]=[
@@ -86,7 +88,7 @@ export function planEdgeDressing(area:AreaDef,terrain:TerrainDef,roads:readonly 
    for(const [k,[key,along,across]] of layout.entries()){
     if(k===2&&random(seed,i+7)<.27)continue;
     const cos=Math.cos(p.angle),sin=Math.sin(p.angle),x=p.x+cos*along-sin*across,z=p.z+sin*along+cos*across;
-    const scale=.76+random(seed+i,k+31)*.54,width=(k===0?2.7:1.58)*scale;
+    const scale=(imperial?.55:1)*(.76+random(seed+i,k+31)*.54),width=(k===0?2.7:1.58)*scale;
     const depth=width*.51,height=(key==='edge-reed'?.78:key==='edge-fern'?.58:key==='edge-grass'?.47:key==='edge-gravel'?.19:.38)*scale;
     if(!allowed(x,z,width*.43))continue;
     result.push({key,x,z,width,depth,height,edge});

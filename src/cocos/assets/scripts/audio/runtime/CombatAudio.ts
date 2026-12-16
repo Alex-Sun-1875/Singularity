@@ -2,8 +2,8 @@ import {AudioClip,AudioSource,Node} from 'cc';
 import type {GameEvent} from '../../core/Contracts';
 import type {GameSession} from '../../core/GameSession';
 import {gameResources} from '../../shared/assets/GameResources';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
-import {COMBAT_SKILLS} from '../../combat/data/PureSkills';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
+import {COMBAT_SKILLS} from '../../data/combat/PureSkills';
 import {weaponCombatFamily} from '../../progression/common/CombatLoadouts';
 import type {KeyValueStore} from '../../persistence/common/SaveStore';
 import {COMBAT_AUDIO_CUES,RELEASE_AUDIO,audioFamily,combatAudioPath,eventAudioFamily,

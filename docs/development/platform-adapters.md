@@ -59,7 +59,7 @@ test 复用验证存储下的 `sword-fire.last-verification` 记录上次进入�
 
 TapTap 在正常 test / release 的平台登录就绪后，从已保存的进度提交解锁。微信、HTML、验证旅程和游客会话只记录本机进度。上报使用普通非分步成就，进度数字由游戏存档维护。匹配 ID 的成功回调停止本会话的重试。失败或缺少回调时退避重试，回前台复查，重启后从本地记录恢复待提交项。平台允许重复提交普通解锁，游戏使用原有提示区显示新解锁。
 
-在同一小游戏 AppID 的开发者中心开启成就服务并创建下列普通非分步成就，ID 与 [成就目录](../../src/cocos/assets/scripts/achievements/data/AchievementCatalog.ts) 一致。后台配置与真实 AppID 真机回调仍待核验。自测需覆盖断网上报、恢复后提交、已解锁后重启、旧基础库，以及前后台恢复后本地状态和平台状态。
+在同一小游戏 AppID 的开发者中心开启成就服务并创建下列普通非分步成就，ID 与 [成就目录](../../src/cocos/assets/scripts/data/achievements/AchievementCatalog.ts) 一致。后台配置与真实 AppID 真机回调仍待核验。自测需覆盖断网上报、恢复后提交、已解锁后重启、旧基础库，以及前后台恢复后本地状态和平台状态。
 
 | 成就 ID | 条件 |
 | --- | --- |

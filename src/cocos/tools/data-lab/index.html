@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>剑与火 · 数据调试</title>
+ <link rel="stylesheet" href="./style.css?v=__REVISION__">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M16 1 22 10 18 24H14L10 10ZM3 19 11 23M29 19 21 23M6 25 16 28 26 25M16 28V35"/><path d="M16 7V22"/></svg>剑与火</div>
+ <div class="suite">数据调试</div>
+ <span id="mode">Web 测试</span>
+ <button id="restore" hidden>还原配置</button>
+ <button id="close" hidden>返回游戏 <kbd>Esc</kbd></button>
+</header>
+<div class="layout">
+ <nav aria-label="工具" id="nav"></nav>
+ <main>
+  <div class="heading"><div><h1 id="title">正在载入游戏数据</h1><p id="source">请稍候</p></div>
+   <div class="actions"><button id="related" hidden>调参数表</button><button id="reset" hidden>重置参数</button><button id="export" hidden>导出结果</button></div>
+  </div>
+  <section id="inputs" aria-label="试算条件"></section>
+  <p id="warning" role="alert" hidden></p>
+  <article id="result" aria-live="polite"></article>
+ </main>
+</div>
+<script type="module" src="./main.js?v=__REVISION__"></script>
+</body>
+</html>

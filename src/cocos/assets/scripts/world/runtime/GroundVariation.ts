@@ -1,5 +1,5 @@
 import type {AreaDef,Point} from '../../core/Contracts';
-import type {MapArtProfile} from '../data/MapArt';
+import type {MapArtProfile} from '../../data/world/MapArt';
 import {gorgeEdge,waterInset,type TerrainDef} from './Terrain';
 
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));

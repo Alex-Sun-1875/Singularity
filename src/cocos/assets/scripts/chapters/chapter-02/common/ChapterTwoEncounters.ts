@@ -1,9 +1,9 @@
 import type {GameState} from '../../../core/GameSession';
-import {CHAPTER_TWO_ENCOUNTERS,CHAPTER_TWO_ACTIONS,RIDGE_FIXED_IDS,RIDGE_ALARM_IDS,OATH_INITIAL_IDS,OATH_FIXED_IDS,OATH_SEQUENCE,chapterTwoAction,chapterTwoEventId,type ChapterTwoActionId,type ChapterTwoEncounterId} from '../data/ChapterTwoEncounters';
+import {CHAPTER_TWO_ENCOUNTERS,CHAPTER_TWO_ACTIONS,RIDGE_FIXED_IDS,RIDGE_ALARM_IDS,OATH_INITIAL_IDS,OATH_FIXED_IDS,OATH_SEQUENCE,chapterTwoAction,chapterTwoEventId,type ChapterTwoActionId,type ChapterTwoEncounterId} from '../../../data/chapters/chapter-02/ChapterTwoEncounters';
 import {encounterText} from '../locales/ChapterTwoEncounterText';
 import {campaignText} from '../../../campaign/locales';
-import {pacingFightEnemies} from '../../../campaign/data/EarlyChapterContent';
-import {remainingPatrol} from '../data/ChapterPatrols';
+import {pacingFightEnemies} from '../../../data/campaign/EarlyChapterContent';
+import {remainingPatrol} from '../../../data/chapters/chapter-02/ChapterPatrols';
 
 const key=(id:ChapterTwoEncounterId,part:string)=>`chapter2:${id}:${part}`;
 const retiredKey=(id:string)=>'chapter2:retired:'+id;

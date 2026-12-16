@@ -2,9 +2,9 @@
  * entrances, bridges and their navigable approaches clear. Run with tsx. */
 import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {AREAS} from '../assets/scripts/world/data/WorldData';
+import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {execFileSync} from 'node:child_process';
-import {regionalSite} from '../assets/scripts/world/data/RegionalAtlas';
+import {regionalSite} from '../assets/scripts/data/world/RegionalAtlas';
 import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
 import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
 import type {Obstacle,Point} from '../assets/scripts/core/Contracts';
@@ -60,8 +60,20 @@ for(const area of Object.values(AREAS)){
    }
   }
  }
+ // Clearing a path to a door can leave a single disconnected strip of
+ // water on its threshold. Keep narrow inlets when they join a wider bank.
+ if(!cave)for(let i=rects.length-1;i>=0;i--){
+  const r=rects[i];
+  if(r.width*r.depth>3*step*step)continue;
+  const connected=rects.some(q=>{
+   if(q===r)return false;
+   const dx=Math.abs(r.x-q.x)-(r.width+q.width)/2,dz=Math.abs(r.z-q.z)-(r.depth+q.depth)/2;
+   return dx<=0&&dz<=0&&(dx<0||dz<0);
+  });
+  if(!connected)rects.splice(i,1);
+ }
  if(rects.length)lines.push(" '"+area.id+"':["+rects.map(q=>'['+[q.x,q.z,q.width,q.depth].join(',')+']').join(',')+'],');
  nav.dispose();
 }
 lines.push('};');
-writeFileSync(resolve(__dirname,'../assets/scripts/world/data/RegionalBanks.ts'),lines.join('\n')+'\n');
+writeFileSync(resolve(__dirname,'../assets/scripts/data/world/RegionalBanks.ts'),lines.join('\n')+'\n');

@@ -8,13 +8,13 @@
 
 ## 现在能走到哪里
 
-[第二章主线](../../src/cocos/assets/scripts/chapters/chapter-02/data/MainStages.ts)从断岳山驿进入高地。在沉渡旧栈桥解决撤离船的困局，放下矿桥，再到沉钟泄洪闸击败赫拉格。最后到天火深炉试用撤回信号，回山驿交接外闸钥匙。建议用水渠里漂来的碎木、远处传来的钟声引出河湾。黑冠城留到第六章。前两章的阿德里安、冠纹和军令可以先出现。
+[第二章主线](../../src/cocos/assets/scripts/data/chapters/chapter-02/MainStages.ts)从断岳山驿进入高地。在沉渡旧栈桥解决撤离船的困局，放下矿桥，再到沉钟泄洪闸击败赫拉格。最后到天火深炉试用撤回信号，回山驿交接外闸钥匙。建议用水渠里漂来的碎木、远处传来的钟声引出河湾。黑冠城留到第六章。前两章的阿德里安、冠纹和军令可以先出现。
 
 容易混淆的三处宫殿分别是第二章三誓玄铁殿（U1-06）、第四章拟使用的双镜星仪宫（U2-07）和第六章黑冠敕令宫（F13）。[宫殿预览](../../source-art/maps/dark-landmarks-v1/palaces.jpg)曾将几个章节并排展示。[旧四章稿](../design/campaign-v7.md)把黑冠与最终战放在同一章。现行八章里，黑冠是人类的军事要塞，灰烬王城是被火山灰掩埋的旧都，王冠深域是古帝国装置仍在运转的核心。
 
 ### 地图清点
 
-按 [WorldData 中的 AREAS](../../src/cocos/assets/scripts/world/data/WorldData.ts) 去重，再用 [playableArea 与 playableExits](../../src/cocos/assets/scripts/journey/data/ChapterJourney.ts) 从南渡码头核对道路连通性。开放表示本版本可以随进度到达，沿途等级、事件、机关仍有效。一个独立场景 ID 算一张，宫殿立面、地图视角、天气变化、同场景回访均不增计。
+按 [WorldData 中的 AREAS](../../src/cocos/assets/scripts/data/world/WorldData.ts) 去重，再用 [playableArea 与 playableExits](../../src/cocos/assets/scripts/data/journey/ChapterJourney.ts) 从南渡码头核对道路连通性。开放表示本版本可以随进度到达，沿途等级、事件、机关仍有效。一个独立场景 ID 算一张，宫殿立面、地图视角、天气变化、同场景回访均不增计。
 
 | 当前状态 | 区域地点 | 独立室内 | 附属地宫 | 场景合计 |
 | --- | ---: | ---: | ---: | ---: |

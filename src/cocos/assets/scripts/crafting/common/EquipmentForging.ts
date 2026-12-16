@@ -1,7 +1,7 @@
 import type {GameState} from '../../core/GameSession';
-import {EQUIPMENT,canonicalItem} from '../../equipment/data/Equipment';
-import {forgingRank,forgingSlot,forgingStep,forgingThreshold,forgingLevelCap,MAX_FORGING_EXPERIENCE,FORGING_TRANSACTION_LIMIT} from '../data/EquipmentForging';
-import {forgingAffixes,forgingCapacity,forgingCandidates,forgingRolls,randomForgingBonus,freshForgingBonus,forgingAffixText,type ForgingRoll} from '../data/EquipmentForging';
+import {EQUIPMENT,canonicalItem} from '../../data/equipment/Equipment';
+import {forgingRank,forgingSlot,forgingStep,forgingThreshold,forgingLevelCap,MAX_FORGING_EXPERIENCE,FORGING_TRANSACTION_LIMIT} from '../../data/crafting/EquipmentForging';
+import {forgingAffixes,forgingCapacity,forgingCandidates,forgingRolls,randomForgingBonus,freshForgingBonus,forgingAffixText,type ForgingRoll} from '../../data/crafting/EquipmentForging';
 import {freshCultivation,materialTierForRank,materialTierForLevel,materialStock,materialName,validateCultivation,type CultivationState} from './CultivationRewards';
 
 type EnhanceRecord={request:string;kind:'enhance';item:string;experience:number;gold:number;iron:number;runes:number;cores:number;rank:number;stage:number;random:2;materialTier:number;materialCount:number};

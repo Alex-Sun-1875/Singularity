@@ -1,6 +1,6 @@
 import {economyReward} from '../../economy/common/EconomyRewards';
-import {campaignExperienceQuote,campaignExperienceSources} from '../data/CampaignExperience';
-import {equipmentSourceAllocation} from '../../equipment/data/CampaignEquipmentGrowth';
+import {campaignExperienceQuote,campaignExperienceSources} from '../../data/progression/CampaignExperience';
+import {equipmentSourceAllocation} from '../../data/equipment/CampaignEquipmentGrowth';
 
 export interface CampaignMaterials {gold:number;iron:number;runes:number;cores:number;registered:boolean}
 

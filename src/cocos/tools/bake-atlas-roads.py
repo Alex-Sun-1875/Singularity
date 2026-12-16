@@ -14,8 +14,8 @@ STEP = 4  # px at the 768 × 512 registration scale
 def graph():
     runner = ROOT / "node_modules/tsx/dist/cli.mjs"
     query = """
-import {AREAS} from './assets/scripts/world/data/WorldData';
-import {regionalSite,atlasPosition} from './assets/scripts/world/data/RegionalAtlas';
+import {AREAS} from './assets/scripts/data/world/WorldData';
+import {regionalSite,atlasPosition} from './assets/scripts/data/world/RegionalAtlas';
 const sites=Object.values(AREAS).filter(a=>regionalSite(a.id)).map(a=>{
  const site=regionalSite(a.id),p=atlasPosition(site,a.id==='S01'?a.spawn:{x:0,z:0});
  return [a.id,{sheet:site.sheet,x:p.x*7.68,y:(100-p.z)*5.12,neighbors:a.exits.map(e=>e.to)}];
@@ -92,4 +92,4 @@ if __name__ == "__main__":
         corners = trace(grids[sites[a]["sheet"]], sites[a], sites[b])
         lines.append(f" '{a}|{b}':" + json.dumps(corners, separators=(",", ":")) + ",")
     lines.append("};")
-    (ROOT / "assets/scripts/world/data/RegionalRoads.ts").write_bytes(("\n".join(lines)+"\n").encode())
+    (ROOT / "assets/scripts/data/world/RegionalRoads.ts").write_bytes(("\n".join(lines)+"\n").encode())

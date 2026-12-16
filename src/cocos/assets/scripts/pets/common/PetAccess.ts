@@ -1,6 +1,6 @@
 import type {GameState} from '../../core/GameSession';
-import {JOURNEY_CHAPTERS,chapterForArea,playableArea} from '../../journey/data/ChapterJourney';
-import {PET_POLICY} from '../data/Pets';
+import {JOURNEY_CHAPTERS,chapterForArea,playableArea} from '../../data/journey/ChapterJourney';
+import {PET_POLICY} from '../../data/pets/Pets';
 
 export const PET_CHAPTER_ENTRY_RECEIPT='pet:chapter-entry';
 interface ChapterEntry {v:1;chapter:number;area:string;at:number}

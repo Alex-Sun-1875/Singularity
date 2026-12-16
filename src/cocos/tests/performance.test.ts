@@ -163,7 +163,7 @@ test('static mesh caches with stale vertex and index offsets are rebuilt without
   const structure={primitives:[{vertexBundelIndices:[0]}],vertexBundles:[{view:{offset:0,length:36,count:3,stride:12}}]};
   fs.writeFileSync(path.join(library,uid+'.json'),JSON.stringify({__type__:'cc.Mesh',_hash:7,_struct:structure}));const native=Buffer.alloc(36,3);fs.writeFileSync(path.join(library,uid+'.bin'),native);
   fs.writeFileSync(path.join(cache,'release.json'),JSON.stringify([[0,'.bin',6,[{...structure,vertexBundles:[{view:{offset:0,length:24,count:2,stride:12}}]}]]]));
-  const report=JSON.parse(execFileSync('python',[path.resolve(__dirname,'../tools/refresh-morph-build-cache.py'),'--project',dir],{encoding:'utf8'}));
+  const report=JSON.parse(execFileSync(process.platform==='win32'?'python':'python3',[path.resolve(__dirname,'../tools/refresh-morph-build-cache.py'),'--project',dir],{encoding:'utf8'}));
   assert.equal(report.checkedMeshCaches,1);assert.equal(report.checkedMorphCaches,0);assert.equal(report.invalidated.length,1);assert.equal(fs.existsSync(cache),false);
   assert.ok(fs.existsSync(path.join(dir,report.invalidated[0].backup,'release.json')));assert.deepEqual(fs.readFileSync(path.join(library,uid+'.bin')),native);
  }finally{assert.equal(path.dirname(path.resolve(dir)),root);fs.rmSync(dir,{recursive:true,force:true});}

@@ -1,5 +1,5 @@
 import {bountyRoll,type BountyReceipt} from '../common/Bounty';
-import {GEM_STAT_NAMES} from '../../gems/data/Gems';
+import {GEM_STAT_NAMES} from '../../data/gems/Gems';
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
  'mode.character':'人物',

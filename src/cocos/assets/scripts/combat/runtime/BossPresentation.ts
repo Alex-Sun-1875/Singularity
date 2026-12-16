@@ -2,10 +2,10 @@ import type {BossEntry} from '../common/BossDirectory';
 import {bossClock} from '../common/BossDirectory';
 import type {FeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {bossText as tr} from '../locales/bosses';
-import {sideBossById} from '../../chapters/chapter-02/data/SideBosses';
+import {sideBossById} from '../../data/chapters/chapter-02/SideBosses';
 import {bossRewardKind} from '../../equipment/common/BossLoot';
 import {encounterText} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
-import {BOSS_PORTRAITS} from '../../chapters/data/BossAssets';
+import {BOSS_PORTRAITS} from '../../data/chapters/BossAssets';
 
 const portraits:Record<string,string>={BOSS_R1:'captain',ELITE_05:'golem',BEAST_THORN_ALPHA:'alpha',BEAST_ASH_ALPHA:'alpha'};
 export function bossPortrait(row:BossEntry){

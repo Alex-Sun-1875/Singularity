@@ -1,18 +1,14 @@
+import {RESOURCE_RULES,PROFILES} from '../../data/combat/CombatParameters';
+export {RESOURCE_RULES};
 import type {GameState} from '../../core/GameSession';
 import {effectiveAttribute} from '../../equipment/common/EquipmentDice';
 import type {Attribute} from '../../progression/common/Progression';
 import type {CombatFamily} from '../../progression/common/CombatLoadouts';
-import type {CombatSkillDef} from '../data/PureSkills';
-import {COMBAT_BALANCE,attributeBenefit} from '../data/CombatBalance';
+import type {CombatSkillDef} from '../../data/combat/PureSkills';
+import {COMBAT_BALANCE,attributeBenefit} from '../../data/combat/CombatBalance';
 
 export type ResourceKind='stamina'|'focus'|'mana';
-export const RESOURCE_RULES={base:100,perAttribute:1,combatRegen:COMBAT_BALANCE.combatResourceRegen,restRegen:COMBAT_BALANCE.restResourceRegen,potionFraction:.45,potionCooldown:COMBAT_BALANCE.potionCooldown} as const;
-const PROFILES={
- WAR:{kind:'stamina',name:'体力',attribute:'strength',potion:'体力药水',stock:'staminaPotions',icon:'potion-stamina',feedback:'resource.stamina'},
- BOW:{kind:'focus',name:'专注',attribute:'dexterity',potion:'专注药水',stock:'focusPotions',icon:'potion-focus',feedback:'resource.focus'},
- FIR:{kind:'mana',name:'法力',attribute:'intellect',potion:'法力药水',stock:'manaPotions',icon:'potion-mana',feedback:'resource.mana'},
- THU:{kind:'mana',name:'法力',attribute:'intellect',potion:'法力药水',stock:'manaPotions',icon:'potion-mana',feedback:'resource.mana'},
-} as const;
+
 export const resourceProfile=(s:GameState,family=s.combat.family??'WAR')=>PROFILES[family];
 export const resourceForFamily=(family:CombatFamily)=>PROFILES[family];
 export function recommendedAttributeSpend(family:CombatFamily,points:number){

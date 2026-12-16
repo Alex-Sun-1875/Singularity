@@ -2,7 +2,7 @@
 
 [主线和战斗](../../../docs/design/chapter-three-riverbend.md) · [原画汇总](../oathfall-atlas-v3/03-paintings.jpg)
 
-在 test 的常规旅程中，完成第二章并达到 20 级后，经北岸风道进入第三章。五张图分别接到原有地点编号。任务、回程、自动寻路和战斗使用同一个 GameSession，地点图和圆形小地图共用[进图时的实景取景](../../../src/cocos/assets/scripts/navigation/runtime/LocalMapCapture.ts)。保留 20 个地标坐标用于每张图的布局和走查，主线出入口以 [RiverFields.ts](../../../src/cocos/assets/scripts/chapters/chapter-03/data/RiverFields.ts) 为准。原画评审页和 2026-12-13 的试走说明仅供历史对照。
+在 test 的常规旅程中，完成第二章并达到 20 级后，经北岸风道进入第三章。五张图分别接到原有地点编号。任务、回程、自动寻路和战斗使用同一个 GameSession，地点图和圆形小地图共用[进图时的实景取景](../../../src/cocos/assets/scripts/navigation/runtime/LocalMapCapture.ts)。保留 20 个地标坐标用于每张图的布局和走查，主线出入口以 [RiverFields.ts](../../../src/cocos/assets/scripts/data/chapters/chapter-03/RiverFields.ts) 为准。原画评审页和 2026-12-13 的试走说明仅供历史对照。
 
 | 区域和地点 | 原画 | 实景 | 走查重点 |
 | --- | --- | --- | --- |

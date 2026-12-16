@@ -1,9 +1,9 @@
 import type {GameState,EnemyState} from '../../core/GameSession';
 import type {CombatCast,CombatStatus} from './PureCombat';
 import type {Point} from '../../core/Contracts';
-import type {EnemyDamageElement} from '../data/EnemyCombat';
-import {PURE_SKILLS} from '../data/PureSkills';
-import {ARTIFACT_WEAPONS} from '../../equipment/data/GrowingEquipment';
+import type {EnemyDamageElement} from '../../data/combat/EnemyCombat';
+import {PURE_SKILLS} from '../../data/combat/PureSkills';
+import {ARTIFACT_WEAPONS} from '../../data/equipment/GrowingEquipment';
 import {restorePlayerHealth} from '../../pets/common/PetBenefits';
 
 export interface GrowingPulse {kind:'thunder'|'shadow';sourceWeapon?:string;castId:string;targets:string[];from:Point;angle:number;power:number;until:number;area:string}

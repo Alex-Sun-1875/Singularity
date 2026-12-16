@@ -2,14 +2,14 @@ import {creditGold} from '../../economy/common/GoldWallet';
 import {claimEconomyGold,ordinaryGold} from '../../economy/common/EconomyRewards';
 import type {Point} from '../../core/Contracts';
 import type {EnemyState,GameState} from '../../core/GameSession';
-import {CAMPAIGN_LEVELS} from '../data/Campaign';
-import {REGIONAL_LOOT_POOLS,REGION_LOOT,OUTPOST_AREAS,ELITE_LOOT} from '../data/CampaignLoot';
-import {MONSTER_BOSS_REWARDS} from '../../world/data/MonsterEcology';
-import {supplyDrop,supplySource,type SupplyId} from '../../equipment/data/Supplies';
-import {campaignBattle,campaignFighter,countsForCampaignClear} from '../data/CampaignBattles';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {CAMPAIGN_LEVELS} from '../../data/campaign/Campaign';
+import {REGIONAL_LOOT_POOLS,REGION_LOOT,OUTPOST_AREAS,ELITE_LOOT} from '../../data/campaign/CampaignLoot';
+import {MONSTER_BOSS_REWARDS} from '../../data/world/MonsterEcology';
+import {supplyDrop,supplySource,type SupplyId} from '../../data/equipment/Supplies';
+import {campaignBattle,campaignFighter,countsForCampaignClear} from '../../data/campaign/CampaignBattles';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
-import {chapterForArea} from '../../journey/data/ChapterJourney';
+import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {equipmentRandomWord} from '../../equipment/common/EquipmentDice';
 
 interface LootHost {state():GameState;grant(item:string,count:number,source:string,at?:Point):void;supply(item:SupplyId,count:number,source:string,at:Point):void;cultivation?(enemy:EnemyState):void;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void}

@@ -1,7 +1,7 @@
 import type {EnemySpawn,Point} from '../../core/Contracts';
 import type {GameState,EnemyState} from '../../core/GameSession';
-import {CAMPAIGN_SCENES,campaignBattle,campaignScene} from '../data/CampaignScenes';
-import {CAMPAIGN_WAVE_INTERVAL,countsForCampaignClear} from '../../campaign/data/CampaignBattles';
+import {CAMPAIGN_SCENES,campaignBattle,campaignScene} from '../../data/cinematics/CampaignScenes';
+import {CAMPAIGN_WAVE_INTERVAL,countsForCampaignClear} from '../../data/campaign/CampaignBattles';
 import {chapterTwoBattleStopped} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {campaignText as text} from '../../campaign/locales';
 

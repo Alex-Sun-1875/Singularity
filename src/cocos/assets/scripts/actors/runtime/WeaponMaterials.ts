@@ -2,7 +2,7 @@ import {gameResources as resources} from '../../shared/assets/GameResources';
 import {JsonAsset,Mesh,MeshRenderer,Node,Prefab,SkinnedMeshRenderer} from 'cc';
 import {NativeActorMaterials,type NativeActorMaterialManifest} from './NativeActorMaterials';
 import {CourtStaffMist} from './CourtStaffMist';
-import {EQUIPMENT} from '../../equipment/data/Equipment';
+import {EQUIPMENT} from '../../data/equipment/Equipment';
 
 /** Physical variants are separate prefabs, not equipment names on one mesh. */
 export const EQUIPMENT_WEAPON_RESOURCES:Readonly<Record<string,string>>={

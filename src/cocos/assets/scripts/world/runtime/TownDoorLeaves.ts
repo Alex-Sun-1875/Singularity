@@ -1,6 +1,6 @@
 import {Material,Mesh,MeshRenderer,Node,primitives,utils} from 'cc';
 import type {AreaDef,Point} from '../../core/Contracts';
-import {houseFabric} from '../data/StonebridgeInteriors';
+import {houseFabric} from '../../data/world/StonebridgeInteriors';
 
 export const DOOR_LEAF_ATLAS='flat2d/terrain-v1/double-door-leaves';
 const HALF_OPENING=1.215,SILL=.19;

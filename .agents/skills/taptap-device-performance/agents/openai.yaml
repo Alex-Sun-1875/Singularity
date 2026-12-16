@@ -1,4 +1,4 @@
 interface:
   display_name: "TapTap 性能调试与回归"
-  short_description: "为剑与火 Cocos 小游戏采集网页与真机性能，定位热点并复测关键场景"
-  default_prompt: "使用 $taptap-device-performance 复测剑与火受影响的性能场景，并对照优化基线检查回归。"
+  short_description: "定位剑与火的帧率、发热或内存问题，同场景对比性能和玩法表现"
+  default_prompt: "使用 $taptap-device-performance 定位这个场景的性能问题，用同设备、同场景的可比数据说明瓶颈和验证范围。"

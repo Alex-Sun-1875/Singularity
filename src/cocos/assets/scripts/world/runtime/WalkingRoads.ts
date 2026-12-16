@@ -1,5 +1,8 @@
 import type {AreaDef,Point} from '../../core/Contracts';
-import type {Navigation} from '../../navigation/runtime/Navigation';
+import {Navigation} from '../../navigation/runtime/Navigation';
+import {visitFor} from '../../data/world/VisitCatalog';
+import {crownStreets} from '../../data/world/RegionalArchitecture';
+import {PALACE_SITES} from '../../data/world/PalaceSites';
 import type {TerrainDef} from './Terrain';
 
 const distance=(a:Point,b:Point)=>Math.hypot(b.x-a.x,b.z-a.z);
@@ -14,7 +17,7 @@ function clear(path:Point[],nav:Navigation,r:number):boolean{
 }
 function shapeLeg(a:Point,b:Point,area:AreaDef,terrain:TerrainDef,nav:Navigation,r:number):Point[]{
  const length=distance(a,b);
- if(length<10)return [a,b];
+ if(length<(crownStreets[area.id]?17:10))return [a,b];
  const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
  const rocky=area.palette==='stone'||area.kind==='underground';
  const reach=Math.min(rocky?15:12,length*(area.kind==='town'?.21:.30));
@@ -121,19 +124,60 @@ export function* roadSamples(route:readonly Point[],first:number,spacing:number)
 const STORY_WORKSTATIONS=new Set(['u104-finish','event-c1-table-truth','event-c1-exit-anchor','event-c1-exit-test',
  'event-h08-lower-bridge','event-m4-bridge-reward','event-c2-harbor-orders']);
 
+// A character-sized route can graze a house corner. Reserve the entire
+// painted parcel and a shoulder while laying streets, without enlarging the
+// colliders used by actors. Keep open aisles inside the two accessible halls.
+function streetPlanner(area:AreaDef,nav:Navigation,halfWidth:number){
+ const plots=area.buildings.filter(b=>!(PALACE_SITES[area.id]?.landmark===b.name&&
+  (area.id==='U1-06'||area.id==='U1-08')));
+ if(!plots.length)return nav;
+ // Navigation.path already reserves .32 m. The remaining margin covers the
+ // broken edge of the paving and keeps carts clear of the foot of the wall.
+ const pad=halfWidth+.4-.32;
+ const reserved=plots.map(b=>({...b,width:b.width+2*pad,depth:b.depth+2*pad,kind:'building'}));
+ return new Navigation(nav.width,nav.depth,nav.obstacles.concat(reserved),true);
+}
+
 /** Primary streets and their minor lanes form one connected local network. */
 export function planWalkingRoads(area:AreaDef,terrain:TerrainDef,nav:Navigation){
+ const width=area.kind==='town'?3.2:area.kind==='camp'?2.8:2.4;
+ const main=streetPlanner(area,nav,width/2),lanes=streetPlanner(area,nav,.95);
+ try{return layStreets(area,terrain,nav,width,main,lanes);}
+ finally{
+  if(main!==nav)main.dispose();
+  if(lanes!==nav)lanes.dispose();
+ }
+}
+
+function layStreets(area:AreaDef,terrain:TerrainDef,nav:Navigation,mainWidth:number,main:Navigation,lanes:Navigation){
  const roads:{path:Point[];width:number}[]=[],routes:Point[][]=[],access:Point[][]=[],origin=area.spawn;
  const add=(path:Point[],width:number)=>{
   if(path.length<2||!path.some(p=>distance(p,path[0])>.55))return;
   roads.push({path,width});routes.push(path);
  };
-  const mainWidth=area.kind==='town'?3.2:area.kind==='camp'?2.8:2.4;
   const connect=(goal:Point,width:number)=>{
-   const raw=roadBranch(routes,origin,goal,nav);
+   const planner=width===mainWidth?main:lanes;
+   // A fixed crossing or a historic portal can be narrower than the normal
+   // street. Only there allow the existing ribbon to taper against the bank.
+   const reserved=planner.blocked(goal,.32)?[]:roadBranch(routes,origin,goal,planner);
+   const raw=reserved.length?reserved:roadBranch(routes,origin,goal,nav);
    if(raw.length<2)return;
-   add(walkingRoad(raw,area,terrain,nav,width),width);
+   const shaped=walkingRoad(raw,area,terrain,nav,width);
+   add(reserved.length&&!clear(shaped,planner,.32)?raw:shaped,width);
   };
+  // A city block shares its street across multiple doorways. Keep this
+  // public network independent of exits gated by the current chapter.
+  const streets=crownStreets[area.id];
+  if(streets){
+   const spine=[origin,...streets.map(([,z,x])=>({x,z}))];
+   if(clear(spine,main,.32)){
+    add(spine,mainWidth);
+    for(const [west,z,,east] of streets){
+     const cross=[{x:west,z},{x:east,z}];
+     if(clear(cross,main,.32))add(cross,mainWidth);
+    }
+   }
+  }
   // A bridge is a fixed crossing. Grow the street from its abutments so
   // multiple destinations on the far bank share the same straight deck.
   for(const deck of terrain.bridges){
@@ -148,7 +192,7 @@ export function planWalkingRoads(area:AreaDef,terrain:TerrainDef,nav:Navigation)
    connect(ends[0],mainWidth);add(ends,mainWidth);
   }
   // Exterior through routes take precedence over short door lanes and yards.
-  for(const e of area.exits.filter(e=>!e.to.startsWith('S01-T'))){
+  for(const e of area.exits.filter(e=>!e.to.startsWith('S01-T')&&!e.visit)){
    const crossing=terrain.mineCrossing;
    if(crossing&&distance(e,crossing.deck)<.1){
     const approach={x:e.x-crossing.outward*(crossing.deck.width/2+2),z:e.z};
@@ -156,12 +200,21 @@ export function planWalkingRoads(area:AreaDef,terrain:TerrainDef,nav:Navigation)
     add([approach,e],mainWidth);
    }else connect(e,mainWidth);
   }
-  for(const e of area.exits.filter(e=>e.to.startsWith('S01-T')))connect(e,1.9);
+  // Stop at the outer edge of the short, straight threshold in stonebridgePaving.
+  for(const e of area.exits.filter(e=>e.to.startsWith('S01-T'))){
+   const door=e.doorway;
+   connect(door?{x:door.threshold.x-door.direction.x*2.2,z:door.threshold.z-door.direction.z*2.2}:e,1.9);
+  }
   const quay=terrain.bridges.find(b=>b.id==='s01-south-quay');
   if(quay)connect({x:quay.x+quay.width/2+.8,z:quay.z},2);
   for(const building of area.buildings){
-   if(building.enter||building.style==='ruin'||building.style==='tent')continue;
-   const yaw=(building.rotation??0)*Math.PI/180,offset=building.depth/2+1.55;
+   const entry=area.exits.find(e=>e.visit==='enter'&&visitFor(e.to)?.name===building.name);
+   if(entry){connect(entry,1.55);continue;}
+   if(building.enter||building.style==='ruin'||building.style==='tent'&&area.campaignRegion!=='R4')continue;
+   // Painted facades look towards +Z. Only the modelled street and the
+   // portals facing south use the doorway orientation in their floor plan.
+   const model=area.id==='S01'||PALACE_SITES[area.id]?.landmark===building.name||area.id==='S17'&&building.style==='gate';
+   const yaw=model?(building.rotation??0)*Math.PI/180:Math.PI,offset=building.depth/2+1.55;
    const door={x:building.x-offset*Math.sin(yaw),z:building.z-offset*Math.cos(yaw)};
    if(!nav.blocked(door,.65))connect(door,1.55);
   }

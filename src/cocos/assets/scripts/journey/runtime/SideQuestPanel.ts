@@ -1,11 +1,11 @@
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
-import {FIELD_QUESTS,FIELD_QUEST_EVENTS} from '../../campaign/data/FieldQuests';
-import {CHAPTER_TWO_SIDE_QUESTS,CHAPTER_TWO_SIDE_QUEST_EVENTS,chapterTwoSideQuestResponse,chapterTwoSideQuestOutcome,chapterTwoSideQuestRequiredBoss} from '../../chapters/chapter-02/data/ChapterTwoSideQuests';
-import {sideBossById,sideBossForQuest} from '../../chapters/chapter-02/data/SideBosses';
-import type {CampaignEventDef} from '../../campaign/data/CampaignEvents';
+import {FIELD_QUESTS,FIELD_QUEST_EVENTS} from '../../data/campaign/FieldQuests';
+import {CHAPTER_TWO_SIDE_QUESTS,CHAPTER_TWO_SIDE_QUEST_EVENTS,chapterTwoSideQuestResponse,chapterTwoSideQuestOutcome,chapterTwoSideQuestRequiredBoss} from '../../data/chapters/chapter-02/ChapterTwoSideQuests';
+import {sideBossById,sideBossForQuest} from '../../data/chapters/chapter-02/SideBosses';
+import type {CampaignEventDef} from '../../data/campaign/CampaignEvents';
 import {fieldQuestText as fieldText} from '../../campaign/locales/FieldQuestText';
-import {getArea,AREAS} from '../../world/data/WorldData';
+import {getArea,AREAS} from '../../data/world/WorldData';
 import {availableRoutes} from '../../automation/common/AutomationRoute';
 import {encounterText as text} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
 import {taskPanelTabs} from './TaskPanelNavigation';

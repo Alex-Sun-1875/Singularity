@@ -45,7 +45,7 @@
 
 参考视频用于讨论街巷尺度、建筑层次和出招节奏。石桥镇沿用《剑与火》的地区原画、地标和本地材料。按[地图美术与跨视图规范](../maps/map-art-style-v1.md)制作，先定位河流、石桥、广场、仓院及其连接，再用角色实际步幅确定门口、街道、交战区与退路。地点图和小地图共用实景底图，地标和转弯方向要与玩家实走一致。
 
-石桥镇已用浅色石灰岩铺面连接旅店门前、市场和主桥两端，靠田地与纤道保留土草路肩。三处临街主门加挑檐，木撑位于门框外，门槛和入口留出通行空间。其他地区沿用这套设计顺序，材质、建筑与光源仍随当地环境决定。此次落地范围是石桥镇的局部街面和门头。见[区域原画与地点图对照](../../source-art/maps/stonebridge-neighborhoods/atlas-and-town.jpg)、[石桥镇网页对照](baselines/2026-12-03/stonebridge-web.jpg)、[铺面配置](../../src/cocos/assets/scripts/world/data/StonebridgeTown.ts)与[临街门头](../../src/cocos/assets/scripts/world/runtime/StonebridgeHouseArt.ts)。
+石桥镇已用浅色石灰岩铺面连接旅店门前、市场和主桥两端，靠田地与纤道保留土草路肩。三处临街主门加挑檐，木撑位于门框外，门槛和入口留出通行空间。其他地区沿用这套设计顺序，材质、建筑与光源仍随当地环境决定。此次落地范围是石桥镇的局部街面和门头。见[区域原画与地点图对照](../../source-art/maps/stonebridge-neighborhoods/atlas-and-town.jpg)、[石桥镇网页对照](baselines/2026-12-03/stonebridge-web.jpg)、[铺面配置](../../src/cocos/assets/scripts/data/world/StonebridgeTown.ts)与[临街门头](../../src/cocos/assets/scripts/world/runtime/StonebridgeHouseArt.ts)。
 
 ## 参考与验收
 
@@ -119,7 +119,7 @@
 
 ![满级破晓裁决三道残影冲锋，半速设计动图](figures/dawn-verdict-rush.gif)
 
-上图用现有图集演示出阵顺序、角色动作与位移。金色标出本体，刀气用简笔标记，未录制游戏画面。现行大招的前两斩各占 20%，终结刀气共占 60%。末段各道月牙沿施放朝向先后发出。保留[现行刀气轨迹与数量](../../src/cocos/assets/scripts/combat/common/WarriorUltimate.ts)以及[各波的命中与分伤](../../src/cocos/assets/scripts/combat/common/PureCombat.ts)。下表以四招同级为例。混合等级时，大招仍按自身等级发出剑气，一影跟末波，双影跟首尾两波，三影各跟一波。例如大招 5 级、断空斩 1 级时，三道剑气中只有第三道携影，每影追击该波直接伤害的 20%。
+上图用现有图集演示出阵顺序、角色动作与位移。金色标出本体，刀气用简笔标记，未录制游戏画面。现行大招的前两斩各占 20%，终结刀气共占 60%。末段各道月牙沿施放朝向先后发出。保留[现行刀气轨迹与数量](../../src/cocos/assets/scripts/data/combat/WarriorUltimate.ts)以及[各波的命中与分伤](../../src/cocos/assets/scripts/combat/common/PureCombat.ts)。下表以四招同级为例。混合等级时，大招仍按自身等级发出剑气，一影跟末波，双影跟首尾两波，三影各跟一波。例如大招 5 级、断空斩 1 级时，三道剑气中只有第三道携影，每影追击该波直接伤害的 20%。
 
 | 大招等级 | 原有末段刀气 | 冲出的残影与所跟刀气 | 每影追击比例 | 若整招原本打 100，前两斩与所有波均命中后的总伤害 |
 |---|---:|---|---:|---:|

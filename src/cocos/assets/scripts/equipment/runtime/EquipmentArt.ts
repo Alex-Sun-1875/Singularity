@@ -1,12 +1,12 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
 import {Node,Sprite,SpriteFrame,Texture2D,UITransform,Rect,Size,JsonAsset,Color} from 'cc';
-import type {ItemDef,EquipmentSlot} from '../data/Equipment';
+import type {ItemDef,EquipmentSlot} from '../../data/equipment/Equipment';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {equipmentIcon} from './EquipmentPresentation';
 import {equipmentIconFrame} from './EquipmentIconFrame';
 import {FrameCache} from '../../shared/assets/FrameCache';
-import {LUCKY_RING} from '../data/FieldQuestEquipment';
-import {EQUIPMENT_DISPLAY_CELLS,EQUIPMENT_DISPLAY_GRID} from '../data/EquipmentDisplayIcons';
+import {LUCKY_RING} from '../../data/equipment/FieldQuestEquipment';
+import {EQUIPMENT_DISPLAY_CELLS,EQUIPMENT_DISPLAY_GRID} from '../../data/equipment/EquipmentDisplayIcons';
 
 type ArtRect=[number,number,number,number];
 type CampaignIndex={icons:Record<string,{resource:string;rect:ArtRect;slotIcon?:{rect:ArtRect;tilt:number}}>};
