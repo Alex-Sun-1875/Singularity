@@ -1,0 +1,217 @@
+/* The roll shares the workshop illustration with the game. Keep the floor of the D20 on its anvil. */
+.roll-panel{--stage:clamp(182px,21cqw,215px);--outcome:#8bdbc6;margin-top:18px;overflow:hidden;border:1px solid #65533a;border-radius:10px;background:#141c20}
+.roll-panel[data-kind=failed]{--outcome:#eca798}
+.roll-panel:is([data-kind=jump],[data-kind=capped]){--outcome:#ffcf7a}
+.roll-report{display:grid;grid-template-columns:55% 45%;align-items:center;background:radial-gradient(ellipse at bottom right,#1f35373d,transparent 70%),linear-gradient(105deg,#211c17 0%,#191d1e 46%,#172126)}
+.roll-stage{position:relative;display:flex;align-items:center;min-height:var(--stage)}
+.roll-stage::before{content:"";inset:0;position:absolute;pointer-events:none;background:url("./rpg-forge-approved-room-v7.png?v=__REVISION__") left bottom/auto calc(var(--stage)*1.02) no-repeat;mask-image:linear-gradient(to right,black calc(var(--stage)*.65),transparent calc(var(--stage)*1.24))}
+.roll-die::after{content:attr(data-label);position:absolute;bottom:1%;left:37%;width:36%;height:9.6%;display:grid;place-content:center;font-size:clamp(10px,1.22cqw,13px);letter-spacing:1px;color:#f8d899;text-shadow:0 1px 2px #201109;line-height:1}
+.roll-die{align-self:flex-end;color:var(--gold)}
+.roll-panel:is([data-kind=jump],[data-kind=capped]) .roll-die:not(.rolling) canvas{--die-shadow:drop-shadow(0 1px 14px #ffc65aab)}
+.roll-die{position:relative;flex:none;width:calc(var(--stage)*1.1);height:var(--stage);border:0;padding:0;background:none;border-radius:0}
+.roll-die:before{content:"";position:absolute;inset:2% 7% 12%;background:radial-gradient(ellipse,#ffc65d49,transparent 70%);transition:opacity .3s}
+.roll-die:hover:before{opacity:.55}
+.roll-die canvas{position:absolute;inset:0;width:100%;height:100%;filter:var(--die-filter) var(--die-shadow,drop-shadow(0 2px 8px #ffb54c3d))}
+.roll-die:focus-visible{outline-offset:-5px}
+.roll-verdict{position:relative;flex:1;min-width:0;padding:10px 8px 10px 0;text-shadow:0 1px 4px #0005}
+.roll-index,.roll-totals>p{font-weight:500;color:#c6b89f;font-size:14px;letter-spacing:.04em}
+.roll-scoreline{display:flex;align-items:center;gap:16px;height:57px}
+.roll-scoreline strong{font:600 44px/1 "Cambria",Georgia,serif;letter-spacing:-1px;color:#ffdf9d}
+.roll-scoreline strong small{font:500 16px system-ui;color:#f2cf90;margin-left:6px}
+.roll-scoreline span{font-weight:600;font-size:18px;color:var(--outcome);white-space:nowrap}
+.roll-reward{font-size:16px;line-height:25px;color:#e4e6df}
+.roll-reward .resource{height:25px;width:25px}
+.roll-skip{margin-top:12px;min-height:42px;display:flex;align-items:center;gap:9px;background:#251f18a8;border:1px solid #7a6647;border-radius:6px;color:#f1ce90;font-size:14px;padding:6px 16px}
+.roll-skip:hover{background:#3e3023;border-color:#e8bc72}
+.roll-die.rolling+.roll-verdict .roll-skip:before{content:"";width:16px;height:16px;background:currentColor;clip-path:polygon(5% 10%,62% 50%,5% 90%,5% 10%,73% 10%,88% 10%,88% 90%,73% 90%,73% 10%)}
+.roll-received{position:relative;padding:4px clamp(22px,3.4cqw,44px)}
+.roll-received::before{content:"";position:absolute;inset:-5% auto -5% 0;width:1px;background:linear-gradient(transparent,#9c8151 35%,#9c8151 65%,transparent)}
+.roll-received::after{content:"";position:absolute;left:-3px;top:calc(50% - 4px);width:7px;height:7px;transform:rotate(45deg);background:#c29c60;box-shadow:0 0 0 4px #191e20}
+@container lab (max-width:820px){
+ .roll-panel{--stage:166px}
+ .roll-received{padding-inline:20px}
+ .roll-scoreline{height:44px;gap:10px}
+ .roll-scoreline strong{font-size:32px}
+ .roll-scoreline strong small{font-size:14px;margin-left:3px}
+ .roll-scoreline span{font-size:15px}
+ .roll-reward{font-size:14px}
+ .roll-reward .resource{width:21px;height:21px}
+ .roll-skip{margin-top:8px;min-height:40px;padding:5px 12px}
+}
+@container lab (max-width:680px){
+ .roll-panel{--stage:158px}
+ .roll-verdict{padding-block:5px}
+ .roll-received{padding-inline:14px}
+ .roll-index,.roll-totals>p{font-size:13px}
+}
+@container lab (min-width:531px) and (max-width:620px){
+ .roll-report{grid-template-columns:57% 43%}
+}
+@container lab (max-width:530px){
+ .roll-report{display:block}
+ .roll-received{padding:13px 15px;border-top:1px solid #38403e}
+ .roll-received::before,.roll-received::after{display:none}
+ .roll-panel{--stage:clamp(142px,45cqw,180px)}
+ .roll-verdict{min-width:0;padding:4px 2px 4px 6px}
+ .roll-scoreline{gap:7px;height:39px}
+ .roll-scoreline span{font-size:14px}
+ .roll-scoreline strong{font-size:27px}
+ .roll-reward{font-size:13px}
+ .roll-skip{margin-top:5px}
+}
+@media (pointer:coarse){.roll-skip{min-height:46px}}
+
+/* Keep actual results and the selected random seed private until the dice settle. */
+main.rolling:is([data-panel=chest],[data-panel=proposal]) :is([name=score],[name=seed]){color:transparent}
+main.rolling button.primary,main.rolling #export,.roll-pages button:disabled{opacity:.55;cursor:default}
+.roll-die>span{position:absolute;top:-2%;left:0;width:100%;height:94%}
+.roll-die [data-finish=purple]{--die-shadow:drop-shadow(0 2px 8px #ab81fe40);--choice-color:#bf98ff;--choice-shine:#efdcff69}
+.roll-die [data-finish=silver]{--die-shadow:drop-shadow(0 2px 8px #dedee626);--choice-color:#dedee2;--choice-shine:#f4f4f654}
+.roll-die.pair>span{filter:drop-shadow(0 0 calc(var(--glow)*12px) var(--choice-color,#ffcf6c))}
+.roll-die.pair>span:after{content:"";position:absolute;inset:74% 46% 16%;opacity:var(--glow);background:#ffe09b;clip-path:polygon(50% 0,60% 37%,100% 50%,60% 63%,50% 100%,40% 63%,0 50%,40% 37%)}
+.roll-die.pair>span:before{content:"";position:absolute;inset:26% 29% 33%;border-radius:50%;z-index:1;opacity:var(--glow);background:linear-gradient(115deg,transparent 42%,var(--choice-shine,#fff8cd82),transparent 58%) calc(150% - var(--sweep)*200%) center/300%}
+.roll-ring{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;font-size:14px;color:#ffdb9f;background:#231f19;border-bottom:1px solid #433a2b}
+.roll-ring img{width:33px;height:33px;border:1px solid #bd934f;border-radius:50%;box-shadow:0 0 11px #e8a75244;filter:brightness(calc(1 + var(--flash,0)*.65)) drop-shadow(0 0 calc(9px*var(--flash,0)) #ffce76)}
+.roll-ring:before,.roll-ring:after{content:"";width:9%;height:1px;background:linear-gradient(to right,transparent,#b89152)}
+.roll-ring:after{transform:rotate(180deg)}
+.roll-reward,.roll-prizes,.roll-common,.roll-pages,.roll-heading{display:flex;align-items:center;flex-wrap:wrap}
+.roll-reward{min-height:24px;gap:2px 10px}
+.roll-scoreline{font-size:20px;color:#f4d299}
+.roll-prizes{gap:7px 16px;font-size:16px;color:#e6edeb;margin:10px 0;font-weight:550}
+.roll-prizes>span,.roll-reward>span{display:inline-flex;align-items:center}
+.roll-prizes .resource{width:29px;height:29px}
+.roll-prizes>span:only-child{font-size:clamp(17px,2.2cqw,24px);color:#9be2d2}
+.roll-prizes>span:only-child .resource{width:2.1em;height:2.1em}
+.roll-pair{display:block;color:#d5c29c}
+.roll-wait{font-size:14px;color:#acbab9;letter-spacing:1px}
+.roll-wait:before{content:"";display:block;width:85%;height:3px;margin-bottom:15px;background:linear-gradient(90deg,#364143 25%,#b39864,#364143 75%) 100%/220%;animation:roll-shimmer 1.25s linear infinite}
+@keyframes roll-shimmer{to{background-position:-80%}}
+.roll-report:not([hidden])+.roll-heading{border-top:1px solid #343d3e}
+.roll-heading{justify-content:space-between;padding:13px 18px 10px;gap:4px;font-size:15px}
+.roll-heading span{font-size:13px;color:#a5b8bc}
+[data-state=settled] .roll-heading span{color:#f6d294}
+.roll-faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:0 18px 16px}
+.roll-face{position:relative;display:flex;flex-flow:row wrap;align-items:center;align-content:center;justify-content:center;gap:5px 10px;min-height:84px;padding:10px 4px;white-space:normal;text-align:center;border:1px solid #304145;border-radius:6px;background:#1a262a;line-height:1.35;color:#c6dadb;font-size:13px;overflow-wrap:anywhere}
+.roll-face b{font:600 21px/1.25 system-ui;color:#e4eeef}
+.roll-face small{font-size:11px;margin-left:3px;color:inherit;font-weight:400}
+.roll-face[data-kind=failed]{color:#dc9d91;background:#241f20;border-color:#413435}
+.roll-face[data-kind=failed] b{color:#efd1c9}
+.roll-face[data-kind=normal]{color:#9adfcf;background:#172b2b;border-color:#284d48}
+.roll-face[data-kind=normal] b{color:#aaead9}
+.roll-face:is([data-kind=capped],[data-kind=jump]){color:#f4d39b;background:#2b261d;border-color:#645337}
+.roll-face[aria-current=true]{border-color:#ffda88;background:linear-gradient(#644d27,#3b3020);box-shadow:0 0 0 1px #f3c46e,0 0 16px #d6a34738;color:#fff5d9}
+.roll-face[aria-current=true] b{color:#ffdf9c}
+.roll-face[aria-current=true]:before{content:"";position:absolute;top:-5px;left:calc(50% - 4px);transform:rotate(45deg);width:8px;height:8px;background:#ffda92;border:1px solid #74552b}
+.roll-common{gap:8px 16px;padding:0 18px 14px;color:#b7c9cb;font-size:14px}
+.roll-common:empty{display:none}
+.roll-records{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-bottom:14px}
+.roll-records button{display:flex;flex-direction:column;align-items:center;gap:3px;white-space:normal;padding:8px 2px}
+.roll-pages{justify-content:center;gap:12px;padding-bottom:14px;font-size:14px}
+@container lab (max-width:880px){
+ .roll-faces{gap:5px;padding:0 10px 12px}
+ .roll-face{min-height:63px;gap:2px;font-size:12px}
+ .roll-face b{font-size:17px}
+ .roll-prizes{font-size:14px;gap:5px 10px}
+ .roll-prizes .resource{width:23px;height:23px}
+ .roll-heading,.roll-common{padding-inline:12px}
+ .roll-heading{padding-block:9px}
+ .roll-pair{font-size:12px}
+ .roll-ring{padding:4px;font-size:13px}
+ .roll-ring img{width:26px;height:26px}
+ .roll-records button{font-size:12px}
+}
+@container lab (max-width:735px){
+ .roll-face b{font-size:16px}
+ .roll-face small{font-size:10px}
+ .roll-scoreline{gap:6px}
+}
+@container lab (max-width:620px){
+ .roll-records{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .roll-scoreline{flex-wrap:wrap;row-gap:2px;height:auto;min-height:40px}
+ .roll-scoreline span{font-size:14px}
+ .roll-common{font-size:13px}
+}
+@container lab (max-width:510px){
+ .roll-face{min-height:58px;padding:6px 0}
+ .roll-faces{padding:0 8px 12px;gap:6px 4px}
+ .roll-verdict{padding-right:6px}
+ .roll-heading{font-size:14px}
+ .roll-heading span{font-size:12px}
+ .roll-prizes{margin:6px 0}
+}
+@media(max-height:500px){
+ .roll-panel{--stage:148px}
+ .roll-heading{padding-block:7px}
+ .roll-face{min-height:54px;padding-block:4px}
+ .roll-faces{padding-bottom:10px}
+ .roll-verdict{padding-block:6px}
+ .roll-skip{margin-top:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .roll-face[aria-current=true],.roll-totals{animation:roll-reveal .23s ease-out}
+ @keyframes roll-reveal{from{opacity:.8;transform:translateY(2px)}}
+}
+
+.roll-die:disabled{opacity:1!important;cursor:default;transform:none}
+.roll-face .resource{width:1.65em;height:1.65em;margin-right:.28em}
+.roll-face span{display:flex;align-items:center;justify-content:center}
+.roll-face b{width:100%}
+[data-quality]{--quality:#abcaca}
+.roll-face[data-quality]{background:linear-gradient(145deg,color-mix(in srgb,var(--quality) 8%,#141c20),#161e22);border-color:color-mix(in srgb,var(--quality) 22%,#222b2d)}
+[data-quality="精良"]{--quality:#81d7aa}
+[data-quality="稀有"]{--quality:#87caff}
+[data-quality="史诗"]{--quality:#c5a8fa}
+[data-quality="传奇"]{--quality:#ffb778}
+[data-quality="神器"]{--quality:#ffda75}
+.roll-face[data-quality] span:first-of-type{color:var(--quality);font-weight:650;font-size:clamp(14px,1.65cqw,18px)}
+.roll-face[data-quality] .resource[data-resource=rank]{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--quality) 33%,transparent));height:1.75em;width:1.75em}
+button.roll-face:not(:disabled):hover{border-color:#cfb377;background:#292c28}
+button.roll-face:disabled{opacity:1;cursor:default}
+.roll-face[data-quality][aria-current=true]{border-color:#ffda88;background:linear-gradient(#644d27,#3b3020)}
+.roll-face[data-quality][aria-current=true] span{color:#fff1d2}
+.roll-heading select{width:auto;font-size:14px;margin-right:12px}
+.roll-heading strong{margin-right:auto}
+.roll-reward .resource{width:clamp(36px,5cqw,60px);height:clamp(36px,5cqw,60px);margin-top:0}
+.roll-prizes .resource{width:clamp(32px,4cqw,50px);height:clamp(32px,4cqw,50px);margin-top:0}
+.roll-received{padding:14px clamp(12px,2.1cqw,26px)}
+.roll-prizes{gap:10px 18px}
+@container lab (min-width:740px){
+ .roll-face{font-size:15px}
+ .roll-face[data-quality] b{width:auto}
+ .roll-face[data-quality] span:nth-of-type(2){width:100%}
+ .roll-face[data-quality] span:nth-of-type(n+3){font-size:13px}
+ main[data-panel=chest] .roll-report{grid-template-columns:50% 50%}
+ main[data-panel=chest] .roll-prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+ main[data-panel=chest] .roll-prizes>span{flex-direction:column;font-size:14px;gap:4px}
+ main[data-panel=chest] .roll-prizes .resource{margin:0}
+}
+@container lab (max-width:739px){
+ .roll-face{gap:4px 6px;font-size:13px;min-height:72px}
+ .roll-face .resource{height:18px;width:18px}
+ .roll-reward .resource{width:32px;height:32px}
+ .roll-prizes{gap:8px 12px}
+ .roll-prizes .resource{width:30px;height:30px}
+}
+@container lab (max-width:470px){
+ .roll-face,.roll-face[data-quality] span:first-of-type{font-size:11px}
+ .roll-face{padding:6px 1px;gap:3px}
+ .roll-face span{flex-wrap:wrap}
+ .roll-face .resource{width:15px;height:15px;margin-right:2px}
+ .roll-heading{gap:5px}
+ .roll-heading select{max-width:105px;margin-right:0}
+}
+
+/* A selected face previews the entire bundle. Named equipment appears only on settlement. */
+.forecast .chest-preview{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;row-gap:16px;padding-inline:10px}
+.forecast .chest-preview .stat{display:flex;flex-flow:column;align-items:center;gap:5px;padding:0 6px;flex:1 0 84px;max-width:190px}
+.chest-preview .stat .resource{width:clamp(40px,6cqw,68px);height:clamp(40px,6cqw,68px);margin:0}
+.chest-preview .stat strong{font-size:clamp(16px,2cqw,21px);margin:0}
+.chest-preview .stat .amount small{display:none}
+.breakdown:empty{display:none}
+@container lab (max-width:620px){
+ .forecast .chest-preview .stat{flex-basis:25%;border:none}
+ .forecast .chest-preview .stat p{font-size:12px}
+ .chest-preview .stat .resource{width:38px;height:38px}
+}
+main[data-panel=chest] .roll-faces{grid-auto-rows:1fr}
+.forecast .chest-preview .stat:nth-child(2) strong{color:var(--quality,var(--fg))}

@@ -32,6 +32,9 @@ export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
  // release that dismisses the card is consumed before any underlying control.
  const shade=hud.node('EquipmentPropertyBackdrop',layer,0,0,hud.width,hud.height);
  shade.addComponent(BlockInputEvents);shade.addComponent(Button).transition=Button.Transition.NONE;
+ const dim=shade.addComponent(CompactGraphics);
+ dim.fillColor=new Color(C.background.r,C.background.g,C.background.b,D.shell.backdropAlpha);
+ dim.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);dim.fill();
  const clip=inlay.getComponent(UITransform)!,mark=hud.node('PropertySelection',inlay,0,0,clip.width,clip.height),edge=mark.addComponent(CompactGraphics);
  const rim=2*u;edge.lineWidth=rim;edge.strokeColor=F.color('selection.highlight',200);
  edge.roundRect(-clip.width/2+rim,-clip.height/2+rim,clip.width-2*rim,clip.height-2*rim,4*u);edge.stroke();
@@ -44,7 +47,7 @@ export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
  const bounds={left:origin.x-ui.width/2+gap,right:origin.x+ui.width/2-gap,top:origin.y+ui.bodyTop+gap/2,bottom:origin.y-ui.height/2+gap};
  const halfSlot=clip.width*inlay.worldScale.x/(2*layer.worldScale.x),halfSlotY=clip.height*inlay.worldScale.y/(2*layer.worldScale.y);
  const leftRoom=point.x-halfSlot-gap-bounds.left,rightRoom=bounds.right-point.x-halfSlot-gap,sideRoom=Math.max(leftRoom,rightRoom);
- const minW=2*pad+Math.max(2*ui.hit+gap,180*unit),idealW=Math.max(minW,Math.min(320*u,Math.max(242*unit,ui.width*.39)));
+ const minW=2*pad+Math.max(2*ui.hit+gap,180*unit),idealW=Math.max(minW,2*ui.footerButtonWidth+gap+2*pad);
  const w=Math.min(idealW,bounds.right-bounds.left,sideRoom>=minW?sideRoom:Infinity),inner=w-2*pad;
  const card=hud.node('EquipmentPropertyCard',layer,0,0,w,1);card.addComponent(BlockInputEvents);
  const place=(h:number)=>{
@@ -94,7 +97,7 @@ export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,ta
  const nameW=inner-artSize-gap,nameX=left+nameW/2,titleY=top-headH/2+lineH;
  const caption=(name:string,value:string,y:number,height:number,color:Color,size:number)=>{
   const l=ui.text(card,value,nameX,y,nameW,height,color,size*u);l.node.name=name;l.enableWrapText=false;l.overflow=Label.Overflow.SHRINK;l.horizontalAlign=Label.HorizontalAlign.LEFT;return l;};
- caption('PropertyItemName',iv.name,titleY,lineH*1.32,quality,20);
+ caption('PropertyItemName',iv.name,titleY,lineH*1.32,item.quality==='普通'?C.ink:quality,D.sheetDetail.title);
  caption('PropertyItemType',`${item.quality} · ${equipmentTypeName(item)} · Lv${item.requiredLevel??1}`,top-headH/2,lineH,C.muted,13);
  const status=worn?'已穿戴 · '+EQUIPMENT_SLOT_NAMES[worn]:!fit?'其他职业':!change.available?equipmentChangeReason(change):'可穿戴';
  caption('PropertyItemStatus',item.exclusiveFamily?COMBAT_LOADOUTS[item.exclusiveFamily].name+'专属 · '+status:status,top-headH/2-lineH,lineH,worn?F.color('state.selected'):C.ink,13);
@@ -106,7 +109,7 @@ export function showEquipmentPropertyCard(ui:RpgPanel,inlay:Node,item:ItemDef,ta
  });
  if(note){P.rule(ui,content,0,-rowsH-4*u,inner/u);note.node.parent=content;note.node.setPosition(0,-rowsH-12*u-noteH/2);}
  const action=(route:string)=>{close();hud.actions.click(route);};
- const bottom=-h/2+ui.hit/2+4*u,half=(inner-gap)/2,first=left+half/2,second=first+half+gap;
+ const bottom=-h/2+ui.hit/2+4*u,half=Math.min(ui.footerButtonWidth,(inner-gap)/2),first=-(half+gap)/2,second=first+half+gap;
  P.rule(ui,card,0,-h/2+footH+4*u,inner/u);
  if(hint){const l=ui.text(card,hint,0,bottom+(ui.hit+lineH)/2,inner,lineH,C.muted,12*u);l.node.name='PropertyActionHint';l.horizontalAlign=Label.HorizontalAlign.CENTER;l.enableWrapText=false;l.overflow=Label.Overflow.SHRINK;}
  const manage='inventory-inspect:'+item.id+(target?':'+target:'');

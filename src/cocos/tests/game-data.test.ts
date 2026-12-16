@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {chestReward} from '../assets/scripts/treasure/common/TreasureRules';
 import {CHESTS} from '../assets/scripts/data/treasure/TreasureCatalog';
 import {bountyBands,bountyGold} from '../assets/scripts/automation/common/Bounty';
-import {gemSynthesisUnits} from '../assets/scripts/data/gems/Gems';
+import {gemSynthesisCap,gemSynthesisOutcome} from '../assets/scripts/data/gems/Gems';
 import {CHEST_ROWS,QUALITY_ROWS,CONTRACT_ROWS,SYNTHESIS_ROWS} from '../assets/scripts/data/tables/Balance';
 import {EQUIPMENT} from '../assets/scripts/data/equipment/Equipment';
 const {run,syncTables,validate}=require('../tools/game-data/generate.cjs');
@@ -40,7 +40,7 @@ test('the shared table schema rejects incomplete data, typos and implicit type c
   const c=input();c.chest[0].gold=bad;assert.throws(()=>validate(c),/chest\.json 第 1 行 gold/);
  }
  for(const bad of [1.1,-0.1,'0.5',NaN]){
-  const d=input();d.chest[1].gemChance=bad;assert.throws(()=>validate(d),/chest\.json 第 2 行 gemChance/);
+  const d=input();d.chest[1].guildGold=bad;assert.throws(()=>validate(d),/chest\.json 第 2 行 guildGold/);
  }
  const e=input();e.quality[0].grade='未知';assert.throws(()=>validate(e),/grade 仅允许/);
 });
@@ -74,18 +74,34 @@ test('invalid thresholds and missing references fail before a sandbox swap',()=>
 });
 test('every D20 face agrees with the imported treasure, synthesis and bounty tables',()=>{
  for(let face=1;face<=20;face++){
-  assert.equal(gemSynthesisUnits(face),SYNTHESIS_ROWS.find(r=>face<=r.high)!.units);
+  const band=SYNTHESIS_ROWS.find(r=>face<=r.high)!;
+  for(let cap=2;cap<=5;cap++)for(let from=1;from<cap;from++){
+   const reward=gemSynthesisOutcome(face,from,cap);
+   assert.equal(reward.tier,face<=10?0:Math.min(cap,from+(face===20?2:1)));
+   assert.equal(reward.count,face<=10?0:face===20&&from+1===cap?3:1);
+   assert.equal(reward.tier,band.levels?Math.min(cap,from+band.levels):0);
+  }
   for(const c of CHESTS){
    if(c.blueprint)continue;
    const row=CHEST_ROWS[c.tier-1],r=chestReward(421,c,{level:10*c.chapter,score:face});
-   assert.equal(r.gold,row.gold*c.chapter);
-   assert.equal(r.iron,row.iron);
+   const chestBand=QUALITY_ROWS.find(q=>q.tier===c.tier&&face<=q.high)!;
+   assert.equal(r.gold,c.tier===5?chestBand.divineGold+row.gold*c.chapter:Math.round(row.gold*c.chapter*(50+4*face+(face===20?40:0))/100));
+   assert.equal(r.iron,chestBand.iron);
+   assert.equal(r.gems.length,chestBand.lowGems+chestBand.midGems+chestBand.highGems);
    assert.equal(EQUIPMENT[r.item!].quality,QUALITY_ROWS.find(q=>q.tier===c.tier&&face<=q.high)!.grade);
   }
   const terms=CONTRACT_ROWS[0];
   assert.equal(bountyGold(3,face),(face+terms.chapterBonus*2)*(face===20?terms.criticalMultiplier:1));
   for(let level=terms.unlock;level<=80;level++)assert.equal(bountyBands(level).filter(r=>face>=r.lo&&face<=r.hi).length,1);
  }
+});
+test('synthesis full roll respects both chapter and level gates',()=>{
+ assert.equal(gemSynthesisCap(3,3),2);
+ assert.equal(gemSynthesisCap(2,4),2);
+ assert.equal(gemSynthesisCap(3,4),3);
+ assert.deepEqual(gemSynthesisOutcome(20,1,3),{tier:3,count:1,kind:'jump'});
+ assert.deepEqual(gemSynthesisOutcome(20,2,3),{tier:3,count:3,kind:'capped'});
+ assert.throws(()=>gemSynthesisOutcome(20,3,3));
 });
 test('data lab is refused in minigames and release exports even if the gameplay profile matches',async()=>{
  const root=mkdtempSync(join(tmpdir(),'sf-preview-'));

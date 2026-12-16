@@ -6,7 +6,7 @@ const zh={
  emptyCurrent:'这一章暂无正在进行的任务。',emptyCompleted:'这一章还没有已完成的记录。',
  emptyLocations:'探索新地点后，会在这里留下记录。',timeline:'行动记录',choice:'你的选择',
  mapDetail:'日志详情',viewMap:'在地图查看',viewSite:'查看地点',actions:'可采取的行动',travel:'传送',go:'前往目标',
- selectedPlace:'选中地点：{name}',unknownPlace:'{name} · 尚未抵达，显示区域概略',searchRegion:'探索区域 · 进图后现场调查',
+ selectedPlace:'选中地点：{name}',unknownPlace:'未到访 · 仅示区域',searchRegion:'抵达后现场调查',
  mapHint:'选择地点或任务标记可查看记录。',emptyEntry:'选择左侧章节、任务或地点，展开旅程记录。',
  readOnly:'敬请期待',currentStep:'当前目标',doneStep:'已完成',lockedStep:'待进行',walkMark:'前往标记',travelBusy:'正在准备传送…',
 };
@@ -17,7 +17,7 @@ const en:Record<keyof typeof zh,string>={
  emptyCurrent:'There are no active quests in this chapter.',emptyCompleted:'No completed records in this chapter yet.',
  emptyLocations:'Explored places will appear here.',timeline:'Journey record',choice:'Your choice',
  mapDetail:'Journal details',viewMap:'View on map',viewSite:'View place',actions:'Available actions',travel:'Travel',go:'Go',
- selectedPlace:'Selected place: {name}',unknownPlace:'{name} · Not visited, regional outline only',searchRegion:'Search area · Investigate after arrival',
+ selectedPlace:'Selected place: {name}',unknownPlace:'Approximate area',searchRegion:'Search on arrival',
  mapHint:'Select a place or quest marker to read its record.',emptyEntry:'Select a chapter, quest or place to read its record.',
  readOnly:'Coming soon',currentStep:'Current objective',doneStep:'Completed',lockedStep:'Pending',walkMark:'Go to marker',travelBusy:'Preparing travel…',
 };

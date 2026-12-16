@@ -30,7 +30,8 @@ import {equipmentAfterChange,equipmentChange} from '../equipment/common/Equipmen
 import {EquipmentForging,freshForging,itemForgingView,syncRandomForging,type ForgingState} from '../crafting/common/EquipmentForging';
 import {forgingAffixText} from '../data/crafting/EquipmentForging';
 import {CultivationRewards} from '../crafting/common/CultivationRewards';
-import {bountyLedger,bountyRoll,bountyTarget,bountyWanted,isBountyTarget,type BountyOrder} from '../automation/common/Bounty';
+import {bountyLedger,bountyRoll,bountyTarget,bountyWanted,guildStop,guildSiteId,requiresCapture,isBountyTarget,type BountyOrder} from '../automation/common/Bounty';
+import {GUILD_POSTINGS,isGuildJob} from '../data/automation/GuildPostings';
 import {GemWorkshop,freshGems,itemGemBonus,type GemState} from '../gems/common/GemWorkshop';
 import {Redemptions,freshRedemptions,redemptionEquipmentSourceLabel,type RedemptionState} from '../redemption/common/Redemption';
 import {gemCapacity} from '../data/gems/Gems';
@@ -72,7 +73,8 @@ import {GROWING_EQUIPMENT,growingDescription,growingQuestVisible,growingJournal}
 import {GrowingEquipmentLoot,growingOwned} from '../equipment/common/GrowingEquipmentLoot';
 import type {EnemyDamageElement} from '../data/combat/EnemyCombat';
 import {ChapterJourney} from '../journey/common/ChapterJourney';
-import {MercenaryContracts,BOARD,INN,MIRA} from '../journey/common/MercenaryContracts';
+import {MercenaryContracts,BOARD,INN,MIRA,guildName} from '../journey/common/MercenaryContracts';
+import {guildSteps} from '../journey/locales/MercenaryText';
 import {CampaignDirector} from '../cinematics/common/CampaignDirector';
 import {EnemyHitResponse} from '../combat/common/EnemyHitResponse';
 import {playableArea,riverChapterArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../data/journey/ChapterJourney';
@@ -233,7 +235,7 @@ export class GameSession {
   return this.huntingExperience().day;
  }
  readonly mercenaries=new MercenaryContracts({
-  game:this,day:commit=>this.contractDay(commit),
+  game:this,day:commit=>this.contractDay(commit),grant:(id,source)=>this.grant(id,1,source),
   near:id=>{
    const s=this.state,anchor=this.areaDef?.objects.find(o=>o.id===id);
    return s.area===INN&&this.areaDef?.id===INN&&!!anchor&&s.status!=='dead'&&!s.dice.active
@@ -473,34 +475,60 @@ export class GameSession {
  }
  bountyLedger(){return bountyLedger(this.state,this.huntingExperience().day);}
  /** A contract uses the local spawn art, never a regular pack member or its rewards. */
- private revealBounty(b:BountyOrder,pursuit:boolean){
-  const s=this.state,p=s.player,clue=HUNT_ENCOUNTERS[b.area]?.[b.site];
-  if(!clue||s.area!==b.area||s.enemies.length>=200||(!pursuit&&dist(p,clue)>1.1))return false;
+ private revealBounty(b:BountyOrder,pursuit:boolean):boolean{
+  const s=this.state,p=s.player,stop=guildStop(b),clue=HUNT_ENCOUNTERS[b.area]?.[b.site];
+  if(s.area!==b.area||s.enemies.length>=200)return false;
+  const templateId=isGuildJob(b.kind)?(pursuit?GUILD_POSTINGS[b.kind].chase:stop?.enemy):bountyWanted(b)?'R1-1':clue?.templateId;
+  if(!templateId)return false;
   for(let i=0;i<8;i++){
    const theta=Math.PI/4*((i+b.serial)%8),candidate={x:p.x+3.6*Math.cos(theta),z:p.z+3.6*Math.sin(theta)};
    const point=this.world.recoverPosition?.(candidate,.55,s.area)??candidate;
    if(dist(p,point)<2||!this.visible(p,point)||this.world.path&&!this.world.path(p,point).length)continue;
-   const wanted=bountyWanted(b),templateId=wanted?'R1-1':clue.templateId;
    b.phase=pursuit?'pursuit':'fight';
-   s.enemies.push(this.spawn({id:bountyTarget(b),kind:wanted?'raider':clue.kind,templateId,contentId:templateId,level:b.level,x:point.x,z:point.z}));
+   s.enemies.push(this.spawn({id:bountyTarget(b),kind:stop||bountyWanted(b)?'raider':clue.kind,templateId,contentId:templateId,level:b.level,x:point.x,z:point.z}));
    this.changed();return true;
   }
   return false;
  }
+ dockAction(){
+  const s=this.state,b=s.bounty;
+  if(!s.action&&!s.dialogue&&!s.dice.active&&s.status!=='dead'&&s.area.startsWith('room-')){
+   const map=this.mercenaries.mapTarget();
+   if(map&&map.area===s.area&&dist(s.player,map.point)<=1.8&&this.visible(s.player,map.point))return {id:map.guildSiteId,point:map.point,name:map.label,verb:map.label};
+  }
+  if(!b||!isGuildJob(b.kind)||b.phase!=='track'||b.area!==s.area||s.status==='dead'||s.action||s.dialogue||s.dice.active)return;
+  const point=guildStop(b);
+  if(!point||point.enemy||dist(s.player,point)>1.1||!this.visible(s.player,point))return;
+  return {id:guildSiteId(b),point,name:guildName(b),verb:guildSteps(b.kind,b.variant!)[b.site]};
+ }
+ interactDock(id:string){
+  if(this.dockAction()?.id!==id)return [];
+  if(id.startsWith('guild-map:'))this.mercenaries.searchMap(id.slice(10));
+  else this.mercenaries.progressBounty(0,true);
+  return this.drain();
+ }
  investigateBounty(){
-  const b=this.state.bounty;
-  return !!b&&b.phase==='track'&&this.revealBounty(b,false);
+  const s=this.state,b=s.bounty;
+  if(!b||b.phase!=='track'||s.area!==b.area)return false;
+  const stop=guildStop(b),point=stop??HUNT_ENCOUNTERS[b.area]?.[b.site];
+  if(!point||dist(s.player,point)>1.1||stop&&!this.visible(s.player,stop))return false;
+  if(stop&&!stop.enemy)return this.advanceBountySite(b);
+  return this.revealBounty(b,false);
+ }
+ private advanceBountySite(b:BountyOrder):boolean{
+  if(isGuildJob(b.kind)&&b.site<2){b.site++;b.phase='track';}
+  else if(bountyRoll(this.state.seed,b).pursue)return this.revealBounty(b,true);
+  else b.phase='paid';
+  this.changed();return true;
  }
  finishBountyFight(){
   const s=this.state,b=s.bounty;
   if(!b||b.area!==s.area||!(b.phase==='fight'||b.phase==='pursuit'))return false;
   const target=s.enemies.find(e=>e.id===bountyTarget(b));
   const expired=b.phase==='pursuit'&&b.remaining<=0;
-  if(!target||!expired&&(target.phase!=='dead'||b.phase==='fight'&&bountyWanted(b)&&dist(s.player,target)>1.2))return false;
-  const next=b.phase==='pursuit'?(expired?'lost':'won'):'paid';
-  if(b.phase==='fight'&&bountyRoll(s.seed,b).pursue){
-   if(!this.revealBounty(b,true))return false;
-  }else b.phase=next;
+  if(!target||!expired&&(target.phase!=='dead'||b.phase==='fight'&&requiresCapture(b)&&dist(s.player,target)>1.2))return false;
+  if(b.phase==='pursuit')b.phase=expired?'lost':'won';
+  else if(!this.advanceBountySite(b))return false;
   this.withdrawEncounterEnemies([target.id]);
   return true;
  }
@@ -1584,7 +1612,7 @@ export class GameSession {
   else this.dialogue('offer','弥菈',s.flags.saw_copy?'她展示了日期和求援段，仍遮住姓名。“入口是否塌了，是你的价钱。”':'她倒扣第三只杯子。“替我拿回遗物匣，共同署名。” 贴身纸袋被她收回：雇主隐瞒了失踪者身份。',[['accept','先说分成。我接受委托，按完成的行动结算。'],['ask_letter','先把藏着的信抄件给我看。'],['reject','我不接约。从信使与军营独立追查。']]);
  }
  choose(id:string):GameEvent[]{
-  const s=this.state,d=s.dialogue;if(!d||s.dice.active||!d.options.some(o=>o.id===id))return [];
+  const s=this.state,d=s.dialogue;if(!d||s.dice.active||!d.options.some(o=>o.id===id)&&!this.mercenaries.permits(id))return [];
   if(d.id.startsWith('resident:')){
    s.dialogue=null;
    const actor=this.areaDef?.objects.find(o=>o.action==='resident'&&o.id===d.id.slice(9));

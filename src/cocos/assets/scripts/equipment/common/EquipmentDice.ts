@@ -57,7 +57,7 @@ export function equippedDefense(s:GameState,gear=equippedGearBonus(s),storyRemat
 export function equippedMaxHealth(s:GameState,gear=equippedGearBonus(s)):number{
  let hp=gear.maxHp+baseMaxHp(s.progression,s.combat.family,effectiveAttribute(s,'vitality',gear)),oath=0;
  for(const id of new Set(Object.values(s.equipment).filter((id):id is string=>typeof id==='string'))){
-  hp+=GROWING_EQUIPMENT[id]?growingStats(id,s.progression.level).maxHp:EQUIPMENT[id]?.maxHp??0;
+  hp+=id.startsWith('GUILD_3_')?equipmentGrowthStats(id,s.progression.level).maxHp:GROWING_EQUIPMENT[id]?growingStats(id,s.progression.level).maxHp:EQUIPMENT[id]?.maxHp??0;
   if(EQUIPMENT[id]?.set==='oath')oath++;
  }
  return hp+(oath>=2?8:0);

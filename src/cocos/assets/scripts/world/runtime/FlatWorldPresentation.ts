@@ -3,7 +3,7 @@ import type {SceneBuilder} from './SceneBuilder';
 import {FlatWorldLayers,PAINTED_TERRAIN_LAYER} from './FlatWorldLayers';
 import {PortalPresentation} from '../../portals/runtime/PortalPresentation';
 import type {GameSession} from '../../core/GameSession';
-import type {Point} from '../../core/Contracts';
+import type {CinematicForeground} from '../../cinematics/runtime/CinematicBlocking';
 
 export class FlatWorldPresentation {
  static readonly terrainLayer=PAINTED_TERRAIN_LAYER;
@@ -28,10 +28,10 @@ export class FlatWorldPresentation {
 
  /** Background coordinates do not follow the camera; the original orthographic
   * camera may pan/zoom/aim exactly as before. No per-frame geometry is rebuilt. */
- update(camera?:Camera,game?:GameSession,subjects?:readonly Point[]):void {
+ update(camera?:Camera,game?:GameSession,foreground?:CinematicForeground):void {
   if(camera)this.camera=camera;
   if(game&&this.world.terrain.mineCrossing)this.roomWalker(game.state.player.x,game.state.player.z);
-  this.layers?.update(camera,subjects,game);this.portals?.update(camera,game);
+  this.layers?.update(camera,foreground,game);this.portals?.update(camera,game);
  }
 
  roomWalker(x:number,z:number){this.layers?.roomWalker(x,z);}

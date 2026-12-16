@@ -6,7 +6,6 @@ require(require.resolve('tsx/cjs',{paths:[cocos]}));
 const simulation=require('./gem-simulation.cjs');
 const {evaluate,journey,seed,limit,drills,fit,reserved,gross}=simulation;
 const roster=[
- ['V5.1 只用直掉',{legacy:true}],
  ['V5.2 各级合成',{mode:'all'}],
  ['V5.2 只用直掉',{}],
  ['V5.2 专合五级',{mode:'priority'}],
@@ -23,11 +22,11 @@ function main(){
  const trials=Number(process.argv.find(a=>a.startsWith('--trials='))?.split('=')[1]||10000);
  assert(Number.isInteger(trials)&&trials>0);
  const schedules=roster.map(([label,settings])=>evaluate(label,settings,trials));
- const summary={seed,trials,limit,drills,fit,reserved,storyGold:gross*2/3,journey:journey(),oldJourney:journey(true),schedules};
+ const summary={seed,trials,limit,drills,fit,reserved,storyGold:gross*2/3,journey:journey(),schedules};
  if(process.argv.includes('--json'))return console.log(JSON.stringify(summary));
  console.log({trials,seed,limit,drills,fit,reserved,storyGold:gross*2/3});
  console.table(schedules);
- console.table([summary.oldJourney.total,summary.journey.total]);
+ console.table([summary.journey.total]);
 }
 if(require.main===module)main();
 module.exports=simulation;

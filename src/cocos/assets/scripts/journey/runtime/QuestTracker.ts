@@ -12,6 +12,7 @@ import {UI_ANTIQUE_METAL} from '../../shared/ui/UiChrome';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {bindButtonFeedback,type ButtonFeedback} from '../../shared/ui/ButtonFeedback';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
+import type {BountyNotice} from '../common/MercenaryContracts';
 import type {SpecialQuestNotice} from '../common/AdventureJournal';
 import {journalUiText as T} from '../locales/AdventureJournalUiText';
 
@@ -19,16 +20,18 @@ export type QuestTrackerLine='area'|'objective'|'quest-route'|'quest-distance'|'
 interface QuestTrackerLayout {left:number;top:number;width:number;scale:number;hit:number;expanded:boolean;portraitGap:number;portraitBottom:number}
 const COLLAPSED_HEIGHT=35,EXPANDED_HEIGHT=56;
 
-/** Main quest disclosure and a shortcut to discovered special quests. */
+interface NoticeRow {button:Node;title:Label;status:Label;action:Label}
+
+/** Main tracker and optional, independently actionable notices below it. */
 export class QuestTracker {
  readonly root:Node;
  readonly textButton:Node;
  readonly navigationButton:Node;
- readonly noticeButton:Node;
  readonly actionLabel:Label;
- private readonly noticeLabel:Label;
- private readonly noticeStatus:Label;
+ private readonly specialRow:NoticeRow;
+ private readonly bountyRow:NoticeRow;
  private specialNotice?:SpecialQuestNotice;
+ private bounty?:BountyNotice;
  private opened:boolean;
  private readonly lines:Record<QuestTrackerLine,Label>;
  private readonly values:Record<QuestTrackerLine,string>={area:'',objective:'','quest-route':'','quest-distance':'','quest-progress':''};
@@ -58,44 +61,23 @@ export class QuestTracker {
   // Digits, m/km and the blocked caption form a small, fixed-size alphabet.
   hud.fixedHudText(this.lines['quest-distance']);
   this.actionLabel=this.buildActionLabel(this.navigationButton,'出发',0);
-  const noticeHeight=COLLAPSED_HEIGHT*scale,noticeHit=Math.max(noticeHeight,hit);
-  this.noticeButton=hud.node('SpecialQuestNotice',hud.root,left+width/2,0,width,noticeHit);
-  const face=hud.node('SpecialQuestNoticeFace',this.noticeButton,0,0,width,noticeHeight);
-  this.buildFrame(face,noticeHeight);
-  const button=this.noticeButton.addComponent(Button);button.transition=Button.Transition.NONE;
-  this.noticeButton.addComponent(BlockInputEvents);
-  this.noticeButton.on(Button.EventType.CLICK,()=>{
+  this.specialRow=this.buildNotice('SpecialQuestNotice',()=>{
    const notice=this.specialNotice;if(notice)hud.actions.click(notice.artifact?'special-quest:'+notice.id:'special-quests');
   });
-  ButtonSurface.attach(this.noticeButton,{parent:face,after:face.getChildByName('SharedGoldFrame')!,x:actionX,width:actionWidth-12*scale,height:noticeHeight-12*scale,radius:M.radius.compact*this.logicalPixel,overlay:true});
-  this.noticeLabel=hud.text(this.noticeButton,'',0,0,1,11*scale,C.ink,18*scale);
-  this.noticeStatus=hud.text(this.noticeButton,'',0,0,1,11*scale,C.ink,18*scale);
-  for(const label of [this.noticeLabel,this.noticeStatus]){applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.lineHeight=label.fontSize*1.2;}
-  this.noticeStatus.horizontalAlign=Label.HorizontalAlign.RIGHT;
-  const noticeAction=this.buildActionLabel(this.noticeButton,T('specialView'),actionX);
-  noticeAction.node.name='SpecialQuestAction';
-  F.tint(this.noticeLabel,'text.normal');F.tint(noticeAction,'state.idle');
-  this.noticeButton.active=false;
+  this.specialRow.action.node.name='SpecialQuestAction';
+  this.bountyRow=this.buildNotice('BountyNotice',()=>hud.actions.click('bounty-notice'));
   this.positionContent();this.setFeedback('state.idle');
  }
 
  get expanded(){return this.opened;}
- get noticeBottom(){
-  const {hitTop,hitHeight}=this.noticeBounds(EXPANDED_HEIGHT*this.layout.scale);
-  return hitTop-hitHeight;
- }
+ get noticeButton(){return this.specialRow.button;}
+ get bountyButton(){return this.bountyRow.button;}
  private get height(){return (this.opened?EXPANDED_HEIGHT:COLLAPSED_HEIGHT)*this.layout.scale;}
- private stackedTouchAnchor(trackerHeight:number,hitHeight:number){
-  const {top,portraitBottom,scale}=this.layout,center=top-trackerHeight/2;
-  const clearOfPortrait=1-(portraitBottom-8*scale-center)/hitHeight;
-  return Math.max(Math.min(.5,trackerHeight/(2*hitHeight)),clearOfPortrait);
- }
- private noticeBounds(trackerHeight:number){
-  const {top,scale,hit,portraitGap}=this.layout,faceHeight=COLLAPSED_HEIGHT*scale;
-  const visibleTop=top-trackerHeight-portraitGap/2;
-  const controlHeight=Math.max(hit,trackerHeight-12*scale);
-  const controlBottom=top-trackerHeight/2-controlHeight*this.stackedTouchAnchor(trackerHeight,controlHeight);
-  return {visibleTop,faceHeight,hitHeight:Math.max(hit,faceHeight),hitTop:Math.min(visibleTop,controlBottom-8*scale)};
+ private get noticeGap(){return this.layout.portraitGap/2;}
+ // Reserve the full stack once so a new notice never shifts a held joystick.
+ get noticeBottom(){
+  const {top,scale,hit}=this.layout,faceHeight=COLLAPSED_HEIGHT*scale;
+  return top-2*(faceHeight+this.noticeGap)+this.noticeGap/2-Math.max(hit,faceHeight+this.noticeGap);
  }
 
  setExpanded(expanded:boolean):void {
@@ -107,22 +89,52 @@ export class QuestTracker {
   this.positionContent();
  }
 
- setSpecialNotice(notice?:SpecialQuestNotice,count=0):void {
-  this.specialNotice=notice;
-  const visible=!!notice;
-  if(this.noticeButton.active!==visible){this.noticeButton.active=visible;this.positionContent();}
-  if(!notice)return;
+ setNotices(notice?:SpecialQuestNotice,count=0,bounty?:BountyNotice):void {
+  const changed=!!this.specialNotice!==!!notice||!!this.bounty!==!!bounty;
+  this.specialNotice=notice;this.bounty=bounty;
+  if(notice){
+   const status=T(notice.artifact?'artifactShort':'secretShort')+(count>1?` +${count-1}`:'');
+   this.fillNotice(this.specialRow,notice.title,status,T('specialView'),'text.normal',notice.artifact?'quality.artifact':'quality.epic','state.idle');
+  }
+  if(bounty){
+   const role:FeedbackRole=bounty.ready&&bounty.travel==='idle'?'state.success':`state.${bounty.travel}`;
+   this.fillNotice(this.bountyRow,bounty.title,bounty.status,bounty.action,role,role,role);
+  }
+  if(changed)this.positionContent();
+ }
+
+ private buildNotice(name:string,click:()=>void):NoticeRow {
+  const {width,scale,hit}=this.layout,{actionX,actionWidth}=this.columns,height=COLLAPSED_HEIGHT*scale;
+  const button=this.hud.node(name,this.hud.root,0,0,width,Math.max(height,hit));
+  const face=this.hud.node(name+'Face',button,0,0,width,height);this.buildFrame(face,height);
+  button.addComponent(Button).transition=Button.Transition.NONE;
+  button.addComponent(BlockInputEvents);button.on(Button.EventType.CLICK,click);
+  ButtonSurface.attach(button,{parent:face,after:face.getChildByName('SharedGoldFrame')!,x:actionX,width:actionWidth-12*scale,height:height-12*scale,radius:M.radius.compact*this.logicalPixel,overlay:true});
+  const caption=()=>{
+   const label=this.hud.text(button,'',0,0,1,11*scale,C.ink,18*scale);
+   applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.lineHeight=label.fontSize*1.2;
+   return label;
+  };
+  const title=caption(),status=caption(),action=this.buildActionLabel(button,'',actionX);
+  status.horizontalAlign=Label.HorizontalAlign.RIGHT;
+  button.active=false;
+  return {button,title,status,action};
+ }
+
+ private fillNotice(row:NoticeRow,title:string,status:string,action:string,titleRole:FeedbackRole,statusRole:FeedbackRole,actionRole:FeedbackRole):void {
   const {textWidth,textX}=this.columns,scale=this.layout.scale;
-  const status=T(notice.artifact?'artifactShort':'secretShort')+(count>1?` +${count-1}`:'');
-  const gap=4*scale,statusWidth=Math.min(textWidth-gap,this.statusWidth(status,11));
-  const titleWidth=textWidth-statusWidth-gap;
-  this.noticeLabel.node.setPosition(textX-(textWidth-titleWidth)/2,0);
-  this.noticeLabel.node.getComponent(UITransform)!.setContentSize(titleWidth,18*scale);
-  this.noticeLabel.string=fitRpgLine(notice.title,titleWidth,this.noticeLabel.fontSize);
-  this.noticeStatus.node.setPosition(textX+(textWidth-statusWidth)/2,0);
-  this.noticeStatus.node.getComponent(UITransform)!.setContentSize(statusWidth,18*scale);
-  this.noticeStatus.string=fitRpgLine(status,statusWidth,this.noticeStatus.fontSize);
-  F.tint(this.noticeStatus,notice.artifact?'quality.artifact':'state.ready');
+  // Keep the starred guild name and daily count together on narrow phone layouts.
+  const compact=row===this.bountyRow&&this.statusWidth(title+status,11)+4*scale>textWidth;
+  const size=compact?10:11,gap=(compact?3:4)*scale;
+  const statusWidth=Math.min(textWidth-gap,this.statusWidth(status,size)),titleWidth=textWidth-statusWidth-gap;
+  const place=(label:Label,x:number,w:number,value:string,role:FeedbackRole)=>{
+   label.fontSize=size*scale;label.lineHeight=label.fontSize*1.2;
+   label.node.setPosition(x,0);label.node.getComponent(UITransform)!.setContentSize(w,18*scale);
+   label.string=fitRpgLine(value,w,label.fontSize);F.tint(label,role);
+  };
+  place(row.title,textX-(textWidth-titleWidth)/2,titleWidth,title,titleRole);
+  place(row.status,textX+(textWidth-statusWidth)/2,statusWidth,status,statusRole);
+  row.action.string=action;F.tint(row.action,actionRole);
  }
 
  setLine(key:QuestTrackerLine,value:string):void {
@@ -150,18 +162,36 @@ export class QuestTracker {
 
  private positionContent():void {
   const {width,scale,hit}=this.layout,{textWidth,textX,actionX}=this.columns,height=this.height;
-  const {visibleTop,faceHeight,hitHeight,hitTop}=this.noticeBounds(height),noticeY=visibleTop-faceHeight/2;
-  this.noticeButton.setPosition(this.layout.left+width/2,noticeY);
-  this.noticeButton.getComponent(UITransform)!.setAnchorPoint(.5,1-(hitTop-noticeY)/hitHeight);
+  const gap=this.noticeGap,pitch=height+gap;
+  const special=this.noticeButton.active=!this.opened&&!!this.specialNotice;
+  const bounty=this.bountyButton.active=!this.opened&&!!this.bounty;
+  // Use the midpoint of each painted gap as a shared touch boundary. Only
+  // the outside edges can grow into free space without stealing a neighbour's taps.
+  const placeNotice=(button:Node,row:number,last:boolean)=>{
+   const touchHeight=last?Math.max(hit,pitch):pitch;
+   button.setPosition(this.layout.left+width/2,this.layout.top-height/2-row*pitch);
+   const transform=button.getComponent(UITransform)!;
+   transform.setContentSize(width,touchHeight);
+   transform.setAnchorPoint(.5,1-pitch/(2*touchHeight));
+  };
+  if(special)placeNotice(this.noticeButton,1,!bounty);
+  if(bounty)placeNotice(this.bountyButton,special?2:1,true);
   this.textButton.setPosition(textX,0);
-  this.textButton.getComponent(UITransform)!.setContentSize(textWidth,Math.max(hit,height-12*scale));
-  this.navigationButton.setPosition(actionX,0);this.navigationButton.getComponent(UITransform)!.setContentSize(hit,hit);
-  // With two nearby rows, keep their visual spacing independent of the touch bands.
-  for(const node of [this.textButton,this.navigationButton]){
+  this.navigationButton.setPosition(actionX,0);
+  const placeControl=(node:Node,w:number,h:number)=>{
    const transform=node.getComponent(UITransform)!;
-   const anchor=this.noticeButton.active?this.stackedTouchAnchor(height,transform.height):Math.max(.5,1-height/(2*transform.height));
-   transform.setAnchorPoint(.5,anchor);
-  }
+   if(special||bounty){
+    const available=this.layout.portraitBottom-8*scale-this.layout.top+height+gap/2;
+    const touchHeight=Math.min(h,Math.max(height,available));
+    transform.setContentSize(w,touchHeight);
+    transform.setAnchorPoint(.5,pitch/(2*touchHeight));
+   }else{
+    transform.setContentSize(w,h);
+    transform.setAnchorPoint(.5,Math.max(.5,1-height/(2*h)));
+   }
+  };
+  placeControl(this.textButton,textWidth,Math.max(hit,height-12*scale));
+  placeControl(this.navigationButton,hit,hit);
   const progress=this.values['quest-progress'],statusKey=progress?'quest-progress':'quest-distance';
   const statusSize=progress?11:9.5,status=this.values[statusKey];
   const statusWidth=status?this.statusWidth(status,statusSize):0;

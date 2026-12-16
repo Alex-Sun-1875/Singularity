@@ -3,6 +3,7 @@ import {validOpening,OPENING_SOURCE} from '../../data/chapters/chapter-01/Openin
 import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../data/equipment/FieldQuestEquipment';
 import {QUICK_LUCKY_RING_SOURCE} from '../../debug/common/DevelopmentTools';
 import {verification} from '../../debug/common/QuickState';
+import {validateVault,validGuildSource} from '../../treasure/common/GuildVault';
 import {validateTreasure,validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
 import {dungeonPlan} from '../../data/world/PalaceDungeons';
 import {validateEconomyRewards} from '../../economy/common/EconomyRewards';
@@ -39,7 +40,8 @@ import {validateHuntingExperience} from '../../progression/common/HuntingExperie
 import {validateMercenaryContracts} from '../../journey/common/MercenaryContracts';
 import {validateHighlandErrands} from '../../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandForgeSource,validHighlandForgeSource} from '../../chapters/chapter-02/common/HighlandPatrol';
-import {validBountySelection,BOUNTY_LEVEL,bountyTarget,bountyRoll,isBountyTarget} from '../../automation/common/Bounty';
+import {guildStop,validBountySelection,BOUNTY_LEVEL,bountyTarget,bountyRoll,isBountyTarget} from '../../automation/common/Bounty';
+import {GUILD_POSTINGS,isGuildJob,legendary} from '../../data/automation/GuildPostings';
 import {validateGems,itemGemBonus} from '../../gems/common/GemWorkshop';
 import {validateRedemptions,validRedemptionEquipmentSource} from '../../redemption/common/RedemptionLedger';
 import {validateChapterTwoEncounters} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
@@ -83,7 +85,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  for(const field of ['iron','runes','cores'] as const)if(!integer(p[field],0,9999))return fail();
  if(Object.keys(p).some(k=>!['x','z','hp','maxHp','focus','maxFocus','resourceVersion','staminaPotions','manaPotions','healthPotions','focusPotions','gold','iron','runes','cores','angle','hurtTime','shield','movingTime'].includes(k)))return fail();
  for(const field of ['flags','receipts','inventory','provenance','pending','encounters','merchantStock','dropRolls','effectCounters','cooldowns'] as const)if(!record(s[field]))return fail();
- if(Object.values(s.flags).some(v=>typeof v!=='boolean')||Object.values(s.receipts).some(v=>!(typeof v==='boolean'||typeof v==='string'&&v.length<300||number(v))))return fail();
+ if(Object.values(s.flags).some(v=>typeof v!=='boolean')||Object.entries(s.receipts).some(([k,v])=>!(typeof v==='boolean'||typeof v==='string'&&v.length<(/^gem-(bounty|loot):/.test(k)?600:300)||number(v))))return fail();
  validateRedemptions(s);validateEconomyRewards(s);validateShopReceipts(s);
  validateHuntingExperience(s.receipts);
  validateHighlandErrands(s);
@@ -120,6 +122,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
   verification(s)&&source===QUICK_LUCKY_RING_SOURCE||
   source==='campaign:star-smith'&&['star-grave','star-vow','star-bell','star-smith'].every(step=>s.receipts['campaign:'+step]===true&&CAMPAIGN_EVENTS[step].sets?.every(flag=>s.flags[flag]===true)));
  else if(GROWING_EQUIPMENT[id])valid=validGrowingSource(s,id,source);
+ else if(source.startsWith('guild-box:'))valid=validGuildSource(s,id,source);
  else if(source.startsWith('treasure:'))valid=validTreasureEquipmentSource(s,id,source);
  else if(source.startsWith('redeem:'))valid=validRedemptionEquipmentSource(s,id,source);
  else if(source.startsWith('boss:v3:'))valid=validBossEquipmentSource(s,id,source);
@@ -138,7 +141,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  const equipped:string[]=[];for(const slot of slots){const id=eq[slot];if(id===null&&slot!=='weapon')continue;const d=typeof id==='string'?EQUIPMENT[id]:null;if(!d||!s.inventory[id!]||equipped.includes(id!)||!(d.slot===slot||d.kind==='ring'&&(slot==='ringLeft'||slot==='ringRight')))return fail();equipped.push(id!);}if(EQUIPMENT[eq.weapon].twoHanded&&eq.offhand)return fail();
  const exclusive=EQUIPMENT[eq.weapon].exclusiveFamily;if(exclusive&&exclusive!==s.combat.family)return fail();
  validateGrowingProgress(s);
- validateEquipmentOwnership(s);
+ validateEquipmentOwnership(s);validateVault(s);
  if(p.maxFocus!==resourceMaximum(s))return fail();
  validateJourneyProgress(s);validateCampaignStages(s);validateChapterTaskEquipment(s);
  if(CAMPAIGN_RULE_RECEIPTS.some(key=>s.receipts[key]!==true))return fail();
@@ -156,7 +159,12 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  if(!Array.isArray(s.enemies)||s.enemies.length>200||!s.enemies.every(enemy)||Object.entries(s.encounters).some(([id,list])=>!area(id)||!Array.isArray(list)||list.length>200||!list.every(enemy)||new Set(list.map(e=>e.id)).size!==list.length)||s.encounters[s.area]&&JSON.stringify(s.enemies)!==JSON.stringify(s.encounters[s.area]))return fail();
  if('bounty' in s){
   const b=s.bounty;
-  if(!b||!validBountySelection(b)||('continuous'in b&&typeof b.continuous!=='boolean')||!area(b.area)||!integer(b.level,BOUNTY_LEVEL,s.progression.level)||!integer(b.chapter,1,8)||typeof b.lucky!=='boolean'||!integer(b.site,0,199)||!HUNT_ENCOUNTERS[b.area]?.[b.site]||!number(b.remaining,0,60)||!['track','fight','pursuit','paid','won','lost'].includes(b.phase))return fail();
+  if(!b||!validBountySelection(b)||('continuous'in b&&typeof b.continuous!=='boolean')||!area(b.area)||!integer(b.level,BOUNTY_LEVEL,s.progression.level)||!integer(b.chapter,1,8)||typeof b.lucky!=='boolean'||!integer(b.site,0,199)||!number(b.remaining,0,60)||!['track','fight','pursuit','paid','won','lost'].includes(b.phase))return fail();
+  if(b.rotate!==undefined&&(!b.continuous||b.rotate!==true)||b.fallback!==undefined&&(!b.continuous||!legendary(b.kind)||legendary(b.fallback)||!isGuildJob(b.fallback)&&b.fallback!=='wanted'&&b.fallback!=='hunt'))return fail();
+  if(isGuildJob(b.kind)){
+   const stop=guildStop(b);
+   if(!stop||b.phase==='fight'&&!stop.enemy||b.phase!=='track'&&b.phase!=='fight'&&b.site!==2||!b.continuous&&b.policy!=='safe')return fail();
+  }else if(!HUNT_ENCOUNTERS[b.area]?.[b.site])return fail();
   if(b.phase!=='track'&&b.phase!=='fight'&&bountyRoll(s.seed,b).pursue!==(b.phase!=='paid'))return fail();
   if(b.phase==='fight'||b.phase==='pursuit'){
    const roster=b.area===s.area?s.enemies:s.encounters[b.area];
@@ -167,6 +175,7 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
   if(!isBountyTarget(e.id))continue;
   const b=s.bounty;
   if(!b||id!==b.area||(b.phase!=='fight'&&b.phase!=='pursuit')||e.id!==bountyTarget(b)||e.respawnSeconds||e.bossId)return fail();
+  if(isGuildJob(b.kind)&&e.templateId!==(b.phase==='pursuit'?GUILD_POSTINGS[b.kind].chase:guildStop(b)?.enemy))return fail();
  }
  validatePetJourneys(s);validatePetAccess(s);
  for(const e of [...s.enemies,...Object.values(s.encounters).flat()]){if(e.lootChapter!==undefined&&(!PLAYABLE_CHAPTERS.some(c=>c.id===e.lootChapter)||!e.bossId||!(e.respawnCount!>0)))return fail();if(e.packId!==undefined&&(typeof e.packId!=='string'||e.packId.length>150||!e.respawnSeconds||!e.id.startsWith(`${e.packId}-`)))return fail();validateEnemyCombat(e,s.time);}validateEnemyHazards(s.enemyHazards,s.enemies);
@@ -185,6 +194,6 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  for(const q of s.projectiles)validateEnemyProjectile(q,s.enemies);
  validateContactSnapshots(s);
  if(s.action!==null){const a=s.action;if(a.accuracy!==undefined&&!number(a.accuracy,100,playerCombatAttributes(s).accuracy+.0000001))return fail();if(!record(a)||typeof a.id!=='string'||!number(a.elapsed,0,10000)||!number(a.duration,0,10000)||!number(a.angle,-1e6,1e6)||!strings(a.hits)||typeof a.emitted!=='boolean'||!number(a.damage,0,10000)||a.attackDamage!==undefined&&!number(a.attackDamage,0,50000)||a.skillId&&(!PURE_SKILLS[a.skillId]||!(s.progression.learned[a.skillId]>0)))return fail();if(a.skillId){const cast=s.combat.casts.find(c=>c.id===a.id);if(!cast||cast.skillId!==a.skillId||a.rank!==cast.rank.rank||!number(a.releaseAt,0,5)||a.kind!==(a.skillId==='COM_01'?'dash':`pure:${a.skillId}`))return fail();}else if(!['sword','staff','bow','bowAim'].includes(a.kind))return fail();}
- if(s.dialogue!==null&&(!record(s.dialogue)||typeof s.dialogue.id!=='string'||typeof s.dialogue.speaker!=='string'||typeof s.dialogue.text!=='string'||!Array.isArray(s.dialogue.options)||s.dialogue.options.length>30||s.dialogue.options.some(o=>!record(o)||typeof o.id!=='string'||typeof o.label!=='string')))return fail();
+ if(s.dialogue!==null&&(!record(s.dialogue)||typeof s.dialogue.id!=='string'||typeof s.dialogue.speaker!=='string'||typeof s.dialogue.text!=='string'||!Array.isArray(s.dialogue.options)||s.dialogue.options.length>(s.dialogue.id==='mercenary:board'?160:30)||s.dialogue.options.some(o=>!record(o)||typeof o.id!=='string'||typeof o.label!=='string')))return fail();
  if(!number(s.movedDistance))return fail();
 }

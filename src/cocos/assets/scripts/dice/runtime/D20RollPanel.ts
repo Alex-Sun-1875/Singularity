@@ -11,7 +11,7 @@ import {D20Motion} from './D20Motion';
 
 const ROLL_MOTION_MS=D20Motion.single,RESULT_PAUSE_MS=D20Motion.settled-ROLL_MOTION_MS;
 type RollTiming={rollMs:number;settledMs:number};
-type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean;timing?:RollTiming;silver?:number};
+type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean;timing?:RollTiming;second?:number;third?:number;lucky?:boolean};
 
 /** Shared native D20 presentation. The caller owns the already committed result. */
 export class D20RollPanel {
@@ -53,8 +53,8 @@ export class D20RollPanel {
   }).catch(error=>{if(!disposed)this.report(error);});
  }
 
- show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',silver?:number){
-  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing,silver};this.side=-this.side;}
+ show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',second?:number,third?:number,ring=second!==undefined){
+  if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing,second,third,lucky:ring};this.side=-this.side;}
   const motion=this.motion!,{width,height,uiUnit:u}=this.hud,safe=sys.getSafeAreaRect(false);
   const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
   const x=(left+right)/2,bottom=Math.max(-height/2,safe.y-height/2)+28*u,top=Math.min(height/2,safe.y+safe.height-height/2)-7*u;
@@ -68,11 +68,11 @@ export class D20RollPanel {
   });
   UiSkin.sprite(root,TREASURE_ART+'veil',width,height).node.name='D20RollVeil';
   if(title){
-   if(silver!==undefined){
+   if(ring){
     const ring=this.hud.node('LuckyRing',root,x,top-18*u,32*u,32*u);
     UiSkin.sprite(ring,'equipment/v3/lucky-ring',31*u,31*u);
    }
-   const caption=this.hud.text(root,title,x,top-(silver===undefined?42:49)*u,Math.min(420*u,w),19*u,C.goldLight,32*u);
+   const caption=this.hud.text(root,title,x,top-(second===undefined?42:49)*u,Math.min(420*u,w),19*u,C.goldLight,32*u);
    caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;applyRpgFont(caption);
    UiSkin.asset(this.hud.node('RewardRule',root,x,top-64*u,232*u,6*u),'settings-title-rule-v11',232*u,6*u,false,u);
   }
@@ -95,7 +95,7 @@ export class D20RollPanel {
  /** An embedded stage keeps the committed throw in the scene across layout changes. */
  rollIn(host:Node,w:number,h:number,u:number,id:string,score:number,example?:{silver?:number;reveal:Node}){
   if(this.motion?.id!==id){
-   this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,silver:example?.silver};
+   this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,second:example?.silver};
    this.side=-this.side;
   }
   this.root=host;
@@ -111,16 +111,16 @@ export class D20RollPanel {
   const active=()=>this.root===root&&isValid(root,true);
   const mount=(assets:TreasureDieAssets)=>{
    if(!active())return;
-   this.die=motion.silver===undefined
+   this.die=motion.second===undefined
     ?new TreasureDie(host,assets,w,h,u,motion.side,motion.timing?.rollMs??ROLL_MOTION_MS)
-    :new D20PairStage(this.hud,host,assets,u,motion.score,motion.silver);
+    :new D20PairStage(this.hud,host,assets,u,motion.score,motion.second,motion.third,motion.lucky);
    this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
    if(motion.finished&&reveal)reveal.active=true;
   };
   const fallback=(error:unknown)=>{
    if(!active())return;
    this.report(error);
-   const value=this.hud.text(host,String(Math.max(motion.score,motion.silver??0)),0,-h*.055,w,68*u,C.goldLight,100*u);
+   const value=this.hud.text(host,String(Math.max(motion.score,motion.second??0,motion.third??0)),0,-h*.055,w,68*u,C.goldLight,100*u);
    value.node.name='D20Fallback';value.horizontalAlign=Label.HorizontalAlign.CENTER;applyRpgFont(value);
    motion.finished=true;if(reveal)reveal.active=true;
   };
@@ -130,7 +130,7 @@ export class D20RollPanel {
 
  update(dt:number){
   const die=this.die,motion=this.motion;if(!die||!motion||motion.finished)return;
-  const settled=motion.silver===undefined?(motion.timing?.settledMs??RESULT_PAUSE_MS):0;
+  const settled=motion.second===undefined?(motion.timing?.settledMs??RESULT_PAUSE_MS):0;
   const previous=motion.elapsed;motion.elapsed+=1000*dt;
   if(previous<die.duration)die.draw(motion.score,Math.min(motion.elapsed,die.duration));
   if(motion.elapsed>=die.duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}

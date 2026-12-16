@@ -1,19 +1,17 @@
-import {CHEST_REWARDS,CHEST_POLICY,CHEST_QUALITY_BANDS,BLUEPRINT_EXTRAS} from '../../data/treasure/ChestRewards';
-export {CHEST_QUALITY_BANDS};
+import {chestPrize,duplicateGold,CHEST_POLICY,BLUEPRINT_EXTRAS,type ChestPrize} from '../../data/treasure/ChestRewards';
+import {chestRolls,chestLoot,validDraw,type ChestDraw} from './ChestDraw';
 import type {GameState} from '../../core/GameSession';
-import {EQUIPMENT} from '../../data/equipment/Equipment';
-import {REGIONAL_LOOT_POOLS} from '../../data/campaign/CampaignLoot';
 import {equipmentD20,equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
-import {gemTierForLevel,GEM_STATS,gemBankKey} from '../../data/gems/Gems';
+import {gemTierForLevel} from '../../data/gems/Gems';
 import {CHESTS,TREASURE_TRAILS,TREASURE_POLICY,chestById,chestName,chestSource,treasureCheckId,treasureCheck,trailById,type ChestDef,type ChestTier,type TreasureClue,type TreasureTrail} from '../../data/treasure/TreasureCatalog';
 import {treasureText as T} from '../locales/TreasureText';
 import {HIGHLAND_BLUEPRINT_CACHES,highlandPatrolRounds,type HighlandBlueprintCache} from '../../data/chapters/chapter-02/HighlandBlueprints';
 
 export type ChestOpening='roll'|'lock'|'force'|'key'|'kit';
 export interface ChestRemainder {iron:number;runes:number;cores:number;healthPotions:number}
-export interface ChestRecord {level:number;style:'WAR'|'BOW'|'FIR'|'THU';foundBy:'visible'|'spot'|'search'|'clues'|null;opened:boolean;method:ChestOpening|null;score?:number;duplicate:boolean;left:ChestRemainder}
+export interface ChestRecord {level:number;style:'WAR'|'BOW'|'FIR'|'THU';foundBy:'visible'|'spot'|'search'|'clues'|null;opened:boolean;method:ChestOpening|null;draw?:ChestDraw;duplicate:boolean;left:ChestRemainder}
 export interface TreasureState {version:1;tools:number;kits:number;purchases:{tools:number;kits:number};chests:Record<string,ChestRecord>}
-export interface ChestReward extends ChestRemainder {gold:number;item:string|null;bank:Record<string,number>;gemTier:number}
+export interface ChestReward extends ChestRemainder {gold:number;item:string|null;bank:Record<string,number>;gems:number[];chooseItem:boolean;chooseGem:boolean;quality?:ChestPrize['quality']}
 export const freshTreasure=():TreasureState=>({version:1,tools:TREASURE_POLICY.initialTools,kits:0,purchases:{tools:0,kits:0},chests:{}});
 export const emptyRemainder=():ChestRemainder=>({iron:0,runes:0,cores:0,healthPotions:0});
 export const clueKey=(id:string)=>`treasure:clue:${id}`;
@@ -59,27 +57,21 @@ export const trapState=(s:GameState,d:ChestDef):'none'|'armed'|'disarmed'|'trigg
 export const remainingTreasure=(r:ChestRecord)=>Object.values(r.left).some(n=>n>0);
 const random=(seed:number,id:string,part:string)=>equipmentRandomWord(seed,`${chestSource(id)}:${part}`)/4294967296;
 export const chestScore=(seed:number,id:string)=>equipmentD20(seed,`${chestSource(id)}:opening-d20`);
-/** D20 openings use the shown quality bands. Other methods use a seeded roll. */
-export function chestReward(seed:number,d:ChestDef,r:Pick<ChestRecord,'level'|'score'>):ChestReward {
+export const mapChestRolls=(seed:number,id:string,pair:boolean)=>chestRolls(seed,chestSource(id)+':opening-d20',pair);
+export function chestReward(seed:number,d:ChestDef,r:{level:number;score?:number;draw?:ChestDraw}):ChestReward {
  if(d.blueprint){
   const [kind,amount]=BLUEPRINT_EXTRAS[Math.floor(random(seed,d.id,'blueprint-extra')*BLUEPRINT_EXTRAS.length)];
-  return {...emptyRemainder(),[kind]:amount,gold:0,item:null,bank:{},gemTier:1};
+  return {...emptyRemainder(),[kind]:amount,gold:0,item:null,bank:{},gems:[],chooseGem:false,chooseItem:false};
  }
- const row=CHEST_REWARDS[d.tier-1],n=random(seed,d.id,'quality');
- const scored=r.score!==undefined,score=r.score??Math.floor(n*20)+1,bands=CHEST_QUALITY_BANDS[d.tier];
- const quality=!scored&&d.tier===1?(n<row.alternateChance?'普通':'精良'):!scored&&d.tier===2?(n<row.alternateChance?'稀有':'精良'):bands.find(b=>score<=b.high)?.quality;
- const candidates=quality==='普通'?Object.values(EQUIPMENT):(REGIONAL_LOOT_POOLS[d.chapter===1?'R1':d.chapter===2?'R2':'R3']??[]).map(v=>EQUIPMENT[v.id]);
- const pool=Array.from(new Set(candidates.filter(item=>!item.id.startsWith('OPEN_')&&item.quality===quality&&(item.requiredLevel??item.level)<=d.chapter*10).map(item=>item.id))).sort();
- const pays=scored||random(seed,d.id,'equipment')<row.equipmentChance,item=pays&&pool.length?pool[Math.min(pool.length-1,Math.floor(random(seed,d.id,'item')*pool.length))]:null;
- if((scored||row.equipmentChance===1)&&!item)throw new Error('Missing treasure reward pool '+d.id);
- const gemTier=Math.max(1,Math.min(gemTierForLevel(r.level),gemTierForLevel(d.chapter*10),row.gemCap)),bank:Record<string,number>={};
- if(random(seed,d.id,'gem')<row.gemChance){const stat=GEM_STATS[Math.floor(random(seed,d.id,'gem-stat')*GEM_STATS.length)];bank[gemBankKey(stat,gemTier)]=row.units;}
- return {gold:row.gold*d.chapter,iron:row.iron,runes:row.runes,cores:row.cores,healthPotions:row.potions,item,bank,gemTier};
+ // The lab supplies a face. A live receipt always reuses its locked dice and pool.
+ const draw=r.draw??{rolls:[r.score??chestScore(seed,d.id)],index:0,mask:0x7fff,bow:false};
+ const prize=chestPrize(d.tier,Math.max(...draw.rolls),r.level,d.chapter);
+ return chestLoot(seed,chestSource(d.id),prize,draw);
 }
 export function materialReward(seed:number,d:ChestDef,r:ChestRecord):ChestReward {
  const reward=chestReward(seed,d,r);
  if(r.method==='force'){reward.gold=Math.floor(reward.gold*CHEST_POLICY.forcedShare);reward.iron=Math.floor(reward.iron*CHEST_POLICY.forcedShare);}
- if(r.duplicate){reward.gold+=d.tier*CHEST_POLICY.duplicateGold;reward.iron+=d.tier*CHEST_POLICY.duplicateIron;}
+ if(r.duplicate)reward.gold+=duplicateGold(reward.gold);
  return reward;
 }
 export function treasureGemGift(s:GameState,source:string):{bank:Record<string,number>;level:number;stage:number}|null {
@@ -108,16 +100,25 @@ export function validateTreasure(s:GameState):void {
  }
  let tools=TREASURE_POLICY.initialTools+t.purchases.tools*3,kits=t.purchases.kits;
  for(const [id,r]of Object.entries(t.chests)){
-  const d=chestById(id);if(!d)return fail();if(!object(r)||!keys(r,['level','style','foundBy','opened','method','duplicate','left',...(r.method==='roll'?['score']:[])])||!integer(r.level,s.progression.level,1)||!['WAR','BOW','FIR','THU'].includes(r.style)||![null,'visible','spot','search','clues'].includes(r.foundBy)||typeof r.opened!=='boolean'||typeof r.duplicate!=='boolean'||![null,'roll','lock','force','key','kit'].includes(r.method)||!object(r.left)||!keys(r.left,['iron','runes','cores','healthPotions'])||!s.flags['visited:'+d.area])fail();
+  const d=chestById(id);if(!d)return fail();if(!object(r)||!keys(r,['level','style','foundBy','opened','method','duplicate','left',...(r.draw?['draw']:[])])||!integer(r.level,s.progression.level,1)||!['WAR','BOW','FIR','THU'].includes(r.style)||![null,'visible','spot','search','clues'].includes(r.foundBy)||typeof r.opened!=='boolean'||typeof r.duplicate!=='boolean'||![null,'roll','lock','force','key','kit'].includes(r.method)||!object(r.left)||!keys(r.left,['iron','runes','cores','healthPotions'])||!s.flags['visited:'+d.area])fail();
   if(r.foundBy&&!chestSiteRevealed(s,d))fail();
   if(d.blueprint&&((r.foundBy!==null&&r.foundBy!=='clues')||r.duplicate||r.opened&&r.method!=='key'))fail();
-  if(r.method==='roll'&&(!r.opened||r.score!==chestScore(s.seed,id)))fail();
+  if(r.draw){
+   const draw=r.draw;
+   if(d.blueprint||!r.method||!r.foundBy||d.sealed&&!trailComplete(s,d.chain)||!object(draw)||!keys(draw,['rolls','index','mask','bow'])||
+      !Array.isArray(draw.rolls)||(draw.rolls.length!==1&&(draw.rolls.length!==2||d.tier===5))||
+      JSON.stringify(draw.rolls)!==JSON.stringify(mapChestRolls(s.seed,id,draw.rolls.length===2))||
+      !validDraw(chestPrize(d.tier,Math.max(...draw.rolls),r.level,d.chapter),draw))fail();
+  }else if(!d.blueprint&&(r.method||r.opened))fail();
   if(r.foundBy==='visible'&&d.hidden||r.foundBy==='spot'&&(d.sealed||!checkPassed(s,d,'spot'))||r.foundBy==='search'&&s.receipts[`${chestSource(id)}:searched`]!==true||r.foundBy==='clues'&&!trailComplete(s,d.chain))fail();
   if(r.foundBy&&!d.hidden&&r.foundBy!=='visible'||r.opened&&(!r.foundBy||d.sealed&&!trailComplete(s,d.chain)))fail();
   const lock=s.dice.records[treasureCheckId(id,'lock')];if(lock){tools--;if(lock.committed&&lock.rolls[lock.rolls.length-1].critical==='success')tools++;}
-  if(r.opened){if(s.receipts[`${chestSource(id)}:opened`]!==r.method||!r.method)fail();if(r.method==='lock'&&!checkPassed(s,d,'lock')||r.method==='force'&&(!d.breakable||!checkPassed(s,d,'force'))||r.method==='key'&&!trailComplete(s,d.chain))fail();if(r.method==='kit')kits--;const reward=materialReward(s.seed,d,r);for(const key of Object.keys(r.left) as (keyof ChestRemainder)[])if(!integer(r.left[key],reward[key]))fail();
+  if(r.method){if(s.receipts[`${chestSource(id)}:opened`]!== (r.opened?r.method:undefined))fail();if(r.method==='lock'&&!checkPassed(s,d,'lock')||r.method==='force'&&(!d.breakable||!checkPassed(s,d,'force'))||r.method==='key'&&!trailComplete(s,d.chain))fail();if(r.method==='kit'&&r.opened)kits--;}
+  if(r.opened){if(!r.method)fail();const reward=materialReward(s.seed,d,r);
+   if(reward.item&&!r.duplicate&&s.receipts['grant:'+chestSource(id)+':'+reward.item]!==true)fail();
+   for(const key of Object.keys(r.left) as (keyof ChestRemainder)[])if(!integer(r.left[key],reward[key]))fail();
    const gifts=s.gems.transactions.filter(v=>v.kind==='loot'&&v.source===chestSource(id));if(gifts.length!==(Object.keys(reward.bank).length?1:0))fail();
-  }else if(r.method!==null||r.duplicate||Object.values(r.left).some(n=>n!==0)||s.receipts[`${chestSource(id)}:opened`]!==undefined)fail();
+  }else if(r.duplicate||Object.values(r.left).some(n=>n!==0)||s.receipts[`${chestSource(id)}:opened`]!==undefined)fail();
  }
  if(t.tools!==tools||t.kits!==kits||['tools','kits'].some(k=>(s.receipts[`treasure:purchase:${k}`]??0)!==t.purchases[k as 'tools'|'kits']))fail();
  for(const [id,r]of Object.entries(s.dice.records))if(id.startsWith('treasure:')){

@@ -1,7 +1,7 @@
 import type {GameState} from '../../core/GameSession';
 import {EQUIPMENT,MERCHANTS} from '../equipment/Equipment';
 import {SUPPLIES,type SupplyId} from '../equipment/Supplies';
-import {GEM_STATS,gemName,gemValueText,type GemStat} from '../gems/Gems';
+import {GEM_STATS,GEM_TIERS,GEM_POLICY,GEM_SYNTHESIS_SUCCESS_PERCENT,gemName,gemValueText,type GemStat} from '../gems/Gems';
 import {GEM_PRICES,GEM_TRADE_LEVELS,GEM_TRADE_CHAPTERS,SHOP_PRICES} from '../economy/Economy';
 import {playableArea,chapterForArea} from '../journey/ChapterJourney';
 
@@ -38,7 +38,7 @@ export function shopProducts(merchant:string):ShopProduct[]{
  const products:ShopProduct[]=Object.keys(definition.stock).map(id=>{const d=EQUIPMENT[id];return {id,kind:'equipment',item:id,name:d.name,description:`穿戴需求 Lv${d.requiredLevel??d.level}\n${d.description}`,price:definition.prices[id],level:1,chapter:chapterForArea(service.area)};});
  if(service.supplies)for(const [id,d]of Object.entries(SUPPLIES))products.push({id,kind:'supply',supply:id as SupplyId,name:d.name,description:'旅行途中按需补充；安全整备处仍提供基础配给。',price:SHOP_PRICES.resource,level:1,chapter:1});
  if(service.gems){
-  for(let tier=1;tier<=5;tier++)for(const stat of GEM_STATS)products.push({id:gemProductId(stat,tier),kind:'gem',name:gemName(tier),description:`标准宝石1颗 · 晶质5份\n${gemValueText(stat,tier)}\n可无损拆卸，三个同属性同阶宝石确定合成。`,price:GEM_PRICES[tier],level:GEM_TRADE_LEVELS[tier],chapter:GEM_TRADE_CHAPTERS[tier],stat,tier});
+  for(const tier of GEM_TIERS)for(const stat of GEM_STATS)products.push({id:gemProductId(stat,tier),kind:'gem',name:gemName(tier),description:`标准宝石1颗 · 晶质5份\n${gemValueText(stat,tier)}\n可无损拆卸。${tier===GEM_TIERS.length?'已达最高级。':`${GEM_POLICY.inputGems} 颗同属性同级合成，成功率 ${GEM_SYNTHESIS_SUCCESS_PERCENT}%。`}`,price:GEM_PRICES[tier],level:GEM_TRADE_LEVELS[tier],chapter:GEM_TRADE_CHAPTERS[tier],stat,tier});
   products.push({id:'DRILLS',kind:'drills',name:'开孔材料',description:'用于开启装备额外孔位，不兑换宝石。任务与首领也可获得。',price:SHOP_PRICES.drills,level:6,chapter:1});
  }
  return products;

@@ -64,15 +64,18 @@ const TreasureD20 = (() => {
   }
   g.closePath();
  }
- function engrave(g, face, originX, originY) {
+ function strokeBorder(g, face, color) {
   const cap = face.keys.map(key => facePosition(face,pointOn(vertices[key],face.normal)));
   const border = cap.map(pos => mix(pos,[.5,.5],.105).map(a=>a*square));
-  g.save();
-  g.translate(originX,originY);
   carvedBorder(g,border);
   g.lineWidth = 1.35;
-  g.strokeStyle = '#00ff00';
+  g.strokeStyle = color;
   g.stroke();
+ }
+ function engrave(g, face, originX, originY) {
+  g.save();
+  g.translate(originX,originY);
+  strokeBorder(g,face,'#00ff00');
   g.fillStyle = '#ff0000';
   g.font = '55px Georgia, serif';
   g.textAlign = 'center';
@@ -166,8 +169,8 @@ const TreasureD20 = (() => {
  // The result is recorded before this animation. Only the pose and travel change here.
  function throwState(value, milliseconds, side = 1, motion) {
   if(motion){
-   const {tumble}=motion,axis=unit([.82,side*.94,side*.31]);
-   const q=tumble>=1?poses.get(value):compose(quaternion(axis,tumble*2*TAU),slerp(poses.get(16),poses.get(value),tumble));
+   const {tumble,turns}=motion,axis=unit([.82,side*.94,side*.31]);
+   const q=tumble>=1?poses.get(value):compose(quaternion(axis,turns*TAU),slerp(poses.get(16),poses.get(value),tumble));
    return {...motion,q};
   }
   const t = clamp(milliseconds / DURATION);
@@ -219,8 +222,11 @@ const TreasureD20 = (() => {
   '  gl_Position=vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*perspective/5.8);',
   '}'
  ].join('\n');
+ // The data lab injects the game's colour shader. Standalone art previews use gold.
+ const finishShader=typeof D20_FINISH_GLSL==='string'?D20_FINISH_GLSL:'';
  const FRAGMENT_SHADER = [
-  'precision mediump float;',
+  'precision highp float;',
+  'uniform float finishId;',
   'uniform sampler2D carving;',
   'uniform mediump float focus;',
   'varying vec3 position;',
@@ -243,9 +249,10 @@ const TreasureD20 = (() => {
   'float ribbon(vec3 r,vec3 light){',
   ' return 0.5*(pow(max(dot(r,light),0.0),11.0)+pow(max(dot(r,light*vec3(-1,1,1)),0.0),11.0));',
   '}',
-  'void main(){',
+  finishShader||[
+  'vec3 dieSurface(float finishId,float eyeScale){',
   ' vec3 n=normalize(direction);',
-  ' vec3 eye=normalize(vec3(0,0,1)-position*(1.0-focus)/5.8);',
+  ' vec3 eye=normalize(vec3(0,0,1)-position*eyeScale);',
   ' vec3 r=reflect(-eye,n);',
   ' vec3 vertical=vec3(1,-1,1);',
   ' vec3 broadLight=normalize(vec3(-0.6,0.65,1.0));',
@@ -274,7 +281,12 @@ const TreasureD20 = (() => {
   '   float edge=clamp(window*0.25+strip*0.58+sky*0.16,0.0,0.76);',
   '   gold=mix(gold,vec3(1.0,0.936,0.335),edge);',
   ' }',
-  ' gl_FragColor=vec4(clamp(gold,0.0,1.0),1.0);',
+  ' return gold;',
+  '}'
+  ].join('\n'),
+  'void main(){',
+  ' vec3 surface=dieSurface(finishId,(1.0-focus)/5.8);',
+  ' gl_FragColor=vec4(clamp(surface,0.0,1.0),1.0);',
   '}'
  ].join('\n');
 
@@ -316,16 +328,36 @@ const TreasureD20 = (() => {
   gl.uniform1i(gl.getUniformLocation(program,'carving'),0);
   const pose=gl.getUniformLocation(program,'pose');
   const focus=gl.getUniformLocation(program,'focus'),perspective=gl.getUniformLocation(program,'perspective');
-  return frame=>{
+  const material=gl.getUniformLocation(program,'finishId');
+  return (frame,finish)=>{
    if(gl.isContextLost())return null;
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniform4fv(pose,frame.q);
+   gl.uniform1f(material,finish==='silver'?1:finish==='purple'?2:0);
    gl.uniform1f(focus,frame.focus);gl.uniform1f(perspective,frame.perspective??(1-frame.focus));
    gl.drawArrays(gl.TRIANGLES,0,buffer.length/8);
    return sprite;
   };
  }
 
+ // A single bilinear resize can skip whole strokes in the small palette tiles.
+ // Reuse half-size surfaces across rolls, averaging four source pixels at a time.
+ const reduced=[];
+ function downsample(image,size){
+  for(let i=0;image.width>=size*2;i++){
+   if(!reduced[i]){
+    const c=document.createElement('canvas');
+    c.width=c.height=image.width/2;
+    const ctx=c.getContext('2d');
+    ctx.globalCompositeOperation='copy';
+    reduced[i]=ctx;
+   }
+   const ctx=reduced[i];
+   ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
+   image=ctx.canvas;
+  }
+  return image;
+ }
  let paint3D;
  function flatPath(ctx, points){
   ctx.beginPath();
@@ -333,7 +365,8 @@ const TreasureD20 = (() => {
   for(const pt of points.slice(1))ctx.lineTo(...pt);
   ctx.closePath();
  }
- function drawFallback(g,frame,x,y,radius,parallax){
+ function drawFallback(g,frame,x,y,radius,parallax,finish){
+  const silver=finish==='silver',purple=finish==='purple';
   const transform=p=>rotate(frame.q,p);
   const project=p=>{
    const [px,py,pz]=transform(p);
@@ -350,7 +383,21 @@ const TreasureD20 = (() => {
    const frontLight=sideLight(n);
    const lit=frontLight+(sideLight([n[0],-n[1],n[2]])-frontLight)*frame.focus/2;
    const amount=clamp(.28+lit*.63);
-   g.fillStyle=rgb([69+185*amount**.88,38+184*amount**2.02,3+19*amount**3.2]);
+   const gold=[69+185*amount**.88,38+184*amount**2.02,3+19*amount**3.2];
+   if(silver){
+    const tone=smooth(clamp((dot(gold,[.2126,.7152,.0722])/255-.132)/.688));
+    const metal=mix([116,118,126],[244,244,249],tone);
+    if(p.face){
+     const [cx,cy]=center(points),span=radius*.35;
+     const sheen=g.createLinearGradient(cx-span*.5,cy-span,cx+span*.5,cy+span);
+     sheen.addColorStop(0,rgb(mul(metal,.93)));
+     sheen.addColorStop(.48,rgb(mix(metal,[255,252,250],.72)));
+     sheen.addColorStop(1,rgb(metal));
+     g.fillStyle=sheen;
+    }else g.fillStyle=rgb(metal);
+   }else if(purple){
+    g.fillStyle=rgb([dot(gold,[-.132,1.5746,-.4425]),dot(gold,[.2551,.4596,.2853]),dot(gold,[.814,.7151,-.5291])]);
+   }else g.fillStyle=rgb(gold);
    g.fill();
    g.lineWidth=.5;
    g.strokeStyle=g.fillStyle;
@@ -362,19 +409,29 @@ const TreasureD20 = (() => {
    g.save();
    g.clip();
    g.transform(...mul(sub(toRight,at),10),...mul(sub(at,toTop),10),...at);
+   if(silver){
+    g.save();
+    const scale=1/(square*.91);
+    g.scale(scale,scale);
+    g.translate(-square/2,-square/2);
+    strokeBorder(g,f,'rgba(249,249,255,.28)');
+    g.restore();
+   }
+   // Measure the ink at normal font size. Subpixel font metrics can put the digit outside its face.
+   g.scale(.01,.01);
    g.textAlign='center';
    g.textBaseline='middle';
-   g.font='.49px Georgia, serif';
-   g.fillStyle='#fff0c5';
-   g.strokeStyle='#703306';
-   g.lineWidth=.026;
+   g.font='49px Georgia, serif';
+   g.fillStyle=silver?'#20242c':purple?'#ffecff':'#fff0c5';
+   g.strokeStyle=silver?'#fafcff':purple?'#47257b':'#703306';
+   g.lineWidth=2.6;
    const value=String(f.value),labelAt=inkCenter(g,value,0,0);
    g.strokeText(value,...labelAt);
    g.fillText(value,...labelAt);
    g.restore();
   }
  }
- function draw(canvas, frame) {
+ function draw(canvas, frame, finish='gold') {
   const width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height)return;
   const pixels=Math.min(2,window.devicePixelRatio||1);
@@ -398,8 +455,9 @@ const TreasureD20 = (() => {
   g.save();
   g.globalAlpha=frame.opacity;
   g.save();
-  g.translate(x,floor+3+(y-floor-3)*frame.focus);
-  g.scale(1,.23+.77*frame.focus);
+  const shadowFocus=finish==='silver'?frame.focus*.18:frame.focus;
+  g.translate(x,floor+3+(y-floor-3)*shadowFocus);
+  g.scale(1,.23+.77*shadowFocus);
   const span=radius*(.86+frame.lift*1.4+.26*frame.focus);
   const shadow=g.createRadialGradient(0,0,0,0,0,span);
   shadow.addColorStop(0,'rgba(8,5,5,'+(.49-frame.lift*1.35-.26*frame.focus)+')');
@@ -409,12 +467,12 @@ const TreasureD20 = (() => {
   g.fillRect(-span,-span,span*2,span*2);
   g.restore();
   if(paint3D===undefined)paint3D=gpuRenderer();
-  const sprite=paint3D?.(frame);
+  const sprite=paint3D?.(frame,finish);
   if(sprite){
    const span=2*radius/PROJECTION;
-   g.drawImage(sprite,x-span/2,y-span/2,span,span);
+   g.drawImage(downsample(sprite,span*pixels),x-span/2,y-span/2,span,span);
   }else{
-   drawFallback(g,frame,x,y,radius,parallax);
+   drawFallback(g,frame,x,y,radius,parallax,finish);
   }
   g.restore();
  }

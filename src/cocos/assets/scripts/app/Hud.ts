@@ -19,6 +19,7 @@ import {AREAS} from '../data/world/WorldData';
 import {EQUIPMENT,type ItemDef} from '../data/equipment/Equipment';
 import {MapPanel} from '../navigation/runtime/MapPanel';
 import {AdventureJournalPanel,type JournalOpenOptions} from '../journey/runtime/AdventureJournalPanel';
+import {bountyNotice,type BountyTravel} from '../journey/common/MercenaryContracts';
 import {specialQuestNotices} from '../journey/common/AdventureJournal';
 import {HUD_FEEDBACK_PREFIX,UiSkin} from '../shared/ui/UiSkin';
 import {FeedbackView as F} from '../shared/ui/FeedbackView';
@@ -114,7 +115,8 @@ export class Hud {
  private captionLane=0;private captionLaneBottom=0;
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
- private specialQuestSession?:GameSession;private specialQuestRevision=-1;private specialQuestLocale?:GameLocale;
+ private noticeSession?:GameSession;private noticeRevision=-1;private noticeLocale?:GameLocale;
+ private noticeDay=-1;private noticeTravel:BountyTravel='idle';private noticeSeconds=0;
  private automationState:AutomationHudState&{taskId?:string}={mode:'manual',navigating:false,paused:false,status:''};
  private tooltips=new Map<string,string>();private touchMode=false;private disabledShades=new Map<string,Node>();
  private skillDescription:Node|null=null;
@@ -464,9 +466,9 @@ export class Hud {
   const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
   const portraitBottom=stats.position.y+portrait.position.y-portrait.getComponent(UITransform)!.height/2;
   this.questTracker=new QuestTracker(this,{left,top:top-statsH-portraitGap,width:statsW,scale:questScale,hit:this.touchMode?touchMin:48,expanded:questExpanded,portraitGap,portraitBottom});
-  this.specialQuestRevision=-1;
+  this.noticeRevision=-1;
   this.navigationButton=this.questTracker.navigationButton;this.automationLabel=this.questTracker.actionLabel;
-  for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton,this.questTracker.noticeButton])this.pointerTargets.add(target);
+  for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton,this.questTracker.noticeButton,this.questTracker.bountyButton])this.pointerTargets.add(target);
   // Medallion centres sit toward the outer gold lip. Empty mounts remain
   // decorative extension points and never intercept map/world input.
   const toolHit=this.touchMode?touchMin:48,toolFace=this.touchMode?28*pixelScale:32,reserveFace=this.touchMode?18*pixelScale:20;
@@ -746,12 +748,19 @@ export class Hud {
   dock.setPosition(x,y);
  }
  private setQuestLine(key:QuestTrackerLine,value:string){this.questTracker?.setLine(key,value);}
- setSpecialQuestNotice(game:GameSession,visible:boolean){
-  if(!visible){if(this.specialQuestRevision!==-1)this.questTracker?.setSpecialNotice();this.specialQuestRevision=-1;return;}
-  const locale=currentLocale();
-  if(this.specialQuestSession===game&&this.specialQuestRevision===game.contentRevision&&this.specialQuestLocale===locale)return;
-  this.specialQuestSession=game;this.specialQuestRevision=game.contentRevision;this.specialQuestLocale=locale;
-  const notices=specialQuestNotices(game);this.questTracker?.setSpecialNotice(notices[0],notices.length);
+ setQuestNotices(game:GameSession,visible:boolean,day=-1,travel:BountyTravel='idle'){
+  // The session already tracks threats and the full disengagement delay.
+  if(!visible||game.state.combat.engagement){
+   if(this.noticeRevision!==-1)this.questTracker?.setNotices();
+   this.noticeRevision=-1;return;
+  }
+  const locale=currentLocale(),b=game.state.bounty,seconds=b?.phase==='pursuit'?Math.ceil(b.remaining):0;
+  if(this.noticeSession===game&&this.noticeRevision===game.contentRevision&&this.noticeLocale===locale&&
+    this.noticeDay===day&&this.noticeTravel===travel&&this.noticeSeconds===seconds)return;
+  this.noticeSession=game;this.noticeRevision=game.contentRevision;this.noticeLocale=locale;
+  this.noticeDay=day;this.noticeTravel=travel;this.noticeSeconds=seconds;
+  const notices=specialQuestNotices(game);
+  this.questTracker?.setNotices(notices[0],notices.length,bountyNotice(game,travel));
  }
  setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false,bossChallenge=false){
   this.automationState.mode=mode;this.automationState.navigating=navigating;this.automationState.status=status;this.automationState.paused=paused;this.automationState.taskId=taskId;this.automationState.experience=experience;

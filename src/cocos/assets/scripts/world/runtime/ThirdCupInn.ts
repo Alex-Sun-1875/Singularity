@@ -1,7 +1,6 @@
 import type {AreaDef} from '../../core/Contracts';
 import {INN_OPENING} from '../../data/world/SceneDressing';
 import {HouseGeometry} from './HouseGeometry';
-import {doorOpening} from './TownDoorLeaves';
 
 export const INN_ATLAS='flat2d/terrain-v1/third-cup';
 // Pixel rectangles from source-art/maps/stonebridge-shop-interiors/third-cup/bake.py.
@@ -9,10 +8,8 @@ export const INN_ATLAS='flat2d/terrain-v1/third-cup';
 // painted top face, so it stands up in the walk view and lies flat on the map.
 const cuts={
  floor:[8,8,1232,1016],jobs:[1256,8,784,324],casks:[1256,348,784,324],
- pennant:[1379,1058,134,260],blank:[1800,1800,32,32],
  banner:[1280,1032,760,336],panel:[1000,1384,740,328],
- jamb:[1342,688,140,324],post:[1259,9,66,315],lintel:[1488,688,327,67],
- rail:[1000,1385,740,48],wood:[1020,1630,710,55],
+ post:[1259,9,66,315],rail:[1000,1385,740,48],
  desk:[8,1040,580,303],bar:[608,1040,657,318],
  travellers:[8,1368,506,316],cups:[528,1368,451,302],
  hearth:[8,1696,316,338],booth:[350,1696,548,336],
@@ -27,42 +24,30 @@ const layout={tiles:[],splitAt:keys.length,rows:1,regions:keys.map(key=>{
  return [(x-4)/2048,(y-4)/2048,(w+8)/2048,(h+8)/2048] as const;
 })};
 const batch=()=>new HouseGeometry<number>(undefined,0,0,0,0,1,layout);
-export const innDoorLeaf=[1485/2048,742/2048,161/2048,265/2048] as const;
+const backBayStart=2.94,panelInset=.10;
+// The interaction point is in the aisle. Project the prompt from the lower
+// edge of the notices on the wall, independently of the navigation target.
+export function innBoard(room:AreaDef){
+ const back=room.exits.find(e=>e.doorway?.direction.z===-1)?.doorway?.threshold;
+ const approach=room.objects.find(o=>o.action==='journey_board');
+ if(!back||!approach)return;
+ return {mount:{x:back.x-(backBayStart+room.width/2)/2,z:back.z+panelInset},approach};
+}
 
 export function thirdCupGeometry(room:AreaDef){
- const shell=batch(),furniture=batch(),survey=batch(),surround=batch(),lockbox=batch();
+ const shell=batch(),furniture=batch(),survey=batch(),lockbox=batch();
  const {width,depth}=room;
  shell.floor(0,0,width,depth,0,cell('floor'));
- // Only present when inside. The approaching street keeps its paving.
- surround.floor(0,0,90,90,-.055,cell('blank'));
  for(const exit of room.exits){
   if(!exit.doorway)continue;
-  const {threshold:t,direction:n}=exit.doorway,{head}=doorOpening(room.id,exit.id);
+  const {threshold:t,direction:n}=exit.doorway;
+  if(n.z>0||n.x>0)continue;
   const wall=shell.frame(t.x,0,t.z,n.x,n.z);
-  const back=n.z<0,cut=n.z>0||n.x>0;
-  const end=(n.z?width:depth)/2,top=cut?.83:3.35;
+  const back=n.z<0,start=back?backBayStart:1.9,end=(back?width:depth)/2;
   for(const side of [-1,1]){
-   const from=1.22,mid=side*(from+end)/2,span=end-from;
-   const face=back?(side>0?'jobs':'casks'):cut?'panel':'banner';
-   wall.box(mid,0,.21,span,top,.52,cell('panel'),0x937f79);
-   // The back and left walls expose their interior; the short walls expose
-   // the outer face. Keep the lamps and orders facing the walking camera.
-   const faceStart=back?2.94:cut?1.78:1.9;
-   if(back)wall.panel(side*2.35,.41,-.095,1.11,2.67,cell('pennant'));
-   const bays=cut?2:1,bayWidth=(end-faceStart)/bays;
-   for(let i=0;i<bays;i++){
-    wall.panel(side*(faceStart+(i+.5)*bayWidth),.04,cut?.48:-.06,bayWidth-.016,top-.1,cell(face),cut?0xcec4bf:0xe8edf6);
-   }
-   wall.box(mid,top-.055,.20,span+.03,.11,.58,cell('rail'),0xaa9084);
-   wall.box(side*(end-.29),0,.18,.42,top+.055,.69,cell('post'),0x927e73);
-   wall.box(side*1.51,0,.005,.60,head+.35,.51,cell('post'),0xa5978b);
-   for(const outer of [-1,1])wall.panel(side*1.51,0,outer*.267,.60,head+.35,cell('jamb'),0xeee7e2,side>0);
-   wall.box(side*1.51,head+.32,.005,.69,.13,.62,cell('rail'));
+   const face=back?(side>0?'jobs':'casks'):'banner';
+   wall.panel(side*(start+end)/2,.36,-panelInset,end-start-.016,2.75,cell(face));
   }
-  wall.box(0,.012,0,2.52,.16,.82,cell('wood'),0xc0a89b);
-  wall.box(0,head,0,2.52,.48,.46,cell('wood'));
-  for(const outer of [-1,1])wall.panel(0,head,outer*.24,2.52,.48,cell('lintel'));
-  if(!cut)wall.box(0,head+.47,.16,3.65,top-head-.47,.55,cell('rail'));
  }
 
  function place(key:Part,x:number,z:number,w:number,d:number,h:number){
@@ -100,5 +85,5 @@ export function thirdCupGeometry(room:AreaDef){
  shell.box(postX,0,postZ,.28,1.01,.28,cell('post'));
  shell.box(postX,.99,postZ,.45,.11,.45,cell('rail'));
  furniture.frame(postX,0,postZ,.2676,.9636).panel(0,1.08,0,.44,.72,cell('lantern'));
- return {shell:shell.data,furniture:furniture.data,survey:survey.data,surround:surround.data,lockbox:lockbox.data};
+ return {shell:shell.data,furniture:furniture.data,survey:survey.data,lockbox:lockbox.data};
 }

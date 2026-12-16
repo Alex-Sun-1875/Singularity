@@ -11,9 +11,10 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {EquipmentArt} from '../../equipment/runtime/EquipmentArt';
 import {equipmentTypeName} from '../../equipment/runtime/EquipmentPresentation';
-import {GEM_STAT_NAMES,gemName,type GemStat} from '../../data/gems/Gems';
+import {GEM_STAT_NAMES,GEM_STATS,gemName} from '../../data/gems/Gems';
 import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
-import {CHEST_QUALITY_BANDS,type ChestRemainder} from '../common/TreasureRules';
+import {qualityBands} from '../../data/treasure/ChestRewards';
+import type {ChestRemainder} from '../common/TreasureRules';
 import type {TreasureChestView} from '../common/TreasureSystem';
 import {treasureText as T,type TreasureTextKey} from '../locales/TreasureText';
 import {chestArt,chestWidth} from './ChestArt';
@@ -53,7 +54,7 @@ export class TreasurePanel {
 
  show(view:TreasureChestView,areaName:string){
   const u=this.hud.uiUnit,safe=this.safe(),w=Math.min(688*u,safe.width-20*u),h=Math.min(342*u,safe.height-22*u);
-  const opened=view.stage==='loot',root=this.backdrop(),panel=this.hud.node('TreasureChestFrame',root,safe.x,safe.y,w,h);
+  const opened=view.stage==='loot'||view.stage==='choice',root=this.backdrop(),panel=this.hud.node('TreasureChestFrame',root,safe.x,safe.y,w,h);
   const shell=panel.addComponent(GoldPanelShell);
   shell.configure({title:opened?T('result'):view.title,width:w,height:h,hit:48*u,unit:u,mobile:this.hud.touchTargetSize>=48,titleRuleY:56*u,fill:C.panel,viewport:this.hud,dismissAction:opened?undefined:'choice:leave'},action=>this.hud.actions.click(action));
   const gap=15*u,bodyWidth=w-30*u,bodyHeight=h-71*u,leftWidth=bodyWidth*.43,rightWidth=bodyWidth-leftWidth-gap;
@@ -74,7 +75,7 @@ export class TreasurePanel {
    shadow.setPosition(0,8*u-height*scale*.44);
   }).catch(error=>{if(art.isValid)console.warn('[Treasure] Chest artwork unavailable',path,error);});
   this.label(stage,'TreasureLocation',areaName,-leftWidth*.19,bodyHeight/2-18*u,leftWidth*.56,18*u,11,C.muted);
-  const status=opened?T('stageOpened'):view.sealed?T('stageLocked'):view.chest.sealed?T('stageUnsealed'):'';
+  const status=view.stage==='choice'?T('faceSingle',{score:view.score!}):opened?T('stageOpened'):view.sealed?T('stageLocked'):view.chest.sealed?T('stageUnsealed'):'';
   if(status)this.label(stage,'TreasureStage',status,leftWidth*.27,bodyHeight/2-18*u,leftWidth*.40,18*u,11,C.goldLight,true);
   this.label(stage,'TreasureStory',view.clues?view.story:view.title,0,-bodyHeight/2+32*u,leftWidth-14*u,23*u,14,C.goldLight,true);
   if(view.clues)this.label(stage,'TreasureClueProgress',T('clueProgress',view.clues),0,-bodyHeight/2+13*u,leftWidth-12*u,18*u,11,C.muted,true);
@@ -93,12 +94,12 @@ export class TreasurePanel {
 
  private preview(parent:Node,view:TreasureChestView,w:number,h:number){
   const u=this.hud.uiUnit,top=h/2;
-  this.label(parent,'TreasureQualityTitle',T('diceQuality'),0,top-8*u,w,17*u,12,C.goldLight);
-  const bands=CHEST_QUALITY_BANDS[view.chest.tier],rowH=Math.max(32*u,Math.min(41*u,(h-112*u)/bands.length));
+  this.label(parent,'TreasureQualityTitle',T(view.pair?'pairRoll':view.chest.tier===5?'singleDivine':'diceQuality'),0,top-8*u,w,17*u,12,C.goldLight);
+  const bands=qualityBands(view.chest.tier),rowH=Math.max(23*u,Math.min(41*u,(h-125*u)/bands.length));
   let from=1;
   bands.forEach((band,index)=>{
    const frame=this.tile(parent,'TreasureQualityBand',0,top-21*u-(index+.5)*rowH,w,rowH-5*u,new Color(47,34,25),C.line);
-   const range=from===band.high?T('faceSingle',{score:from}):T('faceRange',{from,to:band.high}),probability=(band.high-from+1)*5+'%';
+   const range=from===band.high?T('faceSingle',{score:from}):T('faceRange',{from,to:band.high}),probability=(view.pair?(band.high**2-(from-1)**2)/4:(band.high-from+1)*5)+'%';
    this.label(frame,'TreasureScoreRange',range,-w*.34,0,w*.23,25*u,15,C.goldLight);
    this.label(frame,'TreasureQuality',band.quality,w*.03,0,w*.40,22*u,15,F.color(qualityFeedbackRole(band.quality)));
    this.label(frame,'TreasureChance',probability,w*.39,0,w*.19,22*u,13,C.muted,true);from=band.high+1;
@@ -106,7 +107,7 @@ export class TreasurePanel {
   const extra=top-28*u-bands.length*rowH;
   this.label(parent,'TreasureIncludedTitle',T('included'),0,extra,w,16*u,11,C.goldLight);
   const key=view.sealed?'chainGate':(['rewardLow','rewardSilver','rewardMid','rewardHigh','rewardTop'] as const)[view.chest.tier-1];
-  this.label(parent,'TreasureIncluded',T(key),0,extra-18*u,w,24*u,11,C.ink,false,true);
+  this.label(parent,'TreasureIncluded',T(!view.sealed&&view.chest.tier===5?'divineRoll':key),0,extra-20*u,w,30*u,11,C.ink,false,true);
   const option=view.options.find(o=>o.id==='roll-open');if(option)this.action(parent,option,0,-h/2+24*u,w);
  }
 
@@ -123,14 +124,13 @@ export class TreasurePanel {
    this.label(gear,'TreasureItemName',item.name,28*u,0,textW,23*u,18,itemColor);
    if(view.score!==null)this.label(gear,'TreasureReceiptScore',T('faceSingle',{score:view.score}),28*u,-artH*.31,textW,16*u,11,C.muted);
   }else this.label(gear,'TreasureSupplyTitle',view.blueprintText??T(view.duplicate?'duplicateAward':'noEquipment'),0,0,w-20*u,24*u,15,C.goldLight,true);
-  const gem=Object.entries(reward.bank)[0],hasGem=!!gem,gemH=hasGem?38*u:0;
-  if(gem){
-   const row=this.hud.node('TreasureGem',parent,0,top-artH-5*u-gemH/2,w,gemH);
-   mountGemArtwork(row,reward.gemTier,31*u).setPosition(-w/2+18*u,0);
-   this.label(row,'TreasureGemName',gemName(reward.gemTier),3*u,7*u,w-87*u,17*u,12,C.ink);
-   this.label(row,'TreasureGemEffect',GEM_STAT_NAMES[gem[0].split(':')[0] as GemStat],3*u,-9*u,w-87*u,15*u,11,C.muted);
-   this.label(row,'TreasureGemAmount','×'+gem[1]/5,w/2-32*u,0,62*u,22*u,15,C.goldLight,true);
-  }
+  const tiers=Array.from(new Set(reward.gems)),hasGem=tiers.length>0,gemH=hasGem?34*u:0;
+  tiers.forEach((tier,i)=>{
+   const cell=w/tiers.length,row=this.hud.node('TreasureGem',parent,(i+.5)*cell-w/2,top-artH-5*u-gemH/2,cell,gemH);
+   mountGemArtwork(row,tier,25*u).setPosition(-cell/2+15*u,0);
+   const text=gemName(tier)+' ×'+reward.gems.filter(t=>t===tier).length;
+   this.label(row,'TreasureGemName',text,14*u,0,cell-30*u,21*u,12,C.ink,true);
+  });
   const items:[key:TreasureTextKey,amount:number,icon?:string,material?:keyof ChestRemainder][]=[['coin',reward.gold,'ui/quiet-bronze/rpg-coin-v2'],['iron',reward.iron,'ui/quiet-bronze/rpg-iron-v3','iron'],['rune',reward.runes,undefined,'runes'],['core',reward.cores,undefined,'cores'],['health',reward.healthPotions,'ui/icons/potion-health','healthPotions']];
   const rows=items.filter(([,amount])=>amount>0),gap=5*u,cardWidth=(w-(rows.length-1)*gap)/rows.length,spacing=hasGem?10*u:9*u;
   rows.forEach(([key,amount,icon,material],index)=>{
@@ -141,7 +141,9 @@ export class TreasurePanel {
    this.label(card,'TreasureMaterialAmount',String(amount),x,-8*u,textW,16*u,13,material&&view.left[material]?C.goldLight:C.ink,true);
   });
   const pending=Object.values(view.left).some(n=>n>0),note=pending?T('pending'):view.pendingGems?T('gemPending'):T('awardRecorded');
-  this.label(parent,'TreasureReceiptNotice',note,0,-h/2+60*u,w,19*u,11,pending||view.pendingGems?C.goldLight:C.green,false,true);
+  const stat=reward.chooseGem?' · '+GEM_STAT_NAMES[GEM_STATS[view.choiceIndex]]:'';
+  const choice=reward.chooseGem?T('chooseStat')+stat:reward.chooseItem?T('chooseGear'):'';
+  this.label(parent,'TreasureReceiptNotice',view.stage==='choice'?choice:note+stat,0,-h/2+60*u,w,19*u,11,view.stage==='choice'||pending||view.pendingGems?C.goldLight:C.green,false,true);
   const options=view.options,gapActions=8*u,actionW=(w-(options.length-1)*gapActions)/options.length;
   options.forEach((option,index)=>this.action(parent,option,(index-(options.length-1)/2)*(actionW+gapActions),-h/2+24*u,actionW,index===0));
  }

@@ -292,6 +292,34 @@ test('cultivation opens by character level, retains early gems and replays separ
  raise(50);assert.notEqual(workshop.open('DG_A01',3).reasonKey,'reason.socketLocked');
 });
 
+test('gem synthesis consumes the same materials and fee on failure, normal success and capped 20',()=>{
+ // GameSession normalizes the input seed. These first rolls cover all three bands.
+ for(const [seed,face,received] of [[73101,6,0],[73102,12,5],[15,20,15]]){
+  const g=new GameSession(seed,world),s=g.state;
+  g.enter(AREAS.S02);assert.ok(g.journey.complete('border-traces'));
+  awardXp(s.progression,'fixture:synthesis',cumulativeXp(16)-s.progression.totalXp);
+  g.enter(AREAS.H01);s.discoveredMerchants.push('jeweler');s.player.gold=9999;
+  const workshop=new GemWorkshop({state:()=>s,atMira:()=>true,availability:()=>({available:true,reason:''}),shopAvailability:()=>({available:true,reason:''}),id:(prefix:string)=>prefix+':'+(++s.sequence),changed:()=>{},recalculate:()=>{},emit:()=>{}});
+  assert.ok(workshop.purchase('jeweler','GEM_power_1',3));
+  const before=s.player.gold,compose=workshop.synthesis('power',1);
+  assert.ok(compose.allowed,compose.reason);assert.equal(compose.synthesisCap,2);
+  assert.equal(s.gems.bank['power:1'],15);
+  assert.ok(workshop.synthesize('power',1,compose.token));
+  assert.equal(workshop.synthesize('power',1,compose.token),false);
+  const tx=s.gems.transactions[s.gems.transactions.length-1];
+  assert.equal(tx.score,face);assert.equal(tx.rules,7);
+  assert.equal(s.player.gold,before-40);
+  assert.equal(s.gems.bank['power:1']??0,0);
+  assert.equal(s.gems.bank['power:2']??0,received);
+  validateGems(s);
+  // Existing receipts retain the old guaranteed and double payouts.
+  const legacy=structuredClone(s),old=legacy.gems.transactions[legacy.gems.transactions.length-1];
+  old.rules=6;legacy.receipts[old.request]=gemSignature(old);legacy.gems.bank['power:2']=face===20?10:5;
+  validateGems(legacy);
+  legacy.gems.bank['power:2']++;assert.throws(()=>validateGems(legacy));
+ }
+});
+
 test('combat critical rolls are stable, distributed across action IDs and shared by one cast',()=>{
  const thresholds=[.05,.20,.30],totals=[0,0,0];
  const seeds=[1,42,73014,12345,104729,8675309,16777213,268435399,536870909,1073741789,1610612741,2147483646];

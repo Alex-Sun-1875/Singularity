@@ -153,6 +153,8 @@ export class FlatActors {
  private readonly hiddenFallen:Node[]=[];
  private readonly cinematicCast=new Map<string,FlatActor>();
  private readonly cinematicOriginals=new Map<FlatActor,CampaignActorSnapshot>();
+ private castEffect?:EffectAsset;
+ private readonly closeups=new Map<FlatActor,Material>();
  private readonly quad:Mesh;
  private readonly afterimages=new BossAfterimages();
  private readonly bossMeshes=new Map<string,BossFlatMotion>();
@@ -703,7 +705,7 @@ export class FlatActors {
    // A moving draw keeps its aim just like the native hero and the released
    // arrow. The stride must not turn the upper body toward a retreat step.
    player.angle=action?action.angle:moving&&speed>.08?Math.atan2(dx,dz):p.angle;
-   position(player.root,p.x,this.world.height(p),p.z);
+   position(player.root,p.x,this.world.playerHeight(p),p.z);
    const weapon=weaponFamily(game.state.equipment.weapon);
    const hurtProgress=playerHurtProgress(p.hurtTime),flinch=p.hp>0&&hurtProgress!==undefined;
    // Input selects the gait; actual displacement only determines whether the
@@ -961,7 +963,9 @@ export class FlatActors {
   const placed=this.corpses.stand(actor.root,contact);
   if(!contact)this.npcContacts.set(actor,placed);
   // Painted NPCs keep their authored proportions and foot anchors during dialogue.
+  const previous=actor.quadFrame;
   this.show(actor,state==='talk'&&!actor.asset.manifest.actions.talk?'idle':state,dt);
+  if(actor.quadFrame!==previous&&this.closeups.size)this.syncCloseup(actor);
  }
  private presentCorpse(actor:FlatActor,enemy:GameSession['state']['enemies'][number],game:GameSession,dt:number,size:number,tone:readonly [number,number,number],victory=false){
   const alpha=victory?1:game.corpseOpacity(enemy);
@@ -1014,11 +1018,26 @@ export class FlatActors {
  playerModel():Node|null{return null;}
  async prepareCampaignCast(scene:CampaignScene){
   const models=campaignCastModels(scene);
-  const requests=await Promise.allSettled(models.map(model=>this.load(model)));
+  const effect=models.length&&!this.castEffect?new Promise<void>(resolve=>{
+   this.world.loadAsset('materials/campaign-cast',EffectAsset,(error,asset)=>{
+    if(error)console.warn('[Cinematic] Using standard character material',error);
+    else if(!this.disposed)this.castEffect=asset;
+    resolve();
+   });
+  }):undefined;
+  const [requests]=await Promise.all([Promise.allSettled(models.map(model=>this.load(model))),effect]);
   if(this.disposed)return;
   for(const [index,request] of requests.entries()){
    if(request.status==='rejected')console.warn('[Cinematic] Missing cast asset',scene.id,models[index],request.reason);
   }
+ }
+ private syncCloseup(actor:FlatActor){
+  const material=this.closeups.get(actor),frame=actor.quadFrame;
+  if(!material||!frame||!actor.quadTiling)return;
+  const texture=frame.texture;
+  material.setProperty('tilingOffset',actor.quadTiling);
+  material.setProperty('mainTexture',texture);
+  material.setProperty('detail',new Vec4(1/texture.width,1/texture.height,actor.asset.manifest.alphaThreshold??.01,.92));
  }
  private rememberCampaignActor(actor:FlatActor){
   const {root,angle,state,requestedAction,clock,progress}=actor;
@@ -1050,6 +1069,11 @@ export class FlatActors {
    actor.root.setPosition(mark.x,this.world.height(mark),mark.z);
    actor.angle=Math.atan2(player.x-mark.x,player.z-mark.z);
    this.presentNpc(actor,0);
+   if(this.castEffect&&actor.quadFrame&&!asset.relief&&!asset.poseEffect){
+    const material=new Material();material.initialize({effectAsset:this.castEffect});
+    this.closeups.set(actor,material);this.syncCloseup(actor);
+    actor.renderer.setSharedMaterial(material,0);
+   }
    this.cinematicCast.set(model,actor);
    occupied.push(mark);
   }
@@ -1092,6 +1116,10 @@ export class FlatActors {
  }
  clearCampaignCast(){
   if(!this.cinematicScene)return;
+  for(const [actor,material] of this.closeups){
+   actor.renderer.setSharedMaterial(actor.material,0);material.destroy();
+  }
+  this.closeups.clear();
   for(const root of this.hiddenFallen)if(root.isValid)root.active=true;
   this.hiddenFallen.length=0;
   for(const [actor,snapshot] of this.cinematicOriginals){

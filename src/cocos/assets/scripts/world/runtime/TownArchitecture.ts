@@ -1,7 +1,7 @@
 import {Node,Quat} from 'cc';
 import type {AreaDef,Point} from '../../core/Contracts';
 import {houseFabric} from '../../data/world/StonebridgeInteriors';
-import {doorOpening} from './TownDoorLeaves';
+import {doorOpening,shopSteps} from './DoorThreshold';
 
 export type RoomSurface='wood'|'stone'|'ashlar'|'plaster'|'plain'|'roof'|'relief';
 type Part=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:string,surface:RoomSurface)=>Node;
@@ -34,9 +34,7 @@ function pitchedRoof(draw:Facade,base:number,half:number,rise:number,depth:numbe
  draw('RoofRidge',0,base+rise+.06,out,.16,.13,depth+.13,timber);
 }
 function streetDoor(draw:Facade,main:boolean,head:number){
- draw('StoneOuterTread',0,.026,1.0,3.4,.075,.55,'#b9ac96','stone');
- draw('StoneThreshold',0,.078,.59,3.17,.12,.54,'#d1c1a2','stone');
- draw('StoneDoorsill',0,.11,.04,2.93,.14,.68,'#baac96','stone');
+ for(const s of shopSteps)draw(s.name,0,s.y,s.center,s.width,s.height,s.depth,s.color,'stone');
  if(main)for(const face of [-1,1])draw('ReliefTablet',-1.98,head-.60,face*.14,.67,.29,.045,'#ffffff','relief');
 }
 

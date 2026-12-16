@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+ <defs>
+  <linearGradient id="lab-gold" x2=".2" y2="1">
+   <stop stop-color="#fff3cb"/><stop offset=".46" stop-color="#dcad61"/><stop offset=".6" stop-color="#915725"/><stop offset=".85" stop-color="#edbb73"/><stop offset="1" stop-color="#6f411d"/>
+  </linearGradient>
+  <linearGradient id="lab-steel" x2=".85" y2=".65">
+   <stop stop-color="#fcf0d7"/><stop offset=".35" stop-color="#6d7981"/><stop offset=".57" stop-color="#e9e7db"/><stop offset="1" stop-color="#414454"/>
+  </linearGradient>
+  <radialGradient id="lab-flame"><stop stop-color="#fffdd3"/><stop offset=".36" stop-color="#ffd065"/><stop offset=".76" stop-color="#ce5920"/><stop offset="1" stop-color="#5c2221"/></radialGradient>
+  <linearGradient id="lab-glass" x2=".3" y2="1"><stop stop-color="#d6f5ff"/><stop offset=".38" stop-color="#80ddd9"/><stop offset="1" stop-color="#13747e"/></linearGradient>
+ </defs>
+ <symbol id="lab-rune" viewBox="0 0 48 48">
+  <g transform="rotate(13 24 24)" stroke-linejoin="round">
+   <path fill="#34294d" stroke="#947bbe" d="M11 10 19 3H31L39 11 37 37 28 45H14L8 37Z"/>
+   <path fill="#554382" stroke="url(#lab-steel)" stroke-width="3" d="M11 9 18 3H30L36 10 34 34 27 41H14L9 35Z"/>
+   <path fill="#251c45" stroke="#9b84bf" d="M15 12 21 7H28L32 12 30 31 24 37H17L13 32Z"/>
+   <path fill="none" stroke="#9563fc" stroke-width="5" d="M22 12V32M22 23 28 18 22 12M22 26 17 20"/>
+   <path fill="none" stroke="#f6dfff" stroke-width="2" d="M22 12V32M22 23 28 18 22 12M22 26 17 20"/>
+  </g>
+ </symbol>
+ <symbol id="lab-core" viewBox="0 0 48 48">
+  <g stroke-linejoin="round">
+   <path fill="url(#lab-gold)" stroke="#663f27" d="m24 1 6 6 10 1 1 10 6 6-6 6-1 10-10 1-6 6-6-6-10-1-1-10-6-6 6-6 1-10 10-1Z"/>
+   <path stroke="#ffd98a" stroke-width="2" fill="#563523" d="m24 6 13 5 5 13-5 13-13 5-13-5-5-13 5-13Z"/>
+   <circle cx="24" cy="24" r="13" fill="url(#lab-flame)" stroke="#fdb558" stroke-width="2"/>
+   <path fill="#ffefae" d="m24 12 3 9 6 3-6 3-3 9-3-9-6-3 6-3Z"/>
+  </g>
+ </symbol>
+ <symbol id="lab-drill" viewBox="0 0 48 48">
+  <g transform="rotate(42 24 24)" stroke-linejoin="round">
+   <path fill="url(#lab-steel)" stroke="#495465" d="M17 13H31L29 36 24 48 19 36Z"/>
+   <path fill="none" stroke="#39424f" stroke-width="3.5" d="M18 18 30 23M18 25 30 30M19 32 29 36"/>
+   <path fill="none" stroke="#fcf0c9" stroke-width="1.8" d="M18 16 30 21M18 23 30 28M19 30 29 34"/>
+   <path fill="url(#lab-gold)" stroke="#704121" d="M17 1H31V7H35V15H13V7H17Z"/>
+   <path fill="#5b361d" d="M13 10H35V13H13Z"/><path fill="#ffe192" d="M13 7H35V9H13Z"/>
+  </g>
+ </symbol>
+ <symbol id="lab-essence" viewBox="0 0 48 48">
+  <path fill="url(#lab-glass)" stroke="#c9fefd" d="M25 2C31 18 40 20 40 30A16 16 0 1 1 8 30C8 19 20 14 25 2Z"/>
+  <path fill="#135068" d="M12 27Q14 38 24 41Q38 39 36 26Q31 36 28 29L25 20 20 31Q17 34 12 27Z"/>
+  <path fill="#f3ffee" d="M24 17 26 25 32 28 26 30 24 38 22 30 16 28 22 25Z"/>
+  <path fill="none" stroke="url(#lab-gold)" stroke-width="3" d="M7 23Q2 39 24 46Q44 40 41 23"/>
+ </symbol>
+</svg>

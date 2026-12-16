@@ -1,5 +1,7 @@
 # 沿路设施和机关
 
+> 本目录保留第一版原画和历史导出脚本。当前游戏采用[第二版设施和机关](../roadside-v2/README.md)，重新导出请使用第二版脚本。运行本目录脚本会把同名图集覆盖为旧版。
+
 2026-12-15。沿用区域原画中的地貌、主路和地标。对照[石桥镇街市](../stonebridge-neighborhoods/street-source.png)、[广场](../stonebridge-town-v1/square-source.jpg)与[石桥镇](../landscape-palette/atlas-masters/stonebridge.png)、[高地](../landscape-palette/atlas-masters/highlands.png)、[河湾](../landscape-palette/atlas-masters/riverbend.png)、[地下城](../landscape-palette/atlas-masters/undercity.png)的区域原画，按行走视角重绘设施。
 
 ## 原画与导出

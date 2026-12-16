@@ -1,7 +1,7 @@
 import {attributePointBudget} from '../../data/progression/CampaignProgression';
 import {attackRangeText,damageRangeText,ELEMENTS,playerDamageTakenMultiplier,defenseRating} from '../../data/combat/CombatBalance';
 import {recommendedAttributeSpend,resourceForFamily,resourceProfile,stormWardBonus,skillResourceText,resourceCostText} from '../../combat/common/ClassResource';
-import {Label,Node,ScrollView,Vec2} from 'cc';
+import {Label,Node,ScrollView,UITransform,Vec2} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
@@ -58,7 +58,7 @@ export function renderProfessionPanel(hud:Hud,game:GameSession){
  const v=professionPreview(game),ui=new RpgPanel(hud,game,'profession','ProfessionPanel',true),u=ui.scale,gap=ui.gap/u,a=top(ui),b=bottom(ui),current=game.state.combat.family;
  const layout=D.layouts.profession;pane(ui,...layout.portrait,'ProfessionPortrait');const heroTop=a,heroH=b-heroTop-48;P.characterStage(ui,ui.panel,ui.x(103),ui.y(heroTop+heroH/2),Math.min(layout.portrait[1]-8,heroH*435/560),heroH);plaque(ui,t('hero',{level:game.state.progression.level}),102,b-32,174,15.5);
  if(ui.referenceLayout)P.caption(ui,ui.panel,t('currentProfession',{name:''}),t(`name.${current}`),ui.x(102),ui.y(b-10),200);else center(ui,t('currentProfession',{name:t(`name.${current}`)}),102,b-10,200,22,12.5,F.color('state.selected'));
- const cardW=(layout.cards.width-gap)/2,cardTop=ui.referenceLayout?ui.referenceY(layout.cards.referenceTop):a,cardH=Math.min(layout.cards.maxHeight,(b-cardTop-gap)/2),left=layout.cards.left;
+ const cardW=(layout.cards.width-gap)/2,cardH=Math.min(layout.cards.maxHeight,(b-a-gap)/2),cardTop=(a+b-2*cardH-gap)/2,left=layout.cards.left;
  FAMILIES.forEach((family,i)=>{
   const cx=left+cardW/2+i%2*(cardW+gap),cy=cardTop+cardH/2+Math.floor(i/2)*(cardH+gap),selected=v.family===family;
   Controls.professionCard(ui,{x:cx,y:cy,width:cardW,height:cardH,action:'ProfessionCard:'+family,enabled:!v.busy,selected,
@@ -69,9 +69,11 @@ export function renderProfessionPanel(hud:Hud,game:GameSession){
  const detail=pane(ui,...layout.detail,'ProfessionPreviewDetail');ui.drape(detail,layout.detail[1]*u,ui.bodyHeight);
  const Y=(y:number)=>!ui.referenceLayout?a+12+(y-56)*(b-a-30)/272:ui.referenceY(y);
  const change=game.combatLoadoutChange(v.family,v.weapon);v.token=change.token;
- const detailStyle=D.sheetDetail;
- text(ui,t(`name.${v.family}`),710,Y(66),234,34,detailStyle.title);P.badge(ui,ui.panel,t(v.family===current?'current':'preview'),ui.x(808),ui.y(Y(66)),48,'gold');
- rule(ui,710,Y(89),236);text(ui,t(`role.${v.family}`),710,Y(107),234,26,15.5);rule(ui,710,Y(123),236);
+ const detailStyle=D.sheetDetail,same=v.family===current&&change.weapon===game.state.equipment.weapon;
+ const title=text(ui,t(`name.${v.family}`),682,Y(66),178,30,detailStyle.title);
+ title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
+ P.badge(ui,ui.panel,t(v.family===current?'current':'preview'),ui.x(808),ui.y(Y(66)),48,v.family===current?'teal':'gold');
+ rule(ui,710,Y(89),236);text(ui,t(`role.${v.family}`),710,Y(107),234,26,detailStyle.body);rule(ui,710,Y(123),236);
  const weapon=UiSkin.asset(ui.panel,D.artwork.mainWeaponIcons[v.family],detailStyle.inlineIcon*u,detailStyle.inlineIcon*u,false);weapon.node.setPosition(ui.x(606),ui.y(Y(142)));
  text(ui,t('profession.weapon',{name:t(`weapon.${v.family}`)}),729,Y(142),218,25,detailStyle.body);
  const primary=t(`attribute.${resourceForFamily(v.family).attribute}`);
@@ -79,46 +81,52 @@ export function renderProfessionPanel(hud:Hud,game:GameSession){
  [...(change.activeSlots??[]),change.ultimate].forEach((id,i)=>{if(id)skillIcon(ui,ui.panel,id,ui.x(606+i*(detailStyle.skillIcon+detailStyle.skillGap)),ui.y(Y(225)),detailStyle.skillIcon);});
  rule(ui,710,Y(272),236);art(ui,'info',606,Y(292),16,17);
  text(ui,t('previewOnly'),730,Y(292),214,26,14);
- const extra=change.offhand?t('profession.offhand',{name:EQUIPMENT[change.offhand].name}):change.weapon?t('profession.useWeapon',{name:game.itemView(change.weapon).name}):change.reason;
- if(change.offhand||!change.available)text(ui,extra,710,b-10,236,18,11.5,C.muted);
- const same=v.family===current&&change.weapon===game.state.equipment.weapon;
- ui.footer(v.busy?t('profession.loading'):v.notice||(!change.available?change.reason:t('profession.ready')),[{label:t('profession.cancel'),action:'ProfessionCancel',enabled:!v.busy,run:()=>{chooseProfession(game);renderProfessionPanel(hud,game);}},{label:same?t('profession.noChange'):t('profession.apply',{name:t(`name.${v.family}`).slice(0,2)}),action:'profession-apply',enabled:!v.busy&&!same&&change.available,primary:true},{label:t('return'),action:'close',enabled:!v.busy}]);
+ const extra=change.offhand?t('profession.offhand',{name:EQUIPMENT[change.offhand].name}):!same&&change.available&&change.weapon?t('profession.useWeapon',{name:game.itemView(change.weapon).name}):'';
+ if(extra){
+  const hint=text(ui,extra,710,b-12,236,23,D.typography.small,C.gold);
+  hint.enableWrapText=false;hint.overflow=Label.Overflow.SHRINK;
+ }
+ ui.footer(v.busy?t('profession.loading'):v.notice||(!change.available?change.reason:t('profession.ready')),[{label:t('profession.cancel'),action:'ProfessionCancel',enabled:!v.busy&&!same,run:()=>{chooseProfession(game);renderProfessionPanel(hud,game);}},{label:same?t('profession.noChange'):t('profession.apply',{name:t(`name.${v.family}`).slice(0,2)}),action:'profession-apply',enabled:!v.busy&&!same&&change.available,primary:true},{label:t('return'),action:'close',enabled:!v.busy}]);
 }
 
-/** Stack the original artwork in reading order. Only the left column may
- * extend into the vacant part of the footer on short landscape displays. */
-function compactAllocationRail(ui:RpgPanel,a:number,b:number){
- const spec=D.allocationRail,[left,span]=D.layouts.allocation.attributeSidebar,u=ui.scale,px=ui.logicalPixel/u;
- const w=span-spec.outerInset-spec.innerInset,x=left+spec.outerInset+w/2,hit=ui.hit/u,gap=ui.gap/u;
- const step=hit+gap,first=a+hit/2;
- // Bring the two faces to the adjacent edges of their full touch targets.
- // The rule can sit in the blank margin. Keep the sword below the second target.
- const crestInset=Math.min(14*px,Math.max(4*px,hit-D.tab.height-5*px)),identityTop=a+2*hit+gap-crestInset;
- const plaqueH=Math.max(D.identity.height,ui.minFont/u*1.5),jobH=Math.max(19,ui.minFont/u*D.typography.lineHeight);
- const counterFace=Math.min(hit,Math.max(35*px,48)),pad=2*px;
- const crest=Math.min(spec.maxCrestLogical*px,Math.max(spec.minCrestLogical*px,w*spec.crestWidthFraction/spec.crestAspect));
- const minIdentity=crest+plaqueH+jobH+crestInset+3*pad;
- const end=Math.min((ui.height-ui.gap)/u,Math.max(b,identityTop+minIdentity+pad+counterFace));
- return {x,w,hit,first,step,identityTop,identityBottom:end-counterFace-pad,crestInset,plaqueH,jobH,counterFace,end};
-}
-function allocationSidebar(ui:RpgPanel,game:GameSession,tab:'attributes'|'skills',remaining:number,spent:number,canAllocate:boolean,rail?:ReturnType<typeof compactAllocationRail>){
- const v=draft(game),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=top(ui),b=bottom(ui),skill=tab==='skills';
- const x=rail?.x??(skill?187:93),w=rail?.w??(skill?96:160);
- const faceH=Math.max(D.tab.height,D.tab.selectedHeight),hitH=ui.referenceLayout?D.tab.referenceHitHeight:hu;
- const slotH=Math.max(hitH,faceH),first=rail?.first??a+slotH/2,step=rail?.step??Math.max(hitH,(D.tab.height+D.tab.selectedHeight)/2)+gap;
- const lift=Math.max(0,ui.referenceY(skill?62:67)-first),Y=(value:number)=>ui.referenceY(value)-lift;
- if(skill){pane(ui,0,132,'AllocationHero');const heroTop=a,h=!ui.referenceLayout?b-a-49:b-heroTop;P.characterStage(ui,ui.panel,ui.x(66),ui.y(heroTop+h/2),Math.min(126,h*276/659),h);if(!ui.referenceLayout){plaque(ui,t('hero',{level:game.state.progression.level}),66,b-32,122,12.5);center(ui,t(`name.${game.state.combat.family}`),66,b-11,124,20,12,F.color('state.selected'));}}
- (['attributes','skills'] as const).forEach((id,i)=>Controls.tab(ui,{
-  x,y:first+i*step,width:w,action:'AllocationTab:'+id,label:t(`allocation.${id}`),selected:id===tab,fontSize:skill?15.5:rail?D.typography.sideTab:19,
-  faceRise:rail?(i===0?D.tab.selectedHeight-rail.hit:rail.hit-D.tab.height)/2:(slotH-faceH)/2,run:()=>ui.hud.actions.click('allocation:'+id),
+/** Both allocation views keep the mode switches and point counter in the same slots. */
+function allocationSidebar(ui:RpgPanel,game:GameSession,tab:'attributes'|'skills',remaining:number,spent:number,canAllocate:boolean){
+ const v=draft(game),u=ui.scale,hit=ui.hit/u,gap=ui.gap/u,skill=tab==='skills';
+ const [left,span]=D.layouts.allocation.sidebar,s=D.allocationRail,w=span-s.outerInset-s.innerInset;
+ const column=ui.column(left,span,'AllocationSidebar'),h=Math.max(ui.bodyHeight/u,4*hit+3*gap);
+ const parent=ui.scroll(column,(s.outerInset-s.innerInset)*u/2,0,w*u,ui.bodyHeight,h*u);
+ (['attributes','skills'] as const).forEach((id,i)=>Controls.tab(ui,parent,{
+  x:0,y:-hit/2-i*(hit+gap),width:w,action:'AllocationTab:'+id,label:t(`allocation.${id}`),selected:id===tab,
+  run:()=>ui.hud.actions.click('allocation:'+id),
  }));
- if(skill){const cy=!ui.referenceLayout?a+hu*2.5+2*gap:Y(174),n=ui.button(ui.panel,'',ui.x(x),ui.y(cy),w*u,'AllocationFamily',true,false,Math.max(ui.hit,46*u),()=>ui.hud.showList(t('allocation.familyTitle'),t('allocation.familyHint'),[...FAMILIES,'COM' as const].map(f=>({label:t(`name.${f}`),detail:f===game.state.combat.family?t('current'):'',action:'allocation-browse:'+f})),[{back:true,label:t('back'),action:'allocation:skills'}]),'catalog');const kind=v.family==='WAR'?'war':v.family==='BOW'?'bow':v.family==='THU'?'thu':'fir',motif=UiSkin.asset(n,'rpg-profession-'+kind+'-v1',90*u,38*u,false);motif.node.setPosition(0,0);if(ui.referenceLayout){plaque(ui,t('hero',{level:game.state.progression.level}),x,Y(214),106,13);P.caption(ui,ui.panel,t('currentProfession',{name:''}),t(`name.${game.state.combat.family}`),ui.x(x),ui.y(Y(237)),108,12);rule(ui,x,Y(258),88);}}
- else if(rail)Controls.crestIdentity(ui,rail,t('hero',{level:game.state.progression.level}),t('currentProfession',{name:''}),t(`name.${game.state.combat.family}`));
- else{rule(ui,x,Y(145),146);art(ui,'crest-sword',x,Y(177),47,51);plaque(ui,t('hero',{level:game.state.progression.level}),x,Y(214),138,14.5);P.caption(ui,ui.panel,t('currentProfession',{name:''}),t(`name.${game.state.combat.family}`),ui.x(x),ui.y(Y(237)),170);rule(ui,x,Y(257),146);}
- const counterH=rail?.hit??(!ui.referenceLayout?hu:Math.max(hu,skill?52:60)),counterY=!ui.referenceLayout?(rail?.end??b)-counterH/2:Y(skill?292:300),before=skill?game.state.progression.skillPoints:game.state.progression.unspentPoints;
- Controls.pointCounter(ui,{x,y:counterY,width:w,height:counterH,faceHeight:rail?.counterFace,variant:skill?'skill':'attribute',action:'AllocationRespec',enabled:canAllocate,
-  title:t(skill?'allocation.remainingSkills':rail&&w*u<118*ui.logicalPixel?'allocation.remainingShort':'allocation.remainingAttributes',{before,after:remaining}),subtitle:t(skill?'allocation.skillSpent':'allocation.attributeSpent',{count:spent}),
-  run:()=>ui.hud.show(t('allocation.respecTitle'),t('allocation.respecHint'),[...(!skill?[...(remaining>0?[{label:t('allocation.previewSuggested'),action:'allocation-reset:recommended'}]:[]),{label:t('allocation.respecAttributes'),action:'allocation-reset:attributes'}]:[{label:t('allocation.respecFamily'),action:'allocation-reset:family'},{label:t('allocation.respecAll'),action:'allocation-reset:all'}]),{label:t('cancel'),action:'allocation:'+tab}])});
+ const middleH=h-3*hit-3*gap,cy=-(2*(hit+gap)+middleH/2);
+ const current=game.state.combat.family;
+ if(skill){
+  const family=ui.button(parent,'',0,cy*u,w*u,'AllocationFamily',true,false,middleH*u,()=>ui.hud.showList(
+   t('allocation.familyTitle'),t('allocation.familyHint'),[...FAMILIES,'COM' as const].map(f=>({label:t(`name.${f}`),detail:f===current?t('current'):'',action:'allocation-browse:'+f})),
+   [{back:true,label:t('back'),action:'allocation:skills'}],0,{management:true}),'catalog');
+  const kind={WAR:'war',BOW:'bow',THU:'thu',FIR:'fir',COM:undefined}[v.family];
+  const artH=kind?Math.min(46,middleH-22):0;
+  if(kind){
+   const motif=UiSkin.asset(family,'rpg-profession-'+kind+'-v1',artH*90/38*u,artH*u,false);
+   motif.node.setPosition(0,11*u);
+  }
+  const label=ui.text(family,t(`name.${v.family}`)+'  ›',0,-artH*u/2,(w-6)*u,22*u,C.gold,D.typography.footer*Math.max(u,ui.logicalPixel));
+  label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;
+ }else{
+  const nameH=D.identity.height,jobH=Math.max(19,ui.minFont/u*D.typography.lineHeight),crestH=Math.min(s.maxCrestLogical,middleH-nameH-jobH-2);
+  const crest=crestH>=20?crestH:0,base=cy+(jobH-crest)/2;
+  if(crest)P.art(ui,parent,'crest-sword',0,(base+(nameH+crest)/2+2)*u,crest*s.crestAspect,crest);
+  P.art(ui,parent,'identity',0,base*u,w*.92,nameH,true);
+  const name=ui.text(parent,t('hero',{level:game.state.progression.level}),0,base*u,(w*.92-7)*u,nameH*u,C.ink,D.typography.identity*u);
+  name.horizontalAlign=Label.HorizontalAlign.CENTER;name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;
+  P.caption(ui,parent,t('currentProfession',{name:''}),t(`name.${current}`),0,(base-(nameH+jobH)/2)*u,w,Math.max(D.caption.font,ui.minFont/u));
+ }
+ const before=skill?game.state.progression.skillPoints:game.state.progression.unspentPoints;
+ Controls.pointCounter(ui,parent,{x:0,y:-h+hit/2,width:w,action:'AllocationRespec',enabled:canAllocate,
+  title:t(w*u<142*ui.logicalPixel?'allocation.remainingShort':skill?'allocation.remainingSkills':'allocation.remainingAttributes',{before,after:remaining}),
+  subtitle:t(skill?'allocation.skillSpent':'allocation.attributeSpent',{count:spent}),
+  run:()=>ui.hud.show(t('allocation.respecTitle'),t('allocation.respecHint'),[...(!skill?[...(remaining>0?[{label:t('allocation.previewSuggested'),action:'allocation-reset:recommended'}]:[]),{label:t('allocation.respecAttributes'),action:'allocation-reset:attributes'}]:[{label:t('allocation.respecFamily'),action:'allocation-reset:family'},{label:t('allocation.respecAll'),action:'allocation-reset:all'}]),{label:t('cancel'),action:'allocation:'+tab}],false,{management:true})});
 }
 function allocationScroll(hud:Hud):ScrollView|undefined {const find=(n:Node):Node|undefined=>n.name==='AllocationSkillListContent'?n:n.children.map(find).find(Boolean);return find(hud.modal)?.parent?.parent?.getComponent(ScrollView)??undefined;}
 function rankFacts(skill:typeof COMBAT_SKILL_LIST[number],rank:typeof COMBAT_SKILL_LIST[number]['ranks'][number],intellect:number){
@@ -139,9 +147,8 @@ export function renderAllocationPanel(hud:Hud,game:GameSession,tab:'attributes'|
  const access=game.allocationAvailability(),safe=access.available;
  const v=draft(game),ui=new RpgPanel(hud,game,'allocation',tab==='attributes'?'AttributeAllocationPanel':'SkillAllocationPanel',true),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=top(ui),b=bottom(ui),refresh=()=>{if(tab==='skills')v.skillScroll=allocationScroll(hud)?.getScrollOffset().y??0;renderAllocationPanel(hud,game,tab,{rows:rowsScroll?.getScrollOffset().y??0,changes:changesScroll?.getScrollOffset().y??0});};
  const original=game.state.progression,remaining=tab==='attributes'?attributePointBudget(original.level)-ATTRIBUTES.reduce((n,k)=>n+v.attributes[k]-10,0):skillPlanRemaining(original,v.learned)??0,pending=tab==='attributes'?ATTRIBUTES.some(k=>v.attributes[k]!==original.attributes[k]):Object.keys(v.learned).some(k=>v.learned[k]!==original.learned[k]),spent=(tab==='attributes'?original.unspentPoints:original.skillPoints)-remaining;
- const skillMode=tab==='skills',layout=D.layouts.allocation,sidebar=skillMode?layout.skillSidebar:layout.attributeSidebar;
- const rail=!skillMode&&!ui.referenceLayout?compactAllocationRail(ui,a,b):undefined;
- ui.column(sidebar[0],sidebar[1],'AllocationSidebar',rail?ui.y(rail.end):ui.bodyBottom);allocationSidebar(ui,game,tab,remaining,spent,safe,rail);
+ const skillMode=tab==='skills',layout=D.layouts.allocation;
+ allocationSidebar(ui,game,tab,remaining,spent,safe);
  const rowsLayout=skillMode?layout.skillRows:layout.attributeRows,detailLayout=skillMode?layout.skillDetail:layout.attributeDetail,middle=pane(ui,rowsLayout[0],rowsLayout[1],'AllocationRows'),right=pane(ui,detailLayout[0],detailLayout[1],'AllocationBenefits');ui.drape(right,detailLayout[1]*u,ui.bodyHeight);
  if(!skillMode){
   const resource=resourceProfile(game.state),beforeView=game.progressionView(),afterView=game.progressionView(v.attributes);
@@ -195,11 +202,10 @@ export function renderAllocationPanel(hud:Hud,game:GameSession,tab:'attributes'|
   ui.text(right,growth,9*u,(-topY+noteH/2)*u,(w-20)*u,noteH*u,C.muted,D.typography.small*u);
  }else{
   const skills=COMBAT_SKILL_LIST.filter(s=>s.style===v.family);if(!skills.some(s=>s.id===v.selected))v.selected=skills[0].id;
-  const headingY=!ui.referenceLayout?a+11:ui.referenceY(54);rule(ui,298,headingY,76);rule(ui,518,headingY,76);center(ui,t('allocation.mainSkills'),408,headingY,300,22,16);
+  const headingY=!ui.referenceLayout?a+11:ui.referenceY(54);const cx=rowsLayout[0]+rowsLayout[1]/2;rule(ui,cx-122,headingY,100);rule(ui,cx+122,headingY,100);center(ui,v.family===game.state.combat.family?t('allocation.mainSkills'):t(`name.${v.family}`),cx,headingY,140,22,D.typography.rowTitle);
   const listTop=!ui.referenceLayout?a+28:ui.referenceY(72),available=b-listTop,minHeight=Math.max(hu,D.skillRow.height);
-  const visible=Math.max(1,Math.floor((available+gap)/(minHeight+gap)));
-  const rowH=skills.length>visible?(available+gap)/visible:minHeight+gap,targetH=rowH-gap;
-  const list=ui.scroll(middle,0,ui.y((listTop+b)/2)-ui.bodyY,304*u,available*u,(skills.length*rowH-gap)*u);
+  const targetH=ui.listRowHeight(available*u,skills.length,minHeight*u)/u,rowH=targetH+gap;
+  const list=ui.scroll(middle,0,ui.y((listTop+b)/2)-ui.bodyY,rowsLayout[1]*u,available*u,(skills.length*rowH-gap)*u);
   list.name='AllocationSkillListContent';if(v.skillScroll)list.parent!.parent!.getComponent(ScrollView)!.scrollToOffset(new Vec2(0,v.skillScroll),0);
   skills.forEach((skill,i)=>{
    const rank=v.learned[skill.id]??0,old=original.learned[skill.id]??0,path=COMBAT_SKILL_ICONS[skill.id];
@@ -210,12 +216,20 @@ export function renderAllocationPanel(hud:Hud,game:GameSession,tab:'attributes'|
   });
   const skill=COMBAT_SKILLS[v.selected],rank=v.learned[skill.id]??0,old=original.learned[skill.id]??0,cost=SKILL_RANK_COSTS[rank+1]??0,current=skill.ranks[Math.max(0,old-1)],preview=skill.ranks[Math.max(0,rank-1)],next=skill.ranks[rank],investment=rank*(rank-1)/2-old*(old-1)/2;
   const Y=(y:number)=>!ui.referenceLayout?a+14+(y-56)*.76:ui.referenceY(y);
-  text(ui,skill.name,649,Y(66),130,34,skill.name.length>4?21:24);const level=text(ui,rank?(old===rank?`${rank}级 / 5级`:`${old}级 → ${rank}级 / 5级`):t('allocation.locked',{level:skill.unlockLevel}),777,Y(66),116,28,14,F.color('state.selected'));level.horizontalAlign=Label.HorizontalAlign.RIGHT;
+  text(ui,skill.name,649,Y(66),130,34,21);const level=text(ui,rank?(old===rank?`${rank}级 / 5级`:`${old}级 → ${rank}级 / 5级`):t('allocation.locked',{level:skill.unlockLevel}),777,Y(66),116,28,14,F.color('state.selected'));level.horizontalAlign=Label.HorizontalAlign.RIGHT;
   art(ui,'skill-cost',710,Y(101),176,24,true);center(ui,investment?t('allocation.upgrade',{count:investment}):rank<5?t('allocation.costShort',{count:cost}):t('allocation.maxed'),710,Y(101),170,26,16,C.gold);
   const intellect=game.progressionView().attributes.intellect,facts=rankFacts(skill,current,intellect),after=rankFacts(skill,preview,intellect);
   facts.forEach((fact,i)=>{const y=Y(132+i*32);art(ui,fact.icon,604,y,20,20);text(ui,fact.label,662,y,80,28,15);const val=text(ui,`${fact.value}${fact.suffix} → ${after[i]?.value??fact.value}${fact.suffix}`,768,y,128,28,17,rank!==old?F.color('state.selected'):C.ink);val.horizontalAlign=Label.HorizontalAlign.RIGHT;if(i===0)rule(ui,710,y+12,238);});
-  rule(ui,710,Y(180),238);const description=[skillRoleLabel(skill),...skillRankFacts(skill,preview,game.skillDamageRange(skill.id,preview.maxDamagePerTargetS)),resourceCostText(skill),skillResourceText(skill.mechanic??preview.upgradeEffect??preview.evolution??'')].join('\n'),descH=Math.max(42,description.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/17)),0)*18),content=ui.scroll(right,0,ui.y(Y(205)+(!ui.referenceLayout?8:0))-ui.bodyY,244*u,42*u,descH*u),desc=ui.text(content,description,0,-descH*u/2,238*u,descH*u,C.ink,13.5*u);desc.verticalAlign=Label.VerticalAlign.TOP;desc.lineHeight=18*u;
-  [-1,1].forEach((delta,i)=>P.step(ui,delta<0?'−':'+',650+i*114,!ui.referenceLayout?b-hu/2-25:ui.referenceY(256),'AllocationRank:'+delta,safe&&rank>0&&(delta<0?rank>1:rank<5&&remaining>=cost),()=>{const plan={...v.learned,[skill.id]:rank+delta};if(skillPlanRemaining(original,plan)!==null){v.learned=plan;v.notice=t('allocation.preview');refresh();}},58));
+  rule(ui,710,Y(180),238);
+  const stepY=!ui.referenceLayout?b-hu/2-25:ui.referenceY(256),descTop=Y(180)+5;
+  const viewportH=Math.max(18,Math.floor((stepY-hu/2-gap-descTop)/18)*18);
+  const description=[skillRoleLabel(skill),...skillRankFacts(skill,preview,game.skillDamageRange(skill.id,preview.maxDamagePerTargetS)),resourceCostText(skill),skillResourceText(skill.mechanic??preview.upgradeEffect??preview.evolution??'')].join('\n');
+  const desc=ui.text(right,description,0,0,238*u,viewportH*u,C.ink,D.typography.body*u);
+  desc.verticalAlign=Label.VerticalAlign.TOP;desc.lineHeight=18*u;desc.overflow=Label.Overflow.RESIZE_HEIGHT;desc.updateRenderData(true);
+  const descH=desc.node.getComponent(UITransform)!.height;
+  const content=ui.scroll(right,0,ui.y(descTop+viewportH/2)-ui.bodyY,244*u,viewportH*u,descH);
+  desc.node.parent=content;desc.node.setPosition(0,-descH/2);
+  [-1,1].forEach((delta,i)=>P.step(ui,delta<0?'−':'+',710+(i-.5)*(Math.max(hu,D.attributeRow.referenceButtonWidth)+gap),stepY,'AllocationRank:'+delta,safe&&rank>0&&(delta<0?rank>1:rank<5&&remaining>=cost),()=>{const plan={...v.learned,[skill.id]:rank+delta};if(skillPlanRemaining(original,plan)!==null){v.learned=plan;v.notice=t('allocation.preview');refresh();}},ui.referenceLayout?D.attributeRow.referenceButtonWidth:D.compactAttribute.stepWidth));
   art(ui,'info',611,!ui.referenceLayout?b-10:ui.referenceY(300),16,17);text(ui,t('allocation.free'),740,!ui.referenceLayout?b-10:ui.referenceY(300),238,20,11.5,C.ink);
  }
  const ready=t(tab==='attributes'&&remaining>0?'allocation.attributeReady':'allocation.ready');
@@ -223,5 +237,5 @@ export function renderAllocationPanel(hud:Hud,game:GameSession,tab:'attributes'|
   if(!game.allocationAvailability().available){refresh();return;}
   const ok=tab==='attributes'?game.applyAttributePlan(v.attributes,v.attributeToken):game.applySkillPlan(v.learned,v.skillToken);
   if(ok){v.attributeToken=game.attributePlanToken();v.skillToken=game.skillPlanToken();v.attributes={...game.state.progression.attributes};v.learned={...game.state.progression.learned};v.notice=t('allocation.saved');hud.actions.click('allocation-saved');}else{discardPreparationPreview(game);draft(game).notice=t('allocation.stale');refresh();}
- }},{label:t('return'),action:'close'}],undefined,rail&&rail.end-b>gap+4*ui.logicalPixel/u?{statusOffset:sidebar[1]*u}:undefined);
+ }},{label:t('return'),action:'close'}]);
 }

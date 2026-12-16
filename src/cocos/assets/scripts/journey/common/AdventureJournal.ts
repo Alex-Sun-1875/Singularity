@@ -1,7 +1,9 @@
 import {specialTreasureQuests,treasureJournal} from '../../treasure/common/TreasureJournal';
 import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone,campaignStageExperience,campaignChapterReady,campaignStageKey,nextCampaignStage,type CampaignStage} from '../../data/journey/CampaignStages';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
-import {GUILD,guildDestination,contractDestination} from './MercenaryContracts';
+import {GUILD,guildDestination,guildName,guildGoal,contractDestination} from './MercenaryContracts';
+import {isGuildJob,GUILD_POSTINGS} from '../../data/automation/GuildPostings';
+import {guildSteps} from '../locales/MercenaryText';
 import {bountyReady,bountyWanted} from '../../automation/common/Bounty';
 import {mercenaryText as merc} from '../locales/MercenaryText';
 import {highlandErrandText} from '../../chapters/chapter-02/locales/HighlandErrandText';
@@ -240,10 +242,12 @@ export function journalEntries(game:GameSession):JournalEntry[] {
  const order=game.state.bounty;
  if(order){
   const ready=bountyReady(order),wanted=bountyWanted(order),place=AREAS[order.area].name;
-  const item=entry(GUILD,'mercenary',chapterForArea(order.area),merc(wanted?'outlaw':'wolf'),'active',merc(wanted?'outlawHint':'wolfHint'));
+  const job=isGuildJob(order.kind)?order.kind:undefined;
+  const summary=job?merc('jobBrief',{client:merc(`${job}Client`),story:merc(`${job}Story`)}):merc(wanted?'outlawHint':'wolfHint');
+  const item=entry(GUILD,'mercenary',chapterForArea(order.area),guildName(order),'active',summary);
   item.statusText=merc(ready?'ready':'taken');
-  const goal=ready?merc('return'):order.phase==='track'?merc('target',{area:place}):order.phase==='pursuit'?merc('chasing',{time:Math.ceil(order.remaining)}):merc(wanted?'capture':'slay');
-  item.commission={art:wanted?'contract-sweep-v1':'contract-trail-v1',category:merc(wanted?'wanted':'hunt'),place,goal,payment:merc('orderReward'),amount:merc('roll')};
+  const goal=guildGoal(order)+(job&&!ready?'\n'+guildSteps(job,order.variant!).join(' → '):'');
+  item.commission={art:job?GUILD_POSTINGS[job].art:wanted?'contract-sweep-v1':'contract-trail-v1',category:job?merc(`${job}Type`):merc(wanted?'wanted':'hunt'),place,goal,payment:merc('orderReward'),amount:merc('roll')};
   item.sections.push(section('current','section.current',goal),section('reward','section.reward',merc('orderReward')));
   signed.unshift({item,ready,dest:guildDestination(game.state)});
  }

@@ -1,23 +1,24 @@
 'use strict';
-// Shared by the Web lab and CLI. All drops from M are design proposals only.
+// Shared by the Web lab and CLI. Use the same V5.2 roll table as the game.
 const model=require('../../source-art/ui/guild-bounties-v1/chest-yields-v5.js');
 const {CAMPAIGN_PACING:pace}=require('../../src/cocos/assets/scripts/data/progression/CampaignProgression');
 const {bountyBands,bountyGold}=require('../../src/cocos/assets/scripts/automation/common/Bounty');
-const {CHAPTER_ECONOMY:eco,GEM_SYNTHESIS_FEES:fee,GEM_TRADE_CHAPTERS,SHOP_PRICES}=require('../../src/cocos/assets/scripts/data/economy/Economy');
-const {GEM_POLICY,GEM_STATS,GEM_TIER_LEVELS,GEM_SOCKET_LEVELS,GEM_OPEN_COST,gemSynthesisUnits,gemTierForLevel}=require('../../src/cocos/assets/scripts/data/gems/Gems');
+const {CHAPTER_ECONOMY:eco,GEM_SYNTHESIS_FEES:fee,SHOP_PRICES}=require('../../src/cocos/assets/scripts/data/economy/Economy');
+const {GEM_POLICY,GEM_STATS,GEM_SOCKET_LEVELS,GEM_OPEN_COST,gemSynthesisOutcome,gemSynthesisCap,gemTierForLevel}=require('../../src/cocos/assets/scripts/data/gems/Gems');
 const {forgingThreshold}=require('../../src/cocos/assets/scripts/data/crafting/EquipmentForging');
 const {EQUIPMENT}=require('../../src/cocos/assets/scripts/data/equipment/Equipment');
 const {endScenario:b}=require('../../docs/design/shop-economy-v1.json');
 const {CHESTS}=require('../../src/cocos/assets/scripts/data/treasure/TreasureCatalog');
-const {CHEST_REWARDS}=require('../../src/cocos/assets/scripts/data/treasure/ChestRewards');
-const {BOUNTY_BANDS,BOUNTY_LEVEL}=require('../../src/cocos/assets/scripts/data/automation/AutomationPolicy');
+const {CHEST_REWARDS,chestPrize,chestDiceCount}=require('../../src/cocos/assets/scripts/data/treasure/ChestRewards');
+const {guildTier,WEEKLY_ORDERS}=require('../../src/cocos/assets/scripts/data/automation/GuildRewards');
+const {LUCKY_RING_LEVEL}=require('../../src/cocos/assets/scripts/data/equipment/FieldQuestEquipment');
+const {BOUNTY_LEVEL,BOUNTY_LIMIT}=require('../../src/cocos/assets/scripts/data/automation/AutomationPolicy');
 const M=model.withGame({
   mapCounts:[1,2,3].map(ch=>CHEST_REWARDS.map(r=>CHESTS.filter(c=>!c.blueprint&&c.chapter===ch&&c.tier===r.id).length)),
-  currentGold:CHEST_REWARDS.map(c=>c.gold),gemTier:gemTierForLevel,bountyGold,
-  bountyFaces:Array.from({length:9},(_,i)=>BOUNTY_BANDS.filter(row=>row.level<=i*10).slice(-1)[0].faces),
+  chestPrize,chestDiceCount,guildTier,gemTier:gemTierForLevel,bountyGold,bountyBands,
+  dailyLimit:BOUNTY_LIMIT,unlock:BOUNTY_LEVEL,weeklyOrders:WEEKLY_ORDERS,
   current(i,chapter){
-    const r=CHEST_REWARDS[i];
-    return {gold:r.gold*chapter,iron:r.iron,runes:r.runes,cores:r.cores,gems:r.gemChance*r.units/GEM_POLICY.exchangeUnits,potions:r.potions,boxes:1};
+    return M.mean(i+1,{source:'map',chapter,level:chapter*10,ring:false});
   }
 });
 const recipe=GEM_POLICY.inputGems*GEM_POLICY.synthesisUnits;
@@ -27,12 +28,12 @@ const gross=sum(eco.map(c=>c.total));
 const reserved=forgingThreshold(EQUIPMENT[b.mainWeaponId],b.mainWeaponRank)
  +b.otherSlots*forgingThreshold(EQUIPMENT[b.otherSlotReferenceId],b.otherSlotRank)
  +b.equipmentAllowance+b.supplyAllowance+b.stoneSynthesisAllowance+b.inheritanceAllowance;
-const limit=240,seed=20261216;
+const limit=240,seed=20261216,legendAfter=pace.chapterEndDays[1];
 
 function rng(state){
  return n=>{state^=state<<13;state^=state>>>17;state^=state<<5;return Math.floor((state>>>0)/4294967296*n)};
 }
-function schedule(legacy=false) {
+function schedule() {
  const days=[];
  for(let day=1;day<=limit;day++){
    const chapter=1+pace.chapterEndDays.slice(0,-1).filter(end=>day>end).length;
@@ -41,27 +42,28 @@ function schedule(legacy=false) {
    const plays=day<=90?Math.floor((day-start)*pace.chapterActiveDays[chapter-1]/span)>
      Math.floor((day-1-start)*pace.chapterActiveDays[chapter-1]/span):(day-90)%7!==0;
    const income=day<=pace.calendarDays?eco[chapter-1].total*(2/3-reserved/gross)/span:0;
-   const tiers=[4,3,2,1].filter(t=>level>=GEM_TIER_LEVELS[t+1]&&chapter>=GEM_TRADE_CHAPTERS[t+1]);
+   const cap=gemSynthesisCap(gemTierForLevel(level),chapter);
+   const tiers=[4,3,2,1].filter(t=>t<cap);
 
-   const band=bountyBands(Math.max(6,level)),faces=new Int8Array(21);
+   const band=bountyBands(Math.max(BOUNTY_LEVEL,level)),faces=new Int8Array(21);
    for(let p=1;p<=20;p++){
      faces[p]=band.find(v=>v.lo<=p&&v.hi>=p).tier;
 
    }
    const boxes=Array.from({length:6},(_,tier)=>Array.from({length:21},(_,score)=>{
-     if(!score||!tier)return null;
-     const r=M.reward(tier,score,{chapter,level,source:'repeat',legacy});
+     if(!score||tier<2)return null;
+     const r=M.reward(tier,score,{chapter,level,source:'repeat'});
      const gems=[];
      for(let i=5;i>=1;i--)for(let j=0;j<r['g'+i];j++)gems.push(i);
 
      return {gold:r.gold,gems,choose:r.gemChoice};
    }));
-   days.push({day,chapter,level,plays,income,tiers,faces,boxes,ring:level>=8});
+   days.push({day,chapter,level,plays,income,tiers,faces,boxes,ring:level>=LUCKY_RING_LEVEL,cap});
  }
  return days;
 }
-let days,oldDays;
-function calendar(legacy=false){return legacy?(oldDays??=schedule(true)):(days??=schedule());}
+let days;
+function calendar(){return days??=schedule();}
 const idx=GEM_STATS.indexOf('power');
 
 const empty=()=>Array.from({length:6},()=>new Int32Array(5));
@@ -82,7 +84,8 @@ function usable(bank,bow){
  }
  return place(1,5-attack,0);
 }
-function simulate(i,{orders=10,weekly=2,bow=false,legacy=false,skip=false,shop=false,mode='direct',price=fee[4],story=true,ring=true,legend=true}){
+function simulate(i,{orders=BOUNTY_LIMIT,weekly=2,bow=false,skip=false,shop=false,mode='direct',price=fee[4],story=true,ring=true,legend=true}){
+ orders=Math.min(orders,BOUNTY_LIMIT);
  const rand=rng(Math.imul(i+1,0x9e3779b1)^seed),craft=rng(Math.imul(i+1,0x9e3779b1)^0x8315203b);
  const bank=empty();
  // The three policies leave all random draws for earnings on the same stream.
@@ -106,12 +109,12 @@ function simulate(i,{orders=10,weekly=2,bow=false,legacy=false,skip=false,shop=f
      if(rank===5)raw++;
    }
  }
- for(const d of calendar(legacy)){
+ for(const d of calendar()){
    if(story)gold+=d.income;
    if(d.level<BOUNTY_LEVEL||(skip&&!d.plays))continue;
    const lucky=ring&&d.ring;
-   for(let j=0;j<orders;j++)box(d,legend&&d.day>15&&j===0?'legend':'ordinary',lucky);
-   const rooms=M.roomCount(Math.max(0,d.day-15),orders-Number(legend),weekly);
+   for(let j=0;j<orders;j++)box(d,legend&&d.day>legendAfter&&j===0?'legend':'ordinary',lucky);
+   const rooms=M.roomCount(Math.max(0,d.day-legendAfter),orders-Number(legend),weekly);
    while(visited<rooms){box(d,'room',lucky);visited++}
    const gap=Math.max(0,drills-material);
    // Protect the entire fitting budget before deciding how much to craft.
@@ -131,16 +134,16 @@ function simulate(i,{orders=10,weekly=2,bow=false,legacy=false,skip=false,shop=f
          }
          if(best<0)break;
          input[best]-=recipe;
-         const n=gemSynthesisUnits(1+craft(20));
-         out[best]+=n;
-         if(t===4)created+=n/5;
+         const result=gemSynthesisOutcome(1+craft(20),t,d.cap);
+         if(result.count)bank[result.tier][best]+=result.count*GEM_POLICY.synthesisUnits;
+         if(result.tier===5)created+=result.count;
          gold-=cost;spent+=cost;
        }
      }
    }
    if(!ready&&usable(bank,bow))ready=d.day;
    if(d.day===77)seven=raw;
-   if(ready&&d.level>=GEM_SOCKET_LEVELS.at(-1)&&gold>=min&&(shop||!gap)){
+   if(ready&&gemTierForLevel(d.level)>=5&&d.level>=GEM_SOCKET_LEVELS.at(-1)&&gold>=min&&(shop||!gap)){
       finish=d.day;break;
    }
  }
@@ -158,13 +161,13 @@ function evaluate(label,settings={},n=10000) {
 }
 
 // Gross receipts for a full run. Subtract neither workshop spending nor replacement costs.
-function journey(legacy=false) {
+function journey() {
  const base=M.blank(),loot=M.blank(),total=M.blank();
  let rooms=0,ordinary=0,legend=0;
  for(const d of calendar().slice(0,100)){
     if(d.level<BOUNTY_LEVEL)continue;
-    const count=M.roomCount(Math.max(0,d.day-15),9,2),isLegend=d.day>15;
-    const opts={level:d.level,chapter:d.chapter,ring:d.ring,ordinary:10-Number(isLegend),legend:isLegend,rooms:count-rooms,legacy};
+    const count=M.roomCount(Math.max(0,d.day-legendAfter),BOUNTY_LIMIT-1,2),isLegend=d.day>legendAfter;
+    const opts={level:d.level,chapter:d.chapter,ring:d.ring,ordinary:BOUNTY_LIMIT-Number(isLegend),legend:isLegend,rooms:count-rooms};
     const result=M.plan(opts);
     M.add(base,result.base);M.add(loot,result.loot);M.add(total,result.total);
     ordinary+=opts.ordinary;legend+=Number(isLegend);rooms=count;

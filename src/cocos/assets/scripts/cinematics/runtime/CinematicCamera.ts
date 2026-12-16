@@ -29,12 +29,14 @@ export class CinematicCamera {
    if(members.length===2&&spread<1.7){
     const up=this.camera.node.up;
     const depth=Math.max(...members.map(m=>Math.abs((m.x-x)*up.x+(m.z-z)*up.z+(this.world.height(m)-plane)*up.y)));
-    shotHeight=Math.max(2.22,1.98+depth*.84);
+    // A 1.5 m painted figure stays below 570 px even at 1920 px screen height.
+    // Keep the full atlas detail and leave breathing room above the captions.
+    shotHeight=Math.max(2.55,2.25+depth*.84);
    }else shotHeight=Math.max(shotHeight,2+spread*.62);
   }
   if(this.focus&&Math.hypot(x-this.focus.x,z-this.focus.z)<.05&&this.shotHeight===shotHeight)return;
   this.focus={x,z};this.shotHeight=shotHeight;
-  this.target.set(x+15,plane+19.49,z+18);
+  this.target.set(x+15,plane+(framed&&members.length===2?19.09:19.49),z+18);
  }
  update(dt:number,reducedMotion:boolean){
   // Ease into the first push instead of doing the largest camera step on the first frame.

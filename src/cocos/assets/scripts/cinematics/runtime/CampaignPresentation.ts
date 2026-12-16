@@ -11,7 +11,7 @@ import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {CinematicSubtitles} from './CinematicSubtitles';
 import {CinematicCamera} from './CinematicCamera';
 import {CinematicCues} from './CinematicCues';
-import type {CinematicFraming} from './CinematicBlocking';
+import type {CinematicFraming,CinematicForeground} from './CinematicBlocking';
 
 interface CampaignCast {
  prepareCampaignCast(scene:CampaignScene):Promise<void>;
@@ -27,7 +27,7 @@ export class CampaignPresentation {
  private time=0;private turning=false;private opacity=0;private voice=0;private entrance=0;private change=0;private exit=0;
  private leaving=false;private width=0;private height=0;private hidden=new Map<Node,boolean>();
  private castRequest?:Promise<void>;private started=false;private framePending=false;
- private framedCast?:readonly Point[];
+ private framedCast?:CinematicForeground;
  private partner?:Point;private lookAt?:Point;
  get playerTarget(){
   if(!this.scene)return;
@@ -120,7 +120,12 @@ export class CampaignPresentation {
   if(!this.view||!isValid(this.view.root,true)||this.width!==this.hud.width||this.height!==this.hud.height||this.view.revision!==viewportMetrics.revision)this.layout();
   const view=this.view!;
   this.conceal();view.root.active=true;dt=Math.max(0,Math.min(.1,dt));
-  if(this.leaving){this.exit+=dt;const amount=this.hud.reducedMotion?1:Math.min(1,this.exit/S.exit);view.fade(this.opacity*(1-amount),this.voice);this.shot.restore(amount);if(amount>=1)this.complete();return true;}
+  if(this.leaving){
+   this.exit+=dt;const amount=this.hud.reducedMotion?1:Math.min(1,this.exit/S.exit);
+   const opacity=this.opacity*(1-amount);
+   if(this.framedCast)this.framedCast.opacity=opacity;
+   view.fade(opacity,this.voice);this.shot.restore(amount);if(amount>=1)this.complete();return true;
+  }
   if(this.castRequest)return true;
   if(!this.started){this.started=true;this.showBeat();}
   this.change+=dt;
@@ -129,7 +134,7 @@ export class CampaignPresentation {
   if(this.framePending){
    const framing=this.cast?.frameCampaignCast(this.scene,b,this.game);
    const hasCast=framing&&framing.members.some(member=>member!==player);
-   this.framedCast=framing?.members;
+   this.framedCast=framing&&{members:framing.members,opacity:0};
    this.partner=framing?.speaker&&framing.speaker!==player?framing.speaker:framing?.members.find(member=>member!==player)??this.focus();
    this.shot.frame(player,hasCast?framing.speaker:this.focus(),framing?.members);
    this.framePending=false;
@@ -139,6 +144,7 @@ export class CampaignPresentation {
   const fade=reduced?1:Math.min(1,Math.max(0,(this.entrance-.12)/S.enter));
   const progress=reduced?1:Math.min(1,this.change/S.change);
   this.opacity=fade;this.voice=this.turning?1-progress:progress;
+  if(this.framedCast)this.framedCast.opacity=fade;
   view.fade(this.opacity,this.voice);
   this.shot.update(dt,reduced);
   this.cast?.animateCampaignCast(b,dt,this.game,this.time>=.72?this.lookAt:undefined);

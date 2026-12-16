@@ -60,11 +60,21 @@ function createChestYields(game) {
   function dice(n) {
     return Array.from({length:20},(_,i) => ({score:i+1,p:((i+1)/20)**n-(i/20)**n}));
   }
-  function rollCount(tier,ring) {return tier===5?1:1+Number(ring)}
+  function rollCount(tier,ring) {return game?.chestDiceCount?.(tier,ring)??(tier===5?1:1+Number(ring))}
   function reward(tier,score,{source='map',chapter=2,level=20,legacy=false}={}) {
     if(![tier,score,chapter,level].every(Number.isInteger)||tier<1||tier>5||score<1||score>20||
        chapter<1||chapter>8||level<1||level>80||!['map','repeat'].includes(source))throw Error('Invalid chest');
     const i=tier-1, result=blank(),map=source==='map';
+    if(game?.chestPrize){
+      const p=game.chestPrize(tier,score,Math.min(level,chapter*10),map?chapter:undefined);
+      Object.assign(result,{gold:p.gold,iron:p.iron,runes:p.runes,cores:p.cores,potions:p.healthPotions,boxes:1,gems:p.gems.length});
+      for(const t of p.gems)result['g'+t]++;
+      result['b'+tier]=1;result['q'+quality.indexOf(p.quality)]=1;
+      result.choice=Number(p.chooseItem&&p.quality==='神器');
+      result.slotChoice=Number(p.chooseItem&&p.quality==='史诗');
+      result.gemChoice=Number(p.chooseGem);
+      return result;
+    }
     const [,q,[low,mid,high],fixedMats,repeatMats,gold]=bands[i].find(([hi])=>score<=hi);
     const [iron,runes,cores]=map?fixedMats:repeatMats;
     if(tier===5)result.gold=gold+(map?50*chapter:0);
@@ -101,7 +111,7 @@ function createChestYields(game) {
   function roomCount(days,ordinary,weekly=2) {
     const basic=Math.floor(days*Math.min(weekly,2)/7);
     // The optional third visit is scheduled at the end of each completed week.
-    return basic+(weekly===3&&ordinary*7>=6?Math.floor(days/7):0);
+    return basic+(weekly===3&&ordinary*7>=(game?.weeklyOrders??6)?Math.floor(days/7):0);
   }
   function mean(tier,cfg) {
     const row=blank();
@@ -119,6 +129,7 @@ function createChestYields(game) {
   }
   // Each ordinary turn-in is independent. The next delivery cannot change an opening.
   function tierFor(kind,d) {
+    if(game?.guildTier&&kind!=='story')return game.guildTier(kind,d);
     if(kind==='ordinary')return d<15?0:d<18?2:d<20?3:4;
     if(kind==='story')return d<=10?0:d<=16?3:d<=19?4:5;
     if(kind==='room'&&d<=5)return 0;
@@ -128,12 +139,12 @@ function createChestYields(game) {
   const bountyGold=game?.bountyGold ?? ((chapter,d)=>(d+3*(chapter-1))*(d===20?2:1));
   function settlement(kind,cfg,means) {
     const base=blank(),loot=blank(),{level,chapter,ring}=cfg;
-    const thresholds=bountyFaces[Math.floor(level/10)];
+    const thresholds=bountyFaces[Math.floor(level/10)],ranges=game?.bountyBands?.(level);
     const rolls=rollsFor(kind,ring);
     for(const {score,p} of dice(rolls)){
       const tier=tierFor(kind,score);
       if(kind==='ordinary'||kind==='legend'){
-        const gem=1+thresholds.findIndex(h=>score<=h);
+        const gem=ranges?ranges.find(b=>score<=b.hi).tier:1+thresholds.findIndex(h=>score<=h);
         add(base,{gold:bountyGold(chapter,score),drills:1,gems:1,['g'+gem]:1},p);
       }else if(!tier&&kind==='room')base.iron+=p;
       if(tier)add(loot,means[tier-1],p);
@@ -158,7 +169,7 @@ function createChestYields(game) {
   }
   function plan({level=20,chapter=2,ordinary=9,legend=true,ring=true,days=1,rooms=0,legacy=false}={}) {
     if(![ordinary,days,chapter,level,rooms].every(Number.isInteger)||rooms<0||ordinary<0||
-       ordinary+Number(legend)>10||level<6||level>chapter*10||
+       ordinary+Number(legend)>(game?.dailyLimit??10)||level<(game?.unlock??6)||level>chapter*10||
        (legend&&(level<20||chapter<2))||chapter<1||chapter>8||days<1)throw Error('Invalid plan');
     const cfg={level,chapter,ring,source:'repeat',legacy};
     const means=names.map((_,i)=>mean(i+1,cfg));

@@ -34,7 +34,7 @@ const equipmentChrome=[...characterSheetChrome,...skins(/^(identity|socket|socke
 const stockChrome=[...characterSheetChrome,...skins(/^identity$/),'equipment/v3/field-kit-lining'];
 const skillChrome=[...skins(/^(book-row|book-row-selected|locked-skill|card|card-selected|stat-.+|info)$/),
  'rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
-const appearanceChrome=[...dressingRoom,...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
+const appearanceChrome=[...dressingRoom,...skins(/^(book-row|book-row-selected)$/),'opening-attire','opening-collar',...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
 const allocationChrome=skins(/^(identity|side-tab|side-tab-selected|point-counter|skill-cost|step|smoke|crest-sword|info|stat-.+)$/);
 const professionChrome=[...dressingRoom,...skins(/^(identity|card|card-selected|info)$/),...Object.values(D.artwork.familyPaintings),...Object.values(D.artwork.mainWeaponIcons)];
 // Workshop-only art is prepared at page entry, rather than increasing the
@@ -81,7 +81,7 @@ export class PreparationResources {
  async page(game:GameSession,menu:string,merchant=''){
   const backpack=menu==='inventory'||menu==='equipment';
   const stock=menu==='inventory-supplies'||menu==='inventory-materials';
-  const art=stock?[...stockChrome,...backpackStockArtwork(menu==='inventory-materials')]:menu==='attributes'?characterChrome:menu==='appearance'?appearanceChrome:menu==='equipment-catalog'?[]:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...dressingRoom,...skillChrome]:characterChrome)]:equipmentChrome;
+  const art=stock?[...stockChrome,...backpackStockArtwork(menu==='inventory-materials')]:menu==='attributes'?characterChrome:menu==='appearance'?appearanceChrome:menu==='equipment-catalog'?[]:menu==='profession'?professionChrome:menu==='checks'?skillChrome:menu==='achievements'?ACHIEVEMENT_ICONS:menu.startsWith('allocation:')?[...allocationChrome,...(menu==='allocation:skills'?[...skillChrome,'rpg-profession-'+game.state.combat.family.toLowerCase()+'-v1']:characterChrome)]:equipmentChrome;
   await Promise.all([this.preloadCommon(),this.preloadTextures(art),...(workshopPage(menu)?[this.preloadWorkshop()]:[]),
    ...(menu.startsWith('shop')?[this.preloadShop(merchant)]:[]),
    ...(menu==='gems'||menu.startsWith('gems:')?[this.preloadGemArtwork()]:[]),

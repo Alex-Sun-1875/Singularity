@@ -16,15 +16,9 @@
   "chest": {
     "id": "int",
     "gold": "int",
-    "iron": "int",
-    "runes": "int",
-    "cores": "int",
+    "guildGold": "int",
     "potions": "int",
-    "gemChance": "probability",
-    "units": "int",
-    "gemCap": "int",
-    "equipmentChance": "probability",
-    "alternateChance": "probability"
+    "gemCap": "int"
   },
   "contract": {
     "id": "int",
@@ -57,7 +51,28 @@
     "grade": [
       "普通",
       "精良",
-      "稀有"
+      "稀有",
+      "史诗",
+      "传奇",
+      "神器"
+    ],
+    "lowGems": "int",
+    "midGems": "int",
+    "highGems": "int",
+    "premium": "int",
+    "iron": "int",
+    "runes": "int",
+    "cores": "int",
+    "guildIron": "int",
+    "guildRunes": "int",
+    "guildCores": "int",
+    "divineGold": "int",
+    "choice": [
+      "无",
+      "宝石",
+      "部位",
+      "补缺",
+      "自选缺位"
     ]
   },
   "rank": {
@@ -76,6 +91,7 @@
   "synthesis": {
     "id": "int",
     "high": "int",
-    "units": "int"
+    "levels": "int",
+    "cappedGems": "int"
   }
 }

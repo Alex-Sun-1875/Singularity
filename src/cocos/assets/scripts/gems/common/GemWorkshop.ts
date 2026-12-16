@@ -1,12 +1,14 @@
-import {validBountySelection,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyLedger,bountyRoll,type BountyReceipt} from '../../automation/common/Bounty';
+import {guildVariant,validBountySelection,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyLedger,bountyRoll,type BountyReceipt} from '../../automation/common/Bounty';
+import {isGuildJob,legendary,emptyCounts} from '../../data/automation/GuildPostings';
 import {creditGold} from '../../economy/common/GoldWallet';
+import {guildGift} from '../../treasure/common/GuildVault';
 import {treasureGemGift} from '../../treasure/common/TreasureRules';
 import type {GameState} from '../../core/GameSession';
 import {EQUIPMENT,canonicalItem,type ItemDef} from '../../data/equipment/Equipment';
-import {equipmentD20} from '../../equipment/common/EquipmentRandom';
+import {gemSynthesisScore,gemSynthesisPayout} from './GemSynthesis';
 import {bossDiceDrills} from '../../equipment/common/BossLoot';
 import {PLAYABLE_CHAPTERS,JOURNEY_TASKS,chapterForArea,journeyTaskKey,playableArea} from '../../data/journey/ChapterJourney';
-import {GEM_STATS,GEM_POLICY,GEM_OPEN_COST,gemUnits,gemBankKey,gemTierCap,gemTierForLevel,gemSocketCapForLevel,gemCapacity,gemAmount,gemOpenCost,gemOpeningInvestment,gemSynthesisUnits,type GemStat,type GemTier} from '../../data/gems/Gems';
+import {GEM_STATS,GEM_POLICY,GEM_OPEN_COST,gemUnits,gemBankKey,gemTierCap,gemTierForLevel,gemSocketCapForLevel,gemCapacity,gemAmount,gemOpenCost,gemOpeningInvestment,gemSynthesisCap,type GemStat,type GemTier} from '../../data/gems/Gems';
 import {gemText} from '../locales';
 import {redemptionGemBank,redemptionRecordBySource,redemptionSource,type RedemptionRecord} from '../../redemption/common/RedemptionLedger';
 import {GOLD_CAPACITY,GEM_SYNTHESIS_FEES,GEM_TRADE_CHAPTERS} from '../../data/economy/Economy';
@@ -22,10 +24,10 @@ interface HuntRecord {cycle:number;count:number;rewards:number;shardRewards:0}
 export interface GemGrant {source:string;shards:number;drills:number}
 export interface GemPending {gold:number;drills:number;bank:Record<string,number>}
 export type GemActionKind='open'|'inlay'|'extract'|'synthesis'|'exchange'|'transfer'|'recycle'|'claim'|'redeem'|'purchase'|'loot'|'bounty';
-export interface GemTransaction {bounty?:BountyReceipt;request:string;kind:GemActionKind;stage:number;gold:number;rules:4|5|6;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
+export interface GemTransaction {bounty?:BountyReceipt;request:string;kind:GemActionKind;stage:number;gold:number;rules:4|5|6|7;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
 /** Pending crystals carry the source of the reward or refund. */
 export interface GemState {version:3;revision:number;shards:number;drills:number;bank:Record<string,number>;items:Record<string,ItemGems>;hunts:Record<string,HuntRecord>;grants:GemGrant[];transactions:GemTransaction[];pending:GemPending;pendingSources:Record<string,Record<string,number>>}
-export interface GemQuote {allowed:boolean;reason:string;reasonKey:string;token:string;gold:number;refundGold:number;drills:number;shards:number;units:number;stock:number;result:number;bank?:Record<string,number>;claim?:GemPending;item?:string;hole?:number;opened?:number;gem?:SocketGem|null;previous?:SocketGem|null;stat?:GemStat;tier?:number;fromUnits?:number;toUnits?:number;from?:string;to?:string;source?:ItemGems;target?:ItemGems;returned?:number;investment?:number}
+export interface GemQuote {allowed:boolean;reason:string;reasonKey:string;token:string;gold:number;refundGold:number;drills:number;shards:number;units:number;stock:number;result:number;bank?:Record<string,number>;claim?:GemPending;item?:string;hole?:number;opened?:number;gem?:SocketGem|null;previous?:SocketGem|null;stat?:GemStat;tier?:number;fromUnits?:number;toUnits?:number;synthesisCap?:number;from?:string;to?:string;source?:ItemGems;target?:ItemGems;returned?:number;investment?:number}
 type GemHostState=GameState;
 interface Host {state():GemHostState;atMira():boolean;availability():{available:boolean;reason:string};shopAvailability?(merchant:string):{available:boolean;reason:string};id(prefix:string):string;changed():void;recalculate():void;emit(type:string,text:string):void}
 const emptyItem=(item:ItemDef|undefined,level:number):ItemGems=>({opened:gemCapacity(item)>0&&gemSocketCapForLevel(level)>0?1:0,sockets:[null,null,null,null,null]});
@@ -54,7 +56,7 @@ const holdCrystal=(g:GemState,key:string,amount:number,source:string)=>{if(!amou
 const returnGem=(g:GemState,gem:SocketGem|null,source:string)=>{if(!gem)return;const key=gemBankKey(gem.stat,gem.tier),free=GEM_POLICY.capacity-(g.bank[key]??0),taken=Math.min(free,gem.units);if(taken)put(g.bank,key,taken);holdCrystal(g,key,gem.units-taken,source);};
 const stableBank=(bank:Record<string,number>)=>JSON.stringify(Object.keys(bank).sort().map(k=>[k,bank[k]]));
 const pendingSequence=(source:string)=>Number(/:(\d+)$/.exec(source)?.[1]);
-export const gemSynthesisScore=(seed:number,stat:GemStat,tier:number,attempt:number)=>equipmentD20(seed,`gem-synthesis:${gemBankKey(stat,tier)}:${attempt}`);
+export {gemSynthesisScore};
 /** Cultivation refunds and redeemed gifts share the original event sequence, without category priority. */
 function consumePendingSources(g:GemState,key:string,amount:number){
  const sources=g.pendingSources;let remaining=amount;
@@ -75,14 +77,14 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
   if(stableBank(received)!==stableBank(record.received)||stableBank(overflow)!==stableBank(record.pending))throw new Error('reason.invalid');
  }else if(t.kind==='bounty'){
   const b=t.bounty;
-  if(!b||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls',...(b.kind?['kind','policy']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
+  if(!b||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls',...(b.kind?['kind','policy']:[]),...(isGuildJob(b.kind)?['variant']:[]),...(b.guild===1?['guild']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
   const draw=bountyRoll(s.seed,b,b.outcome);
   if(draw.pursue!==(b.outcome!=='paid')||JSON.stringify(b.rolls)!==JSON.stringify([...draw.first,...draw.second]))throw new Error('reason.invalid');
   charge(g,'drills',-1);
   returnGem(g,{stat:draw.stat,tier:draw.tier,units:GEM_POLICY.exchangeUnits},t.request);
   gold=-draw.gold;
  }else if(t.kind==='loot'){
-  const gift=typeof t.source==='string'?treasureGemGift(s,t.source):null;
+  const gift=typeof t.source==='string'?(t.source.startsWith('guild-box:')?guildGift(s,t.source):treasureGemGift(s,t.source)):null;
   if(t.rules!==5||!gift||t.level!==gift.level||t.stage!==gift.stage||!object(t.bank)||!Object.keys(t.bank).length||stableBank(t.bank)!==stableBank(gift.bank))throw new Error('reason.invalid');
   for(const[key,amount]of Object.entries(t.bank)){const take=Math.min(amount,GEM_POLICY.capacity-(g.bank[key]??0));if(take)put(g.bank,key,take);holdCrystal(g,key,amount-take,t.request);}
  }else if(t.kind==='purchase'){
@@ -107,12 +109,17 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
   if(!validStat(t.stat)||!integer(t.tier,4,1)||!integer(t.score,20,1))throw new Error('reason.invalid');
   if(t.tier>=stage)throw new Error('reason.maxTier');
   if((t.chapter??0)<(GEM_TRADE_CHAPTERS[t.tier+1]??99))throw new Error('reason.shopLocked');
-  const input=gemBankKey(t.stat,t.tier),output=gemBankKey(t.stat,t.tier+1),base=GEM_POLICY.synthesisUnits;
-  if((g.bank[input]??0)<GEM_POLICY.inputGems*base)throw new Error('reason.noCrystals');
-  put(g.bank,input,-GEM_POLICY.inputGems*base);put(g.bank,output,base);
-  const extra=gemSynthesisUnits(t.score!)-base,stored=Math.min(extra,GEM_POLICY.capacity-g.bank[output]);
-  if(stored)put(g.bank,output,stored);
-  holdCrystal(g,output,extra-stored,t.request);
+  const input=gemBankKey(t.stat,t.tier),base=GEM_POLICY.synthesisUnits,cost=GEM_POLICY.inputGems*base;
+  if((g.bank[input]??0)<cost)throw new Error('reason.noCrystals');
+  const payout=gemSynthesisPayout(t.rules,t.score!,t.tier,stage,t.chapter!);
+  put(g.bank,input,-cost);
+  if(payout.units){
+   const output=gemBankKey(t.stat,payout.tier),room=GEM_POLICY.capacity-(g.bank[output]??0);
+   // Only historical rewards can split a gem into crystal units.
+   const stored=Math.min(payout.units,t.rules===6?room:Math.floor(room/base)*base);
+   if(stored)put(g.bank,output,stored);
+   holdCrystal(g,output,payout.units-stored,t.request);
+  }
   gold=GEM_SYNTHESIS_FEES[t.tier];
  }
  else if(t.kind==='transfer'){
@@ -163,9 +170,9 @@ export class GemWorkshop {
   if(t.kind==='exchange'){quote.shards=5;quote.stock=g.shards;quote.result=5;quote.fromUnits=5;quote.toUnits=5;}
   if(t.kind==='synthesis'){
    // Verify capacity for the best possible outcome without exposing the next roll.
-   t.rules=6;t.score=20;
+   t.rules=7;t.score=20;
    quote.gold=GEM_SYNTHESIS_FEES[t.tier??0]??0;quote.stock=g.bank[gemBankKey(t.stat!,t.tier!)]??0;
-   quote.result=GEM_POLICY.synthesisUnits;quote.fromUnits=GEM_POLICY.inputGems*GEM_POLICY.synthesisUnits;quote.toUnits=GEM_POLICY.synthesisUnits;
+   quote.synthesisCap=gemSynthesisCap(stage,t.chapter!);quote.fromUnits=GEM_POLICY.inputGems*GEM_POLICY.synthesisUnits;
   }
   if(t.kind==='transfer'&&t.from&&t.to){quote.source=copy(itemAtLevel(g.items[t.from],EQUIPMENT[t.from],s.progression.level));quote.target=copy(itemAtLevel(g.items[t.to],EQUIPMENT[t.to],s.progression.level));quote.investment=EQUIPMENT[t.from]?gemOpeningInvestment(quote.source.opened,gemUnits(EQUIPMENT[t.from])):0;}
   if(t.kind==='claim'&&t.claim){quote.bank=copy(t.claim.bank);quote.drills=t.claim.drills;quote.result=Object.values(t.claim.bank).reduce((n,v)=>n+v,0);}
@@ -190,7 +197,7 @@ export class GemWorkshop {
   const s=this.s,g=this.g,t={request:`gem-${kind}:${s.sequence+1}`,kind,stage:gemTierCap(s),level:s.progression.level,gold:0,rules:5,chapter:shopChapter(s),...args} as GemTransaction;
   if(t.kind==='synthesis'){
    const previous=g.transactions.filter(v=>v.kind==='synthesis'&&v.stat===t.stat&&v.tier===t.tier).length;
-   t.rules=6;t.score=gemSynthesisScore(s.seed,t.stat!,t.tier!,previous+1);
+   t.rules=7;t.score=gemSynthesisScore(s.seed,t.stat!,t.tier!,previous+1);
   }
   const next=copy(g);t.gold=apply(next,t,s);t.request=this.host.id('gem-'+kind);next.transactions.push(t);next.revision++;s.gems=next;s.player.gold-=t.gold;s.receipts[t.request]=gemSignature(t);
   this.host.recalculate();this.host.changed();
@@ -211,9 +218,11 @@ export class GemWorkshop {
   const s=this.s,b=s.bounty;
   if(!b||!this.host.atMira()||!(b.phase==='paid'||b.phase==='won'||b.phase==='lost')||this.g.transactions.length>=GEM_POLICY.ledgerLimit)return;
   const ledger=bountyLedger(s,day);
-  if(b.serial!==ledger.serial+1||ledger.records.length>=BOUNTY_LIMIT)return;
+  if(legendary(b.kind)&&ledger.legendUsed||b.serial!==ledger.serial+1||ledger.records.length>=BOUNTY_LIMIT)return;
   const {serial,area,level,chapter,lucky,phase:outcome}=b,draw=bountyRoll(s.seed,b,outcome);
-  const bounty={serial,area,level,chapter,lucky,...(b.kind?{kind:b.kind,policy:b.policy}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
+  const dock=isGuildJob(b.kind)?b.kind:undefined;
+  if(dock&&b.variant!==guildVariant(ledger.completed[dock]))return;
+  const bounty:BountyReceipt={guild:1,serial,area,level,chapter,lucky,...(b.kind?{kind:b.kind,policy:b.policy}:{}),...(dock?{variant:b.variant}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
   const t:GemTransaction={request:`gem-bounty:${s.sequence+1}`,kind:'bounty',stage:gemTierForLevel(level),level,chapter,gold:-draw.gold,rules:5,bounty};
   const next=copy(this.g);
   try{
@@ -226,7 +235,7 @@ export class GemWorkshop {
  }
  /** Only existing, verified free journey/Boss receipts are accepted; never a payment callback. */
  treasureReward(source:string):boolean {
-  const s=this.s,gift=treasureGemGift(s,source);if(!gift||!Object.keys(gift.bank).length||this.g.transactions.length>=GEM_POLICY.ledgerLimit||this.g.transactions.some(t=>t.kind==='loot'&&t.source===source))return false;
+  const s=this.s,gift=source.startsWith('guild-box:')?guildGift(s,source):treasureGemGift(s,source);if(!gift||!Object.keys(gift.bank).length||this.g.transactions.length>=GEM_POLICY.ledgerLimit||this.g.transactions.some(t=>t.kind==='loot'&&t.source===source))return false;
   const t:GemTransaction={request:`gem-loot:${s.sequence+1}`,kind:'loot',stage:gift.stage,level:gift.level,chapter:shopChapter(s),gold:0,rules:5,source,bank:gift.bank},next=copy(this.g);
   try{if(apply(next,t,s)!==0)return false;t.request=this.host.id('gem-loot');next.transactions.push(t);next.revision++;s.gems=next;s.receipts[t.request]=gemSignature(t);this.host.changed();return true;}catch{return false;}
  }
@@ -244,9 +253,10 @@ export function validateGems(s:GemHostState){
  const creditCultivation=(index:number)=>{for(const batch of s.forging.cultivation?.gemBatches??[])if(batch.after===index)for(const [key,units]of Object.entries(batch.bank)){const take=Math.min(units,GEM_POLICY.capacity-(replay.bank[key]??0));if(take)put(replay.bank,key,take);const rest=units-take;if(rest)holdCrystal(replay,key,rest,'cultivation:overflow:0');}};
  if(rewardCount!==Math.floor(hunts/10)||g.revision!==hunts+g.grants.length+g.transactions.length+cultivationRevision(s))return fail();
  const requests=new Set<string>(),synthesisCounts=new Map<string,number>();let sequence=0,bountyDay=-1,bountyCount=0,bountySerial=0;
+ const completed=emptyCounts();let lastLegendDay=-1;
  for(const [transactionIndex,t]of g.transactions.entries()){
   creditCultivation(transactionIndex);
-  if(!object(t)||!['open','inlay','extract','synthesis','transfer','recycle','claim','redeem','purchase','loot','bounty'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||t.rules!==(t.kind==='redeem'?4:t.kind==='synthesis'?6:5))return fail();
+  if(!object(t)||!['open','inlay','extract','synthesis','transfer','recycle','claim','redeem','purchase','loot','bounty'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||(t.kind==='synthesis'?t.rules!==6&&t.rules!==7:t.rules!==(t.kind==='redeem'?4:5)))return fail();
   const expected=['request','kind','stage','gold','rules',...(t.kind==='redeem'?['source','bank']:['level','chapter',...(t.kind==='bounty'?['bounty']:t.kind==='loot'?['source','bank']:t.kind==='purchase'?['merchant','product','quantity']:t.kind==='claim'?['claim']:t.kind==='transfer'?['from','to']:t.kind==='synthesis'?['stat','tier','score']:t.kind==='recycle'?['item']:t.kind==='inlay'?['item','hole','stat','tier']:['item','hole'])])];if(!keys(t,expected)||t.kind!=='redeem'&&(!integer(t.level,s.progression.level,1)||t.stage!==gemTierForLevel(t.level)))return fail();
   const m=new RegExp(`^gem-${t.kind}:(\\d+)$`).exec(t.request),n=Number(m?.[1]);if(!m||!integer(n,s.sequence,1)||n<=sequence||requests.has(t.request)||s.receipts[t.request]!==gemSignature(t))return fail();requests.add(t.request);sequence=n;
   if(t.kind==='synthesis'){
@@ -258,12 +268,15 @@ export function validateGems(s:GemHostState){
   if(t.kind==='bounty'){
    const b=t.bounty;
    if(!b||b.serial!==++bountySerial||b.day<bountyDay)return fail();
+   if(isGuildJob(b.kind)&&b.variant!==guildVariant(completed[b.kind]++))return fail();
+   if(legendary(b.kind)){if(!b.guild||lastLegendDay===b.day)return fail();lastLegendDay=b.day;}
    if(b.day!==bountyDay){bountyCount=0;bountyDay=b.day;}
    if(++bountyCount>BOUNTY_LIMIT)return fail();
   }
   try {if(apply(replay,t,s)!==t.gold)return fail();}catch{return fail();}
  }
  if(s.bounty&&s.bounty.serial!==bountySerial+1)return fail();
+ if(s.bounty&&isGuildJob(s.bounty.kind)&&s.bounty.variant!==guildVariant(completed[s.bounty.kind]))return fail();
  creditCultivation(g.transactions.length);
  const receiptKeys=Object.keys(s.receipts).filter(k=>k.startsWith('gem-'));if(receiptKeys.length!==requests.size||receiptKeys.some(k=>!requests.has(k)))return fail();
  const canonical=(v:any):any=>Array.isArray(v)?v.map(canonical):object(v)?Object.keys(v).sort().map(k=>[k,canonical(v[k])]):v;

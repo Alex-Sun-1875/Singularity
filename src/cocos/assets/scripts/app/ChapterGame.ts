@@ -10,11 +10,13 @@ import {TreasurePanel} from '../treasure/runtime/TreasurePanel';
 import {isArtifactClue} from '../data/treasure/TreasureCatalog';
 import {OpeningPanel} from '../progression/runtime/OpeningPanel';
 import {OPENING_SOURCE,openingWeapon} from '../data/chapters/chapter-01/OpeningJourney';
+import {guildRollView,VAULT_ROLL} from '../treasure/common/GuildClaims';
 import {D20RollPanel} from '../dice/runtime/D20RollPanel';
 import {showBossDice} from '../combat/runtime/BossRewardPresentation';
 import {journalEntries,journalEntry,specialQuestNotices} from '../journey/common/AdventureJournal';
-import {BOARD,INN,MIRA,POSTINGS,GUILD,ROLL,guildDestination,contractDestination} from '../journey/common/MercenaryContracts';
+import {BOARD,INN,MIRA,POSTINGS,GUILD,ROLL,guildDestination,bountyDestination,type BountyTravel,contractDestination} from '../journey/common/MercenaryContracts';
 import {mercenaryText} from '../journey/locales/MercenaryText';
+import {isGuildJob,legendary} from '../data/automation/GuildPostings';
 import {HIGHLAND_ERRAND_DIALOGUE,isHighlandErrand} from '../chapters/chapter-02/common/HighlandErrands';
 import {isHighlandPatrol,isHighlandPatrolDialogue} from '../chapters/chapter-02/common/HighlandPatrol';
 import {SHOP_SERVICES} from '../data/trading/Shops';
@@ -124,7 +126,7 @@ import {Navigation} from '../navigation/runtime/Navigation';
 import {COMBAT_RULES,COMBAT_SKILLS} from '../data/combat/PureSkills';
 import {resourceProfile} from '../combat/common/ClassResource';
 import {ATTRIBUTES,allocatedSkillRank,type Attribute} from '../progression/common/Progression';
-import {roomCameraFrame} from '../navigation/runtime/RoomCamera';
+import {roomCameraFrame,visitCameraFrame} from '../navigation/runtime/RoomCamera';
 import {skillFramingPoints,rangedCameraFrame} from '../navigation/runtime/RangedCamera';
 import {nearestBoss,bossKind,bossName} from '../combat/common/BossAwareness';
 import {BossDirectory} from '../combat/common/BossDirectory';
@@ -533,10 +535,13 @@ export class ChapterGame extends Component {
   this.hud.refreshMiniMap(this.session,this.camera);
   this.automation.finishEntranceNavigation(id);this.modalKey='';this.renderModal();
  }
- private async travelToArea(id:string,bossKey?:string):Promise<boolean>{
+ private async travelToArea(id:string,bossKey?:string,guildTravel=false):Promise<boolean>{
   const game=this.session,destination=AREAS[id],travel=this.hud.mapTravel;
-  if((!bossKey&&this.menu!=='map'&&this.menu!=='journal')||travel.busy||this.loading||this.failure||this.trainingRange||!destination)return false;
-  const reject=(reason:string)=>{if(bossKey)this.say(reason,6);else{travel.error=reason;this.modalKey='';this.renderModal();}return false;};
+  if(guildTravel&&(this.menu||this.automation.mode!=='bounty'||!game.state.bounty?.continuous||
+    (id===INN?!bountyReady(game.state.bounty):game.state.area!==INN||game.state.bounty.phase!=='track')))return false;
+  const backgroundTravel=!!bossKey||guildTravel;
+  if((!backgroundTravel&&this.menu!=='map'&&this.menu!=='journal')||travel.busy||this.loading||this.failure||this.trainingRange||!destination)return false;
+  const reject=(reason:string)=>{if(backgroundTravel)this.say(reason,6);else{travel.error=reason;this.modalKey='';this.renderModal();}return false;};
   if(this.equipmentPreparing||this.preparingPage||this.campaignView?.active)return reject(mapText('map.submitting'));
   const status=game.fastTravelAvailability(destination,bossKey);
   if(!status.available)return reject(status.reason);
@@ -544,7 +549,7 @@ export class ChapterGame extends Component {
   this.clearInput(false);this.effects?.clear();this.impact?.clear();
   if(!game.fastTravel(destination,bossKey))return false;
   this.automation.pause('menu');
-  this.loading=true;travel.busy=true;travel.error='';this.modalKey='';if(bossKey){this.menu='';this.hud.clearModal();}else this.renderModal();
+  this.loading=true;travel.busy=true;travel.error='';this.modalKey='';if(backgroundTravel){this.menu='';this.hud.clearModal();}else this.renderModal();
   try{
    await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
    await this.rebuild(true);
@@ -552,7 +557,7 @@ export class ChapterGame extends Component {
    if(this.failure)throw new Error('Destination presentation unavailable');
    game.completeFastTravel(true);travel.busy=false;this.menu='';this.hud.clearModal();
    // Returning to the inn ends the outbound route only after the load commits.
-   if(id===INN&&!bossKey)this.automation.stop();
+   if(id===INN&&!backgroundTravel)this.automation.stop();
    this.automation.resumeAfter('menu');this.say(mapText('map.arrived',{name:destination.name}),5);this.save();
    return true;
   }catch(error){
@@ -561,7 +566,9 @@ export class ChapterGame extends Component {
    console.warn('[Map] Fast travel failed; restoring origin',error);
    this.failure='';
    try{await this.rebuild(true);}catch(recoveryError){console.error('[Map] Origin presentation unavailable',recoveryError);this.loading=false;this.failure='旅途资源载入失败，请返回后重试。';}
-   travel.busy=false;travel.error=mapText('map.failure');this.menu=bossKey?'bosses':'journal';this.modalKey='';this.renderModal();if(bossKey)this.say(travel.error,6);
+   travel.busy=false;travel.error=mapText('map.failure');this.menu=guildTravel?'':bossKey?'bosses':'journal';this.modalKey='';
+   if(guildTravel&&!this.failure)this.automation.resumeAfter('menu');
+   this.renderModal();if(backgroundTravel)this.say(travel.error,6);
    return false;
   }finally{
    game.completeFastTravel(false);travel.busy=false;
@@ -595,12 +602,22 @@ export class ChapterGame extends Component {
  }
  private clearInput(stopAutomation=true,reason:AutomationPause='manual'){if(stopAutomation)this.walkingDoor=undefined;if(stopAutomation)this.automationTime?.flush();this.impact?.clear();this.effects?.clearAim();if(stopAutomation)this.automation.pause(reason);this.keys.clear();this.touches.clear();this.heldAttack=false;this.aiming=null;this.aimGesture=null;this.skillPress=null;this.pendingSkill=null;this.hud?.hideSkillDescription();this.hud?.clearCombatFeedback();this.manualSkillAim=false;this.manualBasicAim=false;this.mouseAim=undefined;this.lastAimTime=-999;this.pulse={};this.session?.cancelInput();this.hud?.joystick?.setPosition(0,0,0);this.hud?.setAimCancelVisible(false);}
  private takeControl(){this.workshopSelection=undefined;this.hud?.collapseAutomation();if(this.automation.active){this.automation.pause('manual');this.session.cancelInput();}}
+ private bountyTravel():BountyTravel {
+  const a=this.automation,route=a.destination??a.pausedDestination;
+  if(a.mode!=='bounty'&&!route?.bountyRoute)return 'idle';
+  return a.paused?'paused':'running';
+ }
  private currentGuidance(){
   if(this.trainingRange)return null;
   const task=JOURNEY_TASKS.find(t=>t.id===this.trackedTaskId);
   if(task&&this.session.journey.taskDone(task)){this.trackedTaskId=this.session.journey.currentTask(task.chapter)?.id;if(this.automation.mode==='manual'&&(this.automation.destination?.taskId===task.id||this.automation.pausedDestination?.taskId===task.id))this.automation.stop();}
   const target=this.automation.destination??this.automation.pausedDestination;
   if(target&&!target.journey)return navigationGuidance(this.session,AREAS,this.query,target);
+  const order=this.session.state.bounty;
+  const map=!target&&this.automation.mode==='manual'&&this.session.mercenaries.mapTarget();
+  if(map)return navigationGuidance(this.session,AREAS,this.query,map);
+  if(!target&&order&&isGuildJob(order.kind)&&(this.automation.mode==='bounty'||this.automation.mode==='manual'&&!task))
+   return navigationGuidance(this.session,AREAS,this.query,{...guildDestination(this.session.state)!,sideQuest:true});
   if(!target&&this.automation.mode==='manual'&&this.session.state.area===INN){
    const b=this.session.state.bounty;
    if(b&&bountyReady(b))return navigationGuidance(this.session,AREAS,this.query,{...guildDestination(this.session.state)!,sideQuest:true});
@@ -636,7 +653,7 @@ export class ChapterGame extends Component {
   }
   this.workshopSelection=selection;this.session.endMerchantVisit();
   this.bossTravelArea=this.session.state.area;
-  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.hud.setGuidance(this.currentGuidance());this.say(target.bossLife!==undefined?bossText('engaging',{target:target.label}):'正在前往'+target.label+'；移动可接管。');
+  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,!target.bountyRoute&&this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.hud.setGuidance(this.currentGuidance());this.say(target.bossLife!==undefined?bossText('engaging',{target:target.label}):'正在前往'+target.label+'；移动可接管。');
   if(this.background)this.automation.pause('background');else if(!this.platform.auth.ready)this.automation.pause('auth');
  }
  private say(text:string,time=4,role:FeedbackRole='text.normal'){this.toast=text;this.toastTime=time;this.toastRole=role;}
@@ -961,12 +978,19 @@ export class ChapterGame extends Component {
     }else void this.rebuild();
     saveRequested=true;
    }
-   if(e.type==='mercenary_progress')saveRequested=true;
+   if(e.type==='mercenary_progress'){
+    saveRequested=true;
+    const route=this.automation.destination??this.automation.pausedDestination;
+    if(route?.guildSiteId&&this.automation.mode==='manual'&&isGuildJob(this.session.state.bounty?.kind)){
+     this.automation.stop();this.guideTime=1;
+    }
+   }
    if(e.type==='guild_run'){
     this.automation.stop();this.menu='';this.hud.clearModal();
     if(this.save())this.click('auto:bounty');else this.say(autoText('bounty.save'),6);
    }
    if(e.type==='mercenary_log'){
+    if(e.id===GUILD&&isGuildJob(this.session.state.bounty?.kind))this.trackedTaskId=undefined;
     this.hud.requestJournal({mode:'journal',entryId:String(e.id),filter:'current'});
     this.open('journal');
    }
@@ -999,7 +1023,7 @@ export class ChapterGame extends Component {
   // One commit per event batch, even when a kill levels up and grants items.
   if(saveRequested&&!saveHandled)this.save();
  }
- private interaction():{object?:InteractionDef;exit?:ExitDef;loot?:string;prompt?:SceneInteractionTarget}{
+ private interaction():{object?:InteractionDef;exit?:ExitDef;loot?:string;dock?:string;prompt?:SceneInteractionTarget}{
   const p=this.session.state.player,a=this.world.area,task=this.trackedTaskId??this.session.journey.currentTask()?.id;
   const lootTarget=(drop:GroundLoot)=>{
    const supply=isSupplyId(drop.item)?SUPPLIES[drop.item]:undefined,item=EQUIPMENT[drop.item];
@@ -1007,6 +1031,8 @@ export class ChapterGame extends Component {
   };
   const loot=this.session.nearbyLoot()[0];
   if(loot)return lootTarget(loot);
+  const dock=this.session.dockAction();
+  if(dock)return {dock:dock.id,prompt:{...dock,height:this.world.height(dock.point),objective:true,avoid:{point:p,height:this.world.height(p)+1}}};
   const visible=(q:Point)=>this.world.visible(p,q)&&Math.abs(this.world.height(p)-this.world.height(q))<1.2;
   const priority=(o:InteractionDef)=>o.action==='journey_task'&&o.eventId===task?0:o.actor?1:['journey_board','hunting_guide'].includes(o.action)?3:2;
   const objects=a.objects.filter(o=>distance(p,o)<=Math.min(1.35,o.radius??1.35)&&this.session.interactionVisible(o)&&visible(o)&&(o.action!=='journey_task'||JOURNEY_TASKS.find(t=>t.id===o.eventId)?.goal==='observe')).sort((u,v)=>{
@@ -1016,10 +1042,8 @@ export class ChapterGame extends Component {
   });
   const object=objects[0];
   if(object?.id===BOARD){
-   // The board is close to the top edge. Place the action beside the hero,
-   // clear of the automation bar even at the mobile touch target size.
-   const height=this.world.height(object);
-   return {object,prompt:{id:object.id,name:object.label,verb:mercenaryText('read'),point:object,height,anchorHeight:1,
+   const point=this.world.wallNotice?.mount??object;
+   return {object,prompt:{id:object.id,name:object.label,verb:mercenaryText('read'),point,height:this.world.height(point),anchorHeight:.69,wallMounted:true,
     avoid:{point:p,height:this.world.height(p)+1},objective:this.hud.activeGuidance?.targetId===object.id}};
   }
   if(object){const status=this.session.interactionAvailability(object);const verbs:Record<string,string>={treasure_chest:'开启',treasure_trace:'搜查',treasure_clue:'阅读',treasure_tools:'查看工具',offer:'交谈',resident:'交谈',merchant:'交易',meeting:'交谈',inspect:'查看',dice_check:'调查',cache:'开启',locked_cache:'开启',recover:'取回',letter:'读信',checkpoint:'休整',journey_task:'调查',journey_board:'查看旅程',hunting_guide:'查看猎区',release_workers:'解救',disable_trap:'拆除',captain_gate:'开启',finish:'确认',growing_scene:'调查',growing_rematch:'挑战',skill_archive:'阅读'};return {object,prompt:{id:object.id,name:object.label,verb:status.completed?worldText('interaction.viewResult'):!status.available?worldText('interaction.viewRequirements'):object.action==='campaign_event'?status.confirmLabel:verbs[object.action]??'操作',point:object.staffPosition??object,height:this.world.height(object),objective:object.id===this.hud.activeGuidance?.targetId,
@@ -1055,12 +1079,13 @@ export class ChapterGame extends Component {
   if(!dialogue)this.npcInteraction=undefined;
  }
  private interact(expectedId?:string){
-  const c=this.interaction();if(expectedId&&expectedId!==(c.loot??c.object?.id??c.exit?.id))return;
+  const c=this.interaction();if(expectedId&&expectedId!==(c.loot??c.dock??c.object?.id??c.exit?.id))return;
   if(c.loot&&c.prompt?.blocked){this.say(c.prompt.blocked);return;}
   this.sceneInteraction?.update(null,true);
   // Confirming a portal still lets the running quest choose its next objective on arrival.
   if(!c.exit||this.automation.mode!=='quest')this.takeControl();
   if(c.loot){this.process(this.session.pickupLoot(c.loot));this.save();}
+  else if(c.dock){this.process(this.session.interactDock(c.dock));this.guideTime=1;}
   else if(c.object){
    if(!this.session.interactionAvailability(c.object).available||c.object.actor||c.object.action==='inspect'&&visitFor(this.world.area.id)||['merchant','offer','meeting','letter','journey_task','campaign_event','pet_journey'].includes(c.object.action)){this.arrivalInteraction(c.object.id);return;}
    this.performInteraction(c.object);this.save();
@@ -1173,6 +1198,17 @@ export class ChapterGame extends Component {
    }
    return;
   }
+  if(action==='bounty-notice'){
+   const game=this.session,s=game.state;
+   if(this.menu||this.loading||this.failure||this.trainingRange||this.hud.portrait||s.status==='dead'||s.dialogue||s.dice.active||s.combat.engagement||this.campaignView?.active||s.progression.level<BOUNTY_LEVEL)return;
+   const travel=this.bountyTravel();
+   if(travel!=='idle'){this.click(travel==='paused'?'auto:resume':'auto:stop');return;}
+   if(!s.bounty&&game.bountyLedger().records.length>=BOUNTY_LIMIT)return;
+   this.hud.collapseAutomation();
+   const target=bountyDestination(s),guide=navigationGuidance(game,AREAS,this.query,target);
+   if(guide?.blocked)this.showNavigationBlockage(guide);else void this.startNavigation(target);
+   return;
+  }
   if(action==='bounty-report'&&this.menu==='pause'){this.open('bounty-report');return;}
   if(action==='auto:bounty'&&!this.menu&&(this.automation.mode!=='bounty'||this.automation.paused)){
    this.hud.collapseAutomation();
@@ -1180,8 +1216,7 @@ export class ChapterGame extends Component {
    this.bountyCount=this.session.bountyLedger().records.length;
    if(this.bountyCount>=BOUNTY_LIMIT){this.open('bounty-report');return;}
    if(!this.session.state.bounty&&this.automation.mode!=='bounty'){
-    const board=AREAS[INN].objects.find(o=>o.id===BOARD)!;
-    void this.startNavigation({area:INN,objectId:BOARD,point:board,label:board.label,sideQuest:true});return;
+    void this.startNavigation(bountyDestination(this.session.state));return;
    }
   }
   if(this.automationAdsEnabled&&this.handleAutomationUnlock(action))return;
@@ -1302,7 +1337,7 @@ export class ChapterGame extends Component {
   if(action==='preparation:keep'){this.pendingPreparationAction=undefined;this.modalKey='';this.renderModal();return;}
   if(action==='preparation:discard'){const next=this.pendingPreparationAction;this.pendingPreparationAction=undefined;discardPreparationPreview(this.session);if(next)this.click(next);return;}
   const leavesAllocation=action==='close'||action.startsWith('allocation:')&&action!==this.menu||isBackpackPage(action)||['attributes','profession','checks','appearance','achievements','map','pause','title','journey'].includes(action)||action.startsWith('forge')||action.startsWith('gems:')||action.startsWith('gem-')||isPetMenu(action);
-  if(this.menu.startsWith('allocation:')&&hasPreparationPreview(this.session)&&leavesAllocation){this.pendingPreparationAction=action;this.hud.show(pt('allocation.dirtyTitle'),pt('allocation.dirtyHint'),[{label:pt('allocation.keep'),action:'preparation:keep'},{label:pt('allocation.discard'),action:'preparation:discard'}]);return;}
+  if(this.menu.startsWith('allocation:')&&hasPreparationPreview(this.session)&&leavesAllocation){this.pendingPreparationAction=action;this.hud.show(pt('allocation.dirtyTitle'),pt('allocation.dirtyHint'),[{label:pt('allocation.keep'),action:'preparation:keep'},{label:pt('allocation.discard'),action:'preparation:discard'}],false,{management:true});return;}
   if(action==='allocation-saved'){this.save();this.say(pt('allocation.saved'));this.modalKey='';this.renderModal();return;}
   if(action.startsWith('inventory-slot:')){this.open('inventory',{slot:action.slice(15)});return;}
   if(action.startsWith('inventory-inspect:')){const [,id,slot]=action.split(':');this.open('inventory',{id,slot});return;}
@@ -1436,6 +1471,9 @@ export class ChapterGame extends Component {
     if(this.session.journey.isWaitingForMainStory()){this.click('auto:stop');return;}
     const guide=this.currentGuidance();
     if(guide?.blocked&&(this.automation.mode!=='quest'||this.automation.paused)){this.showNavigationBlockage(guide);return;}
+    if(guide?.destination.guildSiteId&&this.automation.mode==='manual'&&!this.automation.destination&&!this.automation.pausedDestination){
+     void this.startNavigation(guide.destination);return;
+    }
     if(guide?.destination.objectId===MIRA&&guide.destination.sideQuest&&this.session.state.area===INN){
      void this.startNavigation(guide.destination);return;
     }
@@ -1496,6 +1534,7 @@ export class ChapterGame extends Component {
   if(action.startsWith('choice:')){
    const dialogue=this.session.state.dialogue?.id,choice=action.slice(7);
    if(choice==='reveal'&&this.d20Panel.busy)return;
+   if(dialogue===VAULT_ROLL&&!this.d20Panel.finished(guildRollView(this.session)?.id??''))return;
    if(dialogue===ROLL&&!this.d20Panel.finished('guild:'+this.session.state.bounty?.serial))return;
    this.process(this.session.choose(choice));this.save();
    if(!this.session.state.dialogue){
@@ -1956,10 +1995,16 @@ export class ChapterGame extends Component {
   const canPresent=!this.mainMenuActive&&!this.loading&&!this.failure,check=this.session.diceView();
   if(check&&canPresent){this.clearInput(true,'dice');this.dicePanel.show(check);return;}
   this.dicePanel?.clear();
+  const vaultRoll=canPresent&&guildRollView(this.session);
+  if(vaultRoll){
+   this.clearInput(true,'dialogue');
+   this.d20Panel.show(vaultRoll.id,vaultRoll.rolls[0],'choice:'+vaultRoll.action,mercenaryText('claimBox'),undefined,
+    vaultRoll.rolls.length>1?mercenaryText('pair'):vaultRoll.title,vaultRoll.rolls[1]);return;
+  }
   if(d?.id===ROLL&&s.bounty&&canPresent){
    const b=s.bounty,draw=bountyRoll(s.seed,b,b.phase==='won'?'won':'paid'),roll=draw.second.length?draw.second:draw.first;
    this.clearInput(true,'dialogue');
-   this.d20Panel.show('guild:'+b.serial,roll[0],'choice:claim',mercenaryText('claim'),undefined,mercenaryText(b.lucky?'pair':'settle'),roll[1]);return;
+   this.d20Panel.show('guild:'+b.serial,roll[0],'choice:claim',mercenaryText('claim'),undefined,mercenaryText(legendary(b.kind)?b.lucky?'triple':'double':b.lucky?'pair':'settle'),roll[1],roll[2],b.lucky);return;
   }
   if(workshop&&canPresent){
    this.d20Panel.show(workshop.request,workshop.score,'workshop-roll:result',workshop.label,undefined,workshop.resultMenu.startsWith('gem-synthesis-result:')?gemText('synthesis.title'):'装备强化');return;
@@ -1967,7 +2012,7 @@ export class ChapterGame extends Component {
   const treasure=canPresent?this.session.treasure.chestView():null;
   if(treasure?.stage==='roll'&&treasure.score!==null){
    const option=treasure.options[0];this.clearInput(true,'dialogue');
-   this.d20Panel.show('treasure:'+treasure.chest.id,treasure.score,'choice:'+option.id,option.label,undefined,treasure.title);return;
+   this.d20Panel.show('treasure:'+treasure.chest.id,treasure.rolls[0],'choice:'+option.id,option.label,undefined,treasure.title,treasure.rolls[1]);return;
   }
   this.d20Panel.clear();
   if(treasure){
@@ -2353,7 +2398,15 @@ export class ChapterGame extends Component {
   if(this.trainingRange)return false;
   const allowed=!this.menu&&!this.loading&&!this.failure&&!this.hud.portrait&&!this.session.state.dialogue&&!this.session.state.dice.active&&this.session.state.status!=='dead';
   if(allowed&&!this.campaignView?.active){
-   const scene=this.session.campaign.pending()[0];
+   const pending=this.session.campaign.pending();
+   // Commit the same journal receipts as Skip before a story pause takes
+   // ownership of the route. Leave live attacks, input and camera untouched.
+   if(pending.length&&this.automation.skipsCampaignScenes){
+    for(const queued of pending)this.session.campaign.finish(queued.id);
+    this.save();
+    return false;
+   }
+   const scene=pending[0];
    if(scene){
     this.clearInput(true,'story');
     // Finish the last strike with neutral input. Never restart a nearly finished swing after dialogue.
@@ -2361,7 +2414,7 @@ export class ChapterGame extends Component {
     this.effects?.suspend();this.groundLootView?.hideForStory();this.save();this.campaignView?.start(scene);
    }
   }
-  if(this.campaignView?.active){this.clearInput(true,'story');this.hud.setSpecialQuestNotice(this.session,false);}
+  if(this.campaignView?.active){this.clearInput(true,'story');this.hud.setQuestNotices(this.session,false);}
   if(!this.campaignView?.update(dt,allowed))return false;
   const pose=this.campaignView.active?{dt:Math.min(dt,.1),target:this.campaignView.playerTarget}:undefined;
   if(this.actors instanceof Actors)this.actors.update(this.session,0,false,true,1,pose);
@@ -2388,21 +2441,16 @@ export class ChapterGame extends Component {
   if(room){
    // Match the projected height of a standing actor at the room's different pitch.
    const orthoHeight=this.roomCameraHeight*node.up.y/this.followCameraUpY;
-   const frame=roomCameraFrame(this.camera,this.world.area,p,this.hud.width/this.hud.height,orthoHeight);
+   const frame=roomCameraFrame(this.camera,this.world.area,p,this.hud.width/this.hud.height,orthoHeight,this.world.wallNotice);
    const f=node.forward,desired=new Vec3(frame.focus.x-f.x*this.cameraBoom,y+.94-f.y*this.cameraBoom,frame.focus.z-f.z*this.cameraBoom);
    this.easeCamera(desired,frame.height,dt>=1?1:1-Math.exp(-dt*9));
    return;
   }
-  if(visitFor(s.area)){
-   // The painted walls end at the edge of the plate. Keep the full width of
-   // small rooms in frame and pan north/south inside the painted floor.
-   const {width,depth}=this.world.area,aspect=this.hud.width/this.hud.height;
-   const half=Math.min(this.manualCameraHeight,width/(2*aspect),depth*Math.abs(node.up.z)/2);
-   const clip=(v:number,limit:number)=>Math.min(limit,Math.max(-limit,v));
-   const x=clip(p.x,Math.max(0,width/2-half*aspect)),inset=half/Math.abs(node.up.z);
-   const z=clip(width<=18?p.z*.61-.45:p.z,Math.max(0,depth/2-inset));
+  const visit=visitFor(s.area);
+  if(visit){
+   const {focus:{x,z},height}=visitCameraFrame(this.world.area,visit.style,p,this.hud.width/this.hud.height,Math.abs(node.up.z),this.manualCameraHeight);
    const f=node.forward,b=this.cameraBoom;
-   this.easeCamera(new Vec3(x-f.x*b,-f.y*b,z-f.z*b),half,dt>=1?1:1-Math.exp(-dt*9));
+   this.easeCamera(new Vec3(x-f.x*b,-f.y*b,z-f.z*b),height,dt>=1?1:1-Math.exp(-dt*9));
    return;
   }
   // Painted-world follow frames only the player, except the S02 discovery.
@@ -2541,6 +2589,7 @@ export class ChapterGame extends Component {
      if(fresh){this.automation.destination=fresh;this.guideTime=1;}else this.automation.pauseNavigation(bossText('blocked'));
     }
     const step=this.automation.update(this.session,this.query,AREAS,Math.min(dt,.1));frame=step.input;if(step.notice)this.say(step.notice,6);
+    if(step.returnToInn||step.guildWaypoint){void this.travelToArea(step.guildWaypoint??INN,undefined,true);return;}
     if(step.save){
      const saved=this.save();
      if(this.automation.mode==='bounty'){
@@ -2597,7 +2646,7 @@ export class ChapterGame extends Component {
   this.dailyHudAge+=dt;
   if(!this.dailyHud||this.dailyHudSession!==this.session||this.dailyHudAge>=.5){this.dailyHud=this.session.huntingExperience();this.dailyHudSession=this.session;this.dailyHudAge=0;}
   const daily=this.dailyHud;
-  this.hud.setSpecialQuestNotice(this.session,!paused&&!this.trainingRange&&this.session.state.status!=='dead');
+  this.hud.setQuestNotices(this.session,!paused&&!this.trainingRange&&this.session.state.status!=='dead',daily.day,this.bountyTravel());
   let autoStatus=this.automation.status;
   if(this.automation.mode==='bounty'){
    const order=this.session.state.bounty;

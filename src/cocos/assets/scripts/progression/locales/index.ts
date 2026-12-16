@@ -1,6 +1,6 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
- 'appearance.noStyles':'当前角色没有可更换的发型。','appearance.headgear':'显示头部装备',
+ 'appearance.hair':'发型','appearance.noStyles':'当前角色没有可更换的发型。','appearance.headgear':'显示头部装备',
  'appearance.hiddenSaved':'已隐藏头部装备外观','appearance.visibleSaved':'已显示头部装备外观','appearance.saveFailed':'外观偏好保存失败，请重试。',
  'automatic.allocated':'Lv{level} · 自动分配技能点 +{skills}',
  'allocation.available':'已脱战 · 可加点与重配','allocation.dead':'倒下后无法加点','allocation.dialogue':'请先结束当前交谈',
@@ -25,7 +25,7 @@ const zh={
  'profession.stale':'配置已变化，请重新确认。','profession.noChange':'当前职业','profession.choose':'前往职业选择',
  'inventory.current':'当前职业','inventory.all':'全部装备','inventory.currentCount':'本职业及通用 · {count}件','inventory.allCount':'所有职业 · {count}件',
  'inventory.empty':'本职业暂无此类装备','inventory.emptyAll':'暂无此类装备','inventory.viewAll':'查看全部装备',
- 'inventory.default':'当前职业筛选包含通用装备','inventory.browse':'浏览全部装备不会切换职业','inventory.foreign':'当前为{name}，需先切换职业。',
+ 'inventory.default':'含通用装备','inventory.browse':'浏览不会切换职业','inventory.foreign':'当前为{name}，需先切换职业。',
  'inventory.suitable':'适用：{name}',
  'allocation.attributes':'属性加点','allocation.skills':'技能加点','allocation.preview':'预览中 · 尚未应用','allocation.undo':'撤销预览',
  'allocation.applyAttributes':'应用分配','allocation.applySkills':'应用加点','allocation.remainingAttributes':'属性点剩余 {before} → {after}',
@@ -45,7 +45,7 @@ const zh={
  'return':'返回旅途','back':'返回','cancel':'取消','safe':'安全检查点 · 可整备',
 } as const;
 const en:Record<keyof typeof zh,string>={
- 'appearance.noStyles':'This character has no alternate hairstyles.','appearance.headgear':'Show headgear',
+ 'appearance.hair':'Hairstyle','appearance.noStyles':'This character has no alternate hairstyles.','appearance.headgear':'Show headgear',
  'appearance.hiddenSaved':'Headgear appearance hidden.','appearance.visibleSaved':'Headgear appearance shown.','appearance.saveFailed':'Could not save the appearance preference. Please retry.',
  'automatic.allocated':'Lv{level} · Automatically spent {skills} skill points',
  'allocation.available':'Out of combat · Allocate or respec','allocation.dead':'Cannot allocate points while downed','allocation.dialogue':'Finish the conversation first',

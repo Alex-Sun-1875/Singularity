@@ -8,6 +8,7 @@ import {PortalPresentation} from '../../portals/runtime/PortalPresentation';
 import {TreasurePresentation} from '../../treasure/runtime/TreasurePresentation';
 import {MapResources} from './MapResources';
 import {SceneBuilder} from './SceneBuilder';
+import {TOWN_FLOOR_RISE} from './DoorThreshold';
 import {FlatWorldPresentation} from './FlatWorldPresentation';
 
 export type TownSection={world:SceneBuilder;flat?:FlatWorldPresentation;portals?:PortalPresentation;cast:Actors|FlatActors;treasure:TreasurePresentation};
@@ -71,7 +72,7 @@ export class StonebridgeBlock{
  }
  section(id:string){return this.pending.has(id)?undefined:this.sections.get(id);}
  origin(id:string):Point|undefined{return origins.get(id);}
- private layerHeight(id:string){return id==='S01'?0:.22;}
+ private layerHeight(id:string){return id==='S01'?0:TOWN_FLOOR_RISE;}
  heightOffset(from:string,to:string){return this.layerHeight(from)-this.layerHeight(to);}
  private position(section:Section,active:Section,inside:boolean){
   if(section.world.roomLanding)section.world.roomLanding.active=inside;

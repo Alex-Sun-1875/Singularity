@@ -6,6 +6,7 @@ import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {GoldPanelShell} from '../../shared/ui/GoldPanelShell';
+import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {UI_FRAME_LAYOUT as L,UI_GOLD_PANEL_CONTENT as CONTENT} from '../../shared/ui/UiChrome';
@@ -87,10 +88,12 @@ export function handleRedemptionAction(game:GameSession,action:string,v:Redempti
 }
 
 function entry(hud:Hud,v:RedemptionViewState):void {
- hud.clearModal();const mobile=sys.isMobile,hit=hud.touchTargetSize,u=mobile?hit/L.hit:1,gap=L.gap*u,pad=(L.padding+CONTENT.textInset)*u;
+ hud.clearModal();const mobile=sys.isMobile,u=mobile?hud.touchTargetSize/L.hit:D.interaction.dialogDesktopScale,hit=L.hit*u,gap=L.gap*u,pad=(L.padding+CONTENT.textInset)*u;
  const safe=sys.getSafeAreaRect(false),left=-hud.width/2+Math.max(12,safe.x),right=-hud.width/2+Math.min(hud.width-12,safe.x+safe.width),bottom=-hud.height/2+Math.max(12,safe.y),top=-hud.height/2+Math.min(hud.height-12,safe.y+safe.height);
- const width=Math.min(mobile?760:600,right-left),font=mobile?26:17,line=font*1.5,bodyTop=GoldPanelShell.measure({width,hit,unit:u,mobile}).bodyTop;
- const message=v.feedback||t('entry.hint'),messageH=line*(v.feedback?2:1.5),height=Math.min(top-bottom,bodyTop+messageH+hit+gap+line*2.6+gap+hit+pad*2);
+ const width=Math.min(mobile?760:600,right-left),font=D.typography.body*u,line=font*1.5,bodyTop=GoldPanelShell.measure({width,hit,unit:u,mobile}).bodyTop;
+ // Reserve two lines even before validation so errors never move the field or actions.
+ const message=v.feedback||t('entry.hint'),messageH=line*2,ruleH=line*2;
+ const height=Math.min(top-bottom,bodyTop+messageH+hit+gap+ruleH+gap+hit+pad*2);
  const shade=hud.node('RedemptionBackdrop',hud.modal,0,0,hud.width,hud.height),g=shade.addComponent(CompactGraphics);
  g.fillColor=new Color(C.background.r,C.background.g,C.background.b,96);g.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);g.fill();shade.addComponent(BlockInputEvents);
  const panel=hud.node('RedemptionSheet',hud.modal,(left+right)/2,(top+bottom)/2,width,height),shell=panel.addComponent(GoldPanelShell);
@@ -120,16 +123,20 @@ function entry(hud:Hud,v:RedemptionViewState):void {
  input.on('text-changed',()=>{if(v.code!==edit.string){v.code=edit.string;v.selection={gems:[]};v.feedback='';}});
  input.on('editing-return',()=>{edit.blur();});
  hud.modalDisposers.add(()=>{v.code=edit.string;if(edit.isValid)edit.blur();inputs.delete(hud);});
- text(t('entry.rule'),inputY-hit/2-gap-line*1.3,line*2.6,C.muted);
+ text(t('entry.rule'),inputY-hit/2-gap-ruleH/2,ruleH,C.muted);
  const actionWidth=(fieldWidth-gap)/2,y=-height/2+pad+hit/2;
  [{label:t('entry.preview'),action:ui('preview'),primary:true},{label:t('entry.records'),action:route('records'),primary:false}].forEach((b,i)=>{
-  const n=hud.node(b.action,panel,(i-.5)*(actionWidth+gap),y,actionWidth,hit);n.addComponent(GoldMenuButton).configure({label:b.label,width:actionWidth,height:hit,unit:u,fontSize:font,primary:b.primary,wrap:true},()=>{edit.blur();hud.actions.click(b.action);});
+  const n=hud.node(b.action,panel,(i-.5)*(actionWidth+gap),y,actionWidth,hit);n.addComponent(GoldMenuButton).configurePreparation({label:b.label,width:actionWidth,height:hit,unit:u,primary:b.primary},()=>{
+   edit.blur();
+   if(b.action===route('records'))v.feedback='';
+   hud.actions.click(b.action);
+  });
  });
 }
 
 export function renderRedemptionMenu(hud:Hud,game:GameSession,menu:string,v:RedemptionViewState):boolean {
  if(menu!=='redemption'&&!menu.startsWith('redemption:'))return false;
- const back:MenuChoice={back:true,label:t('action.back'),action:'redemption'},show=(title:string,body:string,rows:MenuRow[],actions:MenuChoice[]=[back])=>hud.showList(title,body,rows,actions,0,{placement:'center',width:sys.isMobile?900:700,dismissOnBackdrop:false});
+ const back:MenuChoice={back:true,label:t('action.back'),action:'redemption'},show=(title:string,body:string,rows:MenuRow[],actions:MenuChoice[]=[back])=>hud.showList(title,body,rows,actions,0,{placement:'center',width:sys.isMobile?900:700,dismissOnBackdrop:false,management:true});
  const recordRows=(record:Pick<ReturnType<GameSession['redemption']['records']>[number],'weapon'|'gems'|'rewards'>):MenuRow[]=>[
   ...(record.weapon?[{label:t('confirm.weapon',{name:EQUIPMENT[record.weapon]?.name??record.weapon}),detail:EQUIPMENT[record.weapon]?.description??'',action:route('records'),disabled:true}]:[]),
   ...(record.rewards??[]).map(reward=>({label:rewardLabel(reward),detail:'',action:route('records'),disabled:true})),

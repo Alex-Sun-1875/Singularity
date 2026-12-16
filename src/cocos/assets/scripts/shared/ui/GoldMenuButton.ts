@@ -3,6 +3,7 @@ import {UI_MENU_BUTTON as S} from './UiChrome';
 import {UI_COLORS as C} from './UiTheme';
 import {FeedbackView as F} from './FeedbackView';
 import {UiSkin} from './UiSkin';
+import {PREPARATION_DESIGN as D,preparationSkinAsset} from './PreparationTheme';
 import {applyRpgFont} from './RpgFont';
 
 const {ccclass,requireComponent}=_decorator;
@@ -26,6 +27,16 @@ export class GoldMenuButton extends Component {
  private ink=C.ink;
  private activate:()=>void=()=>{};
  private version=0;
+ /** Management dialogs use the same artwork, slice scale and type as RpgPanel. */
+ configurePreparation(options:GoldMenuButtonOptions,activate:()=>void){
+  const u=options.unit??1,gold=options.primary&&!options.disabled;
+  const extra=Math.max(0,options.height-D.interaction.hitLogical*u);
+  const visualHeight=Math.min(options.height,D.footer.buttonHeight*u+extra);
+  this.configure({...options,visualHeight,fontSize:D.typography.footer*u,pixelScale:u*D.canvas.width/D.canvas.sourceWidth,
+   skin:preparationSkinAsset(gold?'button-gold':'button-dark'),ink:gold?C.dark:C.ink,wrap:extra>0},activate);
+  this.caption!.node.getComponent(UITransform)!.height=visualHeight;
+  this.caption!.overflow=Label.Overflow.SHRINK;
+ }
  configure(options:GoldMenuButtonOptions,activate:()=>void){
   const u=options.unit??1,w=options.width,h=options.height,visual=options.visualHeight??Math.min(S.visualHeight*u,h-8*u),pixels=options.pixelScale??Math.min(S.visualHeight*u,visual)/S.height;
   this.node.getComponent(UITransform)!.setContentSize(w,h);this.activate=activate;this.ink=options.ink??C.ink;

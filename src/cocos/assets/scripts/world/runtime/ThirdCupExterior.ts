@@ -1,6 +1,6 @@
 import type {AreaDef} from '../../core/Contracts';
 import {HouseGeometry,type P} from './HouseGeometry';
-import {doorOpening} from './TownDoorLeaves';
+import {doorOpening,innSill,innSteps,TOWN_FLOOR_RISE} from './DoorThreshold';
 
 export const INN_EXTERIOR_ATLAS='flat2d/terrain-v1/third-cup-exterior';
 // Shared by the walkable street and the painted furniture at the front window.
@@ -8,13 +8,21 @@ export const streetBench={x:5.74,z:7.37,width:3.68,depth:1.12,height:1.7};
 
 // Atlas coordinates in bake-exterior.py. Keep the top of the door at its
 // actual opening height even though the two elevations have different trim.
-enum Part {Front,FrontHead,Side,SideHead,Sign,Bench,Tile,Oak,Plaster,Stone,Rose,Glass,Crest,Iron}
+enum Part {Front,FrontHead,Side,SideHead,Sign,Bench,Tile,Oak,Plaster,Stone,Rose,Glass,Crest,Iron,
+ FrontPost,FrontLintel,SidePost,SideLintel,Pennant,Footing}
 const regions=[
  [8,85,1536,251],[8,8,1536,77],[8,441,1536,239],[8,352,1536,89],
  [8,696,408,320],[432,696,480,320],[928,696,432,304],[1376,696,160,160],
  [1376,872,160,144],[1560,8,256,256],[1832,8,128,128],[1213,111,140,126],
- [660,11,232,64],[1380,717,16,16]
+ [660,11,232,64],[1380,717,16,16],
+ [588,85,71,249],[588,8,376,77],[596,441,62,236],[596,369,360,72],
+ [422,57,151,241],[1040,295,410,39]
 ].map(([x,y,w,h])=>[x/2048-.002,y/1024-.002,w/2048+.004,h/1024+.004] as const);
+// Both moving leaves sample the original elevation, mirrored at the seam.
+export const innDoorLeaves={
+ main:{region:[660/2048,85/1024,116/2048,248/1024],across:.69,high:.47},
+ side:{region:[659/2048,441/1024,117/2048,235/1024],across:.85,high:.54}
+} as const;
 const tiles:number[]=[];
 tiles[Part.Tile]=3.12;
 tiles[Part.Stone]=2.25;
@@ -22,6 +30,38 @@ const batch=()=>new HouseGeometry<Part>(undefined,0,0,0,0,1,{regions,tiles,split
 type Frame=HouseGeometry<Part>;
 const dark=0x885536,iron=0x524a42;
 const eave=3.86,rise=3.55;
+
+// Removing the roof exposes the same plaster, stone courses and portal.
+// Only the near walls are cut low so the entrance remains walkable in view.
+export function thirdCupCutaway(room:AreaDef){
+ const shell=batch();
+ for(const exit of room.exits){
+  if(!exit.doorway)continue;
+  const {threshold:t,direction:n}=exit.doorway,{main,head}=doorOpening(room.id,exit.id);
+  const wall=shell.frame(t.x,0,t.z,n.x,n.z);
+  const cut=n.z>0||n.x>0,top=cut?.93:3.35,end=(n.z?room.width:room.depth)/2;
+  const jamb=main?.74:.64,doorWidth=2.44+jamb*2;
+  for(const sign of [-1,1]){
+   // End the plaster at the jamb so the lamp post and its stone foot
+   // stay visible all the way down to the street on the short walls.
+   const start=doorWidth/2,mid=sign*(start+end)/2,span=end-start;
+   wall.box(sign*(1.22+end)/2,-.24,.17,end-1.22,.42,.54,Part.Stone,0xcab89e);
+   wall.box(mid,.18,.17,span,top-.18,.48,Part.Plaster);
+   for(const face of [-1,1])wall.panel(mid,.18,.17+face*.25,span,.36,Part.Footing);
+   wall.box(mid,top-.055,.17,span+.03,.11,.56,Part.Oak,dark);
+   wall.box(sign*(end-.26),0,.17,.32,top+.055,.61,Part.Oak,dark);
+   if(n.z<0)wall.panel(sign*2.4,.44,-.11,1.08,2.61,Part.Pennant);
+   const post=sign*(1.22+jamb/2);
+   wall.box(post,.18,0,jamb,head-.18,.52,Part.Oak,dark);
+   for(const face of [-1,1])wall.panel(post,.18,face*.27,jamb,head-.18,main?Part.FrontPost:Part.SidePost,0xffffff,sign>0);
+  }
+  wall.box(0,.012,0,innSill.width,innSill.rise-.012,innSill.depth,Part.Stone,0xead6be);
+  const lintel=cut?.76:top-head;
+  wall.box(0,head,0,doorWidth,lintel,.52,Part.Oak,dark);
+  for(const face of [-1,1])wall.panel(0,head,face*.27,doorWidth,lintel,main?Part.FrontLintel:Part.SideLintel);
+ }
+ return shell.data;
+}
 
 // A single shared ridge, two identical pitches and parallel eaves. X runs
 // across the gable and Z follows the ridge, including on the two dormers.
@@ -101,7 +141,7 @@ function tavernSign(wall:Frame){
 
 function caskRack(street:Frame){
  const {x,z,width,depth,height}=streetBench;
- const seat=street.frame(x,-.22,z);
+ const seat=street.frame(x,-TOWN_FLOOR_RISE,z);
  // Keep every support behind the painted face, including the loose barrel
  // on the ground. The round staves project back towards the wall.
  const front=depth*.38;
@@ -135,9 +175,9 @@ export function thirdCupExterior(room:AreaDef){
   }
   const windows=main?[5.33]:[-span*.277,span*.277];
   for(const u of windows)wall.box(u,main?.92:.99,.066,main?1.8:span*.13,.085,.23,Part.Oak,0xc79662);
-  const steps=street.frame(x*w/2,0,z*d/2,x,z);
-  for(let i=0;i<(main?3:2);i++){
-   steps.box(0,-.22,.2+i*.39,(main?3.87:3.05)+i*.29,.4-i*.12,.405,Part.Stone,0xead6be);
+  const steps=street.frame(0,0,0,x,z);
+  for(const step of innSteps(room,exit)){
+   steps.box(0,-TOWN_FLOOR_RISE,step.center,step.width,step.top,step.depth,Part.Stone,0xead6be);
   }
   if(main)porch(upper.frame(0,0,z*d/2,x,z));
  }

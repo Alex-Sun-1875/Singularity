@@ -62,26 +62,12 @@ export class PreparationControls {
   const label=text(ui,value,x,y,options.textWidth??width-D.identity.textInset,options.labelHeight??D.identity.labelHeight,options.fontSize??D.typography.identity,C.ink,Label.HorizontalAlign.CENTER);
   return {image,label};
  }
- static crestIdentity(ui:RpgPanel,rail:{x:number;w:number;identityTop:number;identityBottom:number;crestInset:number;plaqueH:number;jobH:number},hero:string,prefix:string,family:string){
-  const {x,w,identityTop:top,identityBottom:bottom,crestInset,plaqueH,jobH}=rail,u=ui.scale,px=ui.logicalPixel/u;
-  const h=bottom-top,host=ui.hud.node('AllocationIdentity',ui.panel,ui.x(x),ui.y((top+bottom)/2),w*u,h*u);
-  const pad=2*px,s=D.allocationRail,crestH=Math.min(s.maxCrestLogical*px,h-plaqueH-jobH-crestInset-3*pad);
-  const rest=h-crestInset-crestH-plaqueH-jobH,crestTop=h/2-crestInset-rest*.12,nameTop=crestTop-crestH-rest*.28,jobTop=nameTop-plaqueH-rest*.16;
-  P.rule(ui,host,0,(h/2-pad/2)*u,w*.91);
-  P.art(ui,host,'crest-sword',0,(crestTop-crestH/2)*u,crestH*s.crestAspect,crestH);
-  const nameY=(nameTop-plaqueH/2)*u;
-  P.art(ui,host,'identity',0,nameY,w*.88,plaqueH,true);
-  const title=ui.text(host,hero,0,nameY,(w*.88-7)*u,plaqueH*u,C.ink,D.typography.identity*u);
-  title.horizontalAlign=Label.HorizontalAlign.CENTER;title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
-  P.caption(ui,host,prefix,family,0,(jobTop-jobH/2)*u,w,Math.max(D.caption.font,ui.minFont/u));
-  P.rule(ui,host,0,(-h/2+pad/2)*u,w*.91);
- }
- static tab(ui:RpgPanel,options:Position&PreparationAction&{label:string;width:number;selected:boolean;fontSize?:number;faceRise?:number}){
-  const u=ui.scale,s=D.tab,n=ui.button(ui.panel,'',ui.x(options.x),ui.y(options.y),options.width*u,options.action,options.enabled!==false,false,ui.referenceLayout?s.referenceHitHeight*u:ui.hit,options.run,'catalog');
-  P.art(ui,n,options.selected?'side-tab-selected':'side-tab',0,0,options.width,options.selected?s.selectedHeight:s.height,true);
-  const label=ui.text(n,options.label,0,0,(options.width-s.textInset)*u,s.labelHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,(options.fontSize??D.typography.sideTab)*u);label.horizontalAlign=Label.HorizontalAlign.CENTER;
-  // Raise the skin, feedback and caption together inside the full touch target.
-  if(options.faceRise)for(const child of n.children)child.setPosition(child.position.x,child.position.y+options.faceRise*u,child.position.z);
+ static tab(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{label:string;width:number;selected:boolean}){
+  const u=ui.scale,s=D.tab,n=ui.button(parent,'',options.x*u,options.y*u,options.width*u,options.action,options.enabled!==false,false,ui.hit,options.run,'catalog');
+  P.art(ui,n,options.selected?'side-tab-selected':'side-tab',0,0,options.width,Math.min(ui.hit,s.height*Math.max(ui.logicalPixel,u))/u,true);
+  const size=Math.max(D.typography.sideTab*u,D.typography.footer*ui.logicalPixel);
+  const label=ui.text(n,options.label,0,0,(options.width-s.textInset)*u,s.labelHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,size);
+  label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;
   return n;
  }
  static cardBackground(ui:RpgPanel,parent:Node,width:number,height:number,selected=false){
@@ -106,6 +92,15 @@ export class PreparationControls {
   const pixel=tile?Math.min(PANEL_CORNERS.logical*ui.logicalPixel/PANEL_CORNERS.skillSource,w/(2*PANEL_CORNERS.skillSlice)):undefined;
   const image=UiSkin.sprite(parent,path,w,w,Color.WHITE,tile,pixel);if(name)image.node.name=name;image.node.setPosition(x,y);return image;
  }
+ static filterTab(ui:RpgPanel,parent:Node,label:string,x:number,y:number,width:number,action:string,selected:boolean,run:()=>void,inactiveColor=C.ink){
+  const tab=ui.tab(parent,label,x,y,width,action,false,0,run);
+  const text=tab.getComponentInChildren(Label)!;
+  text.fontSize=D.typography.footer*Math.max(ui.logicalPixel,ui.scale);
+  text.lineHeight=text.fontSize*D.typography.lineHeight;
+  text.enableWrapText=false;text.overflow=Label.Overflow.SHRINK;
+  text.color=selected?F.color(D.colorRoles.selected):inactiveColor;
+  if(selected)P.art(ui,tab,'active',0,-12*Math.max(ui.logicalPixel,ui.scale),Math.min(58,width/ui.scale),5);
+ }
  static professionCard(ui:RpgPanel,options:Position&PreparationAction&{width:number;height:number;selected:boolean;image:string;title:string;description:string;badge?:{label:string;tone:'gold'|'teal'}}){
   const u=ui.scale,s=D.professionCard,w=options.width,h=options.height,n=ui.button(ui.panel,'',ui.x(options.x),ui.y(options.y),w*u,options.action,options.enabled!==false,false,h*u,options.run,'catalog');
   this.cardBackground(ui,n,w,h,options.selected);
@@ -113,6 +108,7 @@ export class PreparationControls {
   const title=ui.text(n,options.title,0,h*s.titleY*u,(w-2*D.contentInsets.text)*u,s.titleHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,s.titleFont*u);title.horizontalAlign=Label.HorizontalAlign.CENTER;
   P.rule(ui,n,0,h*s.ruleY*u,w-2*D.contentInsets.rule);
   const detail=ui.text(n,options.description,0,h*s.descriptionY*u,(w-2*D.contentInsets.text)*u,s.descriptionHeight*u,C.ink,s.descriptionFont*u);detail.horizontalAlign=Label.HorizontalAlign.CENTER;
+  for(const line of [title,detail]){line.enableWrapText=false;line.overflow=Label.Overflow.SHRINK;}
   if(options.badge)P.badge(ui,n,options.badge.label,(w/2-s.badgeRight)*u,(h/2-s.badgeTop)*u,s.badgeWidth,options.badge.tone);return n;
  }
  static attributeRow(ui:RpgPanel,options:{y:number;height:number;label:string;primaryLabel?:string;icon:string;before:number;after:number;decrease:PreparationAction;increase:PreparationAction;centerX?:number;list?:Node}){
@@ -154,17 +150,14 @@ export class PreparationControls {
   const title=ui.text(n,options.title,s.nameX*u,0,s.nameWidth*u,s.labelHeight*u,C.ink,D.typography.rowTitle*u);title.enableWrapText=false;
   const level=ui.text(n,options.level,s.levelX*u,0,s.levelWidth*u,s.labelHeight*u,options.changed?F.color(D.colorRoles.selected):C.ink,s.levelFont*u);level.horizontalAlign=Label.HorizontalAlign.RIGHT;level.enableWrapText=false;level.overflow=Label.Overflow.SHRINK;return n;
  }
- static pointCounter(ui:RpgPanel,options:Position&PreparationAction&{width:number;height:number;variant:'attribute'|'skill';title:string;subtitle:string;faceHeight?:number}){
-  const u=ui.scale,s=D.counter,skill=options.variant==='skill',w=options.width,n=ui.button(ui.panel,'',ui.x(options.x),ui.y(options.y),(skill?s.skillWidth:options.faceHeight?w:w+s.extraWidth)*u,options.action,options.enabled!==false,false,options.height*u,options.run,'catalog');
-  if(!skill)P.art(ui,n,'point-counter',0,0,w,options.faceHeight??options.height-s.backgroundInset,true);
-  const title=ui.text(n,options.title,0,s.titleY*u,(skill?s.skillTitleWidth:w-s.titleInset)*u,s.labelHeight*u,C.ink,(skill?s.skillTitleFont:s.attributeTitleFont)*u);title.horizontalAlign=Label.HorizontalAlign.CENTER;
-  const cost=ui.text(n,options.subtitle,0,s.costY*u,(w-s.costInset)*u,s.labelHeight*u,C.ink,(skill?s.skillCostFont:s.attributeCostFont)*u);cost.horizontalAlign=Label.HorizontalAlign.CENTER;
-  if(options.faceHeight){
-   const half=options.faceHeight*u/2;
-   for(const [label,side] of [[title,1],[cost,-1]] as const){
-    label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;label.node.setPosition(0,side*half/2);
-   }
-   for(const child of n.children)child.setPosition(child.position.x,child.position.y-(options.height-options.faceHeight)*u/2,child.position.z);
+ static pointCounter(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{width:number;title:string;subtitle:string}){
+  const u=ui.scale,s=D.counter,w=options.width,h=Math.min(ui.hit,48*Math.max(u,ui.logicalPixel));
+  const n=ui.button(parent,'',options.x*u,options.y*u,w*u,options.action,options.enabled!==false,false,ui.hit,options.run,'catalog');
+  P.art(ui,n,'point-counter',0,0,w,h/u,true);
+  const title=ui.text(n,options.title,0,h/4,(w-s.titleInset)*u,s.labelHeight*u,C.ink,s.titleFont*Math.max(u,ui.logicalPixel));
+  const cost=ui.text(n,options.subtitle,0,-h/4,(w-s.costInset)*u,s.labelHeight*u,C.ink,s.costFont*Math.max(u,ui.logicalPixel));
+  for(const label of [title,cost]){
+   label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;
   }
   return n;
  }

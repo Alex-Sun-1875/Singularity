@@ -46,6 +46,8 @@ export const stonebridgeTrees=groves.flatMap(([cx,cz,cols,rows,dx,dz],g)=>
  }));
 
 export type TownGround='garden'|'barley'|'court'|'market'|'shore'|'lane'|'leaf';
+// Both views measure courtyard texture coordinates from the same front apron.
+export const courtOffsetZ=(building:Building)=>(building.rotation===180?1:-1)*(building.enter?1.8:.8);
 export const townGround:Record<TownGround,{resource:string;metres:number}>={
  garden:{resource:'flat2d/terrain-v1/stonebridge-garden',metres:5.4},
  barley:{resource:'flat2d/terrain-v1/stonebridge-barley',metres:8},

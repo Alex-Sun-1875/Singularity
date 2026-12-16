@@ -4,7 +4,7 @@ import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {earlyWorldStates,type EarlyWorldKind} from '../common/EarlyChapterState';
 import {WALKING_VIEW_LAYER} from '../../world/runtime/FlatWorldLayers';
 
-type Visual={node:Node;renderer:MeshRenderer;complete:boolean};
+type Visual={node:Node;shadow:Node;renderer:MeshRenderer;complete:boolean};
 type Art={texture:Texture2D;material:Material;meshes:readonly [Mesh,Mesh]};
 const STATE_ART:Readonly<Record<EarlyWorldKind,{asset:string;size:number}>>={
  winch:{asset:'worksite-winch-v1',size:2.03},
@@ -48,8 +48,8 @@ export class EarlyChapterPresentation {
   material.initialize({effectName:'builtin-unlit',defines:{USE_TEXTURE:true,USE_ALPHA_TEST:true,ALPHA_TEST_CHANNEL:'a'},
    states:{rasterizerState:{cullMode:gfx.CullMode.NONE},depthStencilState:{depthTest:true,depthWrite:true}}});
   material.setProperty('mainTexture',texture);material.setProperty('alphaThreshold',.30);
-  // Two 256-square frames use the same foot anchor, eight pixels above the edge.
-  const half=size/2,bottom=-size*8/256;
+  // Both poses share the same support, 1/32 of the frame above its bottom.
+  const half=size/2,bottom=-size/32;
   const frame=(u0:number,u1:number)=>utils.createMesh({positions:[-half,bottom,0,half,bottom,0,half,bottom+size,0,-half,bottom+size,0],
    indices:[0,1,2,0,2,3],uvs:[u0,1,u1,1,u1,0,u0,0]},undefined,{calculateBounds:true});
   this.art.set(kind,{texture,material,meshes:[frame(0,.5),frame(.5,1)]});
@@ -67,12 +67,12 @@ export class EarlyChapterPresentation {
   if(signature===this.signature)return;this.signature=signature;
   for(const state of states){
    const old=this.visuals.get(state.id);
-   if(!state.visible){if(old)old.node.active=false;continue;}
+   if(!state.visible){if(old)old.shadow.active=old.node.active=false;continue;}
    const art=this.art.get(state.kind);if(!art)continue;
    const mesh=art.meshes[Number(state.complete)];
    if(old){
     if(old.complete!==state.complete){old.renderer.mesh=mesh;old.complete=state.complete;}
-    old.node.active=true;continue;
+    old.shadow.active=old.node.active=true;continue;
    }
    const object=this.world.area.objects.find(object=>object.eventId===state.eventId);if(!object)continue;
    if(!this.root){this.root=new Node('EarlyChapterSavedState');this.world.root.addChild(this.root);}
@@ -81,7 +81,12 @@ export class EarlyChapterPresentation {
    node.setPosition(site.x,this.world.height(site)+.02,site.z);node.setWorldRotation(this.artRotation);
    const renderer=node.addComponent(MeshRenderer);renderer.mesh=mesh;renderer.setSharedMaterial(art.material,0);renderer.shadowCastingMode=0;renderer.receiveShadow=0;
    renderer.getMaterialInstance(0)?.setProperty('mainColor',this.world.fixtureTint(site));
-   this.visuals.set(state.id,{node,renderer,complete:state.complete});
+   const size=STATE_ART[state.kind].size,post=state.kind==='lamp';
+   const base=node.position.clone();
+   if(post)base.subtract(camera.node.right.multiplyScalar(size*.23));
+   const shadow=this.world.presentation.fixtureShadow(this.root,base,size*(post?.19:.48),size*(post?.16:.31));
+   shadow.layer=WALKING_VIEW_LAYER;
+   this.visuals.set(state.id,{node,shadow,renderer,complete:state.complete});
   }
  }
 

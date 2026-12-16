@@ -12,8 +12,18 @@ export const gemLevelName=(tier:number)=>GEM_LEVEL_NAMES[tier]??String(tier);
 export const gemName=(tier:number)=>`${gemLevelName(tier)}级宝石`;
 export const GEM_TIER_NAMES=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'] as const;
 export const GEM_POLICY={sockets:5,capacity:999999,ledgerLimit:4096,huntInterval:10,exchangeUnits:5,synthesisUnits:SHOP_ROWS[0].units,inputGems:SHOP_ROWS[0].inputGems} as const;
-export const GEM_SYNTHESIS_BANDS=SYNTHESIS_ROWS.map(({high,units})=>({high,units}));
-export const gemSynthesisUnits=(score:number)=>GEM_SYNTHESIS_BANDS.find(band=>score<=band.high)!.units;
+export const GEM_SYNTHESIS_BANDS=SYNTHESIS_ROWS;
+export const GEM_SYNTHESIS_SUCCESS_PERCENT=(20-GEM_SYNTHESIS_BANDS[0].high)*5;
+/** Apply both gates as they stood when the roll was committed, including during save replay. */
+export const gemSynthesisCap=(stage:number,chapter:number)=>Math.min(stage,GEM_ROWS.filter(r=>r.chapter<=chapter).length);
+export function gemSynthesisOutcome(score:number,from:number,cap:number){
+ if(!Number.isInteger(score)||score<1||score>20||!Number.isInteger(from)||from<1||!Number.isInteger(cap)||cap>GEM_ROWS.length||from>=cap)throw new Error('reason.invalid');
+ const band=GEM_SYNTHESIS_BANDS.find(b=>score<=b.high)!;
+ if(!band.levels)return {kind:'failed',tier:0,count:0} as const;
+ const tier=from+band.levels;
+ if(tier>cap)return {kind:'capped',tier:cap,count:band.cappedGems} as const;
+ return {kind:band.levels===2?'jump':'normal',tier,count:1} as const;
+}
 /** Standard-size costs; multiples of five make the 4/1/5 cuts exactly integral. */
 export const GEM_OPEN_COST=GEM_ROWS.map(r=>r.drillCost);
 const BASE:Record<GemStat,number>={power:.4,maxHp:4,armor:.25,criticalChance:.25,criticalDamage:1.5};

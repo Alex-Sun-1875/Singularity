@@ -57,7 +57,7 @@ function interpolateGrowth(curve:WeaponGrowth,level:number){
 export function itemGrowthStats(item:ItemDef|undefined,level:number){
  const id=item?.id,l=Math.max(1,Math.min(CAMPAIGN_MAX_LEVEL,level)),budget=combatBudgetLevel(l);
  const {power,attribute}=item?.weaponGrowth?interpolateGrowth(item.weaponGrowth,l):{power:0,attribute:0};
- const maxHp=id==='DG_L05'?8+Math.floor(budget):id==='DG_L06'?12+Math.floor(budget):id==='DG_A02'?16+Math.floor(1.2*budget):0;
+ const maxHp=id==='DG_L05'?8+Math.floor(budget):id==='DG_L06'?12+Math.floor(budget):id==='DG_A02'||id?.startsWith('GUILD_3_')?16+Math.floor(1.2*budget):0;
  return {power,attribute,maxHp,multiplier:weaponPowerMultiplier(power)};
 }
 export const growingStats=(id:string,level:number)=>itemGrowthStats(GROWING_EQUIPMENT[id],level);

@@ -1,4 +1,5 @@
 import type {AreaDef} from '../../core/Contracts';
+import {townGround} from './StonebridgeTown';
 
 /** Painted surface selection only. Geometry, navigation and metre coordinates
  * remain owned by SceneBuilder/Terrain. These scales are art-production targets,
@@ -23,6 +24,7 @@ export interface MapArtProfile {
  readonly road:MapArtSurface;
  readonly grass:MapArtSurface;
  readonly paving:MapArtSurface;
+ readonly courtyard?:MapArtSurface;
  readonly square?:MapArtSurface;
  readonly wood:MapArtSurface;
  readonly water:MapArtSurface;
@@ -76,6 +78,7 @@ const earlyCavernFloors:Readonly<Partial<Record<string,CavernFloor>>>={
  'U1-11':{floor:'#DBDFD8',seam:'#BFCAC5',road:'#E3DFCD',light:[1.52,.055,.18]},
 };
 const periodOak=surface('wood',3.35,'#FFFFFF','period-oak');
+const roomCourt:MapArtSurface={key:'cobble',resource:townGround.court.resource,tileMetres:townGround.court.metres,tint:'#7c8091'};
 const workedFloor=surface('flagstone',7.4,'#D5C4AE','worked-floor-v4');
 const profile=(family:MapArtFamily,ground:MapArtSurface,road:MapArtSurface,stone='#FCF7E7',foliage='#EDFFE0'):MapArtProfile=>({
  family,ground,road,grass:s.meadow,paving:s.flagstone,wood:s.wood,water:s.water,
@@ -178,7 +181,7 @@ const OVERRIDES:Readonly<Record<string,Partial<MapArtProfile>>>={
  // Fortifications, warehouses and small paved shelters need built floors,
  // unlike the grassy outer streets of S01 and the larger living settlements.
  S10:{ground:mountainGrit,groundVariation:s.flagstone,road:s.cobble},
- 'S01-T1':{ground:{...periodOak,tint:'#F1E4D1'},road:periodOak,wood:periodOak},
+ 'S01-T1':{ground:{...periodOak,tint:'#F1E4D1'},road:periodOak,wood:periodOak,courtyard:{...roomCourt,tint:'#FFFFFF'}},
  'S01-T2':{ground:{...periodOak,tint:'#E4D6C3'},road:periodOak,wood:periodOak},
  'S01-T3':{ground:{...periodOak,tint:'#E1D4C1'},road:periodOak,paving:workedFloor,wood:periodOak},
  'S01-T4':{ground:s.cobble,road:s.cobble,wood:periodOak},
@@ -384,6 +387,7 @@ export function mapArtSurface(profile:MapArtProfile,name:string):MapArtSurface|u
  if(name==='Road')return profile.road;
  if(name==='TownSquare')return profile.square;
  if(name==='GrassCover')return profile.grass;
- if(name==='ResidenceStoneFloor'||name==='RoomFoundationStone'||name==='HearthStone'||name==='Flagstone')return profile.paving;
+ if(name==='RoomFoundationStone')return profile.courtyard??roomCourt;
+ if(name==='ResidenceStoneFloor'||name==='HearthStone'||name==='Flagstone')return profile.paving;
  return undefined;
 }

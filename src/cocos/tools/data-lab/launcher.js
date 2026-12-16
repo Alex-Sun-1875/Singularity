@@ -4,7 +4,7 @@
  button.type='button';
  button.title='数据调试 · F9 · 可拖动';
  button.textContent='数据调试';
- button.style.cssText='position:fixed;z-index:2147483645;left:50%;top:env(safe-area-inset-top,0);transform:translateX(-50%);min-height:48px;min-width:90px;background:linear-gradient(#151f25ee,#0d1318f5);border:1px solid #937347;border-top:0;border-radius:0 0 10px 10px;color:#efd399;font:600 14px system-ui;letter-spacing:1px;cursor:pointer;touch-action:none;user-select:none;';
+ button.style.cssText='position:fixed;z-index:2147483645;box-sizing:border-box;color:#efd399;font:600 14px system-ui;letter-spacing:1px;cursor:pointer;touch-action:none;user-select:none;';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='position:fixed;margin:0;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#10161a';
  const frame=document.createElement('iframe');
@@ -12,6 +12,23 @@
  frame.style.cssText='width:100%;height:100%;border:0;display:block';
  dialog.append(frame);
  document.body.append(button,dialog);
+ // Keep the title tabs accessible on landscape phone previews. Preserve a dragged position.
+ const compact=matchMedia('(orientation: landscape) and (max-height: 700px)');
+ function dock(){
+  const side=compact.matches;
+  Object.assign(button.style,side?{
+   width:'48px',height:'76px',padding:'0 24px 0 0',writingMode:'vertical-rl',border:'none',borderRadius:'0',
+   background:'linear-gradient(90deg,#10191ef5 0 22px,#937347 23px,transparent 35px)'
+  }:{
+   width:'90px',height:'48px',padding:'0',writingMode:'horizontal-tb',border:'1px solid #937347',borderTop:'0',borderRadius:'0 0 10px 10px',
+   background:'linear-gradient(#151f25ee,#0d1318f5)'
+  });
+  if(button.style.transform==='none')clamp(button.offsetLeft,button.offsetTop);
+  else Object.assign(button.style,side?{left:'0',top:'50%',transform:'translateY(-50%)'}:
+   {left:'50%',top:'env(safe-area-inset-top,0)',transform:'translateX(-50%)'});
+ }
+ compact.addEventListener('change',dock);
+ dock();
  // Creator keeps running behind a modal. Resume only a director we paused ourselves.
  let paused=null,drag=null,moved=false;
  function clamp(left,top){

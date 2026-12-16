@@ -19,9 +19,10 @@ import {JOURNEY_TASKS,chapterForArea} from '../../data/journey/ChapterJourney';
 import {CAMPAIGN_STAGES,nextCampaignStage} from '../../data/journey/CampaignStages';
 import {PLAYER_MAX_LEVEL} from '../../data/progression/CampaignProgression';
 import {journeyGuidance,journeyQueueStatus,journeyTargetKey,type JourneyGuidance} from '../../journey/common/JourneyGuide';
-import {BOUNTY_LIMIT,bountyTarget,bountyWanted,bountyReady,type BountyKind,type BountyPolicy} from './Bounty';
-import {BOARD,MIRA,INN} from '../../journey/common/MercenaryContracts';
-import {bountyRewardText} from '../locales';
+import {BOUNTY_LIMIT,bountyTarget,requiresCapture,bountyReady,type BountyKind,type BountyPolicy} from './Bounty';
+import {BOARD,MIRA,INN,guildDestination} from '../../journey/common/MercenaryContracts';
+import {isGuildJob,legendary} from '../../data/automation/GuildPostings';
+import {mercenaryText} from '../../journey/locales/MercenaryText';
 import {availableRoute,BOSS_EDGE_INSET,BOSS_FIGHT_INSET,enemyApproachPath,routeBlockage,exitBlockage,pathBlockage,navigationBlockageText} from './AutomationRoute';
 import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
 import {CHAPTER_EXPEDITIONS,expeditionChestId} from '../../data/chapters/chapter-02/ChapterExpeditions';
@@ -31,8 +32,8 @@ export {availableRoute} from './AutomationRoute';
 
 export type AutomationMode='manual'|'quest'|'idle'|'bounty';
 export type AutomationPause='manual'|'menu'|'story'|'dialogue'|'dice'|'choice'|'background'|'auth'|'portrait'|'failure'|'blocked'|'ad-time';
-export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
-export interface AutomationStep {input:InputFrame;travel?:ExitDef;pickup?:string;equip?:{item:string;slot:EquipmentSlot};prepare?:boolean;interact?:string;notice?:string;save?:boolean}
+export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;bountyRoute?:boolean;guildSiteId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
+export interface AutomationStep {input:InputFrame;travel?:ExitDef;returnToInn?:boolean;guildWaypoint?:string;pickup?:string;equip?:{item:string;slot:EquipmentSlot};prepare?:boolean;interact?:string;notice?:string;save?:boolean}
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const still=():InputFrame=>({x:0,z:0});
 const arenaLanding=(arena:BossArena|undefined,p:Point)=>!arena||distance(arena.center,p)<=arena.radius-BOSS_EDGE_INSET;
@@ -95,6 +96,11 @@ export class Automation {
 
  get paused(){return !!this.pauseReason;}
  get active(){return !this.paused&&(this.mode!=='manual'||!!this.destination);}
+ /** Called only after the presentation gates have cleared. The regular update
+  * releases these three transient holds later in the same frame. */
+ get skipsCampaignScenes(){
+  return this.mode==='quest'&&(!this.paused||this.pauseReason==='dialogue'||this.pauseReason==='dice'||this.pauseReason==='menu');
+ }
  get bossChallenge(){return !!(this.destination??this.pausedDestination)?.bossKey;}
  /** Follow the authored option order. Retry, postponement and shopping are
   * not progress defaults; manual input and external pauses keep ownership. */
@@ -115,7 +121,8 @@ export class Automation {
   return d.options.find(option=>option.id!=='later'&&option.id!=='shop'&&!option.id.startsWith('cancel:')&&!event?.choices?.some(choice=>choice.id===option.id&&choice.retry))?.id;
  }
  private bountyNextAt=0;
- private repeatOrder?:{kind:BountyKind;policy:BountyPolicy;day:number};
+ private innReturnAttempt=0;private outboundAttempt=0;
+ private repeatOrder?:{kind:BountyKind;policy:BountyPolicy;day:number;rotate?:boolean};
  private get modeLabel(){return tr(this.mode==='bounty'?'mode.bounty':this.mode==='idle'?'mode.hunt':'mode.task');}
  stop(){this.repeatOrder=undefined;this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
  /** Scene rebuilding invalidates geometry, including same-map fast travel,
@@ -528,6 +535,11 @@ export class Automation {
   if(!b||bountyReady(b)){
    const next=this.repeatOrder,id=b?MIRA:BOARD,object=areas[INN].objects.find(o=>o.id===id)!;
    if(!b&&(!next||next.day!==game.bountyLedger().day))return this.fail(tr('bounty.board'),true);
+   // Use safe travel for distant contracts. A failed load falls back to walking.
+   if(b?.continuous&&(b.kind==='gear'||isGuildJob(b.kind)&&b.kind!=='seal'&&b.kind!=='fang')&&s.area===b.area&&this.innReturnAttempt!==b.serial&&game.fastTravelAvailability(areas[INN]).available){
+    this.innReturnAttempt=b.serial;
+    return {input:still(),returnToInn:true};
+   }
    const threat=this.fight(game,world,dt,'travel');if(threat)return threat;
    const step=this.travel(game,world,areas,{area:INN,point:object,objectId:id,label:object.label},dt);
    if(step)return step;
@@ -537,24 +549,34 @@ export class Automation {
     const record=game.gems.settleBounty(game.huntingExperience().day);
     if(!record)return this.fail(tr('bounty.full'));
     const count=game.bountyLedger().records.length;
-    if(count>=BOUNTY_LIMIT)this.stop();
-    else {this.repeatOrder={kind:b.kind,policy:b.policy,day:record.day};this.bountyNextAt=s.time+2.5;}
-    return {input:still(),save:true,notice:tr('bounty.settled',{count,reward:bountyRewardText(s.seed,record)})};
+    const kind=game.mercenaries.repeatKind(b);
+    if(count>=BOUNTY_LIMIT||!kind)this.stop();
+    else {this.repeatOrder={kind,policy:b.policy,day:record.day,rotate:b.rotate};this.bountyNextAt=s.time+2.5;}
+    return {input:still(),save:true,notice:tr('bounty.settled',{count,reward:game.mercenaries.rewardText(record)})};
    }
-   if(!next||!game.mercenaries.nextBounty(next.kind,next.policy,next.day))return this.fail(tr('bounty.unavailable'),true);
+   if(!next||!game.mercenaries.nextBounty(next.kind,next.policy,next.day,next.rotate))return this.fail(tr('bounty.unavailable'),true);
    this.repeatOrder=undefined;this.resetRoute();
-   return {input:still(),save:true,notice:tr(next.kind==='wanted'?'bounty.wanted':'bounty.hunt',{n:game.bountyLedger().records.length+1,area:areas[game.state.bounty!.area].name})};
+   const info={n:game.bountyLedger().records.length+1,area:areas[game.state.bounty!.area].name};
+   return {input:still(),save:true,notice:isGuildJob(next.kind)?mercenaryText('jobAccepted',{...info,name:mercenaryText(next.kind)}):tr(next.kind==='wanted'?'bounty.wanted':'bounty.hunt',info)};
   }
-  const clue=HUNT_ENCOUNTERS[b.area]?.[b.site],label=areas[b.area]?.name;
-  if(!clue||!label)return this.fail(tr('bounty.unavailable'));
+  // On regular long routes, skip only legs ending at a previously unlocked safe waypoint.
+  if(s.area===INN&&b.continuous&&b.chapter>=2&&isGuildJob(b.kind)&&!legendary(b.kind)&&this.outboundAttempt!==b.serial){
+   this.outboundAttempt=b.serial;
+   const route=availableRoute(game,areas,b.area);
+   const waypoint=route?.slice(2).reverse().find(e=>game.fastTravelAvailability(areas[e.to]).available);
+   if(waypoint)return {input:still(),guildWaypoint:waypoint.to};
+  }
   if(s.area!==b.area||b.phase==='track'){
+   const dest=guildDestination(s);
+   if(!dest)return this.fail(tr('bounty.unavailable'));
    const threat=this.fight(game,world,dt,'travel');if(threat)return threat;
    const loot=this.collect(game,world,dt);if(loot)return loot;
-   this.status=tr('bounty.track',{area:label});
-   const step=this.travel(game,world,areas,{area:b.area,point:clue,label},dt);
+   this.status=tr('bounty.track',{area:areas[b.area].name});
+   const step=this.travel(game,world,areas,dest,dt);
    if(step)return step;
    if(s.action)return {input:still()};
-   // GameSession advances investigation and combat for manual and assisted travel.
+   // Use the tap prompt's range and visibility checks at the current stop.
+   if(game.dockAction())game.mercenaries.progressBounty(0,true);
    return {input:still()};
   }
   if(b.phase==='fight'||b.phase==='pursuit'){
@@ -565,8 +587,8 @@ export class Automation {
     return this.fight(game,world,dt,'clear',enemy)??{input:still()};
    }
    if(s.action)return {input:still()};
-   if(b.phase==='fight'&&bountyWanted(b)&&distance(s.player,enemy)>1.2){
-    const step=this.travel(game,world,areas,{area:b.area,point:enemy,label},dt);if(step)return step;
+   if(b.phase==='fight'&&requiresCapture(b)&&distance(s.player,enemy)>1.2){
+    const step=this.travel(game,world,areas,{area:b.area,point:enemy,label:areas[b.area].name},dt);if(step)return step;
    }
    return {input:still()};
   }

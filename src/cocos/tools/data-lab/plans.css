@@ -1,0 +1,193 @@
+main>*{max-width:1140px}
+main{container:lab / inline-size}
+main #source{font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#a9b9be}
+main:is([data-panel=proposal],[data-panel=simulation],[data-panel=pets]) #source{color:var(--gold)}
+main h2,main h3,main dl,main dd{margin:0}
+main h2{font-size:clamp(18px,2.15cqw,23px);line-height:1.45;letter-spacing:.25px}
+main h3{font-size:17px;font-weight:600;line-height:1.5}
+main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs{padding:16px 20px 18px;background:linear-gradient(115deg,#202a2e,#182126);border:1px solid #324045;border-radius:10px;align-items:end}
+main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs label{color:#c1ced0;font-size:14px;gap:6px}
+main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs :is(select,input){background:#10171b;min-height:46px}
+main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs :disabled{opacity:.55}
+main[data-panel=chest] #inputs label:first-child,main[data-panel=maps] #inputs label:first-child{flex:2 1 290px}
+main[data-panel=chest] #inputs label:not(:first-child){flex:1 0 100px}
+main[data-panel=chest] #inputs label:nth-child(3){flex-basis:142px}
+main:is([data-panel=forge],[data-panel=skills]) #inputs label:first-child{flex:2 1 240px}
+main:is([data-panel=forge],[data-panel=skills]) #inputs label:not(:first-child){max-width:205px}
+main[data-panel=maps] #inputs label{max-width:640px}
+#result:not(:empty){margin-top:20px}
+.forecast,.lookup{background:radial-gradient(ellipse at top left,#22383677,transparent 68%),#171f23;border:1px solid #39443f;border-radius:10px}
+.lead,.guide,.choices,.lead button,.measure>span:first-child,.place{display:flex;align-items:center;gap:12px}
+.lead{gap:16px;padding:19px 22px}
+.lead>div:nth-child(2){flex:1;min-width:0}
+.lead :is(h2,p){overflow-wrap:anywhere}
+.lead h2{color:#f0d29c}
+.lead button{min-height:48px;min-width:max-content;justify-content:center}
+.lead .primary{padding-inline:18px;font-weight:650;font-size:15px}
+.lead .primary:hover{border-color:transparent}
+.emblem{display:grid;place-items:center;width:72px;height:72px;flex:none;position:relative;background:radial-gradient(#c7aa5d22,#0b141880 70%);border:1px solid #ad905c66;border-radius:50%;box-shadow:0 0 24px #79bfad11}
+.emblem:before{content:"";position:absolute;inset:-5px;border:1px solid #9b855859;border-color:#9b855859 transparent;border-radius:50%;transform:rotate(-36deg)}
+.emblem img,.emblem svg{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 3px 3px #090e10aa);color:var(--gold)}
+.emblem img[src*="chest-"]{width:91%}
+.emblem svg{width:55%;stroke-width:1.25}
+.explain,.more>p{color:#acbdc1;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.lead .explain,.lookup .explain{margin-top:4px}
+.forecast .stats{margin:0;padding:16px 0 18px;background:#10181c57;border:0;border-top:1px solid #304044;border-radius:0 0 10px 10px}
+.forecast .stat strong{font-size:clamp(21px,2.7cqw,30px);font-weight:600}
+.forecast .stat strong.long{font-size:clamp(16px,2cqw,24px)}
+.forecast .stat strong.text{font-size:clamp(15px,1.9cqw,19px)}
+.forecast .stat:nth-child(2) strong{color:#90d8c9}
+.breakdown{margin:24px 0 12px}
+.breakdown h3{margin:22px 0 8px}
+.breakdown .explain{margin:6px 0 12px}
+.breakdown+.explain{margin:15px 0}
+.values{display:flex;flex-wrap:wrap;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:16px 0;row-gap:14px}
+.values>div{padding:0 20px;flex:1 0 115px}
+.values>div+div{border-left:1px solid #334246}
+.values dt{font-size:14px;color:#afc1c4}
+.values dd{font-size:18px;font-weight:550;margin-top:4px}
+.more{border-top:1px solid var(--line);min-width:0}
+.more>summary{padding:15px 0;min-height:48px;cursor:pointer;font-size:14px;color:#c0ced0}
+.more>summary:hover{color:var(--fg)}
+.more>p{margin:12px 0;font-size:13px}
+.more .scroll,.grid,.breakdown .scroll,.records .scroll{max-height:min(60vh,570px);scrollbar-color:#48585b #151d21}
+.scroll th{position:sticky;top:0;z-index:1}
+.more td,.more th,.records th,.records td,.grid td,.grid th{padding:11px 14px}
+.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:#1b252a}
+.scroll th:first-child{z-index:2;background:#202c32}
+.more td{max-width:28em;white-space:normal;min-width:6.5em;overflow-wrap:anywhere}
+.more td:first-child{min-width:5em}
+.comparison,.effect-list{display:grid;gap:8px;min-width:0;margin-top:12px}
+.measure,.effect-list button,.property{
+ display:grid;grid-template-columns:minmax(112px,.6fr) minmax(0,2.2fr) minmax(84px,.65fr) minmax(140px,.9fr);
+ gap:18px;align-items:center;min-height:50px;padding:8px 18px;text-align:left;border:1px solid #273339;
+ background:#171f23;color:#d8e4e2;border-radius:6px;font-size:15px;font-weight:450;white-space:normal
+}
+.measure>span:first-child{gap:9px}
+.measure img{width:30px;height:30px;object-fit:contain}
+.measure b{text-align:right;font-weight:600;white-space:nowrap}
+.measure small{color:#aebec1;text-align:right;line-height:1.35}
+.track{background:#334146;height:7px;overflow:hidden;border-radius:2px}
+.track:after{content:"";display:block;width:var(--portion);height:100%;background:linear-gradient(90deg,#438d8b,var(--accent))}
+.chosen .track:after{background:linear-gradient(90deg,#b08547,#f1ce91)}
+.chosen,.effect-list button[aria-pressed=true]{color:#f1cf95;border-color:#81683e;background:#2b2821}
+.effect-list button{grid-template-columns:120px 1fr;font-size:14px;line-height:1.6}
+.comparison button:hover,.effect-list button:hover{border-color:#78918e;background:#243236}
+.choices{gap:8px;flex-wrap:wrap;margin:14px 0}
+.choices button{min-width:55px;min-height:46px}
+.choices [aria-pressed=true]{color:#99e3d6;background:#1c3336;border-color:#427469}
+.place{gap:16px;min-height:55px;padding:6px 12px;border-bottom:1px solid #2b383c}
+.place>span{color:#7fcdbf;font-size:14px;white-space:nowrap}
+.place>strong{font-size:15px;font-weight:500;flex:1;overflow-wrap:anywhere}
+.place small{color:#b1c0c4}
+.place button{color:var(--gold)}
+.guide{padding:14px 18px;border-left:3px solid var(--accent);background:#18292b;justify-content:space-between}
+.guide button{color:var(--accent);flex:none}
+.grid td,.grid th{vertical-align:top}
+.grid td:first-child,.grid th:first-child{min-width:64px}
+.grid input,.grid select{min-width:92px}
+.grid select.dirty{border-color:#98713a}
+.grid small{color:var(--gold);display:block;margin-top:3px}
+.grid small:empty,.grid+.note:empty{display:none}
+.lookup{padding:18px 22px}
+.lookup .row small{margin-right:auto}
+.lookup .row>button{color:var(--gold)}
+.lookup .row{margin-bottom:8px}
+.records{margin:16px 0}
+.records .more summary{font-size:15px;color:var(--fg)}
+.properties{max-width:100%;font-size:14px}
+.properties>div,.property{display:grid;grid-template-columns:minmax(90px,25%) minmax(0,1fr);gap:12px;padding:11px 8px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+.properties dt,.property b{color:#a6bbb9}
+.properties .match{background:#433623;color:#f6d69d}
+.properties .more{border:0}
+.properties .more summary{padding:0;min-height:32px;color:var(--accent)}
+.records .scroll td{min-width:86px}
+#result .note:empty{margin:12px 0}
+@container lab (max-width:880px){
+ main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs{padding:12px 14px;gap:10px}
+ main[data-panel=chest] #inputs label:first-child{flex-basis:210px}
+ main[data-panel=simulation] #inputs label,main[data-panel=proposal] #inputs label{flex:1 1 26%}
+ .lead{padding:16px;gap:12px;flex-wrap:wrap}
+ .lead .primary{padding-inline:12px;font-size:14px}
+ .lead h2{font-size:18px}
+ .emblem{width:56px;height:56px}
+ .measure{grid-template-columns:102px minmax(42px,1fr) minmax(70px,auto) minmax(88px,auto);gap:12px;padding:8px 12px;font-size:14px}
+ .measure small{font-size:13px}
+ .forecast .stat{padding:0 13px}
+ .values>div{padding:0 13px}
+ .values dd{font-size:16px}
+ #result:not(:empty){margin-top:14px}
+ .lookup{padding:14px}
+ .breakdown,.breakdown h3{margin-top:16px}
+ main:not([data-panel=gems]) :is(button,select,input){min-height:48px}
+ main[data-panel=catalog] #inputs label{flex-basis:130px}
+ main[data-panel=editor] #inputs label{flex-basis:150px}
+}
+@container lab (max-width:620px){
+ main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs label{flex:1 0 40%;max-width:none}
+ main:is([data-panel=chest],[data-panel=maps],[data-panel=forge],[data-panel=skills],[data-panel=catalog],[data-panel=editor]) #inputs label:first-child{flex:1 0 100%}
+ main[data-panel=chest] #inputs label:not(:first-child){flex:1 1 26%}
+ main[data-panel=chest] #inputs label:nth-child(3){flex:1.6 0 124px}
+ main[data-panel=chest] #inputs input{padding-inline:6px}
+ main[data-panel=proposal] #inputs label,main[data-panel=simulation] #inputs label{flex-basis:40%}
+ main[data-panel=editor] #inputs button{flex:1;padding:6px}
+ .forecast .stats{grid-template-columns:1fr 1fr;gap:14px 0}
+ .forecast .stat:nth-child(3){border:0}
+ .lead>div:nth-child(2){flex-basis:65%}
+ .lead button{flex:1 0 118px}
+ .lead .explain,.explain{font-size:13px}
+ .lead h2{font-size:17px}
+ .measure{grid-template-columns:minmax(95px,1fr) auto;gap:5px 10px;min-height:59px}
+ .measure small{grid-column:2;grid-row:2}
+ .measure .track{grid-column:1;grid-row:2}
+ .measure b{grid-column:2;grid-row:1}
+ .measure img{width:23px;height:23px}
+ .values>div{flex-basis:50%}
+ .values>div:nth-child(odd){border:0}
+ .effect-list button{padding:9px 12px;gap:8px}
+ .effect-list button{grid-template-columns:83px 1fr}
+ .place{gap:9px;flex-wrap:wrap;padding:7px 2px}
+ .place button{padding:5px 7px}
+ .place strong{min-width:86px}
+ .guide{align-items:start;flex-wrap:wrap}
+ .lookup h2{font-size:17px}
+ .lookup .row{gap:8px}
+}
+@media(pointer:coarse){
+ main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs :is(input,select){min-height:48px}
+}
+@media(max-height:500px){
+ main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs{padding:8px 12px 10px}
+ main:is(:not([data-panel=gems]),[data-mode=batch]) #inputs label{gap:3px;font-size:13px}
+ .lead{padding:10px 14px}
+ .lead .explain{font-size:13px}
+ .forecast .stats{margin:0;padding:9px 0}
+ .forecast .stat strong{margin-top:3px;font-size:19px}
+ #result:not(:empty){margin-top:10px}
+ .more .scroll,.grid,.records .scroll{max-height:72vh}
+}
+
+/* Let the page scroll through trial details. Leave raw configuration views bounded. */
+:is(.plan-details,.batch-history)>summary{font-size:16px;font-weight:600;color:var(--fg)}
+:is(.plan-details,.batch-history)>summary::marker{color:var(--gold)}
+.plan-details>.scroll{max-height:none}
+.plan-details :is(td,th){padding:10px 12px}
+.plan-details .picked td:first-child{background:#413520;box-shadow:inset 3px 0 var(--gold);font-weight:650}
+.place strong small{display:block;margin-top:2px;font-weight:400}
+#result .plan-source{margin:14px 0;color:var(--muted);font-size:13px}
+main[data-panel=bounty] .plan-details .scroll{overflow:visible}
+main[data-panel=bounty] .plan-details :is(th,td){min-width:0;white-space:nowrap}
+main[data-panel=bounty] .plan-details td:nth-child(2){font-weight:600}
+main[data-panel=bounty] .plan-details th:first-child{border-top-left-radius:8px}
+main[data-panel=bounty] .plan-details th:last-child{border-top-right-radius:8px}
+@container lab (min-width:960px){
+ .plan-details>.scroll:not(:has(th:nth-child(9))){overflow:visible}
+}
+@container lab (max-width:510px){
+ main[data-panel=bounty] .plan-details :is(th,td){font-size:13px;padding:10px 5px}
+ main[data-panel=bounty] .plan-details th .resource{display:none}
+ main[data-panel=bounty] .plan-details td .resource{width:18px;height:18px;margin-right:3px}
+}
+@container lab (max-width:315px){
+ main[data-panel=bounty] .plan-details td .resource{display:none}
+}

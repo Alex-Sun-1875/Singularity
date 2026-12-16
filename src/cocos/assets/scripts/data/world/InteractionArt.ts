@@ -9,9 +9,9 @@ const trailSizes={
 } as const;
 const sizes={
  ...trailSizes,
- board:[2.26,2.17,1.04], direction:[1.82,1.96,1.03], lectern:[1.56,1.5,1.09], chart:[2.02,1.58,1.49],
+ board:[2.26,2.17,1.04], direction:[1.46,1.56,.82], lectern:[1.56,1.5,1.09], chart:[2.02,1.58,1.49],
  stele:[1.81,1.84,1.14], cairn:[1.16,.95,.87], parcel:[1.94,1.53,1.35], mail:[1.17,1.24,.84],
- bell:[1.78,1.92,1.02], valve:[1.58,1.48,1.11], drum:[1.76,1.55,1.28], scales:[1.68,1.5,1.17],
+ bell:[1.78,1.92,1.02], valve:[1.26,1.19,.85], drum:[1.76,1.55,1.28], scales:[1.68,1.5,1.17],
  mooring:[1.95,1.61,1.65], dial:[1.51,1.38,1.12], lamp:[1.29,1.49,.92], banner:[1.57,1.9,.88],
  key:[1.18,1.25,.87], tools:[1.8,1.58,1.12], cook:[1.77,1.51,1.36], bread:[1.43,1.32,1.08],
  seat:[1.35,1.36,1.07], bolt:[1.91,1.15,1.7], scope:[1.54,1.58,1.15], samples:[1.56,1.36,1.12],
@@ -61,7 +61,7 @@ const sites:Readonly<Record<string,Prop>>={
  'border-traces':'snag','river-wind':'rail','side-valley-tracks':'snag','field-hunt-tracks':'branch',
  'river-reeds':'rushes','investigate-B13':'rushes',
  's01-streets':'direction','s01-memorial':'stele','s01-riverwall':'stele',
- 's02-manifest':'lectern','s02-rope':'mooring','s02-slope':'wreck','c1-warning':'bell',
+ 's02-manifest':'lectern','s02-rope':'mooring','s02-slope':'wreck','c1-warning':'direction',
  's03-witness':'board','s03-graves':'stele','s03-dated-grave':'stele','s03-hedge':'direction',
  's04-hammer':'wheel','s04-blind':'banner','s05-prints':'branch','s05-keeper':'direction',
  's06-reed':'rushes','s06-routes':'mail','s07-huntbook':'lectern','s07-latch':'bolt','s07-receipts':'orders',

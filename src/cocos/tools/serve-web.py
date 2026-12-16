@@ -20,6 +20,13 @@ if directory.parent == project / 'build' and directory.name == 'concept-2d':
 
 class PreviewHandler(SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    # Windows file associations can map .js to text/plain, which browsers
+    # reject for ES modules (including the data lab's entry and rules).
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        '.js': 'text/javascript',
+        '.mjs': 'text/javascript',
+    }
 
     def translate_path(self, path):
         current = super().translate_path(path)
@@ -40,5 +47,5 @@ class PreviewServer(ThreadingHTTPServer):
     request_queue_size = 128
 
 with PreviewServer(('127.0.0.1', args.port), partial(PreviewHandler, directory=str(directory))) as server:
-    print(f'Local game: http://127.0.0.1:{args.port}/', flush=True)
+    print(f'Local game: http://127.0.0.1:{server.server_port}/', flush=True)
     server.serve_forever()

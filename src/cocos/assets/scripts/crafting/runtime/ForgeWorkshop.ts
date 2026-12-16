@@ -1,4 +1,6 @@
-import {Color,Label,Node,Sprite,UITransform} from 'cc';
+import {Label,Node,UITransform} from 'cc';
+import type {MenuRow} from '../../shared/ui/MenuPanel';
+import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import type {GameSession} from '../../core/GameSession';
 import {itemForgingView} from '../common/EquipmentForging';
 import {EQUIPMENT,type ItemDef} from '../../data/equipment/Equipment';
@@ -18,15 +20,24 @@ import {PREPARATION_DESIGN as D,preparationSkinAsset} from '../../shared/ui/Prep
 import {gemText} from '../../gems/locales';
 import {materialName,materialBalance} from '../common/CultivationRewards';
 function art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number){const sprite=UiSkin.asset(parent,id,w*ui.scale,h*ui.scale,false);sprite.node.setPosition(x,y);return sprite;}
-export function workshopStatus(game:GameSession){return game.forgingAvailability().reason;}
-/** The approved metal tabs sit inside independent 48px mobile targets. */
-export function workshopHeader(ui:RpgPanel,id:string,active:'enhance'|'materials'|'transfer'|'gems'){
- const u=ui.scale,cy=ui.contentTop+ui.hit/u/2;
- const tabs=active==='gems'?
-  [[gemText('workshop.tab'),'gems:'+id,'gems'],[gemText('action.synthesis'),'gem-synthesis:'+id,'synthesis'],[gemText('action.transfer'),'gem-targets:'+id,'transfer']]:
+export function workshopStatus(game:GameSession){
+ const {iron,runes,cores}=game.state.player;
+ return `废铁 ${iron} · 符纹 ${runes} · 锻造芯 ${cores}`;
+}
+/** Keep navigation above the scrollable workshop columns. */
+export function workshopHeader(ui:RpgPanel,id:string,active:'enhance'|'materials'|'transfer'|'gems'|'synthesis'|'gemTransfer'){
+ const u=ui.scale,gap=Math.max(10*u,ui.gap),width=94*u;
+ const tabs=active==='gems'||active==='synthesis'||active==='gemTransfer'?
+  [[gemText('workshop.tab'),'gems:'+id,'gems'],[gemText('action.synthesis'),'gem-synthesis:'+id,'synthesis'],[gemText('action.transfer'),'gem-targets:'+id,'gemTransfer']]:
   [['强化','forge-item:'+id,'enhance'],['强化石','forge-materials','materials'],['传承','forge-targets:'+id,'transfer']];
- tabs.forEach(([label,action,key],i)=>{const selected=key===active,n=ui.tab(ui.panel,label,ui.x(80+i*105),ui.y(cy),92*u,action),plate=art(ui,n,selected?'rpg-forge-tab-gold-v7':'rpg-forge-tab-dark-v7',0,0,selected?92:89,selected?28:25);plate.node.setSiblingIndex(0);n.children.filter(c=>c.getComponent(Label)).forEach(c=>{const text=c.getComponent(Label)!;text.color=selected?C.dark:C.ink;text.fontSize=17*u;});});
- art(ui,ui.panel,'rpg-forge-header-rule-v7',ui.x(704),ui.y(cy),218,9.4);
+ tabs.forEach(([label,action,key],i)=>{
+  const selected=key===active,n=ui.tab(ui.panel,label,(i-1)*(width+gap),ui.headerY,width,action);
+  const text=n.getComponentInChildren(Label)!;
+  text.fontSize=D.typography.navigation*Math.max(u,ui.logicalPixel);text.lineHeight=text.fontSize*D.typography.lineHeight;
+  text.enableWrapText=false;text.overflow=Label.Overflow.SHRINK;
+  text.color=F.color(selected?D.colorRoles.selected:D.colorRoles.ink);
+  if(selected)art(ui,n,preparationSkinAsset('active'),0,-17*u,D.header.underlineWidth,D.header.underlineHeight);
+ });
 }
 export function workshopItemArt(ui:RpgPanel,parent:Node,item:ItemDef,size:number){
  if(EquipmentArt.hasEvernightIcon(item)){
@@ -36,23 +47,72 @@ export function workshopItemArt(ui:RpgPanel,parent:Node,item:ItemDef,size:number
  const kind=['sword','bow','staff'].includes(item.kind)?item.kind:item.kind==='ring'?'ring':item.slot;
  art(ui,parent,kind==='offhand'?D.artwork.offhand:preparationSkinAsset('item-'+kind),0,0,size,size);
 }
-/** Keep the original gold confirmation plate without changing the shared footer. */
-export function workshopConfirm(ui:RpgPanel,action:string,enabled=true){
- const button=ui.panel.children.find(n=>n.name===action);if(!button)return;
- button.children.forEach(n=>{if(n.getComponent(Sprite))n.active=false;});
- const bounds=button.getComponent(UITransform)!;art(ui,button,'rpg-forge-confirm-v7',0,0,bounds.width/ui.scale,31.5).color=enabled?Color.WHITE:F.color('text.disabled',185);
- button.children.filter(n=>n.getComponent(Label)).forEach(n=>n.setSiblingIndex(button.children.length-1));
+// Both counters use the same measured list. The explanation stays readable while the choices scroll.
+export function workshopList(ui:RpgPanel,title:string,summary:string,rows:MenuRow[]){
+ const u=ui.scale,h=ui.bodyHeight,split=rows.length>0;
+ const leftW=(split?292:800)*u,left=ui.surface(ui.panel,ui.x(split?158:422),ui.bodyY,leftW,h,C.background);
+ ui.drape(left,leftW,h);
+ const bodyW=leftW-32*u,heading=ui.text(left,title,0,h/2-20*u,bodyW,30*u,C.gold,19*u);
+ heading.enableWrapText=false;heading.overflow=Label.Overflow.SHRINK;
+ P.rule(ui,left,0,h/2-39*u,bodyW/u);
+ const measure=(text:string,width:number,size:number)=>{
+  const label=ui.text(left,text,0,0,width,24*u,C.ink,size*u);
+  label.verticalAlign=Label.VerticalAlign.TOP;label.overflow=Label.Overflow.RESIZE_HEIGHT;label.updateRenderData(true);
+  return {label,height:label.node.getComponent(UITransform)!.height};
+ };
+ const description=measure(summary,bodyW,14),summaryHeight=Math.max(ui.hit,h-54*u);
+ const summaryList=ui.scroll(left,0,h/2-48*u-summaryHeight/2,bodyW,summaryHeight,description.height);
+ description.label.node.parent=summaryList;description.label.node.setPosition(0,-description.height/2);
+ if(!split)return;
+ const width=498*u,base=ui.surface(ui.panel,ui.x(574),ui.bodyY,510*u,h,C.background);
+ const items=rows.map(row=>{
+  const icon=!!(row.image||row.equipmentId),inset=(icon?64:14)*u;
+  const textW=width-inset-30*u,detail=row.detail?measure(row.detail,textW,13):undefined;
+  const height=Math.max(ui.hit,52*u,40*u+(detail?.height??0));
+  return {row,icon,inset,textW,detail,height};
+ });
+ // Fit a whole first page even when some requirements wrap to extra lines.
+ let visible=0,used=0;
+ for(const item of items){
+  const next=used+(visible?ui.gap:0)+item.height;
+  if(next>h)break;
+  used=next;visible++;
+ }
+ const extra=visible&&visible<items.length?(h-used)/visible:0;
+ const total=items.reduce((sum,item)=>sum+item.height+extra+ui.gap,0)-ui.gap;
+ const content=ui.scroll(base,0,0,width,h,total);
+ let y=0;
+ for(const {row,icon,inset,textW,detail,height:measured} of items){
+  const height=measured+extra;
+  const node=ui.button(content,'',0,-y-height/2,width,row.action,!row.disabled,false,height,undefined,'catalog');
+  Controls.rowBackground(ui,node,width/u,height/u-1,!!row.selected);
+  if(icon){
+   const holder=ui.hud.node('WorkshopItemArt',node,-width/2+32*u,0,40*u,40*u);
+   if(row.image)UiSkin.sprite(holder,row.image,40*u,40*u);
+   else if(row.equipmentId&&EQUIPMENT[row.equipmentId])workshopItemArt(ui,holder,EQUIPMENT[row.equipmentId],38);
+  }
+  const x=-width/2+inset+textW/2;
+  const name=ui.text(node,row.label,x,detail?measured/2-17*u:0,textW,25*u,row.disabled?C.ink:C.gold,16*u);
+  name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;
+  if(detail){
+   detail.label.node.parent=node;detail.label.node.setPosition(x,measured/2-31*u-detail.height/2);
+   detail.label.color=F.color('text.secondary');
+  }
+  if(!row.disabled)ui.text(node,'›',width/2-16*u,0,16*u,28*u,C.gold,21*u).horizontalAlign=Label.HorizontalAlign.CENTER;
+  y+=height+ui.gap;
+ }
 }
 export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  const s=game.state,worn=new Set(Object.values(s.equipment)),ids=Object.keys(s.inventory).filter(id=>s.inventory[id]>0&&EQUIPMENT[id]?.kind!=='spell').sort((a,b)=>Number(a!==s.equipment.weapon)-Number(b!==s.equipment.weapon)||Number(worn.has(b))-Number(worn.has(a))||a.localeCompare(b));
- const requested=menu.split(':')[1],id=ids.includes(requested)?requested:s.equipment.weapon,item=EQUIPMENT[id],q=game.forging.enhancement(id),v=q.view!,result=menu.startsWith('forge-result:')||menu.startsWith('forge-cost:')&&menu.split(':')[2]==='result',pool=menu.startsWith('forge-pool:'),costDetails=menu.startsWith('forge-cost:'),ui=new RpgPanel(hud,game,'forge','ForgeWorkshop',true),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=ui.contentTop+hu+gap,b=ui.contentBottom,h=b-a;
+ const requested=menu.split(':')[1],id=ids.includes(requested)?requested:s.equipment.weapon,item=EQUIPMENT[id],q=game.forging.enhancement(id),v=q.view!,result=menu.startsWith('forge-result:')||menu.startsWith('forge-cost:')&&menu.split(':')[2]==='result',pool=menu.startsWith('forge-pool:'),costDetails=menu.startsWith('forge-cost:'),ui=new RpgPanel(hud,game,'forge','ForgeWorkshop',true),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=ui.contentTop,b=ui.contentBottom,h=b-a;
  const unlock=forgingNextUnlock(s.progression.level),next=unlock&&unlock.rank<=v.maximum?unlock:undefined;
  const pane=(left:number,w:number,name:string)=>{const n=ui.surface(ui.panel,ui.x(left+w/2),ui.y((a+b)/2),w*u,h*u,C.background);n.name=name;return n;},left=pane(8,230,'ForgeEquipmentList'),middle=pane(246,316,'ForgeItem'),right=pane(572,264,'ForgeAction');ui.drape(right,264*u,h*u);
  const text=(parent:Node,value:string,x:number,y:number,w:number,height=25,size=14,color=C.ink,center=false)=>{const label=ui.text(parent,value,x*u,y*u,w*u,height*u,color,size*u);if(center)label.horizontalAlign=Label.HorizontalAlign.CENTER;return label;};
  // The heading and independently scrolling rows retain the approved left column.
  text(left,'选择装备',-48,h/2-16,112,28,18);art(ui,left,'rpg-forge-list-rule-v7',49*u,(h/2-16)*u,110,5.7);art(ui,left,'rpg-forge-list-underline-v7',-72*u,(h/2-29)*u,66,5);
- const row=ui.hit+ui.gap,listHeight=Math.max(ui.hit,h*u-37*u),content=ui.scroll(left,0,-18.5*u,218*u,listHeight,ids.length*row);
- ids.forEach((key,i)=>{const d=EQUIPMENT[key],view=itemForgingView(s,key)!,n=ui.button(content,'',0,-ui.hit/2-i*row,210*u,'forge-item:'+key,true,false,ui.hit,undefined,'catalog');Controls.rowBackground(ui,n,210,hu-3,key===id);const icon=hud.node('ForgeListArt',n,-78*u,0,39*u,39*u),frame=equipmentIconFrame(icon,39*u,39*u,{quality:d.quality,scale:u});workshopItemArt(ui,frame.content,d,37);const name=text(n,`${d.name} +${view.rank}`,27,9,148,24,14);name.enableWrapText=false;text(n,`${d.quality} · ${equipmentTypeName(d)}`,27,-13,148,20,11.5,F.color(qualityFeedbackRole(d.quality)));});
+ const listHeight=Math.max(ui.hit,h*u-37*u),rowH=ui.listRowHeight(listHeight,ids.length),row=rowH+ui.gap;
+ const content=ui.scroll(left,0,-18.5*u,218*u,listHeight,ids.length*row-ui.gap);
+ ids.forEach((key,i)=>{const d=EQUIPMENT[key],view=itemForgingView(s,key)!,n=ui.button(content,'',0,-rowH/2-i*row,210*u,'forge-item:'+key,true,false,rowH,undefined,'catalog');Controls.rowBackground(ui,n,210,rowH/u-3,key===id);const icon=hud.node('ForgeListArt',n,-78*u,0,39*u,39*u),frame=equipmentIconFrame(icon,39*u,39*u,{quality:d.quality,scale:u});workshopItemArt(ui,frame.content,d,37);const name=text(n,`${d.name} +${view.rank}`,27,9,148,24,14);name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;text(n,`${d.quality} · ${equipmentTypeName(d)}`,27,-13,148,20,11.5,F.color(qualityFeedbackRole(d.quality)));});
  // Preserve the room's aspect ratio; only its margins crop in the shorter mobile body.
  const scene=hud.node('ForgeRoom',middle,0,0,310*u,h*u);scene.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
  const roomWidth=Math.max(310,h*696/556);art(ui,scene,'rpg-forge-approved-room-v7',0,0,roomWidth,roomWidth*556/696);
@@ -98,9 +158,7 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
   const feedback=result?'强化记录已保存':q.allowed?'D20 点数决定词条数值':reason;rule(feesY+hu/2+55);line(feedback,feesY+hu/2+77,12.5,result||q.allowed?F.color('state.success'):F.color('state.blocked'),true,38);
  }
  const primary=result?{label:q.step?'继续强化':'返回强化',action:'forge-item:'+id,enabled:true,primary:true} :{label:q.step?`掷骰强化 · ${q.step.gold}金币`:v.rank>=v.maximum?'已达装备极限':next?`Lv${next.level} 开放 +${next.rank}`:'已达等级上限',action:q.step?`forge-submit:${id}:${q.token}`:'forge-info',enabled:q.allowed,primary:true};
- const secondary={back:pool||costDetails,label:pool||costDetails?'返回预览':'传承预览',action:pool||costDetails?'forge-item:'+id:'forge-targets:'+id};
+ const secondary={back:pool||costDetails,label:pool||costDetails?'返回预览':'费用明细',action:pool||costDetails?'forge-item:'+id:'forge-cost:'+id+(result?':result':'')};
  ui.footer(workshopStatus(game),[secondary,primary,...(secondary.back?[]:[{back:true,label:'返回洛恩',action:'shop'}])]);
- const confirm=ui.panel.children.find(n=>n.name===primary.action),back=!secondary.back&&ui.panel.children.find(n=>n.name===secondary.action);if(confirm){confirm.getComponent(UITransform)!.width=176*u;confirm.setPosition(ui.x(744),ui.footerY);confirm.children.forEach(n=>{const label=n.getComponent(Label);if(label){n.getComponent(UITransform)!.width=168*u;label.overflow=Label.Overflow.CLAMP;}});}if(back)back.setPosition(ui.x(570),ui.footerY);
- const status=ui.panel.children.find(n=>n.name==='FooterStatus');if(status){const bounds=status.getComponent(UITransform)!,left=status.position.x-bounds.width/2,right=ui.x(secondary.back?656:500)-ui.gap,width=Math.max(90*u,right-left);bounds.width=width;status.setPosition(left+width/2,ui.footerY);status.children.forEach(n=>{const bounds=n.getComponent(UITransform);if(bounds)bounds.width=width;});}ui.panel.children.filter(n=>n.name==='FooterFlourish').forEach(n=>n.active=false);
- workshopConfirm(ui,primary.action,primary.enabled);workshopHeader(ui,id,'enhance');
+ workshopHeader(ui,id,'enhance');
 }

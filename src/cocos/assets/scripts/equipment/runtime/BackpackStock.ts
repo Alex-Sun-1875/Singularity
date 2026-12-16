@@ -7,6 +7,7 @@ import {MATERIAL_TIER_NAMES,materialName,materialStock} from '../../crafting/com
 import {GEM_STATS,GEM_TIERS,GEM_STAT_NAMES,gemBankKey,gemName,gemValueText} from '../../data/gems/Gems';
 import {gemText} from '../../gems/locales';
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
+import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {UiSkin} from '../../shared/ui/UiSkin';
@@ -83,7 +84,7 @@ function showStockPropertyCard(ui:RpgPanel,inlay:Node,item:StockItem){
   const l=ui.text(card,value,(nameW-inner)/2,y,nameW,lineH,color,size*u);
   l.enableWrapText=false;l.overflow=Label.Overflow.SHRINK;
  };
- line(item.name,top-lineH,20,C.goldLight);
+ line(item.name,top-lineH,D.sheetDetail.title,C.goldLight);
  line(item.kind,top-2*lineH,13,C.muted);
  line(item.capacity?`库存 ${item.count} / ${item.capacity}`:`库存 ×${item.count}`,top-3*lineH,15,C.ink);
  if(item.detail){
@@ -108,16 +109,16 @@ export function renderBackpackStock(hud:Hud,game:GameSession,materials:boolean){
     const art=size*(item.caption ? .65 : .86);
     mountStockArtwork(content,item,art,0,(item.caption?2:-2)*u);
     if(item.caption||!item.image){
-     const l=ui.text(button,item.caption??item.name,0,item.image?-cell/2+10*u:-4*u,cell-4*u,item.image?15*u:32*u,C.ink,11*u);
-     l.enableWrapText=!item.image;
+     const l=ui.text(button,item.caption??item.name,0,item.image?-cell/2+10*u:-4*u,cell-7*u,item.image?16*u:32*u,C.ink,12*u);
+     l.enableWrapText=!item.image&&!!item.caption;l.overflow=Label.Overflow.SHRINK;
      l.horizontalAlign=Label.HorizontalAlign.CENTER;l.enableOutline=true;l.outlineColor=C.dark;l.outlineWidth=2;
     }
     const count=item.count>9999?`${Math.floor(item.count/1000)/10}万`:String(item.count);
     backpackCellQuantity(ui,button,item.capacity?`${count}/${item.capacity}`:'×'+count,cell);
    },
   });
-  const p=game.state.player,stock=materials?`材料 ${visible.filter(item=>item.count>0).length}种`:`补给 ${visible.reduce((sum,item)=>sum+item.count,0)}瓶`;
-  ui.footer(`金币 ${p.gold} · ${stock}`,[{label:'人物详情',action:'attributes'},{back:true,label:'返回旅途',action:'close'}],undefined,footerSpace);
+  const stock=materials?`材料 ${visible.filter(item=>item.count>0).length} 种`:`补给 ${visible.reduce((sum,item)=>sum+item.count,0)} 瓶`;
+  ui.footer(stock,[{label:'人物详情',action:'attributes'},{back:true,label:'返回旅途',action:'close'}],undefined,footerSpace);
  };
  render('all');
 }

@@ -8,6 +8,7 @@ import {SurfaceMaterials} from './SurfaceMaterials';
 import {PaintedTerrainDetails} from './PaintedTerrainDetails';
 import {COUNTER_ATLAS,counterGeometry} from './CounterJoinery';
 import type {Point,InteractionDef} from '../../core/Contracts';
+import type {CinematicForeground} from '../../cinematics/runtime/CinematicBlocking';
 import type {GameSession} from '../../core/GameSession';
 import {gableFaces,reliefResource} from './TownArchitecture';
 import {DOOR_LEAF_ATLAS,TownDoorLeaves} from './TownDoorLeaves';
@@ -29,7 +30,7 @@ const STONEBRIDGE_BUILDINGS:Readonly<Record<string,string>>={
 export const PAINTED_TERRAIN_LAYER=1<<16;
 export const WALKING_VIEW_LAYER=1<<18;
 type Previous={enabled:boolean;materials:Material[];cast:number;receive:number;priority:number;layer:number};
-type Card={node:Node;fixture?:boolean;conditional?:boolean;renderer:MeshRenderer;key:string;opaque:Material;occluder:boolean;fadedOut:boolean;base:Vec3;dimensions:Vec3;sourceRatio?:number;anchorToBase:boolean;reverseRoof:boolean};
+type Card={node:Node;fixture?:boolean;shadow?:Node;renderer:MeshRenderer;key:string;opaque:Material;occluder:boolean;fadedOut:boolean;base:Vec3;dimensions:Vec3;sourceRatio?:number;anchorToBase:boolean;reverseRoof:boolean};
 type CardGroup={node:Node;cards:Card[];bounds:geometry.AABB};
 type GroundPaint={positions:number[];indices:number[];colors:number[]};
 
@@ -45,7 +46,7 @@ export class FlatWorldLayers {
  private materials=new Set<Material>();private meshes=new Set<Mesh>();private frames=new Set<SpriteFrame>();private textures=new Set<Texture2D>();
  private textureCache=new Map<string,Promise<Texture2D>>();private spriteMeshes=new Map<string,Mesh>();private spriteMaterials=new Map<string,Material>();private unlitMaterials=new Map<Material,Material>();
  private retained=new Set<MeshRenderer>();private cards:Card[]=[];private unmapped=new Set<string>();
- private conditionalProps:{node:Node;object:InteractionDef}[]=[];
+ private conditionalProps:{card:Card;object:InteractionDef}[]=[];
  private cardGroups:CardGroup[]=[];private cullPosition=new Vec3(Infinity,Infinity,Infinity);private cullHeight=-1;private cullAspect=-1;
  private groupBoundsDirty=true;private cullWidth=-1;private cullViewportHeight=-1;private cullProjection=-1;private cullNear=-1;private cullFar=-1;
  private root:Node|null=null;private art:Art|null=null;private disposed=false;private lastRotation=new Quat(0,0,0,0);
@@ -54,6 +55,8 @@ export class FlatWorldLayers {
  private groundPaint:GroundPaint={positions:[],indices:[],colors:[]};private paintedStructures=0;private groundAccents=0;private lampPools=0;
  private fadedMaterials=new Map<Material,Material>();private lastFocus=new Vec3(Infinity,Infinity,Infinity);
  private lastSubjects?:readonly Point[];
+ private readonly fadedFixtures=new Map<Material,Color>();
+ private fixtureAlpha=136;
  private readonly occlusionDelta=new Vec3();private readonly playerHead=new Vec3();
  private terrainDetails:PaintedTerrainDetails|null=null;
  private townAtlas:Texture2D|null=null;
@@ -81,7 +84,13 @@ export class FlatWorldLayers {
  }
  async build():Promise<void>{
   if(this.disposed||this.root)return;
+  const neededSurfaces=new Map<string,MapArtSurface>();
+  for(const r of this.world.flatMapSurfaces){const s=mapArtSurface(this.style,r.node.name);if(s)neededSurfaces.set(s.resource,s);}
+  const loadSurfaces=()=>Promise.all(Array.from(neededSurfaces.keys(),async path=>this.surfaceTextures.set(path,await this.texture(path))));
   if(this.world.area.id==='S01-T1'||dungeonPlan(this.world.area.id)){
+   await loadSurfaces();
+   if(this.disposed||!this.world.root.isValid)return;
+   this.paintWalkSurfaces();
    this.root=new Node('FlatWorldLayers');this.world.root.addChild(this.root);return;
   }
   const json=await new Promise<JsonAsset>((resolve,reject)=>this.world.loadAsset('flat2d/terrain-v1/manifest',JsonAsset,(error,asset)=>error?reject(error):resolve(asset)));
@@ -96,10 +105,8 @@ export class FlatWorldLayers {
    this.paintObjects(images);this.finishGroundPaint();this.groupCards();this.update(this.camera);
    return;
   }
-  const neededSurfaces=new Map<string,MapArtSurface>();
   if(usesIronwood(this.world.terrain))neededSurfaces.set(ironwood.resource,ironwood);
   if(this.world.area.id==='S01')for(const surface of Object.values(townGround))neededSurfaces.set(surface.resource,{key:'earth',resource:surface.resource,tileMetres:surface.metres,tint:'#ffffff'});
-  for(const r of this.world.flatMapSurfaces){const s=mapArtSurface(this.style,r.node.name);if(s)neededSurfaces.set(s.resource,s);}
   const banks=this.world.terrain.atlasBanks,hasWater=this.world.flatMapPatches.some(p=>p.kind==='water')||!!banks&&!banks.rock;
   if(hasWater)neededSurfaces.set(this.style.water.resource,this.style.water);
   for(const s of [this.style.wood,this.style.paving])neededSurfaces.set(s.resource,s);
@@ -122,7 +129,7 @@ export class FlatWorldLayers {
   const counterPending=counters.indices.length?this.texture(COUNTER_ATLAS):undefined;
   const doorPending=STONEBRIDGE_BUILDINGS[this.world.area.id]?this.texture(DOOR_LEAF_ATLAS):undefined;
   const [imageEntries,,groundEffect,counterTexture,roomEffect,doorTexture,waterEffect]=await Promise.all([
-   imagesPending,Promise.all(Array.from(neededSurfaces.keys(),async path=>this.surfaceTextures.set(path,await this.texture(path)))),effectPending,counterPending,roomEffectPending,doorPending,waterPending,
+   imagesPending,loadSurfaces(),effectPending,counterPending,roomEffectPending,doorPending,waterPending,
   ]);const images=new Map(imageEntries);
   if(this.disposed||!this.world.root.isValid)return;
   this.root=new Node('FlatWorldLayers');this.world.root.addChild(this.root);
@@ -146,15 +153,7 @@ export class FlatWorldLayers {
   this.townAtlas=images.get('stonebridge-streets')??null;
   this.terrainDetails=new PaintedTerrainDetails(this.world,this.root,this.style,this.surfaceTextures,waterEffect);
   for(const r of this.previous.keys())if(r.isValid)r.enabled=false;
-  for(const r of this.world.flatMapSurfaces){
-   const old=this.previous.get(r);if(!old||!r.isValid)continue;
-   r.sharedMaterials.forEach((source,index)=>{if(source)r.setSharedMaterial(this.unlit(source,r.node.name),index);});r.enabled=old.enabled;r.shadowCastingMode=0;r.receiveShadow=0;
-   // Transparent map ribbons have region-sized centres. Depth sorting those
-   // centres against foot-anchored actors can paint a road over their bodies.
-   // Native transparent priority draws map layers first; opaque tall props
-   // keep depth-tested occlusion and actor priorities remain unchanged.
-   r.priority=r.node.name==='TownSquare'?-98:-100;this.retained.add(r);
-  }
+  this.paintWalkSurfaces();
   for(const patch of this.world.flatMapPatches)this.patch(patch);
   this.roomJoinery(roomEffect);
   if(doorTexture)this.world.doors=new TownDoorLeaves(this.world.area,this.root,p=>this.world.height(p),
@@ -176,6 +175,17 @@ export class FlatWorldLayers {
    if(renderer.node.layer===this.world.root.layer)renderer.node.layer=PAINTED_TERRAIN_LAYER;
   }
   this.groupCards();this.update(this.camera);
+ }
+ private paintWalkSurfaces(){
+  for(const r of this.world.flatMapSurfaces){
+   const old=this.previous.get(r);if(!old||!r.isValid)continue;
+   r.sharedMaterials.forEach((source,index)=>{if(source)r.setSharedMaterial(this.unlit(source,r.node.name),index);});r.enabled=old.enabled;r.shadowCastingMode=0;r.receiveShadow=0;
+   // Transparent map ribbons have region-sized centres. Depth sorting those
+   // centres against foot-anchored actors can paint a road over their bodies.
+   // Native transparent priority draws map layers first; opaque tall props
+   // keep depth-tested occlusion and actor priorities remain unchanged.
+   r.priority=r.node.name==='TownSquare'?-98:-100;this.retained.add(r);
+  }
  }
  private paintObjects(images:Map<string,Texture2D>){
   const composites=new Set(this.world.flatMapObjects.filter(o=>o.kind==='building'||o.key==='wagon').map(o=>o.node));
@@ -219,7 +229,7 @@ export class FlatWorldLayers {
   if(surface){
    // Keep the original collision mesh and metre-based UVs. Only its sampling
    // scale changes to the painted material's authored metres per tile.
-   const oldTile=name==='Ground'?SurfaceMaterials.tileMetres(SurfaceMaterials.ground(this.world.area)):name==='GrassCover'?2:name==='Road'?SurfaceMaterials.tileMetres(this.world.area.kind==='town'||this.world.area.kind==='underground'?'cobble':'earth'):2;
+   const oldTile=name==='Ground'?SurfaceMaterials.tileMetres(SurfaceMaterials.ground(this.world.area)):name==='RoomFoundationStone'?SurfaceMaterials.tileMetres('cobble'):name==='Road'?SurfaceMaterials.tileMetres(this.world.area.kind==='town'||this.world.area.kind==='underground'?'cobble':'earth'):2;
    const scale=name==='TownSquare'?1:oldTile/surface.tileMetres,paint=new Color().fromHEX(surface.tint);
    // The ground already blends laid stone along the route. This ribbon only
    // adds the surface wear so it can follow the same light as the stone below.
@@ -276,8 +286,10 @@ export class FlatWorldLayers {
    card.fixture=true;card.occluder=d.y>1.25;
    if(conditional){
     // No shadow or symbol in the permanent survey while the quest is hidden.
-    card.conditional=true;card.node.active=false;
-    this.conditionalProps.push({node:card.node,object:o});
+    const post=key.endsWith('-direction')||key.endsWith('-banner');
+    card.shadow=this.world.presentation.fixtureShadow(this.root!,p,post?.38:d.x*.57,post?.32:d.z*.58);
+    card.shadow.active=card.node.active=false;
+    this.conditionalProps.push({card,object:o});
    }else{
     // Keep the contact shadow under small, low scenery and inside its outline.
     if(d.y<=1)this.ellipse(p.x,p.z,d.x*.43,d.z*.46,[.105,.08,.059],.24);
@@ -500,7 +512,7 @@ export class FlatWorldLayers {
   const batches=new Map<Material,{positions:number[];uvs:number[];indices:number[]}>();
   const meshes:Mesh[]=[];
   for(const card of this.cards){
-   if(card.conditional)continue;
+   if(card.shadow)continue;
    const {base,dimensions:d,key}=card;
    const canopy=key.startsWith('market-');
    const roofKey=canopy?'roof-'+key:this.townAtlas&&(key.startsWith('stonebridge-')||key.startsWith('town-'))?'town-roof-'+key.slice(key.indexOf('-')+1):'';
@@ -532,7 +544,7 @@ export class FlatWorldLayers {
    const key=`${Math.floor(card.base.x/8)},${Math.floor(card.base.z/8)}`;let group=groups.get(key);
    if(!group){const node=new Node('PaintedCardGroup:'+key);node.layer=WALKING_VIEW_LAYER;this.root!.addChild(node);group={node,cards:[],bounds:new geometry.AABB()};groups.set(key,group);}
    // Group transforms remain identity; only these presentation nodes move.
-   group.node.addChild(card.node);group.cards.push(card);
+   group.node.addChild(card.node);if(card.shadow){group.node.addChild(card.shadow);card.shadow.layer=WALKING_VIEW_LAYER;}group.cards.push(card);
   }
   this.cardGroups=Array.from(groups.values());this.groupBoundsDirty=true;
  }
@@ -565,7 +577,7 @@ export class FlatWorldLayers {
  }
  /** Native frustum culling/instancing handles the active groups. Ordinary camera
   * following does not rebuild geometry; only its view rotation updates cards. */
- update(camera?:Camera,subjects?:readonly Point[],game?:GameSession){
+ update(camera?:Camera,foreground?:CinematicForeground,game?:GameSession){
   if(camera)this.camera=camera;if(this.disposed||!this.root)return;
   const rotation=this.camera.node.worldRotation,changed=!Quat.equals(rotation,this.lastRotation);if(changed)this.lastRotation.set(rotation);
   const right=this.camera.node.right,up=this.camera.node.up;
@@ -618,9 +630,21 @@ export class FlatWorldLayers {
   }
   let visibilityChanged=this.cullCards(changed);
   if(game)for(const prop of this.conditionalProps){
-   if(!prop.node.parent?.activeInHierarchy)continue;
+   const {node,shadow,fadedOut}=prop.card;
+   if(!node.parent?.activeInHierarchy)continue;
    const active=game.interactionVisible(prop.object);
-   if(active!==prop.node.active){prop.node.active=active;visibilityChanged=true;}
+   if(active!==node.active){node.active=active;visibilityChanged=true;}
+   if(shadow)shadow.active=active&&!(foreground&&fadedOut);
+  }
+  // Only the blended copies change while the camera eases in and out.
+  // Unobstructed copies of the same landmark keep their original material.
+  const subjects=foreground?.members;
+  const alpha=foreground?Math.round(255*(1-foreground.opacity)):136;
+  if(alpha!==this.fixtureAlpha){
+   this.fixtureAlpha=alpha;
+   for(const [material,tint] of this.fadedFixtures){
+    tint.a=alpha;material.setProperty('mainColor',tint);
+   }
   }
   const focus=this.world.root.getChildByName('player')?.worldPosition;
   if(!focus&&!subjects?.length)return;
@@ -632,7 +656,9 @@ export class FlatWorldLayers {
   const forward=this.camera.node.forward;
   // Indexed loops avoid the per-card iterator results emitted by the Web
   // transpiler; reuse scratch storage for this frame's occlusion checks.
-  for(let i=0;i<this.cards.length;i++){const card=this.cards[i];if(!card.occluder||!card.node.activeInHierarchy)continue;
+  for(let i=0;i<this.cards.length;i++){
+   const card=this.cards[i];
+   if(!(card.occluder||card.fixture&&heads||card.fadedOut)||!card.node.activeInHierarchy)continue;
    let obscures=false;
    for(let j=0;j<headCount&&!obscures;j++){
     const delta=Vec3.subtract(this.occlusionDelta,heads?heads[j]:this.playerHead,card.node.worldPosition),x=Vec3.dot(delta,right),y=Vec3.dot(delta,up);
@@ -640,17 +666,33 @@ export class FlatWorldLayers {
     // intersects it. Include the legs down to the ankle on tall facades.
     const clearance=card.anchorToBase&&card.dimensions.y>2 ? .8*Math.abs(forward.y) : 0;
     const behind=Vec3.dot(delta,forward)+clearance>.05;
-    // The sides of a fixture are mostly low rubble and foliage. Only its
-    // upright centre can hide the player, unlike a tree or a building.
     const size=card.node.scale;
-    if(card.fixture)obscures=behind&&Math.abs(x)<size.x*.32&&Math.abs(y)<size.y*.46;
+    if(card.fixture&&heads){
+     // Project the whole figure from its feet to the top of the painted
+     // head. A roof corner can cover the hands even when the face is clear.
+     const feet=y-up.y;
+     obscures=Vec3.dot(delta,forward)-forward.y>.05&&Math.abs(x)<size.x/2+.45
+      &&feet<size.y/2&&feet+1.8>-size.y/2;
+    }
+    else if(card.fixture)obscures=card.occluder&&behind&&Math.abs(x)<size.x*.32&&Math.abs(y)<size.y*.46;
     else{
      const halfWidth=card.anchorToBase?size.x*.46:size.x/2+.3;
      obscures=behind&&Math.abs(x)<halfWidth&&y>-size.y/2-.3&&y<size.y/2+.45;
     }
    }
+   if(card.shadow)card.shadow.active=!(foreground&&obscures);
    if(obscures===card.fadedOut)continue;card.fadedOut=obscures;
-   if(obscures){let faded=this.fadedMaterials.get(card.opaque);if(!faded){faded=this.material(card.opaque.getProperty('mainTexture')as Texture2D,true);const tint=(card.opaque.getProperty('mainColor')as Color).clone();tint.a=card.fixture?136:card.anchorToBase?76:58;faded.setProperty('mainColor',tint);this.fadedMaterials.set(card.opaque,faded);}card.renderer.setSharedMaterial(faded,0);card.renderer.priority=-20;}
+   if(obscures){
+    let faded=this.fadedMaterials.get(card.opaque);
+    if(!faded){
+     faded=this.material(card.opaque.getProperty('mainTexture')as Texture2D,true);
+     const tint=(card.opaque.getProperty('mainColor')as Color).clone();
+     tint.a=card.fixture?this.fixtureAlpha:card.anchorToBase?76:58;
+     if(card.fixture)this.fadedFixtures.set(faded,tint);
+     faded.setProperty('mainColor',tint);this.fadedMaterials.set(card.opaque,faded);
+    }
+    card.renderer.setSharedMaterial(faded,0);card.renderer.priority=-20;
+   }
    else{card.renderer.setSharedMaterial(card.opaque,0);card.renderer.priority=0;}
   }
  }

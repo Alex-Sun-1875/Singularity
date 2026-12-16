@@ -23,6 +23,8 @@ export function objectiveTarget(game:GameSession,guide:JourneyGuidance|null):Obj
  }else if(guide.targetType==='object'){
   const object=AREAS[s.area]?.objects.find(o=>o.id===guide.targetId);if(!object||!game.interactionVisible(object))return null;point=object;name=object.label;action=object.action==='journey_task'?text('action.investigate'):text('action.interact');
  }
+ const site=guide.targetType==='position'?guide.destination.guildSiteId:undefined;
+ if(site)action=text('action.investigate');
  const metres=guide.targetType==='enemy'||guide.blocked?Math.hypot(point.x-s.player.x,point.z-s.player.z):guide.distance;
- return {id:guide.targetId??`objective:${s.area}:${guide.kind}`,point,name,action,distance:metres,type:guide.targetType,blocked:guide.blocked,blockage:guide.blockage,kind:guide.kind,level};
+ return {id:guide.targetId??site??`objective:${s.area}:${guide.kind}`,point,name,action,distance:metres,type:guide.targetType,blocked:guide.blocked,blockage:guide.blockage,kind:guide.kind,level};
 }

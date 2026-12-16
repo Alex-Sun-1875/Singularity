@@ -16,9 +16,15 @@
 
 ![距离两米时的游戏截图局部](game-strip.png)
 
-沿用[现有箱位和交互规则](../../../docs/design/chapter-treasure-sites.md)。进入场景即可看到镜头内的箱体。角色走到 1.35 米内且视线通畅、高差小于 1.2 米，才显示对应操作。走远后交互提示收起，开过的箱子保持掀盖状态。任务条件和掷骰奖励不变。
+沿用[现有箱位和交互规则](../../../docs/design/chapter-treasure-sites.md)。进入场景即可看到镜头内的箱体。角色走到 1.35 米内且视线通畅、高差小于 1.2 米，才显示对应操作。走远后交互提示收起，开过的箱子保持掀盖状态。任务条件不变，开箱奖励按 [V5.2](../../../docs/design/chest-rewards-v5.md)结算。
 
 [箱体尺寸](../../../src/cocos/assets/scripts/treasure/runtime/ChestArt.ts)按角色尺度调整。场景用[落地阴影](../../../src/cocos/assets/scripts/treasure/runtime/TreasurePresentation.ts)衔接箱底与地面。[开箱面板](../../../src/cocos/assets/scripts/treasure/runtime/TreasurePanel.ts)复用引导页的柔光和宝箱资源中的阴影，依据开合图的实际长宽比调整阴影位置。
+
+## V5.2 奖励与领取
+
+2026-12-17 用 Cocos Web 测试档和独立浏览器存档，在第一章坍塌礼堂触控开启神铸宝箱。844 × 390 验证了 6 点自选史诗、17 点补缺神器和 [20 点自选神器](v52-map-choice.png)。932 × 430 验证了 [1 点自选最高级宝石属性](v52-gem-choice.png)。切换选项时未提前入账，领取后返回探索。
+
+数据调试以 20 级、种子 42、预览 20 点对照[悬链绞盘井](v52-data-lab.png)和[行会寄存](v52-data-lab-guild.png)。两者均自选缺位神器，获得二级和三级宝石各一颗。地图箱给 130 金、4 废铁、1 核心，行会箱给 30 金、1 废铁。
 
 ## 检查记录
 

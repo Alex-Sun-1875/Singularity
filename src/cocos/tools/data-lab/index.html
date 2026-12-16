@@ -5,8 +5,14 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>剑与火 · 数据调试</title>
  <link rel="stylesheet" href="./style.css?v=__REVISION__">
+ <link rel="stylesheet" href="./plans.css?v=__REVISION__">
+ <link rel="stylesheet" href="./gems.css?v=__REVISION__">
+ <link rel="stylesheet" href="./roll.css?v=__REVISION__">
+ <link rel="stylesheet" href="./resources.css?v=__REVISION__">
+ <link rel="stylesheet" href="./batch.css?v=__REVISION__">
 </head>
 <body>
+<!--resource-symbols-->
 <header>
  <div class="brand"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M16 1 22 10 18 24H14L10 10ZM3 19 11 23M29 19 21 23M6 25 16 28 26 25M16 28V35"/><path d="M16 7V22"/></svg>剑与火</div>
  <div class="suite">数据调试</div>
@@ -18,13 +24,97 @@
  <nav aria-label="工具" id="nav"></nav>
  <main>
   <div class="heading"><div><h1 id="title">正在载入游戏数据</h1><p id="source">请稍候</p></div>
-   <div class="actions"><button id="related" hidden>调参数表</button><button id="reset" hidden>重置参数</button><button id="export" hidden>导出结果</button></div>
+   <div class="actions"><button id="retry" hidden>重新加载</button><button id="related" hidden>调参数表</button><button id="reset" hidden>重置参数</button><button id="export" hidden>导出结果</button></div>
   </div>
+  <div id="trial-mode" role="group" aria-label="试算方式" hidden></div>
   <section id="inputs" aria-label="试算条件"></section>
   <p id="warning" role="alert" hidden></p>
   <article id="result" aria-live="polite"></article>
  </main>
 </div>
-<script type="module" src="./main.js?v=__REVISION__"></script>
+<template id="gem-template">
+ <section class="gem-recipe">
+  <div class="gem-controls" id="gem-target"><h2>单次配方</h2></div>
+  <div class="gem-equation">
+   <div class="gem-item">
+    <div id="gem-material" class="gem-art"></div>
+    <div><strong id="gem-cost"></strong><p id="gem-type"></p></div>
+   </div>
+   <span aria-hidden="true">+</span>
+   <div class="gem-item">
+    <div class="gem-art"><img alt="" src="./rpg-coin-v2.png?v=__REVISION__"></div>
+    <div><strong id="gem-fee"></strong><p>每次工费</p></div>
+   </div>
+   <svg class="gem-arrow" viewBox="0 0 64 20" aria-hidden="true"><path d="M1 10H60M49 2L61 10 49 18"/><path d="M20 10L26 6 32 10 26 14Z" fill="currentColor"/></svg>
+   <div class="gem-item">
+    <div id="gem-product" class="gem-art"></div>
+    <div><strong id="gem-yield"></strong><p id="gem-effect"></p></div>
+   </div>
+  </div>
+  <p id="gem-special"></p>
+  <p id="gem-unlock"></p>
+ </section>
+ <section class="gem-single">
+  <div class="gem-controls">
+   <h2>合成一次</h2>
+   <button class="primary" id="gem-simulate"></button>
+  </div>
+  <div id="gem-totals" aria-live="polite"></div>
+  <div id="gem-board"></div>
+ </section>
+ <section class="gem-odds">
+  <h2>每个点数能合出什么？</h2>
+  <p id="gem-rule"></p>
+  <div class="gem-compare">
+   <div id="gem-bands" role="group" aria-label="按点数查看单次产出"></div>
+   <div class="gem-preview">
+    <div id="gem-score"></div>
+    <strong id="gem-preview-yield" aria-live="polite"></strong>
+    <p>只预览奖励，不改变投掷结果。</p>
+   </div>
+  </div>
+ </section>
+ <p id="gem-source"></p>
+</template>
+<template id="roll-template">
+ <section class="roll-panel" aria-label="掷骰与点数奖励">
+  <div class="roll-report" hidden>
+   <div class="roll-stage">
+    <button type="button" class="roll-die" aria-label="跳过动画"></button>
+    <div class="roll-verdict">
+     <p class="roll-index"></p>
+     <div class="roll-scoreline" role="status"></div>
+     <div class="roll-reward"></div>
+     <button type="button" class="roll-skip">跳过动画</button>
+    </div>
+   </div>
+   <div class="roll-received"></div>
+  </div>
+  <div class="roll-heading"><strong>点数奖励</strong><span></span></div>
+  <div class="roll-faces" role="list" aria-label="1 至 20 点奖励"></div>
+  <div class="roll-common"></div>
+ </section>
+</template>
+<script>
+// Keep the exit available even if a data module fails to load.
+if(window.parent!==window){
+ const closeLab=()=>window.parent.postMessage('sf-web-data-lab:close',location.origin);
+ const button=document.getElementById('close');
+ button.hidden=false;
+ button.onclick=closeLab;
+ window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape'||e.key==='F9'){e.preventDefault();closeLab();}
+ });
+}
+import('./main.mjs?v=__REVISION__').catch(error=>{
+ console.error('数据调试加载失败',error);
+ document.getElementById('title').textContent='游戏数据加载失败';
+ document.getElementById('source').textContent='请确认本地预览服务正在运行，然后重新加载。';
+ const retry=document.getElementById('retry');
+ retry.hidden=false;
+ retry.onclick=()=>location.reload();
+});
+</script>
 </body>
 </html>

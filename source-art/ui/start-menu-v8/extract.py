@@ -4,7 +4,7 @@ import json
 import uuid
 import hashlib
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[2] / 'src/cocos/assets/resources/ui/quiet-bronze'
@@ -31,7 +31,39 @@ for name, box in [('start-menu-title-v8', (786, 77, 1058, 174)), ('start-menu-su
     asset = Image.fromarray(np.dstack([rgb, np.round(alpha*255)]).astype('uint8'))
     exports.append(save(name, asset))
 
-for name, box in [('start-menu-primary-v8', (706, 294, 1140, 376)), ('start-menu-secondary-v8', (706, 402, 1140, 484))]:
+def cut_button(button, top, left_cap, right_cap):
+    """Follow the painted metal, excluding the concept's baked backdrop and shadow."""
+    h, w = button.shape[:2]
+    bottom = 76
+    # Cubic curves from the horizontal rim to the two tips, mirrored vertically.
+    # Integrate fractional pixel coverage across each row without a blur halo.
+    samples = 16
+    t = np.linspace(0, 1, 256)
+    basis = np.column_stack(((1-t)**3, 3*t*(1-t)**2, 3*t*t*(1-t), t**3))
+    depth = basis @ [0, 0, .5, 1]
+    y = (np.arange(h*samples)+.5)/samples
+    v = 1 - np.abs(2*y-top-bottom)/(bottom-top)
+    left = np.interp(v, depth, basis @ left_cap)
+    right = w - np.interp(v, depth, basis @ right_cap)
+    x = np.arange(w)
+    coverage = np.minimum(x+1, right[:, None]) - np.maximum(x, left[:, None])
+    coverage[v < 0] = 0
+    alpha = coverage.clip(0, 1).reshape(h, samples, w).mean(axis=1)
+
+    # Bleed clean gold into the transparent gutter for linear texture filtering.
+    # Source pixels on the transition already contain dark background colour.
+    rows = np.arange(h).clip(top, bottom-1)
+    solid = alpha[rows] == 1
+    first = solid.argmax(axis=1) + 1
+    last = w - 2 - solid[:, ::-1].argmax(axis=1)
+    rgb = button[rows[:, None], x.clip(first[:, None], last[:, None])]
+    return Image.fromarray(np.dstack([rgb, np.round(alpha*255)]).astype('uint8'))
+
+# The two strips in the original painting differ by one row at the top.
+for name, box, top, left_cap, right_cap in [
+    ('start-menu-primary-v8', (706, 294, 1140, 376), 5, (32, 23.25, 12.5, 5.25), (33.75, 23.75, 14, 6.75)),
+    ('start-menu-secondary-v8', (706, 402, 1140, 484), 6, (31.5, 23.25, 13.25, 5.5), (33, 24.75, 14.25, 7)),
+]:
     button = np.array(image.crop(box)).astype(float)
     h,w = button.shape[:2]
     # Unlettered strips on both sides preserve the native vertical material
@@ -45,11 +77,6 @@ for name, box in [('start-menu-primary-v8', (706, 294, 1140, 376)), ('start-menu
         blend = blend_x*blend_y
         material = left[12:70]*(1-t)+right[12:70]*t
         button[12:70, x] = button[12:70, x]*(1-blend)+material*blend
-    mask = Image.new('L', (w*4,h*4))
-    points = [(28,5),(w-28,5),(w-5,40),(w-23,77),(24,77),(5,40)]
-    ImageDraw.Draw(mask).polygon([(x*4,y*4) for x,y in points], fill=255)
-    mask = mask.resize((w,h), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.35))
-    asset = Image.fromarray(np.dstack([button, np.array(mask)]).astype('uint8'))
-    exports.append(save(name, asset))
+    exports.append(save(name, cut_button(button, top, left_cap, right_cap)))
 
-(HERE / 'exports.json').write_text(json.dumps({'source':'centered-menu-proposal-v8.png','method':'Local Pillow/NumPy crop, alpha extraction and caption-area material interpolation; no new image generation.','buttonSourceSize':[434,82],'nineSliceInsets':[54,54,12,12],'exports':exports,'exportBytes':sum(x['bytes'] for x in exports)},indent=2)+'\n',encoding='utf-8')
+(HERE / 'exports.json').write_text(json.dumps({'source':'centered-menu-proposal-v8.png','method':'Local Pillow/NumPy crop, curved button alpha with gold edge bleed and caption-area interpolation.','buttonSourceSize':[434,82],'nineSliceInsets':[54,54,12,12],'exports':exports,'exportBytes':sum(x['bytes'] for x in exports)},indent=2)+'\n',encoding='utf-8')

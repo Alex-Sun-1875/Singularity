@@ -10,6 +10,24 @@ import {CAMPAIGN_PHASES,PLAYER_MAX_XP} from '../assets/scripts/data/progression/
 import {awardXp} from '../assets/scripts/progression/common/Progression';
 import {Automation} from '../assets/scripts/automation/common/Automation';
 import {availableRoutes,enemyApproachPath} from '../assets/scripts/automation/common/AutomationRoute';
+test('only automatic quest progress may skip a queued campaign scene',()=>{
+ const auto=new Automation();
+ for(const mode of ['manual','idle','bounty'] as const){
+  auto.setMode(mode);assert.equal(auto.skipsCampaignScenes,false);
+ }
+ auto.navigate({area:'S02',point:{x:-18,z:-8},label:'warning'});
+ assert.equal(auto.active,true);assert.equal(auto.skipsCampaignScenes,false);
+ auto.setMode('quest');assert.equal(auto.skipsCampaignScenes,true);
+ for(const reason of ['manual','blocked','ad-time','choice','auth','background','portrait','failure','story'] as const){
+  auto.pause(reason);assert.equal(auto.skipsCampaignScenes,false,reason);auto.resume();
+ }
+ for(const reason of ['menu','dialogue','dice'] as const){
+  auto.pause(reason);assert.equal(auto.skipsCampaignScenes,true,reason);
+  auto.pause('background');auto.resumeAfter(reason);assert.equal(auto.skipsCampaignScenes,false);
+  auto.resume();
+ }
+ auto.stop();assert.equal(auto.skipsCampaignScenes,false);
+});
 test('navigation routes around the physical wall and respects both sides of the door',()=>{
  const nav=new Navigation(30,30,[{x:0,z:0,width:2,depth:18,height:3}]);
  const path=nav.path({x:-5,z:0},{x:5,z:0});assert.ok(path.length>2);

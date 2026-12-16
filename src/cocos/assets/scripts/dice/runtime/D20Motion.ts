@@ -2,7 +2,7 @@
 // All time values are milliseconds. The caller supplies the saved roll, never RNG.
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const ease=(x:number)=>{const t=clamp(x);return t*t*(3-2*t)};
-const glide=(x:number)=>{const r=1-clamp(x);return 1-(.65*r*r+.35*r**5)};
+const glide=(x:number,fastWeight:number)=>{const r=1-clamp(x);return 1-((1-fastWeight)*r*r+fastWeight*r**5)};
 const rebound=(x:number)=>Math.sin(Math.PI*x)**2;
 export const D20Motion={
  single:2400,settled:2500,
@@ -11,7 +11,10 @@ export const D20Motion={
  pose(elapsed:number,duration:number,side:number){
   const t=clamp(elapsed/duration),flight=t/.32;
   const lift=t<.32?(.033+.70*flight)*(1-flight)**2:t<.49 ? .045*rebound((t-.32)/.17) : t<.64 ? .014*rebound((t-.49)/.15) : 0;
-  return {lift,tumble:glide(t/.97),drift:-.213*side*(1-glide(t)),focus:ease((t-.49)/.51),opacity:ease(elapsed/75),perspective:1-ease((t-.32)/.32)};
+  // Spin slows faster than the lateral glide. The extra half turn eases out at first contact.
+  const tumble=glide(t/.97,.5);
+  const turns=2*tumble-.5*(1-clamp(flight))**2;
+  return {lift,tumble,turns,drift:-.213*side*(1-glide(t,.35)),focus:ease((t-.49)/.51),opacity:ease(elapsed/75),perspective:1-ease((t-.32)/.32)};
  },
  compare(ms:number,kept:boolean){
   // Let both values read at full brightness before spotlighting one in place.

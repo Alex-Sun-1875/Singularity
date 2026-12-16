@@ -13,14 +13,22 @@ export class PreparationSkin {
   const s=D.dressingRoom;
   return Math.min(w*.92,(h*(1-s.headroom)-roomH*s.platformFromBottom)*s.figureAspect);
  }
- static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number,minFeet=0){
+ static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number,minFeet=0,hair?:string){
   const u=ui.scale,s=D.dressingRoom,stage=ui.hud.node('RaphaelDressingRoom',parent,x,y,w*u,h*u);
   const mask=stage.addComponent(Mask);mask.type=Mask.Type.GRAPHICS_STENCIL;
   const g=mask.subComp as Graphics;g.clear();g.roundRect(-w*u/2,-h*u/2,w*u,h*u,4*u);g.fill();
   const roomH=Math.max(h,w/s.roomAspect,minFeet/s.platformFromBottom);
   this.art(ui,stage,'dressing-room',0,(roomH-h)*u/2,roomH*s.roomAspect,roomH);
   const feet=roomH*s.platformFromBottom,figureH=this.characterFigureWidth(w,h,roomH)/s.figureAspect;
-  this.art(ui,stage,'dressing-hero',0,(-h/2+feet+figureH/2)*u,figureH*s.figureAspect,figureH).node.name='RaphaelCharacterArtwork';
+  const floor=(-h/2+feet)*u;
+  if(hair){
+   // Match the opening screen's 300-unit figure and hair anchors.
+   const k=figureH*u/300;
+   UiSkin.asset(stage,'opening-attire',107.5*k,298.4*k,false).node.setPosition(0,floor+149*k);
+   UiSkin.sprite(stage,hair,44.8*k,44.8*k).node.setPosition(-.1*k,floor+277.3*k);
+  }else{
+   this.art(ui,stage,'dressing-hero',0,floor+figureH*u/2,figureH*s.figureAspect,figureH).node.name='RaphaelCharacterArtwork';
+  }
   return {stage,figureWidth:figureH*s.figureAspect*u};
  }
  static art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number,sliced=false){
@@ -42,8 +50,9 @@ export class PreparationSkin {
  }
  static step(ui:RpgPanel,value:string,x:number,y:number,action:string,enabled:boolean,run:()=>void,w:number=D.step.width,local?:Node){
   const u=ui.scale,n=ui.button(local??ui.panel,'',local?x*u:ui.x(x),local?y*u:ui.y(y),Math.max(ui.hit,w*u),action,enabled,false,ui.hit,run,'catalog');
-  const h=local?D.compactAttribute.stepHeight:D.step.height,skin=this.art(ui,n,'step',0,0,w,h,true);if(!enabled)skin.color=F.color(D.colorRoles.disabled,D.step.disabledAlpha);
-  const label=ui.text(n,value,0,0,(w-D.step.labelInset)*u,h*u,enabled?C.gold:F.color(D.colorRoles.disabled),(local?D.compactAttribute.stepFont:D.step.font)*u);label.horizontalAlign=Label.HorizontalAlign.CENTER;
+  const compact=w===D.compactAttribute.stepWidth,unit=compact?Math.max(ui.logicalPixel,u):u;
+  const h=(compact?D.compactAttribute.stepHeight:D.step.height)*unit,skin=this.art(ui,n,'step',0,0,w*unit/u,h/u,true);if(!enabled)skin.color=F.color(D.colorRoles.disabled,D.step.disabledAlpha);
+  const label=ui.text(n,value,0,0,(w-D.step.labelInset)*unit,h,enabled?C.gold:F.color(D.colorRoles.disabled),(compact?D.compactAttribute.stepFont:D.step.font)*unit);label.horizontalAlign=Label.HorizontalAlign.CENTER;
   return n;
  }
 }

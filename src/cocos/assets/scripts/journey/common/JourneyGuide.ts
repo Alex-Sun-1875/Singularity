@@ -116,7 +116,7 @@ export function navigationGuidance(game:GameSession,areas:Record<string,AreaDef>
  const local=areas[game.state.area];if(!local||!areas[target.area])return null;
  if(target.entranceHint!==undefined&&local.id===target.area)return null;
  const route=availableRoutes(game,areas,target.area).get(target.area);
- const enemy=local.id===target.area&&target.bossLife!==undefined?game.state.enemies.find(e=>e.id===target.enemyId&&e.hp>0):undefined;
+ const enemy=local.id===target.area&&(target.bossLife!==undefined||target.guildSiteId&&target.enemyId)?game.state.enemies.find(e=>e.id===target.enemyId&&e.hp>0):undefined;
  const point=route?.[0]??enemy??target.point;
  const object=!route?.length&&target.objectId?local.objects.find(object=>object.id===target.objectId):undefined;
  const path=route===undefined?[]:guidancePath(game,local,world,object??point),exit=!route?.length&&target.exitId?local.exits.find(exit=>exit.id===target.exitId):undefined;

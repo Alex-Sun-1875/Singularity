@@ -3,6 +3,7 @@ import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 
 export interface CinematicPose {dt:number;target?:Point}
 export interface CinematicFraming {members:Point[];speaker?:Point}
+export interface CinematicForeground {members:readonly Point[];opacity:number}
 
 // Match the fixed isometric shot, in ground metres along screen right and up.
 const length=Math.hypot(18,15);

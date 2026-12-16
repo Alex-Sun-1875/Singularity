@@ -1,3 +1,6 @@
+import {VAULT_ROLL,VAULT_LOOT,guildMapTarget,searchGuildMap,vaultAction} from '../../treasure/common/GuildClaims';
+import {bountyBox} from '../../treasure/common/GuildVault';
+import {GUILD_TIERS,WEEKLY_ORDERS} from '../../data/automation/GuildRewards';
 import {INN} from '../../navigation/common/FastTravel';
 import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyReady,bountyRoll,bountyTarget,bountyWanted,type BountyKind,type BountyPolicy} from '../../automation/common/Bounty';
 import {automationText as A,bountyRewardText} from '../../automation/locales';
@@ -11,20 +14,65 @@ import {availableRoutes} from '../../automation/common/AutomationRoute';
 import {creditGold} from '../../economy/common/GoldWallet';
 import {AREAS} from '../../data/world/WorldData';
 import {HUNT_ENCOUNTERS,HUNTING_GROUNDS} from '../../data/world/MonsterEcology';
-import {campaignChapterReady} from '../../data/journey/CampaignStages';
+import {campaignChapterReady,campaignStageKey} from '../../data/journey/CampaignStages';
 import {chapterForArea} from '../../data/journey/ChapterJourney';
-import {mercenaryText as T} from '../locales/MercenaryText';
+import {guildSteps,mercenaryText as T} from '../locales/MercenaryText';
+import {boardFor,legendary,type GuildBoard,GUILD_BOARDS,GUILD_JOBS,GUILD_POSTINGS,isGuildJob} from '../../data/automation/GuildPostings';
+import {guildStop,guildTerms,guildVariant,guildSiteId,requiresCapture,type BountyOrder,type BountyReceipt} from '../../automation/common/Bounty';
 
 export {INN};
 export const BOARD='journey-board:S01-T1',MIRA='t1-mira';
 export const GUILD='mercenary:guild',ROLL='mercenary:roll',RESULT='mercenary:result';
+export function boardOpen(s:GameState,g:GuildBoard){
+ return s.progression.level>=g.level&&campaignChapterReady(s,g.chapter)&&(!g.legend||
+  s.receipts[campaignStageKey('c2-contact')]===true&&s.receipts['journey:boss:2']===true);
+}
+export function guildName(b:BountyOrder){
+ return isGuildJob(b.kind)?T(b.kind):T(bountyWanted(b)?'outlaw':'wolf');
+}
+export function guildGoal(b:BountyOrder){
+ if(bountyReady(b))return T('return');
+ if(b.phase==='pursuit')return T('chasing',{time:Math.ceil(b.remaining)});
+ if(b.phase==='fight'&&requiresCapture(b))return T('capture');
+ if(isGuildJob(b.kind))return T('jobStep',{n:b.site+1,step:guildSteps(b.kind,b.variant!)[b.site]});
+ return b.phase==='track'?T('target',{area:AREAS[b.area].name}):T('slay');
+}
+export type BountyTravel='idle'|'running'|'paused';
+export interface BountyNotice {title:string;status:string;action:string;ready:boolean;travel:BountyTravel}
+export function bountyNotice(game:GameSession,travel:BountyTravel='idle'):BountyNotice|undefined {
+ const s=game.state,b=s.bounty;
+ if(s.progression.level<BOUNTY_LEVEL)return;
+ const ready=!!b&&bountyReady(b);
+ const action=T(travel==='running'?'hudStop':travel==='paused'?'hudResume':ready?'hudTurnIn':b?'hudGo':'hudBoard');
+ if(!b){
+  const {records,legendUsed}=game.bountyLedger();
+  if(records.length>=BOUNTY_LIMIT)return;
+  const legend=!legendUsed&&GUILD_BOARDS.some(g=>g.legend&&boardOpen(s,g));
+  return {title:(legend?'★ ':'')+T('guild'),status:T('hudDaily',{n:records.length,max:BOUNTY_LIMIT}),action,ready,travel};
+ }
+ const title=(legendary(b.kind)?'★ ':'')+guildName(b);
+ const verb=T(b.phase==='fight'?'hudFight':'hudTrack');
+ const status=ready?T('hudDone'):b.phase==='pursuit'?T('hudChase',{n:Math.ceil(b.remaining)}):
+  isGuildJob(b.kind)?T('hudStage',{verb,n:b.site+1,max:GUILD_POSTINGS[b.kind].routes[b.variant!].length}):verb;
+ return {title,status,action,ready,travel};
+}
+export function bountyDestination(s:GameState){
+ const board=AREAS[INN].objects.find(o=>o.id===BOARD)!;
+ return {...(guildDestination(s)??{area:INN,objectId:BOARD,point:board,label:board.label}),sideQuest:true,bountyRoute:true};
+}
 export function guildDestination(s:GameState){
  const b=s.bounty;if(!b)return;
  if(bountyReady(b))return {area:INN,point:AREAS[INN].objects.find(o=>o.id===MIRA)!,objectId:MIRA,label:T('mira')};
- const site=HUNT_ENCOUNTERS[b.area][b.site],target=(s.area===b.area?s.enemies:s.encounters[b.area])?.find(e=>e.id===bountyTarget(b));
+ const site=guildStop(b)??HUNT_ENCOUNTERS[b.area][b.site],target=(s.area===b.area?s.enemies:s.encounters[b.area])?.find(e=>e.id===bountyTarget(b));
  const point=target??site;
- return {area:b.area,point:{x:point.x,z:point.z},label:T(bountyWanted(b)?'outlaw':'wolf')};
+ if(isGuildJob(b.kind)){
+  const label=b.phase==='pursuit'?T('pursuit'):target?.phase==='dead'&&requiresCapture(b)?T('arrest'):guildSteps(b.kind,b.variant!)[b.site];
+  return {area:b.area,point:{x:point.x,z:point.z},label,guildSiteId:guildSiteId(b),enemyId:target&&target.hp>0?target.id:undefined};
+ }
+ return {area:b.area,point:{x:point.x,z:point.z},label:guildName(b)};
 }
+interface GuildOffer {kind:BountyKind;area:string;site:number;variant?:number;token:string}
+export const LAST_SLOT='mercenary:last';
 export const POSTINGS='mercenary:board',DELIVER='mercenary:mira';
 const jobs=[
  {id:'trail',enemy:'any',min:3},
@@ -79,7 +127,7 @@ export function contractDestination(s:GameState,c:Contract){
 }
 
 type Host={
- game:GameSession;near:(id:string)=>boolean;day:(commit?:boolean)=>number;
+ game:GameSession;grant(item:string,source:string):void;near:(id:string)=>boolean;day:(commit?:boolean)=>number;
  show:(id:string,title:string,body:string,options:[string,string][])=>void;
  changed:()=>void;emit:(type:string,text?:string,extra?:Record<string,unknown>)=>void;offer:()=>void;
 };
@@ -117,14 +165,14 @@ export class MercenaryContracts {
   return this.offers();
  }
  atMira(){return this.host.near(MIRA);}
- guildOffers(){
+ guildOffers():GuildOffer[]{
   if(!this.host.near(BOARD))return [];
-  const game=this.host.game,s=this.s,{serial,day}=game.bountyLedger(),level=s.progression.level;
+  const game=this.host.game,s=this.s,{serial,day,completed,legendUsed}=game.bountyLedger(),level=s.progression.level;
   const routes=availableRoutes(game,AREAS);
   const cost=(id:string)=>routes.get(id)!.length*3+Math.abs(level-HUNTING_GROUNDS[id].level);
   const grounds=Array.from(routes.keys()).filter(id=>HUNTING_GROUNDS[id]?.level<=level&&HUNT_ENCOUNTERS[id]?.some(slot=>(slot.level??1)<=level)
     &&campaignChapterReady(s,chapterForArea(id))).sort((a,b)=>cost(a)-cost(b)||a.localeCompare(b));
-  return BOUNTY_KINDS.flatMap((kind,i)=>{
+  const offers:GuildOffer[]=BOUNTY_KINDS.flatMap((kind,i)=>{
    if(!grounds.length)return [];
    const area=grounds[i%grounds.length];
    const sites=HUNT_ENCOUNTERS[area].flatMap((slot,j)=>(slot.level??1)<=level?[j]:[]);
@@ -132,38 +180,86 @@ export class MercenaryContracts {
    const token=[kind,day,serial,area,site].join(':');
    return [{kind,area,site,token}];
   });
+  for(const kind of GUILD_JOBS){
+   const {area}=GUILD_POSTINGS[kind],variant=guildVariant(completed[kind]);
+   if(routes.has(area)&&boardOpen(s,boardFor(kind))&&(!legendary(kind)||!legendUsed))
+    offers.push({kind,area,site:0,variant,token:[kind,day,serial,area,variant].join(':')});
+  }
+  return offers;
  }
- private sign(kind:BountyKind,policy:BountyPolicy,continuous:boolean,token?:string){
+ mapTarget(){return guildMapTarget(this.host.game);}
+ searchMap(id:string){if(this.host.game.dockAction()?.id==='guild-map:'+id)searchGuildMap(this.host,id);}
+ permits(id:string){
+  const d=this.s.dialogue;
+  return d?.id===POSTINGS&&(/^(track|find|open):[bm][0-9-]+$/.test(id)||/^run:[^/]+\/(rotate|first|both)$/.test(id)&&d.options.some(o=>o.id===id.split('/')[0]));
+ }
+ private sign(kind:BountyKind,policy:BountyPolicy,continuous:boolean,token?:string,rotate=false,first=false){
   const s=this.s,game=this.host.game,{serial,records}=game.bountyLedger();
-  if(s.bounty||s.progression.level<BOUNTY_LEVEL||records.length>=BOUNTY_LIMIT||!this.host.near(BOARD))return false;
-  const offer=this.guildOffers().find(o=>o.kind===kind&&(!token||o.token===token));if(!offer)return false;
+  if(legendary(kind)&&game.bountyLedger().legendUsed||s.bounty||s.progression.level<BOUNTY_LEVEL||records.length>=BOUNTY_LIMIT||!this.host.near(BOARD))return false;
+  const offers=this.guildOffers();
+  let offer=offers.find(o=>o.kind===kind&&(!token||o.token===token));if(!offer)return false;
+  let fallback:BountyKind|undefined;
+  if(continuous){
+   if(legendary(kind))fallback=[...offers].reverse().find(o=>!legendary(o.kind))?.kind;
+   else if(first){
+    const special=[...offers].reverse().find(o=>legendary(o.kind));
+    if(special){fallback=kind;offer=special;kind=special.kind;}
+   }
+  }
   this.host.day(true);
-  s.bounty={kind,policy,continuous,area:offer.area,site:offer.site,serial:serial+1,level:s.progression.level,chapter:shopChapter(s),
+  const terms=isGuildJob(kind)?{...guildTerms(s.progression.level,kind),variant:offer.variant}:{level:s.progression.level,chapter:shopChapter(s)};
+  s.bounty={kind,policy,continuous,...(rotate?{rotate:true}:{}),...(fallback?{fallback}:{}),area:offer.area,site:offer.site,serial:serial+1,...terms,
    lucky:hasLuckyRing(s.equipment),phase:'track',remaining:60};
   this.host.changed();return true;
  }
- nextBounty(kind:BountyKind,policy:BountyPolicy,day:number){
-  return day===this.host.game.bountyLedger().day&&this.sign(kind,policy,true);
+ nextBounty(kind:BountyKind,policy:BountyPolicy,day:number,rotate=false){
+  return day===this.host.game.bountyLedger().day&&this.sign(kind,policy,true,undefined,rotate);
  }
- progressBounty(dt:number){
+ repeatKind(b:BountyOrder){
+  if(b.fallback)return b.fallback;
+  const kind=b.kind;
+  if(legendary(kind))return;
+  if(!b.rotate||!kind)return kind;
+  const group:readonly BountyKind[]=isGuildJob(kind)?boardFor(kind).jobs:BOUNTY_KINDS;
+  const routes=availableRoutes(this.host.game,AREAS);
+  for(let i=1;i<=group.length;i++){
+   const next=group[(group.indexOf(kind)+i)%group.length];
+   if(!isGuildJob(next)||routes.has(GUILD_POSTINGS[next].area))return next;
+  }
+  return kind;
+ }
+ progressBounty(dt:number,inspect=false){
   const s=this.s,b=s.bounty,game=this.host.game;
   if(!b||b.area!==s.area||bountyReady(b))return;
   if(b.phase==='pursuit'&&b.remaining>0)b.remaining=Math.max(0,b.remaining-dt);
   if(s.action&&b.remaining>0)return;
-  if(b.phase==='track'){
-   if(game.investigateBounty())this.host.emit('mercenary_progress',A(bountyWanted(b)?'bounty.intercept':'bounty.found'));
-  }else if(game.finishBountyFight()){
-   this.host.emit('mercenary_progress',b.phase==='pursuit'?A('bounty.chase',{roll:bountyRoll(s.seed,b).first.join('/')}):T('return'));
-  }
+  if(b.phase==='track'&&isGuildJob(b.kind)&&!guildStop(b)?.enemy&&(!inspect||!game.dockAction()))return;
+  const previous=b.site;
+  if(!(b.phase==='track'?game.investigateBounty():game.finishBountyFight()))return;
+  let message=guildGoal(b);
+  if(b.phase==='pursuit')message=A('bounty.chase',{roll:bountyRoll(s.seed,b).first.join('/')});
+  else if(isGuildJob(b.kind)){
+   const done=guildSteps(b.kind,b.variant!)[previous];
+   if(bountyReady(b))message=T('jobDone',{step:done});
+   else if(b.site!==previous)message=T('jobNext',{done,next:message});
+  }else if(b.phase==='fight')message=A(bountyWanted(b)?'bounty.intercept':'bounty.found');
+  this.host.emit('mercenary_progress',message);
+ }
+ rewardText(record:BountyReceipt){
+  const box=bountyBox(record),kind=record.kind,ledger=this.host.game.bountyLedger();
+  const reward=bountyRewardText(this.s.seed,record)+(box?'\n'+T('extra',{box:T(GUILD_TIERS[box.tier])}):'')+
+   (!legendary(kind)&&ledger.ordinary===WEEKLY_ORDERS?'\n'+T('mapGift'):'');
+  return isGuildJob(kind)&&this.host.game.bountyLedger().completed[kind]===3
+   ?reward+'\n'+T('newLetter',{client:T(`${kind}Client`)}):reward;
  }
  board(){
   if(!this.host.near(BOARD))return;
   const rows:[string,string][]=this.offers().map(c=>[c.choice,c.title]);
   for(const o of this.guildOffers()){
-   rows.push(['sign:'+o.token,T(o.kind==='wanted'?'takeWanted':'takeHunt')]);
+   rows.push(['sign:'+o.token,isGuildJob(o.kind)?T(o.kind):T(o.kind==='wanted'?'takeWanted':'takeHunt')]);
    for(const policy of BOUNTY_POLICIES)rows.push(['run:'+policy+':'+o.token,T('run')]);
   }
-  this.host.show(POSTINGS,T('board'),T('boardHelp'),[...rows,['journal',T('log')],['leave',T('leave')]]);
+  this.host.show(POSTINGS,T('board'),T(this.s.progression.level>=BOUNTY_LEVEL?'dockHelp':'boardHelp'),[...rows,['journal',T('log')],['leave',T('leave')]]);
  }
  /** Called once after the normal hunt-cycle receipt commits, never for
   * training enemies, summons, story guards or automatic bounty targets. */
@@ -183,7 +279,7 @@ export class MercenaryContracts {
   if(!this.atMira())return false;
   const b=this.s.bounty;
   if(b&&bountyReady(b)){
-   this.host.show(DELIVER,T('mira'),T('turnIn',{name:T(bountyWanted(b)?'outlaw':'wolf')}),[
+   this.host.show(DELIVER,T('mira'),T('turnIn',{name:guildName(b)}),[
     ['roll',T('roll')],['other',T('other')],['leave',T('leave')]]);
    return true;
   }
@@ -195,14 +291,19 @@ export class MercenaryContracts {
  }
  choose(action:string){
   const s=this.s,d=s.dialogue;
-  if(!d||!d.options.some(o=>o.id===action)||![POSTINGS,DELIVER,ROLL,RESULT].includes(d.id))return;
+  if(!d||!d.options.some(o=>o.id===action)&&!this.permits(action)||![POSTINGS,DELIVER,ROLL,RESULT,LAST_SLOT,VAULT_ROLL,VAULT_LOOT].includes(d.id))return;
   s.dialogue=null;this.host.changed();
   if(action==='leave')return;
-  if(!this.host.near(d.id===POSTINGS?BOARD:MIRA)){this.host.emit('notice',T('near'));return;}
+  if(d.id===VAULT_ROLL||d.id===VAULT_LOOT||d.id===POSTINGS&&/^(track|find|open):/.test(action)){
+   const near=this.host.near(BOARD);
+   if(d.id!==POSTINGS||near)vaultAction(this.host,action,near);
+   return;
+  }
+  if(!this.host.near(d.id===POSTINGS||d.id===LAST_SLOT?BOARD:MIRA)){this.host.emit('notice',T('near'));return;}
   if(d.id===ROLL&&action==='claim'){
    const record=this.host.game.gems.settleBounty(this.host.day(true));
    if(!record){this.host.emit('notice',A('bounty.full'));return;}
-   this.host.show(RESULT,T('settled'),bountyRewardText(s.seed,record),[['leave',T('done')]]);
+   this.host.show(RESULT,T('settled'),this.rewardText(record),[['leave',T('done')]]);
    return;
   }
   if(d.id===DELIVER){
@@ -219,12 +320,16 @@ export class MercenaryContracts {
    return;
   }
   if(action.startsWith('sign:')||action.startsWith('run:')){
-   const auto=action.startsWith('run:'),parts=action.split(':'),policy=auto?parts[1] as BountyPolicy:'safe';
+   const [base,mode]=action.split('/'),auto=base.startsWith('run:'),parts=base.split(':'),policy=auto?parts[1] as BountyPolicy:'safe';
    const kind=parts[auto?2:1] as BountyKind;
-   if(!this.sign(kind,policy,auto,parts.slice(auto?2:1).join(':'))){
+   const first=mode==='first'||mode==='both';
+   if(d.id===POSTINGS&&!first&&!legendary(kind)&&this.host.game.bountyLedger().records.length===BOUNTY_LIMIT-1&&this.guildOffers().some(o=>legendary(o.kind))){
+    this.host.show(LAST_SLOT,T('legend'),T('lastSlot'),[[action,T('confirm')],['leave',T('leave')]]);return;
+   }
+   if(!this.sign(kind,policy,auto,parts.slice(auto?2:1).join(':'),mode==='rotate'||mode==='both',first)){
     this.board();this.host.emit('notice',T('changed'));return;
    }
-   this.host.emit(auto?'guild_run':'mercenary_log',T('accepted',{name:T(kind==='wanted'?'outlaw':'wolf')}),{id:GUILD});
+   this.host.emit(auto?'guild_run':'mercenary_log',T('accepted',{name:guildName(s.bounty!)}),{id:GUILD});
    return;
   }
   if(action==='journal'){

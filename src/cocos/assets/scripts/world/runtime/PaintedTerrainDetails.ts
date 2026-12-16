@@ -2,7 +2,7 @@ import {Color,EffectAsset,Material,Mesh,MeshRenderer,Node,Texture2D,Vec4,gfx,pri
 import {ironwood,MAP_ART_SURFACES,type MapArtProfile,type MapArtSurface} from '../../data/world/MapArt';
 import {bridgeHeads,industrialDetails,timberSpan,worksMesh} from './HighlandWorks';
 import {gorgeEdge,waterInset,waterX} from './Terrain';
-import {marketPaving,townGround,townPlots,type TownGround} from '../../data/world/StonebridgeTown';
+import {courtOffsetZ,marketPaving,townGround,townPlots,type TownGround} from '../../data/world/StonebridgeTown';
 import type {SceneBuilder,FlatEnvironmentPatch} from './SceneBuilder';
 import type {BridgeDef} from './Terrain';
 
@@ -164,8 +164,7 @@ export class PaintedTerrainDetails {
   };
   for(const [key,x,z,w,d,yaw] of townPlots)plot(key,x,z,w,d,yaw);
   for(const b of this.world.area.buildings){
-   const front=b.rotation===180?1:-1;
-   plot('court',b.x,b.z+front*(b.enter?1.8:.8),b.width+(b.enter?4:2.4),b.depth+(b.enter?6:3.5),0);
+   plot('court',b.x,b.z+courtOffsetZ(b),b.width+(b.enter?4:2.4),b.depth+(b.enter?6:3.5),0);
   }
   for(const [x,z,w,d,yaw] of marketPaving)plot('market',x,z,w,d,yaw);
   const quay=this.world.terrain.bridges.find(b=>b.id==='s01-south-quay');

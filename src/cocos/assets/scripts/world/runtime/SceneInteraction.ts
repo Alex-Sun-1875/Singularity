@@ -7,11 +7,11 @@ import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {journeyText} from '../../journey/locales';
 import {currentLocale,type GameLocale} from '../../shared/i18n/Localization';
 
-export interface SceneInteractionTarget {id:string;name:string;verb:string;point:Point;height:number;blocked?:string;quality?:string;anchorHeight?:number;avoid?:{point:Point;height:number};objective?:boolean}
+export interface SceneInteractionTarget {id:string;name:string;verb:string;point:Point;height:number;blocked?:string;quality?:string;anchorHeight?:number;wallMounted?:boolean;avoid?:{point:Point;height:number};objective?:boolean}
 const samePoint=(a:Point|undefined,b:Point|undefined)=>a?.x===b?.x&&a?.z===b?.z;
 function sameTarget(a:SceneInteractionTarget,b:SceneInteractionTarget):boolean {
  return a.id===b.id&&a.name===b.name&&a.verb===b.verb&&a.height===b.height&&a.blocked===b.blocked&&a.quality===b.quality&&
-  a.anchorHeight===b.anchorHeight&&a.objective===b.objective&&samePoint(a.point,b.point)&&
+  a.anchorHeight===b.anchorHeight&&a.wallMounted===b.wallMounted&&a.objective===b.objective&&samePoint(a.point,b.point)&&
   a.avoid?.height===b.avoid?.height&&samePoint(a.avoid?.point,b.avoid?.point);
 }
 
@@ -41,11 +41,10 @@ export class SceneInteraction {
   if(nearest)this.rememberApproach(objects,player);
   return nearest;
  }
- private build(){
+ private build(width:number,height:number){
   this.placement=undefined;
   this.root?.destroy();this.width=this.hud.width;this.height=this.hud.height;
-  this.faceHeight=Math.max(sys.isMobile?this.hud.touchTargetSize:48,48);
-  this.faceWidth=Math.max(sys.isMobile?284:208,this.faceHeight*3);
+  this.faceHeight=height;this.faceWidth=width;
   this.root=this.hud.node('SceneInteraction',this.hud.root);
   this.hud.modal.setSiblingIndex(this.hud.root.children.length-1);
   this.button=this.hud.button(this.root,'',0,0,this.faceWidth,this.faceHeight,'scene-interaction');
@@ -57,7 +56,11 @@ export class SceneInteraction {
   this.button.on(Button.EventType.CLICK,()=>{const id=this.pressedId;this.pressedId=null;if(id&&id===this.target?.id&&!this.target.blocked){this.root!.active=false;this.perform(id);}});
  }
  update(target:SceneInteractionTarget|null,hidden=false){
-  if(!this.root?.isValid||this.width!==this.hud.width||this.height!==this.hud.height)this.build();
+  const height=Math.max(sys.isMobile?this.hud.touchTargetSize:48,48);
+  const compact=sys.isMobile&&target?.wallMounted;
+  const width=compact?204:Math.max(sys.isMobile?284:208,height*3);
+  if(!this.root?.isValid||this.width!==this.hud.width||this.height!==this.hud.height||
+   (target&&(width!==this.faceWidth||height!==this.faceHeight)))this.build(width,height);
   if(this.target?.id!==target?.id)this.pressedId=null;
   this.target=target;
   if(!target||hidden){this.root!.active=false;this.placement=undefined;return;}
@@ -80,13 +83,25 @@ export class SceneInteraction {
    {x,y:Math.max(y+halfH+24,(player?.y??y)+halfH+this.faceHeight*1.2+16)},
    {x,y:Math.min(y-halfH-24,(player?.y??y)-halfH-this.faceHeight*1.2-16)},
   ]:[{x,y:y+halfH+8},{x:x+halfW+16,y},{x:x-halfW-16,y}];
-  const place=candidates.find(q=>(!player||Math.abs(q.x-player.x)>halfW+this.faceHeight*.65||Math.abs(q.y-player.y)>halfH+this.faceHeight*1.2)&&Math.abs(q.x)+halfW<this.width/2-12&&Math.abs(q.y)+halfH<this.height/2-12&&[
+  const clearance=halfW+this.faceHeight*(target.wallMounted?.44:.65);
+  if(target.wallMounted&&player){
+   // Stay on the board's side of the hero. Slide along its edge first,
+   // then down past the quest tracker when the corner is crowded.
+   const side=x<player.x?-1:1;
+   const near=player.x+side*Math.max(Math.abs(x-player.x),clearance+2);
+   candidates.unshift({x:near,y},{x:near,y:y-halfH},{x:near,y:y-this.faceHeight},
+    {x,y:player.y-halfH-this.faceHeight*1.2-2});
+  }
+  const place=candidates.find(q=>(!player||Math.abs(q.x-player.x)>clearance||Math.abs(q.y-player.y)>halfH+this.faceHeight*1.2)&&Math.abs(q.x)+halfW<this.width/2-12&&Math.abs(q.y)+halfH<this.height/2-12&&[
    [0,0],[-halfW,-halfH],[halfW,-halfH],[-halfW,halfH],[halfW,halfH],
   ].every(([dx,dy])=>!this.hud.isOverUI(new Vec2((q.x+dx+this.width/2)/this.width*pixels.width,(q.y+dy+this.height/2)/this.height*pixels.height))));
   this.root!.active=!!place;this.placement.visible=!!place;if(!place)return;
   this.root!.setPosition(place.x,place.y);
-  const name=target.name.length>10?target.name.slice(0,9)+'…':target.name;
-  this.label!.string=`${name}\n${target.blocked??`${sys.isMobile?'点击':'F ·'}${target.verb}${target.objective?' · '+journeyText('marker.task'):''}`}`;
+  const name=!target.wallMounted&&target.name.length>10?target.name.slice(0,9)+'…':target.name;
+  const marker=target.objective&&!compact?' · '+journeyText('marker.task'):'';
+  const action=sys.isMobile?(compact&&locale==='en'?'':'点击'):'F ·';
+  this.label!.enableWrapText=!target.wallMounted;
+  this.label!.string=`${compact&&target.objective?'◆ ':''}${name}\n${target.blocked??action+target.verb+marker}`;
   F.tint(this.label!,target.blocked?'state.blocked':target.objective?'map.task':target.quality?qualityFeedbackRole(target.quality):'state.ready');
   this.button!.getComponent(Button)!.interactable=!target.blocked;
  }

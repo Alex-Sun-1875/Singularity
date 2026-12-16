@@ -7,17 +7,18 @@ const cocos = path.resolve(__dirname, '../../src/cocos');
 require(require.resolve('tsx/cjs', {paths: [cocos]}));
 const data = file => require(path.join(cocos, 'assets/scripts', file + '.ts'));
 const {CAMPAIGN_PACING: pace} = data('data/progression/CampaignProgression');
-const {CHAPTER_ECONOMY, GEM_SYNTHESIS_FEES, GEM_TRADE_CHAPTERS} = data('data/economy/Economy');
-const {GEM_STATS, GEM_OPEN_COST, GEM_SOCKET_LEVELS, GEM_TIER_LEVELS, gemSynthesisUnits} = data('data/gems/Gems');
+const {CHAPTER_ECONOMY, GEM_SYNTHESIS_FEES} = data('data/economy/Economy');
+const {GEM_STATS, GEM_OPEN_COST, GEM_SOCKET_LEVELS, GEM_POLICY, gemSynthesisOutcome, gemSynthesisCap, gemTierForLevel} = data('data/gems/Gems');
 const {equipmentD20, equipmentRandomWord} = data('equipment/common/EquipmentRandom');
 const {forgingThreshold} = data('data/crafting/EquipmentForging');
 const {EQUIPMENT} = data('data/equipment/Equipment');
 const {endScenario: budget} = require('../../docs/design/shop-economy-v1.json');
 
-// Keep the historical pursuit and crafting scenarios, but read the active D20 payouts.
+// Keep the historical pursuit scenarios and use the current workshop recipe.
 const {bountyBands,bountyGold,BOUNTY_LEVEL}=data('automation/common/Bounty');
 const sum = values => values.reduce((a,b) => a+b, 0);
-const units = 5, slots = 1 + budget.otherSlots, target = slots * GEM_OPEN_COST.length;
+const units = GEM_POLICY.synthesisUnits, recipe = units * GEM_POLICY.inputGems;
+const slots = 1 + budget.otherSlots, target = slots * GEM_OPEN_COST.length;
 const drills = slots * sum(GEM_OPEN_COST), fitting = drills + units * target;
 const expenses = forgingThreshold(EQUIPMENT[budget.mainWeaponId], budget.mainWeaponRank)
   + budget.otherSlots * forgingThreshold(EQUIPMENT[budget.otherSlotReferenceId], budget.otherSlotRank)
@@ -46,24 +47,11 @@ function schedule(daily, exploration) {
     const level = Math.min(80, (chapter-1)*10 + Math.floor(10*offset/span));
     const income = campaign ? CHAPTER_ECONOMY[chapter-1].total*((exploration ? 1 : 2/3)-expenses/gross)/span : 0;
     const faces = bountyFaces(level);
-    const tiers = [4,3,2,1].filter(t => level>=GEM_TIER_LEVELS[t+1] && chapter>=GEM_TRADE_CHAPTERS[t+1]);
-    days.push({day, level, chapter, income, faces, tiers, plays: faces && (daily || plays)});
+    const cap=gemSynthesisCap(gemTierForLevel(level),chapter);
+    const tiers = [4,3,2,1].filter(t => t<cap);
+    days.push({day, level, chapter, income, faces, tiers, cap, plays: faces && (daily || plays)});
   }
   return days;
-}
-
-// Use the most plentiful whole gems first. Residual crystals stay with their stat.
-function combine(input, output, key, ring) {
-  let first, mixed = false;
-  for (let n=0; n<5; n++) {
-    let pick=0;
-    for (let j=1; j<input.length; j++) if (input[j]>input[pick]) pick=j;
-    if (n===0) first=pick;
-    if (pick!==first) mixed=true;
-    input[pick]-=units;
-  }
-  const stat = mixed ? equipmentRandomWord(key,'mix')%GEM_STATS.length : first;
-  output[stat]+=gemSynthesisUnits(throwD20(key,'craft',ring));
 }
 
 // Simultaneous independent D20s keep one face. A successful pursuit grants
@@ -102,16 +90,17 @@ function finish(days, run, strategy, unlimited, perDay, equipRing) {
       bank[reward.tier][reward.stat]+=units;
     }
     // One visit per active day. Budget socket opening and final inlay first.
-    // The ring can be forged between the last delivery and this workshop visit.
-    const ringAtWorkshop = equipRing && d.level>=18 && orders>=50;
+    // The ring affects bounty rolls only. Crafting spends matching materials even on a miss.
     for (const tier of d.tiers) {
       const input=bank[tier], fee=GEM_SYNTHESIS_FEES[tier];
-      let available=0;
-      for (const stock of input) available+=Math.floor(stock/units);
-      while (available>=5 && gold>=fitting+fee) {
-        combine(input,bank[tier+1],base+crafts++,ringAtWorkshop);
-        available-=5;
+      while (gold>=fitting+fee) {
+        let stat=0;
+        for(let i=1;i<input.length;i++)if(input[i]>input[stat])stat=i;
+        if(input[stat]<recipe)break;
+        input[stat]-=recipe;
         gold-=fee;
+        const result=gemSynthesisOutcome(equipmentD20(base+crafts++,'craft'),tier,d.cap);
+        if(result.count)bank[result.tier][stat]+=result.count*units;
       }
     }
     if (d.level<GEM_SOCKET_LEVELS.at(-1) || orders<drills || gold<fitting) continue;

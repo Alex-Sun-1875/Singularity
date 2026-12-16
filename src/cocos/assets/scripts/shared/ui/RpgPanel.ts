@@ -12,7 +12,7 @@ import {UiChrome,UI_PANEL_HEADER as H} from './UiChrome';
 import {GoldPanelHeader} from './GoldPanelHeader';
 import {PreparationSkin as P} from './PreparationSkin';
 import {DoubleGoldFrame} from './DoubleGoldFrame';
-import {PREPARATION_DESIGN as D} from './PreparationTheme';
+import {PREPARATION_DESIGN as D,servicePanelSize} from './PreparationTheme';
 import {ButtonSurface} from './ButtonSurface';
 export type RpgTab='character'|'appearance'|'equipment'|'packSupplies'|'packMaterials'|'catalog'|'profession'|'allocation'|'skills'|'forge'|'gems'|'achievements';
 type NavigationTab=[RpgTab,string,string];
@@ -22,15 +22,14 @@ export interface RpgFooterAction {label:string;action:string;enabled?:boolean;pr
 let scrollbarFrame:SpriteFrame|undefined;
 export class RpgPanel {
  private readonly header:GoldPanelHeader;
- readonly referenceLayout:boolean;readonly wornSocketRise:number;readonly logicalPixel:number;
+ readonly headerY:number;readonly referenceLayout:boolean;readonly wornSocketRise:number;readonly logicalPixel:number;
  readonly panel:Node;readonly width:number;readonly height:number;readonly hit:number;readonly gap:number;readonly font:number;readonly minFont:number;readonly margin:number;readonly bodyTop:number;readonly bodyBottom:number;readonly footerY:number;readonly scale:number;readonly mobile=sys.isMobile;
- constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false,title?:string,hasFooter=true){
+ constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false,title?:string,hasFooter=true,dismissOnBackdrop=true){
   hud.clearModal();const backdrop=hud.node('RpgBackdrop',hud.modal,0,0,hud.width,hud.height);backdrop.addComponent(BlockInputEvents);const dark=backdrop.addComponent(CompactGraphics);dark.fillColor=new Color(C.background.r,C.background.g,C.background.b,D.shell.backdropAlpha);dark.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);dark.fill();
-  const dismiss=backdrop.addComponent(Button);dismiss.transition=Button.Transition.NONE;backdrop.on(Button.EventType.CLICK,()=>hud.actions.click('close'));
+  if(dismissOnBackdrop){const dismiss=backdrop.addComponent(Button);dismiss.transition=Button.Transition.NONE;backdrop.on(Button.EventType.CLICK,()=>hud.actions.click('close'));}
   const safe=sys.getSafeAreaRect(false),left=-hud.width/2+safe.x,right=left+safe.width,bottom=-hud.height/2+safe.y,top=bottom+safe.height;
   const screenUnit=viewportMetrics.logicalPixel(hud.height);
   this.logicalPixel=screenUnit;
-  const aspect=D.canvas.width/D.canvas.height,heightBudget=safe.height*D.shell.safeHeightFraction;
   const sheet=active!=='forge'&&active!=='gems';
   const compact=sheet&&safe.width>safe.height&&(this.mobile||safe.width<D.shell.referenceMinWidthLogical*screenUnit);
   const edge=D.compactSheet.edgeLogical*screenUnit;
@@ -38,8 +37,8 @@ export class RpgPanel {
    this.height=safe.height-2*edge;
    this.width=Math.min(safe.width-2*edge,this.height*D.compactSheet.maxAspect);
   }else{
-   this.width=Math.min(safe.width*D.shell.safeWidthFraction,heightBudget*aspect);
-   this.height=Math.min(heightBudget,Math.max(this.width/aspect,D.shell.minUsableHeightLogical*screenUnit));
+   const frame=servicePanelSize(safe,screenUnit);
+   this.width=frame.width;this.height=frame.height;
   }
   this.scale=this.width/D.canvas.width;
   this.referenceLayout=!this.mobile&&this.width>=D.shell.referenceMinWidthLogical*screenUnit;
@@ -65,6 +64,7 @@ export class RpgPanel {
   // The armour rail on the two equipment overviews uses four logical pixels
   // of header clearance. Move only the tab hit boxes; their artwork stays put.
   this.wornSocketRise=!this.referenceLayout&&!title&&(active==='character'||active==='equipment')?D.compactSheet.additionalBootLiftLogical*screenUnit:0;
+  this.headerY=headerY;
   this.navigation(active,headerY+this.wornSocketRise,faceY,ratio,title);
   this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,glyphOffsetY:faceY-headerY,viewport:hud,action:'close'},()=>hud.actions.click('close'));
   this.footerY=-this.height/2+this.gap+this.hit/2;this.bodyTop=Math.min(headerBottom,headerY-this.hit/2)-this.gap;this.bodyBottom=hasFooter?this.footerY+this.hit/2+this.gap:-this.height/2+this.gap;
@@ -76,14 +76,14 @@ export class RpgPanel {
   const tabs=bag?BAG_TABS:this.hud.trainingRange?TABS.filter(([id])=>id!=='achievements'):TABS;
   if(workshop||active==='catalog'){
    const edge=this.hit+this.gap+H.inset*ratio,left=-this.width/2+edge,right=this.width/2-edge;
-   const goldW=Math.min(125*u,(right-left)*.28),textW=Math.max(1,right-left-goldW-this.gap);
+   const goldW=Math.min(125*u,(right-left)*.28),textW=Math.max(1,workshop?this.x(260)-left:right-left-goldW-this.gap);
    const caption=this.text(this.panel,title??(active==='forge'?'洛恩的锻炉':'宝石工坊'),left+textW/2,y,textW,30*u,C.gold,21*u);
-   caption.node.name='StandalonePanelTitle';caption.horizontalAlign=Label.HorizontalAlign.LEFT;
+   caption.node.name='StandalonePanelTitle';caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;caption.horizontalAlign=Label.HorizontalAlign.LEFT;
    if(active==='catalog')return;
    const coin=UiSkin.asset(this.panel,D.artwork.coin,header.coinSize*u,header.coinSize*u,false);
    coin.node.name='RpgHeaderCoin';coin.node.setPosition(right-goldW+header.coinSize*u/2,y);
    const balanceW=goldW-header.coinSize*u-6*u;
-   const balance=this.text(this.panel,String(this.game.state.player.gold),right-balanceW/2,y,balanceW,26*u,C.ink,header.goldFont*u);
+   const balance=this.text(this.panel,String(this.game.state.player.gold).replace(/\B(?=(\d{3})+(?!\d))/g,','),right-balanceW/2,y,balanceW,26*u,C.gold,header.goldFont*u);
    balance.node.name='RpgHeaderGold';balance.enableWrapText=false;balance.overflow=Label.Overflow.SHRINK;
    return;
   }
@@ -112,13 +112,11 @@ export class RpgPanel {
     const separatorX=Math.max(this.x(header.rightSeparatorX),balanceX+halfBalance+decorationGap/2);
     P.separator(this,this.panel,Math.min(separatorX,rightDismissEdge-decorationGap/2),y,header.separatorHeight);
    }else UiSkin.asset(this.panel,'rpg-logo-v2',logoWidth*u,header.compactLogoHeight*u,false).node.setPosition(logoX,y);
-   if(!bag){
-    const coin=UiSkin.asset(this.panel,D.artwork.coin,header.coinSize*u,header.coinSize*u,false);
-    coin.node.setPosition(coinX,y);coin.node.name='RpgHeaderCoin';
-    const gold=this.text(this.panel,String(this.game.state.player.gold),balanceX,y,header.goldWidth*u,26*u,C.ink,header.goldFont*u);
-    gold.node.name='RpgHeaderGold';
-    gold.enableWrapText=false;gold.overflow=Label.Overflow.SHRINK;
-   }
+   const coin=UiSkin.asset(this.panel,D.artwork.coin,header.coinSize*u,header.coinSize*u,false);
+   coin.node.setPosition(coinX,y);coin.node.name='RpgHeaderCoin';
+   const gold=this.text(this.panel,String(this.game.state.player.gold).replace(/\B(?=(\d{3})+(?!\d))/g,','),balanceX,y,header.goldWidth*u,26*u,C.gold,header.goldFont*u);
+   gold.node.name='RpgHeaderGold';
+   gold.enableWrapText=false;gold.overflow=Label.Overflow.SHRINK;
   }else{
    halfLane=Math.max(1,this.width/2-closeInset);
   }
@@ -150,11 +148,18 @@ export class RpgPanel {
    else UiSkin.asset(button,'rpg-active-rule-v4',ruleWidth*u,7.8*u,false).node.setPosition(0,underlineY);
   });
  }
+ get footerButtonWidth(){return D.footer.buttonWidth*this.actionScale;}
+ private get actionScale(){return Math.max(this.scale,this.logicalPixel);}
  get textScale(){return this.expanded?1:.92;}
  x(value:number){return -this.width/2+value*this.scale;}
  y(value:number){return this.height/2-value*this.scale;}
  get bodyHeight(){return this.bodyTop-this.bodyBottom;}
  get bodyY(){return (this.bodyTop+this.bodyBottom)/2;}
+ /** Fit whole rows into a list at rest, retaining the touch gap when scrolled. */
+ listRowHeight(viewHeight:number,count:number,minimum=this.hit):number {
+  const min=Math.max(this.hit,minimum),visible=Math.max(1,Math.floor((viewHeight+this.gap)/(min+this.gap)));
+  return count>=visible?Math.max(min,(viewHeight+this.gap)/visible-this.gap):min;
+ }
  get contentTop(){return (this.height/2-this.bodyTop)/this.scale;}
  get contentBottom(){return (this.height/2-this.bodyBottom)/this.scale;}
  /** Keep approved body coordinates below the current shared Header and above the footer. */
@@ -167,13 +172,13 @@ export class RpgPanel {
  tab(parent:Node,title:string,x:number,y:number,w:number,action:string,selected=false,offset=0,run?:()=>void,plate=false,tone:'gold'|'quiet'='gold'){const n=this.hud.node(action,parent,x,y,w,this.hit),b=n.addComponent(Button);b.transition=Button.Transition.NONE;let artwork:Node|undefined;if(plate){const s=UiSkin.asset(n,selected?tone==='quiet'?'rpg-tab-selected-v3':'rpg-button-gold-v3':'rpg-button-dark-v3',w,26*this.scale,true);s.node.setPosition(0,offset);artwork=s.node;}this.feedback(n,w-4*this.scale,22*this.scale,offset,artwork);const l=this.text(n,title,0,offset,w-12,28*this.scale,plate&&selected&&tone!=='quiet'?C.dark:C.ink,15*this.scale);l.horizontalAlign=Label.HorizontalAlign.CENTER;n.on(Button.EventType.CLICK,()=>run?run():this.hud.actions.click(action));return n;}
  feedback(node:Node,width:number,height:number,y=0,after?:Node){return ButtonSurface.attach(node,{width:Math.max(1,width-4*this.scale),height:Math.max(1,height-4*this.scale),y,radius:3*this.scale,overlay:true,after});}
  button(parent:Node,title:string,x:number,y:number,w:number,action:string,enabled=true,selected=false,h=this.hit,run?:()=>void,style?:'primary'|'footer'|'catalog'|'step'|'attribute'){
-  const n=this.hud.node(action,parent,x,y,w,h),b=n.addComponent(Button);b.transition=Button.Transition.NONE;b.interactable=enabled;const vh=style==='step'?24*this.scale:style==='primary'||style==='footer'?Math.min(h,D.footer.buttonHeight*this.scale):h,vw=style==='step'?26*this.scale:w;
+  const n=this.hud.node(action,parent,x,y,w,h),b=n.addComponent(Button);b.transition=Button.Transition.NONE;b.interactable=enabled;const vh=style==='step'?24*this.scale:style==='primary'||style==='footer'?Math.min(h,D.footer.buttonHeight*this.actionScale):h,vw=style==='step'?26*this.scale:w;
   if(style==='attribute'){const skin=UiSkin.asset(n,'rpg-attribute-plus-v4',25.6*this.scale,24.7*this.scale,false);if(!enabled)skin.color=F.color('text.disabled',220);}else if(style!=='catalog'){const skin=this.expanded?P.art(this,n,style==='primary'&&enabled?'button-gold':'button-dark',0,0,vw/this.scale,vh/this.scale,true):UiSkin.asset(n,style==='primary'&&enabled?'rpg-button-gold-v3':'rpg-button-dark-v3',vw,vh,true);if(!enabled)skin.color=new Color(255,255,255,185);}
   if(selected&&style!=='primary'){const sw=Math.max(1,vw-4*this.scale),sh=Math.max(1,vh-4*this.scale);if(this.expanded)P.art(this,n,'card-selected',0,0,sw/this.scale,sh/this.scale,true);else UiSkin.asset(n,'rpg-selection-frame-v3',sw,sh,true);}
   if(style==='attribute')this.feedback(n,25.6*this.scale,24.7*this.scale,0,n.children[0]);
   else if(style!=='catalog')this.feedback(n,vw,vh,0,n.children[0]);
   else this.feedback(n,vw,Math.min(h,32*this.scale));
-  const l=this.text(n,style==='attribute'?'':title,0,0,vw-8,vh-4,enabled?(style==='primary'?C.dark:C.ink):F.color('text.disabled'),style==='step'?21*this.scale:(this.expanded&&(style==='primary'||style==='footer')?D.typography.footer:15)*this.scale);l.horizontalAlign=Label.HorizontalAlign.CENTER;
+  const l=this.text(n,style==='attribute'?'':title,0,0,vw-8,vh-4,enabled?(style==='primary'?C.dark:C.ink):F.color('text.disabled'),style==='step'?21*this.scale:style==='primary'||style==='footer'?D.typography.footer*this.actionScale:15*this.scale);l.horizontalAlign=Label.HorizontalAlign.CENTER;
   if(style==='footer'||style==='primary'){l.enableWrapText=false;l.overflow=Label.Overflow.SHRINK;}
   n.on(Button.EventType.CLICK,()=>{if(enabled){if(run)run();else this.hud.actions.click(action);}});return n;
  }
@@ -198,11 +203,11 @@ export class RpgPanel {
   const back=buttons.find(b=>b.back)??buttons.find(b=>b.action==='close');
   if(back)this.header.setAction(back.action,back.run??(()=>this.hud.actions.click(back.action)),back.enabled!==false);
   buttons=buttons.filter(b=>!b.back&&b.action!=='close');
-  const long=buttons.some(b=>b.primary&&b.label.length>=8),right=this.width/2-(this.expanded?D.footer.rightInset:14)*this.scale;
-  const gaps=buttons.length===3?(this.expanded?D.footer.gaps:long?[12,12]:[10,22]).map(n=>n*this.scale):buttons.slice(1).map(()=>this.gap);
-  const gapTotal=gaps.reduce((a,b)=>a+b,0),available=clearance?right-clearance.right:this.width*.76;
-  const widths=buttons.map((b,i)=>buttons.length===3?(this.expanded?D.footer.widths[i]:long?[108,164,126][i]:[102,114,124][i])*this.scale:Math.min(140*this.scale,(available-gapTotal)/buttons.length));
-  let x=right-widths.reduce((a,b)=>a+b,0)-gapTotal;
+  const right=this.width/2-(this.expanded?D.footer.rightInset:14)*this.scale;
+  const available=clearance?right-clearance.right:this.width*.76;
+  const gapTotal=Math.max(0,buttons.length-1)*this.gap;
+  const buttonW=Math.min(this.footerButtonWidth,(available-gapTotal)/Math.max(1,buttons.length));
+  let x=right-buttons.length*buttonW-gapTotal;
   const visualOffset=0,fire=UiSkin.asset(this.panel,D.artwork.campfire,(this.expanded?D.footer.fire.width:38)*this.scale,(this.expanded?D.footer.fire.height:34)*this.scale,false);fire.node.setPosition(this.x(this.expanded?D.footer.fire.x:40)+offset,this.footerY+visualOffset);
   const statusX=(this.expanded?D.footer.statusX:62)+offset/this.scale,sw=clearance?clearance.left-this.x(statusX):Math.max(90*this.scale,x-this.x(statusX)-10*this.scale),statusHost=this.hud.node(statusAction??'FooterStatus',this.panel,this.x(statusX)+sw/2,this.footerY,sw,this.hit);
   const units=Array.from(status).reduce((n,c)=>n+(/\s/.test(c)?.3:c==='·'||c==='，'?.35:c.charCodeAt(0)<128?.54:1),0),statusFont=Math.max(D.footer.statusMinFont,Math.min(D.footer.statusMaxFont,sw/this.scale/Math.max(1,units))),textWidth=units*statusFont*this.scale;
@@ -212,8 +217,8 @@ export class RpgPanel {
   if(statusAction){const b=statusHost.addComponent(Button);b.transition=Button.Transition.NONE;statusHost.on(Button.EventType.CLICK,()=>this.hud.actions.click(statusAction));}
   const flourishLeft=Math.max(this.x(194.5),this.x(statusX)+textWidth+8*this.scale),flourishRight=x-10*this.scale;
   if(!clearance&&flourishRight-flourishLeft>70*this.scale){const line=UiSkin.asset(this.panel,D.artwork.footerRule,flourishRight-flourishLeft,11.4*this.scale,false);line.node.name='FooterFlourish';line.node.setPosition((flourishLeft+flourishRight)/2,this.footerY+visualOffset);}
-  buttons.forEach((b,i)=>{const node=this.button(this.panel,b.label,x+widths[i]/2,this.footerY,widths[i],b.action,b.enabled!==false,!!b.primary,this.hit,b.run,b.primary?'primary':'footer');
-   node.children.forEach(c=>c.setPosition(c.position.x,c.position.y+visualOffset,c.position.z));x+=widths[i]+(gaps[i]??0);
+  buttons.forEach(b=>{const node=this.button(this.panel,b.label,x+buttonW/2,this.footerY,buttonW,b.action,b.enabled!==false,!!b.primary,this.hit,b.run,b.primary?'primary':'footer');
+   node.children.forEach(c=>c.setPosition(c.position.x,c.position.y+visualOffset,c.position.z));x+=buttonW+this.gap;
   });
  }
 }

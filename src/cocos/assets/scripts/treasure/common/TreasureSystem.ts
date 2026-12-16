@@ -1,3 +1,7 @@
+import {chestPrize,chestDiceCount,duplicateGold} from '../../data/treasure/ChestRewards';
+import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
+import {choiceCount,lockChestDraw} from './ChestDraw';
+import {reservedChestItems} from './GuildVault';
 import type {InteractionDef,Point} from '../../core/Contracts';
 import type {GameState} from '../../core/GameSession';
 import {interactionRange} from '../../navigation/common/InteractionApproach';
@@ -8,7 +12,7 @@ import {GOLD_PENDING_LIMIT} from '../../data/economy/Economy';
 import {SUPPLIES} from '../../data/equipment/Supplies';
 import {GEM_POLICY,GEM_STAT_NAMES,gemLevelName,type GemStat} from '../../data/gems/Gems';
 import {CHESTS,TREASURE_TRAILS,TREASURE_CHECKS,TREASURE_POLICY,chestById,chestObjectId,chestName,chestSource,treasureCheckId,treasureCheck,trailById,isArtifactTrail,type ChestDef,type TreasureTrail} from '../../data/treasure/TreasureCatalog';
-import {freshTreasure,emptyRemainder,clueKey,hasClue,clueSiteUnlocked,leadKey,trailDiscovered,validLeadSource,trailComplete,chestFound,chestSiteRevealed,checkPassed,trapState,remainingTreasure,chestReward,chestScore,materialReward,blueprintResultText,type ChestRecord,type ChestOpening,type ChestReward,type TreasureLeadSource} from './TreasureRules';
+import {freshTreasure,emptyRemainder,clueKey,hasClue,clueSiteUnlocked,leadKey,trailDiscovered,validLeadSource,trailComplete,chestFound,chestSiteRevealed,checkPassed,trapState,remainingTreasure,chestReward,mapChestRolls,materialReward,blueprintResultText,type ChestRecord,type ChestOpening,type ChestReward,type TreasureLeadSource} from './TreasureRules';
 import {treasureText as T,type TreasureTextKey} from '../locales/TreasureText';
 
 interface Host {
@@ -18,7 +22,7 @@ interface Host {
 }
 export interface TreasureChestView {
  chest:ChestDef;title:string;story:string;clues:{found:number;total:number}|null;sealed:boolean;
- stage:'ready'|'roll'|'loot';score:number|null;reward:ChestReward|null;duplicate:boolean;
+ stage:'ready'|'roll'|'choice'|'loot';score:number|null;rolls:number[];pair:boolean;choiceIndex:number;reward:ChestReward|null;duplicate:boolean;
  blueprintText?:string;
  left:Readonly<ChestRecord['left']>;pendingGems:boolean;options:ReadonlyArray<{id:string;label:string}>;
 }
@@ -103,7 +107,7 @@ export class TreasureSystem {
  }
  canCheck(id:string):boolean {
   const check=treasureCheck(id);if(!check||check.method==='spot')return false;const {chest:d,method}=check,r=this.s.treasure?.chests[d.id];
-  return this.accessible(d)&&!!r?.foundBy&&!r.opened&&(!d.sealed||trailComplete(this.s,d.chain))&&!(this.s.dice.records[id]?.committed)&&(method!=='force'||d.breakable)&&(method!=='disarm'||d.trap&&checkPassed(this.s,d,'survey')&&trapState(this.s,d)==='armed');
+  return this.accessible(d)&&!!r?.foundBy&&!r.opened&&!r.draw&&(!d.sealed||trailComplete(this.s,d.chain))&&!(this.s.dice.records[id]?.committed)&&(method!=='force'||d.breakable)&&(method!=='disarm'||d.trap&&checkPassed(this.s,d,'survey')&&trapState(this.s,d)==='armed');
  }
  consumeFirstRoll(id:string):boolean {
   const check=treasureCheck(id);if(!check)return true;if(!this.canCheck(id))return false;
@@ -115,11 +119,13 @@ export class TreasureSystem {
   const s=this.s,dialogue=s.dialogue;
   if(!dialogue?.id.startsWith('treasure:'))return null;
   const d=chestById(dialogue.id.slice(9)),r=d&&s.treasure?.chests[d.id];if(!d||!r?.foundBy)return null;
-  const trail=d.chain&&trailById(d.chain),stage=r.opened?(dialogue.options.some(o=>o.id==='reveal')?'roll':'loot'):'ready';
+  const trail=d.chain&&trailById(d.chain),stage=dialogue.options.some(o=>o.id==='reveal')?'roll':r.opened?'loot':r.draw?'choice':'ready';
+  const rolls=r.draw?.rolls??[];
   const gems=r.opened&&s.gems.transactions.find(t=>t.kind==='loot'&&t.source===chestSource(d.id));
   return {chest:d,title:chestName(d),story:trail?T(trail.name):T('lore'),clues:trail?{found:trail.clues.filter(c=>hasClue(s,c.id)).length,total:trail.clues.length}:null,sealed:this.sealed(d),
    ...(d.blueprint?{blueprintText:blueprintResultText(s,d.blueprint)}:{}),
-   stage,score:r.score??null,reward:stage==='loot'?materialReward(s.seed,d,r):null,duplicate:r.duplicate,left:r.left,
+   stage,rolls,score:rolls.length?Math.max(...rolls):null,choiceIndex:r.draw?.index??0,
+   pair:chestDiceCount(d.tier,hasLuckyRing(s.equipment))===2,reward:stage==='loot'||stage==='choice'?materialReward(s.seed,d,r):null,duplicate:r.duplicate,left:r.left,
    pendingGems:!!gems&&Object.keys(s.gems.pendingSources?.[gems.request]??{}).length>0,options:dialogue.options};
  }
  private chestMenu(d:ChestDef){
@@ -132,6 +138,12 @@ export class TreasureSystem {
    this.show(d.id,chestName(d),blueprintResultText(this.s,d.blueprint),options);return;
   }
   if(r.opened){this.show(d.id,T('result'),T('opened')+(remainingTreasure(r)?'\n'+T('pending'):''),[...(remainingTreasure(r)?[['claim',T('claim')] as [string,string]]:[]),['leave',T('returnExplore')]]);return;}
+  if(r.draw){
+   const n=choiceCount(chestPrize(d.tier,Math.max(...r.draw.rolls),r.level,d.chapter),r.draw);
+   const options:[string,string][]=[['take-chest',T('takeChest')]];
+   if(n>1)options.push(['next-chest',T('nextChest',{i:r.draw.index+1,n})]);
+   options.push(['leave',T('leave')]);this.show(d.id,chestName(d),'',options);return;
+  }
   const options:[string,string][]=[];
   if(!this.sealed(d))options.push(['roll-open',T('rollOpen')]);options.push(['leave',T('leave')]);
   this.show(d.id,chestName(d),T(this.sealed(d)?'chainGate':'lore'),options);
@@ -176,7 +188,14 @@ export class TreasureSystem {
    return;
   }
   if(action==='search'&&!r.foundBy&&!this.sealed(d)){this.found(d,'search');this.chestMenu(d);return;}
-  if(action==='reveal'&&r.opened){this.chestMenu(d);return;}
+  if(action==='reveal'&&r.draw){this.chestMenu(d);return;}
+  if(r.draw&&!r.opened&&r.method){
+   if(action==='next-chest'){
+    const n=choiceCount(chestPrize(d.tier,Math.max(...r.draw.rolls),r.level,d.chapter),r.draw);
+    r.draw.index=(r.draw.index+1)%n;this.chestMenu(d);
+   }else if(action==='take-chest')this.settle(d,r,r.method);
+   return;
+  }
   if(action==='claim'&&r.opened){this.collect(d,r);this.chestMenu(d);return;}
   if(action==='roll-open')this.open(d,'roll');
  }
@@ -190,7 +209,7 @@ export class TreasureSystem {
  }
  cancelCheck(id:string){const check=treasureCheck(id);if(check)this.chestMenu(check.chest);}
  private open(d:ChestDef,method:ChestOpening){
-  const s=this.s,r=this.record(d);if(r.opened||!r.foundBy||this.sealed(d)||!this.accessible(d))return;
+  const s=this.s,r=this.record(d);if(r.opened||r.draw||!r.foundBy||this.sealed(d)||!this.accessible(d))return;
   if(method==='key'&&!trailComplete(s,d.chain))return;
   if(d.blueprint){
    if(method!=='key')return;
@@ -202,22 +221,34 @@ export class TreasureSystem {
   }
   if(method==='kit'&&!this.t.kits){this.notice('noKits');return;}
   if((method==='lock'||method==='force')&&!checkPassed(s,d,method))return;
-  const score=method==='roll'?chestScore(s.seed,d.id):undefined,reward=chestReward(s.seed,d,{level:r.level,score});
+  const rolls=mapChestRolls(s.seed,d.id,chestDiceCount(d.tier,hasLuckyRing(s.equipment))===2);
+  const prize=chestPrize(d.tier,Math.max(...rolls),r.level,d.chapter);
+  r.draw=lockChestDraw(s,prize,rolls,reservedChestItems(s));r.method=method;
+  this.host.changed();
+  if(!prize.chooseGem&&!prize.chooseItem){
+   if(!this.settle(d,r,method))return;
+  }
+  if(method==='roll')this.show(d.id,chestName(d),'',[['reveal',T('reveal')]]);
+  else if(!r.opened)this.chestMenu(d);
+ }
+ private settle(d:ChestDef,r:ChestRecord,method:ChestOpening){
+  if(r.opened||!r.draw)return false;
+  const s=this.s,reward=chestReward(s.seed,d,r);
   if(Object.keys(reward.bank).length&&s.gems.transactions.length>=GEM_POLICY.ledgerLimit){this.notice('ledgerFull');this.chestMenu(d);return;}
   const item=reward.item,duplicate=!!item&&equipmentDropBlocked(s,item),source=chestSource(d.id),armed=method!=='roll'&&trapState(s,d)==='armed';
-  const total=materialReward(s.seed,d,{...r,method,score,duplicate});
+  const total=materialReward(s.seed,d,{...r,duplicate});
   if(total.gold>GOLD_PENDING_LIMIT-pendingGold(s)){this.notice('walletFull');this.chestMenu(d);return;}
-  if(score!==undefined)r.score=score;
   r.opened=true;r.method=method;r.duplicate=duplicate;s.receipts[source+':opened']=method;
-  if(Object.keys(reward.bank).length&&!this.host.grantGems(source)){r.opened=false;r.method=null;r.duplicate=false;delete r.score;delete s.receipts[source+':opened'];this.notice('ledgerFull');return;}
+  if(Object.keys(reward.bank).length&&!this.host.grantGems(source)){r.opened=false;r.duplicate=false;delete s.receipts[source+':opened'];this.notice('ledgerFull');return;}
   if(method==='kit')this.t.kits--;if(armed)this.hitTrap(d);
   creditGold(s,total.gold);r.left={iron:total.iron,runes:total.runes,cores:total.cores,healthPotions:total.healthPotions};
   if(item&&!duplicate)this.host.grant(item,source);
-  for(const [key,units]of Object.entries(reward.bank))this.host.emit('reward',T('gemReceived',{tier:gemLevelName(reward.gemTier),stat:GEM_STAT_NAMES[key.split(':')[0] as GemStat],count:units/5}));
-  if(duplicate)this.host.emit('reward',T('duplicate',{gold:d.tier*16,iron:d.tier*2}));
+  for(const [key,units]of Object.entries(reward.bank))this.host.emit('reward',T('gemReceived',{tier:gemLevelName(Number(key.split(':')[1])),stat:GEM_STAT_NAMES[key.split(':')[0] as GemStat],count:units/5}));
+  if(duplicate)this.host.emit('reward',T('duplicate',{gold:duplicateGold(materialReward(s.seed,d,{...r,duplicate:false}).gold)}));
   this.collect(d,r);this.host.emit('reward',T('received',{name:chestName(d),gold:total.gold,iron:total.iron,runes:total.runes,cores:total.cores}),{id:d.id});
-  if(score!==undefined)this.show(d.id,chestName(d),'',[['reveal',T('reveal')]]);
+  if(method==='roll')this.chestMenu(d);
   else {s.dialogue=null;this.host.changed();}
+  return true;
  }
  private collect(d:ChestDef,r:ChestRecord){
   for(const key of Object.keys(r.left) as (keyof ChestRecord['left'])[]){const cap=key==='healthPotions'?SUPPLIES.SUPPLY_HEALTH.capacity:9999,take=Math.min(r.left[key],Math.max(0,cap-this.s.player[key]));this.s.player[key]+=take;r.left[key]-=take;}

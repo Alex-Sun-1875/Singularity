@@ -1,19 +1,16 @@
 import {Material,Mesh,MeshRenderer,Node,primitives,utils} from 'cc';
 import type {AreaDef,Point} from '../../core/Contracts';
 import {houseFabric} from '../../data/world/StonebridgeInteriors';
+import {doorOpening} from './DoorThreshold';
 
 export const DOOR_LEAF_ATLAS='flat2d/terrain-v1/double-door-leaves';
 const HALF_OPENING=1.215,SILL=.19;
-export function doorOpening(area:string,exit:string){
- const main=exit==='door-town-'+area.slice(-1)+'-'+area;
- return {main,head:main?2.64:2.42};
-}
 
 // Build each slab around its hinge. Both faces put the ring at the meeting
 // stile so its position stays consistent when viewed from inside the room.
-type LeafRegion=readonly [number,number,number,number];
-function leafMesh(column:number,side:number,region?:LeafRegion){
- const [u0,v0,du,dv]=region??[(column+.015)/3,.01,.97/3,.98];
+type LeafArt={region:readonly [number,number,number,number];across:number;high:number};
+function leafMesh(column:number,side:number,art?:LeafArt){
+ const [u0,v0,du,dv]=art?.region??[(column+.015)/3,.01,.97/3,.98];
  const box=primitives.box(),positions=box.positions,normals=box.normals!,uvs=box.uvs!;
  const colors:number[]=[];
  for(let i=0;i<positions.length;i+=3){
@@ -29,7 +26,7 @@ function leafMesh(column:number,side:number,region?:LeafRegion){
  }
  // Raised metal follows the ring in the original leaf painting. Its profile
  // and mounting clearance are visible when an open door is seen edge-on.
- const across=region?.744:[.784,.767,.859][column],high=region?.448:[.425,.416,.405][column],centreX=-side*across*HALF_OPENING;
+ const across=art?.across??[.784,.767,.859][column],high=art?.high??[.425,.416,.405][column],centreX=-side*across*HALF_OPENING;
  const indices=box.indices!,around=16,section=6;
  for(const face of [-1,1]){
   const start=positions.length/3;
@@ -52,14 +49,19 @@ function leafMesh(column:number,side:number,region?:LeafRegion){
 type Pair={threshold:Point;normal:Point;yaw:number;left:Node;right:Node;angle:number};
 export class TownDoorLeaves{
  private readonly pairs:Pair[]=[];
- constructor(area:AreaDef,parent:Node,height:(p:Point)=>number,material:Material,layer:number,ownedMeshes:Set<Mesh>,region?:LeafRegion){
+ constructor(area:AreaDef,parent:Node,height:(p:Point)=>number,material:Material,layer:number,ownedMeshes:Set<Mesh>,art?:{main:LeafArt;side:LeafArt}){
   const column={panel:0,shell:1,strapped:2}[houseFabric[area.id].leaf];
-  const leftMesh=leafMesh(column,-1,region),rightMesh=leafMesh(column,1,region);
-  ownedMeshes.add(leftMesh);ownedMeshes.add(rightMesh);
+  const pair=(finish?:LeafArt)=>{
+   const leftMesh=leafMesh(column,-1,finish),rightMesh=leafMesh(column,1,finish);
+   ownedMeshes.add(leftMesh);ownedMeshes.add(rightMesh);
+   return {leftMesh,rightMesh};
+  };
+  const regular=pair(art?.side),front=art?pair(art.main):regular;
   for(const exit of area.exits){
    if(!exit.doorway)continue;
    const {threshold:t,direction:n}=exit.doorway,yaw=Math.atan2(n.x,n.z)*180/Math.PI;
-   const {head}=doorOpening(area.id,exit.id);
+   const {head,main}=doorOpening(area.id,exit.id);
+   const {leftMesh,rightMesh}=main?front:regular;
    const hang=(side:number,mesh:Mesh)=>{
     const leaf=new Node(side<0?'DoorLeafLeft':'DoorLeafRight');parent.addChild(leaf);leaf.layer=layer;
     leaf.setPosition(t.x+side*HALF_OPENING*n.z-.065*n.x,height(t)+SILL,t.z-side*HALF_OPENING*n.x-.065*n.z);

@@ -1,0 +1,267 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {GameSession} from '../assets/scripts/core/GameSession';
+import type {WorldQuery} from '../assets/scripts/core/Contracts';
+import {AREAS} from '../assets/scripts/data/world/WorldData';
+import {GUILD_JOBS,GUILD_POSTINGS,boardFor,legendary,type GuildJob} from '../assets/scripts/data/automation/GuildPostings';
+import {guildTier,guildPrize,MAP_ROOMS} from '../assets/scripts/data/automation/GuildRewards';
+import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
+import {BOARD,INN,MIRA,POSTINGS,LAST_SLOT,guildDestination,bountyNotice,bountyDestination} from '../assets/scripts/journey/common/MercenaryContracts';
+import {bountyRoll,bountyTarget,guildStop,guildWeek} from '../assets/scripts/automation/common/Bounty';
+import {guildSteps,mercenaryText as t} from '../assets/scripts/journey/locales/MercenaryText';
+import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
+import {availableRoutes} from '../assets/scripts/automation/common/AutomationRoute';
+import {bountyBox,discovery,opening,guildVault,guildLoot,validateVault,guildSource,openGuildBox} from '../assets/scripts/treasure/common/GuildVault';
+import {equipmentD20} from '../assets/scripts/equipment/common/EquipmentRandom';
+import {startCheckpoint} from '../assets/scripts/debug/common/QuickJourney';
+import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
+const inn=AREAS[INN],board=inn.objects.find(o=>o.id===BOARD)!,mira=inn.objects.find(o=>o.id===MIRA)!;
+const world:WorldQuery={height:()=>0,visible:()=>true,move:(p,d)=>({x:p.x+d.x,z:p.z+d.z})};
+const monday=Date.UTC(2026,11,14,2),day=86400000;
+function session(level=30,seed=73013,clock=()=>monday,complete=true){
+ const g=new GameSession(seed,world,clock),s=g.state;
+ awardXp(s.progression,'fixture',cumulativeXp(level));
+ if(level>=11){s.progression.secondChapter=true;s.progression.level=level;s.flags.m4_bridge_open=true;}
+ if(complete&&level>=20){s.receipts['journey:stage:v2:c2-contact']=true;s.receipts['journey:boss:2']=true;}
+ g.enter(inn,board);return g;
+}
+function visit(g:GameSession){
+ g.enter(inn,board);g.interact(board);assert.equal(g.state.dialogue?.id,POSTINGS);
+}
+function accept(g:GameSession,job:GuildJob,mode='sign',plan=''){
+ visit(g);
+ const action=g.state.dialogue!.options.find(o=>o.id.startsWith(mode+':'+job+':'));
+ assert.ok(action,job);g.choose(action.id+plan);
+}
+function complete(g:GameSession){
+ const b=g.state.bounty!;
+ g.enter(AREAS[b.area]);
+ for(let i=0;i<3;i++){
+  assert.equal(b.site,i);const dest=guildDestination(g.state)!,stop=guildStop(b)!;
+  Object.assign(g.state.player,dest.point);
+  if(stop.enemy){
+   assert.ok(g.investigateBounty());const target=g.state.enemies.find(e=>e.id===bountyTarget(b))!;
+   assert.equal(target.templateId,stop.enemy);
+   target.hp=0;target.phase='dead';Object.assign(g.state.player,{x:target.x,z:target.z});
+   assert.ok(g.finishBountyFight());
+  }else g.interactDock(g.dockAction()!.id);
+ }
+ assert.equal(b.phase,'paid');
+ g.enter(inn,mira);
+ const r=g.gems.settleBounty(g.bountyLedger().day);assert.ok(r,b.kind);return r;
+}
+test('HUD shows board, live steps, settlement and daily reset without starting automation',()=>{
+ let now=monday;
+ assert.equal(bountyNotice(session(5)),undefined);
+ const g=session(6,73013,()=>now);
+ assert.deepEqual(bountyNotice(g),{title:t('guild'),status:'今日 0/10',action:'前往',ready:false,travel:'idle'});
+ assert.equal(bountyNotice(g,'running')?.travel,'running');
+ assert.equal(bountyNotice(g,'paused')?.travel,'paused');
+ assert.equal(bountyDestination(g.state).objectId,BOARD);
+ accept(g,'seal');
+ const b=g.state.bounty!;
+ assert.deepEqual(bountyNotice(g),{title:t('seal'),status:'调查 1/3',action:'出发',ready:false,travel:'idle'});
+ assert.equal(bountyNotice(g,'running')?.action,'停止');
+ assert.equal(bountyNotice(g,'paused')?.action,'继续');
+ assert.equal(bountyDestination(g.state).guildSiteId,guildDestination(g.state)?.guildSiteId);
+ assert.ok(!b.continuous);
+ b.site=1;b.phase='fight';
+ assert.equal(bountyNotice(g)?.status,'战斗 2/3');
+ b.phase='pursuit';b.remaining=4.2;
+ assert.equal(bountyNotice(g)?.status,'追赏 5秒');
+ b.phase='won';
+ assert.equal(bountyDestination(g.state).objectId,MIRA);
+ assert.deepEqual(bountyNotice(g),{title:t('seal'),status:'已完成',action:'交差',ready:true,travel:'idle'});
+ assert.deepEqual(bountyNotice(g,'running'),{title:t('seal'),status:'已完成',action:'停止',ready:true,travel:'running'});
+ assert.deepEqual(bountyNotice(g,'paused'),{title:t('seal'),status:'已完成',action:'继续',ready:true,travel:'paused'});
+ const h=session(20,73013,()=>now);
+ assert.ok(bountyNotice(h)?.title.startsWith('★'));
+ accept(h,'kiln');assert.ok(bountyNotice(h)?.title.startsWith('★'));
+ complete(h);assert.equal(bountyNotice(h)?.title,t('guild'));assert.equal(bountyNotice(h)?.status,'今日 1/10');
+ for(let i=1;i<10;i++){accept(h,'gear');complete(h);}
+ assert.equal(bountyNotice(h),undefined);
+ now+=day;
+ assert.equal(bountyNotice(h)?.status,'今日 0/10');assert.ok(bountyNotice(h)?.title.startsWith('★'));
+});
+test('thirty contracts, every signed route, encounter, letter and day gate',()=>{
+ assert.equal(GUILD_JOBS.length,30);
+ for(const job of GUILD_JOBS){
+  const group=boardFor(job),post=GUILD_POSTINGS[job],a=AREAS[post.area];
+  let now=monday;const g=session(job==='badge'?20:group.level,73013,()=>now);
+  const path=availableRoutes(g,AREAS).get(a.id);assert.ok(path?.length,job);
+  const nav=new Navigation(a.width,a.depth,a.obstacles,true);
+  for(let v=0;v<3;v++){
+   let point=path[path.length-1].entry;
+   for(const step of post.routes[v]){
+    assert(!nav.blocked(step,.55),job);
+    assert(nav.path(point,step).length,job+v+' '+JSON.stringify(point));point=step;
+   }
+   assert.equal(guildSteps(job,v).length,3);
+   accept(g,job);
+   assert.equal(g.state.bounty?.variant,v);assert.equal(g.state.bounty?.chapter,group.chapter);
+   const r=complete(g);
+   assert.equal(r.rolls.length,group.legend?2:1);
+   assert.equal(g.mercenaries.rewardText(r).includes('收到'),v===2);
+   if(group.legend){
+    visit(g);assert(!g.mercenaries.guildOffers().some(o=>legendary(o.kind)));
+    assert(bountyBox(r));g.choose('leave');now+=day;
+   }
+  }
+  assert.equal(g.bountyLedger().completed[job],3);assert(t(`${job}Letter`).length>10);
+ }
+});
+test('chapter gates, slot ten warning, and legend-first rotation through normal board actions',()=>{
+ for(const [level,done,n] of [[6,true,3],[9,true,6],[11,true,9],[18,true,14],[20,false,15],[20,true,18],[21,true,21],[25,true,27],[30,true,30]] as const){
+  const g=session(level,712,()=>monday,done);
+  assert.equal(g.mercenaries.guildOffers().length,n+2);
+ }
+ const g=session(20);
+ accept(g,'whistle','run:best','/both');
+ const b=g.state.bounty!;
+ assert(legendary(b.kind)&&b.continuous&&b.rotate);
+ assert.equal(g.mercenaries.repeatKind(b),'whistle');
+ assert.equal(bountyRoll(g.state.seed,b).pursue,false);
+ assert.equal(bountyRoll(g.state.seed,{...b,lucky:true}).first.length,3);
+ assert.equal(g.mercenaries.repeatKind({...b,kind:'whistle',fallback:undefined}),'sentry');
+ const h=session(20);
+ for(let i=0;i<9;i++){accept(h,'gear');complete(h);}
+ accept(h,'gear');assert.equal(h.state.dialogue?.id,LAST_SLOT);assert.equal(h.state.bounty,undefined);
+ h.choose('leave');accept(h,'kiln');complete(h);
+ assert.equal(h.bountyLedger().records.length,10);assert(h.bountyLedger().legendUsed);
+});
+test('V5.2 bands, locked score, divine single die and choices, bow exclusions',()=>{
+ assert.deepEqual(Array.from({length:20},(_,i)=>guildTier('ordinary',i+1)),[...Array(14).fill(0),2,2,2,3,3,4]);
+ assert.deepEqual(Array.from({length:20},(_,i)=>guildTier('legend',i+1)),[...Array(12).fill(2),3,3,3,3,4,4,5,5]);
+ for(const tier of [2,3,4,5] as const)for(let face=1;face<=20;face++)for(const level of [6,20,32,48,64,70,80]){
+  const prize=guildPrize(tier,face,level);
+  assert(prize.gems.every(n=>n>=1&&n<=5));assert(prize.gold>0);
+  if(tier===5)assert.equal(prize.gems.length,face===1?12:face<=5?10:face<=10?8:face<=16?5:face<20?3:2);
+ }
+ assert.deepEqual(guildPrize(4,20,20).gems,[1,1,2,2,2,3]);
+ const s=session(20).state;s.combat.family='BOW';s.equipment.ringLeft='SQ_LUCKY_RING';
+ for(const face of [1,6,17,20]){
+  const box={id:'b'+face,tier:5 as const,chapter:2,level:20};
+  while(equipmentD20(s.seed,guildSource(box.id))!==face)s.seed++;
+  const draw=openGuildBox(s,box);
+  assert.deepEqual(draw.rolls,[face]);assert(!guildLoot(s,box,draw).item.endsWith('OFFHAND'));
+  assert.equal(guildLoot(s,box,draw).chooseGem,face===1);
+ }
+});
+test('weekly sixth ordinary map is unique, room and paid chest survive restore, repeated taps are inert',()=>{
+ let now=monday;let g=session(6,73013,()=>now);
+ for(const r of MAP_ROOMS)assert.ok(availableRoutes(g,AREAS).has(r));
+ const view=()=>guildVault(g.state,g.bountyLedger().week);
+ for(let i=0;i<8;i++){
+  accept(g,'seal');complete(g);
+  assert.equal(view().maps.length,i<5?2:3);
+ }
+ const m=view().maps[2];visit(g);g.choose('track:'+m.id);
+ assert.equal(g.mercenaries.mapTarget()?.area,m.area);
+ g.enter(AREAS[m.area],AREAS[m.area].spawn);
+ g.interactDock(g.dockAction()!.id);
+ assert(discovery(g.state,m.id));g.choose('find:'+m.id);assert(discovery(g.state,m.id)?.paid);
+ g.choose('leave');assert.equal(view().maps.length,2);
+ assert(view().boxes.length);
+ for(const box of view().boxes){
+  visit(g);g.choose('open:'+box.id);
+  const before=opening(g.state,box.id)!;assert(!before.paid);
+  g=GameSession.restore(g.snapshot(),world,()=>now);g.enter(inn,board);
+  if(!g.state.dialogue){visit(g);g.choose('open:'+box.id);}else g.choose('view:'+box.id);
+  const loot=guildLoot(g.state,box,before);
+  g.choose('pay:'+box.id);assert.ok(opening(g.state,box.id)?.paid);
+  assert(g.state.inventory[loot.item]);validateVault(g.state);
+  const paid=g.snapshot();g.choose('pay:'+box.id);assert.deepEqual(g.snapshot(),paid);
+  g.choose('leave');g=GameSession.restore(g.snapshot(),world,()=>now);
+  assert.deepEqual(opening(g.state,box.id)?.rolls,before.rolls);
+ }
+ const bad=g.snapshot(),key=guildSource(view().boxes[0].id);
+ bad.receipts[key]=JSON.stringify({...opening(bad,view().boxes[0].id),rolls:[21]});assert.throws(()=>GameSession.restore(bad,world));
+ const w=g.bountyLedger().week;now+=7*day;
+ assert.equal(g.bountyLedger().week,w+1);assert.equal(g.bountyLedger().ordinary,0);assert.equal(view().maps.length,2);
+ assert.equal(guildWeek(Math.floor((monday-3*3600000)/day)),w-1);
+});
+
+// Use the same validated high-level checkpoint shipped by the Web test profile.
+// World collisions and the encounter loop are covered separately above and in dock-bounties.
+function checkpoint(){
+ const g=startCheckpoint(CHECKPOINTS[CHECKPOINTS.length-1],'WAR',world);
+ g.enter(AREAS[g.state.area],g.state.player);
+ g.enter(inn,board);g.developmentTools.run('lucky-ring');
+ assert(g.equip('SQ_LUCKY_RING','ringLeft'));
+ return g;
+}
+test('one real chapter-three save keeps all 90 receipts, letters, opened boxes and equipped loot',()=>{
+ let now=Date.now();
+ const restore=(g:GameSession)=>GameSession.restore(g.snapshot(),world,()=>now);
+ let g=restore(checkpoint());
+ for(const job of GUILD_JOBS){
+  for(let i=0;i<3;i++){
+   const ledger=g.bountyLedger();
+   if(ledger.records.length>=9||legendary(job)&&ledger.legendUsed)now+=day;
+   accept(g,job);const r=complete(g);
+   assert.equal(r.rolls.length,legendary(job)?3:2);
+  }
+  g=restore(g);assert.equal(g.bountyLedger().completed[job],3);
+ }
+ const view=()=>guildVault(g.state,g.bountyLedger().week);
+ assert.equal(g.bountyLedger().serial,90);
+ const boxes=view().boxes;
+ assert(boxes.length>=18);
+ for(const box of boxes){
+  visit(g);g.choose('open:'+box.id);
+  const draw=opening(g.state,box.id)!;
+  assert.equal(draw.rolls.length,box.tier===5?1:2);
+  g.choose('view:'+box.id);
+  if(g.state.dialogue?.options.some(o=>o.id==='next:'+box.id))g.choose('next:'+box.id);
+  g.choose('pay:'+box.id);g.choose('leave');
+  const paid=opening(g.state,box.id)!;assert(paid.paid);
+  if(!paid.duplicate)assert(g.state.inventory[guildLoot(g.state,box,paid).item]);
+ }
+ g=restore(g);
+ const item=Object.keys(g.state.inventory).find(id=>id.startsWith('GUILD_'));assert(item);
+ assert(g.equip(item));g=restore(g);
+ assert(Object.values(g.state.equipment).includes(item));
+ assert.equal(view().boxes.filter(b=>!opening(g.state,b.id)?.paid).length,0);
+});
+test('a validated legend, forced single die and capacity failure keep one selected reward',()=>{
+ const g=checkpoint();
+ accept(g,'kiln');const r=complete(g);
+ const b=bountyBox(r)!;assert.equal(b.tier,5);
+ visit(g);g.choose('open:'+b.id);g.choose('view:'+b.id);
+ const d=opening(g.state,b.id)!;assert.equal(d.rolls.length,1);
+ g.choose('next:'+b.id);
+ const held=opening(g.state,b.id)!;
+ const iron=g.state.player.iron;g.state.player.iron=9999;
+ const ledger=g.state.gems.transactions.length;
+ g.choose('pay:'+b.id);
+ assert.equal(g.state.gems.transactions.length,ledger);
+ assert.deepEqual(opening(g.state,b.id),held);
+ g.state.player.iron=iron;visit(g);g.choose('open:'+b.id);
+ g.choose('pay:'+b.id);
+ assert(g.state.inventory[guildLoot(g.state,b,held).item]);
+ assert.equal(g.state.gems.transactions.length,ledger+1);
+ GameSession.restore(g.snapshot(),world);
+});
+test('weekly room can award a divine chest and one chosen usable artifact, independent of fixed world chests',()=>{
+ const week=guildWeek(Math.floor(monday/day)),id='m'+week+'-0';
+ let seed=1;
+ while(equipmentD20(seed,'guild-map:'+id)<19||equipmentD20(seed,guildSource(id))!==20)seed++;
+ for(const choice of [0,6]){
+  const g=session(6,1),s=g.state;s.seed=seed;
+  visit(g);g.choose('track:'+id);
+  const target=g.mercenaries.mapTarget()!;g.enter(AREAS[target.area],target.point);
+  const fixed=structuredClone(s.treasure);
+  g.interactDock(g.dockAction()!.id);g.choose('find:'+id);g.choose('leave');
+  const box=guildVault(s,week).boxes[0];assert.equal(box.tier,5);
+  visit(g);g.choose('open:'+id);g.choose('view:'+id);
+  for(let i=0;i<choice;i++)g.choose('next:'+id);
+  const draw=opening(s,id)!;assert.deepEqual(draw.rolls,[20]);
+  const loot=guildLoot(s,box,draw);assert.equal(loot.quality,'神器');
+  g.choose('pay:'+id);g.choose('leave');
+  assert.equal(s.inventory[loot.item],1);assert(g.equip(loot.item));
+  assert.deepEqual(s.treasure,fixed);
+  const loaded=GameSession.restore(g.snapshot(),world,()=>monday);
+  assert.equal(loaded.state.inventory[loot.item],1);
+  assert(opening(loaded.state,id)?.paid);
+ }
+});

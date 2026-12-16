@@ -1,0 +1,23 @@
+{
+  "generation": "OpenAI image_gen",
+  "date": "2026-12-17",
+  "reference": "floor.png",
+  "referenceSize": [
+    1383,
+    1137
+  ],
+  "referenceSha256": "b9c8df253445a0311b6186974c1864eea1da0368af01f5c56da3305fcb54dd05",
+  "input": "仅将原始地板用 Pillow LANCZOS 等比缩小至 876 × 720，作为编辑参考。",
+  "inputSha256": "fbfe2dc19ecb58bd9cb0eb22e9cf67da5c87ffa150dcf18b8de73fd7d0d6eecb",
+  "source": "marquetry.png",
+  "generated": "exec-d2b53ca6-7a65-44f3-902a-43426692c43e.png",
+  "size": [
+    1382,
+    1138
+  ],
+  "sha256": "2168b553751f7ab626623b3835ff52de0b6a52d3d408a5cf1f3704b5085e256d",
+  "prompt": "Edit the floor texture in the reference to create an exquisite, lovingly hand-painted marquetry floor for a wealthy medieval adventurers' guild inn, an original premium fantasy RPG environmental texture. Deliver only the rectangular full-bleed top-down texture, landscape 17:14 aspect, high resolution. Straight orthographic camera looking vertically down. All four edges of the wood reach the image edges. Preserve the exact placement and size of the teal rug in lower left. Preserve the existing central eight-point compass rose and teal field centered at x=50%, y=42.4% with four outer spear tips at a radius of 13.5% of image width. This aligns with gameplay.\nRedesign the surrounding wood floor completely. A polished inlaid heirloom, harmoniously composed. Medium warm chestnut, walnut and caramel satin wood in long close-set horizontal boards with delicate painterly grain, softly worn lustre, subtle organic tonal movement and delicate highlights. Against that calm field, give the compass a beautiful integrated circular marquetry surround like a master cabinetmaker's work, fanning sunburst wedge cuts of figured walnut, slim double rings of antique brass and ebony. Extending from this circle to its four diagonals, in PERFECT fourfold mirror symmetry, four elegant tapered sprays of flowing acanthus leaves and heraldic griffin feather arabesques in two shades of inlaid wood with slim antique gold outlines and a few small deep petrol teal lozenges. The four graceful scroll sprays should form a coherent ornate silhouette around the central compass, taper to beautiful clear tips, no bigger than 55% of floor width together. Detailed but easy to read, precise, rhythmic, with generous breathing room between curls. A fine dark wood border follows the room perimeter with exquisite matching corner foliage and thin brass rules. The original blue-green rug with its golden embroidered border lies over the wood. Important: leave generous quiet bands of bare polished wood across walking areas; all patterns flush in the wood, smooth, subtle tonal contrast, neither harsh yellow nor overly dark. Charming artisanal fantasy illustration, pristine crisp contours, distinct highlights, shadows and depth inside the metalwork, soft even warm ambient daylight. No perspective, isometric, letters, compass text, numbers, signage, watermark, UI, scene, walls, chairs, props, figures, additional rugs, no herringbone, no chevrons, no checkerboard, no tile grid, no glowing or magical effects.",
+  "selection": "采用原画中的八角罗盘、放射状拼木、卷叶、蓝绿嵌饰与地毯。斜向枝叶在室内机位被家具遮挡，改为沿四条过道对称排布。",
+  "integration": "用 bake.py 结合 floor.png 的木纹与明暗，合成 third-cup.png 的 1232 × 1016 地板区域。室内、门外和俯视图共用这一块。",
+  "artApproval": "已撤下试铺版，用户选择了自然旧木板配一块织花地毯。"
+}

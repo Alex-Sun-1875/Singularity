@@ -114,7 +114,8 @@ function characterLoadout(ui:RpgPanel,center:Node,filterSlot?:EquipmentSlot,befo
  const dock=hud.node('WeaponSockets',center,0,(-h+rowH)/2,2*handX+w,rowH);
  socket(dock,'weapon',-handX,0,w,rowH,face);socket(dock,'offhand',handX,0,w,rowH,face);
 }
-function wornSheetLayout(ui:RpgPanel,minimumSideWidth=0){
+function wornSheetLayout(ui:RpgPanel){
+ const minimumSideWidth=(D.inventory.columns*ui.hit+(D.inventory.columns-1)*ui.gap)/ui.scale+12;
  const {info,portrait,side}=D.characterSheet;
  // The boots and both hand slots share the bottom row. Reserve four touch
  // targets in both axes. On short displays only the portrait enters the footer.
@@ -142,13 +143,15 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
  const {game,scale:u}=ui,s=game.state,p=game.progressionView(),layout=D.characterSheet;
  const leftW=left.getComponent(UITransform)!.width/u,plate=layout.nameplate,plateW=leftW-2*plate.inset,plateY=plate.top+plate.height/2;
  const classY=plate.top+plate.height+12,barY=classY+19,ruleY=barY+13,headingY=ruleY+12;
- const w=leftW-20,h=ui.bodyHeight/u,rowsTop=headingY+12,gap=4;
- const bottomInset=bag||ui.referenceLayout?35:8;
- const rowH=Math.max(layout.attributeRowMin,Math.min(layout.attributeRowMax,(h-rowsTop-bottomInset-3*gap)/4));
- const end=rowsTop+4*rowH+3*gap,stats=ui.scroll(left,0,0,plateW*u,ui.bodyHeight,(end+(bag?34:8))*u,2*u);
+ const w=leftW-20,h=ui.bodyHeight/u,rowsTop=headingY+12;
+ const bottomInset=35;
+ // Reserve the attack and armour line before enabling scrolling on shorter screens.
+ const compact=h-rowsTop-bottomInset<4*layout.attributeRowMin+12,gap=compact?2:4;
+ const rowH=Math.max(compact?D.typography.number+5:layout.attributeRowMin,Math.min(layout.attributeRowMax,(h-rowsTop-bottomInset-3*gap)/4));
+ const end=rowsTop+4*rowH+3*gap,stats=ui.scroll(left,0,0,plateW*u,ui.bodyHeight,(end+34)*u,2*u);
  const label=(value:string,x:number,y:number,width:number,size:number,color=C.ink)=>sheetLabel(ui,stats,value,x*u,-y*u,width*u,size,color);
  P.art(ui,stats,'identity',0,-plateY*u,plateW,plate.height,true);
- label(pt('hero',{level:p.level}),0,plateY,plateW-2*D.identity.textInset,ui.referenceLayout||bag?plate.font:D.typography.sideTab);
+ label(pt('hero',{level:p.level}),0,plateY,plateW-2*D.identity.textInset,plate.font);
  label(pt(`name.${s.combat.family}`),0,classY,w,D.sheetDetail.body,F.color(D.colorRoles.selected));
  const capped=p.level>=p.maxLevel;
  ui.progress(stats,0,-barY*u,(w-12)*u,14*u,bag?(capped?1:p.xp):s.player.hp,bag?(capped?1:p.xpToNext):s.player.maxHp,!bag);
@@ -168,17 +171,19 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
    const sub=label(tag,(-w+tagStart+tagEnd)/2,y,tagEnd-tagStart,D.typography.small,F.color(D.colorRoles.selected));
    sub.horizontalAlign=Label.HorizontalAlign.LEFT;sub.overflow=Label.Overflow.SHRINK;
   }
-  label(String(p.attributes[key]),w/2-22,y,36,ui.referenceLayout||bag?D.typography.number:D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.RIGHT;
+  label(String(p.attributes[key]),w/2-22,y,36,D.typography.sideTab).horizontalAlign=Label.HorizontalAlign.RIGHT;
  });
+ P.rule(ui,stats,0,-(end+5)*u,w);
  if(bag){
-  P.rule(ui,stats,0,-(end+5)*u,w);
   label(`攻击 ${attackRangeText(p.attackPower)}`,-w/4,end+20,w/2,D.sheetDetail.body);
   label(`护甲 ${Number(p.defense.armor.toFixed(1))}`,w/4,end+20,w/2,D.sheetDetail.body);
+ }else{
+  label(resourceProfile(s).name,-w/4,end+20,w/2,D.sheetDetail.body);
+  label(`${Math.floor(s.player.focus)} / ${s.player.maxFocus}`,w/4,end+20,w/2,D.sheetDetail.body,F.color(D.colorRoles.selected));
  }
 }
 export function renderCharacterStats(hud:Hud,game:GameSession){
  const p=game.progressionView(),s=game.state,ui=new RpgPanel(hud,game,'character','CharacterStatsPanel',true),u=ui.scale;
- const resource=resourceProfile(s);
  const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
  const left=sheetColumn(ui,info,'CharacterCoreAttributes'),center=sheetColumn(ui,portrait,'CharacterPortrait',bottom),right=sheetColumn(ui,side,'CharacterCombatOverview');
  characterLoadout(ui,center);characterSummary(ui,left,false);
@@ -199,7 +204,6 @@ export function renderCharacterStats(hud:Hud,game:GameSession){
   ['暴击率／暴伤',`${p.criticalChance.toFixed(1)}% / ${p.criticalDamage.toFixed(0)}%`,'criticalChance'],
   ['命中／闪避',`${Number(p.accuracy.toFixed(2))} / ${Number(p.evasion.toFixed(2))}`,'accuracy'],
   ['移动速度',p.movementSpeed.toFixed(1),'speed'],
-  [resource.name,`${Math.floor(s.player.focus)}/${s.player.maxFocus}`,'power'],
  ];
  const count=5,skillSize=Math.min(detail.skillIcon,w/count),skillGap=Math.min(detail.skillGap,(w-count*skillSize)/(count-1));
  const buildTop=h-skillSize-30,rowsTop=36,rowsH=buildTop-rowsTop-3;
@@ -232,7 +236,7 @@ function homewardRingHeader(ui:RpgPanel,detail:Node,item:ItemDef,view:ReturnType
  };
  mountHomewardRing(detail,item,0,headY-(heroHeight/2+4)*u,248*u,heroHeight*u,u);
  const base=headY/u-heroHeight-4;
- caption(detail,view.name,0,base-18,242,22,C.goldLight).node.name='EquipmentDetailTitle';
+ caption(detail,view.name,0,base-18,242,D.sheetDetail.title,C.goldLight).node.name='EquipmentDetailTitle';
  const enhancement=rank?'+'+rank+'    ':'';
  caption(detail,`${item.quality} · ${equipmentTypeName(item)}    ${enhancement}Lv${item.requiredLevel}`,0,base-40,242,13,C.gold);
  const stats=[{label:'最大生命',value:view.maxHp,icon:'stat-life'},{label:'护甲',value:view.armor,icon:'stat-plan'}];
@@ -284,8 +288,8 @@ function mountBackpackRows(content:Node,scroll:ScrollView,count:number,columns:n
 }
 
 export function backpackSheet(ui:RpgPanel,slot?:EquipmentSlot,beforeInspect?:()=>void){
- const gridInset=6*ui.scale,preferredWidth=D.inventory.columns*ui.hit+(D.inventory.columns-1)*ui.gap;
- const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui,(preferredWidth+2*gridInset)/ui.scale);
+ const gridInset=6*ui.scale;
+ const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
  const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll',bottom),right=sheetColumn(ui,side,'BackpackItemGrid');
  characterSummary(ui,left,true);
  characterLoadout(ui,center,slot,beforeInspect);
@@ -315,9 +319,7 @@ export function renderBackpackGrid<T>(ui:RpgPanel,right:Node,gridW:number,option
  P.rule(ui,right,0,controlTop-toolbarHeight-2*u,gridW/u);
  categories.forEach(([key,label],i)=>{
   const current=options.filter===key,x=-gridW/2+tabW/2+(i%tabColumns)*(tabW+ui.gap),y=controlTop-ui.hit/2-Math.floor(i/tabColumns)*step;
-  const tab=ui.tab(right,label,x,y,tabW,'inventory-category:'+key,false,0,()=>options.select(key));
-  tab.getComponentInChildren(Label)!.color=current?C.goldLight:C.muted;
-  if(current)P.art(ui,tab,'active',0,-12*u,Math.min(44,tabW/u),4);
+  Controls.filterTab(ui,right,label,x,y,tabW,'inventory-category:'+key,current,()=>options.select(key));
  });
  const cell=Math.min(Math.max(ui.hit,64*u),(gridW-(columns-1)*ui.gap)/columns),pitch=cell+ui.gap,firstX=-(columns-1)*pitch/2;
  const gridTop=toolbarHeight+ui.gap,gridH=Math.max(1,Math.min(ui.bodyHeight-gridTop-4*u,3*pitch-ui.gap));
@@ -364,8 +366,8 @@ function renderBackpackOverview(hud:Hud,game:GameSession,v:View,ids:string[]){
    if(s.inventory[id]>1)backpackCellQuantity(ui,button,'×'+s.inventory[id],cell);
   },
  });
- const count=` · ${v.slot?EQUIPMENT_SLOT_NAMES[v.slot]:'装备'} ${ids.length}件`;
- ui.footer(`金币 ${s.player.gold}${count}`,[{label:v.scope==='all'?'仅看本职业':'显示所有职业',action:'inventory:scope-toggle',run:()=>{
+ const count=`${v.slot?EQUIPMENT_SLOT_NAMES[v.slot]:'装备'} ${ids.length} 件`;
+ ui.footer(count,[{label:v.scope==='all'?'仅看本职业':'显示所有职业',action:'inventory:scope-toggle',run:()=>{
   v.scope=v.scope==='all'?'current':'all';v.overviewScroll=0;redraw();
  }},{label:'人物详情',action:'attributes'},{back:true,label:'返回旅途',action:'close'}],undefined,footerSpace);
 }
@@ -380,34 +382,40 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  const worn=new Set(Object.values(s.equipment));
  const overview={back:true,label:'返回背包',action:'inventory:overview',run:()=>{v.inspecting=false;renderEquipmentPanel(hud,game);}};
  if(!ids.includes(v.selected))v.selected=ids.includes(s.equipment.weapon)?s.equipment.weapon:ids[0]??'';
- const inset=14,width=bagWidth-2*inset,toolbarY=ui.y(a+hu/2),scopeW=Math.max(74,hu);
- const categoryW=(width-2*(scopeW+gap)-3*gap)/4;
+ const gridStyle=D.equipmentGrid,inset=gridStyle.inset,width=bagWidth-2*inset,toolbarY=ui.y(a+hu/2);
+ const tabW=(width-6*gap)/6;
  BACKPACK_CATEGORIES.forEach(([key,label],i)=>{
-  ui.tab(ui.panel,label,ui.x(inset+categoryW/2+i*(categoryW+gap)),toolbarY,categoryW*u,'inventory-category:'+key,v.filter===key,0,()=>{
+  Controls.filterTab(ui,ui.panel,label,ui.x(inset+tabW/2+i*(tabW+gap)),toolbarY,tabW*u,'inventory-category:'+key,v.filter===key,()=>{
    selectEquipmentCategory(game,key);renderEquipmentPanel(hud,game);
-  },true,'quiet');
+  });
  });
+ P.separator(ui,ui.panel,ui.x(inset+4*(tabW+gap)),toolbarY,20);
  (['current','all'] as const).forEach((scope,i)=>{
-  ui.tab(ui.panel,scope==='current'?'本职业':'所有职业',ui.x(bagWidth-inset-(1.5-i)*scopeW-(1-i)*gap),toolbarY,scopeW*u,'inventory:scope:'+scope,v.scope===scope,0,()=>{
+  Controls.filterTab(ui,ui.panel,scope==='current'?'本职业':'所有职业',ui.x(bagWidth-inset-(1.5-i)*tabW-(1-i)*gap),toolbarY,tabW*u,'inventory:scope:'+scope,v.scope===scope,()=>{
    v.scope=scope;v.scroll=0;v.selected='';v.equipmentNotice='';renderEquipmentPanel(hud,game);
-  },true,'quiet');
+  });
  });
- const columns=Math.max(2,Math.min(5,Math.floor((width+gap)/(Math.max(hu,105)+gap))));
- const cellW=(width-(columns-1)*gap)/columns,iconSize=Math.min(73,cellW-10),targetH=Math.max(hu,iconSize+46),rowH=targetH+gap;
+ const columns=gridStyle.columns,cellW=(width-(columns-1)*gap)/columns;
  const gridTop=a+hu+gap,gridH=b-gridTop-4,rows=Math.ceil(ids.length/columns);
+ P.rule(ui,bag,0,ui.y(gridTop-gap/2)-ui.bodyY,width);
+ const targetH=Math.min(gridStyle.icon+gridStyle.captionHeight,ui.listRowHeight(gridH*u,Math.max(2,rows),gridStyle.minRow*u)/u);
+ const iconSize=Math.min(gridStyle.icon,cellW-10,targetH-gridStyle.captionHeight),rowH=targetH+gap;
  const grid=ui.scroll(bag,0,ui.y(gridTop+gridH/2)-ui.bodyY,width*u,gridH*u,Math.max(0,rows*rowH-gap)*u);
  grid.name='EquipmentGridContent';grid.parent!.name='EquipmentGridViewport';
  const scroll=grid.parent!.parent!.getComponent(ScrollView)!;
- mountBackpackRows(grid,scroll,ids.length,columns,rowH*u,gridH*u,v.scroll??0,i=>{
+ // Carry over a manual scroll, but reveal the selected tile when arriving from another grid.
+ const selectedTop=Math.max(0,Math.floor(ids.indexOf(v.selected)/columns))*rowH*u;
+ const offset=Math.min(selectedTop,Math.max(v.scroll??0,selectedTop+(targetH-gridH)*u));
+ mountBackpackRows(grid,scroll,ids.length,columns,rowH*u,gridH*u,offset,i=>{
   const id=ids[i],item=EQUIPMENT[id],n=ui.button(grid,'',(-width/2+cellW/2+i%columns*(cellW+gap))*u,(-targetH/2-Math.floor(i/columns)*rowH)*u,cellW*u,'inventory:item:'+id,true,false,targetH*u,()=>{
    v.scroll=scroll.getScrollOffset().y;v.selected=id;v.equipmentNotice='';renderEquipmentPanel(hud,game);
   },'catalog');
   const tile=equipmentTile(ui,n,item,iconSize*u,iconSize*u,v.selected===id);tile.host.setPosition(0,(targetH/2-iconSize/2-2)*u);
-  const title=ui.text(n,item.name,0,(-targetH/2+31)*u,(cellW-4)*u,22*u,C.ink,15*u);
+  const title=ui.text(n,item.name,0,(-targetH/2+31)*u,(cellW-4)*u,22*u,id===v.selected?F.color(D.colorRoles.selected):C.ink,D.typography.footer*u);
   title.horizontalAlign=Label.HorizontalAlign.CENTER;title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
   const caption=ui.text(n,item.quality+(worn.has(id)?' · '+et('badge.equipped'):''),0,(-targetH/2+10)*u,(cellW-4)*u,19*u,F.color(qualityFeedbackRole(item.quality)),12*u);caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;
   if(s.inventory[id]>1){
-   const count=ui.text(n,'×'+s.inventory[id],(cellW/2-17)*u,(iconSize/2+4)*u,31*u,18*u,C.ink,12*u);
+   const count=ui.text(n,'×'+s.inventory[id],(cellW/2-17)*u,(targetH/2-10)*u,31*u,18*u,C.ink,12*u);
    count.node.name='InventoryCount:'+id;count.horizontalAlign=Label.HorizontalAlign.RIGHT;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;
   }
   return n;
@@ -428,7 +436,7 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
   const host=hud.node('EquipmentDetailArt:'+item.id,ui.panel,ui.x(staff?770:709),ui.y(Y(staff?94:81)),w,h);
   EquipmentArt.slotIcon(host,item,w,h);
  }
- const title=L(iv.name,staff?652:709,staff?68:146,staff?146:250,staff?23:23.5);title.node.name='EquipmentDetailTitle';title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
+ const title=L(iv.name,staff?652:709,staff?68:146,staff?146:250,D.sheetDetail.title);title.node.name='EquipmentDetailTitle';title.enableWrapText=false;title.overflow=Label.Overflow.SHRINK;
  const suitable=item.exclusiveFamily?COMBAT_LOADOUTS[item.exclusiveFamily].name+'专属':item.kind==='sword'?'破军':item.kind==='bow'?'逐风':item.kind==='staff'?(exceptional?'法师':'烈焰 / 雷霆'):pt('common');
  title.color=C.ink;
  const subtitle=L(`${item.quality} · ${equipmentTypeName(item)} · ${suitable}`,staff?652:709,staff?109:171,staff?146:250,14);
@@ -471,7 +479,11 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  if(view.affixes.length)for(const affix of view.affixes){const full=forgingAffixText(affix),m=full.match(/^(.*?)\s*([+＋][\d.]+%?)$/);lines.push({label:m?.[1]??full,value:m?.[2]??'',icon:'stat-upgrade'});}else if(!foreign)lines.push({label:'强化属性',value:`0／${view.capacity}`,icon:'stat-upgrade'});
  // One measured scroll owns the whole detail body. Fixed source text used to
  // overlap the final stat rows, especially with wrapped acquisition sources.
- const detailTop=homewardDetailTop??Y(staff?180:194),detailHeight=(b-detailTop-6)*u,rowHeight=Math.max(22*u,Math.max(15*u,ui.minFont)*D.typography.lineHeight+4*u);
+ const detailTop=homewardDetailTop??Y(staff?180:194),detailHeight=(b-detailTop-6)*u;
+ const minimumPitch=Math.max(D.typography.body*u,ui.minFont)*D.typography.lineHeight+4*u;
+ // Leave the acquisition note below the fold when the divider would cut its first line.
+ const fit=Math.max(1,Math.floor(detailHeight/minimumPitch));
+ const rowHeight=detailHeight/(fit>=4&&lines.length===fit-1?lines.length:fit);
  const source=ui.text(detail,foreign?pt('inventory.foreign',{name:pt(`name.${family}`).slice(0,2)}):'来源：'+(iv.acquisitionSource??item.source??'已记录'),12*u,0,218*u,26*u,foreign?C.gold:C.ink,14.5*u);
  source.node.name='EquipmentDetailSource';source.verticalAlign=Label.VerticalAlign.TOP;source.overflow=Label.Overflow.RESIZE_HEIGHT;source.updateRenderData(true);
  const description=exceptional?equipmentBasePresentation(item,p.level).description:'';
@@ -482,7 +494,7 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  if(cap){cap.node.name='EquipmentDetailEnhancementCap';cap.overflow=Label.Overflow.RESIZE_HEIGHT;cap.updateRenderData(true);}
  const capHeight=cap?.node.getComponent(UITransform)!.height??0,contentHeight=lines.length*rowHeight+(effect?effectHeight+12*u:0)+16*u+sourceHeight+8*u+capHeight+4*u;
  const content=ui.scroll(detail,0,ui.y(detailTop)-detailHeight/2-ui.bodyY,252*u,detailHeight,contentHeight);content.name='EquipmentDetailContent';let cursor=0;
- lines.forEach((line,i)=>{const y=-cursor-rowHeight/2;P.art(ui,content,line.icon,-108*u,y,18,19);const label=ui.text(content,line.label+(line.value?'：'+line.value:''),17*u,y,218*u,rowHeight,C.ink,15*u);label.node.name='EquipmentDetailStat:'+i;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;cursor+=rowHeight;});
+ lines.forEach((line,i)=>{const y=-cursor-rowHeight/2;P.art(ui,content,line.icon,-108*u,y,18,19);const label=ui.text(content,line.label+(line.value?'：'+line.value:''),17*u,y,218*u,rowHeight,C.ink,D.typography.body*u);label.node.name='EquipmentDetailStat:'+i;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;cursor+=rowHeight;});
  if(effect){cursor+=12*u;effect.node.parent=content;effect.node.setPosition(0,-cursor-effectHeight/2);cursor+=effectHeight;}
  cursor+=7*u;P.rule(ui,content,0,-cursor,238);cursor+=9*u;source.node.parent=content;source.node.setPosition(12*u,-cursor-sourceHeight/2);P.art(ui,content,foreign?'info':'stat-source',-108*u,-cursor-source.lineHeight/2,19,17);cursor+=sourceHeight+8*u;
  if(cap){cap.node.parent=content;cap.node.setPosition(0,-cursor-capHeight/2);}
@@ -490,5 +502,11 @@ export function renderEquipmentPanel(hud:Hud,game:GameSession){
  const status=v.preparing?et('notice.loading'):v.equipmentNotice||(!access.available?access.reason:foreign?pt('inventory.browse'):blocked?equipmentChangeReason(change):change.offhand?et('notice.twoHanded'):v.slot?et('slot.target',{slot:EQUIPMENT_SLOT_NAMES[v.slot]}):pt(all?'inventory.browse':'inventory.default'));
  const protectedItem=isEpicOrHigher(item.quality);
  const dismantlingAction=(s.inventory[item.id]??0)>1?`dismantle-preview:one:${item.id}:inventory`:'dismantle:'+item.id;
- ui.footer(status,[{label:'前往铁匠',action:'service-go:lorn:'+item.id,enabled:!hud.trainingRange&&!v.preparing},{label,action:foreign?'profession-for:'+item.id:'inventory:equip',enabled:!v.preparing&&(foreign||change.available),primary:true,run:()=>hud.actions.click(foreign?'profession-for:'+item.id:'equip:'+item.id+(v.slot?':'+v.slot:''))},...(gems.eligible?[{label:'前往珠宝商',action:'service-go:jeweler:'+item.id,enabled:!hud.trainingRange&&!v.preparing}]:[]),{label:et(protectedItem?'dismantle.protected':'dismantle.action'),action:dismantlingAction,enabled:!protectedItem&&!v.preparing},overview]);
+ ui.footer(status,[
+  {label:et(protectedItem?'dismantle.protected':'dismantle.action'),action:dismantlingAction,enabled:!protectedItem&&!v.preparing},
+  {label:'前往铁匠',action:'service-go:lorn:'+item.id,enabled:!hud.trainingRange&&!v.preparing},
+  ...(gems.eligible?[{label:'前往珠宝商',action:'service-go:jeweler:'+item.id,enabled:!hud.trainingRange&&!v.preparing}]:[]),
+  {label,action:foreign?'profession-for:'+item.id:'inventory:equip',enabled:!v.preparing&&(foreign||change.available),primary:true,run:()=>hud.actions.click(foreign?'profession-for:'+item.id:'equip:'+item.id+(v.slot?':'+v.slot:''))},
+  overview,
+ ]);
 }

@@ -1,3 +1,4 @@
+import {GUILD_ITEMS} from '../automation/GuildRewards';
 import type {CombatFamily} from '../../progression/common/CombatLoadouts';
 import {OPENING_ITEMS} from '../chapters/chapter-01/OpeningJourney';
 import {EQUIPMENT_CATALOG} from './EquipmentCatalog';
@@ -23,7 +24,7 @@ export interface ItemDef {
  passive?:WeaponDamagePassive|'oath-guard'|'hunt-renewal';
 }
 /** Permanent equipment catalog. Authored scroll discoveries use separate skill receipts. */
-export const EQUIPMENT:Record<string,ItemDef> = Object.fromEntries([...EQUIPMENT_CATALOG,...GROWING_ITEMS,...CHAPTER_WEAPONS,...LIFECYCLE_ITEMS,...FIELD_QUEST_ITEMS,...OPENING_ITEMS].map(item=>[item.id,{...item,description:EQUIPMENT_EFFECTS[item.id]??item.description}]));
+export const EQUIPMENT:Record<string,ItemDef> = Object.fromEntries([...EQUIPMENT_CATALOG,...GROWING_ITEMS,...CHAPTER_WEAPONS,...LIFECYCLE_ITEMS,...FIELD_QUEST_ITEMS,...GUILD_ITEMS,...OPENING_ITEMS].map(item=>[item.id,{...item,description:EQUIPMENT_EFFECTS[item.id]??item.description}]));
 export function isRegularEquipmentLoot(id:string):boolean {
  if(id.startsWith('OPEN_'))return false;
  const quality=EQUIPMENT[id]?.quality;

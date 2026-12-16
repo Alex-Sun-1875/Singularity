@@ -58,9 +58,24 @@ float reflection(vec3 r,vec3 light){
 float ribbon(vec3 r,vec3 light){
  return 0.5*(pow(max(dot(r,light),0.0),11.0)+pow(max(dot(r,light*vec3(-1,1,1)),0.0),11.0));
 }
-vec4 frag(){
+// Shared with the data lab. Finish IDs: 0 gold, 1 silver, 2 purple.
+vec3 brightSilver(vec3 gold,float digit){
+ float luma=dot(gold,vec3(0.2126,0.7152,0.0722));
+ // Soften the triangular shadows without changing the specular peaks or engraving.
+ vec3 offset=position-direction*dot(position,direction);
+ float slope=dot(offset,vec3(-0.5,0.86,0.18));
+ float tilt=dot(direction,vec3(0.38,-0.22,-0.09));
+ float sheen=1.0-smoothstep(0.015,0.185,abs(slope+tilt));
+ float facet=smoothstep(-0.105,0.105,0.58*abs(offset.x)-offset.y);
+ float tone=smoothstep(0.132,0.82,luma+0.30*slope+0.145*(facet-0.38));
+ vec3 metal=mix(vec3(0.455,0.461,0.493),vec3(0.955,0.956,0.975),tone);
+ metal=mix(metal,vec3(1.0,0.988,0.98),sheen*0.78);
+ vec3 ink=vec3(0.08,0.095,0.125)+0.095*luma;
+ return mix(metal,ink,smoothstep(0.025,0.78,digit));
+}
+vec3 dieSurface(float finishId,float eyeScale){
  vec3 n=normalize(direction);
- vec3 eye=normalize(vec3(0,0,1)-position*parallax);
+ vec3 eye=normalize(vec3(0,0,1)-position*eyeScale);
  vec3 r=reflect(-eye,n);
  vec3 vertical=vec3(1,-1,1);
  vec3 broadLight=normalize(vec3(-0.6,0.65,1.0));
@@ -75,8 +90,10 @@ vec4 frag(){
  float light=clamp(0.17+key*0.46+sky*0.23+window*0.22+strip*0.14+(m-0.5)*0.12,0.0,1.0);
  vec3 gold=vec3(0.27+0.725*pow(light,0.88),0.15+0.72*pow(light,2.02),0.012+0.075*pow(light,3.2));
  gold=mix(gold,vec3(1.0,0.916,0.31),window*0.065+strip*0.17+rim*0.075);
+ float digit=0.0;
  if(marking.x>=0.0){
    vec2 cut=mark(marking);
+   digit=cut.x;
    vec2 shifted=mark(marking+vec2(-0.0015,-0.0020));
    vec2 glint=max(vec2(0),cut-mark(marking+vec2(0.0011,0.0016)));
    gold*=1.0-0.38*max(0.0,shifted.x-cut.x)-0.16*cut.y;
@@ -89,14 +106,22 @@ vec4 frag(){
    float edge=clamp(window*0.25+strip*0.58+sky*0.16,0.0,0.76);
    gold=mix(gold,vec3(1.0,0.936,0.335),edge);
  }
- if(framing.z>0.5){
-   float value=dot(gold,vec3(0.2126,0.7152,0.0722));
-   gold=(1.152*value-0.1)*vec3(0.93,1.0,1.07);
+ if(finishId>1.5){
+   // Match the original crystal purple (225 degree hue rotation, 85% saturation).
+   return vec3(dot(gold,vec3(-0.1320,1.5746,-0.4425)),
+               dot(gold,vec3(0.2551,0.4596,0.2853)),
+               dot(gold,vec3(0.8140,0.7151,-0.5291)));
  }
+ if(finishId>0.5)return brightSilver(gold,digit);
+ return gold;
+}
+vec4 frag(){
+ vec3 surface=dieSurface(framing.z,parallax);
  if(framing.w>0.0 && framing.w<1.0){
    float stripe=abs(dot(position.xy,vec2(0.91,-0.41))-mix(-1.45,1.45,framing.w));
-   gold=mix(gold,vec3(1.0,0.97,0.85),0.36*(1.0-smoothstep(0.0,0.38,stripe)));
+   vec3 shine=framing.z>0.5?vec3(0.97):vec3(1.0,0.97,0.85);
+   surface=mix(surface,shine,0.36*(1.0-smoothstep(0.0,0.38,stripe)));
  }
- return vec4(clamp(gold,0.0,1.0),1.0);
+ return vec4(clamp(surface,0.0,1.0),1.0);
 }
 }%

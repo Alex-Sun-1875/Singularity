@@ -82,12 +82,16 @@ CCProgram room-cutaway-fs %{
       if (texel.a < .45) discard;
     #endif
     #if INN_ATLAS
-      // Only the oak tile receives the walker's contact shadow.
-      if (uv.x < .61 && uv.y < .5) {
+      // Warm daylight on the oak and furnishings. Keep the painted lamp
+      // highlights and their flicker mask independent of the lifted midtones.
+      float glow = smoothstep(.68,.98,stone.r) * smoothstep(.05,.48,stone.r-stone.b);
+      bool oak = uv.x < .61 && uv.y < .5;
+      vec3 exposure = oak ? vec3(.23,.315,.475) : vec3(.47,.52,.60);
+      stone /= exposure + (vec3(1.0)-exposure)*stone;
+      if (oak) {
         vec2 feet = footOffset * vec2(1.48, 1.92);
         stone *= .46 + .54 * smoothstep(.03, 1.0, dot(feet,feet));
       }
-      float glow = smoothstep(.68,.98,stone.r) * smoothstep(.05,.48,stone.r-stone.b);
       stone += vec3(.16,.105,.04) * (pigment.a-.42) * glow;
     #endif
     #if CAVERN_RELIEF

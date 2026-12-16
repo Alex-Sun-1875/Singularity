@@ -22,6 +22,9 @@ export async function loadTreasureDie():Promise<TreasureDieAssets>{
 }
 
 const TAU=Math.PI*2;
+// These finish IDs match the shared die-gold.effect shader. Keep camera slots independent.
+export enum DieFinish { Gold=0, Silver=1, Purple=2 }
+const DIE_LAYERS=[1<<20,1<<15,1<<14];
 
 /** The review model and its engraved texture render into one native UI sprite. */
 export class TreasureDie {
@@ -42,14 +45,14 @@ export class TreasureDie {
  private readonly transformed=new Vec3();
  private readonly orientation=new Vec4();
  private readonly framing=new Vec4(1,0,0,0);
- constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number,readonly duration:number,private readonly silver=false){
+ constructor(host:Node,private readonly assets:TreasureDieAssets,private readonly width:number,private readonly height:number,private readonly unit:number,private readonly side:number,readonly duration:number,slot=0,private readonly finish=DieFinish.Gold){
   const {shape,carving,effect}=assets;
   this.radius=Math.min(73*unit,height*.29,width*.23)*1.035;
   this.vertices=shape.vertices.map(v=>new Vec3(...v));
   this.poses=Object.fromEntries(Object.entries(shape.poses).map(([score,q])=>[score,new Quat(...q)]));
   this.axis=new Vec3(.82,side*.94,side*.31).normalize();
   // The shader writes clip coordinates directly, so each camera must see only its own die.
-  const layer=1<<(silver?15:20);
+  const layer=DIE_LAYERS[slot];
   this.stage=new Node('TreasureDieStage');host.scene!.addChild(this.stage);this.stage.setPosition(11000,0,11000);
   const die=new Node('TreasureDieMesh');die.layer=layer;this.stage.addChild(die);
   this.mesh=utils.createMesh({positions:shape.positions,normals:shape.normals,uvs:shape.uvs,indices:shape.indices,minPos:new Vec3(-1,-1,-1),maxPos:new Vec3(1,1,1)});
@@ -70,10 +73,10 @@ export class TreasureDie {
 
  draw(score:number,elapsed:number,sweep=0){
   const {width,height,unit,side,pose,radius}=this;
-  const {drift,focus,opacity,lift,tumble,perspective}=D20Motion.pose(elapsed,this.duration,side);
+  const {drift,focus,opacity,lift,tumble,turns,perspective}=D20Motion.pose(elapsed,this.duration,side);
   if(tumble===1)pose.set(this.poses[score]);
   else {
-   Quat.fromAxisAngle(this.twist,this.axis,tumble*2*TAU);
+   Quat.fromAxisAngle(this.twist,this.axis,turns*TAU);
    Quat.slerp(pose,this.poses[16],this.poses[score],tumble);
    Quat.multiply(pose,this.twist,pose);
   }
@@ -87,13 +90,15 @@ export class TreasureDie {
    support=Math.max(support,(ROUND-y*CORE)*radius/(1-z*CORE*parallax));
   }
   const y=floor+support+lift*height,shadowRadius=radius*(.86+lift*1.4+.26*focus),shadowFloor=floor-3*unit;
-  this.shadow.node.setPosition(x,shadowFloor+(y-shadowFloor)*focus);
-  this.shadow.node.getComponent(UITransform)!.setContentSize(2*shadowRadius,2*shadowRadius*(.23+.77*focus));
+  // Keep the silver die's soft shadow near the contact point as it settles.
+  const shadowFocus=this.finish===DieFinish.Silver?focus*.18:focus;
+  this.shadow.node.setPosition(x,shadowFloor+(y-shadowFloor)*shadowFocus);
+  this.shadow.node.getComponent(UITransform)!.setContentSize(2*shadowRadius,2*shadowRadius*(.23+.77*shadowFocus));
   this.shadow.color=new Color(255,255,255,Math.round(255*opacity*(.49-lift*1.35-.26*focus)));
   this.sprite.node.setPosition(x,y);
   this.sprite.color=new Color(255,255,255,Math.round(255*opacity));
   this.material.setProperty('pose',this.orientation.set(pose.x,pose.y,pose.z,pose.w));
-  this.material.setProperty('framing',this.framing.set(focus,parallax,this.silver?1:0,sweep));
+  this.material.setProperty('framing',this.framing.set(focus,parallax,this.finish,sweep));
   this.camera.enabled=true;
   if(elapsed>=this.duration)director.once(Director.EVENT_AFTER_DRAW,()=>{if(this.camera.isValid)this.camera.enabled=false;});
  }

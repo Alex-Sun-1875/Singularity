@@ -1,0 +1,156 @@
+/* Web-only workshop. Size the recipe against the space left by the tool navigation. */
+main[data-panel=gems] > *{max-width:1140px}
+main[data-panel=gems] #source{line-height:1.55;font-family:inherit;font-size:14px}
+main[data-panel=gems][data-mode=single] #inputs{display:block;container:workshop / inline-size}
+#inputs h2{font-size:18px;font-weight:600;letter-spacing:.5px;margin:0}
+.gem-controls,.gem-controls label,#gem-simulate,#gem-score label{display:flex;align-items:center;gap:10px}
+.gem-controls{gap:16px}
+.gem-controls{scroll-margin-top:6px}
+.gem-controls label,#gem-score label{flex:none;font-size:14px;white-space:nowrap;color:#bdc9c9}
+.gem-controls select,#gem-score select{width:106px}
+.gem-controls select[name=stat]{width:128px}
+.gem-controls input{width:108px}
+#inputs .gem-controls :is(button,input,select),#gem-score select{min-height:46px}
+.gem-recipe{
+ background:radial-gradient(ellipse 55% 120% at 79% 68%,#19393b80,transparent),linear-gradient(115deg,#20292b,#151d22 67%);
+ border:1px solid #44433b;border-radius:10px;overflow:hidden;
+}
+.gem-recipe .gem-controls{padding:14px 24px;border-bottom:1px solid #9dbaa01f;background:#0c131638}
+.gem-recipe h2{color:var(--gold)}
+.gem-equation{display:grid;grid-template-columns:1fr auto .84fr auto 1.18fr;align-items:center;text-align:center;gap:10px;padding:24px 18px 16px}
+.gem-equation>span{font:300 30px/1 system-ui;color:#b2a182}
+.gem-arrow{width:clamp(40px,6cqw,74px);height:auto;color:var(--gold);stroke-width:2}
+.gem-item{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left}
+.gem-item strong{font-weight:600;font-size:clamp(17px,2cqw,22px);line-height:1.4}
+.gem-item p,#gem-unlock,#gem-totals>p,#gem-rule,.gem-preview p,#gem-source{color:#a6b7bb;font-size:14px;line-height:1.65}
+.gem-item p{margin-top:4px}
+.gem-item:last-child p,#gem-yield{color:#94e3d3}
+#gem-fee{color:#f1d099}
+.gem-art{display:grid;place-items:center;position:relative;width:clamp(66px,8cqw,90px);aspect-ratio:1;flex:none;isolation:isolate}
+.gem-art:before,.gem-art:after{content:"";position:absolute;inset:5%;border-radius:50%;border:1px solid #d4c49342}
+.gem-art:before{background:radial-gradient(#557c7366,#0e171b61 68%);box-shadow:0 0 30px #6dd3b618}
+.gem-art:after{inset:0;border-color:transparent #b1996959;transform:rotate(45deg)}
+.gem-art img{position:absolute;z-index:1;width:73%;filter:drop-shadow(0 4px 4px #080c0d88)}
+.gem-art img[src*="coin"]{width:61%}
+#gem-material img:not(:only-child){width:52%;transform:translate(-32%,16%) rotate(-14deg)}
+#gem-material img:nth-child(2){transform:translate(32%,16%) rotate(15deg)}
+#gem-material img:nth-child(3){transform:translate(0,-32%)}
+#gem-product{background:radial-gradient(#7aeada27,transparent 70%)}
+#gem-product:before{border-color:#d9c08580}
+#gem-product img{width:82%}
+#gem-special span{display:inline-block;margin-inline:9px}
+#gem-special span:first-child{color:#f0b8aa}
+#gem-special{font-size:15px;text-align:center;line-height:1.5;color:var(--gold);padding:0 12px 5px}
+#gem-yield span{display:inline-block}
+#gem-yield span:first-child{font-size:.82em;margin-right:4px}
+#gem-unlock{display:flex;align-items:center;justify-content:center;gap:16px;padding:0 16px 15px;text-align:center;font-size:13px}
+#gem-unlock:before,#gem-unlock:after{content:"";width:12%;height:1px;background:linear-gradient(90deg,transparent,#99825478)}
+#gem-unlock:after{transform:rotate(180deg)}
+#gem-unlock.locked{color:var(--gold)}
+
+.gem-single,.gem-odds{padding:26px 0;border-bottom:1px solid var(--line)}
+#gem-bands button:hover{background:#222f33;border-color:#647776}
+#gem-simulate{margin-left:auto;justify-content:center;min-width:184px;padding:8px 18px;font-weight:650;font-size:15px}
+#inputs button:disabled{cursor:default;opacity:.48}
+#gem-totals .stats{margin:16px 0 10px;padding:16px 0;background:#171f24;border-color:#2a383e}
+#gem-totals .stat:first-child strong{color:var(--fg)}
+#gem-totals .stat:nth-child(2) strong{color:var(--gold)}
+#gem-totals .stat:nth-child(3) strong{color:var(--accent)}
+#gem-totals .stat:last-child strong{font-weight:400}
+
+#gem-rule{margin:6px 0 16px}
+.gem-compare{display:grid;grid-template-columns:1.8fr 1fr;gap:18px}
+#gem-bands{display:grid;gap:8px}
+#gem-bands button{display:grid;grid-template-columns:88px minmax(0,1fr) minmax(145px,.6fr);gap:22px;align-items:center;text-align:left;padding:8px 18px;min-height:48px;background:var(--panel);border-color:transparent;color:#dce6e6;font-size:15px}
+#gem-bands button[aria-pressed=true]{color:var(--gold);background:#2b2821;border-color:#85693e}
+#gem-bands button>span:last-child{text-align:right;font-weight:550}
+#gem-bands b{font-weight:500}
+.gem-chance{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.gem-chance:before{content:"";flex:1;height:6px;background:linear-gradient(90deg,var(--accent) var(--chance),#364144 var(--chance));border-radius:2px}
+[aria-pressed=true] .gem-chance:before{background:linear-gradient(90deg,var(--gold) var(--chance),#474238 var(--chance))}
+.gem-preview{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center;text-align:center;padding:12px 16px;border:1px solid var(--line);background:var(--panel);border-radius:8px}
+#gem-preview-yield{font-size:20px;font-weight:600;color:var(--gold)}
+#gem-source{margin-top:12px;font-size:13px;overflow-wrap:anywhere}
+
+@container workshop (max-width:740px){
+ #gem-target{gap:12px}
+ #gem-target label{gap:6px}
+ #gem-target select{width:80px}
+ #gem-target select[name=stat]{width:112px}
+}
+@container workshop (max-width:900px){
+ .gem-item{flex-direction:column;gap:5px;text-align:center}
+ .gem-item strong{font-size:17px}
+ .gem-item p{margin:0;font-size:13px}
+ .gem-equation{padding:16px 8px 10px;gap:4px}
+ .gem-recipe .gem-controls{padding:10px 16px}
+ #gem-unlock{padding-bottom:10px}
+ .gem-single,.gem-odds{padding:18px 0}
+ .gem-controls,.gem-compare{gap:10px}
+ #gem-simulate{min-width:154px;font-size:14px;padding-inline:12px;gap:7px}
+ #gem-totals .stat{padding:0 12px}
+ #gem-bands button{padding:7px 10px;gap:10px;grid-template-columns:66px minmax(0,1fr) 143px;font-size:14px}
+ .gem-preview{padding:10px}
+ .gem-preview p{font-size:13px}
+ #gem-preview-yield{font-size:17px}
+}
+@container workshop (max-width:615px){
+ .gem-controls{flex-wrap:wrap}
+ #gem-target{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}
+ #gem-target h2{grid-column:1/-1}
+ #gem-target label{flex-direction:column;align-items:start;min-width:0;gap:4px}
+ #gem-target select,#gem-target select[name=stat]{width:100%;padding-inline:6px}
+ #gem-special{font-size:14px}
+ .gem-controls label{flex:1}
+ .gem-controls select,.gem-controls select[name=stat]{width:100%}
+ .gem-controls h2{width:100%}
+ .gem-single .gem-controls h2{width:auto;margin-right:auto}
+ #gem-simulate{order:3;flex:1}
+ #gem-totals .stats{grid-template-columns:1fr 1fr;row-gap:14px}
+ #gem-totals .stat:nth-child(3){border:0}
+ .gem-compare{grid-template-columns:1fr}
+ .gem-preview{display:grid;grid-template-columns:auto 1fr;gap:4px}
+ #gem-score select{width:84px}
+ .gem-preview p{grid-column:1/-1}
+}
+@container workshop (max-width:615px) and (min-width:491px){
+ .gem-controls h2{width:auto}
+ .gem-controls select,.gem-controls select[name=stat]{width:100px}
+ .gem-single .gem-controls{justify-content:space-between;gap:8px}
+ #gem-simulate{min-width:auto;padding-inline:8px;flex:none}
+ #gem-simulate svg{display:none}
+ #gem-totals .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #gem-totals .stat{padding-inline:8px}
+ #gem-totals .stat:nth-child(3){border-left:1px solid #354145}
+}
+@container workshop (max-width:490px){
+ .gem-controls label{flex-direction:column;align-items:start;gap:4px}
+ .gem-equation{grid-template-columns:1fr 12px .8fr 21px 1fr;gap:3px;padding-inline:4px;align-items:start}
+ .gem-equation>span,.gem-arrow{align-self:center;width:100%;font-size:18px}
+ .gem-art{width:58px}
+ .gem-item strong{font-size:14px}
+ #gem-yield span{display:block}
+ .gem-item p{font-size:12px}
+ #gem-unlock{padding:0 10px 10px;font-size:12px;gap:0}
+ #gem-unlock:after,#gem-unlock:before{display:none}
+ #gem-simulate{width:100%}
+ #gem-bands button{grid-template-columns:61px minmax(0,1fr) 126px;gap:6px;padding-inline:8px;font-size:13px}
+ #gem-score label{gap:6px;font-size:13px}
+ #gem-preview-yield{font-size:15px}
+}
+@media(pointer:coarse),(max-width:1050px){
+ #inputs .gem-controls :is(button,input,select),#gem-score select{min-height:48px}
+}
+@media(max-height:500px) and (min-width:721px){
+ .gem-recipe .gem-controls{padding:6px 14px}
+ .gem-equation{padding:10px 8px 8px}
+ .gem-art{width:54px}
+ .gem-item{flex-direction:row;text-align:left;gap:6px}
+ .gem-item strong{font-size:15px}
+ .gem-item p{font-size:12px}
+ #gem-unlock{padding-bottom:7px}
+ .gem-single,.gem-odds{padding:13px 0}
+ #gem-totals .stats{padding:10px 0;margin:10px 0 6px}
+ #gem-totals .stat strong{margin-top:2px}
+ #gem-totals>p{font-size:13px}
+}

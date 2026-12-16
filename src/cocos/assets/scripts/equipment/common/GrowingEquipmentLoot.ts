@@ -1,3 +1,5 @@
+import {validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
+import {validGuildSource} from '../../treasure/common/GuildVault';
 import type {GameState,EnemyState} from '../../core/GameSession';
 import {GROWING_EQUIPMENT,GROWING_SCENES,GROWING_QUESTS} from '../../data/equipment/GrowingEquipment';
 import {validBossEquipmentSource} from './BossLoot';
@@ -47,6 +49,8 @@ export function validGrowingSource(s:GameState,id:string,source:string):boolean 
 }
 export function validGrowingDropSource(s:GameState,id:string,source:string):boolean {
  if(!GROWING_EQUIPMENT[id])return false;
+ if(source.startsWith('guild-box:'))return validGuildSource(s,id,source);
+ if(source.startsWith('treasure:'))return validTreasureEquipmentSource(s,id,source);
  if(source.startsWith('redeem:'))return validRedemptionEquipmentSource(s,id,source);
  if(source.startsWith('boss:v3:'))return validBossEquipmentSource(s,id,source);
  if(source.startsWith('campaign:')){

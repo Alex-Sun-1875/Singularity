@@ -1,7 +1,7 @@
 import type {AreaDef} from '../../core/Contracts';
 import type {StreetHouse} from '../../data/world/StonebridgeTown';
 import {houseFabric} from '../../data/world/StonebridgeInteriors';
-import {doorOpening} from './TownDoorLeaves';
+import {doorOpening} from './DoorThreshold';
 import {HouseGeometry,Finish as F,type P} from './HouseGeometry';
 
 export const HOUSE_ATLAS='flat2d/terrain-v1/stonebridge-house-kit';

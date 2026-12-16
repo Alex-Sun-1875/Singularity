@@ -114,7 +114,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  }
  if(menu==='hunting'){
   const high=s.progression.level>=11,ids=high?['H03','H04','H07','H17','S02','S08']:['S02','S03','S04','S08','S17'];
-  hud.showList('出发狩猎',`旅店与石桥镇是安全区。第一猎区：出旅店 → 石桥镇东侧通道 → 南渡码头。抵达后，兽群就在落点西北侧。\n同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。任务与刷怪都能升级、获得武器。`,ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪${id==='H17'?' · 可选巨兽首领':''} · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}]);return;
+  hud.showList('出发狩猎',`旅店与石桥镇是安全区。第一猎区：出旅店 → 石桥镇东侧通道 → 南渡码头。抵达后，兽群就在落点西北侧。\n同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。任务与刷怪都能升级、获得武器。`,ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪${id==='H17'?' · 可选巨兽首领':''} · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}],0,{management:true});return;
  }
  if(menu==='campaign-log'){const scenes=CAMPAIGN_SCENES.filter(d=>s.receipts[`campaign:seen:${d.id}`]);hud.showList(ct('ui.logTitle'),ct('ui.logDescription'),scenes.map(d=>({label:ct(d.title),detail:ct('ui.chapter',{chapter:d.chapter,area:getArea(d.area).name}),action:'campaign-log:'+d.id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:ct('ui.return'),action:'close'}]);return;}
  if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${ct(b.speaker)}: ${ct(b.text)}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
@@ -124,7 +124,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(menu==='navigation'){
   const area=getArea(s.area),p=s.player,metres=(q:{x:number;z:number})=>Math.ceil(Math.hypot(p.x-q.x,p.z-q.z));
   const rows=[...area.objects.filter(o=>!isArtifactClue(o)&&game.interactionVisible(o)&&(o.action!=='journey_task'||game.journey.currentTask()?.id===o.eventId&&game.journey.currentTask()?.goal==='observe')).map(o=>({label:o.label,detail:`${metres(o)}米 · 抵达后自动打开交互`,action:'auto:object:'+o.id})),...area.exits.map(e=>({label:e.label,detail:game.exitRequirement(e)??`${metres(e)}米 · 自动步行并通过出口`,action:'auto:exit:'+e.id,disabled:!!game.exitRequirement(e)}))];
-  hud.showList('前往场景目标','移动可随时接管，抵达目标后自动打开交互。',rows,[{label:tradingText('title'),action:'services'},{label:'打开地图',action:'map'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{placement:'left',width:sys.isMobile?620:500,quiet:true});return;
+  hud.showList('前往场景目标','移动可随时接管，抵达目标后自动打开交互。',rows,[{label:tradingText('title'),action:'services'},{label:'打开地图',action:'map'},{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{placement:'left',width:sys.isMobile?620:500,quiet:true,management:true});return;
  }
  if(menu==='checks'){renderCombatPanel(hud,game,'skills');return;}
  if(menu==='attributes'){renderCharacterStats(hud,game);return;}
@@ -140,24 +140,24 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    athletics:'凭借力量与身体控制，应对攀爬、推移和障碍。',
   };
   const actions=Object.values(descriptions);
-  hud.show('探索手段',actions.join('\n\n'),[{label:'机遇记录',action:'check-history'},{back:true,label:'返回技能',action:'checks'}]);return;
+  hud.show('探索手段',actions.join('\n\n'),[{label:'机遇记录',action:'check-history'},{back:true,label:'返回技能',action:'checks'}],false,{management:true});return;
  }
  if(menu==='equipment-catalog'&&BUILD_PROFILE.quickVerification){renderEquipmentGallery(hud,game);return;}
  if(menu==='check-history'){
-  const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。调查机关和线索后，可以在这里回顾发现。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{back:true,label:'探索手段',action:'exploration-skills'}]);return;}
+  const entries=Object.entries(s.dice.records),gears=Object.entries(s.dice.gear??{});if(!entries.length&&!gears.length){hud.show('机遇记录','这里记录探索行动与装备获得情况。调查机关和线索后，可以在这里回顾发现。获得装备后直接入袋，可在背包查看说明与基础属性，随机属性在强化中追加。',[{back:true,label:'探索手段',action:'exploration-skills'}],false,{management:true});return;}
   const rows=entries.map(([id,r])=>({label:SKILL_CHECKS[id].title,detail:r.committed?'已记录':'待确认',action:'check-log:'+id}));
   rows.push(...gears.map(([id])=>({label:`获得装备 · ${EQUIPMENT[id].name}`,detail:`${EQUIPMENT[id].quality} · 已入袋 · 已记录`,action:'check-log:gear:'+id})));
-  hud.showList('机遇记录',`余烬 ${s.dice.inspiration}/4 · 探索行动与装备获得记录`,rows,[{back:true,label:'探索手段',action:'exploration-skills'}]);return;
+  hud.showList('机遇记录',`余烬 ${s.dice.inspiration}/4 · 探索行动与装备获得记录`,rows,[{back:true,label:'探索手段',action:'exploration-skills'}],0,{management:true});return;
  }
- if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const body=`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}]);return;}}
- if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,roll.success?d.successText:d.failureText,[{back:true,label:'返回记录',action:'check-history'},{label:'返回旅途',action:'close'}]);return;}}
+ if(menu.startsWith('check-log:gear:')){const id=menu.slice(15),r=s.dice.gear?.[id];if(r){const body=`获得记录 · ${EQUIPMENT[id].quality}\n${EQUIPMENT[id].description}\n\n装备已入袋，无需逐件确认。可在背包查看属性，随机属性在装备强化中追加。`;hud.show(EQUIPMENT[id].name,body,[{back:true,label:'返回记录',action:'check-history'},{label:'背包',action:'inventory'}],false,{management:true});return;}}
+ if(menu.startsWith('check-log:')){const id=menu.slice(10),r=s.dice.records[id],d=SKILL_CHECKS[id];if(r&&d){const roll=r.rolls[r.rolls.length-1];hud.show(d.title,roll.success?d.successText:d.failureText,[{back:true,label:'返回记录',action:'check-history'},{label:'返回旅途',action:'close'}],false,{management:true});return;}}
  if(menu==='inventory'||menu==='equipment'){renderEquipmentPanel(hud,game);return;}
  if(menu==='inventory-materials'||menu==='inventory-supplies'){renderBackpackStock(hud,game,menu==='inventory-materials');return;}
  if(renderEquipmentDismantling(hud,game,menu))return;
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部「自动」展开后可选人物、挂机或悬赏。人物会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。悬赏从6级开放，每天自动完成最多10单，暂停后可查看悬赏战报。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索时按 Enter 或空格继续，G 采用线索，R 消耗余烬再试一次。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}]);return;}
+ if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部「自动」展开后可选人物、挂机或悬赏。人物会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。悬赏从6级开放，每天自动完成最多10单，暂停后可查看悬赏战报。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索时按 Enter 或空格继续，G 采用线索，R 消耗余烬再试一次。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}],false,{management:true});return;}
  if(menu==='settings'){
   const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;
@@ -205,5 +205,5 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   game.developmentTools.enabled?{label:'返回原旅程',detail:'保留本次验证进度',action:'quick-return'}:{label:startText('restart'),detail:startText('restart.detail'),action:'new'},
- ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',width:sys.isMobile?620:500});
+ ],[{label:'继续旅途',action:'close'}],hud.touchTargetSize,{placement:'right',management:true,width:sys.isMobile?620:500});
 }

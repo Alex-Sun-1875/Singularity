@@ -6,7 +6,7 @@ const {verifyBuild}=require('../build-profile.cjs');
 const {run}=require('../game-data/generate.cjs');
 const project=path.resolve(__dirname,'../..'),base=path.join(project,'assets/scripts/data');
 const read=file=>fs.readFileSync(file,'utf8');
-const webFiles=['index.html','style.css','main.js'];
+const webFiles=['index.html','style.css','main.js','gems.js','gems.css','ui.js','plans.js','catalog.js','plans.css','resources.js','resources.css','dice.js','palette.js','roll.js','roll.css','roll-models.js','batch.js','batch.css'];
 function list(dir){
  return fs.readdirSync(dir,{withFileTypes:true}).flatMap(item=>{
   const file=path.join(dir,item.name);
@@ -34,12 +34,35 @@ async function compile(dest){
    }));
   }}]
  });
- const digest=crypto.createHash('sha256').update(compiled.outputFiles[0].contents);
+ // Use the game's timing/pose code and the existing Web D20 renderer, without a second random draw.
+ const effect=read(path.join(project,'assets/resources/ui/treasure-v2/die-gold.effect'));
+ const finish=effect.match(/vec3 brightSilver\([\s\S]*?(?=\nvec4 frag\(\))/)?.[0];
+ if(!finish)throw Error('Missing D20 material colours');
+ const dice=await build({
+  define:{D20_FINISH_GLSL:JSON.stringify(finish)},
+  stdin:{resolveDir:__dirname,contents:read(path.resolve(project,'../../source-art/ui/treasure-v2/d20.js'))+
+    "\nexport {TreasureD20};export {D20Motion} from '../../assets/scripts/dice/runtime/D20Motion';"},
+  target:'es2020',platform:'browser',format:'esm',bundle:true,write:false,minify:true
+ });
+ const symbols=read(path.join(__dirname,'materials.svg'));
+ const digest=crypto.createHash('sha256').update(compiled.outputFiles[0].contents).update(dice.outputFiles[0].contents).update(symbols);
  for(const file of webFiles)digest.update(read(path.join(__dirname,file)));
+ const art=['equipment/v3/lucky-ring.png',...tables.gem.map(row=>'equipment/gem-jewels-v1/tier-'+row.id+'.png'),
+  ...['health','focus'].map(kind=>'equipment/supplies-v2/'+kind+'-bottle.png'),
+  ...fs.readdirSync(path.join(project,'assets/resources/ui/combat-relief')).filter(f=>/^rpg-.*\.png$/.test(f)).map(f=>'ui/combat-relief/'+f),
+  ...['sword','bow','staff','offhand','chest','feet','hands','head','necklace','ring'].map(kind=>'ui/quiet-bronze/rpg-equipment-'+kind+'.png'),
+  ...['coin-v2','attribute-dexterity','attribute-strength','attribute-intellect','attribute-vitality','iron-v3',
+   'stat-power-v3','stat-armor-v3','stat-criticalChance-v3','forge-stage-v7','forge-limit-v7','family-thu-v3','equipment-source-v5','forge-approved-room-v7'].map(name=>'ui/quiet-bronze/rpg-'+name+'.png'),
+  ...['-bronze','-silver','','-dragon','-divine'].map(tier=>'ui/treasure-v2/chest'+tier+'-closed.png')]
+  .map(file=>path.join(project,'assets/resources',file));
+ for(const file of art)digest.update(fs.readFileSync(file));
  const hash=digest.digest('hex').slice(0,10);
  fs.mkdirSync(dest,{recursive:true});
- for(const file of webFiles)fs.writeFileSync(path.join(dest,file),read(path.join(__dirname,file)).replaceAll('__REVISION__',hash));
- fs.writeFileSync(path.join(dest,'rules.js'),compiled.outputFiles[0].contents);
+ for(const file of art)fs.copyFileSync(file,path.join(dest,path.basename(file)));
+ // Existing preview processes may still serve .js as text/plain on Windows.
+ for(const file of webFiles)fs.writeFileSync(path.join(dest,file.replace(/\.js$/,'.mjs')),read(path.join(__dirname,file)).replaceAll('__REVISION__',hash).replace('<!--resource-symbols-->',symbols));
+ fs.writeFileSync(path.join(dest,'d20.mjs'),dice.outputFiles[0].contents);
+ fs.writeFileSync(path.join(dest,'rules.mjs'),compiled.outputFiles[0].contents);
  console.log('Web 数据调试 '+hash+' · '+names.length+' 张源表 · '+modules.length+' 个模块');
 }
 async function embed(directory){

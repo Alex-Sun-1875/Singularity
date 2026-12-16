@@ -1,4 +1,9 @@
 import {VISITS,visitFor} from '../assets/scripts/data/world/VisitCatalog';
+import {getMapArt,mapArtSurface} from '../assets/scripts/data/world/MapArt';
+import {courtOffsetZ,townGround} from '../assets/scripts/data/world/StonebridgeTown';
+import {roomCameraFrame,visitCameraFrame} from '../assets/scripts/navigation/runtime/RoomCamera';
+import {innBoard} from '../assets/scripts/world/runtime/ThirdCupInn';
+import {townFooting,TOWN_FLOOR_RISE} from '../assets/scripts/world/runtime/DoorThreshold';
 import {SHOP_SERVICES} from '../assets/scripts/data/trading/Shops';
 import {riverDistrict} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
 import {RIVER_PINS} from '../assets/scripts/data/chapters/chapter-03/RiverPins';
@@ -158,12 +163,92 @@ test('all local points and return entries are collision free and physically reac
   assert.equal(ids.length, new Set(ids).size, 'all objects, enemies and exits have stable globally unique identities');
 });
 
+test('visit cameras keep the painted wall and exit in view without showing the black border', () => {
+  const upZ=27/Math.hypot(27,22);
+  for(const [id,{style}] of Object.entries(VISITS)){
+    const room=getArea(id),bell=style==='bell-hall'||style==='bell-crypt';
+    const side=bell?0:style==='lamp'?40:16,top=bell?0:style==='lamp'?104:16;
+    const corners=[{x:-room.width/2,z:-room.depth/2},{x:room.width/2,z:room.depth/2}];
+    for(const aspect of [4/3,16/9,844/390,21/9])for(const zoom of [3.6,13.5]){
+      for(const p of [...corners,room.spawn,...room.exits]){
+        const {height,focus}=visitCameraFrame(room,style,p,aspect,upZ,zoom);
+        const w=height*aspect,h=height/upZ;
+        assert.ok(Math.abs(focus.x)+w<=room.width*(.5-side/1536)+1e-6,id);
+        assert.ok(focus.z-h>=room.depth*(top/1024-.5)-1e-6,id);
+        assert.ok(focus.z+h<=room.depth*(.5-(bell?0:52)/1024)+1e-6,id);
+        if(!corners.includes(p))assert.ok(Math.abs(p.x-focus.x)<w&&Math.abs(p.z-focus.z)<h,id);
+      }
+    }
+  }
+});
+
+test('the Third Cup notice stays clear of the tracker without moving the interaction out of the aisle', () => {
+  const room=getArea('S01-T1'),notice=innBoard(room)!;
+  assert.equal(notice.approach.id,'journey-board:S01-T1');
+  assert.ok(notice.mount.x<notice.approach.x && notice.mount.z<notice.approach.z);
+  const right={x:18/Math.hypot(18,5),z:-5/Math.hypot(18,5)};
+  const pitch=11.8/Math.hypot(18,5,11.8);
+  const camera={node:{right,up:{x:right.z*pitch,z:-right.x*pitch}}} as Parameters<typeof roomCameraFrame>[0];
+  for(const aspect of [4/3,16/9,844/390,21/9]){
+    const center={x:0,z:0};
+    assert.deepEqual(roomCameraFrame(camera,room,center,aspect,5,notice),roomCameraFrame(camera,room,center,aspect,5));
+    for(const offset of [-1.2,0,1.2]){
+      const player={x:notice.approach.x+offset,z:notice.approach.z};
+      const {height,focus}=roomCameraFrame(camera,room,player,aspect,5,notice);
+      const left=(q:Point)=>aspect/2+((q.x-focus.x)*right.x+(q.z-focus.z)*right.z)/(2*height);
+      assert.ok(left(notice.mount)>.58,'the board clears the upper left HUD');
+      assert.ok(left(player)>.84 && left(player)<aspect-.4,'space for a touch action before the minimap');
+    }
+  }
+});
+
+test('Stonebridge feet follow the treads and keep their height across both door triggers', () => {
+  const street=getArea('S01'),outside=townFooting(street,AREAS);
+  for(const b of street.buildings){
+    if(!b.enter)continue;
+    const room=getArea(b.enter),inside=townFooting(room,AREAS);
+    for(const e of room.exits){
+      if(!e.doorway)continue;
+      const {threshold:t,direction:n}=e.doorway;
+      const local=(d:number,side=0)=>({x:t.x+n.x*d+n.z*side,z:t.z+n.z*d-n.x*side});
+      const step=(d:number,side=0)=>{
+        const p=local(d,side);
+        return outside({x:b.x+p.x,z:b.z+p.z},0);
+      };
+      for(const side of [-.85,0,.85]){
+        for(const d of [-.04,0,.04]){
+          assert.ok(Math.abs(step(d,side)-.4)<1e-6,e.id);
+          assert.ok(Math.abs(step(d,side)-inside(local(d,side),0)-TOWN_FLOOR_RISE)<1e-6,e.id);
+        }
+        assert.equal(inside(local(-1,side),0),0);
+        assert.equal(step(1.8,side),0);
+      }
+      assert.equal(step(.7,2.75),0);
+      const inn=room.id==='S01-T1';
+      const treads=inn?[[.26,.4],[.65,.28]]:[[.04,.4],[.59,.358],[1,.2835]];
+      if(e.id==='door-town-1-S01-T1')treads.push([1.04,.16]);
+      for(const [d,top] of treads)assert.ok(step(d)>=top-1e-6,e.id);
+      let last=step(0);
+      for(let i=1;i<=90;i++){
+        const y=step(i*.02,i*.008);
+        assert.ok(y<=last+1e-6&&last-y<.04,e.id);
+        last=y;
+      }
+    }
+  }
+});
+
 test('town interiors are furnished rooms at human scale with walls and reachable door openings', () => {
   for (const building of getArea('S01').buildings) {
     const door = getArea('S01').exits.find(exit => exit.to === building.enter)!;
     const angle = (building.rotation ?? 0) * Math.PI / 180;
     const inFront = -(door.x-building.x)*Math.sin(angle)-(door.z-building.z)*Math.cos(angle);
     assert.ok(inFront > building.depth / 2, `${building.name} has its walking threshold in front of the visible door`);
+    const apron=mapArtSurface(getMapArt(getArea(door.to)),'RoomFoundationStone');
+    assert.equal(apron?.resource,townGround.court.resource);
+    assert.equal(apron?.tileMetres,townGround.court.metres);
+    if(door.to==='S01-T1')assert.equal(apron?.tint,'#FFFFFF');
+    assert.ok((door.z-building.z)*courtOffsetZ(building)>0,building.name);
   }
   for (let n = 1; n <= 6; n++) {
     const room = getArea(`S01-T${n}`);

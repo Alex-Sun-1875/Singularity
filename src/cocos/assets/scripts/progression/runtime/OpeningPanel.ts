@@ -6,7 +6,7 @@ import {COMBAT_SKILL_LIST} from '../../data/combat/PureSkills';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import type {D20RollPanel} from '../../dice/runtime/D20RollPanel';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
-import {CHEST_QUALITY_BANDS} from '../../treasure/common/TreasureRules';
+import {qualityBands} from '../../data/treasure/ChestRewards';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {isMinigameRuntime} from '../../platform/RuntimePlatform';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -25,7 +25,7 @@ import {COMBAT_LOADOUTS} from '../common/CombatLoadouts';
 import {hairDescriptions,hairNames,openingSkillPreview,roles,topics} from './OpeningCopy';
 
 // The guide compares the same sample chest without drawing from a save or granting loot.
-const trial={gold:7,silver:16,bands:CHEST_QUALITY_BANDS[3]};
+const trial={gold:7,silver:16,bands:qualityBands(3)};
 const bronze='ui/quiet-bronze/',shade='ui/cinematics/subtitle-gradient';
 const base=C.background,line=UI_ANTIQUE_METAL.metal,soft=F.color('text.secondary');
 const active=F.color('selection.highlight'),selected=F.color('selection.surface');
@@ -411,11 +411,11 @@ export class OpeningPanel {
   this.text('黄金宝箱',56,y,124,27);
   this.text('试投不发放物品',185,y+2,165,14,C.goldLight);
   this.text('开宝箱或领取首领战利品时，掷一枚二十面骰。',57,y+41,330,15);
-  this.text('戴上幸运之戒，同时掷两枚，按高点结算一次。',57,y+66,330,15);
+  this.text('幸运之戒双骰取高，神铸宝箱固定单骰。',57,y+66,330,15);
   this.rule(53,y+88,324);
   trial.bands.forEach((band,i)=>{
    const start=i?trial.bands[i-1].high+1:1;
-   this.text(start+'–'+band.high+' 点  ·  '+band.quality+'装备',57+167*i,y+112,160,15,F.color(qualityFeedbackRole(band.quality)));
+   this.text((start===band.high?start:start+'–'+band.high)+' 点 '+band.quality,57+109*i,y+112,106,14,F.color(qualityFeedbackRole(band.quality)));
   });
   this.art('skill-soft-shadow-v17',532,y+102,263,43);
   this.art('ui/treasure-v2/chest-closed',559,y-23,219,152);

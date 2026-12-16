@@ -1,0 +1,60 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: campaign-cast-vs:vert
+      frag: campaign-cast-fs:frag
+      rasterizerState: { cullMode: none }
+      depthStencilState: { depthTest: true, depthWrite: false }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        mainTexture: { value: white }
+        tilingOffset: { value: [1, 1, 0, 0] }
+        detail: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram campaign-cast-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec2 v_uv;
+  uniform CastFrame { vec4 tilingOffset; vec4 detail; };
+  vec4 vert () {
+    v_uv = a_texCoord * tilingOffset.xy + tilingOffset.zw;
+    return cc_matViewProj * cc_matWorld * vec4(a_position, 1.0);
+  }
+}%
+
+CCProgram campaign-cast-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+  in vec2 v_uv;
+  uniform sampler2D mainTexture;
+  uniform CastFrame { vec4 tilingOffset; vec4 detail; };
+  vec4 frag () {
+    vec4 c = texture(mainTexture, v_uv);
+    if (c.a < detail.z) discard;
+    // Keep neighbouring frames and transparent fringe colours out of the filter.
+    vec2 lo = min(tilingOffset.zw, tilingOffset.zw + tilingOffset.xy) + detail.xy;
+    vec2 hi = max(tilingOffset.zw, tilingOffset.zw + tilingOffset.xy) - detail.xy;
+    vec2 px = vec2(detail.x, 0.0);
+    vec2 py = vec2(0.0, detail.y);
+    vec4 l = texture(mainTexture, clamp(v_uv - px, lo, hi));
+    vec4 r = texture(mainTexture, clamp(v_uv + px, lo, hi));
+    vec4 t = texture(mainTexture, clamp(v_uv - py, lo, hi));
+    vec4 b = texture(mainTexture, clamp(v_uv + py, lo, hi));
+    float coverage = min(c.a, min(min(l.a, r.a), min(t.a, b.a)));
+    // Enhance only local luminance. Soft-limit the amount on high contrast lines.
+    vec3 residual = c.rgb - 0.25 * (l.rgb + r.rgb + t.rgb + b.rgb);
+    float edge = dot(residual, vec3(0.2126, 0.7152, 0.0722));
+    float gain = smoothstep(0.70, 0.98, coverage) * detail.w / (1.0 + 7.0 * abs(edge));
+    vec3 paint = clamp(c.rgb + edge * gain, 0.0, 1.0);
+    return CCFragOutput(vec4(SRGBToLinear(paint), c.a));
+  }
+}%

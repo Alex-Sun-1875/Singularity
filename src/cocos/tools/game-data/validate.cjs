@@ -59,7 +59,8 @@ function validate(input){
  assert(contract.length===1,'悬赏规则只能有一条');
  assert(contract[0].dailyLimit>0&&contract[0].dailyLimit<=100&&contract[0].unlock>0&&contract[0].unlock<=80,'悬赏次数或等级超出范围');
  d20(synthesis.map(r=>r.high),'synthesis');
- assert(synthesis.every(r=>r.units>=shop[0].units),'合成产出不能低于标准宝石单位数');
+ assert(synthesis.length===3&&synthesis.every((r,i)=>r.levels===i)&&synthesis[1].high===19,'合成依次为失败、升一级、满点升两级，跳级仅限 20 点');
+ assert(synthesis[0].cappedGems===0&&synthesis[1].cappedGems===1&&synthesis[2].cappedGems>=1,'合成触顶颗数须依次为 0、1、正整数');
  rising(bounty.map(r=>r.level),'bounty.level');
  assert(bounty[0].level===0,'悬赏点数的首个等级下界应为 0');
  for(const {id,one,two,three,four,five} of bounty){
@@ -70,7 +71,22 @@ function validate(input){
  for(const row of quality)assert(chest[row.tier-1],'quality 第 '+row.id+' 行引用的箱阶不存在');
  for(const row of chest){
   assert(gem[row.gemCap-1],'chest 第 '+row.id+' 行引用的宝石等级不存在');
-  d20(quality.filter(q=>q.tier===row.id).map(q=>q.high),'chest '+row.id);
+  const bands=quality.filter(q=>q.tier===row.id);
+  d20(bands.map(q=>q.high),'chest '+row.id);
+  const grades=schema.quality.grade;
+  for(const [i,q] of bands.entries()){
+   const total=q.lowGems+q.midGems+q.highGems;
+   assert(total<=12&&q.premium<=total,'quality 第 '+q.id+' 行宝石数量不正确');
+   if(row.id===5){
+    assert(q.premium>0&&q.divineGold>0&&q.lowGems===0,'神铸补偿档无效');
+    assert((q.choice!=='补缺'&&q.choice!=='自选缺位'||q.grade==='神器')&&(q.choice!=='部位'||q.grade==='史诗'),'自选装备档位无效');
+   }else{
+    assert(!q.premium&&!q.divineGold&&q.choice==='无','仅神铸可设补偿与选择权');
+    const prev=bands[i-1];
+    if(prev)assert(grades.indexOf(q.grade)>=grades.indexOf(prev.grade)&&total>=prev.lowGems+prev.midGems+prev.highGems&&
+     ['iron','runes','cores','guildIron','guildRunes','guildCores'].every(k=>q[k]>=prev[k]),'quality 第 '+q.id+' 行收益不能降低');
+   }
+  }
  }
  rising(rank.map(r=>r.level),'rank.level');
  rising(rank.map(r=>r.endStep),'rank.endStep');

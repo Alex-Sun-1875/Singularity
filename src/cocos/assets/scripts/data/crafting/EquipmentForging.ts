@@ -53,13 +53,16 @@ export function forgingCandidates(item:ItemDef,rank:number,rolls:readonly Forgin
  const current=forgingAffixes(rolls,rank-1),added=current.length<forgingAffixCount(item,rank),stats=added?forgingPool(item).filter(stat=>!current.some(a=>a.stat===stat)):current.map(a=>a.stat);
  return {added,candidates:stats.map(stat=>({stat,...forgingRange(item,stat,rank),probability:1/stats.length}))};
 }
+export function forgingAmount(candidate:ReturnType<typeof forgingRange>,score:number){
+ const steps=Math.round((candidate.max-candidate.min)/candidate.step);
+ return tenth(candidate.min+Math.round(steps*(score-1)/19)*candidate.step);
+}
 /** Stable item/rank draws reuse a result after reload, respec or round-trip inheritance. */
 export function forgingNextRoll(seed:number,item:ItemDef,rank:number,rolls:readonly ForgingRoll[]):ForgingRoll{
  const q=forgingCandidates(item,rank,rolls);
  const candidate=q.candidates[equipmentRandomWord(seed,`forge-v2:${item.id}:${rank}:stat`)%q.candidates.length];
  const score=equipmentD20(seed,`forge:${item.id}:${rank}:d20`);
- const steps=Math.round((candidate.max-candidate.min)/candidate.step);
- const amount=tenth(candidate.min+Math.round(steps*(score-1)/19)*candidate.step);
+ const amount=forgingAmount(candidate,score);
  return {rank,stat:candidate.stat,amount,added:q.added,score};
 }
 export function forgingRolls(seed:number,item:ItemDef,rank:number):ForgingRoll[]{if(!Number.isInteger(rank)||rank<0||rank>Math.min(item.maxEnhance??1,FORGING_RANK_LEVELS.length))throw new Error('无效的强化等级');const rolls:ForgingRoll[]=[];for(let i=1;i<=rank;i++)rolls.push(forgingNextRoll(seed,item,i,rolls));return rolls;}

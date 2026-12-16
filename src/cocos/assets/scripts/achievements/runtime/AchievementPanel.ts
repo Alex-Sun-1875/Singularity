@@ -7,6 +7,7 @@ import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {PreparationControls} from '../../shared/ui/PreparationControls';
+import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
@@ -51,20 +52,20 @@ function drawCard(ui:RpgPanel,parent:Node,{id,target,grade}:Achievement,count:nu
  const inset=M.space.section*unit,left=-w/2+inset,right=w/2-inset;
  const headY=h/2-(english?24:22)*unit;
  PreparationControls.icon(ui,card,icons[id],left+14*unit,headY,28*unit/ui.scale);
- const titleLeft=left+35*unit,gradeW=(english?55:26)*unit;
+ const titleLeft=left+35*unit,gradeW=(english?59:29)*unit;
  const titleW=right-gradeW-6*unit-titleLeft;
- const title=ui.text(card,text(id),titleLeft+titleW/2,headY,titleW,(english?38:21)*unit,C.ink,15*unit);
- title.enableWrapText=english;
- const gradeLabel=ui.text(card,text(`grade.${grade}`),right-gradeW/2,headY,gradeW,18*unit,F.color(`quality.${grade}`),11*unit);
- gradeLabel.horizontalAlign=Label.HorizontalAlign.RIGHT;gradeLabel.enableWrapText=false;
+ const title=ui.text(card,text(id),titleLeft+titleW/2,headY,titleW,(english?38:24)*unit,C.ink,D.typography.rowTitle*unit);
+ title.enableWrapText=english;title.overflow=Label.Overflow.SHRINK;
+ const gradeLabel=ui.text(card,text(`grade.${grade}`),right-gradeW/2,headY,gradeW,18*unit,F.color(`quality.${grade}`),D.typography.small*unit);
+ gradeLabel.horizontalAlign=Label.HorizontalAlign.RIGHT;gradeLabel.enableWrapText=false;gradeLabel.overflow=Label.Overflow.SHRINK;
 
- const goalTop=h/2-(english?45:37)*unit,goalH=goalTop+h/2-29*unit;
- const goal=ui.text(card,text(`${id}.goal`,{target}),0,goalTop-goalH/2,w-2*inset,goalH,F.color('text.preparation'),12*unit);
- goal.verticalAlign=Label.VerticalAlign.TOP;
+ const goalTop=h/2-(english?46:41)*unit,goalH=goalTop+h/2-25*unit;
+ const goal=ui.text(card,text(`${id}.goal`,{target}),0,goalTop-goalH/2,w-2*inset,goalH,F.color('text.preparation'),D.typography.body*unit);
+ goal.verticalAlign=Label.VerticalAlign.TOP;goal.overflow=Label.Overflow.SHRINK;
 
- const progressY=-h/2+12*unit;
+ const progressY=-h/2+14*unit;
  if(target>1){
-  const numberW=36*unit,barW=w-2*inset-numberW-8*unit,barH=4*unit;
+  const numberW=44*unit,barW=w-2*inset-numberW-8*unit,barH=4*unit;
   const track=ui.hud.node('CardProgress',card,left+barW/2,progressY,barW,barH).addComponent(CompactGraphics);
   track.fillColor=F.color('text.secondary',52);
   track.roundRect(-barW/2,-barH/2,barW,barH,1.5*unit);track.fill();
@@ -73,43 +74,42 @@ function drawCard(ui:RpgPanel,parent:Node,{id,target,grade}:Achievement,count:nu
    track.fillColor=F.color(complete?'state.success':'state.ready');
    track.roundRect(-barW/2,-barH/2,fillW,barH,Math.min(1.5*unit,fillW/2));track.fill();
   }
-  const label=ui.text(card,text('count',{count,target}),right-numberW/2,progressY,numberW,16*unit,F.color(complete?'state.success':'text.preparationAccent'),11*unit);
+  const label=ui.text(card,text('count',{count,target}),right-numberW/2,progressY,numberW,16*unit,F.color(complete?'state.success':'text.preparationAccent'),D.typography.small*unit);
   label.horizontalAlign=Label.HorizontalAlign.RIGHT;label.enableWrapText=false;
   return;
  }
  const color=F.color(complete?'state.success':'text.secondary');
  ink.fillColor=color;ink.circle(left+2.4*unit,progressY,2.25*unit);ink.fill();
  const width=w-2*inset-10*unit;
- ui.text(card,text(complete?'unlocked':'locked'),left+10*unit+width/2,progressY,width,16*unit,color,11*unit);
+ ui.text(card,text(complete?'unlocked':'locked'),left+10*unit+width/2,progressY,width,18*unit,color,D.typography.small*unit);
 }
 
 function drawDetail(ui:RpgPanel,entry:Achievement,x:number,w:number,h:number,unit:number,english:boolean,collapse:()=>void):void {
  const {id,grade,target}=entry,pane=ui.surface(ui.panel,x,ui.bodyY,w,h);
  pane.name='AchievementDetail';
- const inset=12*unit,closeW=(english?62:48)*unit,titleW=w-2*inset-closeW-ui.gap;
- const titleX=-w/2+inset+titleW/2,headY=h/2-ui.hit/2;
- ui.tab(pane,text('detail.collapse'),w/2-inset-closeW/2,headY,closeW,'achievement-detail:collapse',false,0,collapse);
- const title=ui.text(pane,text(id),titleX,headY+5*unit,titleW,(english?38:23)*unit,C.ink,16*unit);
- title.node.name='AchievementDetailTitle';
- ui.text(pane,text(`grade.${grade}`),titleX,headY-(english?23:15)*unit,titleW,16*unit,F.color(`quality.${grade}`),11*unit);
-
- const headerH=(english?64:52)*unit,ruleY=h/2-headerH;
+ const inset=12*unit,closeW=(english?82:66)*unit,titleW=w-2*inset-closeW-ui.gap;
+ const headerH=Math.max(ui.hit,(english?72:60)*unit),ruleY=h/2-headerH;
+ const titleX=-w/2+inset+titleW/2,headY=h/2-headerH/2;
+ ui.button(pane,text('detail.collapse'),w/2-inset-closeW/2,headY,closeW,'achievement-detail:collapse',true,false,ui.hit,collapse,'footer');
+ const title=ui.text(pane,text(id),titleX,headY+9*unit,titleW,(english?40:28)*unit,C.ink,D.sheetDetail.title*unit);
+ title.node.name='AchievementDetailTitle';title.enableWrapText=english;title.overflow=Label.Overflow.SHRINK;
+ ui.text(pane,text(`grade.${grade}`),titleX,headY-(english?21:15)*unit,titleW,18*unit,F.color(`quality.${grade}`),D.typography.small*unit);
  const bodyW=w-2*inset,bodyH=h-headerH-8*unit;
  ui.rule(pane,ruleY,bodyW);
  const rounds=HIGHLAND_BLUEPRINT_CACHES.map(cache=>cache.round).join(english?', ':'、');
- const instructions=ui.text(pane,text(`${id}.how`,{target,rounds}),0,0,bodyW,16*unit,C.ink,13*unit);
+ const instructions=ui.text(pane,text(`${id}.how`,{target,rounds}),0,0,bodyW,20*unit,C.ink,D.typography.body*unit);
  instructions.node.name='AchievementUnlockInstructions';
  instructions.overflow=Label.Overflow.RESIZE_HEIGHT;
  instructions.updateRenderData(true);
  const instructionHeight=instructions.node.getComponent(UITransform)!.height,bodyTop=29*unit;
  const content=ui.scroll(pane,0,ruleY-bodyH/2,bodyW,bodyH,bodyTop+instructionHeight+5*unit);
- ui.text(content,text('detail.how'),0,-14*unit,bodyW,20*unit,C.gold,13*unit);
+ ui.text(content,text('detail.how'),0,-14*unit,bodyW,22*unit,C.gold,D.typography.footer*unit);
  instructions.node.setParent(content);
  instructions.node.setPosition(0,-bodyTop-instructionHeight/2);
 }
 
 function drawFilters(ui:RpgPanel,filter:AchievementFilter,change:(filter:AchievementFilter)=>void,unit:number,english:boolean):void {
- const gap=ui.gap,gaps=(FILTERS.length-1)*gap,rightInset=17*unit;
+ const gap=ui.gap,gaps=(FILTERS.length-1)*gap,rightInset=D.footer.rightInset*ui.scale;
  const available=ui.width-(english?157:130)*unit-rightInset;
  const width=Math.max((english?72:48)*unit,Math.min(80*unit,(available-gaps)/FILTERS.length));
  const span=FILTERS.length*width+gaps,visibleWidth=Math.min(span,available);
@@ -128,17 +128,8 @@ function drawFilters(ui:RpgPanel,filter:AchievementFilter,change:(filter:Achieve
  }
  for(const [index,grade] of FILTERS.entries()){
   const active=grade===filter,labelText=text(grade==='all'?'filter.all':`grade.${grade}`);
-  const button=ui.tab(parent,labelText,firstX+index*(width+gap),0,width,'achievement-filter:'+grade,false,0,()=>change(grade));
-  if(active){
-   const ink=button.addComponent(CompactGraphics);
-   ink.fillColor=F.color('selection.surface');
-   ink.strokeColor=F.color('selection.edge',178);ink.lineWidth=.7*unit;
-   ink.roundRect(-width/2+3*unit,-13*unit,width-6*unit,26*unit,M.radius.compact*ui.logicalPixel);ink.fill();ink.stroke();
-  }
-  const label=button.getComponentInChildren(Label)!;
-  label.color=F.color(grade==='all'?(active?'text.preparation':'text.secondary'):`quality.${grade}`);
-  label.fontSize=Math.max(ui.minFont,(english?12:14)*unit);label.lineHeight=label.fontSize*1.3;
-  label.enableWrapText=false;label.node.setSiblingIndex(button.children.length-1);
+  PreparationControls.filterTab(ui,parent,labelText,firstX+index*(width+gap),0,width,'achievement-filter:'+grade,active,()=>change(grade),
+   grade==='all'?C.ink:F.color(`quality.${grade}`));
  }
 }
 
@@ -147,7 +138,7 @@ export function showAchievements(hud:Hud,game:GameSession,revealSelected=false):
  if(!view){view={filter:'all',offsets:new Map()};views.set(game,view);}
  const state=view,filter=state.filter,best=achievementProgress(game.state);
  const visible=ACHIEVEMENTS.filter(entry=>filter==='all'||entry.grade===filter);
- const ui=new RpgPanel(hud,game,'achievements','AchievementsPanel',true),unit=ui.hit/48;
+ const ui=new RpgPanel(hud,game,'achievements','AchievementsPanel',true),unit=Math.max(ui.logicalPixel,ui.scale);
  const english=currentLocale()==='en',gap=M.space.control*unit,contentWidth=ui.width-2*M.space.panel*unit,visibleHeight=ui.bodyHeight-M.space.section*unit;
  const minimumWidth=(english?223:168)*unit;
  const selected=visible.find(entry=>entry.id===state.selected);
@@ -159,7 +150,7 @@ export function showAchievements(hud:Hud,game:GameSession,revealSelected=false):
  const columns=Math.min(possibleColumns,visible.length<=4?Math.max(1,Math.min(2,visible.length)):4);
  const rows=Math.ceil(visible.length/columns);
  const width=Math.min((gridWidth-(columns-1)*gap)/columns,244*unit);
- const height=Math.max((english?126:98)*unit,Math.min(114*unit,(visibleHeight-gap)/2));
+ const height=Math.max((english?126:102)*unit,Math.min(132*unit,(visibleHeight-gap)/2));
  const contentHeight=Math.max(0,rows*(height+gap)-gap);
  const overflow=contentHeight>visibleHeight+.01;
  const collapse=()=>{state.selected=undefined;showAchievements(hud,game);};
