@@ -4553,5 +4553,10 @@
     "id": "20261217-minigame-chest-textures",
     "category": "修复",
     "summary": "五种宝箱的开箱和闭箱图改用原尺寸线性采样，修复小游戏无法导出这些贴图的问题。"
+  },
+  {
+    "id": "20261217-minigame-embedded-texture-compression",
+    "category": "修复",
+    "summary": "为角色和装备模型的内嵌贴图补齐压缩配置，修复 TapTap 测试包中 38 张贴图未按 ASTC 格式导出的问题。"
   }
 ]
