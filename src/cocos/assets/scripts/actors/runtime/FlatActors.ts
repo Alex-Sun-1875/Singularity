@@ -5,7 +5,7 @@ import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {enemyChargeDistance,enemyGuardContactAge,enemyProfile,enemyWeaponGrip,GUARD_BRACE_SECONDS,GUARD_CONTACT_SECONDS,usesMainStoryCombat} from '../../combat/common/EnemyCombat';
 import {ENEMY_COMBAT_PROFILES,type BossAppearance} from '../../data/combat/EnemyCombat';
-import {BOSS_FLAT_ASSETS,BOSS_NATIVE_MODELS} from '../../data/chapters/BossAssets';
+import {BOSS_ASSET_ROOTS,BOSS_FLAT_ASSETS,BOSS_NATIVE_MODELS} from '../../data/chapters/BossAssets';
 import {Actors} from './Actors';
 import {MONSTER_ACTORS} from '../../data/world/MonsterEcology';
 import {campaignBattle,type CampaignBeat} from '../../data/cinematics/CampaignScenes';
@@ -95,6 +95,28 @@ const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const xy=(origin:Origin|undefined,fallback:[number,number]):[number,number]=>Array.isArray(origin)?[origin[0],origin[1]]:origin&&'x'in origin?[origin.x,origin.y]:fallback;
 const imageName=(name:string)=>name.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\.(png|webp|jpg|jpeg)$/i,'');
 const normalDirection=(name:string)=>name.toLowerCase().replace(/[\s_-]/g,'');
+function directionalAtlas(manifest:FlatActorManifest,action:FlatAction,direction:number){
+ const name=manifest.directions[direction];
+ return action.directionalFrames?.[name]?manifest.directionalAtlases?.[name]:undefined;
+}
+function frameLayout(manifest:FlatActorManifest,action:FlatAction,direction:number,ordinal:number){
+ const view=directionalAtlas(manifest,action,direction),layout=view??action;
+ const name=imageName(view?.image??action.frameImages?.[ordinal]??action.image??manifest.image??'atlas.png');
+ return {name,view,layout};
+}
+function frameRegion(m:FlatActorManifest,action:FlatAction,direction:number,ordinal:number,source:ReturnType<typeof frameLayout>,layoutWidth:number){
+ const {name,view,layout}=source;
+ const cellWidth=layout.frameWidth??m.frameWidth,cellHeight=layout.frameHeight??m.frameHeight;
+ const columns=layout.columns??m.columns??Math.max(1,Math.floor(layoutWidth/cellWidth));
+ const column=action.frameIndices?.[ordinal]??ordinal;
+ const index=action.directionalFrames?.[m.directions[direction]]?.[ordinal]??action.directionFrameIndices?.[direction]??
+  (action.absoluteFrameIndices?column:(action.row??direction)*columns+column);
+ const rect=view?undefined:action.frameRectsByImage?.[name]?.[index]??action.perFrameRects?.[index]??m.perFrameRects?.[index];
+ const sourceRect=rect??[index%columns*cellWidth,Math.floor(index/columns)*cellHeight,cellWidth,cellHeight] as const;
+ const alias=m.atlasFrameAliases?.[name]?.[sourceRect.join(',')],sheet=alias?imageName(alias.image):name;
+ const logicalRect=alias?.rect??sourceRect;
+ return {cellWidth,cellHeight,index,sheet,logicalRect,packed:m.packedAtlases?.frames[sheet]?.[logicalRect.join(',')]};
+}
 const directionAngles:Record<string,number>={up:0,upright:Math.PI/4,right:Math.PI/2,downright:Math.PI*3/4,down:Math.PI,downleft:-Math.PI*3/4,left:-Math.PI/2,upleft:-Math.PI/4};
 const NO_SURFACE=new Vec4(0,0,0,0);
 const NEUTRAL_TONE=[1,1,1] as const;
@@ -222,6 +244,26 @@ export class FlatActors {
   const image=first?Object.values(first)[0]?.image:manifest.actions.idle?.frameImages?.[0]??manifest.actions.idle?.image??manifest.image;
   return image&&imageName(image);
  }
+ /** Use the boss's front-facing field pose. Only its idle texture is needed for UI. */
+ static async bossStandingArt(bossId:string){
+  const root=BOSS_ASSET_ROOTS[bossId];if(!root)return null;
+  const directory=root+'/appearance';
+  const manifest=await new Promise<FlatActorManifest>((resolve,reject)=>resources.load(directory+'/manifest',JsonAsset,
+   (error,asset)=>error?reject(error):resolve(asset.json as FlatActorManifest)));
+  const action=manifest.actions.idle,direction=Math.max(0,manifest.directions.findIndex(name=>normalDirection(name)==='down'));
+  const source=frameLayout(manifest,action,direction,0);
+  const loadTexture=(image:string)=>new Promise<Texture2D>((resolve,reject)=>resources.load(directory+'/'+image+'/texture',Texture2D,
+   (error,texture)=>error?reject(error):resolve(texture)));
+  const layoutWidth=manifest.packedAtlases?.sheets[source.name]?.[0]??
+   (source.layout.columns??manifest.columns?0:(await loadTexture(source.name)).width);
+  const {index,sheet,logicalRect,packed}=frameRegion(manifest,action,direction,0,source,layoutWidth);
+  if(manifest.packedAtlases&&!packed)throw new Error('Missing packed standing art: '+bossId);
+  const texture=await loadTexture(packed?imageName(packed.image):sheet);
+  const [x,y,w,h]=packed?.rect??logicalRect;
+  const bounds=packed?undefined:(source.layout.alphaBounds??manifest.alphaBounds)?.[index];
+  const rect=bounds?new Rect(x+bounds[0],y+bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]):new Rect(x,y,w,h);
+  return {texture,rect,flipX:!!packed?.flipX};
+ }
  async load(modelId:string):Promise<FlatAsset>{
   if(this.disposed)throw new Error('Flat actors were destroyed before loading '+modelId);
   const id=this.concept(modelId),cached=this.assets.get(id);if(cached)return cached;
@@ -343,10 +385,6 @@ export class FlatActors {
   if(Array.isArray(value)&&Array.isArray(value[0]))return xy((value as Origin[])[ordinal],fallback);
   return xy(value as Origin|undefined,fallback);
  }
- private directionalAtlas(manifest:FlatActorManifest,action:FlatAction,direction:number){
-  const name=manifest.directions[direction];
-  return action.directionalFrames?.[name]?manifest.directionalAtlases?.[name]:undefined;
- }
  private frame(asset:FlatAsset,action:FlatAction,direction:number,ordinal:number,withMesh=true):FlatFrame{
   // Loaded manifests are immutable. Share their exact sample metadata across
   // actors/head queries; keep animation clocks and live transforms uncached.
@@ -356,22 +394,12 @@ export class FlatActors {
   if(!ordinals){ordinals=new Map();directions.set(direction,ordinals);}
   let cached=ordinals.get(ordinal);
   if(!cached){
-   const m=asset.manifest,view=this.directionalAtlas(m,action,direction),layout=view??action;
-   const name=imageName(view?.image??action.frameImages?.[ordinal]??action.image??m.image??'atlas.png'),layoutTexture=asset.textures.get(name);
-   const cellWidth=layout.frameWidth??m.frameWidth,cellHeight=layout.frameHeight??m.frameHeight;
+   const m=asset.manifest,source=frameLayout(m,action,direction,ordinal),{name,layout}=source;
+   const layoutTexture=asset.textures.get(name);
    const layoutWidth=m.packedAtlases?.sheets[name]?.[0]??layoutTexture!.width;
-   const columns=layout.columns??m.columns??Math.max(1,Math.floor(layoutWidth/cellWidth));
-   const column=action.frameIndices?.[ordinal]??ordinal;
-   const index=action.directionalFrames?.[m.directions[direction]]?.[ordinal]??action.directionFrameIndices?.[direction]??
-    (action.absoluteFrameIndices?column:(action.row??direction)*columns+column);
-   const rect=view?undefined:action.frameRectsByImage?.[name]?.[index]??action.perFrameRects?.[index]??m.perFrameRects?.[index];
-   const sourceRect=rect??[index%columns*cellWidth,Math.floor(index/columns)*cellHeight,cellWidth,cellHeight] as const;
    // The authored rectangle defines the pose geometry and sockets.
-   const alias=m.atlasFrameAliases?.[name]?.[sourceRect.join(',')];
-   const sheet=alias?imageName(alias.image):name;
-   const logicalRect=alias?.rect??sourceRect;
+   const {cellWidth,cellHeight,index,sheet,logicalRect,packed}=frameRegion(m,action,direction,ordinal,source,layoutWidth);
    const rectKey=logicalRect.join(',');
-   const packed=m.packedAtlases?.frames[sheet]?.[rectKey];
    if(m.packedAtlases&&!packed)throw new Error('Missing packed actor frame: '+asset.id+'/'+sheet+'/'+rectKey);
    const texture=asset.textures.get(packed?imageName(packed.image):sheet)!;
    const key=sheet+':'+(m.armFrames?'':index+':')+rectKey;
@@ -617,7 +645,7 @@ export class FlatActors {
   // on an authored frame/direction change; recoil/flash still update below.
   if(actor.id!=='player'&&actor.frame>=0&&actor.sampledAction===name&&actor.direction===direction&&actor.ordinal===ordinal){actor.progress=progress;return;}
   const sample=this.frame(actor.asset,action,direction,ordinal,false);actor.sampledAction=name;
-  const manifest=actor.asset.manifest,layout=this.directionalAtlas(manifest,action,direction)??action;
+  const manifest=actor.asset.manifest,layout=directionalAtlas(manifest,action,direction)??action;
   const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
   // primitives.quad is one metre at unit scale; SpriteFrame's UI pixelsToUnit
   // is intentionally not part of this geometry's size conversion.
@@ -1019,7 +1047,7 @@ export class FlatActors {
   const collapse=!death&&lowBody?1-.32*progress*progress:1-.12*recoil;
   scale(actor.model,size*(1+.045*recoil),size*collapse,1);
   const [,action]=this.action(actor,requested);
-  const layout=this.directionalAtlas(manifest,action,actor.direction)??action;
+  const layout=directionalAtlas(manifest,action,actor.direction)??action;
   const sample=this.frame(actor.asset,action,actor.direction,actor.ordinal,false);
   let bounds=this.corpseBounds.get(sample);
   if(!bounds){
@@ -1183,7 +1211,7 @@ export class FlatActors {
   let top=asset.headHeights[direction];
   if(top===undefined){
    const action=manifest.actions.idle_bow??manifest.actions.idle,sample=this.frame(asset,action,direction,0,false);
-   const layout=this.directionalAtlas(manifest,action,direction)??action,bounds=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index];
+   const layout=directionalAtlas(manifest,action,direction)??action,bounds=(layout.alphaBounds??manifest.alphaBounds)?.[sample.index];
    const upp=(layout.worldUnitsPerPixel??manifest.camera?.worldUnitsPerPixel??.008)*sample.scaleFactor;
    top=asset.headHeights[direction]=Math.max(.30,(sample.origin[1]-(bounds?.[1]??sample.frame.originalSize.height*.1))*upp);
   }

@@ -17,7 +17,7 @@ export class D20PairStage {
  private frozen=false;
  private sweep=0;
 
- constructor(hud:Hud,host:Node,assets:TreasureDieAssets,private readonly u:number,gold:number,second:number,third?:number,lucky=true){
+ constructor(hud:Hud,host:Node,assets:TreasureDieAssets,private readonly u:number,gold:number,second:number,third?:number,lucky=true,crest?:Node){
   // Bounty rolls are ordered base, optional legendary bonus, optional lucky ring.
   const faces=third===undefined?[gold,second]:[gold,second,third];
   const finishes=[DieFinish.Gold,third!==undefined||!lucky?DieFinish.Purple:DieFinish.Silver,DieFinish.Silver];
@@ -40,8 +40,8 @@ export class D20PairStage {
   this.marker=hud.node('D20Selected',host,0,0,124*u,22*u);
   art(this.marker,'choice-light',128,2).color=new Color(255,216,144);
   art(this.marker,'choice-star',30,30).color=new Color(255,229,169);
-  this.glint=art(host,'choice-star',24,24);
-  this.glint.node.setPosition(Math.sign(this.winner.offset)*6*u,162*u);
+  this.glint=art(crest??host,'choice-star',crest?18:24,crest?18:24);
+  this.glint.node.setPosition(Math.sign(this.winner.offset)*6*u,(crest?15:162)*u);
  }
 
  draw(gold:number,ms:number){

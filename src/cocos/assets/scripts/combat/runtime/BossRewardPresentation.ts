@@ -1,6 +1,9 @@
 import {gearReward,materials,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {REWARD_RIM} from '../../shared/ui/RewardAtlas';
 import {rewardText as R} from '../../shared/i18n/RewardText';
-import {BlockInputEvents,Color,Label,type Node,UITransform,sys} from 'cc';
+import {BlockInputEvents,Color,isValid,Label,type Node,Size,SpriteFrame,UITransform,sys} from 'cc';
+import {FlatActors} from '../../actors/runtime/FlatActors';
+import {FlatCharacterPreview} from '../../actors/runtime/FlatCharacterPreview';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import {BOSS_LOOT_POLICY,bossRewardKind,type BossDiceView} from '../../equipment/common/BossLoot';
 import {encounterText as text} from '../../chapters/chapter-02/locales/ChapterTwoEncounterText';
@@ -59,13 +62,14 @@ const LEATHER='ui/quiet-bronze/leather-inset-v8';
 const LEATHER_TINT=new Color(255,255,255,66);
 
 
-function rewardPanel(hud:Hud,name:string,layout:'offer'|'equipment'|'materials'){
+function rewardPanel(hud:Hud,name:string,layout:'offer'|'equipment'){
  const {width,height,uiUnit:u}=hud,safe=sys.getSafeAreaRect(false);
  const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
  const bottom=Math.max(-height/2,safe.y-height/2),top=Math.min(height/2,safe.y+safe.height-height/2);
- const equipment=layout==='equipment',materials=layout==='materials';
- const w=Math.min((equipment?708:materials?504:652)*u,right-left-24*u);
- const h=Math.min((equipment?360:materials?266:332)*u,top-bottom-18*u);
+ const equipment=layout==='equipment',offer=layout==='offer';
+ const safeWidth=right-left;
+ const w=Math.min((offer?568:708)*u,safeWidth-24*u,offer?safeWidth*.84:safeWidth);
+ const h=Math.min((offer?333:360)*u,top-bottom-18*u);
  const hit=Math.max(48*u,hud.touchTargetSize),gap=8*u,pad=25*u,footerY=-h/2+hit/2+7*u;
  hud.clearModal();
  const backdrop=hud.node('BossLootBackdrop',hud.modal,0,0,width,height);
@@ -74,28 +78,28 @@ function rewardPanel(hud:Hud,name:string,layout:'offer'|'equipment'|'materials')
  veil.node.name='BossLootVeil';
  const panel=hud.node(name,backdrop,(left+right)/2,(top+bottom)/2,w,h);
  const shell=panel.addComponent(GoldPanelShell);
- shell.configure({title:tr('loot.title'),width:w,height:h,unit:u,hit,mobile:sys.isMobile,fill:equipment?P.panel:C.panel,
-  frame:equipment?{pixelScale:17*u/48,surface:{skin:'leather-inset-v8',tint:LEATHER_TINT,inset:9*u}}:undefined,
-  titleRuleOpacity:equipment?232:undefined,centeredTitle:false,titleRuleY:(equipment?49:51)*u,dismissAction:'boss-dice:close',viewport:hud},action=>hud.actions.click(action));
- if(equipment){
-  const title=panel.getChildByName('MenuTitle')!.getComponent(Label)!;
-  title.fontSize=15*u;title.color=P.header;
- }
- const bodyTop=h/2-(equipment?55:60)*u,bodyBottom=footerY+hit/2+(equipment?5:9)*u,bodyH=bodyTop-bodyBottom;
- const inner=w-2*pad,leftW=Math.min(inner*(equipment ? .32 : .38),bodyH);
- const rightW=inner-leftW-23*u,bodyX=w/2-pad-rightW/2;
- const art=hud.node('BossLootArtwork',panel,-w/2+pad+leftW/2,(bodyTop+bodyBottom)/2,leftW,bodyH);
+ shell.configure({title:tr('loot.title'),width:w,height:h,unit:u,hit,mobile:sys.isMobile,fill:offer?new Color(34,24,17):P.panel,
+  frame:offer?{borderSkin:REWARD_RIM,pixelScale:396*u/864,surface:{skin:'leather-inset-v8',tint:new Color(255,245,230,92),inset:5*u}}:
+   {pixelScale:17*u/48,surface:{skin:'leather-inset-v8',tint:LEATHER_TINT,inset:9*u}},
+  titleRuleOpacity:232,centeredTitle:offer,titleRuleY:(offer?59:49)*u,dismissAction:'boss-dice:close',viewport:hud},action=>hud.actions.click(action));
+ const title=panel.getChildByName('MenuTitle')!.getComponent(Label)!;
+ title.fontSize=(offer?23:15)*u;title.color=offer?C.goldLight:P.header;
+ const bodyTop=h/2-(offer?75:55)*u,bodyBottom=footerY+hit/2+(offer?9:5)*u,bodyH=bodyTop-bodyBottom;
+ const inner=w-2*pad,leftW=offer?inner:Math.min(inner*.32,bodyH);
+ const rightW=offer?inner:inner-leftW-23*u,bodyX=w/2-pad-rightW/2;
+ const art=hud.node(offer?'BossLootTable':'BossLootArtwork',panel,offer?0:-w/2+pad+leftW/2,(bodyTop+bodyBottom)/2,leftW,bodyH);
  const text=(parent:Node,id:string,value:string,x:number,y:number,width:number,size:number,color=C.ink,align=Label.HorizontalAlign.LEFT)=>{
   const label=hud.text(parent,value,x,y,width,size*u,color,size*1.55*u);
   label.node.name=id;applyRpgFont(label);label.horizontalAlign=align;
   label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;label.lineHeight=size*1.4*u;
   return label;
  };
- const buttonW=Math.min(158*u,inner*.29),primaryX=w/2-pad-buttonW/2;
+ const buttonW=Math.min((offer?184:158)*u,inner*(offer ? .43 : .29)),primaryX=offer?(buttonW+gap)/2:w/2-pad-buttonW/2;
  const action=(label:string,route:string,primary:boolean,x:number)=>{
   const node=hud.node(route,panel,x,footerY,buttonW,hit);
-  node.addComponent(GoldMenuButton).configure({label,width:buttonW,height:hit,unit:u,fontSize:14*u,visualHeight:36*u,
-   skin:primary?'rpg-button-gold-v3':'rpg-button-dark-v3',ink:equipment?(primary?P.buttonInk:P.secondaryInk):(primary?C.dark:C.ink)},()=>hud.actions.click(route));
+  const appearance=offer?{primary,pixelScale:.46*u}:
+   {skin:primary?'rpg-button-gold-v3':'rpg-button-dark-v3',ink:equipment?(primary?P.buttonInk:P.secondaryInk):(primary?C.dark:C.ink)};
+  node.addComponent(GoldMenuButton).configure({label,width:buttonW,height:hit,unit:u,fontSize:14*u,visualHeight:36*u,...appearance},()=>hud.actions.click(route));
  };
  shell.divider(panel,'title',bodyBottom-4*u,inner,0,equipment?214:255);
  const footer=(primary:string,route:string,secondary?:string,status?:string)=>{
@@ -109,34 +113,54 @@ function rewardPanel(hud:Hud,name:string,layout:'offer'|'equipment'|'materials')
  return {panel,art,shell,text,footer,u,w,h,pad,hit,bodyTop,bodyH,bodyX,rightW,leftW};
 }
 
-function showRollOffer(hud:Hud,d20:D20RollPanel,view:BossDiceView){
- const {panel,art,shell,text,footer,u,bodyTop,bodyH,bodyX,rightW,leftW}=rewardPanel(hud,'BossLootReady','offer');
- UiSkin.sprite(art,preparationSkinAsset('card'),leftW,bodyH,Color.WHITE,true);
- const die=hud.node('BossLootDiePreview',art,0,9*u,leftW,bodyH-20*u);
- d20.preview(die,leftW,bodyH-20*u,1.45*u);
- text(art,'BossLootBossName',bossDiceName(view),0,-bodyH/2+20*u,leftW-8*u,16,C.goldLight,Label.HorizontalAlign.CENTER);
- const tableLeft=bodyX-rightW/2,pointsW=52*u,pointsX=tableLeft+pointsW/2;
- const rewardLeft=tableLeft+pointsW+24*u,rewardW=rightW-(rewardLeft-tableLeft)-20*u,rewardX=rewardLeft+rewardW/2;
- text(panel,'BossLootPointsHeading',tr('loot.points'),pointsX,bodyTop-11*u,pointsW,12,C.muted);
- text(panel,'BossLootRewardHeading',tr('loot.rewards'),rewardX,bodyTop-11*u,rewardW,12,C.muted);
- shell.divider(panel,'title',bodyTop-23*u,rightW,bodyX);
+function showRollOffer(hud:Hud,view:BossDiceView){
+ const {art:body,shell,text,footer,u,w,bodyH,rightW}=rewardPanel(hud,'BossLootReady','offer');
+ const contentW=rightW-28*u,figureColumnW=Math.min(168*u,contentW*.36),gutter=12*u;
+ const tableW=contentW-figureColumnW-gutter,tableX=(figureColumnW+gutter)/2;
+ const table=hud.node('BossLootRewardColumns',body,tableX,0,tableW,bodyH);
+ const top=bodyH/2,pointsW=52*u,columnGap=52*u;
+ const pointsX=(pointsW-tableW)/2,rewardW=tableW-pointsW-columnGap,rewardX=(pointsW+columnGap)/2;
+ text(table,'BossLootPointsHeading',tr('loot.points'),pointsX,top-9*u,pointsW,12,C.muted);
+ text(table,'BossLootRewardHeading',tr('loot.rewards'),rewardX,top-9*u,rewardW,12,C.muted);
+ shell.divider(table,'title',top-19*u,tableW);
  const rows=[
   ['1–6',tr('loot.gold',{count:12}),C.ink],['7–12',tr('loot.iron',{count:3}),C.ink],
   [view.main?'13–17':'13–18',tr('loot.drills',{count:2}),C.ink],
   [view.main?'18–19':'19',tr('loot.epicGear'),F.color('quality.epic')],
   ['20',tr(!view.main?'loot.eliteTop':view.chapter<=2?'loot.earlyTop':'loot.mainTop'),C.goldLight],
  ] as const;
- const pitch=Math.min(29*u,(bodyH-56*u)/rows.length);
+ const pitch=Math.min(27*u,(bodyH-42*u)/rows.length);
+ const rowCenter=(index:number)=>top-20*u-(index+.5)*pitch;
+ const tableLeft=tableX-tableW/2;
+ const figureW=Math.min(156*u,figureColumnW),figureX=(tableLeft-w/2)/2;
+ // Center against the table, with the feet kept above the last score row.
+ const lastRow=rowCenter(rows.length-1),figureY=(top+lastRow)/2;
+ const figureH=Math.min(156*u,top-lastRow-4*u);
+ const figure=hud.node('BossLootFullBody',body,figureX,figureY,figureW,figureH);
+ const caption=text(body,'BossLootBossName',bossDiceName(view),figureX,figureY-figureH/2-14*u,Math.min(120*u,figureColumnW),15,C.goldLight,Label.HorizontalAlign.CENTER);
+ void FlatActors.bossStandingArt(view.bossId).then(art=>{
+  if(!art)return;
+  const {texture,rect,flipX}=art;
+  texture.addRef();
+  if(!isValid(figure,true)){texture.decRef();return;}
+  const frame=new SpriteFrame();
+  frame.reset({texture,rect,originalSize:new Size(rect.width,rect.height)});
+  frame.packable=false;frame.flipUVX=flipX;
+  const imageHeight=Math.min(figureH,figureW*rect.height/rect.width);
+  caption.node.setPosition(figureX,figureY-imageHeight/2-14*u);
+  const preview=new FlatCharacterPreview(figure,frame,figureW,figureH);
+  hud.modalDisposers.add(()=>{preview.destroy();frame.destroy();texture.decRef();});
+ }).catch(error=>console.warn('[Boss loot] Standing art unavailable for '+view.bossId,error));
  rows.forEach(([range,reward,tone],index)=>{
-  const y=bodyTop-26*u-(index+.5)*pitch;
-  text(panel,'BossLootPointBand',range,pointsX,y,pointsW,15,tone);
-  text(panel,'BossLootRewardBand',reward,rewardX,y,rewardW,14,tone);
-  shell.divider(panel,'row',y-pitch/2,rightW,bodyX);
+  const y=rowCenter(index);
+  text(table,'BossLootPointBand',range,pointsX,y,pointsW,15,tone);
+  text(table,'BossLootRewardBand',reward,rewardX,y,rewardW,14,tone);
+  if(index<rows.length-1)shell.divider(table,'row',y-pitch/2,tableW);
  });
  const pity=[tr('loot.epicPity',{count:view.epicMisses+1,total:BOSS_LOOT_POLICY.epicPity})];
  if(view.main&&view.chapter<=2)pity.push(tr('loot.earlyBonus'));
  if(view.main&&view.chapter>2)pity.push(tr('loot.legendPity',{count:view.legendMisses+1,total:BOSS_LOOT_POLICY.legendaryPity}));
- text(panel,'BossLootGuarantees',pity.join('   ·   '),bodyX,bodyTop-26*u-rows.length*pitch-13*u,rightW,12,C.muted);
+ text(table,'BossLootGuarantees',pity.join('   ·   '),0,-bodyH/2+10*u,tableW,12,C.muted);
  footer(tr('loot.roll'),'boss-dice:roll',tr('loot.later'));
 }
 
@@ -280,13 +304,19 @@ function renderEquipmentColumn(ui:RewardPanel,content:Node,title:string,rows:Det
  });
 }
 
-export function showBossDice(hud:Hud,game:GameSession,d20:D20RollPanel,view:BossDiceView,stage:'ready'|'result',heldGold=0){
- if(stage==='ready'){showRollOffer(hud,d20,view);return;}
+export function showBossDice(hud:Hud,game:GameSession,d20:D20RollPanel,view:BossDiceView,stage:'ready'|'dice'|'result',heldGold=0){
+ if(stage==='ready'){showRollOffer(hud,view);return;}
  const item=view.item?EQUIPMENT[view.item]:undefined;
+ if(stage==='dice'){
+  const [gold,silver]=view.rolls;
+  const preview=[...item?[gearReward(item.id)]:[],...materials(view)];
+  d20.show(view.source,gold,'boss-dice:result',tr('loot.viewResult'),{rollMs:2050,settledMs:420},tr('loot.title'),silver,undefined,silver!==undefined,preview);
+  return;
+ }
  const items=[...item?[gearReward(item.id)]:[],...materials(view,{gold:heldGold})];
  const note=[heldGold?R.wallet:'',view.pity&&tr(view.pity==='epic'?'loot.epicMarker':'loot.legendMarker'),view.duplicate&&tr('loot.exhausted'),!view.claimed&&tr('loot.capacity')].filter(Boolean).join(' · ');
  const actions=view.claimed?[{label:tr('loot.continue'),action:DISMISS}]:
   [{label:tr('loot.claim'),action:'boss-dice:claim'},{label:tr('loot.later'),action:DISMISS}];
- showRewardPanel(hud,{title:R.boss,source:bossDiceName(view),rolls:[view.score],items,note,
+ showRewardPanel(hud,{title:R.boss,source:bossDiceName(view),rolls:view.rolls,score:view.score,items,note,
   heading:view.claimed?R.received:R.pending,actions:item?[...actions,{label:R.details,action:'reward-details',onClick:()=>showEquipmentLoot(hud,game,view,item)}]:actions});
 }

@@ -279,7 +279,7 @@ export class MercenaryContracts {
   const b=this.s.bounty;
   if(b&&bountyReady(b)){
    this.host.show(DELIVER,T('mira'),T('turnIn',{name:guildName(b)}),[
-    ['roll',T('roll')],['other',T('other')],['leave',T('leave')]]);
+    ['roll',T('claim')],['other',T('other')],['leave',T('leave')]]);
    return true;
   }
   if(!ready.length)return false;

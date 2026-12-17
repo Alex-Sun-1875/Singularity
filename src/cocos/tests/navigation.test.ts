@@ -36,23 +36,27 @@ test('one row owns a route, including single trips and paused orders',()=>{
  auto.setMode('quest');assert.equal(auto.navigationRow,'tracker');
  auto.stop();assert.equal(auto.navigationRow,undefined);
 });
-test('only automatic quest progress may skip a queued campaign scene',()=>{
+test('running automatic quests and bounties may skip a queued campaign scene',()=>{
  const auto=new Automation();
- for(const mode of ['manual','idle','bounty'] as const){
+ for(const mode of ['manual','idle'] as const){
   auto.setMode(mode);assert.equal(auto.skipsCampaignScenes,false);
  }
- auto.navigate({area:'S02',point:{x:-18,z:-8},label:'warning'});
- assert.equal(auto.active,true);assert.equal(auto.skipsCampaignScenes,false);
- auto.setMode('quest');assert.equal(auto.skipsCampaignScenes,true);
- for(const reason of ['manual','blocked','ad-time','choice','auth','background','portrait','failure','story'] as const){
-  auto.pause(reason);assert.equal(auto.skipsCampaignScenes,false,reason);auto.resume();
+ for(const bountyRoute of [false,true]){
+  auto.navigate({area:'S02',point:{x:-18,z:-8},label:'warning',bountyRoute});
+  assert.equal(auto.active,true);assert.equal(auto.skipsCampaignScenes,false);
  }
- for(const reason of ['menu','dialogue','dice'] as const){
-  auto.pause(reason);assert.equal(auto.skipsCampaignScenes,true,reason);
-  auto.pause('background');auto.resumeAfter(reason);assert.equal(auto.skipsCampaignScenes,false);
-  auto.resume();
+ for(const mode of ['quest','bounty'] as const){
+  auto.setMode(mode);assert.equal(auto.skipsCampaignScenes,true,mode);
+  for(const reason of ['manual','blocked','ad-time','choice','auth','background','portrait','failure','story'] as const){
+   auto.pause(reason);assert.equal(auto.skipsCampaignScenes,false,`${mode}:${reason}`);auto.resume();
+  }
+  for(const reason of ['menu','dialogue','dice'] as const){
+   auto.pause(reason);assert.equal(auto.skipsCampaignScenes,true,`${mode}:${reason}`);
+   auto.pause('background');auto.resumeAfter(reason);assert.equal(auto.skipsCampaignScenes,false);
+   auto.resume();
+  }
+  auto.stop();assert.equal(auto.skipsCampaignScenes,false);
  }
- auto.stop();assert.equal(auto.skipsCampaignScenes,false);
 });
 test('navigation routes around the physical wall and respects both sides of the door',()=>{
  const nav=new Navigation(30,30,[{x:0,z:0,width:2,depth:18,height:3}]);

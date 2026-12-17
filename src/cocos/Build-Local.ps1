@@ -119,8 +119,8 @@ $notices=Join-Path $project 'build-templates/web-desktop/THIRD_PARTY_NOTICES.txt
 & node (Join-Path $project 'tools/copy-branding.cjs') $output
 if($LASTEXITCODE -ne 0){throw 'Web game icon export failed.'}
 if($Platform -in @('web-mobile','web-desktop') -and $Profile -eq 'test'){
- & node (Join-Path $project 'tools/data-lab/build.cjs') --embed $output
- if($LASTEXITCODE -ne 0){throw 'Web data lab export failed.'}
+ & node (Join-Path $project 'tools/web-test/embed.cjs') $output
+ if($LASTEXITCODE -ne 0){throw 'Web test tool export failed.'}
 }
 if(Test-Path -LiteralPath $notices){Copy-Item -LiteralPath $notices -Destination (Join-Path $output 'THIRD_PARTY_NOTICES.txt') -Force}
 if($stagePreview){

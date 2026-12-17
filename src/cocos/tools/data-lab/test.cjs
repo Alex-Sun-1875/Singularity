@@ -336,7 +336,9 @@ async function test(){
   page.on('pageerror',e=>failures.push(e.message));
   await page.goto(url);
   await page.route('**/rules.mjs*',route=>route.abort(),{times:1});
-  await page.locator('#sf-web-data-lab-open').tap();
+  assert.equal(await page.locator('#sf-web-data-lab-open').count(),0);
+  assert.equal(await page.locator('dialog iframe').getAttribute('src'),null);
+  await page.keyboard.press('F9');
   const lab=page.frameLocator('dialog iframe');
   await lab.locator('#retry').waitFor({timeout:5000});
   assert(await lab.locator('#close').isVisible());

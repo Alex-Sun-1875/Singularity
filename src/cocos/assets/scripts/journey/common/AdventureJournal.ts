@@ -35,7 +35,7 @@ export interface JournalEntry {
  id:string;kind:JournalEntryKind;chapter:number;title:string;status:JournalStatus;statusText:string;summary:string;
  sections:JournalSection[];updates:JournalUpdate[];targets:JournalTarget[];actions:JournalAction[];
  parentId?:string;waypoint?:boolean;
- commission?:{art:string;category:string;place:string;goal:string;amount:string;payment:string};
+ commission?:{art:string;category:string;place:string;goal:string;amount?:string;payment?:string;bountyRewards?:{gem:string;drill:string;gold:string}};
  artifactSearch?:{area:string;hint:string;found:number;total:number};
 }
 type Context={game:GameSession;known:Set<string>;routes:ReturnType<typeof availableRoutes>};
@@ -247,8 +247,9 @@ export function journalEntries(game:GameSession):JournalEntry[] {
   const item=entry(GUILD,'mercenary',chapterForArea(order.area),guildName(order),'active',summary);
   item.statusText=merc(ready?'ready':'taken');
   const goal=guildGoal(order)+(job&&!ready?'\n'+guildSteps(job,order.variant!).join(' → '):'');
-  item.commission={art:job?GUILD_POSTINGS[job].art:wanted?'contract-sweep-v1':'contract-trail-v1',category:job?merc(`${job}Type`):merc(wanted?'wanted':'hunt'),place,goal,payment:merc('orderReward'),amount:merc('roll')};
-  item.sections.push(section('current','section.current',goal),section('reward','section.reward',merc('orderReward')));
+  const bountyRewards={gem:merc('orderGem'),drill:merc('orderDrill'),gold:merc('orderGold')};
+  item.commission={art:job?GUILD_POSTINGS[job].art:wanted?'contract-sweep-v1':'contract-trail-v1',category:job?merc(`${job}Type`):merc(wanted?'wanted':'hunt'),place,goal,bountyRewards};
+  item.sections.push(section('current','section.current',goal),section('reward','section.reward',Object.values(bountyRewards).join(' · ')));
   signed.unshift({item,ready,dest:guildDestination(game.state)});
  }
  for(const {item,ready,dest} of signed){

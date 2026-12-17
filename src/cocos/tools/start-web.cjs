@@ -31,7 +31,7 @@ async function main(){
   if(!rebuild)try{require('./build-profile.cjs').verifyBuild(target,'test');}catch{rebuild=true;}
  }else rebuild=true;
  if(rebuild)run(process.execPath,[path.join(__dirname,'taptap/build.cjs'),'--mode','preview','--output-name','concept-2d']);
- else await require('./data-lab/build.cjs').embed(target);
+ else await require('./web-test/embed.cjs').embed(target);
  console.log('Web 测试 http://127.0.0.1:'+port+'/?view=2d&player=3d');
  run('python3',[path.join(__dirname,'serve-web.py'),'--port',String(port),'--directory',target]);
 }

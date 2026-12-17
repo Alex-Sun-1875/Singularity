@@ -8,7 +8,7 @@ import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {CAMPAIGN_BATTLES,campaignFighter} from '../assets/scripts/data/campaign/CampaignBattles';
 import {enemyContentHealth,enemyDamageMultiplier} from '../assets/scripts/data/combat/EnemyBalance';
 import {damageTakenMultiplier,playerDamageTakenMultiplier,defensePenetration,defenseRating,resolveDamage} from '../assets/scripts/data/combat/CombatBalance';
-import {equippedDefense} from '../assets/scripts/equipment/common/EquipmentDice';
+import {equippedDefense,equippedMaxHealth} from '../assets/scripts/equipment/common/EquipmentDice';
 import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {CAMPAIGN_PHASES} from '../assets/scripts/data/progression/CampaignProgression';
 import {EquipmentForging,validateForging,forgingSignature,itemForgingView,forgingStage} from '../assets/scripts/crafting/common/EquipmentForging';
@@ -21,6 +21,7 @@ import {combatRandomRoll,validateCombat} from '../assets/scripts/combat/common/P
 import {COMBAT_RULES} from '../assets/scripts/data/combat/PureSkills';
 import {growingStats} from '../assets/scripts/data/equipment/GrowingEquipment';
 import {bossDropTier,BOSS_LOOT_POLICY,bossRandomPool} from '../assets/scripts/equipment/common/BossLoot';
+import {LUCKY_RING} from '../assets/scripts/data/equipment/FieldQuestEquipment';
 import {gemCapacity} from '../assets/scripts/data/gems/Gems';
 import {bossDisengaged,enemyProfile} from '../assets/scripts/combat/common/EnemyCombat';
 import {Automation,type AutomationStep} from '../assets/scripts/automation/common/Automation';
@@ -533,6 +534,35 @@ test('boss dice socketing materials enter the existing ledger once and survive r
  g.revealBossDice(source);
  assert.equal(g.state.gems.drills,before+2);
  assert.equal(GameSession.restore(g.snapshot(),world).state.gems.drills,before+2);
+});
+test('boss loot locks the original gold face and the lucky silver face at defeat',()=>{
+ const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;
+ const defeat=(lucky:boolean)=>{
+  const g=new GameSession(13,world);
+  prepareMordranEncounter(g);g.enter(arena,spawn);
+  g.state.equipment.ringRight=lucky?LUCKY_RING:null;
+  g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
+  return g;
+ };
+ const single=defeat(false),pair=defeat(true),source=pair.bossLoot.waitingDice[0];
+ single.state.equipment.ringRight=LUCKY_RING;
+ assert.deepEqual(single.bossLoot.diceView(source)?.rolls,[12]);
+ single.state.equipment.ringRight=null;
+ assert.deepEqual(GameSession.restore(single.snapshot(),world).bossLoot.diceView(source)?.rolls,[12]);
+
+ pair.state.equipment.ringRight=null;
+ pair.state.player.maxHp=equippedMaxHealth(pair.state);
+ pair.state.player.hp=Math.min(pair.state.player.hp,pair.state.player.maxHp);
+ const loaded=GameSession.restore(pair.snapshot(),world),draw=loaded.bossLoot.diceView(source)!;
+ assert.deepEqual(draw.rolls,[12,18]);
+ assert.equal(draw.score,18);
+ assert.equal(draw.tier,1);
+ assert.ok(draw.item);
+ assert.ok(loaded.revealBossDice(source).view?.claimed);
+ loaded.revealBossDice(source);
+ const claimed=GameSession.restore(loaded.snapshot(),world);
+ assert.equal(claimed.state.inventory[draw.item],1);
+ assert.deepEqual(claimed.bossLoot.diceView(source)?.rolls,[12,18]);
 });
 test('L02 strengthens the sole BOW01 target without restoring penetration',()=>{const g=legend('L02',Array.from({length:6},(_,i)=>({id:'r'+i,kind:'raider',x:0,z:3+i,hp:2000})));level(g,32);g.state.progression.learned.BOW_01=5;g.state.progression.skillPoints!-=10;activateCombatLoadout(g.state.combat,g.state.progression);for(const e of g.state.enemies){e.phase='recovery';e.phaseTime=20;}g.castSkill('BOW_01',{x:0,z:8},0);const cast=g.state.combat.casts[0],base=cast.power*cast.rank.maxDamagePerTargetS*cast.attributeMultiplier*(cast.critical?(cast.criticalMultiplier??1.5):1);tick(g,1);assert.ok(g.state.projectiles.every(q=>!q.returning));assert.equal(g.state.enemies[0].hp,2000-Math.round(base*1.1));assert.equal(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).length,5);assert.ok(g.state.enemies.filter(e=>/^r[1-5]$/.test(e.id)).every(e=>e.hp===2000));assert.equal(g.state.combat.charge,0);});
 test('L01 consumes only the single victim lightning mark without recursive attacks',()=>{

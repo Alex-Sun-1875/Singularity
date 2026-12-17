@@ -215,7 +215,7 @@ export class NativeEnemyVfx {
  private bossWeapon(e:EnemyState,step:EnemyAttackStep){
   const c=e.combat!,progress=Math.min(1,c.stepElapsed/step.active);
   // Independently travelling waves keep their authored blade, claw and wave fronts.
-  if(step.bossCue==='sweep'&&step.baseDamage>0&&!step.waveTravel&&!step.projectile){
+  if(step.bossCue==='sweep'&&!step.suppressSweepTrail&&step.baseDamage>0&&!step.waveTravel&&!step.projectile){
    const reverse=step.sweepArc?step.sweepArc==='counterclockwise':c.stepIndex%2===1;
    for(const g of c.geometry)if(g.kind==='fan')
     this.ground.brushCut(g,enemyActiveGeometry(g,step,c.stepElapsed),reverse,step.element==='fire',

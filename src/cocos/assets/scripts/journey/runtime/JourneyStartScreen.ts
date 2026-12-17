@@ -12,6 +12,7 @@ import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {GoldMenuActions,type GoldMenuAction} from '../../shared/ui/GoldMenuActions';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {startMenuText as text} from '../locales/StartMenuText';
+import {htmlDataLab,htmlPhonePreview} from '../../platform/html/HtmlPreview';
 
 export interface JourneyStartState {canContinue:boolean;recoveryRequired:boolean;fromTitle?:boolean;restartError?:string;legacy?:boolean;}
 
@@ -38,6 +39,10 @@ export class JourneyStartScreen extends ModalHudCover {
    {action:'settings',label:text('settings')},
   ];
   const tools:GoldMenuAction[]=[];
+  const dataLab=htmlDataLab();
+  if(dataLab)tools.push({action:'web-data-lab',label:text('dataLab')});
+  const phonePreview=htmlPhonePreview();
+  if(phonePreview)tools.push({action:'web-phone-preview',label:text(phonePreview.active?'desktopMode':'phoneMode')});
   if(BUILD_PROFILE.quickVerification)tools.push({action:'quick',label:'快速验证'});
   if(BUILD_PROFILE.trainingRange)tools.push({action:'training:enter',label:trainingText('title')});
 
@@ -74,13 +79,18 @@ export class JourneyStartScreen extends ModalHudCover {
   const stackH=stackHeight(main.length,gap),viewH=Math.min(stackH,available),stackTop=floor+(available+viewH)/2;
   const scroll=viewH<stackH?RpgPanel.scroll(hud,this.node,x,stackTop-viewH/2,width,viewH,stackH,u):null;
   const actions=hud.node('MenuActions',scroll??this.node,scroll?0:x,(scroll?0:stackTop)-stackH/2,width,stackH).addComponent(GoldMenuActions);
-  const activate=(action:string)=>hud.actions.click(action);
+  const activate=(action:string)=>{
+   if(action==='web-data-lab')dataLab?.open();
+   else if(action==='web-phone-preview')phonePreview?.toggle();
+   else hud.actions.click(action);
+  };
   actions.configure(main,{width,height:hit,gap,unit:u,visualHeight:mobile?hit-2*u:R.buttonHeight*art,pixelScale:art,fontSize:Math.max(14*u,R.labelSize*art)},activate);
   const groups=[actions],stackBottom=stackTop-viewH;
   if(tools.length){
-   const toolWidth=Math.min(136*u,right-x-width/2-pad),h=stackHeight(tools.length,gap);
+   const toolGap=dataLab?minGap:gap;
+   const toolWidth=Math.min(136*u,right-x-width/2-pad),h=stackHeight(tools.length,toolGap);
    const shortcuts=hud.node('TestActions',this.node,right-toolWidth/2,stackBottom+h/2,toolWidth,h).addComponent(GoldMenuActions);
-   shortcuts.configure(tools,{width:toolWidth,height:hit,gap,unit:u,visualHeight:UI_MENU_BUTTON.visualHeight*u,fontSize:14*u},activate);
+   shortcuts.configure(tools,{width:toolWidth,height:hit,gap:toolGap,unit:u,visualHeight:UI_MENU_BUTTON.visualHeight*u,fontSize:14*u},activate);
    groups.push(shortcuts);
   }
   const version=this.text('StartVersion',`v${BUILD_INFO.version}${guestTest?' · 游客测试 · 仅本机存档':''}`,x,stackBottom-footerGap-footerH/2,(guestTest?176:92)*u,footerH,guestTest?11*u:12*u,C.muted);

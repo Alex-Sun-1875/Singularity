@@ -33,6 +33,8 @@ export interface EnemyAttackStep {
  maxHitsPerTarget:1;requiresLineOfSight:true;requiresSameLayer:true;targetTracking:'untilFinalLock';
  projectile?:EnemyProjectileDef;zone?:EnemyZoneDef;selfMove?:EnemySelfMove;support?:EnemySupportDef;attackableAnchor?:EnemyAttackableAnchor;
  bossCue?:'sweep'|'rush'|'fault'|'shockwave'|'vent'|'chains'|'volley'|'reposition'|'heal';
+ /** Suppress the shared painted sweep when a move supplies its own contact effect. */
+ suppressSweepTrail?:true;
  waveThicknessMetres?:number;
  /** The fan continues to this radius after the active pose, without extending the combo. */
  waveTravel?:{radiusMetres:number;duration:number};

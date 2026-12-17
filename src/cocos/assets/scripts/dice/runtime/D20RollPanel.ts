@@ -2,9 +2,11 @@ import {rewardArt} from '../../shared/ui/RewardAtlas';
 import {BlockInputEvents,Label,Node,isValid,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
+import {rewardIcon,type RewardItem} from '../../shared/ui/RewardPanel';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
+import {mercenaryText} from '../../journey/locales/MercenaryText';
 import {loadTreasureDie,TREASURE_ART,TreasureDie,type TreasureDieAssets} from '../../treasure/runtime/TreasureDie';
 
 import {D20PairStage} from './D20PairStage';
@@ -13,6 +15,12 @@ import {D20Motion} from './D20Motion';
 const ROLL_MOTION_MS=D20Motion.single,RESULT_PAUSE_MS=D20Motion.settled-ROLL_MOTION_MS;
 type RollTiming={rollMs:number;settledMs:number};
 type Motion={id:string;score:number;side:number;elapsed:number;finished:boolean;timing?:RollTiming;second?:number;third?:number;lucky?:boolean};
+
+function luckyDiceCrest(parent:Node,x:number,y:number,width:number){
+ const crest=UiSkin.sprite(parent,TREASURE_ART+'lucky-crest',width,width*72/372);
+ crest.node.name='LuckyDiceCrest';crest.node.setPosition(x,y);
+ return crest.node;
+}
 
 /** Shared native D20 presentation. The caller owns the already committed result. */
 export class D20RollPanel {
@@ -59,7 +67,7 @@ export class D20RollPanel {
   else void this.prepare().then(mount).catch(error=>{if(!disposed)this.report(error);});
  }
 
- show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',second?:number,third?:number,ring=second!==undefined){
+ show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',second?:number,third?:number,ring=second!==undefined,prizes?:RewardItem[]){
   if(this.motion?.id!==id){this.motion={id,score,side:this.side,elapsed:0,finished:this.hud.reducedMotion,timing,second,third,lucky:ring};this.side=-this.side;}
   const motion=this.motion!,{width,height,uiUnit:u}=this.hud,safe=sys.getSafeAreaRect(false);
   const left=Math.max(-width/2,safe.x-width/2),right=Math.min(width/2,safe.x+safe.width-width/2);
@@ -73,23 +81,36 @@ export class D20RollPanel {
    if(this.root===root)this.skip();
   });
   UiSkin.sprite(root,TREASURE_ART+'veil',width,height).node.name='D20RollVeil';
-  if(title){
-   if(ring){
-    const ring=this.hud.node('LuckyRing',root,x,top-18*u,32*u,32*u);
-    UiSkin.sprite(ring,'equipment/v3/lucky-ring',31*u,31*u);
-   }
-   const caption=this.hud.text(root,title,x,top-(second===undefined?42:49)*u,Math.min(420*u,w),19*u,C.goldLight,32*u);
-   caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;applyRpgFont(caption);
-   UiSkin.asset(this.hud.node('RewardRule',root,x,top-64*u,232*u,6*u),'settings-title-rule-v11',232*u,6*u,false,u);
+  const crest=motion.lucky?luckyDiceCrest(root,x,top-29*u,Math.min(372*u,w)):undefined;
+  const heading=crest&&motion.third===undefined?mercenaryText('pair'):title;
+  if(heading){
+   const caption=this.hud.text(root,heading,x,top-(crest?72:34)*u,Math.min(420*u,w),(crest?19:23)*u,C.goldLight,32*u);
+   caption.node.name='D20RollTitle';
+   caption.horizontalAlign=Label.HorizontalAlign.CENTER;caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;
+   caption.enableOutline=true;caption.outlineColor=C.dark;caption.outlineWidth=u;applyRpgFont(caption);
+   if(!crest)UiSkin.asset(root,'rpg-equipment-title-rule-v5',Math.min(196*u,w),10*u,false).node.setPosition(x,top-55*u);
   }
-  const host=this.hud.node('D20RollStage',root,x,top-h/2,w,h);
-  const reveal=action?this.hud.node(action,root,x,bottom+24*u,180*u,48*u):undefined;
+  // Keep the top of the settled dice clear of the crest and caption in short viewports.
+  const compression=Math.max(0,303-h/u),stageScale=Math.max(.58,1-compression/(crest?275:420));
+  const host=this.hud.node('D20RollStage',root,x,top-h/2-((crest?12:0)+(1-stageScale)*56)*u,w,h);
+  host.setScale(stageScale,stageScale,1);
+  const hit=Math.max(48*u,this.hud.touchTargetSize);
+  const reveal=action?this.hud.node(action,root,x,bottom+hit/2,180*u,hit):undefined;
   if(reveal&&action){
    this.reveal=reveal;
-   reveal.addComponent(GoldMenuButton).configure({label,width:180*u,height:48*u,unit:u,visualHeight:38*u,fontSize:14*u,skin:'rpg-button-gold-v3',ink:C.dark},()=>this.hud.actions.click(action));
+   reveal.addComponent(GoldMenuButton).configure({label,width:180*u,height:hit,unit:u,visualHeight:38*u,pixelScale:.48*u,fontSize:16*u,primary:true},()=>this.hud.actions.click(action));
+   if(prizes?.length){
+    const summary=prizes.map(item=>`${item.label} ×${item.quantity??1}`).join('  ·  ');
+    const span=Math.min(summary.length*14*u,w-36*u),y=hit/2+13*u;
+    rewardIcon(this.hud.node('D20RollRewardIcon',reveal,-span/2,y,25*u,25*u),prizes[0],25*u);
+    const loot=this.hud.text(reveal,summary,15*u,y,span,16*u,C.goldLight,25*u);
+    loot.node.name='D20RollReward';loot.horizontalAlign=Label.HorizontalAlign.CENTER;
+    loot.enableWrapText=false;loot.overflow=Label.Overflow.SHRINK;
+    loot.enableOutline=true;loot.outlineColor=C.dark;loot.outlineWidth=u;applyRpgFont(loot);
+   }
    reveal.active=false;
   }
-  this.mountRoll(root,host,w,h,u,motion,reveal);
+  this.mountRoll(root,host,w,h,u,motion,reveal,crest);
  }
 
  skip(){
@@ -109,7 +130,7 @@ export class D20RollPanel {
   if(this.reveal)this.reveal.active=false;
   this.mountRoll(host,host,w,h,u,this.motion,this.reveal);
  }
- private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,reveal?:Node){
+ private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,reveal?:Node,crest?:Node){
   // Fetch the two sheets during the committed throw. Results still work if a load needs retrying.
   for(const tile of ['die','vault'])void UiSkin.frame(rewardArt(tile),0,root).catch(()=>{});
   const cleanup=this.disposeRoot=()=>{
@@ -121,7 +142,7 @@ export class D20RollPanel {
    if(!active())return;
    this.die=motion.second===undefined
     ?new TreasureDie(host,assets,w,h,u,motion.side,motion.timing?.rollMs??ROLL_MOTION_MS)
-    :new D20PairStage(this.hud,host,assets,u,motion.score,motion.second,motion.third,motion.lucky);
+    :new D20PairStage(this.hud,host,assets,u,motion.score,motion.second,motion.third,motion.lucky,crest);
    this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
    if(motion.finished&&reveal)reveal.active=true;
   };

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync,mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -118,5 +119,22 @@ test('data lab is refused in minigames and release exports even if the gameplay 
   rmSync(join(root,'data-lab'),{recursive:true});
   await assert.rejects(require('../tools/data-lab/build.cjs').embed(root),/profile/);
   assert(!existsSync(join(root,'data-lab')));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('embedding the data lab replaces the old launcher URL with a single content-versioned URL',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'sf-preview-launcher-'));
+ try{
+  const index=join(root,'index.html');
+  writeFileSync(index,'<html><body>\n<script id="sf-web-data-lab" src="./data-lab/launcher.js"></script>\n<div id="GameDiv"></div></body></html>');
+  writeFileSync(join(root,'compiled.js'),profileFor('test').marker+' quick-routes-v1-1234567890123456');
+  const {embed}=require('../tools/data-lab/build.cjs');
+  await embed(root);
+  const version=createHash('sha256').update(readFileSync(join(root,'data-lab','launcher.js'))).digest('hex').slice(0,12);
+  const html=readFileSync(index,'utf8');
+  assert.deepEqual([...html.matchAll(/<script id="sf-web-data-lab" src="([^"]+)"><\/script>/g)].map(match=>match[1]),[`./data-lab/launcher.js?v=${version}`]);
+  assert.ok(html.indexOf('sf-web-data-lab')<html.indexOf('GameDiv'));
+  await embed(root);
+  assert.equal(readFileSync(index,'utf8'),html);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

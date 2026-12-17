@@ -28,6 +28,9 @@ import {FeedbackView as F} from '../shared/ui/FeedbackView';
 import {navigationFeedback,playerHealthFeedbackRole,type FeedbackRole} from '../shared/ui/FeedbackPalette';
 import {UI_COLORS as C,UI_DESIGN_SIZE,UI_HUD_INSETS} from '../shared/ui/UiTheme';
 import {UiChrome} from '../shared/ui/UiChrome';
+import {GoldMenuButton} from '../shared/ui/GoldMenuButton';
+import {htmlPhonePreview} from '../platform/html/HtmlPreview';
+import {startMenuText} from '../journey/locales/StartMenuText';
 import type {HairstyleOption} from '../actors/runtime/Hairstyles';
 import {MiniMap,MINIMAP_RENDER_ORDER} from '../navigation/runtime/MiniMap';
 import {COMBAT_SKILLS} from '../data/combat/PureSkills';
@@ -552,9 +555,11 @@ export class Hud {
     UiChrome.circleOrnament(this.node('MetalScrollwork',slot),supplyFace/2);
    }
   });
-  this.labels.set('toast',this.text(this.root,'',0,top-72,Math.max(240,Math.min(580,this.width-740)),this.touchMode?24:17,C.ink,70));this.labels.get('toast')!.horizontalAlign=Label.HorizontalAlign.CENTER;
+  const lane=Math.min(-(left+statsW)-gap,miniX-orbitRadius-toolHit/2-gap);
+  const messageWidth=Math.max(240,Math.min(580,this.width-740));
+  this.labels.set('toast',this.text(this.root,'',0,top-72,messageWidth,this.touchMode?24:17,C.ink,70));this.labels.get('toast')!.horizontalAlign=Label.HorizontalAlign.CENTER;
   this.equipmentNotice.mount(Math.min(300*(this.touchMode?pixelScale:1.25),this.labels.get('toast')!.node.getComponent(UITransform)!.width),this.touchMode?pixelScale:1.25);
-  const compass=this.text(this.root,'',0,top-22,statsW,this.touchMode?21:14,C.gold,36);
+  const compass=this.text(this.root,'',0,top-22,Math.min(messageWidth,Math.max(0,2*lane)),this.touchMode?21:14,C.gold,36);
   compass.horizontalAlign=Label.HorizontalAlign.CENTER;compass.enableWrapText=false;this.labels.set('compass',compass);
   for(const key of ['toast','compass'])applyRpgFont(this.labels.get(key)!);
   this.labels.set('hint',this.text(this.root,this.touchMode?'':'WASD 移动 · Shift 慢行 · 滚轮缩放',0,bottom+132,Math.max(220,Math.min(480,this.width-600)),12,C.muted,24));this.labels.get('hint')!.horizontalAlign=Label.HorizontalAlign.CENTER;
@@ -574,7 +579,6 @@ export class Hud {
   for(const label of this.cooldownLabels.values())this.fixedHudText(label);
   for(const label of this.counts.values())this.fixedHudText(label);
   for(const key of ['toast','compass','weapon']){const label=this.labels.get(key)!;label.color=key==='compass'?C.route:C.ink;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=new Color(9,7,5,240);}
-  const lane=Math.min(-(left+statsW)-gap,miniX-orbitRadius-toolHit/2-gap);
   this.captionLane=lane;
   this.captionLaneBottom=Math.min(this.questTracker.noticeBottom,miniY-orbitRadius-toolHit/2);
   this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,Math.max(0,2*lane));
@@ -592,7 +596,20 @@ export class Hud {
   this.cancel=this.panel(this.root,supplies.position.x,bottom+supplies.getComponent(UITransform)!.height+gap+cancelH/2,cancelW,cancelH,C.danger);this.cancel.name='CancelAim';this.text(this.cancel,'移到此处取消',0,0,cancelW-20,this.touchMode?24:16,C.ink,48).horizontalAlign=Label.HorizontalAlign.CENTER;this.cancel.active=false;this.pointerTargets.add(this.cancel);
   this.layoutCombatControls();
   this.modal.setSiblingIndex(this.root.children.length-1);
-  if(this.portrait){const guard=this.node('RotateToLandscape',this.root,0,0,this.width,this.height),g=guard.addComponent(CompactGraphics);g.fillColor=C.background;g.rect(-this.width/2,-this.height/2,this.width,this.height);g.fill();guard.addComponent(BlockInputEvents);this.pointerTargets.add(guard);this.text(guard,'↻',0,100,200,72,C.gold,110).horizontalAlign=Label.HorizontalAlign.CENTER;this.text(guard,'请横屏继续旅途',0,0,this.width-36,25,C.ink,86).horizontalAlign=Label.HorizontalAlign.CENTER;this.text(guard,'旋转设备后可继续操作\n旅途会在此暂停',0,-95,this.width-40,17,C.muted,90).horizontalAlign=Label.HorizontalAlign.CENTER;}
+  if(this.portrait){
+   const guard=this.node('RotateToLandscape',this.root,0,0,this.width,this.height),g=guard.addComponent(CompactGraphics);
+   g.fillColor=C.background;g.rect(-this.width/2,-this.height/2,this.width,this.height);g.fill();
+   guard.addComponent(BlockInputEvents);this.pointerTargets.add(guard);
+   this.text(guard,'↻',0,100,200,72,C.gold,110).horizontalAlign=Label.HorizontalAlign.CENTER;
+   this.text(guard,'请横屏继续旅途',0,0,this.width-36,25,C.ink,86).horizontalAlign=Label.HorizontalAlign.CENTER;
+   this.text(guard,'旋转设备后可继续操作\n旅途会在此暂停',0,-95,this.width-40,17,C.muted,90).horizontalAlign=Label.HorizontalAlign.CENTER;
+   const phonePreview=htmlPhonePreview();
+   if(phonePreview&&!phonePreview.active){
+    const width=Math.min(240,this.width-32),height=Math.max(84,this.touchTargetSize);
+    const button=this.node('web-phone-preview',guard,0,-192,width,height).addComponent(GoldMenuButton);
+    button.configure({label:startMenuText('phoneMode'),width,height,unit:this.uiUnit,fontSize:24,primary:true},()=>phonePreview.toggle());
+   }
+  }
 
  }
  refreshMiniMap(game:GameSession,worldCamera:Camera,paused=false){if(this.trainingRange)return;if(paused)this.miniMap?.refreshContacts(game);else this.miniMap?.update(game,worldCamera,this.guidance);}
@@ -618,6 +635,11 @@ export class Hud {
   this.labels.get('health')!.string=`生命 ${Math.ceil(p.hp)} / ${p.maxHp}${p.shield>0?` 盾${Math.ceil(p.shield)}`:''}`;
   const resource=resourceProfile(s);this.labels.get('focus')!.string=`${resource.name} ${Math.floor(p.focus)} / ${p.maxFocus}`;F.tint(this.labels.get('focus')!,resource.feedback);this.labels.get('save')!.string=save.startsWith('已保存')?'✓':'·';F.tint(this.labels.get('save')!,save.startsWith('已保存')?'state.success':save==='尚未保存'?'state.failure':'state.idle');
   const heading=this.labels.get('compass')!,navigating=!!this.routeRow&&!this.automationState.paused;
+  const headingSize=navigating?this.labels.get('toast')!.fontSize:this.touchMode?21:14;
+  if(heading.fontSize!==headingSize){
+   heading.fontSize=headingSize;heading.lineHeight=headingSize*1.42;
+   heading.color=navigating?C.ink:C.route;
+  }
   if(practice){
    this.trainingStatsClock+=dt;
    if(this.trainingStatsClock+1e-6>=.2){this.trainingStatsClock=0;this.refreshTrainingStats();}
@@ -635,8 +657,9 @@ export class Hud {
    if(target&&!target.blocked&&target.distance>0){
     const step=target.destination.bountyRoute&&s.bounty&&target.instruction===guildName(s.bounty)?AREAS[target.destination.area].name:target.instruction;
     const distance=target.distance>=1000?`${(target.distance/1000).toFixed(1)}km`:`${Math.ceil(target.distance)}m`;
-    const title=fitRpgLine(step,heading.node.getComponent(UITransform)!.width-6*heading.fontSize,heading.fontSize);
-    this.routeCaption=`${title} ${directionArrow(p,target.bearing,worldCamera.node)} ${distance}`;
+    const suffix=` ${directionArrow(p,target.bearing,worldCamera.node)} ${distance}`;
+    const title=journeyText('navigation.heading',{target:step});
+    this.routeCaption=fitRpgLine(title,heading.node.getComponent(UITransform)!.width,heading.fontSize,'…',suffix);
    }
   }
   const caption=navigating?this.routeCaption:compass;

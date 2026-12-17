@@ -15,6 +15,7 @@ import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {applyRpgFont,fitRpgLine} from '../../shared/ui/RpgFont';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {UiSkin} from '../../shared/ui/UiSkin';
+import {rewardArt} from '../../shared/ui/RewardAtlas';
 import {GoldPanelHeader} from '../../shared/ui/GoldPanelHeader';
 import {PREPARATION_DESIGN as D,PREPARATION_SKINS,servicePanelSize} from '../../shared/ui/PreparationTheme';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
@@ -22,7 +23,7 @@ import {MapPanel,fitMapLocation,type MapFocus} from '../../navigation/runtime/Ma
 import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyBands,bountyGold,bountyWanted,bountyRoll,type BountyKind,type BountyPolicy} from '../../automation/common/Bounty';
 import {shopChapter} from '../../data/trading/Shops';
 import {GEM_STATS,GEM_STAT_NAMES,gemName,gemLevelName} from '../../data/gems/Gems';
-import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
+import {gemArtworkPath,mountGemArtwork} from '../../gems/runtime/GemArtwork';
 import {AREAS} from '../../data/world/WorldData';
 import {guildVault,opening,discovery,bountyBox} from '../../treasure/common/GuildVault';
 import {GUILD_TIERS,WEEKLY_ORDERS,GUILD_MAP_LEVEL} from '../../data/automation/GuildRewards';
@@ -631,23 +632,49 @@ export class AdventureJournalPanel {
   const cards=this.board?this.entries:[entry],start=5*u,step=151*u,top=(footer-204*u)/2;
   cards.forEach((item,i)=>this.contractCard(sheet.node,item,start+i*step,top));
   const dividerX=start+cards.length*step+3*u,x=dividerX+15*u,dw=w-x-6*u,ink=F.color(D.colorRoles.ink),gold=F.color(D.colorRoles.accent);
+  const heading=mercenaryText(entry.status==='completed'?'paidReward':'reward');
+  const bounty=entry.id===GUILD?this.game?.state.bounty:undefined;
+  const rewards=c.bountyRewards;
+  const rewardRow=bounty&&rewards&&this.contractRewardRow(heading,[
+   {text:rewards.gem,art:gemArtworkPath(bountyBands(bounty.level)[0].tier)},
+   {text:rewards.drill,art:rewardArt('drills')},
+   {text:rewards.gold,art:rewardArt('gold')},
+  ],dw);
+  const rewardH=27*u,idealRewardY=top+173*u;
+  const rewardY=rewardRow?Math.min(idealRewardY-rewardRow.inset,footer-6*u-8*this.pixelUnit-rewardH/2):idealRewardY;
+  const headingY=rewardY-(rewardRow?rewardRow.lift:0),headingLift=idealRewardY-headingY;
   const divider=this.hud.node('ContractDivider',sheet.node,dividerX,-top-100*u,u,200*u).addComponent(CompactGraphics);
   divider.strokeColor=F.color('text.preparationAccent',95);divider.lineWidth=.7*u;divider.moveTo(0,100*u);divider.lineTo(0,-100*u);divider.stroke();
   this.label(sheet.node,entry.title,x,top,dw-68*u,30*u,19*u,gold);
   const status=this.label(sheet.node,entry.statusText,x+dw-68*u,top+5*u,68*u,23*u,12*u,F.color(D.colorRoles.selected));
   status.horizontalAlign=Label.HorizontalAlign.RIGHT;
   UI.image(sheet,'ContractTitleRule','prep-rule-v5',x,top+29*u,dw,5*u,Color.WHITE);
-  const storyH=this.textHeight(entry.summary,dw-4*u,14*u),goalH=this.textHeight(c.goal,dw-4*u,14*u),viewH=123*u;
+  const storyH=this.textHeight(entry.summary,dw-4*u,14*u),goalH=this.textHeight(c.goal,dw-4*u,14*u),viewH=123*u-headingLift;
   const doc=RpgPanel.scroll(this.hud,sheet.node,x+dw/2,-top-38*u-viewH/2,dw,viewH,storyH+goalH+35*u,u);
   this.label(doc,entry.summary,-dw/2,0,dw,storyH,14*u,ink);
   this.label(doc,mercenaryText('objective'),-dw/2,storyH+9*u,dw,22*u,14*u,gold);
   this.label(doc,c.goal,-dw/2,storyH+32*u,dw,goalH,14*u,ink);
-  UI.image(sheet,'ContractRewardRule','prep-rule-v5',x,top+163*u,dw,5*u,Color.WHITE);
-  this.label(sheet.node,mercenaryText(entry.status==='completed'?'paidReward':'reward'),x,top+174*u,dw*.5,26*u,15*u,gold);
-  const amountW=this.textWidth(c.amount,16*u)+6*u;
-  if(entry.id===GUILD&&this.game?.state.bounty)mountGemArtwork(sheet.node,bountyBands(this.game.state.bounty.level)[0].tier,20*u).setPosition(x+dw-amountW-12*u,-top-186*u);
-  else UiSkin.asset(sheet.node,D.artwork.coin,18*u,18*u,false).node.setPosition(x+dw-amountW-11*u,-top-186*u);
-  this.label(sheet.node,c.amount,x+dw-amountW,top+173*u,amountW,27*u,16*u,ink).horizontalAlign=Label.HorizontalAlign.RIGHT;
+  UI.image(sheet,'ContractRewardRule','prep-rule-v5',x,top+163*u-headingLift,dw,5*u,Color.WHITE);
+  const rewardHeading=this.label(sheet.node,heading,x,headingY,rewardRow?rewardRow.headingW:dw*.5,rewardH,rewardRow?rewardRow.headingSize:15*u,gold);
+  rewardHeading.node.name='ContractRewardHeading';rewardHeading.verticalAlign=Label.VerticalAlign.CENTER;rewardHeading.enableWrapText=false;
+  if(rewardRow){
+   const group=this.hud.node('ContractBountyRewards',sheet.node,x+dw,-rewardY-rewardH/2,rewardRow.width,rewardH);
+   group.setScale(rewardRow.scale,rewardRow.scale,1);
+   let left=-rewardRow.width;
+   for(const item of rewardRow.items){
+    const icon=UiSkin.sprite(group,item.art,rewardRow.icon,rewardRow.icon,Color.WHITE,'contain');
+    icon.node.setPosition(left+rewardRow.icon/2,0);
+    const label=this.label(group,item.text,left+rewardRow.icon+rewardRow.iconGap,-rewardH/2,item.width,rewardH,rewardRow.font,ink);
+    label.verticalAlign=Label.VerticalAlign.CENTER;label.enableWrapText=false;
+    left+=rewardRow.icon+rewardRow.iconGap+item.width+rewardRow.gap;
+   }
+  }else if(c.amount){
+   const amountSize=Math.max(16*u,11*this.pixelUnit),amountW=this.textWidth(c.amount,amountSize)+4*u,amountX=x+dw-amountW;
+   const amount=this.label(sheet.node,c.amount,amountX,rewardY,amountW,rewardH,amountSize,ink);
+   amount.node.name='ContractRewardAmount';amount.horizontalAlign=Label.HorizontalAlign.RIGHT;
+   amount.verticalAlign=Label.VerticalAlign.CENTER;amount.enableWrapText=false;
+   UiSkin.asset(sheet.node,D.artwork.coin,18*u,18*u,false).node.setPosition(amountX-14*u,rewardHeading.node.position.y);
+  }
   UI.image(sheet,'ContractFooterRule','prep-shell-rule-v5',0,footer-6*u,w,6*u,Color.WHITE);
   const primary=entry.actions.find(a=>a.primary),warp=entry.actions.find(a=>a.action.startsWith('map-travel:'));
   const main=warp??primary,gap=Math.max(10*u,8*this.pixelUnit);
@@ -661,7 +688,18 @@ export class AdventureJournalPanel {
   }
   const notice=warp&&(this.hud.mapTravel.error||(this.hud.mapTravel.busy?T('travelBusy'):''));
   const hint=notice||main?.reason||(this.board?mercenaryText('boardHelp'):c.payment);
-  this.label(sheet.node,hint,start,footer,end-start-gap,this.hit,12*u,F.color('text.secondary')).verticalAlign=Label.VerticalAlign.CENTER;
+  if(hint)this.label(sheet.node,hint,start,footer,end-start-gap,this.hit,12*u,F.color('text.secondary')).verticalAlign=Label.VerticalAlign.CENTER;
+ }
+ private contractRewardRow(heading:string,rewards:readonly {text:string;art:string}[],available:number){
+  const px=this.pixelUnit,compact=available<330*px;
+  const headingSize=(compact?12:14)*px,headingW=this.textWidth(heading,headingSize)+px;
+  const font=(compact?11:13)*px,icon=(compact?12:16)*px,iconGap=(compact?2:4)*px,gap=(compact?5:11)*px;
+  const items=rewards.map(reward=>({...reward,width:this.textWidth(reward.text.replace('×','x'),font)+px}));
+  const width=items.reduce((sum,item)=>sum+item.width+icon+iconGap,0)+(items.length-1)*gap;
+  const inline=available-headingW-6*px;
+  const stack=inline<width*.94;
+  return {items,width,font,icon,iconGap,gap,headingSize,headingW,inset:compact?2*px:0,lift:stack?13*px:0,
+   scale:Math.min(1,Math.max(px,stack?available:inline)/width)};
  }
  private renderPaper(entry?:JournalEntry):void {
   const right=this.right!,l=this.layout!,u=this.unit,textInset=12*u,ruleInset=2*u,w=right.width-2*textInset,ruleW=right.width-2*ruleInset,sheet=UI.place(right,new GComponent(),'JournalDarkReader',0,0,right.width,l.bodyH);

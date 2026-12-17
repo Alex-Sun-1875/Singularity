@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="../branding/favicon.png">
+  <title>剑与火：破晓之战 · 手机模式</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #17120e; }
+    iframe { position: absolute; left: 50%; top: 50%; border: 0; transform: translate(-50%, -50%) scale(var(--scale, 1)); }
+  </style>
+</head>
+<body>
+  <iframe id="sf-web-phone-frame" title="剑与火手机横屏试玩" width="844" height="390"></iframe>
+  <script>
+    const frame = document.getElementById('sf-web-phone-frame');
+    function fit() {
+      const scale = Math.min(1, innerWidth / Number(frame.width), innerHeight / Number(frame.height));
+      frame.style.setProperty('--scale', String(scale));
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    const game = new URL('../', location.href);
+    game.search = location.search;
+    game.hash = location.hash;
+    frame.src = game.href;
+  </script>
+</body>
+</html>

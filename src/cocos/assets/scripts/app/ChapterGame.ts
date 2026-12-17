@@ -30,7 +30,7 @@ import {tradingText} from '../trading/locales/TradingText';
 import {viewportMetrics,retainViewportMetrics} from '../platform/ViewportMetrics';
 import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
 import {updateJourneyCooldowns} from '../journey/runtime/JourneyPanel';
-import {journeyText as lifecycleText} from '../journey/locales';
+import {journeyText} from '../journey/locales';
 import {BUILD_INFO} from './BuildInfo';
 import {worldText} from '../world/locales';
 import {CAMPAIGN_EVENTS} from '../data/campaign/CampaignEvents';
@@ -682,7 +682,7 @@ export class ChapterGame extends Component {
   }
   this.workshopSelection=selection;this.session.endMerchantVisit();
   this.bossTravelArea=this.session.state.area;
-  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,!target.bountyRoute&&this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.refreshGuidance();this.say(target.bossLife!==undefined?bossText('engaging',{target:target.label}):'正在前往'+target.label+'；移动可接管。');
+  this.clearInput();this.menu='';this.modalKey='';this.hud.clearModal();this.automation.navigate(target,!target.bountyRoute&&this.automation.mode==='quest'&&(!!target.sideQuest||!!target.stageId));this.guideTime=1;this.refreshGuidance();this.say(target.bossLife!==undefined?bossText('engaging',{target:target.label}):journeyText('navigation.takeControl'));
   if(this.background)this.automation.pause('background');else if(!this.platform.auth.ready)this.automation.pause('auth');
  }
  private say(text:string,time=4,role:FeedbackRole='text.normal'){this.toast=text;this.toastTime=time;this.toastRole=role;}
@@ -1562,7 +1562,7 @@ export class ChapterGame extends Component {
    if(action==='journey-locked'){this.open('journey-chapter:3');return;}
    if(action==='journey-unavailable'){this.say('查看本章任务与关底进度，达成后即可自选。');return;}
    if(parts[0]==='journey-track'){this.automation.stop();this.trackedTaskId=undefined;this.session.journey.select(parts[1]);if(this.session.journey.clearMainStoryWait())this.save();this.open('');this.guideTime=1;this.say(parts[1]==='task'?'正在跟随任务；点击左栏“出发”即可开始自动任务。':parts[1]==='hunt'?'正在跟随狩猎；抵达猎区后可开启挂机。':'任务与狩猎并列指引');return;}
-   if(parts[0]==='journey-life-claim'){const ok=this.session.claimLifecycleReward(parts[1],parts[2]);this.say(lifecycleText(ok?'life.claimOk':'life.claimFailed'));this.save();this.open(`journey-chapter:${parts[1].startsWith('LC1_')?1:2}`);return;}
+   if(parts[0]==='journey-life-claim'){const ok=this.session.claimLifecycleReward(parts[1],parts[2]);this.say(journeyText(ok?'life.claimOk':'life.claimFailed'));this.save();this.open(`journey-chapter:${parts[1].startsWith('LC1_')?1:2}`);return;}
    if(parts[0]==='journey-loot-set'){this.session.bossLoot.selectStyle(parts[1]);this.save();this.open(`journey-loot:${parts[2]}`);return;}
    if(parts[0]==='journey-claim'){const ok=this.session.claimJourneyWeapon(Number(parts[1]),parts[2],parts[3]);this.say(ok?'史诗武器已领取，可在背包装备。':'需要脱战、奖励尚未领取，并选择尚未拥有的武器。');this.save();this.open(`journey-chapter:${parts[1]}`);return;}
    if(parts[0]==='journey-map'){this.open(action);return;}
@@ -2132,8 +2132,8 @@ export class ChapterGame extends Component {
    if(this.modalKey!==key){this.modalKey=key;this.dicePanel?.clear();renderAutomationUnlock(this.hud,t,this.platform.rewardedVideo,v);}return;
   }
   if(this.menu==='navigation-blocked'&&this.blockedNavigation){
-   const {guide}=this.blockedNavigation,blockage=guide.blockage,body=lifecycleText('block.dialogue',{area:AREAS[guide.destination.area]?.name??guide.destination.area,reason:blockage?.reason??guide.detail,hint:blockage?.hint??lifecycleText('block.pathHint')}),key='navigation-blocked:'+guide.instruction+body;
-   if(this.modalKey!==key){this.modalKey=key;this.hud.show(guide.instruction,body,[{back:true,label:lifecycleText('block.back'),action:'navigation-blocked:back'},{label:lifecycleText('block.quests'),action:'journey-current'}]);}return;
+   const {guide}=this.blockedNavigation,blockage=guide.blockage,body=journeyText('block.dialogue',{area:AREAS[guide.destination.area]?.name??guide.destination.area,reason:blockage?.reason??guide.detail,hint:blockage?.hint??journeyText('block.pathHint')}),key='navigation-blocked:'+guide.instruction+body;
+   if(this.modalKey!==key){this.modalKey=key;this.hud.show(guide.instruction,body,[{back:true,label:journeyText('block.back'),action:'navigation-blocked:back'},{label:journeyText('block.quests'),action:'journey-current'}]);}return;
   }
   const s=this.session.state,d=s.dialogue;
   if(this.menu==='reward-summary'&&this.rewardSummary&&!this.loading&&!this.failure&&s.status!=='dead'){
@@ -2146,10 +2146,7 @@ export class ChapterGame extends Component {
    if(this.modalKey!==key){
     this.modalKey=key;
     const dice=this.session.bossLoot.diceView(id);
-    if(dice){
-     if(request.stage==='dice')this.d20Panel.show(id,dice.score,'boss-dice:result',bossText('loot.viewResult'),{rollMs:2050,settledMs:420},bossText('loot.title'));
-     else showBossDice(this.hud,this.session,this.d20Panel,dice,request.stage,request.heldGold);
-    }
+    if(dice)showBossDice(this.hud,this.session,this.d20Panel,dice,request.stage,request.heldGold);
    }
 
    return;

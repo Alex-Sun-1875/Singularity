@@ -14,12 +14,13 @@ export {mainBossChapter} from '../../data/equipment/EquipmentLifecycle';
 import {chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS,journeyTaskKey} from '../../data/journey/ChapterJourney';
 import {equipmentD20,equipmentRandomWord} from './EquipmentRandom';
 import {mainStoryBoss} from '../../data/chapters/MainStoryBosses';
+import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
 
 const MAIN_ROLL=9,ELITE_ROLL=10,MAIN_DICE=11,ELITE_DICE=12;
 type RollKind=typeof MAIN_ROLL|typeof ELITE_ROLL|typeof MAIN_DICE|typeof ELITE_DICE;
-type Meta=[RollKind,number,number,LootStyle,number,number,number,string,string,string];
+type Meta=[RollKind,number,number,LootStyle,number,number,number,string,string,string,[gold:number,silver:number]?];
 interface Host {state():GameState;now():number;grant(id:string,source:string,at:Point):void;collect(id:string,source:string):void;drills(source:string,count:number):boolean;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void}
-export interface BossDiceView {source:string;chapter:number;bossId:string;score:number;main:boolean;tier:number;pity:'epic'|'legendary'|null;epicMisses:number;legendMisses:number;item?:string;duplicate:boolean;gold:number;iron:number;drills:number;revealed:boolean;claimed:boolean}
+export interface BossDiceView {source:string;chapter:number;bossId:string;rolls:[gold:number]|[gold:number,silver:number];score:number;main:boolean;tier:number;pity:'epic'|'legendary'|null;epicMisses:number;legendMisses:number;item?:string;duplicate:boolean;gold:number;iron:number;drills:number;revealed:boolean;claimed:boolean}
 const CLOCK='boss:v3:clock',EPIC='boss:v3:epic-misses',LEGEND='boss:v3:legend-misses',DRAWS='boss:v3:draws';
 const READY_PREFIX='boss:v3:ready:',MAX_BOSS_TIME=1e10;
 const styles:LootStyle[]=['WAR','BOW','FIR','THU'];
@@ -29,6 +30,7 @@ const baseKey=(area:string,id:string)=>`boss:v3:${area}:${id}`;
 const isDice=(kind:RollKind)=>kind===MAIN_DICE||kind===ELITE_DICE;
 const recordKey=(m:Meta)=>baseKey(m[8],m[9])+(isDice(m[0])?`:dice:${m[1]}`:'');
 const expectedRoll=(seed:number,key:string,m:Meta)=>isDice(m[0])?equipmentD20(seed,`${key}:face`):roll(seed,`${key}:${m[1]}:quality`);
+const silverRoll=(seed:number,key:string)=>equipmentD20(seed,`${key}:lucky-face`);
 function diceTier(seed:number,key:string,m:Meta,score:number){
  const main=m[0]===MAIN_DICE;
  if(main&&score===20){
@@ -166,7 +168,10 @@ export class BossLoot {
   const meta:Meta=[kind,cycle,chapter,view.style,view.epicMisses,view.legendMisses,view.draws+1,e.bossId!,s.area,e.id],key=recordKey(meta);
   const dice=isDice(kind);
   if(!dice)this.archive(key);
-  const n=expectedRoll(s.seed,key,meta),tier=recordTier(meta,n,s.seed,key),candidates=pool(meta,tier);
+  const base=expectedRoll(s.seed,key,meta);
+  // Save both faces at defeat. Older records have only the original gold face.
+  if(dice&&hasLuckyRing(s.equipment))meta[10]=[base,silverRoll(s.seed,key)];
+  const n=meta[10]?Math.max(...meta[10]):base,tier=recordTier(meta,n,s.seed,key),candidates=pool(meta,tier);
   let result='none';if(candidates.length){
    const start=initialIndex(s.seed,key,meta,tier,candidates);
    const choices=[...candidates.slice(start),...candidates.slice(0,start)];
@@ -226,14 +231,16 @@ export function validMainBossEquipmentSource(s:GameState,id:string,source:string
 function readBossRecord(s:GameState,source:string){
  try{
   const raw=s.receipts[`${source}:meta`];if(typeof raw!=='string')return null;const m=JSON.parse(raw) as Meta;
-  if(!Array.isArray(m)||m.length!==10||!Number.isInteger(m[1])||m[1]<0||m[1]>1e7||!PLAYABLE_CHAPTERS.some(c=>c.id===m[2])||!styles.includes(m[3])||!Number.isInteger(m[4])||m[4]<0||m[4]>9||!Number.isInteger(m[5])||m[5]<0||m[5]>49||!Number.isInteger(m[6])||m[6]<1||m[6]>Number(s.receipts[DRAWS]??0)||[m[7],m[8],m[9]].some(v=>typeof v!=='string'||!v))return null;
+  if(!Array.isArray(m)||m.length!==10&&m.length!==11||!Number.isInteger(m[1])||m[1]<0||m[1]>1e7||!PLAYABLE_CHAPTERS.some(c=>c.id===m[2])||!styles.includes(m[3])||!Number.isInteger(m[4])||m[4]<0||m[4]>9||!Number.isInteger(m[5])||m[5]<0||m[5]>49||!Number.isInteger(m[6])||m[6]<1||m[6]>Number(s.receipts[DRAWS]??0)||[m[7],m[8],m[9]].some(v=>typeof v!=='string'||!v))return null;
   const inMainArena=mainStoryBoss(m[7])?.area===m[8];
   if(inMainArena?m[0]!==MAIN_ROLL&&m[0]!==MAIN_DICE:m[0]!==ELITE_ROLL&&m[0]!==ELITE_DICE)return null;
   const key=recordKey(m),r=s.dropRolls[source];if(!r||source!==key&&source!==`${key}:owned:${r.result}`)return null;
   const enemy=(s.area===m[8]?s.enemies:s.encounters[m[8]]??[]).find(e=>e.id===m[9]);
   const lifeKey=isDice(m[0])?baseKey(m[8],m[9]):key;
   if(!enemy||enemy.bossId!==m[7]||Number(s.receipts[`${lifeKey}:life`]??-1)<m[1]||!s.receipts[`kill:${m[8]}:${m[9]}`])return null;
-  const expected=expectedRoll(s.seed,key,m);if(r.roll!==expected||s.receipts[`roll:${source}`]!==r.result)return null;
+  const base=expectedRoll(s.seed,key,m),faces=m[10];
+  if(m.length===11&&(!isDice(m[0])||!Array.isArray(faces)||faces.length!==2||faces[0]!==base||faces[1]!==silverRoll(s.seed,key)))return null;
+  const expected=faces?Math.max(...faces):base;if(r.roll!==expected||s.receipts[`roll:${source}`]!==r.result)return null;
   const tier=recordTier(m,expected,s.seed,key);return {m,key,r,tier,candidates:pool(m,tier)};
  }catch{return null;}
 }
@@ -241,7 +248,7 @@ type BossRecord=NonNullable<ReturnType<typeof readBossRecord>>;
 function diceView(s:GameState,source:string,{m,r,tier}:BossRecord):BossDiceView{
  const main=m[0]===MAIN_DICE,score=r.roll,state=s.receipts[source+':dice-state'],duplicate=r.result.startsWith('duplicate:');
  const natural=diceTier(s.seed,source,m,score);
- return {source,chapter:m[2],bossId:m[7],score,main,tier,pity:tier>natural?(tier===2?'legendary':'epic'):null,epicMisses:m[4],legendMisses:m[5],
+ return {source,chapter:m[2],bossId:m[7],rolls:m[10]??[score],score,main,tier,pity:tier>natural?(tier===2?'legendary':'epic'):null,epicMisses:m[4],legendMisses:m[5],
   item:EQUIPMENT[r.result]?r.result:undefined,duplicate,gold:duplicate?12+m[2]*4:tier===0&&score<=6?12:0,
   iron:duplicate?2:tier===0&&score>=7&&score<=12?3:0,drills:(!main||m[2]<=2)&&score===20||tier===0&&score>=13?2:0,revealed:state===1||state===2,claimed:state===2};
 }

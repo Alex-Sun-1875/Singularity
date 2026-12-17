@@ -25,7 +25,7 @@ export function createNailosProfile(){
 
  const wingRange=5.55,wingArc=126;
  const wing=step(NAILOS_WING,.58,.34,20,{...fan(wingRange,wingArc),innerRadiusMetres:.72},'sweep',{
-  active:.32,sweepArc:'clockwise',bossFlatPose:'attack_sword',extendOffscreenWindup:false,
+  active:.32,sweepArc:'clockwise',bossFlatPose:'attack_sword',suppressSweepTrail:true,extendOffscreenWindup:false,
  });
  const backWing={...followWith(wing,.20),baseDamage:5,
   sweepArc:'counterclockwise' as const,bossFlatPose:'wing_return',

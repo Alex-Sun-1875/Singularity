@@ -1,14 +1,25 @@
 """Export the user-approved draft pixels to Cocos; no model call or new dependency."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw, ImageChops, ImageOps
 import json, shutil, uuid
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 OUT=ROOT/'src/cocos/assets/resources/ui/boss-awareness'
 OUT.mkdir(exist_ok=True)
-for name in ['tool-face','row','row-selected','captain','overseer','warden','huntmaster','beast','oath','golem']:
+
+def export_selected_row(source, destination):
+    # The top cap uses the lower rim's gold profile at the same nine-slice depth.
+    with Image.open(source) as source_image:
+        frame=source_image.convert('RGBA')
+    rim_depth=20
+    bottom=frame.crop((0,frame.height-rim_depth,frame.width,frame.height))
+    frame.paste(ImageOps.flip(bottom),(0,0))
+    frame.save(destination)
+
+for name in ['tool-face','row','captain','overseer','warden','huntmaster','beast','oath','golem']:
     shutil.copy2(HERE/f'assets/{name}.png',OUT/f'{name}.png')
+export_selected_row(HERE/'assets/row-selected.png',OUT/'row-selected.png')
 tool_face=Image.open(OUT/'tool-face.png').convert('RGBA')
 tool_mask=Image.new('L',tool_face.size);ImageDraw.Draw(tool_mask).ellipse((0,0,tool_face.width-1,tool_face.height-1),fill=255)
 tool_face.putalpha(tool_mask);tool_face.save(OUT/'tool-face.png')

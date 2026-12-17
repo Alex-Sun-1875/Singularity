@@ -24,7 +24,7 @@ export interface GoldPanelShellOptions extends GoldPanelMeasure {
  /** Optional compact header rule, measured from the top of the content panel. */
  titleRuleY?:number;
  titleRuleOpacity?:number;
- frame?:Pick<DoubleGoldFrameOptions,'pixelScale'|'surface'>;
+ frame?:Pick<DoubleGoldFrameOptions,'borderSkin'|'pixelScale'|'surface'>;
 }
 
 /** Shared chrome only. Page owners retain body layout, data, scrolling and routing. */

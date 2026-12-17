@@ -108,7 +108,7 @@ export class Automation {
  /** Called only after the presentation gates have cleared. The regular update
   * releases these three transient holds later in the same frame. */
  get skipsCampaignScenes(){
-  return this.mode==='quest'&&(!this.paused||this.pauseReason==='dialogue'||this.pauseReason==='dice'||this.pauseReason==='menu');
+  return (this.mode==='quest'||this.mode==='bounty')&&(!this.paused||this.pauseReason==='dialogue'||this.pauseReason==='dice'||this.pauseReason==='menu');
  }
  get bossChallenge(){return !!(this.destination??this.pausedDestination)?.bossKey;}
  /** Follow the authored option order. Retry, postponement and shopping are

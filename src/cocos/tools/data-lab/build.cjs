@@ -70,11 +70,16 @@ async function embed(directory){
  if(!fs.existsSync(index)||fs.existsSync(path.join(output,'game.js'))||fs.existsSync(path.join(output,'game.json')))throw Error('Only HTML previews accept the data lab');
  verifyBuild(output,'test');
  const html=read(index);
- if(!html.includes('</body>'))throw Error('Missing Web preview body');
+ if(!html.includes('<body>'))throw Error('Missing Web preview body');
  const lab=path.join(output,'data-lab');
  await compile(lab);
- fs.copyFileSync(path.join(__dirname,'launcher.js'),path.join(lab,'launcher.js'));
- if(!html.includes('id="sf-web-data-lab"'))fs.writeFileSync(index,html.replace('</body>','<script id="sf-web-data-lab" src="./data-lab/launcher.js"></script>\n</body>'));
+ const script=fs.readFileSync(path.join(__dirname,'launcher.js'));
+ fs.writeFileSync(path.join(lab,'launcher.js'),script);
+ const version=crypto.createHash('sha256').update(script).digest('hex').slice(0,12);
+ const launcher=`<script id="sf-web-data-lab" src="./data-lab/launcher.js?v=${version}"></script>`;
+ // Make the menu bridge available before Cocos imports the entry scene.
+ const patched=html.replace(/(?:\r?\n)?<script id="sf-web-data-lab" src="\.\/data-lab\/launcher\.js(?:\?v=[a-f0-9]+)?"><\/script>/g,'').replace('<body>',`<body>\n${launcher}`);
+ if(patched!==html)fs.writeFileSync(index,patched);
 }
 async function main(){
  if(process.argv[2]==='--embed')return embed(process.argv[3]);
