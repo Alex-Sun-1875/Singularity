@@ -24,11 +24,12 @@ export interface TreasureChestView {
  chest:ChestDef;title:string;story:string;clues:{found:number;total:number}|null;sealed:boolean;
  stage:'ready'|'roll'|'choice'|'loot';score:number|null;rolls:number[];pair:boolean;choiceIndex:number;reward:ChestReward|null;duplicate:boolean;
  blueprintText?:string;
- left:Readonly<ChestRecord['left']>;pendingGems:boolean;options:ReadonlyArray<{id:string;label:string}>;
+ left:Readonly<ChestRecord['left']>;pendingGems:boolean;pendingBank?:Record<string,number>;heldGold?:number;options:ReadonlyArray<{id:string;label:string}>;
 }
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** Feature orchestration uses existing dice, inventory, gem replay and whole-session saves. */
 export class TreasureSystem {
+ private heldGold=new WeakMap<ChestRecord,number>();
  private areaChests:ChestDef[]=[];
  private lastArea='';private lastPosition:Point={x:Infinity,z:Infinity};
  constructor(private readonly host:Host){}
@@ -126,7 +127,7 @@ export class TreasureSystem {
    ...(d.blueprint?{blueprintText:blueprintResultText(s,d.blueprint)}:{}),
    stage,rolls,score:rolls.length?Math.max(...rolls):null,choiceIndex:r.draw?.index??0,
    pair:chestDiceCount(d.tier,hasLuckyRing(s.equipment))===2,reward:stage==='loot'||stage==='choice'?materialReward(s.seed,d,r):null,duplicate:r.duplicate,left:r.left,
-   pendingGems:!!gems&&Object.keys(s.gems.pendingSources?.[gems.request]??{}).length>0,options:dialogue.options};
+   heldGold:Math.min(this.heldGold.get(r)??0,pendingGold(s)),pendingBank:gems?s.gems.pendingSources?.[gems.request]:undefined,pendingGems:!!gems&&Object.keys(s.gems.pendingSources?.[gems.request]??{}).length>0,options:dialogue.options};
  }
  private chestMenu(d:ChestDef){
   const r=this.record(d);if(!r.foundBy){this.show(d.id,T('trace'),T('traceBody')+(this.sealed(d)?'\n'+T('chainGate'):''),[...(!this.sealed(d)?[['search',T('search')] as [string,string]]:[]),['leave',T('leave')]]);return;}
@@ -241,7 +242,8 @@ export class TreasureSystem {
   r.opened=true;r.method=method;r.duplicate=duplicate;s.receipts[source+':opened']=method;
   if(Object.keys(reward.bank).length&&!this.host.grantGems(source)){r.opened=false;r.duplicate=false;delete s.receipts[source+':opened'];this.notice('ledgerFull');return;}
   if(method==='kit')this.t.kits--;if(armed)this.hitTrap(d);
-  creditGold(s,total.gold);r.left={iron:total.iron,runes:total.runes,cores:total.cores,healthPotions:total.healthPotions};
+  const received=creditGold(s,total.gold);this.heldGold.set(r,total.gold-received);
+  r.left={iron:total.iron,runes:total.runes,cores:total.cores,healthPotions:total.healthPotions};
   if(item&&!duplicate)this.host.grant(item,source);
   for(const [key,units]of Object.entries(reward.bank))this.host.emit('reward',T('gemReceived',{tier:gemLevelName(Number(key.split(':')[1])),stat:GEM_STAT_NAMES[key.split(':')[0] as GemStat],count:units/5}));
   if(duplicate)this.host.emit('reward',T('duplicate',{gold:duplicateGold(materialReward(s.seed,d,{...r,duplicate:false}).gold)}));

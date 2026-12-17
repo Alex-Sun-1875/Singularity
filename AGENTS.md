@@ -10,6 +10,8 @@
 
 ## 按任务选择依据
 
+整体玩法、跨系统设计和规范维护从[游戏设计技能](.agents/skills/singularity-game-design/SKILL.md)进入，长期规则统一维护在[游戏设计规范](docs/design/standards/README.md)。规划后续章节任务与高阶遭遇时，先核对[第一、二章旧地图复用](docs/design/standards/world.md)。单项制作可直接查相应专项。
+
 | 任务 | 交付与验收重点 |
 | --- | --- |
 | [开发、修复与打包](.agents/skills/singularity-development/SKILL.md) | 在受影响的场景验证实际行为。用户要求打包时默认 TapTap `test`，仅明确要求正式包时选 `release` 并附更新日志。 |
@@ -18,7 +20,8 @@
 | [普通怪与猎群](.agents/skills/singularity-monster-design/SKILL.md) | 按实际遭遇核对击杀经验、刷新和清场节奏。 |
 | [具名 Boss](.agents/skills/singularity-boss-design/SKILL.md) | 正常速度实战核对三阶段、动作连续性、特效与命中。 |
 | [游戏数据与 Web 调试](docs/development/game-data.md) | 游戏配置统一归入 `assets/scripts/data/`，JSON 配表由项目的 Node.js 工具校验并生成 TypeScript，计算和调试复用 Web 测试版「数据调试」页面。小游戏不包含调试工具。 |
-| [随机收益](docs/development/reward-dice.md) | 点数决定收益档位的独立结算复用统一 D20，奖励只发一次。固定奖励直接发，剧情、调查和解谜不弹收益骰盘。 |
+| [自动操作与悬赏](docs/design/standards/automation.md) | 核对模式切换、跨图继续、清场续单、手动接管和任务提示。 |
+| [随机收益](docs/design/standards/reward-dice.md) | 按来源核对是否掷骰、次数和结算，再按[开发规范](docs/development/reward-dice.md)验证表现与防重发。 |
 | [地图](docs/maps/map-art-style-v1.md#地图制作流程) | 新增或重制先选用或补画区域原画，再按角色尺度另绘实景。调整时对照原画，实走路线，地点图与小地图共用实景底图。 |
 | [图像与下载](docs/assets/image-processing.md) | 贴图生成与生成式编辑使用内置 `image_gen`，保留来源及验收记录。模型、依赖和运行环境按[直连要求](docs/assets/image-processing.md#模型依赖和运行环境下载)下载。 |
 | [真机连接与性能](.agents/skills/taptap-device-performance/SKILL.md) | 同机同场景对照，保持既有帧率上限和玩法表现。 |

@@ -16,9 +16,10 @@ import type {BountyNotice} from '../common/MercenaryContracts';
 import type {SpecialQuestNotice} from '../common/AdventureJournal';
 import {journalUiText as T} from '../locales/AdventureJournalUiText';
 
-export type QuestTrackerLine='area'|'objective'|'quest-route'|'quest-distance'|'quest-progress';
+export type QuestTrackerLine='area'|'objective'|'quest-route'|'quest-progress';
 interface QuestTrackerLayout {left:number;top:number;width:number;scale:number;hit:number;expanded:boolean;portraitGap:number;portraitBottom:number}
 const COLLAPSED_HEIGHT=35,EXPANDED_HEIGHT=56;
+const TRACKER_ELLIPSIS='...';
 
 interface NoticeRow {button:Node;title:Label;status:Label;action:Label}
 
@@ -34,7 +35,7 @@ export class QuestTracker {
  private bounty?:BountyNotice;
  private opened:boolean;
  private readonly lines:Record<QuestTrackerLine,Label>;
- private readonly values:Record<QuestTrackerLine,string>={area:'',objective:'','quest-route':'','quest-distance':'','quest-progress':''};
+ private readonly values:Record<QuestTrackerLine,string>={area:'',objective:'','quest-route':'','quest-progress':''};
  private readonly columns:{actionWidth:number;actionX:number;textWidth:number;textX:number};
  private role:FeedbackRole|null=null;
  private readonly buttonFeedback:ButtonFeedback[]=[];
@@ -57,9 +58,7 @@ export class QuestTracker {
    applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;
    hud.labels.set(key,label);return label;
   };
-  this.lines={area:line('area'),objective:line('objective'),'quest-route':line('quest-route'),'quest-distance':line('quest-distance'),'quest-progress':line('quest-progress')};
-  // Digits, m/km and the blocked caption form a small, fixed-size alphabet.
-  hud.fixedHudText(this.lines['quest-distance']);
+  this.lines={area:line('area'),objective:line('objective'),'quest-route':line('quest-route'),'quest-progress':line('quest-progress')};
   this.actionLabel=this.buildActionLabel(this.navigationButton,'出发',0);
   this.specialRow=this.buildNotice('SpecialQuestNotice',()=>{
    const notice=this.specialNotice;if(notice)hud.actions.click(notice.artifact?'special-quest:'+notice.id:'special-quests');
@@ -110,15 +109,16 @@ export class QuestTracker {
   button.addComponent(Button).transition=Button.Transition.NONE;
   button.addComponent(BlockInputEvents);button.on(Button.EventType.CLICK,click);
   ButtonSurface.attach(button,{parent:face,after:face.getChildByName('SharedGoldFrame')!,x:actionX,width:actionWidth-12*scale,height:height-12*scale,radius:M.radius.compact*this.logicalPixel,overlay:true});
-  const caption=()=>{
-   const label=this.hud.text(button,'',0,0,1,11*scale,C.ink,18*scale);
-   applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.lineHeight=label.fontSize*1.2;
-   return label;
-  };
-  const title=caption(),status=caption(),action=this.buildActionLabel(button,'',actionX);
+  const title=this.caption(button),status=this.caption(button),action=this.buildActionLabel(button,'',actionX);
   status.horizontalAlign=Label.HorizontalAlign.RIGHT;
   button.active=false;
   return {button,title,status,action};
+ }
+
+ private caption(parent:Node):Label {
+  const {scale}=this.layout,label=this.hud.text(parent,'',0,0,1,11*scale,C.ink,18*scale);
+  applyRpgFont(label);label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;label.lineHeight=label.fontSize*1.2;
+  return label;
  }
 
  private fillNotice(row:NoticeRow,title:string,status:string,action:string,titleRole:FeedbackRole,statusRole:FeedbackRole,actionRole:FeedbackRole):void {
@@ -130,7 +130,7 @@ export class QuestTracker {
   const place=(label:Label,x:number,w:number,value:string,role:FeedbackRole)=>{
    label.fontSize=size*scale;label.lineHeight=label.fontSize*1.2;
    label.node.setPosition(x,0);label.node.getComponent(UITransform)!.setContentSize(w,18*scale);
-   label.string=fitRpgLine(value,w,label.fontSize);F.tint(label,role);
+   label.string=fitRpgLine(value,w,label.fontSize,TRACKER_ELLIPSIS);F.tint(label,role);
   };
   place(row.title,textX-(textWidth-titleWidth)/2,titleWidth,title,titleRole);
   place(row.status,textX+(textWidth-statusWidth)/2,statusWidth,status,statusRole);
@@ -142,7 +142,8 @@ export class QuestTracker {
   if(this.values[key]===value)return;
   this.values[key]=value;
   // Reserve a separate column so ellipsizing a long name never hides its goal.
-  if(key==='quest-distance'||key==='quest-progress')this.positionContent();else this.fitLine(key);
+  if(key==='quest-progress')this.positionContent();
+  else if(this.lines[key].node.active)this.fitLine(key);
  }
 
  setFeedback(role:FeedbackRole):void {
@@ -150,7 +151,7 @@ export class QuestTracker {
   const idle=role==='state.idle';
   F.tint(this.lines.area,idle?'map.task':role);
   F.tint(this.lines.objective,idle?'text.normal':role);
-  for(const key of ['quest-route','quest-distance']as const)F.tint(this.lines[key],idle?'text.secondary':role);
+  F.tint(this.lines['quest-route'],idle?'text.secondary':role);
   F.tint(this.lines['quest-progress'],idle?'text.normal':role);
   F.tint(this.actionLabel,role);
  }
@@ -192,25 +193,23 @@ export class QuestTracker {
   };
   placeControl(this.textButton,textWidth,Math.max(hit,height-12*scale));
   placeControl(this.navigationButton,hit,hit);
-  const progress=this.values['quest-progress'],statusKey=progress?'quest-progress':'quest-distance';
-  const statusSize=progress?11:9.5,status=this.values[statusKey];
-  const statusWidth=status?this.statusWidth(status,statusSize):0;
-  const titleWidth=statusWidth&&(!this.opened||progress)?textWidth-statusWidth-4*scale:textWidth;
+  const progress=this.values['quest-progress'];
+  const status=progress?Math.min(textWidth*.58,this.statusWidth(progress,11)):0;
+  const titleWidth=textWidth-(status?status+4*scale:0);
   const place=(key:QuestTrackerLine,x:number,y:number,w:number,size:number,h:number,active=true)=>{
    const label=this.lines[key];label.fontSize=size*scale;label.lineHeight=label.fontSize*1.2;
    label.node.setPosition(x,y*scale);label.node.getComponent(UITransform)!.setContentSize(w,h*scale);label.node.active=active;
-   this.fitLine(key);
+   if(active)this.fitLine(key);
   };
   place('area',0,15.33,textWidth,9.5,13,this.opened);
-  place('objective',-(textWidth-titleWidth)/2,0,titleWidth,this.opened?12.5:11,18);
+  place('objective',(titleWidth-textWidth)/2,0,titleWidth,this.opened?12.5:11,18);
   place('quest-route',0,-15.33,textWidth,9.5,13,this.opened);
-  place('quest-distance',textWidth/2-statusWidth/2,0,statusWidth,9.5,14,!this.opened&&!progress&&!!statusWidth);
-  place('quest-progress',textWidth/2-statusWidth/2,0,statusWidth,11,18,!!progress);
+  place('quest-progress',(textWidth-status)/2,0,status,11,18,!!progress);
   for(const feedback of this.buttonFeedback)feedback.refresh();
  }
 
  private statusWidth(value:string,size:number):number {
-  return (Array.from(value).reduce((width,c)=>width+(c.charCodeAt(0)<128?.56:1),0)*size+2)*this.layout.scale;
+  return (Array.from(value).reduce((width,c)=>width+(c==='\uFE0E'?0:c.charCodeAt(0)<128?.56:1),0)*size+2)*this.layout.scale;
  }
 
  private buildFrame(node:Node,height:number):void {
@@ -230,7 +229,7 @@ export class QuestTracker {
 
  private fitLine(key:QuestTrackerLine):void {
   const label=this.lines[key];
-  label.string=fitRpgLine(this.values[key],label.node.getComponent(UITransform)!.width,label.fontSize);
+  label.string=fitRpgLine(this.values[key],label.node.getComponent(UITransform)!.width,label.fontSize,TRACKER_ELLIPSIS);
  }
 
  private flatAction(name:string,click:()=>void):Node {

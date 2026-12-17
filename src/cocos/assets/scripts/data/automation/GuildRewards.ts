@@ -5,6 +5,7 @@ import type {ItemDef,EquipmentSlot} from '../equipment/Equipment';
 export type GuildTier=2|3|4|5;
 export const GUILD_TIERS={2:'silver',3:'gold',4:'dragon',5:'divine'} as const;
 export const WEEKLY_ORDERS=6;
+export const GUILD_MAP_LEVEL=6;
 export const MAP_ROOMS=['room-S02-0','room-S02-1','room-S04-2','room-S05-0','room-S07-1','room-S11-1','room-S13-1'] as const;
 export const guildTier=(source:'ordinary'|'legend'|'room',score:number):GuildTier|0=>
  source==='ordinary'?score<15?0:score<18?2:score<20?3:4:

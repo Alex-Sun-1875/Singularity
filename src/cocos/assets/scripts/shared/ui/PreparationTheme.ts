@@ -39,12 +39,22 @@ const skinInsets:Record<string,Insets>={};
 for(const definition of Object.values(PREPARATION_SKINS))if(definition.insets)skinInsets[definition.asset]=definition.insets;
 export const PREPARATION_SKIN_INSETS:Readonly<Record<string,Insets>>=skinInsets;
 
+// Visible source regions. The original icons have uneven transparent gutters and
+// the sword sheet includes a stray horizontal line below the tip (rows 109–111).
+export const PREPARATION_ICON_RECTS:Readonly<Record<string,readonly [number,number,number,number]>>={
+ 'prep-crest-sword-v5':[0,0,104,108],'prep-info-v5':[0,0,32,30],
+ 'prep-stat-life-v5':[0,5,41,35],'prep-stat-plan-v5':[0,4,39,42],'prep-stat-power-v5':[0,5,42,43],
+ 'prep-stat-radius-v5':[0,3,42,43],'prep-stat-target-v5':[0,0,42,43],'prep-stat-weapon-v5':[4,6,37,35],
+ 'rpg-stat-armor-v3':[4,3,37,34],'rpg-stat-criticalChance-v3':[3,2,39,38],
+ 'rpg-stat-power-v3':[6,0,32,31],'rpg-stat-speed-v3':[6,6,33,33],
+};
+
 /** Layout values use the 844×390 artwork grid, except explicitly logical-screen values. */
 export const PREPARATION_DESIGN={
  canvas:{width:844,height:390,sourceWidth:1844},
  colorRoles:{ink:'text.preparation',accent:'text.preparationAccent',selected:'state.selected',disabled:'text.disabled'} satisfies Record<string,FeedbackRole>,
  typography:{minimumLogical:11,body:14,lineHeight:1.3,navigation:17,footer:15,identity:15.5,sideTab:18,rowTitle:17,attributeName:19.5,number:20,delta:16,small:12.5},
- interaction:{hitLogical:M.touch.minimum,gapLogical:M.touch.gap,dialogDesktopScale:1.45},
+ interaction:{hitLogical:M.touch.minimum,tapSlopLogical:8,gapLogical:M.touch.gap,dialogDesktopScale:1.45},
  /** Per-side spacing inside local cards and columns; dividers extend beyond text. */
  contentInsets:{text:M.space.panel,rule:M.space.control},
  shell:{safeHeightFraction:354/390,safeWidthFraction:.96,minUsableHeightLogical:320,referenceMinWidthLogical:1000,backdropAlpha:112,margin:18,contentTop:32,contentBottom:342},
@@ -63,7 +73,7 @@ export const PREPARATION_DESIGN={
  sheetDetail:{title:21,body:15,inlineIcon:20,skillIcon:44,skillGap:5},
  statList:{font:14,icon:15,iconGap:4,columnGap:6,minPitch:19.5,maxPitch:24,arrowGap:3},
  compactAttribute:{sideInset:12,stepWidth:33,stepHeight:32,stepFont:22,iconWidth:43,nameWidth:54},
- allocationRail:{outerInset:12,innerInset:2,maxCrestLogical:54,crestAspect:104/112},
+ allocationRail:{outerInset:12,innerInset:2,minCrestLogical:34,maxCrestLogical:64,crestWidthFraction:.35,crestAspect:104/108},
  attributeRow:{centerX:390,width:400,maxHeight:61,gap:8,iconX:-157,iconWidth:62,iconHeight:50,nameX:-96,nameWidth:68,nameHeight:30,primaryNameRise:8,primaryLabelOffset:12,primaryLabelHeight:16,separatorX:-60,separatorHeight:28,beforeX:-40,beforeWidth:36,arrowX:-7,arrowWidth:24,arrowFont:19,afterX:20,afterWidth:34,deltaX:56,deltaWidth:42,referenceButtonX:116,referenceButtonStep:53,referenceButtonWidth:43,compactButtonX:113},
  skillRow:{width:362,height:47,iconX:-146,iconSize:40,nameX:-15,nameWidth:188,labelHeight:27,levelX:126,levelWidth:96,levelFont:14},
  combatSkillRow:{width:310,iconSize:30,iconX:-128,nameX:-25,nameWidth:160,titleY:8,titleHeight:21,titleFont:16.5,roleY:-9,roleHeight:16,roleFont:11.5,levelX:115,levelWidth:60,levelHeight:24,levelFont:13,frameInset:.5},
@@ -81,6 +91,22 @@ export const PREPARATION_DESIGN={
   sockets:{left:47,right:225,top:118,step:52,handY:288,mainX:70,offX:207,sideSize:44,handSize:50,compactHandSize:38,handLabelGap:11,compactLabelY:-20},
  },
 } as const;
+
+/** Both tabs use the same rail. The point counter can share the otherwise empty left end of the footer. */
+export function allocationRailLayout(ui:{scale:number;logicalPixel:number;bodyHeight:number;hit:number;gap:number;minFont:number}){
+ const d=PREPARATION_DESIGN,s=d.allocationRail,u=ui.scale,px=ui.logicalPixel/u;
+ const width=d.layouts.allocation.sidebar[1]-s.outerInset-s.innerInset;
+ const hit=ui.hit/u,gap=ui.gap/u,body=ui.bodyHeight/u;
+ const nameH=Math.max(d.identity.height,1.5*ui.minFont/u),jobH=Math.max(19,d.typography.lineHeight*ui.minFont/u);
+ const minCrest=s.minCrestLogical*px;
+ const preferred=Math.min(s.maxCrestLogical*px,Math.max(minCrest,width*s.crestWidthFraction/s.crestAspect));
+ const fixed=3*(hit+gap),labels=nameH+jobH+4*px;
+ const useFooter=body<fixed+Math.max(hit,labels+preferred);
+ const viewH=body+(useFooter?hit+gap-4*px:0);
+ const middleH=Math.max(hit,labels+minCrest,viewH-fixed);
+ const crest=Math.min(preferred,middleH-labels);
+ return {width,hit,gap,nameH,jobH,crest,middleH,viewH,contentH:fixed+middleH,useFooter};
+}
 
 /** Merchant counters and their workshops share a frame when switching services. */
 export function servicePanelSize(safe:{width:number;height:number},screenUnit:number){

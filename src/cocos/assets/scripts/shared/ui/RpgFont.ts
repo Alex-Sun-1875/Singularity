@@ -3,11 +3,15 @@ import {gameResources} from '../assets/GameResources';
 let cached:TTFFont|undefined;
 let loading:Promise<TTFFont>|undefined;
 /** Keep compact HUD lines at their chosen size; full details remain in their panel. */
-export function fitRpgLine(value:string,width:number,size:number):string {
- const length=(s:string)=>Array.from(s).reduce((n,c)=>n+(c==='·'?.4:c==='…'?.85:c.charCodeAt(0)<128?.56:1),0)*size;
+export function fitRpgLine(value:string,width:number,size:number,ellipsis='…'):string {
+ const length=(s:string)=>Array.from(s).reduce((n,c)=>n+(c==='\uFE0E'?0:c==='·'?.4:c==='…'?.85:c.charCodeAt(0)<128?.56:1),0)*size;
  if(length(value)<=width)return value;
- const chars=Array.from(value);while(chars.length&&length(chars.join('')+'…')>width)chars.pop();
- return chars.join('')+'…';
+ // Three baseline periods occupy 3 × 329 units in the bundled 1000-unit serif.
+ const dots=ellipsis==='...';
+ const clippedWidth=(s:string)=>dots?length(s)+size:length(s+ellipsis);
+ const chars=Array.from(value);while(chars.length&&clippedWidth(chars.join(''))>width)chars.pop();
+ if(dots)while(chars.length&&/[.\s…]/.test(chars[chars.length-1]))chars.pop();
+ return chars.join('')+ellipsis;
 }
 /** One bundled OFL subset keeps the approved serif face consistent across phones. */
 export function applyRpgFont(label:Label){

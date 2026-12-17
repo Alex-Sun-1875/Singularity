@@ -1,3 +1,5 @@
+import {gemBank,gemReward,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {rewardText as R} from '../../shared/i18n/RewardText';
 import {shopChapter} from '../../data/trading/Shops';
 import {gemSynthesisPayout} from '../common/GemSynthesis';
 import {gemSocketPreview} from '../common/GemPreview';
@@ -31,19 +33,12 @@ const quoteDetail=(q:Quote,detail:string)=>q.allowed?detail:detail+'\n'+reason(q
 const stock=(g:GameSession,stat:GemStat,tier:number)=>g.state.gems.bank[`${stat}:${tier}`]??0;
 const synthesisCost=(tier:number,gold:number)=>t('cost.synthesis',{from:tierName(tier),count:GEM_POLICY.inputGems,gold});
 const synthesisStock=(tier:number,units:number)=>t('synthesis.stock',{tier:tierName(tier),count:Math.floor(units/GEM_POLICY.synthesisUnits)});
-const synthesisOutput=(units:number)=>{
- const count=Math.floor(units/GEM_POLICY.synthesisUnits),remainder=units%GEM_POLICY.synthesisUnits;
- return remainder?t('synthesis.yieldExtra',{count,remainder}):t('synthesis.yield',{count});
-};
 /** Gem operations are explicit, quoted actions. The app owns all mutations and routes. */
 export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
  if(menu!=='gems'&&!/^(gems|gem-select|gem-preview|gem-synthesis(?:-preview|-result)?|gem-exchange|gem-targets|gem-transfer-preview|gem-recycle-preview|gem-pending|gem-sources|gem-stock):/.test(menu))return false;
  const parts=menu.split(':'),requested=parts[1],id=EQUIPMENT[requested]&&game.state.inventory[requested]>0?requested:game.state.equipment.weapon;
  const item=EQUIPMENT[id],v=itemGemView(game.state,id),back={back:true,label:t('action.back'),action:'gems:'+id};
  const show=(title:string,body:string,rows:MenuRow[],buttons:MenuChoice[]=[back])=>{
-  if(menu.startsWith('gem-synthesis-result:')){
-   hud.showList(title,body,rows,buttons,0,{placement:'center',dismissOnBackdrop:false});return;
-  }
   const ui=new RpgPanel(hud,game,'gems','GemServices',true,MERCHANTS[game.activeMerchant??'']?.name,true,false);
   workshopList(ui,title,body,rows);
   ui.footer(t('balance',{shards:game.state.gems.shards,drills:game.state.gems.drills}),buttons.map(b=>({...b,enabled:!b.disabled})));
@@ -92,16 +87,12 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const back={label:t('action.synthesis'),action:'gem-synthesis:'+id,primary:true};
   if(!record?.score||!record.stat||!record.tier)return renderGemPanel(hud,game,back.action);
   const {tier,units}=gemSynthesisPayout(record.rules,record.score,record.tier,record.stage,record.chapter!);
-  if(!units){
-   show(t('synthesis.result'),t('synthesis.rolled',{score:record.score}),[
-    {image:gemArtworkPath(record.tier),label:t('synthesis.failure'),detail:t('synthesis.spent',{tier:tierName(record.tier),count:GEM_POLICY.inputGems,gold:record.gold}),action:back.action,disabled:true,value:''}
-   ],[back]);
-   return true;
-  }
-  const pending=game.state.gems.pendingSources?.[record.request]?.[gemBankKey(record.stat,tier)]??0;
-  show(t('synthesis.result'),t('synthesis.rolled',{score:record.score}),[
-   {image:gemArtworkPath(tier),label:gemName(tier)+' · '+statName(record.stat),detail:synthesisOutput(units)+(pending?'\n'+t('synthesis.pending',{count:synthesisOutput(pending)}):''),action:back.action,disabled:true,value:''},
-  ],pending?[back,{label:t('action.pending'),action:'gem-pending:'+id}]:[back]);
+  const key=gemBankKey(record.stat,tier),pending=game.state.gems.pendingSources?.[record.request];
+  const spent=t('synthesis.spent',{tier:tierName(record.tier),count:GEM_POLICY.inputGems,gold:record.gold});
+  showRewardPanel(hud,{title:units?R.crafted:R.synthesisFailed,scene:'forge',source:t('synthesis.title'),rolls:[record.score],
+   items:units?gemBank({[key]:units},pending):[gemReward(record.tier,record.stat,GEM_POLICY.inputGems)],
+   heading:units?R.received:R.consumed,note:spent,
+   actions:pending?.[key]?[back,{label:t('action.pending'),action:'gem-pending:'+id}]:[back]});
   return true;
  }
  if(menu.startsWith('gem-synthesis:')){

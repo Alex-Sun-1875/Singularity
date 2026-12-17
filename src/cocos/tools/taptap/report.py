@@ -1,5 +1,6 @@
 """Measure a real converted TapTap build, separating main payload from subpackages."""
 import argparse
+import copy
 import hashlib
 import json
 import re
@@ -9,6 +10,36 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 PROJECT = Path(__file__).resolve().parents[2]
+
+
+def compact_package(original, game):
+    """Keep the converter output intact. Only use a smaller, byte-equivalent ZIP."""
+    candidate = original.with_name('compact.zip')
+    with zipfile.ZipFile(original) as source, zipfile.ZipFile(candidate, 'w') as target:
+        target.comment = source.comment
+        parents = {parent for name in source.namelist() for parent in PurePosixPath(name).parents}
+        for entry in source.infolist():
+            # ZIP paths already encode directories. Skip their redundant records,
+            # retaining explicit empty directories in case a tool requires them.
+            if entry.is_dir():
+                if PurePosixPath(entry.filename) not in parents:
+                    target.writestr(copy.copy(entry), b'')
+                continue
+            data = source.read(entry)
+            if data != (game / entry.filename).read_bytes():
+                raise SystemExit('Converter content mismatch: ' + entry.filename)
+            target.writestr(copy.copy(entry), data, zipfile.ZIP_DEFLATED, compresslevel=9)
+    if candidate.stat().st_size >= original.stat().st_size:
+        candidate.unlink()
+        return original
+    with zipfile.ZipFile(original) as source, zipfile.ZipFile(candidate) as target:
+        files = [i.filename for i in source.infolist() if not i.is_dir()]
+        if files != [i.filename for i in target.infolist() if not i.is_dir()]:
+            raise SystemExit('Compact ZIP changed the file list')
+        for name in files:
+            if source.read(name) != target.read(name):
+                raise SystemExit('Compact ZIP changed bytes: ' + name)
+    return candidate
 
 
 def verify_selective_routes(game, packages):
@@ -196,14 +227,16 @@ def measure(root, output, browser_report=None):
     with zipfile.ZipFile(first_zip) as archive:
         if archive.testzip():
             raise SystemExit('Initial payload ZIP failed CRC')
-    upload_zip = root / 'game.zip'
-    with zipfile.ZipFile(upload_zip) as archive:
+    converter_zip = root / 'game.zip'
+    with zipfile.ZipFile(converter_zip) as archive:
         if archive.testzip():
             raise SystemExit('Official converter ZIP failed CRC')
         expected = {p.relative_to(game).as_posix() for p in all_files}
         names = [info.filename for info in archive.infolist() if not info.is_dir()]
         if len(names) != len(set(names)) or set(names) != expected:
             raise SystemExit('Official converter ZIP does not match its game directory')
+    upload_zip = compact_package(converter_zip, game)
+    with zipfile.ZipFile(upload_zip) as archive:
         compressed_files = {info.filename: info.compress_size for info in archive.infolist() if not info.is_dir()}
     for pack in report_packs:
         prefix = pack['root'].rstrip('/') + '/'
@@ -268,6 +301,8 @@ def measure(root, output, browser_report=None):
                   'sha256': hashlib.sha256(first_zip.read_bytes()).hexdigest(),
                   'note': 'Offline ZIP of files outside declared subPackages; platform-delivered first package is not measured.'},
               'total': {'files': len(all_files), 'rawBytes': sum(p.stat().st_size for p in all_files),
+                        'converterZipBytes': converter_zip.stat().st_size,
+                        'losslessBytesSaved': converter_zip.stat().st_size - upload_zip.stat().st_size,
                         'uploadZipBytes': upload_zip.stat().st_size,
                         'uploadZipSha256': upload_hash,
                         'uploadZipMiB': round(upload_zip.stat().st_size/1048576, 2),
@@ -307,7 +342,7 @@ def measure(root, output, browser_report=None):
         'loginMode': login_mode, 'localSaveOnly': True,
         'projectName': release['projectName'], 'builtAt': build_info['builtAt'],
         'packageIdentity': identity['identity'], 'packageFilename': str(delivered_zip),
-        'converterPackageFilename': str(upload_zip),
+        'converterPackageFilename': str(converter_zip),
         'sourcePackageFilename': build_info['packageFilename'],
         'packageSha256': upload_hash, 'uploadZipBytes': upload_zip.stat().st_size,
         'minimumBaseLibraryVersion': release['minimumBaseLibraryVersion'],

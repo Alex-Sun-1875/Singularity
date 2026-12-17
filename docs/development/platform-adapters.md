@@ -31,11 +31,11 @@
 | 资源加载与缓存 | 官方转换后的分包 | Cocos 托管分包与远程 Asset Bundle | resources 或分包预览 | 资源层的 `GameResources` 和 `AssetBundles` 共用引用计数、缓存和加载错误处理 |
 | 前后台、输入、音频 | Cocos 适配 | Cocos 适配 | 浏览器键鼠、触控和音频解锁 | `PlatformServices.lifecycle` 与 Cocos `Input`、`AudioSource` 负责暂停、重试和恢复 |
 | 自动更新 | `tap.getUpdateManager` | `wx.getUpdateManager` | 无小游戏更新服务 | `shared/MinigameUpdates.ts` 处理宿主的下载、就绪和失败回调 |
-| 成就与激励视频 | 平台成就上报，release 启用自动／挂机激励视频门禁 | 本机成就、免费自动／挂机 | 本机成就、免费自动／挂机 | `taptap/TapAchievements.ts`、`taptap/TapRewardedVideo.ts` |
+| 成就与激励视频 | 平台成就上报，release 启用自动操作激励视频门禁 | 本机成就、免费自动操作 | 本机成就、免费自动操作 | `taptap/TapAchievements.ts`、`taptap/TapRewardedVideo.ts` |
 | 内存告警 | `tap.onMemoryWarning` | `wx.onMemoryWarning` | 无宿主内存告警 | `PlatformServices.memoryPressure` 成对注册、移除宿主监听 |
 | 构建与交付 | 官方转换及 TapTap 包校验 | 原生微信工程与远程资源分别交付 | Web 导出与本地服务 | 共用构建锁和玩法档位，发布规则见 [构建档位](build-profiles.md) |
 
-2026-11-18 新增激励视频广告的平台适配与自动／挂机共用时长。按用户最新要求，仅 TapTap 小游戏的 release 档位启用门禁；HTML（含release）、test 保持免费自动／挂机，不读取或扣减广告余额。TapTap 通过 `PlatformServices.rewardedVideo` 调用官方 API，不模拟观看成功；一次完整观看解锁30分钟，仅实际运行扣减。Dirichlet 账号已可用，但关联游戏列表为空，TapTap 项目线上页显示尚未发布，因此媒体／推广位尚未创建、ID仍为空；release 弹窗明确显示暂未开放，不能播放真实广告。配置、验证范围与限制见[激励视频与自动操作时长](automation-rewarded-ads.md)。
+TapTap 通过 `PlatformServices.rewardedVideo` 调用官方 API，不模拟观看成功。适用范围与时长见[自动操作设计](../design/standards/automation.md#激励视频与共用时长)。广告位接入状态、验证范围与限制见[激励视频与自动操作时长](automation-rewarded-ads.md)。
 
 云存档、网络服务、支付及桌面入口能力仍未在本轮新增；后续接入分别核对官方 API 与 HTML 需求，不能用本地存储、浏览器请求或模拟回调宣称已接入。
 

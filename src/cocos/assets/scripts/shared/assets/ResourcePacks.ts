@@ -245,10 +245,6 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "native-materials"
   },
   {
-    "prefix": "expedition/interiors/",
-    "bundle": "indoor-scenes"
-  },
-  {
     "prefix": "actors/props-native/",
     "bundle": "native-weapons"
   },
@@ -345,16 +341,1444 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "dice-art"
   },
   {
-    "prefix": "atlas/",
-    "bundle": "map-atlas"
-  },
-  {
     "prefix": "vfx/",
     "bundle": "combat-vfx"
   }
 ];
 /** Exact UUID routes for source-preserving selective bundles. */
 export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:string}>> = {
+  "ui/quiet-bronze/divider-horizontal": {
+    "bundle": "ui-common",
+    "uuid": "9fb2ce67-00af-4a1d-afc6-7bad8ba20e37"
+  },
+  "ui/quiet-bronze/divider-horizontal/texture": {
+    "bundle": "ui-common",
+    "uuid": "9fb2ce67-00af-4a1d-afc6-7bad8ba20e37@6c48a"
+  },
+  "ui/quiet-bronze/indicator-selected": {
+    "bundle": "ui-common",
+    "uuid": "1664c579-b6e6-4d45-ad20-c31f44be75c6"
+  },
+  "ui/quiet-bronze/indicator-selected/texture": {
+    "bundle": "ui-common",
+    "uuid": "1664c579-b6e6-4d45-ad20-c31f44be75c6@6c48a"
+  },
+  "ui/quiet-bronze/loot-drop-aura-v1": {
+    "bundle": "ui-common",
+    "uuid": "cd7e05b1-21f2-4fa3-bee8-c952392aeefb"
+  },
+  "ui/quiet-bronze/loot-drop-aura-v1/texture": {
+    "bundle": "ui-common",
+    "uuid": "cd7e05b1-21f2-4fa3-bee8-c952392aeefb@6c48a"
+  },
+  "ui/quiet-bronze/panel-frame": {
+    "bundle": "ui-common",
+    "uuid": "c03040ed-879f-44f8-acb2-186668961be7"
+  },
+  "ui/quiet-bronze/panel-frame/texture": {
+    "bundle": "ui-common",
+    "uuid": "c03040ed-879f-44f8-acb2-186668961be7@6c48a"
+  },
+  "ui/quiet-bronze/panel-surface": {
+    "bundle": "ui-common",
+    "uuid": "1e301b9e-8311-4c31-afb3-2f30935e69a7"
+  },
+  "ui/quiet-bronze/panel-surface/texture": {
+    "bundle": "ui-common",
+    "uuid": "1e301b9e-8311-4c31-afb3-2f30935e69a7@6c48a"
+  },
+  "ui/quiet-bronze/prep-active-v5": {
+    "bundle": "ui-common",
+    "uuid": "1948d7b9-7bf2-452a-ad91-eafbaa528d8b"
+  },
+  "ui/quiet-bronze/prep-active-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "1948d7b9-7bf2-452a-ad91-eafbaa528d8b@6c48a"
+  },
+  "ui/quiet-bronze/prep-badge-gold-v2": {
+    "bundle": "ui-common",
+    "uuid": "f2741e5e-5036-4f06-8eb4-9a2a3decedb5"
+  },
+  "ui/quiet-bronze/prep-badge-gold-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "f2741e5e-5036-4f06-8eb4-9a2a3decedb5@6c48a"
+  },
+  "ui/quiet-bronze/prep-badge-teal-v2": {
+    "bundle": "ui-common",
+    "uuid": "11016bff-7b5f-47dc-940c-89c06d092ddc"
+  },
+  "ui/quiet-bronze/prep-badge-teal-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "11016bff-7b5f-47dc-940c-89c06d092ddc@6c48a"
+  },
+  "ui/quiet-bronze/prep-book-row-selected-v8": {
+    "bundle": "ui-common",
+    "uuid": "1bd5ddbf-aa13-4940-8b6b-d4f52fa329c5"
+  },
+  "ui/quiet-bronze/prep-book-row-selected-v8/texture": {
+    "bundle": "ui-common",
+    "uuid": "1bd5ddbf-aa13-4940-8b6b-d4f52fa329c5@6c48a"
+  },
+  "ui/quiet-bronze/prep-book-row-v8": {
+    "bundle": "ui-common",
+    "uuid": "339209c9-cbb3-4c9f-87a1-08545f5a89d1"
+  },
+  "ui/quiet-bronze/prep-book-row-v8/texture": {
+    "bundle": "ui-common",
+    "uuid": "339209c9-cbb3-4c9f-87a1-08545f5a89d1@6c48a"
+  },
+  "ui/quiet-bronze/prep-button-dark-v2": {
+    "bundle": "ui-common",
+    "uuid": "37e90440-518c-41ac-acf8-e7a347b385c1"
+  },
+  "ui/quiet-bronze/prep-button-dark-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "37e90440-518c-41ac-acf8-e7a347b385c1@6c48a"
+  },
+  "ui/quiet-bronze/prep-button-gold-v2": {
+    "bundle": "ui-common",
+    "uuid": "b4b3cac5-3d7f-48c9-8f87-3c239025e098"
+  },
+  "ui/quiet-bronze/prep-button-gold-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "b4b3cac5-3d7f-48c9-8f87-3c239025e098@6c48a"
+  },
+  "ui/quiet-bronze/prep-card-selected-v2": {
+    "bundle": "ui-common",
+    "uuid": "54314608-dc9b-4e7f-98cd-83e08eaa9c14"
+  },
+  "ui/quiet-bronze/prep-card-selected-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "54314608-dc9b-4e7f-98cd-83e08eaa9c14@6c48a"
+  },
+  "ui/quiet-bronze/prep-card-v5": {
+    "bundle": "ui-common",
+    "uuid": "19ccd28a-2e88-4678-88a8-9cd03f0c3404"
+  },
+  "ui/quiet-bronze/prep-card-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "19ccd28a-2e88-4678-88a8-9cd03f0c3404@6c48a"
+  },
+  "ui/quiet-bronze/prep-crest-sword-v5": {
+    "bundle": "ui-common",
+    "uuid": "15aa0028-e9c4-4cbb-b7e2-a3581d0d61de"
+  },
+  "ui/quiet-bronze/prep-crest-sword-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "15aa0028-e9c4-4cbb-b7e2-a3581d0d61de@6c48a"
+  },
+  "ui/quiet-bronze/prep-header-v2": {
+    "bundle": "ui-common",
+    "uuid": "28a498c1-63dc-4843-9a0b-617e4e0f5c96"
+  },
+  "ui/quiet-bronze/prep-header-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "28a498c1-63dc-4843-9a0b-617e4e0f5c96@6c48a"
+  },
+  "ui/quiet-bronze/prep-identity-v5": {
+    "bundle": "ui-common",
+    "uuid": "4caac132-88d3-431e-a217-b7ef9a7eacca"
+  },
+  "ui/quiet-bronze/prep-identity-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "4caac132-88d3-431e-a217-b7ef9a7eacca@6c48a"
+  },
+  "ui/quiet-bronze/prep-info-v5": {
+    "bundle": "ui-common",
+    "uuid": "e4ce0008-7815-4bd4-a777-39ada011161c"
+  },
+  "ui/quiet-bronze/prep-info-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "e4ce0008-7815-4bd4-a777-39ada011161c@6c48a"
+  },
+  "ui/quiet-bronze/prep-logo-v5": {
+    "bundle": "ui-common",
+    "uuid": "6c7e1e40-1b07-4145-874f-00ef2e8791a5"
+  },
+  "ui/quiet-bronze/prep-logo-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "6c7e1e40-1b07-4145-874f-00ef2e8791a5@6c48a"
+  },
+  "ui/quiet-bronze/prep-rule-v5": {
+    "bundle": "ui-common",
+    "uuid": "dfc1a528-5eee-4f5e-be49-a516142e4000"
+  },
+  "ui/quiet-bronze/prep-rule-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "dfc1a528-5eee-4f5e-be49-a516142e4000@6c48a"
+  },
+  "ui/quiet-bronze/prep-selection-row-v7": {
+    "bundle": "ui-common",
+    "uuid": "5696d8ff-57fa-5e0c-8bd1-5bbc363ec24e"
+  },
+  "ui/quiet-bronze/prep-selection-row-v7/texture": {
+    "bundle": "ui-common",
+    "uuid": "5696d8ff-57fa-5e0c-8bd1-5bbc363ec24e@6c48a"
+  },
+  "ui/quiet-bronze/prep-shell-rule-v5": {
+    "bundle": "ui-common",
+    "uuid": "13fe9695-b92e-4219-aa3b-5fa9e0f3f4c9"
+  },
+  "ui/quiet-bronze/prep-shell-rule-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "13fe9695-b92e-4219-aa3b-5fa9e0f3f4c9@6c48a"
+  },
+  "ui/quiet-bronze/prep-skill-selected-v5": {
+    "bundle": "ui-common",
+    "uuid": "08d37104-d6c6-47e5-b746-1b145967083a"
+  },
+  "ui/quiet-bronze/prep-skill-selected-v5/texture": {
+    "bundle": "ui-common",
+    "uuid": "08d37104-d6c6-47e5-b746-1b145967083a@6c48a"
+  },
+  "ui/quiet-bronze/prep-socket-v8": {
+    "bundle": "ui-common",
+    "uuid": "b26c0071-fd86-460b-8eb5-771ad522942f"
+  },
+  "ui/quiet-bronze/prep-socket-v8/texture": {
+    "bundle": "ui-common",
+    "uuid": "b26c0071-fd86-460b-8eb5-771ad522942f@6c48a"
+  },
+  "ui/quiet-bronze/prep-surface-v2": {
+    "bundle": "ui-common",
+    "uuid": "7b0c89a6-6792-4992-8dab-b035d3c06569"
+  },
+  "ui/quiet-bronze/prep-surface-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "7b0c89a6-6792-4992-8dab-b035d3c06569@6c48a"
+  },
+  "ui/quiet-bronze/rpg-campfire-v2": {
+    "bundle": "ui-common",
+    "uuid": "2e538c01-3f5d-4fb3-b1c2-4381b575fc52"
+  },
+  "ui/quiet-bronze/rpg-campfire-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "2e538c01-3f5d-4fb3-b1c2-4381b575fc52@6c48a"
+  },
+  "ui/quiet-bronze/rpg-coin-v2": {
+    "bundle": "ui-common",
+    "uuid": "df84def0-384c-4fef-a28c-a7405166f36a"
+  },
+  "ui/quiet-bronze/rpg-coin-v2/texture": {
+    "bundle": "ui-common",
+    "uuid": "df84def0-384c-4fef-a28c-a7405166f36a@6c48a"
+  },
+  "ui/quiet-bronze/rpg-footer-rule-v4": {
+    "bundle": "ui-common",
+    "uuid": "953782a7-e93e-4627-82b3-6a12ce8ad521"
+  },
+  "ui/quiet-bronze/rpg-footer-rule-v4/texture": {
+    "bundle": "ui-common",
+    "uuid": "953782a7-e93e-4627-82b3-6a12ce8ad521@6c48a"
+  },
+  "ui/quiet-bronze/rpg-skill-group-rule-v6": {
+    "bundle": "ui-common",
+    "uuid": "e3e156a6-1240-49ec-8edd-12e08cd1fa5e"
+  },
+  "ui/quiet-bronze/rpg-skill-group-rule-v6/texture": {
+    "bundle": "ui-common",
+    "uuid": "e3e156a6-1240-49ec-8edd-12e08cd1fa5e@6c48a"
+  },
+  "ui/quiet-bronze/skill-soft-shadow-v17": {
+    "bundle": "ui-common",
+    "uuid": "3011a53f-52a5-4b83-8d22-cc93badbd56d"
+  },
+  "ui/quiet-bronze/skill-soft-shadow-v17/texture": {
+    "bundle": "ui-common",
+    "uuid": "3011a53f-52a5-4b83-8d22-cc93badbd56d@6c48a"
+  },
+  "ui/quiet-bronze/appearance-hair-curly": {
+    "bundle": "ui-appearance",
+    "uuid": "06792d1f-9686-5d37-a63b-2938a8072c18"
+  },
+  "ui/quiet-bronze/appearance-hair-curly/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "06792d1f-9686-5d37-a63b-2938a8072c18@6c48a"
+  },
+  "ui/quiet-bronze/appearance-hair-dante": {
+    "bundle": "ui-appearance",
+    "uuid": "061f7544-b5c5-5981-bce4-2aee3c7f8a50"
+  },
+  "ui/quiet-bronze/appearance-hair-dante/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "061f7544-b5c5-5981-bce4-2aee3c7f8a50@6c48a"
+  },
+  "ui/quiet-bronze/appearance-hair-nero": {
+    "bundle": "ui-appearance",
+    "uuid": "1f0a2afa-2460-57dd-b847-b89a85d93136"
+  },
+  "ui/quiet-bronze/appearance-hair-nero/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "1f0a2afa-2460-57dd-b847-b89a85d93136@6c48a"
+  },
+  "ui/quiet-bronze/appearance-hair-vergil": {
+    "bundle": "ui-appearance",
+    "uuid": "7bb53c15-7d35-51f2-a37e-e43c4a60cc7b"
+  },
+  "ui/quiet-bronze/appearance-hair-vergil/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "7bb53c15-7d35-51f2-a37e-e43c4a60cc7b@6c48a"
+  },
+  "ui/quiet-bronze/opening-attire": {
+    "bundle": "ui-appearance",
+    "uuid": "858d4257-1c7f-4a1b-9935-13a773ea2098"
+  },
+  "ui/quiet-bronze/opening-attire/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "858d4257-1c7f-4a1b-9935-13a773ea2098@6c48a"
+  },
+  "ui/quiet-bronze/opening-collar": {
+    "bundle": "ui-appearance",
+    "uuid": "cc46e18f-e246-4a9f-a901-63621be3d833"
+  },
+  "ui/quiet-bronze/opening-collar/texture": {
+    "bundle": "ui-appearance",
+    "uuid": "cc46e18f-e246-4a9f-a901-63621be3d833@6c48a"
+  },
+  "ui/quiet-bronze/opening-card-bow": {
+    "bundle": "ui-opening",
+    "uuid": "9d1cc934-f3fb-471a-9378-6a3a4e9b5ae7"
+  },
+  "ui/quiet-bronze/opening-card-bow/texture": {
+    "bundle": "ui-opening",
+    "uuid": "9d1cc934-f3fb-471a-9378-6a3a4e9b5ae7@6c48a"
+  },
+  "ui/quiet-bronze/opening-card-fir": {
+    "bundle": "ui-opening",
+    "uuid": "7eb62dbd-daa5-4389-aab9-0d5659ffe3a1"
+  },
+  "ui/quiet-bronze/opening-card-fir/texture": {
+    "bundle": "ui-opening",
+    "uuid": "7eb62dbd-daa5-4389-aab9-0d5659ffe3a1@6c48a"
+  },
+  "ui/quiet-bronze/opening-card-thu": {
+    "bundle": "ui-opening",
+    "uuid": "f186d821-c979-480b-92cb-5a131de1290c"
+  },
+  "ui/quiet-bronze/opening-card-thu/texture": {
+    "bundle": "ui-opening",
+    "uuid": "f186d821-c979-480b-92cb-5a131de1290c@6c48a"
+  },
+  "ui/quiet-bronze/opening-card-war": {
+    "bundle": "ui-opening",
+    "uuid": "b9fb13c0-965a-4d23-991d-2277d0195574"
+  },
+  "ui/quiet-bronze/opening-card-war/texture": {
+    "bundle": "ui-opening",
+    "uuid": "b9fb13c0-965a-4d23-991d-2277d0195574@6c48a"
+  },
+  "ui/quiet-bronze/opening-fire-1": {
+    "bundle": "ui-opening",
+    "uuid": "a43d41fa-2e42-4a12-9849-ce260e5e4b14"
+  },
+  "ui/quiet-bronze/opening-fire-1/texture": {
+    "bundle": "ui-opening",
+    "uuid": "a43d41fa-2e42-4a12-9849-ce260e5e4b14@6c48a"
+  },
+  "ui/quiet-bronze/opening-fire-2": {
+    "bundle": "ui-opening",
+    "uuid": "1dd43d2c-532d-4b6a-91ab-3639028e5c21"
+  },
+  "ui/quiet-bronze/opening-fire-2/texture": {
+    "bundle": "ui-opening",
+    "uuid": "1dd43d2c-532d-4b6a-91ab-3639028e5c21@6c48a"
+  },
+  "ui/quiet-bronze/opening-fire-3": {
+    "bundle": "ui-opening",
+    "uuid": "7bcf5ad0-2306-4311-8c28-8e2c5da79ae1"
+  },
+  "ui/quiet-bronze/opening-fire-3/texture": {
+    "bundle": "ui-opening",
+    "uuid": "7bcf5ad0-2306-4311-8c28-8e2c5da79ae1@6c48a"
+  },
+  "ui/quiet-bronze/opening-gate": {
+    "bundle": "ui-opening",
+    "uuid": "fcd83328-7462-41b0-b7f8-d7ee6f35418e"
+  },
+  "ui/quiet-bronze/opening-gate/texture": {
+    "bundle": "ui-opening",
+    "uuid": "fcd83328-7462-41b0-b7f8-d7ee6f35418e@6c48a"
+  },
+  "ui/quiet-bronze/opening-hall": {
+    "bundle": "ui-opening",
+    "uuid": "8ec1c7be-b9a7-4bf3-b936-f6d4e5b87fcb"
+  },
+  "ui/quiet-bronze/opening-hall/texture": {
+    "bundle": "ui-opening",
+    "uuid": "8ec1c7be-b9a7-4bf3-b936-f6d4e5b87fcb@6c48a"
+  },
+  "ui/quiet-bronze/rpg-material-v3": {
+    "bundle": "ui-opening",
+    "uuid": "1752458b-e3cd-46c4-a0c6-386e1132bae3"
+  },
+  "ui/quiet-bronze/rpg-material-v3/texture": {
+    "bundle": "ui-opening",
+    "uuid": "1752458b-e3cd-46c4-a0c6-386e1132bae3@6c48a"
+  },
+  "ui/quiet-bronze/opening-combat": {
+    "bundle": "ui-guide",
+    "uuid": "dff06c89-00d5-4094-8c54-f21c2f164c72"
+  },
+  "ui/quiet-bronze/opening-combat/texture": {
+    "bundle": "ui-guide",
+    "uuid": "dff06c89-00d5-4094-8c54-f21c2f164c72@6c48a"
+  },
+  "ui/quiet-bronze/opening-ford": {
+    "bundle": "ui-guide",
+    "uuid": "530c3021-00c8-47a5-8f8a-3a59fc095843"
+  },
+  "ui/quiet-bronze/opening-ford/texture": {
+    "bundle": "ui-guide",
+    "uuid": "530c3021-00c8-47a5-8f8a-3a59fc095843@6c48a"
+  },
+  "ui/quiet-bronze/opening-growth": {
+    "bundle": "ui-guide",
+    "uuid": "27c65a2e-f18d-42ab-adb1-6503937ebd5b"
+  },
+  "ui/quiet-bronze/opening-growth/texture": {
+    "bundle": "ui-guide",
+    "uuid": "27c65a2e-f18d-42ab-adb1-6503937ebd5b@6c48a"
+  },
+  "ui/quiet-bronze/opening-hunt": {
+    "bundle": "ui-guide",
+    "uuid": "f00458e5-ad5f-4761-9b5e-6a95929aac2f"
+  },
+  "ui/quiet-bronze/opening-hunt/texture": {
+    "bundle": "ui-guide",
+    "uuid": "f00458e5-ad5f-4761-9b5e-6a95929aac2f@6c48a"
+  },
+  "ui/quiet-bronze/opening-navigation": {
+    "bundle": "ui-guide",
+    "uuid": "ffcfedb1-a05a-4915-a001-c26967964e5a"
+  },
+  "ui/quiet-bronze/opening-navigation/texture": {
+    "bundle": "ui-guide",
+    "uuid": "ffcfedb1-a05a-4915-a001-c26967964e5a@6c48a"
+  },
+  "ui/quiet-bronze/opening-signet": {
+    "bundle": "ui-guide",
+    "uuid": "cb999e28-20b7-4315-bd49-87a0d3e61457"
+  },
+  "ui/quiet-bronze/opening-signet/texture": {
+    "bundle": "ui-guide",
+    "uuid": "cb999e28-20b7-4315-bd49-87a0d3e61457@6c48a"
+  },
+  "ui/quiet-bronze/opening-story": {
+    "bundle": "ui-guide",
+    "uuid": "95e5f3c5-1cad-4eb5-a4a8-06ff88dfae02"
+  },
+  "ui/quiet-bronze/opening-story/texture": {
+    "bundle": "ui-guide",
+    "uuid": "95e5f3c5-1cad-4eb5-a4a8-06ff88dfae02@6c48a"
+  },
+  "ui/quiet-bronze/prep-attribute-dexterity-v2": {
+    "bundle": "ui-character",
+    "uuid": "09ac3e63-b487-4e83-901b-71d6f4ef7a25"
+  },
+  "ui/quiet-bronze/prep-attribute-dexterity-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "09ac3e63-b487-4e83-901b-71d6f4ef7a25@6c48a"
+  },
+  "ui/quiet-bronze/prep-attribute-intellect-v2": {
+    "bundle": "ui-character",
+    "uuid": "f0910cee-cafc-49cb-b8f8-c5c13efa7db4"
+  },
+  "ui/quiet-bronze/prep-attribute-intellect-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "f0910cee-cafc-49cb-b8f8-c5c13efa7db4@6c48a"
+  },
+  "ui/quiet-bronze/prep-attribute-row-v5": {
+    "bundle": "ui-character",
+    "uuid": "456c3b1d-abc5-4f3d-8456-6ba680d8b3f0"
+  },
+  "ui/quiet-bronze/prep-attribute-row-v5/texture": {
+    "bundle": "ui-character",
+    "uuid": "456c3b1d-abc5-4f3d-8456-6ba680d8b3f0@6c48a"
+  },
+  "ui/quiet-bronze/prep-attribute-strength-v2": {
+    "bundle": "ui-character",
+    "uuid": "335a3e8e-4d93-4e01-a209-c96d233343af"
+  },
+  "ui/quiet-bronze/prep-attribute-strength-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "335a3e8e-4d93-4e01-a209-c96d233343af@6c48a"
+  },
+  "ui/quiet-bronze/prep-attribute-vitality-v2": {
+    "bundle": "ui-character",
+    "uuid": "81e0fabb-1e17-44ea-b88e-88ede712ed63"
+  },
+  "ui/quiet-bronze/prep-attribute-vitality-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "81e0fabb-1e17-44ea-b88e-88ede712ed63@6c48a"
+  },
+  "ui/quiet-bronze/prep-dressing-hero-v2": {
+    "bundle": "ui-character",
+    "uuid": "87f6aee7-ab17-4dfa-85ee-0a7dc5d78869"
+  },
+  "ui/quiet-bronze/prep-dressing-hero-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "87f6aee7-ab17-4dfa-85ee-0a7dc5d78869@6c48a"
+  },
+  "ui/quiet-bronze/prep-dressing-room-v2": {
+    "bundle": "ui-character",
+    "uuid": "839e8e75-6c35-41e6-ad9a-f0edebdaf8cf"
+  },
+  "ui/quiet-bronze/prep-dressing-room-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "839e8e75-6c35-41e6-ad9a-f0edebdaf8cf@6c48a"
+  },
+  "ui/quiet-bronze/prep-empty-offhand-v6": {
+    "bundle": "ui-character",
+    "uuid": "a989ad48-ac0a-4109-8a53-7f71dedfbb88"
+  },
+  "ui/quiet-bronze/prep-empty-offhand-v6/texture": {
+    "bundle": "ui-character",
+    "uuid": "a989ad48-ac0a-4109-8a53-7f71dedfbb88@6c48a"
+  },
+  "ui/quiet-bronze/prep-plaque-v2": {
+    "bundle": "ui-character",
+    "uuid": "fd866b11-8156-4111-bc0e-8a2ff216057c"
+  },
+  "ui/quiet-bronze/prep-plaque-v2/texture": {
+    "bundle": "ui-character",
+    "uuid": "fd866b11-8156-4111-bc0e-8a2ff216057c@6c48a"
+  },
+  "ui/quiet-bronze/prep-selection-inlay-v7": {
+    "bundle": "ui-character",
+    "uuid": "82c0b60a-a943-5020-9ed1-97e2aa077de2"
+  },
+  "ui/quiet-bronze/prep-selection-inlay-v7/texture": {
+    "bundle": "ui-character",
+    "uuid": "82c0b60a-a943-5020-9ed1-97e2aa077de2@6c48a"
+  },
+  "ui/quiet-bronze/prep-socket-selected-v8": {
+    "bundle": "ui-character",
+    "uuid": "eeb413c9-e27c-41df-915a-829d009d5d02"
+  },
+  "ui/quiet-bronze/prep-socket-selected-v8/texture": {
+    "bundle": "ui-character",
+    "uuid": "eeb413c9-e27c-41df-915a-829d009d5d02@6c48a"
+  },
+  "ui/quiet-bronze/prep-worn-socket-selected-v8": {
+    "bundle": "ui-character",
+    "uuid": "8b32fe29-a9e1-47e7-84f8-af0c76843f47"
+  },
+  "ui/quiet-bronze/prep-worn-socket-selected-v8/texture": {
+    "bundle": "ui-character",
+    "uuid": "8b32fe29-a9e1-47e7-84f8-af0c76843f47@6c48a"
+  },
+  "ui/quiet-bronze/prep-worn-socket-v8": {
+    "bundle": "ui-character",
+    "uuid": "eb2fa173-102d-453a-a649-ef9909a43c90"
+  },
+  "ui/quiet-bronze/prep-worn-socket-v8/texture": {
+    "bundle": "ui-character",
+    "uuid": "eb2fa173-102d-453a-a649-ef9909a43c90@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-bow": {
+    "bundle": "ui-character",
+    "uuid": "0568ca10-ab35-4704-8ccd-a44ec182ab7e"
+  },
+  "ui/quiet-bronze/rpg-equipment-bow/texture": {
+    "bundle": "ui-character",
+    "uuid": "0568ca10-ab35-4704-8ccd-a44ec182ab7e@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-chest": {
+    "bundle": "ui-character",
+    "uuid": "fed29ef0-273a-4a9f-bb38-3ffdd1afb189"
+  },
+  "ui/quiet-bronze/rpg-equipment-chest/texture": {
+    "bundle": "ui-character",
+    "uuid": "fed29ef0-273a-4a9f-bb38-3ffdd1afb189@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-feet": {
+    "bundle": "ui-character",
+    "uuid": "5452de42-9b1e-4f70-8dce-a9df465ed331"
+  },
+  "ui/quiet-bronze/rpg-equipment-feet/texture": {
+    "bundle": "ui-character",
+    "uuid": "5452de42-9b1e-4f70-8dce-a9df465ed331@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-hands": {
+    "bundle": "ui-character",
+    "uuid": "35798169-8d8e-44b9-a3e5-d21eea3dd321"
+  },
+  "ui/quiet-bronze/rpg-equipment-hands/texture": {
+    "bundle": "ui-character",
+    "uuid": "35798169-8d8e-44b9-a3e5-d21eea3dd321@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-head": {
+    "bundle": "ui-character",
+    "uuid": "ecb43bcb-7fe3-4167-9380-063227f36a86"
+  },
+  "ui/quiet-bronze/rpg-equipment-head/texture": {
+    "bundle": "ui-character",
+    "uuid": "ecb43bcb-7fe3-4167-9380-063227f36a86@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-necklace": {
+    "bundle": "ui-character",
+    "uuid": "38659b8b-bf8b-4929-af17-47e554ce2701"
+  },
+  "ui/quiet-bronze/rpg-equipment-necklace/texture": {
+    "bundle": "ui-character",
+    "uuid": "38659b8b-bf8b-4929-af17-47e554ce2701@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-offhand": {
+    "bundle": "ui-character",
+    "uuid": "a203bcbb-9bd1-4fde-8321-a386b27dd01c"
+  },
+  "ui/quiet-bronze/rpg-equipment-offhand/texture": {
+    "bundle": "ui-character",
+    "uuid": "a203bcbb-9bd1-4fde-8321-a386b27dd01c@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-ring": {
+    "bundle": "ui-character",
+    "uuid": "9290c1fe-509e-4a76-884b-5980677663c6"
+  },
+  "ui/quiet-bronze/rpg-equipment-ring/texture": {
+    "bundle": "ui-character",
+    "uuid": "9290c1fe-509e-4a76-884b-5980677663c6@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-staff": {
+    "bundle": "ui-character",
+    "uuid": "554f8fda-2ec4-497d-8104-861c784472ef"
+  },
+  "ui/quiet-bronze/rpg-equipment-staff/texture": {
+    "bundle": "ui-character",
+    "uuid": "554f8fda-2ec4-497d-8104-861c784472ef@6c48a"
+  },
+  "ui/quiet-bronze/rpg-equipment-sword": {
+    "bundle": "ui-character",
+    "uuid": "1e7b7751-2057-49ea-b512-c3c01bb23596"
+  },
+  "ui/quiet-bronze/rpg-equipment-sword/texture": {
+    "bundle": "ui-character",
+    "uuid": "1e7b7751-2057-49ea-b512-c3c01bb23596@6c48a"
+  },
+  "ui/quiet-bronze/rpg-stat-armor-v3": {
+    "bundle": "ui-character",
+    "uuid": "5d7db395-d346-4c58-8841-57d22206ec60"
+  },
+  "ui/quiet-bronze/rpg-stat-armor-v3/texture": {
+    "bundle": "ui-character",
+    "uuid": "5d7db395-d346-4c58-8841-57d22206ec60@6c48a"
+  },
+  "ui/quiet-bronze/rpg-stat-criticalChance-v3": {
+    "bundle": "ui-character",
+    "uuid": "c3ad24cd-2b65-4e10-acd8-62661f88e88b"
+  },
+  "ui/quiet-bronze/rpg-stat-criticalChance-v3/texture": {
+    "bundle": "ui-character",
+    "uuid": "c3ad24cd-2b65-4e10-acd8-62661f88e88b@6c48a"
+  },
+  "ui/quiet-bronze/rpg-stat-power-v3": {
+    "bundle": "ui-character",
+    "uuid": "d84e8d46-78e8-49fd-83a0-1a8e50372d8e"
+  },
+  "ui/quiet-bronze/rpg-stat-power-v3/texture": {
+    "bundle": "ui-character",
+    "uuid": "d84e8d46-78e8-49fd-83a0-1a8e50372d8e@6c48a"
+  },
+  "ui/quiet-bronze/rpg-stat-speed-v3": {
+    "bundle": "ui-character",
+    "uuid": "d3e49f31-b91d-4394-91da-2376587a9039"
+  },
+  "ui/quiet-bronze/rpg-stat-speed-v3/texture": {
+    "bundle": "ui-character",
+    "uuid": "d3e49f31-b91d-4394-91da-2376587a9039@6c48a"
+  },
+  "ui/quiet-bronze/prep-categories-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "2114a3f6-a52f-4be9-bf91-eca625b10d2f"
+  },
+  "ui/quiet-bronze/prep-categories-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "2114a3f6-a52f-4be9-bf91-eca625b10d2f@6c48a"
+  },
+  "ui/quiet-bronze/prep-chip-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "1f09ecd3-5f2a-41c3-a8d8-f0dff9cc690b"
+  },
+  "ui/quiet-bronze/prep-chip-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "1f09ecd3-5f2a-41c3-a8d8-f0dff9cc690b@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-blue-bow-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "5fd057a8-530d-4234-9ae5-19cccc5cc111"
+  },
+  "ui/quiet-bronze/prep-item-blue-bow-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "5fd057a8-530d-4234-9ae5-19cccc5cc111@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-bow-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "e25902cb-39a1-4963-a619-a0c4c00341d8"
+  },
+  "ui/quiet-bronze/prep-item-bow-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "e25902cb-39a1-4963-a619-a0c4c00341d8@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-chest-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "8054d2db-d173-4420-8a43-7001d56e6b24"
+  },
+  "ui/quiet-bronze/prep-item-chest-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "8054d2db-d173-4420-8a43-7001d56e6b24@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-common-sword-v7": {
+    "bundle": "ui-inventory",
+    "uuid": "8b94bfe5-6fbc-5f9e-a170-d41a6f9275ed"
+  },
+  "ui/quiet-bronze/prep-item-common-sword-v7/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "8b94bfe5-6fbc-5f9e-a170-d41a6f9275ed@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-feet-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "f4bcd9b4-0be9-48ee-89dc-326bbde315c3"
+  },
+  "ui/quiet-bronze/prep-item-feet-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "f4bcd9b4-0be9-48ee-89dc-326bbde315c3@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-hands-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "57636d14-cc40-462c-99fd-8cfee4748d07"
+  },
+  "ui/quiet-bronze/prep-item-hands-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "57636d14-cc40-462c-99fd-8cfee4748d07@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-head-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "b1854575-77c0-4f25-80f0-1dd9a2348caa"
+  },
+  "ui/quiet-bronze/prep-item-head-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "b1854575-77c0-4f25-80f0-1dd9a2348caa@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-lightning-staff-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "d5b2f9c5-b262-4fff-bcda-fa2c142a5262"
+  },
+  "ui/quiet-bronze/prep-item-lightning-staff-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "d5b2f9c5-b262-4fff-bcda-fa2c142a5262@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-necklace-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "1ac248af-3eeb-4511-80c1-62f615026cab"
+  },
+  "ui/quiet-bronze/prep-item-necklace-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "1ac248af-3eeb-4511-80c1-62f615026cab@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-ring-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "5a6dfcc4-fa17-40bd-8f99-9dc84fd56c19"
+  },
+  "ui/quiet-bronze/prep-item-ring-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "5a6dfcc4-fa17-40bd-8f99-9dc84fd56c19@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-staff-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "5bfa7f0f-ada5-4410-bad4-817f53a5896a"
+  },
+  "ui/quiet-bronze/prep-item-staff-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "5bfa7f0f-ada5-4410-bad4-817f53a5896a@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-steel-sword-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "62103e11-6712-418a-8655-bf59a39c17f1"
+  },
+  "ui/quiet-bronze/prep-item-steel-sword-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "62103e11-6712-418a-8655-bf59a39c17f1@6c48a"
+  },
+  "ui/quiet-bronze/prep-item-sword-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "91668b11-8075-4024-850d-22e0ef264ab6"
+  },
+  "ui/quiet-bronze/prep-item-sword-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "91668b11-8075-4024-850d-22e0ef264ab6@6c48a"
+  },
+  "ui/quiet-bronze/prep-scope-active-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "e73438fa-3a20-4fad-8296-e65cb2f4de1f"
+  },
+  "ui/quiet-bronze/prep-scope-active-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "e73438fa-3a20-4fad-8296-e65cb2f4de1f@6c48a"
+  },
+  "ui/quiet-bronze/prep-scope-v2": {
+    "bundle": "ui-inventory",
+    "uuid": "219989fe-5f59-4d15-ab85-a28a5a7c2d35"
+  },
+  "ui/quiet-bronze/prep-scope-v2/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "219989fe-5f59-4d15-ab85-a28a5a7c2d35@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-bow-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "0b9d75f5-4519-4e69-b7fc-c1102738462d"
+  },
+  "ui/quiet-bronze/rpg-painted-bow-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "0b9d75f5-4519-4e69-b7fc-c1102738462d@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-chest-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "989bc895-cf1c-4d37-b0b7-ac0df381de68"
+  },
+  "ui/quiet-bronze/rpg-painted-chest-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "989bc895-cf1c-4d37-b0b7-ac0df381de68@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-feet-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "9ef21457-16c2-4ecf-a97c-1a901f434d4a"
+  },
+  "ui/quiet-bronze/rpg-painted-feet-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "9ef21457-16c2-4ecf-a97c-1a901f434d4a@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-hands-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "67766a15-24ff-4643-9788-81db23bc2783"
+  },
+  "ui/quiet-bronze/rpg-painted-hands-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "67766a15-24ff-4643-9788-81db23bc2783@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-head-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "807aac81-76c8-419b-b40d-53f66fcf6c03"
+  },
+  "ui/quiet-bronze/rpg-painted-head-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "807aac81-76c8-419b-b40d-53f66fcf6c03@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-necklace-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "e8b31117-ca0e-41a6-aabb-cb5e863d3488"
+  },
+  "ui/quiet-bronze/rpg-painted-necklace-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "e8b31117-ca0e-41a6-aabb-cb5e863d3488@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-offhand-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "0226bc02-4c25-40f0-946f-cc0cd4f4311a"
+  },
+  "ui/quiet-bronze/rpg-painted-offhand-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "0226bc02-4c25-40f0-946f-cc0cd4f4311a@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-ring-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "2ffd9d11-153d-4bee-9da6-194449f5daee"
+  },
+  "ui/quiet-bronze/rpg-painted-ring-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "2ffd9d11-153d-4bee-9da6-194449f5daee@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-staff-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "4bd3d30e-3503-43e3-bed9-bcd523778edb"
+  },
+  "ui/quiet-bronze/rpg-painted-staff-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "4bd3d30e-3503-43e3-bed9-bcd523778edb@6c48a"
+  },
+  "ui/quiet-bronze/rpg-painted-sword-v5": {
+    "bundle": "ui-inventory",
+    "uuid": "f76ab371-ba93-4674-82a3-b431acecf6a5"
+  },
+  "ui/quiet-bronze/rpg-painted-sword-v5/texture": {
+    "bundle": "ui-inventory",
+    "uuid": "f76ab371-ba93-4674-82a3-b431acecf6a5@6c48a"
+  },
+  "ui/quiet-bronze/contract-sweep-v1": {
+    "bundle": "ui-journal",
+    "uuid": "b88dd8c2-bc8f-4b12-bae9-5fb47191e5fd"
+  },
+  "ui/quiet-bronze/contract-sweep-v1/texture": {
+    "bundle": "ui-journal",
+    "uuid": "b88dd8c2-bc8f-4b12-bae9-5fb47191e5fd@6c48a"
+  },
+  "ui/quiet-bronze/contract-trail-v1": {
+    "bundle": "ui-journal",
+    "uuid": "5d7a7c82-9f0a-400b-b4a0-d0042441eb89"
+  },
+  "ui/quiet-bronze/contract-trail-v1/texture": {
+    "bundle": "ui-journal",
+    "uuid": "5d7a7c82-9f0a-400b-b4a0-d0042441eb89@6c48a"
+  },
+  "ui/quiet-bronze/contract-watch-v1": {
+    "bundle": "ui-journal",
+    "uuid": "011fd188-f3cf-4c3e-9547-02147957d98a"
+  },
+  "ui/quiet-bronze/contract-watch-v1/texture": {
+    "bundle": "ui-journal",
+    "uuid": "011fd188-f3cf-4c3e-9547-02147957d98a@6c48a"
+  },
+  "ui/quiet-bronze/guild-hunt-v1": {
+    "bundle": "ui-journal",
+    "uuid": "860c816e-cede-4767-bcc8-9a21b643ab78"
+  },
+  "ui/quiet-bronze/guild-hunt-v1/texture": {
+    "bundle": "ui-journal",
+    "uuid": "860c816e-cede-4767-bcc8-9a21b643ab78@6c48a"
+  },
+  "ui/quiet-bronze/guild-wanted-v1": {
+    "bundle": "ui-journal",
+    "uuid": "90710c8a-05e8-4fd6-aef7-8f052fa8d0e4"
+  },
+  "ui/quiet-bronze/guild-wanted-v1/texture": {
+    "bundle": "ui-journal",
+    "uuid": "90710c8a-05e8-4fd6-aef7-8f052fa8d0e4@6c48a"
+  },
+  "ui/quiet-bronze/prep-locked-skill-v8": {
+    "bundle": "ui-profession",
+    "uuid": "32cda3da-bcee-4b53-a5e8-13245741886e"
+  },
+  "ui/quiet-bronze/prep-locked-skill-v8/texture": {
+    "bundle": "ui-profession",
+    "uuid": "32cda3da-bcee-4b53-a5e8-13245741886e@6c48a"
+  },
+  "ui/quiet-bronze/prep-point-counter-v5": {
+    "bundle": "ui-profession",
+    "uuid": "f5e97b5c-48a3-49ba-b00a-bc75a59daba7"
+  },
+  "ui/quiet-bronze/prep-point-counter-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "f5e97b5c-48a3-49ba-b00a-bc75a59daba7@6c48a"
+  },
+  "ui/quiet-bronze/prep-side-tab-selected-v5": {
+    "bundle": "ui-profession",
+    "uuid": "36bf435c-3ff1-4bbb-8c03-41bd270895f5"
+  },
+  "ui/quiet-bronze/prep-side-tab-selected-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "36bf435c-3ff1-4bbb-8c03-41bd270895f5@6c48a"
+  },
+  "ui/quiet-bronze/prep-side-tab-v5": {
+    "bundle": "ui-profession",
+    "uuid": "2122bf29-2895-446b-8f18-890396da5e41"
+  },
+  "ui/quiet-bronze/prep-side-tab-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "2122bf29-2895-446b-8f18-890396da5e41@6c48a"
+  },
+  "ui/quiet-bronze/prep-skill-cost-v5": {
+    "bundle": "ui-profession",
+    "uuid": "455a3eb6-9458-4a70-9e42-abb1802a13f8"
+  },
+  "ui/quiet-bronze/prep-skill-cost-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "455a3eb6-9458-4a70-9e42-abb1802a13f8@6c48a"
+  },
+  "ui/quiet-bronze/prep-smoke-v2": {
+    "bundle": "ui-profession",
+    "uuid": "b82f0ed7-04b2-4dba-8745-5c7ef1464375"
+  },
+  "ui/quiet-bronze/prep-smoke-v2/texture": {
+    "bundle": "ui-profession",
+    "uuid": "b82f0ed7-04b2-4dba-8745-5c7ef1464375@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-level-v5": {
+    "bundle": "ui-profession",
+    "uuid": "15cfe822-0989-497c-a45d-e080cd198db5"
+  },
+  "ui/quiet-bronze/prep-stat-level-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "15cfe822-0989-497c-a45d-e080cd198db5@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-life-v5": {
+    "bundle": "ui-profession",
+    "uuid": "196265f3-7835-4900-aea8-23e3d0ed77b4"
+  },
+  "ui/quiet-bronze/prep-stat-life-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "196265f3-7835-4900-aea8-23e3d0ed77b4@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-plan-v5": {
+    "bundle": "ui-profession",
+    "uuid": "96195bab-c252-4de7-9496-e627ffc7a9e3"
+  },
+  "ui/quiet-bronze/prep-stat-plan-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "96195bab-c252-4de7-9496-e627ffc7a9e3@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-power-v5": {
+    "bundle": "ui-profession",
+    "uuid": "27609e11-a8c2-4fc3-a624-a02e1a8e137e"
+  },
+  "ui/quiet-bronze/prep-stat-power-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "27609e11-a8c2-4fc3-a624-a02e1a8e137e@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-radius-v5": {
+    "bundle": "ui-profession",
+    "uuid": "80b5d43f-a339-4f01-a27d-dd045e15eb2f"
+  },
+  "ui/quiet-bronze/prep-stat-radius-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "80b5d43f-a339-4f01-a27d-dd045e15eb2f@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-source-v5": {
+    "bundle": "ui-profession",
+    "uuid": "4fcaa287-d6b3-4995-a0ff-1f57e18abcc6"
+  },
+  "ui/quiet-bronze/prep-stat-source-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "4fcaa287-d6b3-4995-a0ff-1f57e18abcc6@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-target-v5": {
+    "bundle": "ui-profession",
+    "uuid": "d6068dc1-5ede-4af0-b712-ce9e02b8e677"
+  },
+  "ui/quiet-bronze/prep-stat-target-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "d6068dc1-5ede-4af0-b712-ce9e02b8e677@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-upgrade-v5": {
+    "bundle": "ui-profession",
+    "uuid": "b6febb99-dbd7-4a93-9a36-6fa4d8b75153"
+  },
+  "ui/quiet-bronze/prep-stat-upgrade-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "b6febb99-dbd7-4a93-9a36-6fa4d8b75153@6c48a"
+  },
+  "ui/quiet-bronze/prep-stat-weapon-v5": {
+    "bundle": "ui-profession",
+    "uuid": "50b1d964-1dca-47c9-96a7-bbf480d21b7a"
+  },
+  "ui/quiet-bronze/prep-stat-weapon-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "50b1d964-1dca-47c9-96a7-bbf480d21b7a@6c48a"
+  },
+  "ui/quiet-bronze/prep-step-v2": {
+    "bundle": "ui-profession",
+    "uuid": "273af52e-d25d-46e4-84d7-85eaea898cfc"
+  },
+  "ui/quiet-bronze/prep-step-v2/texture": {
+    "bundle": "ui-profession",
+    "uuid": "273af52e-d25d-46e4-84d7-85eaea898cfc@6c48a"
+  },
+  "ui/quiet-bronze/prep-weapon-bow-v5": {
+    "bundle": "ui-profession",
+    "uuid": "4a2e6a28-4619-4abc-a436-0bcfff99c1c4"
+  },
+  "ui/quiet-bronze/prep-weapon-bow-v5/texture": {
+    "bundle": "ui-profession",
+    "uuid": "4a2e6a28-4619-4abc-a436-0bcfff99c1c4@6c48a"
+  },
+  "ui/quiet-bronze/rpg-family-bow-v3": {
+    "bundle": "ui-profession",
+    "uuid": "9ee1ebc8-5537-47e7-8c9e-4fbdb89020ed"
+  },
+  "ui/quiet-bronze/rpg-family-bow-v3/texture": {
+    "bundle": "ui-profession",
+    "uuid": "9ee1ebc8-5537-47e7-8c9e-4fbdb89020ed@6c48a"
+  },
+  "ui/quiet-bronze/rpg-family-com-v3": {
+    "bundle": "ui-profession",
+    "uuid": "096d52b8-dc41-4390-9025-9ae93ccc8996"
+  },
+  "ui/quiet-bronze/rpg-family-com-v3/texture": {
+    "bundle": "ui-profession",
+    "uuid": "096d52b8-dc41-4390-9025-9ae93ccc8996@6c48a"
+  },
+  "ui/quiet-bronze/rpg-family-fir-v3": {
+    "bundle": "ui-profession",
+    "uuid": "13b632e4-f8bb-420b-9633-379ae758ff15"
+  },
+  "ui/quiet-bronze/rpg-family-fir-v3/texture": {
+    "bundle": "ui-profession",
+    "uuid": "13b632e4-f8bb-420b-9633-379ae758ff15@6c48a"
+  },
+  "ui/quiet-bronze/rpg-family-thu-v3": {
+    "bundle": "ui-profession",
+    "uuid": "ea07f6b6-b1c0-4044-a258-5af80ff0a4c0"
+  },
+  "ui/quiet-bronze/rpg-family-thu-v3/texture": {
+    "bundle": "ui-profession",
+    "uuid": "ea07f6b6-b1c0-4044-a258-5af80ff0a4c0@6c48a"
+  },
+  "ui/quiet-bronze/rpg-family-war-v3": {
+    "bundle": "ui-profession",
+    "uuid": "008dbfa5-31a2-41c2-be24-93897e33d492"
+  },
+  "ui/quiet-bronze/rpg-family-war-v3/texture": {
+    "bundle": "ui-profession",
+    "uuid": "008dbfa5-31a2-41c2-be24-93897e33d492@6c48a"
+  },
+  "ui/quiet-bronze/rpg-profession-bow-v1": {
+    "bundle": "ui-profession",
+    "uuid": "cb8a3067-5186-4687-9f01-f6ae9d41f562"
+  },
+  "ui/quiet-bronze/rpg-profession-bow-v1/texture": {
+    "bundle": "ui-profession",
+    "uuid": "cb8a3067-5186-4687-9f01-f6ae9d41f562@6c48a"
+  },
+  "ui/quiet-bronze/rpg-profession-fir-v1": {
+    "bundle": "ui-profession",
+    "uuid": "0914cc69-9146-4957-aaf8-0e33eff9f7dd"
+  },
+  "ui/quiet-bronze/rpg-profession-fir-v1/texture": {
+    "bundle": "ui-profession",
+    "uuid": "0914cc69-9146-4957-aaf8-0e33eff9f7dd@6c48a"
+  },
+  "ui/quiet-bronze/rpg-profession-thu-v1": {
+    "bundle": "ui-profession",
+    "uuid": "35c69642-c252-4988-af5b-b4b18dc3026a"
+  },
+  "ui/quiet-bronze/rpg-profession-thu-v1/texture": {
+    "bundle": "ui-profession",
+    "uuid": "35c69642-c252-4988-af5b-b4b18dc3026a@6c48a"
+  },
+  "ui/quiet-bronze/rpg-profession-war-v1": {
+    "bundle": "ui-profession",
+    "uuid": "caef4b43-0019-4422-819c-b91fc33cf5da"
+  },
+  "ui/quiet-bronze/rpg-profession-war-v1/texture": {
+    "bundle": "ui-profession",
+    "uuid": "caef4b43-0019-4422-819c-b91fc33cf5da@6c48a"
+  },
+  "ui/quiet-bronze/rpg-skill-rank-off-v6": {
+    "bundle": "ui-profession",
+    "uuid": "55a4de2c-e439-4bfd-8677-28b6627d8366"
+  },
+  "ui/quiet-bronze/rpg-skill-rank-off-v6/texture": {
+    "bundle": "ui-profession",
+    "uuid": "55a4de2c-e439-4bfd-8677-28b6627d8366@6c48a"
+  },
+  "ui/quiet-bronze/rpg-skill-rank-on-v6": {
+    "bundle": "ui-profession",
+    "uuid": "46ed90da-8131-4bf8-8477-f458397d1490"
+  },
+  "ui/quiet-bronze/rpg-skill-rank-on-v6/texture": {
+    "bundle": "ui-profession",
+    "uuid": "46ed90da-8131-4bf8-8477-f458397d1490@6c48a"
+  },
+  "ui/quiet-bronze/rpg-anvil-v2": {
+    "bundle": "ui-workshop",
+    "uuid": "9c704d07-13f9-4047-893d-f9ebcf011908"
+  },
+  "ui/quiet-bronze/rpg-anvil-v2/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "9c704d07-13f9-4047-893d-f9ebcf011908@6c48a"
+  },
+  "ui/quiet-bronze/rpg-approved-sword-v3": {
+    "bundle": "ui-workshop",
+    "uuid": "92a17007-b181-40b4-80b7-110ec4ae62a3"
+  },
+  "ui/quiet-bronze/rpg-approved-sword-v3/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "92a17007-b181-40b4-80b7-110ec4ae62a3@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-anvil-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "f1626090-90a7-4379-8aea-8ee6e5596c9e"
+  },
+  "ui/quiet-bronze/rpg-forge-anvil-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "f1626090-90a7-4379-8aea-8ee6e5596c9e@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-approved-room-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "0fc0cf6e-e3d3-405e-b274-ca0947ba4d90"
+  },
+  "ui/quiet-bronze/rpg-forge-approved-room-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "0fc0cf6e-e3d3-405e-b274-ca0947ba4d90@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-arrow-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "dc3c4c6f-5cbc-47d9-96c2-480397b0f11d"
+  },
+  "ui/quiet-bronze/rpg-forge-arrow-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "dc3c4c6f-5cbc-47d9-96c2-480397b0f11d@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-coin-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "0d55828e-3925-496f-a257-283a4cec8c4a"
+  },
+  "ui/quiet-bronze/rpg-forge-coin-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "0d55828e-3925-496f-a257-283a4cec8c4a@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-confirm-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "901afa1b-06fc-4e12-849c-839d0f0071ef"
+  },
+  "ui/quiet-bronze/rpg-forge-confirm-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "901afa1b-06fc-4e12-849c-839d0f0071ef@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-heading-rule-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "9dc9dfb2-66ee-4b9d-a79f-1a134bb2d88b"
+  },
+  "ui/quiet-bronze/rpg-forge-heading-rule-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "9dc9dfb2-66ee-4b9d-a79f-1a134bb2d88b@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-iron-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "06e9afdd-c2df-43c0-83c4-f7c906bb521d"
+  },
+  "ui/quiet-bronze/rpg-forge-iron-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "06e9afdd-c2df-43c0-83c4-f7c906bb521d@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-limit-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "b7c796ce-23a8-40f0-a59d-71b0dfc656fb"
+  },
+  "ui/quiet-bronze/rpg-forge-limit-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "b7c796ce-23a8-40f0-a59d-71b0dfc656fb@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-list-rule-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "e3b28b55-6e39-4c4a-929f-96315e70d9e6"
+  },
+  "ui/quiet-bronze/rpg-forge-list-rule-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "e3b28b55-6e39-4c4a-929f-96315e70d9e6@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-list-underline-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "4e125b59-d95c-4b49-a6f7-ee0d777249b2"
+  },
+  "ui/quiet-bronze/rpg-forge-list-underline-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "4e125b59-d95c-4b49-a6f7-ee0d777249b2@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-name-rule-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "6b7aff7d-a0f3-432f-a1bf-1a628f62bcf2"
+  },
+  "ui/quiet-bronze/rpg-forge-name-rule-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "6b7aff7d-a0f3-432f-a1bf-1a628f62bcf2@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-rule-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "f31dabbf-1896-49a3-9d32-9421c40fb957"
+  },
+  "ui/quiet-bronze/rpg-forge-rule-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "f31dabbf-1896-49a3-9d32-9421c40fb957@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-stage-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "190105ea-9ee8-46fc-9182-93c025bacb67"
+  },
+  "ui/quiet-bronze/rpg-forge-stage-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "190105ea-9ee8-46fc-9182-93c025bacb67@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-stamp-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "ce87e7ce-52b2-4a44-b241-a9c311fd9319"
+  },
+  "ui/quiet-bronze/rpg-forge-stamp-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "ce87e7ce-52b2-4a44-b241-a9c311fd9319@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-tab-dark-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "66c020f6-5aba-4fa7-96f7-ea22cf234015"
+  },
+  "ui/quiet-bronze/rpg-forge-tab-dark-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "66c020f6-5aba-4fa7-96f7-ea22cf234015@6c48a"
+  },
+  "ui/quiet-bronze/rpg-forge-tab-gold-v7": {
+    "bundle": "ui-workshop",
+    "uuid": "8610fb1c-6d8b-466a-ac2a-f46b77376cf5"
+  },
+  "ui/quiet-bronze/rpg-forge-tab-gold-v7/texture": {
+    "bundle": "ui-workshop",
+    "uuid": "8610fb1c-6d8b-466a-ac2a-f46b77376cf5@6c48a"
+  },
+  "atlas/world": {
+    "bundle": "atlas-world",
+    "uuid": "8f7292df-bde4-4ae1-aea9-011235519fae"
+  },
+  "atlas/world/texture": {
+    "bundle": "atlas-world",
+    "uuid": "8f7292df-bde4-4ae1-aea9-011235519fae@6c48a"
+  },
+  "atlas/stonebridge": {
+    "bundle": "atlas-stonebridge",
+    "uuid": "9141e893-9741-4557-8746-a10abbaa6f2b"
+  },
+  "atlas/stonebridge/texture": {
+    "bundle": "atlas-stonebridge",
+    "uuid": "9141e893-9741-4557-8746-a10abbaa6f2b@6c48a"
+  },
+  "atlas/highlands": {
+    "bundle": "atlas-highlands",
+    "uuid": "1782c54e-18b8-5830-b8b0-8f82453851d7"
+  },
+  "atlas/highlands/texture": {
+    "bundle": "atlas-highlands",
+    "uuid": "1782c54e-18b8-5830-b8b0-8f82453851d7@6c48a"
+  },
+  "atlas/undercity": {
+    "bundle": "atlas-undercity",
+    "uuid": "365b4708-3074-448c-8633-42a530b753f7"
+  },
+  "atlas/undercity/texture": {
+    "bundle": "atlas-undercity",
+    "uuid": "365b4708-3074-448c-8633-42a530b753f7@6c48a"
+  },
+  "atlas/riverbend": {
+    "bundle": "atlas-riverbend",
+    "uuid": "f06b84df-f0fd-525b-b6ec-b525e4ec064b"
+  },
+  "atlas/riverbend/texture": {
+    "bundle": "atlas-riverbend",
+    "uuid": "f06b84df-f0fd-525b-b6ec-b525e4ec064b@6c48a"
+  },
+  "atlas/necropolis": {
+    "bundle": "atlas-necropolis",
+    "uuid": "246b9370-8967-413f-98b3-63029ea6a325"
+  },
+  "atlas/necropolis/texture": {
+    "bundle": "atlas-necropolis",
+    "uuid": "246b9370-8967-413f-98b3-63029ea6a325@6c48a"
+  },
+  "flat2d/terrain-v1/third-cup": {
+    "bundle": "stonebridge-inn",
+    "uuid": "a108b8b5-c1b2-4720-b842-ddff3e96bdbf"
+  },
+  "flat2d/terrain-v1/third-cup/texture": {
+    "bundle": "stonebridge-inn",
+    "uuid": "a108b8b5-c1b2-4720-b842-ddff3e96bdbf@6c48a"
+  },
+  "flat2d/terrain-v1/counter-joinery": {
+    "bundle": "stonebridge-shops",
+    "uuid": "34eb5d64-1136-4755-bbed-9397781f2e1a"
+  },
+  "flat2d/terrain-v1/counter-joinery/texture": {
+    "bundle": "stonebridge-shops",
+    "uuid": "34eb5d64-1136-4755-bbed-9397781f2e1a@6c48a"
+  },
+  "flat2d/terrain-v1/double-door-leaves": {
+    "bundle": "stonebridge-shops",
+    "uuid": "5d1b5fd6-b5e3-41e3-ac69-3f9614a2312b"
+  },
+  "flat2d/terrain-v1/double-door-leaves/texture": {
+    "bundle": "stonebridge-shops",
+    "uuid": "5d1b5fd6-b5e3-41e3-ac69-3f9614a2312b@6c48a"
+  },
+  "flat2d/terrain-v1/room-plaster": {
+    "bundle": "stonebridge-shops",
+    "uuid": "216611ed-0226-53a9-811f-6408fda0d48e"
+  },
+  "flat2d/terrain-v1/room-plaster/texture": {
+    "bundle": "stonebridge-shops",
+    "uuid": "216611ed-0226-53a9-811f-6408fda0d48e@6c48a"
+  },
+  "expedition/interiors/house": {
+    "bundle": "indoor-house",
+    "uuid": "2bfc1015-8708-4d51-9355-fca30fa92b23"
+  },
+  "expedition/interiors/house/texture": {
+    "bundle": "indoor-house",
+    "uuid": "2bfc1015-8708-4d51-9355-fca30fa92b23@6c48a"
+  },
+  "expedition/interiors/store": {
+    "bundle": "indoor-store",
+    "uuid": "76de76c5-3dce-4fe5-bb2b-a8c74aeda136"
+  },
+  "expedition/interiors/store/texture": {
+    "bundle": "indoor-store",
+    "uuid": "76de76c5-3dce-4fe5-bb2b-a8c74aeda136@6c48a"
+  },
+  "expedition/interiors/lamp": {
+    "bundle": "indoor-lamp",
+    "uuid": "865532a1-afb0-4df7-90ab-460952b7a348"
+  },
+  "expedition/interiors/lamp/texture": {
+    "bundle": "indoor-lamp",
+    "uuid": "865532a1-afb0-4df7-90ab-460952b7a348@6c48a"
+  },
+  "expedition/interiors/archive": {
+    "bundle": "indoor-archive",
+    "uuid": "d43eadfc-1c09-43ae-ba41-125fe66da23f"
+  },
+  "expedition/interiors/archive/texture": {
+    "bundle": "indoor-archive",
+    "uuid": "d43eadfc-1c09-43ae-ba41-125fe66da23f@6c48a"
+  },
+  "expedition/interiors/crypt": {
+    "bundle": "indoor-crypt",
+    "uuid": "d7a404e4-46f9-4674-9ae9-88f46a163787"
+  },
+  "expedition/interiors/crypt/texture": {
+    "bundle": "indoor-crypt",
+    "uuid": "d7a404e4-46f9-4674-9ae9-88f46a163787@6c48a"
+  },
+  "expedition/interiors/derelict": {
+    "bundle": "indoor-derelict",
+    "uuid": "8701c249-a40a-4686-b832-1f0ebf7e4d41"
+  },
+  "expedition/interiors/derelict/texture": {
+    "bundle": "indoor-derelict",
+    "uuid": "8701c249-a40a-4686-b832-1f0ebf7e4d41@6c48a"
+  },
+  "expedition/interiors/herbs": {
+    "bundle": "indoor-herbs",
+    "uuid": "b62747f6-d0bd-42b3-b8c6-ba9cb3eba33e"
+  },
+  "expedition/interiors/herbs/texture": {
+    "bundle": "indoor-herbs",
+    "uuid": "b62747f6-d0bd-42b3-b8c6-ba9cb3eba33e@6c48a"
+  },
+  "expedition/interiors/gears": {
+    "bundle": "indoor-gears",
+    "uuid": "62ec0bca-f727-4115-8801-83b397758f99"
+  },
+  "expedition/interiors/gears/texture": {
+    "bundle": "indoor-gears",
+    "uuid": "62ec0bca-f727-4115-8801-83b397758f99@6c48a"
+  },
+  "expedition/interiors/gilded": {
+    "bundle": "indoor-gilded",
+    "uuid": "469daac3-9f1d-47ee-a021-f55054e26f77"
+  },
+  "expedition/interiors/gilded/texture": {
+    "bundle": "indoor-gilded",
+    "uuid": "469daac3-9f1d-47ee-a021-f55054e26f77@6c48a"
+  },
+  "expedition/interiors/bell-hall": {
+    "bundle": "indoor-bell-hall",
+    "uuid": "3e2c60fe-9365-5e7b-8f2a-e5d7dd8e66ad"
+  },
+  "expedition/interiors/bell-hall/texture": {
+    "bundle": "indoor-bell-hall",
+    "uuid": "3e2c60fe-9365-5e7b-8f2a-e5d7dd8e66ad@6c48a"
+  },
+  "expedition/interiors/bell-crypt": {
+    "bundle": "indoor-bell-crypt",
+    "uuid": "579ae97c-0f16-53e8-a01a-c66d6415cabe"
+  },
+  "expedition/interiors/bell-crypt/texture": {
+    "bundle": "indoor-bell-crypt",
+    "uuid": "579ae97c-0f16-53e8-a01a-c66d6415cabe@6c48a"
+  },
   "flat2d/world/house-natural-v3": {
     "bundle": "regional-buildings",
     "uuid": "bb480f84-b5d4-4eb2-b29f-43b1bd9aa818"
@@ -1063,6 +2487,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-ui",
     "uuid": "61b55950-3a96-5fdf-8a60-948749025b2c@6c48a"
   },
+  "ui/quiet-bronze/leather-inset-v8": {
+    "bundle": "boot-ui",
+    "uuid": "5124f0b2-94bc-4272-adcf-70b805fa6fd8"
+  },
+  "ui/quiet-bronze/leather-inset-v8/texture": {
+    "bundle": "boot-ui",
+    "uuid": "5124f0b2-94bc-4272-adcf-70b805fa6fd8@6c48a"
+  },
   "ui/quiet-bronze/mask-cooldown": {
     "bundle": "boot-ui",
     "uuid": "614ad0f4-5c9d-46c5-b708-4a3c56396887"
@@ -1143,6 +2575,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-ui",
     "uuid": "84fef1a4-b271-447e-b7d2-7010e73ceab8@6c48a"
   },
+  "ui/quiet-bronze/rpg-forge-header-rule-v7": {
+    "bundle": "boot-ui",
+    "uuid": "d3c9821e-2e6e-4c31-a116-c44a13b41ed2"
+  },
+  "ui/quiet-bronze/rpg-forge-header-rule-v7/texture": {
+    "bundle": "boot-ui",
+    "uuid": "d3c9821e-2e6e-4c31-a116-c44a13b41ed2@6c48a"
+  },
   "ui/quiet-bronze/rpg-serif-v2": {
     "bundle": "boot-ui",
     "uuid": "22fecbb9-14c7-4d62-b2ff-2d68f043e654"
@@ -1202,6 +2642,14 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "ui/quiet-bronze/unified-gold-medallion-v13/texture": {
     "bundle": "boot-ui",
     "uuid": "c2a4b088-8913-4c42-b007-59bc596e7f78@6c48a"
+  },
+  "ui/quiet-bronze/unified-gold-panel-v13": {
+    "bundle": "boot-ui",
+    "uuid": "7c24294c-9712-4a7e-bdf4-833e199b18b9"
+  },
+  "ui/quiet-bronze/unified-gold-panel-v13/texture": {
+    "bundle": "boot-ui",
+    "uuid": "7c24294c-9712-4a7e-bdf4-833e199b18b9@6c48a"
   },
   "ui/quiet-bronze/unified-gold-ring-v16": {
     "bundle": "boot-ui",

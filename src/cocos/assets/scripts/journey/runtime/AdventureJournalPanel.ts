@@ -1,8 +1,11 @@
+import {journalRowHeight,revealJournalRow} from '../../navigation/common/MapLayout';
 import {ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,UITransform,Vec2,sys} from 'cc';
 import {GComponent,GRoot} from 'fairygui-cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
+import {isMinigameRuntime} from '../../platform/RuntimePlatform';
+import {UI_PANEL_HEADER} from '../../shared/ui/UiChrome';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {AtlasUi as UI} from '../../shared/ui/AtlasUi';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -22,7 +25,7 @@ import {GEM_STATS,GEM_STAT_NAMES,gemName,gemLevelName} from '../../data/gems/Gem
 import {mountGemArtwork} from '../../gems/runtime/GemArtwork';
 import {AREAS} from '../../data/world/WorldData';
 import {guildVault,opening,discovery,bountyBox} from '../../treasure/common/GuildVault';
-import {GUILD_TIERS,WEEKLY_ORDERS} from '../../data/automation/GuildRewards';
+import {GUILD_TIERS,WEEKLY_ORDERS,GUILD_MAP_LEVEL} from '../../data/automation/GuildRewards';
 import {boardOpen,GUILD,POSTINGS} from '../common/MercenaryContracts';
 import {boardFor,GUILD_BOARDS,legendary,GUILD_JOBS,GUILD_POSTINGS,isGuildJob} from '../../data/automation/GuildPostings';
 import {guildTerms,guildVariant} from '../../automation/common/Bounty';
@@ -37,7 +40,7 @@ export type JournalFilter='current'|'completed'|'locations';
 export interface JournalOpenOptions {reportOnly?:boolean;mode?:JournalMode;entryId?:string;filter?:JournalFilter;area?:string}
 type Layout={x:number;y:number;w:number;h:number;side:number;bodyX:number;bodyY:number;bodyW:number;bodyH:number;rightX:number;rightW:number};
 type ScrollState={scroll:ScrollView;key:string};
-type DocumentBlock={kind:'title'|'status'|'heading'|'text'|'update'|'button'|'space';text:string;height:number;font?:number;action?:string;disabled?:boolean;current?:boolean;caption?:string};
+type DocumentBlock={kind:'heading'|'text'|'update'|'button';text:string;height:number;body?:string;titleH?:number;font?:number;action?:string;disabled?:boolean;current?:boolean;caption?:string};
 
 /** One session-local book: browsing never starts a route or changes quest state. */
 export class AdventureJournalPanel {
@@ -71,7 +74,7 @@ export class AdventureJournalPanel {
    this.tab=this.reportOnly?'report':'list';
    this.choosingBoard=false;this.rotate=order?.rotate??false;this.first=false;
    const preferred=[...GUILD_BOARDS].reverse().find(g=>!g.legend&&boardOpen(game.state,g));
-   this.kind=order?order.kind??(bountyWanted(order)?'wanted':'hunt'):preferred?.jobs[0]??'seal';
+   this.kind=order?order.kind??(bountyWanted(order)?'wanted':'hunt'):preferred?.jobs[0]??'wanted';
    this.lastJob=isGuildJob(this.kind)?this.kind:'seal';
    this.policy=order?.policy??'low';
   }
@@ -108,7 +111,12 @@ export class AdventureJournalPanel {
    else if(value==='dock')this.kind=this.lastJob;
    else if(value==='letters'){this.tab=value;this.kind=this.lastJob;}
    else if(value==='safe'||value==='low'||value==='best')this.policy=value;
-   else if(value==='list'||value==='vault'||value==='auto'||value==='report'||value==='starter')this.tab=value;
+   else if(value==='list'||value==='vault'||value==='auto'||value==='report'||value==='starter'){
+    if((value==='list'||value==='auto')&&this.game&&isGuildJob(this.kind)&&!boardOpen(this.game.state,boardFor('seal'))){
+     this.kind='wanted';
+    }
+    this.tab=value;
+   }
    this.renderHeader();this.renderRight();return true;
   }
   if(this.board&&!action.startsWith('journal:entry:'))return true;
@@ -123,7 +131,7 @@ export class AdventureJournalPanel {
     if(this.entry()?.status==='upcoming')return true;
     this.focusMapTarget=true;
    }
-   this.mode=mode;this.renderHeader();this.renderTree();this.renderRight();return true;
+   this.mode=mode;this.renderHeader();this.renderTree(mode==='journal');this.renderRight();return true;
   }
   if(action.startsWith('journal:filter:')||action==='journal:hide-completed'){
    const toggle=action==='journal:hide-completed',filter=toggle?'current':action.slice(15);
@@ -215,7 +223,9 @@ export class AdventureJournalPanel {
   UiSkin.asset(border.node,D.frame.asset,pw,ph,true,D.frame.pixelScaleLogical*u).node.setPosition(pw/2,-ph/2);
   this.hud.modalDisposers.add(this.dispose);this.renderHeader();this.renderTree(true);this.renderRight();
  }
+ private chapterCaption?:Label;
  private renderHeader():void {
+  this.chapterCaption=undefined;
   const header=this.header,l=this.layout;if(!header||!l)return;header.removeChildren(0,-1,true);this.clearNative(header);const u=this.unit;
   const height=header.height,cy=height/2,inset=D.footer.rightInset*u;
   UI.image(header,'HeaderMaterial','prep-header-v2',0,0,l.w,height,Color.WHITE);
@@ -241,17 +251,21 @@ export class AdventureJournalPanel {
   }
   const current=this.entry();
   if(current?.kind==='chapter'&&this.mode==='journal')return;
-  const chapter=this.entries.find(entry=>entry.id==='chapter:'+current?.chapter),captionW=start-32*u;
-  const caption=this.label(header.node,fitRpgLine(chapter?.title??'',captionW,14*u),l.w-20*u-captionW,0,captionW,height,14*u,F.color('text.secondary'));
+  const menu=viewportMetrics.menuRect;
+  const menuLeft=menu?menu.left/menu.windowWidth*this.hud.width:this.hud.width-UI_PANEL_HEADER.fallbackCapsuleWidth*this.pixelUnit;
+  const end=menu||isMinigameRuntime?Math.min(l.w-20*u,menuLeft-l.x-gap):l.w-20*u;
+  const captionX=start+2*tabW+2*gap,captionW=end-captionX;
+  if(captionW<60*u)return;
+  const chapter=this.entries.find(entry=>entry.id==='chapter:'+current?.chapter);
+  const caption=this.label(header.node,fitRpgLine(chapter?.title??'',captionW,14*u),captionX,0,captionW,height,14*u,F.color('text.secondary'));
+  this.chapterCaption=caption;
   caption.horizontalAlign=Label.HorizontalAlign.RIGHT;caption.verticalAlign=Label.VerticalAlign.CENTER;caption.enableWrapText=false;
  }
  private clearNative(component:GComponent):void {for(const node of [...component.node.children])if(node!==component.displayListContainer){node.active=false;node.removeFromParent();node.destroy();}}
  private renderTree(reveal:boolean|'future'=false):void {
   const tree=this.tree,l=this.layout;if(!tree||!l)return;tree.visible=this.mode==='journal'&&!this.board;if(!tree.visible)return;
   this.leftScroll=undefined;tree.removeChildren(0,-1,true);this.clearNative(tree);const u=this.unit,w=l.side,innerW=w-12*u;
-  const top=this.hit+D.interaction.gapLogical*u,available=l.bodyH-top;
-  const visible=Math.max(1,Math.floor((available+.01)/this.hit)),rowH=Math.max(this.hit,Math.min(56*u,available/visible));
-  const viewH=visible*rowH;
+  const top=this.hit+5*u,viewH=Math.max(1,l.bodyH-top),rowH=journalRowHeight(viewH,u);
   const rule=this.hud.node('JournalTreeDivider',tree.node,w-u,-l.bodyH/2,u,l.bodyH),g=rule.addComponent(CompactGraphics);g.strokeColor=F.color('text.preparationAccent',90);g.lineWidth=.5*u;g.moveTo(0,-l.bodyH/2);g.lineTo(0,l.bodyH/2);g.stroke();
   const heading=this.label(tree.node,T(this.filter==='locations'?'locations':'taskLog'),0,0,84*u,this.hit,18*u,F.color(D.colorRoles.accent));
   heading.verticalAlign=Label.VerticalAlign.CENTER;
@@ -270,7 +284,7 @@ export class AdventureJournalPanel {
   type Row={entry?:JournalEntry;text:string;secondary?:string;action?:string;indent:number;h:number;disclosure?:boolean;open?:boolean};const rows:Row[]=[];
   const leaf=(entry:JournalEntry)=>rows.push({entry,text:entry.title,secondary:entry.artifactSearch?T('artifactShort'):entry.statusText,indent:19*u,h:rowH,action:'journal:entry:'+encodeURIComponent(entry.id)});
   if(this.filter==='locations'){
-   for(const entry of this.entries.filter(entry=>entry.kind==='area'&&entry.targets.some(target=>target.known)))rows.push({entry,text:entry.title,secondary:entry.statusText,indent:0,h:rowH,action:'journal:entry:'+encodeURIComponent(entry.id)});
+   for(const entry of this.entries.filter(entry=>entry.kind==='area'&&entry.targets.some(target=>target.known)))rows.push({entry,text:entry.title,secondary:entry.status==='active'?T('current'):entry.statusText,indent:0,h:rowH,action:'journal:entry:'+encodeURIComponent(entry.id)});
    if(!rows.length)rows.push({text:T('emptyLocations'),indent:0,h:rowH});
   }else{
    const signed=this.entries.filter(e=>e.kind==='mercenary'&&(!this.hideCompleted||e.status!=='completed'));
@@ -297,18 +311,23 @@ export class AdventureJournalPanel {
   for(const row of rows){const selected=row.entry?.id===this.selected;if(reveal==='future'?row.action==='journal:future':selected)selectionY=y;const x=-width/2+row.indent,rw=width-row.indent;
    if(row.action){
     const n=this.button(content,'',x,y,rw,row.action,false,true,true,D.typography.footer*u,row.h);
-    if(selected)UiSkin.asset(n,PREPARATION_SKINS[row.entry?.artifactSearch?'selection-row':'skill-selected'].asset,rw,D.footer.buttonHeight*u,true);
+    if(selected){
+     if(row.entry?.artifactSearch)UiSkin.asset(n,PREPARATION_SKINS['selection-row'].asset,rw,row.h-3*u,true);
+     else UiSkin.goldRowFrame(n,rw,row.h-3*u);
+    }
     const reserve=row.secondary?Math.min(58*u,rw*.34):0,tx=-rw/2+(row.disclosure?19:8)*u;
     const titleW=rw-(row.disclosure?27:16)*u-reserve,size=D.typography.footer*u;
     const fit=row.entry?.kind==='area'?fitMapLocation:fitRpgLine;
-    const title=this.label(n,fit(row.text,titleW,size),tx,-row.h/2,titleW,row.h,size,selected?F.color(D.colorRoles.accent):row.entry?.status==='completed'?F.color('text.secondary'):F.color(D.colorRoles.ink));
+    const active=row.entry?.status==='active',group=row.disclosure;
+    const ink=selected?D.colorRoles.accent:group?D.colorRoles.selected:row.entry?.status==='completed'?'text.secondary':D.colorRoles.ink;
+    const title=this.label(n,fit(row.text,titleW,size),tx,-row.h/2,titleW,row.h,size,F.color(ink));
     title.verticalAlign=Label.VerticalAlign.CENTER;title.enableWrapText=false;
-    if(row.disclosure){const mark=this.hud.node('JournalDisclosure',n,-rw/2+7*u,0,8*u,8*u),glyph=mark.addComponent(CompactGraphics);glyph.fillColor=C.muted;if(row.open){glyph.moveTo(-3.5*u,2*u);glyph.lineTo(3.5*u,2*u);glyph.lineTo(0,-2*u);}else{glyph.moveTo(-2*u,3.5*u);glyph.lineTo(2*u,0);glyph.lineTo(-2*u,-3.5*u);}glyph.close();glyph.fill();}
-    if(row.secondary){const status=this.label(n,row.secondary,rw/2-reserve-8*u,-row.h/2,reserve,row.h,D.typography.small*u,F.color(row.entry?.artifactSearch?'quality.artifact':'text.secondary'));status.horizontalAlign=Label.HorizontalAlign.RIGHT;status.verticalAlign=Label.VerticalAlign.CENTER;status.enableWrapText=false;}
+    if(row.disclosure){const mark=this.hud.node('JournalDisclosure',n,-rw/2+7*u,0,8*u,8*u),glyph=mark.addComponent(CompactGraphics);glyph.fillColor=F.color(selected?D.colorRoles.accent:D.colorRoles.selected);if(row.open){glyph.moveTo(-3.5*u,2*u);glyph.lineTo(3.5*u,2*u);glyph.lineTo(0,-2*u);}else{glyph.moveTo(-2*u,3.5*u);glyph.lineTo(2*u,0);glyph.lineTo(-2*u,-3.5*u);}glyph.close();glyph.fill();}
+    if(row.secondary){const status=this.label(n,row.secondary,rw/2-reserve-8*u,-row.h/2,reserve,row.h,D.typography.small*u,F.color(row.entry?.artifactSearch?'quality.artifact':active?D.colorRoles.selected:'text.secondary'));status.horizontalAlign=Label.HorizontalAlign.RIGHT;status.verticalAlign=Label.VerticalAlign.CENTER;status.enableWrapText=false;}
    }else this.label(content,row.text,x+4*u,y+4*u,rw-8*u,row.h-8*u,13*u,F.color('text.secondary'));y+=row.h;
   }
   let offset=this.offsets.get(key)??0;
-  if(reveal&&selectionY!==undefined&&(reveal==='future'||selectionY<offset||selectionY+rowH>offset+viewH))offset=selectionY;
+  if(reveal&&selectionY!==undefined)offset=reveal==='future'?selectionY:revealJournalRow(offset,selectionY,rowH,viewH);
   scroll.scrollToOffset(new Vec2(0,Math.min(Math.max(0,contentH-viewH),offset)),0);
  }
  private selectedTarget(entry:JournalEntry):JournalTarget|undefined {return entry.targets.find(target=>target.id===this.targetId)??entry.targets.find(target=>target.current)??entry.targets[0];}
@@ -326,7 +345,12 @@ export class AdventureJournalPanel {
    if(!this.mapHost){right.removeChildren(0,-1,true);this.clearNative(right);this.mapHost=UI.place(right,new GComponent(),'JournalMapPane',0,0,width,l.bodyH);}
    const target=this.selectedTarget(entry),custom=this.customPoint?.area===game.state.area?this.customPoint:undefined;
    const focus:MapFocus|undefined=custom?{area:custom.area,point:custom.point,entryId:entry.id,custom:true}:target&&this.focusMapTarget?{area:target.area,point:target.point,entryId:entry.id,markerId:target.id,regionOnly:target.regionOnly}:undefined;
-   this.map.mount(game,this.visited,{host:this.mapHost,root,width,height:l.bodyH,unit:this.unit,minTouch:this.hit,markers:journalMarkers(game,entry.id),...(focus?{focus}:{}),selection:this.mapSelection(entry,target),onSelectMarker:(id,markerId)=>this.later('journal:marker:'+encodeURIComponent(id)+':'+encodeURIComponent(markerId??'')),onSelectArea:area=>this.later('journal:entry:'+encodeURIComponent('area:'+area)),onSelectPoint:point=>{this.customPoint={...point,point:{...point.point}};this.map.updateSelection(this.mapSelection(entry,target));},onClearPoint:()=>{this.customPoint=undefined;this.map.updateSelection(this.mapSelection(entry,target));}});
+   this.map.mount(game,this.visited,{host:this.mapHost,root,width,height:l.bodyH,unit:this.unit,minTouch:this.hit,
+    onChapter:id=>{
+     const caption=this.chapterCaption;if(!caption?.isValid)return;
+     const title=this.entries.find(e=>e.id==='chapter:'+id)?.title;
+     caption.string=fitRpgLine(title??'',caption.node.getComponent(UITransform)!.width,caption.fontSize);
+    },markers:journalMarkers(game,entry.id),...(focus?{focus}:{}),selection:this.mapSelection(entry,target),onSelectMarker:(id,markerId)=>this.later('journal:marker:'+encodeURIComponent(id)+':'+encodeURIComponent(markerId??'')),onSelectArea:area=>this.later('journal:entry:'+encodeURIComponent('area:'+area)),onSelectPoint:point=>{this.customPoint={...point,point:{...point.point}};this.map.updateSelection(this.mapSelection(entry,target));},onClearPoint:()=>{this.customPoint=undefined;this.map.updateSelection(this.mapSelection(entry,target));}});
    return;
   }
   if(this.mapHost){this.map.unmount();this.mapHost=null;}right.removeChildren(0,-1,true);this.clearNative(right);this.paperScroll=undefined;
@@ -398,10 +422,10 @@ export class AdventureJournalPanel {
    const column=(x:number,n:number)=>RpgPanel.scroll(this.hud,p,x*u+w/2,-42*u-h/2,w,h,Math.max(h,n*rowH),u);
    text(t('storage'),6,4,186,17,gold);text(t('vaultCount',{n:boxes.length}),192,7,154,13,muted,end);
    divide(366);rule(5,32,342);rule(384,32,342);
-   text(t('map'),385,4,142,17,gold);text(ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('weekly',{n:ledger.ordinary}),520,7,210,13,muted,end);
+   text(t('map'),385,4,142,17,gold);text(s.progression.level>=GUILD_MAP_LEVEL&&ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('weekly',{n:Math.min(ledger.ordinary,WEEKLY_ORDERS)}),520,7,210,13,muted,end);
    const list=column(6,boxes.length),maps=column(385,vault.maps.length);
    if(!boxes.length)text(t('emptyVault'),6,103,344,14,muted,Label.HorizontalAlign.CENTER);
-   if(!vault.maps.length)text(s.progression.level<BOUNTY_LEVEL?t('mapClosed'):ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('noMap'),385,103,344,14,muted,Label.HorizontalAlign.CENTER);
+   if(!vault.maps.length)text(s.progression.level<GUILD_MAP_LEVEL?t('mapClosed',{level:GUILD_MAP_LEVEL}):ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('noMap'),385,103,344,14,muted,Label.HorizontalAlign.CENTER);
    boxes.forEach((box,i)=>{
     const r=opening(s,box.id),y=i*rowH;
     this.guildText(list,t(GUILD_TIERS[box.tier])+' · Lv'+box.level,-165,y/u+4,200,15,colors[box.tier]);
@@ -460,7 +484,8 @@ export class AdventureJournalPanel {
     this.button(list,(g.legend?'★ ':'')+t(g.id),x,y,178*u,'journal:guild:'+g.jobs[0],active,true,false,14*u,44*u);
     this.guildText(list,'Lv'+g.level+' · '+(status==='Lv'+g.level?'—':status),x/u,y/u+39,178,11,open?gold:muted,Label.HorizontalAlign.CENTER);
    });
-   if(this.tab!=='letters')this.button(list,t('field'),u,2*row,178*u,'journal:guild:field');
+   if(this.tab!=='letters')this.button(list,t('field'),u,2*row,178*u,'journal:guild:field',!job);
+   if(this.tab==='list'&&this.entries.length)this.button(list,t('starter'),184*u,2*row,178*u,'journal:guild:starter');
    footerHint(t('keepLetters'));cta(t('backBoard'),'journal:guild:back');return;
   }
   const rowH=Math.max(51*u,this.hit),rowStep=rowH+Math.max(8*u,8*this.pixelUnit);
@@ -652,27 +677,43 @@ export class AdventureJournalPanel {
    caption.horizontalAlign=Label.HorizontalAlign.RIGHT;caption.verticalAlign=Label.VerticalAlign.CENTER;caption.enableWrapText=false;
   }
   UI.image(sheet,'ReaderTitleRule','prep-rule-v5',ruleInset,titleH-u,ruleW,5*u,Color.WHITE);
-  const gap=D.interaction.gapLogical*u,top=titleH+gap,footerH=entry?.status==='upcoming'?0:this.hit+gap;
+  const gap=6*u,top=titleH+gap,footerH=entry?.status==='upcoming'?0:this.hit+gap;
   const viewH=Math.max(this.hit,l.bodyH-top-footerH),blocks:DocumentBlock[]=[],captionW=68*u;
+  const linkW=Math.max(this.hit,88*u),linkGap=D.interaction.gapLogical*u;
   const addText=(kind:DocumentBlock['kind'],value:string,size:number,gap=8,caption?:string)=>{if(value)blocks.push({kind,text:value,font:size,height:this.textHeight(value,w-(caption?captionW:0),size*u)+gap*u,caption});};
   const addAction=(action:JournalAction)=>{blocks.push({kind:'button',text:action.label,height:this.hit+8*u,action:action.action,disabled:action.disabled});if(action.reason)addText('text',action.reason,11,8);};
   if(entry){
-   if(!entry.sections.some(section=>section.id==='current'&&section.text.trim()===entry.summary.trim()))addText('text',entry.summary,14,8);
+   if(!entry.sections.some(section=>section.id==='current'&&section.text.trim()===entry.summary.trim()))addText('text',entry.summary,14,5);
    if(primary?.reason&&!entry.sections.some(section=>section.text.split('\n').includes(primary.reason!)))addText('text',primary.reason,D.typography.small);
    if(search){addText('heading',this.selectedTarget(entry)?.label??'',17,7,treasureText('artifactDestination'));addText('text',search.hint,14,12,treasureText('artifactHint'));}
    for(const section of entry.sections){
     addText('heading',section.title,D.typography.footer,3);
-    addText('text',section.text,D.typography.body,10);
+    addText('text',section.text,D.typography.body,6);
    }
-   if(entry.updates.length){addText('heading',T('timeline'),D.typography.footer,7);for(const update of entry.updates){const status=T(update.status==='completed'?'doneStep':update.status==='current'?'currentStep':'lockedStep');blocks.push({kind:'update',text:status+' · '+update.title,height:this.textHeight(status+' · '+update.title,w-16*u,13*u)+5*u,current:update.status==='current'});addText('text',update.text,13,6);if(update.choice)addText('text',T('choice')+'：'+update.choice,13,6);const target=entry.targets.find(target=>update.targetIds.includes(target.id));if(target)blocks.push({kind:'button',text:T('viewSite'),height:this.hit+8*u,action:'journal:target:'+encodeURIComponent(target.id)});}}
+   if(entry.updates.length)addText('heading',T('timeline'),D.typography.footer,5);
+   for(const update of entry.updates){
+    const status=T(update.status==='completed'?'doneStep':update.status==='current'?'currentStep':'lockedStep');
+    const target=entry.targets.find(target=>update.targetIds.includes(target.id));
+    const text=status+' · '+update.title,body=[update.text,update.choice].filter(Boolean).join('\n');
+    const textW=w-16*u-(target?linkW+linkGap:0),titleH=this.textHeight(text,textW,13*u);
+    const bodyH=body?this.textHeight(body,textW,13*u):0;
+    blocks.push({kind:'update',text,body,titleH,current:update.status==='current',
+     height:Math.max(titleH+bodyH,target?this.hit:0)+linkGap,action:target?'journal:target:'+encodeURIComponent(target.id):undefined});
+   }
    const other=entry.actions.filter(action=>action!==primary&&!mapAction(action.action));if(other.length){addText('heading',T('actions'),D.typography.footer,7);other.forEach(addAction);}
   }else addText('text',T('emptyEntry'),14);
   const contentH=blocks.reduce((sum,block)=>sum+block.height,0)+8*u,content=RpgPanel.scroll(this.hud,sheet.node,textInset+w/2,-top-viewH/2,w,viewH,contentH,u),scroll=content.parent!.parent!.getComponent(ScrollView)!;
   content.parent!.parent!.name='JournalDocumentScroll';const key='paper:'+this.selected+(search?':'+search.found:'');this.paperScroll={scroll,key};let y=0;
   for(const block of blocks){const x=-w/2;
    if(block.kind==='button')this.button(content,block.text,x,y,Math.min(w,Math.max(this.footerWidth,this.textWidth(block.text,15*u)+24*u)),block.action!,false,!block.disabled,false,15*u);
-   else if(block.kind==='update'){const mark=this.hud.node('TimelineSeal',content,x+4*u,-y-9*u,6*u,6*u),g=mark.addComponent(CompactGraphics);g.fillColor=block.current?F.color(D.colorRoles.accent):C.line;g.moveTo(0,2*u);g.lineTo(2*u,0);g.lineTo(0,-2*u);g.lineTo(-2*u,0);g.close();g.fill();this.label(content,block.text,x+16*u,y,w-16*u,block.height-3*u,13*u,block.current?F.color(D.colorRoles.accent):F.color('text.secondary'));}
-   else if(block.kind!=='space'){
+   else if(block.kind==='update'){
+    const mark=this.hud.node('TimelineSeal',content,x+4*u,-y-9*u,6*u,6*u),g=mark.addComponent(CompactGraphics);
+    g.fillColor=block.current?F.color(D.colorRoles.accent):C.line;g.moveTo(0,2*u);g.lineTo(2*u,0);g.lineTo(0,-2*u);g.lineTo(-2*u,0);g.close();g.fill();
+    const textW=w-16*u-(block.action?linkW+linkGap:0),titleH=block.titleH!;
+    this.label(content,block.text,x+16*u,y,textW,titleH,13*u,F.color(block.current?D.colorRoles.accent:'text.secondary'));
+    if(block.body)this.label(content,block.body,x+16*u,y+titleH,textW,block.height-titleH-linkGap,13*u,F.color(D.colorRoles.ink));
+    if(block.action)this.button(content,T('viewSite'),x+w-linkW,y,linkW,block.action,false,true,false,13*u);
+   }else{
     if(block.caption)this.label(content,block.caption,x,y+2*u,captionW-8*u,block.height-2*u,12*u,F.color('text.secondary'));
     const inset=block.caption?captionW:0;
     this.label(content,block.text,x+inset,y,w-inset,block.height-2*u,(block.font??14)*u,block.kind==='heading'?F.color(D.colorRoles.accent):F.color(D.colorRoles.ink));
@@ -695,26 +736,27 @@ export class AdventureJournalPanel {
    this.footerButton(sheet.node,T('viewMap'),end,footerY,this.viewMapAction(entry!));
    end-=gap;
   }
-  const status=this.label(sheet.node,notice||entry?.statusText||'',textInset,footerY,Math.max(1,end-textInset),this.hit,13*u,
-   notice?F.color(this.hud.mapTravel.error?'state.failure':'state.paused'):F.color('text.secondary'));
+  const current=entry?.kind==='area'&&entry.status==='active';
+  const status=this.label(sheet.node,notice||(current?T('current'):entry?.statusText??''),textInset,footerY,Math.max(1,end-textInset),this.hit,13*u,
+   notice?F.color(this.hud.mapTravel.error?'state.failure':'state.paused'):F.color(current?D.colorRoles.selected:'text.secondary'));
   status.verticalAlign=Label.VerticalAlign.CENTER;
  }
  private textWidth(value:string,size:number):number {return Array.from(value).reduce((sum,char)=>sum+(char.charCodeAt(0)<128?.58:1),0)*size;}
  private textHeight(value:string,width:number,size:number):number {
   size=Math.max(size,11*this.pixelUnit);
   const lines=value.split('\n').reduce((sum,line)=>sum+Math.max(1,Math.ceil(this.textWidth(line,size)/Math.max(size,width))),0);
-  return (lines+0.12)*size*1.43;
+  return (lines+0.12)*size*(this.board?1.43:1.36);
  }
  private label(parent:Node,value:string,x:number,y:number,w:number,h:number,size:number,color:Color,bold=false):Label {
   const label=this.hud.text(parent,value,x+w/2,-y-h/2,w,size,color,h);label.node.name='JournalText';label.fontFamily='SimSun';applyRpgFont(label);
-  label.fontSize=Math.max(size,11*this.pixelUnit);label.lineHeight=label.fontSize*1.43;label.enableWrapText=true;label.overflow=Label.Overflow.CLAMP;label.verticalAlign=Label.VerticalAlign.TOP;label.isBold=bold;return label;
+  label.fontSize=Math.max(size,11*this.pixelUnit);label.lineHeight=label.fontSize*(this.board?1.43:1.36);label.enableWrapText=true;label.overflow=Label.Overflow.CLAMP;label.verticalAlign=Label.VerticalAlign.TOP;label.isBold=bold;return label;
  }
  private button(parent:Node,title:string,x:number,y:number,w:number,action:string,selected=false,enabled=true,quiet=false,font=14*this.unit,h=this.hit,gold=false):Node {
   enabled=enabled&&(!this.hud.mapTravel.busy||action==='close'||action.startsWith('journal:')&&action!=='journal:walk-mark');
   const node=this.hud.node(action,parent,x+w/2,-y-h/2,w,h),button=node.addComponent(Button);button.transition=Button.Transition.NONE;button.interactable=enabled;
   const skinH=D.footer.buttonHeight*this.unit;
   let artwork:Node|undefined;if(!quiet){const art=UiSkin.asset(node,PREPARATION_SKINS[gold?'button-gold':'button-dark'].asset,w,skinH,true,this.unit*D.canvas.width/D.canvas.sourceWidth);if(!enabled)art.color=new Color(255,255,255,145);artwork=art.node;}
-  ButtonSurface.attach(node,{width:Math.max(1,w-8*this.unit),height:quiet?h-8*this.unit:skinH-6*this.unit,radius:4*this.unit,overlay:true,after:artwork,name:'JournalButtonFeedback'});
+  ButtonSurface.attach(node,{width:Math.max(1,w-8*this.unit),height:quiet?h-8*this.unit:skinH-6*this.unit,radius:4*this.unit,overlay:true,pressedFill:quiet?F.color('control.hover',78):undefined,after:artwork,name:'JournalButtonFeedback'});
   const color=!enabled?F.color('text.disabled'):gold?C.dark:selected?F.color(D.colorRoles.accent):F.color(D.colorRoles.ink);
   const text=this.label(node,title,-w/2+8*this.unit,-h/2,w-16*this.unit,h,font,color);text.horizontalAlign=Label.HorizontalAlign.CENTER;text.verticalAlign=Label.VerticalAlign.CENTER;text.enableWrapText=false;text.overflow=Label.Overflow.SHRINK;
   node.on(Button.EventType.CLICK,()=>{if(enabled)this.later(action);});return node;

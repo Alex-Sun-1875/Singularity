@@ -1,3 +1,4 @@
+import {ModalHudCover} from '../../shared/ui/ModalHudCover';
 import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {trainingText} from '../../debug/locales';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -18,14 +19,8 @@ const {ccclass}=_decorator;
 
 /** Approved narrow menu. World/HUD ownership is restored when any action opens. */
 @ccclass('JourneyStartScreen')
-export class JourneyStartScreen extends Component {
+export class JourneyStartScreen extends ModalHudCover {
  loaded=false;
- private hud:Hud;
- private hidden=new Map<Node,boolean>();
- private released=false;
- concealHud(hud:Hud){
-  this.hud=hud;hud.modalDisposers.add(this.release);this.conceal();
- }
  configure(hud:Hud,failure:string,guestTest:boolean,state:JourneyStartState){
   this.concealHud(hud);
   const mobile=sys.isMobile,u=mobile?hud.touchTargetSize/R.hit:1.5,safe=sys.getSafeAreaRect(false),pad=12*u;
@@ -67,9 +62,9 @@ export class JourneyStartScreen extends Component {
   const title=this.text('StartTitle','剑与火',x,titleY,R.titleWidth*art,R.titleHeight*art,90*art,C.gold);
   const artwork=(name:string,id:string,y:number,w:number,h:number)=>
    UiSkin.asset(hud.node(name,this.node,x,y,w*art,h*art),id,w*art,h*art,false,art);
-  artwork('StartWordmark',R.title,titleY,R.titleWidth,R.titleHeight);
+  title.node.active=!artwork('StartWordmark',R.title,titleY,R.titleWidth,R.titleHeight).spriteFrame;
   const subtitle=showSubtitle?this.text('StartSubtitle','破晓之战',x,subtitleY,R.subtitleWidth*art,R.subtitleHeight*art,44*art,C.gold):null;
-  if(showSubtitle)artwork('StartSubtitleArt',R.subtitle,subtitleY,R.subtitleWidth,R.subtitleHeight);
+  if(subtitle)subtitle.node.active=!artwork('StartSubtitleArt',R.subtitle,subtitleY,R.subtitleWidth,R.subtitleHeight).spriteFrame;
   if(state.recoveryRequired)this.text('StartSaveStatus',text(state.canContinue?'recovery':'restartRequired'),x,logoBottom-12*u,Math.min(right-left,Math.max(width,640*art)),20*u,11*u,C.muted);
   else if(showRule)artwork('StartTitleRule',R.rule,ruleY,R.ruleWidth,R.ruleHeight);
 
@@ -99,16 +94,7 @@ export class JourneyStartScreen extends Component {
  private text(name:string,value:string,x:number,y:number,w:number,h:number,size:number,color:Color,parent=this.node){
   const label=this.hud.text(parent,value,x,y,w,size,color,h);label.node.name=name;label.horizontalAlign=Label.HorizontalAlign.CENTER;applyRpgFont(label);return label;
  }
- private conceal(){
-  for(const child of this.hud.root.children){
-   if(child===this.hud.modal||child.name==='JourneyLoading'||child.name==='PreparingPage'||child.name==='CampaignScene')continue;
-   if(!this.hidden.has(child))this.hidden.set(child,child.active);
-   child.active=false;
-  }
- }
- lateUpdate(){if(!this.released)this.conceal();}
- private release=()=>{if(this.released)return;this.released=true;this.enabled=false;for(const [node,active]of this.hidden)if(node.isValid)node.active=active;this.hidden.clear();this.hud?.modalDisposers.delete(this.release);};
- onDestroy(){this.release();}
+
 }
 
 export function showJourneyStart(hud:Hud,failure:string,guestTest:boolean,state:JourneyStartState){

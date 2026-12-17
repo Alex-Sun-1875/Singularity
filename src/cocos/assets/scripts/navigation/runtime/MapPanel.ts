@@ -1,17 +1,18 @@
+import {alignedMapOffset,atlasFogMask,journalRowHeight,mapFieldSize,revealJournalRow} from '../common/MapLayout';
 import {visitParent,visitFor} from '../../data/world/VisitCatalog';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
-import {ButtonComponent as Button,Color,KeyCode,Label,Node,Rect,ScrollView,UITransform,Vec2,sys} from 'cc';
+import {ButtonComponent as Button,Color,KeyCode,Label,Node,Rect,ScrollView,Sprite,SpriteFrame,Texture2D,UITransform,Vec2,sys} from 'cc';
 import {AutoSizeType,Event as FUIEvent,GComponent,GGraph,GRoot,GTextField} from 'fairygui-cc';
 import {UNDERGROUND_ACCESS} from '../../data/world/UndergroundAccess';
 import {AREAS,R1_ROADS} from '../../data/world/WorldData';
 import {dungeonPlan} from '../../data/world/PalaceDungeons';
 import {CHAPTER_THREE_OPEN} from '../../data/progression/CampaignProgression';
 import {expeditionNames,riverArea,riverPassages} from '../../data/world/ExpeditionAreas';
-import {playableArea,playableExits} from '../../data/journey/ChapterJourney';
+import {chapterForArea,PLAYABLE_CHAPTERS,playableArea,playableExits} from '../../data/journey/ChapterJourney';
 import type {GameSession} from '../../core/GameSession';
-import {INN,authoredWaypoint,waypointUnlocked,type Waypoint} from '../common/FastTravel';
+import {chapterWaypoints,waypointUnlocked,type Waypoint} from '../common/FastTravel';
 import {navigationText as T} from '../locales';
 import {ATLAS_ROADS} from '../../data/world/RegionalRoads';
 import {regionalSite,atlasPosition} from '../../data/world/RegionalAtlas';
@@ -36,6 +37,10 @@ const LAYERS=[
  {id:'undercity',name:'誓火深城',image:'undercity',match:(id:string)=>id.startsWith('U1-')},
  {id:'necropolis',name:'沉钟禁域',image:'necropolis',match:(id:string)=>id.startsWith('U2-')},
 ].filter(layer=>layer.id!=='city'&&(CHAPTER_THREE_OPEN||!['riverbend','necropolis'].includes(layer.id)));
+function layerFor(id:string):number{const parent=visitParent(id)??dungeonPlan(id)?.parent??id,index=LAYERS.findIndex(layer=>layer.match(parent.startsWith('S')?parent.slice(0,3):parent));return Math.max(0,index);}
+export function regionIllustration(id:string){
+ return 'atlas/'+LAYERS[layerFor(id)].image;
+}
 type XY={x:number;y:number};
 type Poi={id:string;label:string;detail:string;point:Point;kind:'player'|'exit'|'npc'|'quest'|'merchant'|'checkpoint';destination?:string;locked?:boolean;doorway?:boolean};
 export interface MapTaskMarker {id:string;entryId:string;area:string;point?:Point;label:string}
@@ -47,7 +52,7 @@ export interface MapSelection {
 }
 export interface MapMountOptions {
  host:GComponent;root:GRoot;width:number;height:number;unit:number;minTouch?:number;x?:number;y?:number;
- markers:readonly MapTaskMarker[];focus?:MapFocus;selection?:MapSelection;
+ markers:readonly MapTaskMarker[];focus?:MapFocus;selection?:MapSelection;onChapter?:(chapter:number)=>void;
  onSelectMarker(entryId:string,markerId:string):void;onSelectArea?(area:string):void;onSelectPoint?(target:MapPointSelection):void;onClearPoint?():void;
 }
 const CYAN=C.route,GOLD=C.gold,RED=C.red,GREEN=C.green;
@@ -63,7 +68,7 @@ export function fitMapLocation(name:string,width:number,size:number):string {
 export class MapPanel {
  private root:GRoot|null=null;private pendingHost:Node|null=null;
  private lastSurvey:LocalMapCapture|null=null;
- private game:GameSession;private regionMenuOpen=false;private legendOpen=false;private worldMode=false;private waypoint='';private unit=1;private layoutKey='';private listOffset=0;
+ private game:GameSession;private regionMenuOpen=false;private legendOpen=false;private worldMode=false;private waypointChapter=1;private waypoint='';private unit=1;private layoutKey='';private listOffset=0;
  private current='';private visited:Record<string,boolean>={};private localMode=false;private layer=0;private selected='';private selectedPoi='player';private marked='';private localMark:Point|null=null;
  private zoom=1;private pan:XY={x:0,y:0};private needsFit=true;private field:GComponent|null=null;private viewport:GComponent|null=null;private mapW=0;private mapH=0;private fieldW=0;private fieldH=0;private mapScale=1;private zoomLabel:GTextField|null=null;private compact=false;private dragged=false;private font=18;private controlH=48;
  private embedded:MapMountOptions|null=null;private surface:GComponent|null=null;private ownsRoot=false;
@@ -82,13 +87,13 @@ export class MapPanel {
  private prepare(game:GameSession,visited:Record<string,boolean>):void{
   const replaced=this.game!==game;if(replaced){this.current='';this.selected='';this.waypoint='';this.marked='';this.focused=undefined;this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;}
   this.game=game;const current=game.state.area;
-  if(current!==this.current){this.waypoint=current===INN?'':INN;this.localMode=riverArea(current)||!!visitFor(current)||!!dungeonPlan(current);this.worldMode=false;this.layer=this.layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
+  if(current!==this.current){this.waypointChapter=chapterForArea(current);this.waypoint='';this.localMode=riverArea(current)||!!visitFor(current)||!!dungeonPlan(current);this.worldMode=false;this.layer=layerFor(current);this.regionMenuOpen=false;this.legendOpen=false;this.zoom=1;this.pan={x:0,y:0};this.needsFit=true;this.selectedPoi='player';this.localMark=null;this.listOffset=0;this.focusRequest='';}
   this.current=current;this.visited=visited;
  }
  show(game:GameSession,visited:Record<string,boolean>,selected?:string):void{
   if(this.embedded)this.unmount();this.prepare(game,visited);const current=game.state.area;
-  if(selected&&AREAS[selected]){this.localMode=false;this.worldMode=false;this.layer=this.layerFor(selected);this.selected=selected;if(waypointUnlocked(game.state.flags,AREAS[selected]))this.waypoint=selected;}
-  if(!this.destinations().some(p=>p.id===this.waypoint))this.waypoint=this.destinations().find(p=>p.area!==current&&this.layerFor(p.area)===this.layerFor(current))?.id??this.destinations().find(p=>p.area!==current)?.id??this.destinations()[0]?.id??'';
+  if(selected&&AREAS[selected]){this.waypointChapter=chapterForArea(selected);this.localMode=false;this.worldMode=false;this.layer=layerFor(selected);this.selected=selected;if(waypointUnlocked(game.state.flags,AREAS[selected]))this.waypoint=selected;}
+  if(!this.destinations().some(p=>p.id===this.waypoint))this.waypoint=this.destinations().find(p=>p.area!==current&&layerFor(p.area)===layerFor(current))?.id??this.destinations().find(p=>p.area!==current)?.id??this.destinations()[0]?.id??'';
   if(!this.areas().some(a=>a.id===this.selected)&&!this.destinations().some(p=>p.id===this.selected))this.selected=this.areas().find(a=>a.id===this.currentId())?.id??this.areas()[0]?.id??'';
   this.build();
  }
@@ -102,7 +107,7 @@ export class MapPanel {
   const request=options.focus?this.focusKey(options.focus):'',newFocus=!!options.focus&&request!==this.focusRequest;let changedMode=false;
   if(newFocus&&!riverArea(this.current)){this.focusRequest=request;changedMode=this.applyFocus(options.focus!);}
   if(this.needsFit||changedHost||resized||oldGame!==game||oldCurrent!==this.current||changedMode||!this.surface||this.surface.isDisposed||!UI.ready){this.build();return;}
-  this.updateTaskMarkers();this.updateLocalMark();this.renderSelection();this.renderWaypointRail();if(this.focusPending)this.centerFocus();this.transform();
+  this.updateTaskMarkers();this.updateLocalMark();this.renderWaypointRail();this.renderSelection();if(this.focusPending)this.centerFocus();this.transform();
  }
  updateSelection(selection?:MapSelection):void{if(!this.embedded)return;this.embedded.selection=selection;this.renderSelection();}
  focus(target:MapFocus):void{if(!this.embedded||!this.root||this.root.isDisposed)return;this.focusRequest=this.focusKey(target);const changed=this.applyFocus(target);if(changed)this.build();else{this.updateTaskMarkers();this.updateLocalMark();this.centerFocus();this.transform();}}
@@ -110,8 +115,9 @@ export class MapPanel {
  private applyFocus(target:MapFocus):boolean{
   const area=AREAS[target.area];if(!area||!playableArea(area.id))return false;
   if(target.custom!==true)this.localMark=null;
+  if(this.waypointChapter!==chapterForArea(area.id)){this.waypointChapter=chapterForArea(area.id);this.listOffset=0;}
   if(!target.custom&&area.id!==this.current&&waypointUnlocked(this.game.state.flags,area))this.waypoint=area.id;
-  const layer=this.layerFor(area.id),local=!target.regionOnly&&area.id===this.current&&!!target.point&&(target.custom===true||Chart.revealed(area.id,target.point,this.game)),changed=this.worldMode||layer!==this.layer||local!==this.localMode;
+  const layer=layerFor(area.id),local=!target.regionOnly&&area.id===this.current&&!!target.point&&(target.custom===true||Chart.revealed(area.id,target.point,this.game)),changed=this.worldMode||layer!==this.layer||local!==this.localMode;
   this.focusZoomNeeded=changed||this.focused?.area!==target.area;
   this.focused={...target,point:!target.regionOnly&&target.point?{...target.point}:undefined};this.focusPending=true;this.selected=area.id;this.worldMode=false;this.localMode=local;this.layer=layer;if(changed)this.reset();return changed;
  }
@@ -123,7 +129,12 @@ export class MapPanel {
  }
  key(code:KeyCode):boolean{if(!this.root||!this.field)return false;if(code===KeyCode.EQUAL||code===KeyCode.NUM_PLUS){this.scale(1.25);return true;}if(code===KeyCode.DASH||code===KeyCode.NUM_SUBTRACT){this.scale(.8);return true;}const directions:Record<number,XY>={[KeyCode.ARROW_LEFT]:{x:90,y:0},[KeyCode.ARROW_RIGHT]:{x:-90,y:0},[KeyCode.ARROW_UP]:{x:0,y:90},[KeyCode.ARROW_DOWN]:{x:0,y:-90}};if(directions[code]){this.pan.x+=directions[code].x;this.pan.y+=directions[code].y;this.transform();return true;}if(code===KeyCode.HOME){this.locate();return true;}return false;}
  private currentId():string{return visitParent(this.current)??dungeonPlan(this.current)?.parent??(this.current.startsWith('S')?this.current.slice(0,3):this.current);}
- private layerFor(id:string):number{const parent=visitParent(id)??dungeonPlan(id)?.parent??id,index=LAYERS.findIndex(layer=>layer.match(parent.startsWith('S')?parent.slice(0,3):parent));return Math.max(0,index);}
+ private syncWaypointChapter(){
+  const areas=this.areas();
+  if(areas.length&&!areas.some(a=>chapterForArea(a.id)===this.waypointChapter)){
+   this.waypointChapter=chapterForArea(areas[0].id);this.waypoint='';this.listOffset=0;
+  }
+ }
  private areas():AreaDef[]{return Object.values(AREAS).filter(a=>playableArea(a.id)&&!dungeonPlan(a.id)&&LAYERS[this.layer].match(a.id));}
  private known(id:string):boolean{return id===this.currentId()||!!this.visited[id]||Object.keys(this.visited).some(key=>this.visited[key]&&key.startsWith(id+'-'));}
  private edges():[string,string][]{if(this.layer===0)return R1_ROADS;const ids=new Set(this.areas().map(a=>a.id));return this.areas().flatMap(a=>a.exits.filter(e=>ids.has(e.to)&&a.id<e.to).map(e=>[a.id,e.to]as[string,string]));}
@@ -146,7 +157,7 @@ export class MapPanel {
   GoldPanelHeader.attach(page.node,{width:right-pad,centerX:(pad+right)/2,centerY:-headerY-this.controlH/2,unit:u,hit:this.controlH,inset:0,viewport:this.hud,action:'map:close'},()=>this.hud.actions.click('close'));
   const titleX=pad+this.controlH+8*u,titleW=78*u,tabX=titleX+titleW+12*u,tabW=88*u;
   this.text(page,T('map.title'),titleX,headerY,titleW,this.controlH,18*u,GOLD,true);
-  this.tab(page,'map:regional',T('map.region'),tabX,headerY,tabW,()=>{this.worldMode=false;this.localMode=false;this.layer=this.layerFor(this.current);this.reset();this.build();},!this.worldMode);
+  this.tab(page,'map:regional',T('map.region'),tabX,headerY,tabW,()=>{this.worldMode=false;this.localMode=false;this.layer=layerFor(this.current);this.waypointChapter=chapterForArea(this.current);this.reset();this.build();},!this.worldMode);
   this.tab(page,'map:world',T('map.world'),tabX+tabW+8*u,headerY,tabW,()=>{this.worldMode=true;this.localMode=false;this.reset();this.build();},this.worldMode);
   const nameX=tabX+tabW*2+24*u,nameW=Math.min(right-this.controlH-8*u,menuLeft-8*u)-nameX;
   if(nameW>80*u)this.text(page,this.worldMode?'':LAYERS[this.layer].name,nameX,headerY,nameW,this.controlH,13*u,C.muted);
@@ -178,7 +189,10 @@ export class MapPanel {
   if(riverArea(this.current)){
    UI.image(viewport,'MapBacking','leather-inset-v8',0,0,viewport.width,viewport.height,Color.WHITE).touchable=false;
   }else UI.fill(viewport,'MapBacking',0,0,viewport.width,viewport.height,C.dark);
-  this.createField(viewport);this.updateTaskMarkers();this.embeddedLegend(surface,legendW);this.embeddedControls(frame);this.renderWaypointRail();this.updateLocalMark();this.renderSelection();
+  this.createField(viewport);
+  const edge=UI.place(viewport,new AtlasGraph(),'AtlasEdge',0,0,viewport.width,viewport.height);
+  edge.touchable=false;edge.drawRect(u,new Color(C.line.r,C.line.g,C.line.b,200),Color.TRANSPARENT);
+  this.updateTaskMarkers();this.embeddedLegend(surface,legendW);this.embeddedControls(frame);this.renderWaypointRail();this.updateLocalMark();this.renderSelection();
   if(this.focusPending)this.centerFocus();this.transform();
   if(this.modeMenuOpen)this.modeMenu(surface,legendW+gap+8*u,8*u);
   if(this.regionMenuOpen)this.regionMenu(frame,8*u,8*u,160*u);
@@ -243,10 +257,18 @@ export class MapPanel {
   const picker=UI.panel(parent,'MapModePicker',Math.max(0,Math.min(x,parent.width-width)),Math.max(0,Math.min(y,parent.height-height)),width,height,C.panel,false);
   this.button(picker,'map:world-toggle',this.worldMode?T('map.region'):T('map.world'),8*u,8*u,width-16*u,h,()=>{this.modeMenuOpen=false;this.worldMode=!this.worldMode;this.localMode=false;this.reset();this.build();},this.worldMode);
   this.button(picker,'map:regions',T('map.regions'),8*u,8*u+h+gap,width-16*u,h,()=>{this.modeMenuOpen=false;this.regionMenuOpen=true;this.refreshEmbeddedMenus();});
-  this.button(picker,'map:local',this.localMode?T('map.region'):T('map.local'),8*u,8*u+(h+gap)*2,width-16*u,h,()=>{this.modeMenuOpen=false;this.localMode=!this.localMode;this.worldMode=false;if(this.localMode)this.layer=this.layerFor(this.current);this.reset();this.build();},this.localMode);
+  this.button(picker,'map:local',this.localMode?T('map.region'):T('map.local'),8*u,8*u+(h+gap)*2,width-16*u,h,()=>{this.modeMenuOpen=false;this.localMode=!this.localMode;this.worldMode=false;if(this.localMode){this.layer=layerFor(this.current);this.waypointChapter=chapterForArea(this.current);}this.reset();this.build();},this.localMode);
  }
  private renderSelection():void{
-  this.selectionView?.dispose();this.selectionView=null;const frame=this.mapFrame,selection=this.embedded?.selection;if(!frame||!selection)return;
+  this.selectionView?.dispose();this.selectionView=null;const frame=this.mapFrame;
+  let selection=this.embedded?.selection;if(!frame||!selection)return;
+  // The rail owns map travel. Never leave a second button targeting the
+  // previous journal entry after the player picks a different destination.
+  if(!riverArea(this.current)&&(selection.action?.startsWith('map-travel:')||
+     !this.localMode&&!this.focused&&this.selected===this.waypoint)){
+   const point=AREAS[this.waypoint];
+   selection=point?{label:point.name,detail:T('map.waypoints')+' · '+LAYERS[layerFor(point.id)].name}:{label:T('map.unlockHint')};
+  }
   const u=this.unit,gap=D.interaction.gapLogical*u,height=this.controlH;
   const width=Math.max(1,this.mapW-height*3-3*gap);
   const view=UI.place(frame,new GComponent(),'MapSelection',0,this.mapH-height,width,height);this.selectionView=view;
@@ -272,17 +294,18 @@ export class MapPanel {
   if(selection.detail)this.text(view,selection.detail,4*u,height/2,textW,22*u,D.typography.small*u,C.muted);
  }
  private riverList(parent:GComponent,w:number,points:{id:string;name:string}[],choose:(id:string)=>void){
-  const u=this.unit,h=this.mapH-28*u,gap=this.controlH/6,rowH=Math.max(this.controlH,(h+gap)/Math.max(1,points.length)-gap);
+  const u=this.unit,h=this.mapH-28*u,rowH=journalRowHeight(h,u);
   UI.image(parent,'MapListRule',PREPARATION_SKINS.rule.asset,0,21*u,w,5*u,Color.WHITE);
   const host=this.hud.node('MapList',parent.node,w/2,-28*u-h/2,w,h);
   const viewport=this.hud.node('Viewport',host,0,0,w,h);
   viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
-  const content=this.hud.node('Rows',viewport,0,h/2,w,Math.max(h,(rowH+gap)*points.length-gap));
+  const content=this.hud.node('Rows',viewport,0,h/2,w,Math.max(h,rowH*points.length));
   content.getComponent(UITransform)!.setAnchorPoint(.5,1);
   const scroll=host.addComponent(ScrollView);
   scroll.content=content;scroll.horizontal=false;scroll.cancelInnerEvents=true;scroll.elastic=false;
+  host.on(ScrollView.EventType.SCROLL_ENDED,()=>this.alignList(scroll,rowH,h,points.length*rowH));
   points.forEach(({id,name},i)=>{
-   const row=this.hud.node((parent===this.waypointRail?'map:river:':'map:site:')+id,content,0,-i*(rowH+gap)-rowH/2,w,rowH);
+   const row=this.hud.node((parent===this.waypointRail?'map:river:':'map:site:')+id,content,0,-(i+.5)*rowH,w,rowH);
    const button=row.addComponent(Button);button.transition=Button.Transition.NONE;
    const label=this.hud.text(row,fitRpgLine(name,w-10*u,13*u),0,0,w-10*u,13*u,F.color('text.preparation'),rowH);
    applyRpgFont(label);
@@ -317,30 +340,46 @@ export class MapPanel {
    this.riverList(side,w,rows,id=>this.selectRiverSite(id));
    return;
   }
-  const rune=UI.place(side,new AtlasGraph(),'WaypointHeadingRune',0,3*u,16*u,16*u);rune.touchable=false;this.exitRune(rune);this.text(side,T('map.compactWaypoints'),22*u,0,w-22*u,24*u,16*u,GOLD);UI.image(side,'WaypointHeadingRule',PREPARATION_SKINS.rule.asset,0,24*u,w,5*u,Color.WHITE);
-  const points=this.destinations().filter(point=>point.id===INN||this.worldMode||this.layerFor(point.area)===this.layer);
+  options.onChapter?.(this.waypointChapter);
+  this.chapterButton(side,0,0,w);
+  const points=this.destinations();
   if(!points.some(point=>point.id===this.waypoint))this.waypoint=points.find(point=>point.area!==this.current)?.id??points[0]?.id??'';
   const destination=AREAS[this.waypoint],status=destination?this.game.fastTravelAvailability(destination):{available:false,reason:T('map.select')},busy=this.hud.mapTravel.busy,note=this.hud.mapTravel.error||(busy?T('map.busy'):!status.available&&destination?status.reason:'');
-  // Compact contiguous rows are exclusive to this list. Leave a full
-  // touch band and a separate gap below the scroll for fast travel.
-  const listY=30*u,rowH=28*u,noteH=note?38*u:0;
-  const space=h-listY-this.controlH-8*u-noteH,listH=Math.max(rowH,Math.floor(space/rowH)*rowH);
-  const contentH=Math.max(listH,points.length*rowH);
-  const content=RpgPanel.scroll(this.hud,side.node,w/2,-listY-listH/2,w,listH,contentH,u);
+  const gap=5*u,listY=this.controlH+gap,noteH=note?36*u:0;
+  const listH=Math.max(31*u,h-listY-this.controlH-gap-noteH);
+  this.waypointList(side,points,0,listY,w,listH);
+  if(note){const message=this.text(side,note,4*u,h-this.controlH-8*u-noteH,w-8*u,noteH,12*u,this.hud.mapTravel.error?F.color('state.failure'):C.muted,true);message.name='MapTravelStatus';message.singleLine=false;message.text=note;}
+  const travel=this.compactAction(side,'map:travel',busy?T('map.busy'):T('map.compactTravel'),0,h-this.controlH,w,()=>{const current=AREAS[this.waypoint];if(current&&!this.hud.mapTravel.busy&&this.game.fastTravelAvailability(current).available)this.hud.actions.click('map-travel:'+this.waypoint);},status.available&&!busy);travel.enabled=!!destination&&status.available&&!busy;travel.alpha=travel.enabled?1:.55;
+ }
+ private alignList(scroll:ScrollView,rowH:number,viewH:number,contentH:number):number{
+  const offset=scroll.getScrollOffset().y,aligned=alignedMapOffset(offset,rowH,viewH,contentH);
+  if(Math.abs(aligned-offset)>.01)scroll.scrollToOffset(new Vec2(0,aligned),0);
+  return aligned;
+ }
+ private waypointList(side:GComponent,points:Waypoint[],x:number,listY:number,w:number,listH:number):void{
+  const u=this.unit,rowH=journalRowHeight(listH,u);
+  const contentH=Math.max(listH,points.length*rowH),rowW=w-(contentH>listH+u?5*u:0);
+  const index=points.findIndex(point=>point.id===this.waypoint);
+  if(index>=0)this.listOffset=revealJournalRow(this.listOffset,index*rowH,rowH,listH);
+  const content=RpgPanel.scroll(this.hud,side.node,x+rowW/2,-listY-listH/2,rowW,listH,contentH,u);
   const viewport=content.parent!,host=viewport.parent!,scroll=host.getComponent(ScrollView)!;
-  host.name='MapWaypointScroll';viewport.name='MapWaypointViewport';content.name='MapWaypointContent';scroll.elastic=false;
-  points.forEach((point,i)=>{const selected=point.id===this.waypoint,row=this.hud.node('map:waypoint:'+point.id,content,0,-i*rowH-rowH/2,w,rowH);
-   if(selected)UiSkin.asset(row,PREPARATION_SKINS['skill-selected'].asset,w,22*u,true);
+  const prefix=this.embedded?'MapWaypoint':'Waypoint';
+  host.name=prefix+'Scroll';viewport.name=prefix+'Viewport';content.name=prefix+'Content';scroll.elastic=false;
+  points.forEach((point,i)=>{
+   const selected=point.id===this.waypoint,current=point.area===this.current;
+   const row=this.hud.node('map:waypoint:'+point.id,content,0,-(i+.5)*rowH,rowW,rowH);
+   if(selected)UiSkin.goldRowFrame(row,rowW,rowH-3*u);
    const button=row.addComponent(Button);button.transition=Button.Transition.NONE;button.interactable=!this.hud.mapTravel.busy;
-   ButtonSurface.attach(row,{width:w-6*u,height:22*u,radius:3*u,overlay:true,after:row.children[0]});
-   const label=this.hud.text(row,fitMapLocation(point.name,w-12*u,13*u),0,0,w-12*u,13*u,selected?GOLD:C.muted,rowH);label.fontFamily='SimSun';applyRpgFont(label);
+   ButtonSurface.attach(row,{width:rowW-4*u,height:rowH-4*u,radius:3*u,overlay:true,after:row.children[0]});
+   const textW=rowW-12*u-(current?13*u:0);
+   const label=this.hud.text(row,fitMapLocation(point.name,textW,13*u),current?6.5*u:0,0,textW,13*u,selected?GOLD:current?CYAN:C.ink,rowH);
+   label.fontFamily='SimSun';applyRpgFont(label);
+   if(current)this.hud.text(row,'◆',-rowW/2+11*u,0,12*u,10*u,CYAN,rowH);
    row.on(Button.EventType.CLICK,()=>{if(scroll.isScrolling()||scroll.isAutoScrolling()||this.hud.mapTravel.busy)return;this.listOffset=scroll.getScrollOffset().y;this.selectWaypoint(point.id);});
   });
-  if(!points.length)this.text(side,T('map.compactEmpty'),4*u,listY+8*u,w-8*u,48*u,12*u,C.muted,true);
-  this.listOffset=Math.max(0,Math.min(this.listOffset,contentH-listH));scroll.scrollToOffset(new Vec2(0,this.listOffset),0);
-  host.on(ScrollView.EventType.SCROLL_ENDED,()=>{this.listOffset=scroll.getScrollOffset().y;});
-  if(note){const message=this.text(side,note,4*u,h-this.controlH-8*u-noteH,w-8*u,noteH,12*u,this.hud.mapTravel.error?F.color('state.failure'):C.muted,true);message.name='MapTravelStatus';message.singleLine=false;message.text=note;}
-  const travel=this.compactAction(side,'map:travel',busy?T('map.busy'):T('map.compactTravel'),0,h-this.controlH,w,()=>{const current=AREAS[this.waypoint];if(current&&!this.hud.mapTravel.busy&&this.game.fastTravelAvailability(current).available)this.hud.actions.click('map-travel:'+this.waypoint);});travel.enabled=!!destination&&status.available&&!busy;travel.alpha=travel.enabled?1:.55;
+  if(!points.length)this.text(side,T('map.compactEmpty'),x+4*u,listY+8*u,w-8*u,48*u,12*u,C.muted,true);
+  this.listOffset=alignedMapOffset(this.listOffset,rowH,listH,contentH);scroll.scrollToOffset(new Vec2(0,this.listOffset),0);
+  host.on(ScrollView.EventType.SCROLL_ENDED,()=>{this.listOffset=this.alignList(scroll,rowH,listH,contentH);});
  }
  private button(parent:GComponent,name:string,title:string,x:number,y:number,w:number,h:number,run:()=>void,active=false,gold=false){
   const button=UI.button(parent,name,title,x,y,w,h,()=>{if(!this.hud.mapTravel.busy)this.later(run);},false,this.font);
@@ -356,11 +395,41 @@ export class MapPanel {
   tab.getChild('EquipmentButton').visible=false;
   if(active)UI.image(tab,'ActiveUnderline','rpg-active-rule-v4',0,this.controlH-6*this.unit,w,6*this.unit,Color.WHITE);
  }
- private destinations():Waypoint[]{return this.game?Object.values(AREAS).filter(area=>waypointUnlocked(this.game.state.flags,area)).map(area=>authoredWaypoint(area)!).sort((a,b)=>Number(b.id===INN)-Number(a.id===INN)||this.layerFor(a.area)-this.layerFor(b.area)||a.id.localeCompare(b.id)):[];}
- private selectWaypoint(id:string):void{this.waypoint=id;this.selected=id;this.localMode=false;this.worldMode=false;this.layer=this.layerFor(id);this.hud.mapTravel.error='';this.reset();this.build();this.zoom=Math.max(this.zoom,1.5);const p=this.position(id);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}
+ private destinations():Waypoint[]{return this.game?chapterWaypoints(this.game.state.flags,AREAS,this.waypointChapter):[];}
+ private chapterButton(side:GComponent,x:number,y:number,w:number):void{
+  const title=T('map.chapter',{chapter:this.waypointChapter}),size=13*this.unit;
+  const button=this.compactAction(side,'map:chapters','',x,y,w,()=>this.chapterPicker());
+  const label=button.getTextField();label.fontSize=size;
+  label.text=fitRpgLine(title,w-18*this.unit,size)+' ▾';
+ }
+ private chapterPicker(){
+  const parent=this.surface;if(!parent)return;
+  const u=this.unit,h=this.controlH,gap=8*u,w=Math.min(230*u,parent.width-2*gap);
+  const dismiss=UI.place(parent,new GComponent(),'map:chapters:dismiss',0,0,parent.width,parent.height);
+  dismiss.opaque=true;dismiss.onClick(()=>this.later(()=>dismiss.dispose()));
+  const picker=UI.panel(dismiss,'MapChapterPicker',parent.width-w-gap,0,w,gap+PLAYABLE_CHAPTERS.length*(h+gap),C.panel);
+  PLAYABLE_CHAPTERS.forEach((chapter,i)=>{
+   const points=chapterWaypoints(this.game.state.flags,AREAS,chapter.id);
+   this.button(picker,'map:chapter:'+chapter.id,T('map.chapterChoice',{chapter:chapter.id,name:chapter.name,count:points.length}),
+    gap,gap+i*(h+gap),w-2*gap,h,()=>{
+     this.waypointChapter=chapter.id;this.listOffset=0;
+     this.waypoint=points.find(p=>p.area!==this.current)?.id??points[0]?.id??'';
+     this.localMode=false;this.worldMode=false;this.layer=layerFor(this.waypoint||chapter.arena);
+     this.selected=this.waypoint;this.focused=undefined;this.selectedPoi='player';this.hud.mapTravel.error='';this.reset();this.build();
+    },this.waypointChapter===chapter.id);
+  });
+ }
+ private selectWaypoint(id:string):void{this.hud.actions.previewTravel?.(id);this.focused=undefined;this.waypointChapter=chapterForArea(id);this.waypoint=id;this.selected=id;this.localMode=false;this.worldMode=false;this.layer=layerFor(id);this.hud.mapTravel.error='';this.reset();this.build();this.zoom=Math.max(this.zoom,1.5);const p=this.position(id);this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}
+ /** On resume the player may still be looking at a different region or the world. */
+ resumeIllustration(game:GameSession):string|undefined{
+  if(this.game!==game)return;
+  if(this.current!==game.state.area)return regionIllustration(game.state.area);
+  if(this.worldMode)return 'atlas/world';
+  if(!this.localMode)return 'atlas/'+LAYERS[this.layer].image;
+ }
  openRegion(area:string):void{
-  this.waypoint=area===INN?'':INN;this.listOffset=0;
-  this.layer=this.layerFor(area);this.worldMode=false;this.localMode=riverArea(area)||!!visitFor(area);
+  this.waypointChapter=chapterForArea(area);this.waypoint='';this.listOffset=0;
+  this.layer=layerFor(area);this.worldMode=false;this.localMode=riverArea(area)||!!visitFor(area);
   this.selected=area.startsWith('S01-T')?'S01':area;this.marked='';this.focused=undefined;
   this.focusRequest='';this.focusPending=false;this.focusZoomNeeded=false;this.regionMenuOpen=false;this.modeMenuOpen=false;
   this.reset();
@@ -376,7 +445,7 @@ export class MapPanel {
   const pickerW=columns*itemW+(columns-1)*gap+pad*2,pickerH=rows*this.controlH+(rows-1)*gap+pad*2;
   const picker=UI.panel(parent,'MapRegionPicker',Math.max(pad,Math.min(x,width-pickerW-pad)),Math.max(0,Math.min(y,room-pickerH-pad)),pickerW,pickerH,C.panel);
   LAYERS.forEach((layer,index)=>this.button(picker,'map:layer:'+layer.id,layer.name,pad+index%columns*(itemW+gap),pad+Math.floor(index/columns)*(this.controlH+gap),itemW,this.controlH,()=>{
-   this.localMode=false;this.worldMode=false;this.layer=index;this.selected='';this.regionMenuOpen=false;this.reset();
+   this.localMode=false;this.worldMode=false;this.layer=index;this.syncWaypointChapter();this.selected='';this.regionMenuOpen=false;this.reset();
    if(this.embedded)this.build();else this.show(this.game,this.visited);
   },!this.localMode&&this.layer===index));
  }
@@ -388,9 +457,20 @@ export class MapPanel {
  private get fieldHeight(){return this.embedded?Math.max(1,this.mapH-this.controlH-3*this.unit):this.mapH;}
  private createField(viewport:GComponent):void{
   const area=AREAS[this.current];
-  if(this.localMode){this.mapScale=Math.min(this.mapW/area.width,this.fieldHeight/area.depth);this.fieldW=area.width*this.mapScale;this.fieldH=area.depth*this.mapScale;}
-  else{const fit=Math.min(this.mapW/1536,this.mapH/1024);this.fieldW=1536*fit;this.fieldH=1024*fit;}
-  if(this.needsFit){this.zoom=this.minimumZoom();this.needsFit=false;}
+  const size=mapFieldSize(this.mapW,this.fieldHeight,this.localMode?area.width:1536,this.localMode?area.depth:1024);
+  this.fieldW=size.width;this.fieldH=size.height;this.mapScale=size.scale;
+  if(this.needsFit){
+   this.zoom=1;this.needsFit=false;this.pan={x:0,y:0};
+   if(this.localMode){
+    const p=this.game.state.player;
+    this.pan={x:-p.x*this.mapScale,y:p.z*this.mapScale*this.localZ};
+   }else if(!this.worldMode){
+    const anchor=this.selected||this.currentId();
+    if(AREAS[anchor]&&layerFor(anchor)===this.layer){
+     const p=this.position(anchor);this.pan={x:this.fieldW/2-p.x,y:this.fieldH/2-p.y};
+    }
+   }
+  }
   const field=UI.place(viewport,new GComponent(),'MapField',0,0,this.fieldW,this.fieldH);this.field=field;field.opaque=true;field.draggable=true;
   if(this.worldMode){this.createWorld(field);}
   else if(this.localMode){
@@ -427,13 +507,18 @@ export class MapPanel {
     this.localMark=point;this.selectedPoi='custom';this.waypoint='';if(this.embedded){this.closeMarkerPicker();this.updateLocalMark();this.transform();this.embedded.onSelectPoint?.({area:this.current,point:{...point},label:'自定标记'});return;}this.later(()=>this.build());});
   }else{
    UI.image(field,'TerrainIllustration','atlas/'+LAYERS[this.layer].image,0,0,this.fieldW,this.fieldH,Color.WHITE);
-   const fog=UI.place(field,new AtlasGraph(),'WorldExplorationFog',0,0,this.fieldW,this.fieldH);fog.touchable=false;const g=fog._content,known=this.areas().filter(a=>this.known(a.id)).map(a=>this.position(a.id)),step=16,fogAlpha=regionalSite(this.areas()[0]?.id)?135:248;
-   for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(p=>Math.hypot(x+step/2-p.x,y+step/2-p.y)));const t=Math.max(0,Math.min(1,(d-88*this.unit)/(82*this.unit)));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(fogAlpha*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
+   const areas=this.areas(),known=areas.filter(a=>this.known(a.id));
+   if(known.length<areas.length)this.atlasFog(field,known.map(a=>{
+    const p=this.position(a.id);return {x:p.x/this.fieldW,y:p.y/this.fieldH};
+   }),false);
    const roads=UI.place(field,new AtlasGraph(),'RoadOverlay',0,0,this.fieldW,this.fieldH);roads.touchable=false;const rg=roads._content;rg.lineWidth=1.7;rg.strokeColor=new Color(C.line.r,C.line.g,C.line.b,160);
    for(const[a,b]of this.edges())if(this.known(a)&&this.known(b))this.drawConnection(roads,a,b);
    const route=this.route();rg.lineWidth=3;rg.strokeColor=C.route;for(let i=1;i<route.length;i++)if(this.known(route[i-1])&&this.known(route[i]))this.drawConnection(roads,route[i-1],route[i]);
-   for(const a of this.areas())if(this.known(a.id))this.worldPin(field,a);
-   for(const point of this.destinations())if(/^S\d\d-/.test(point.area)&&this.layer===0)this.worldPin(field,AREAS[point.area]);
+   for(const a of known)this.worldPin(field,a);
+   for(const point of this.destinations()){
+    const room=point.area===this.selected&&(visitParent(point.area)||dungeonPlan(point.area));
+    if(room&&layerFor(point.area)===this.layer||/^S\d\d-/.test(point.area)&&this.layer===0)this.worldPin(field,AREAS[point.area]);
+   }
   }
   field.on(FUIEvent.TOUCH_BEGIN,()=>{this.dragged=false;});field.on(FUIEvent.DRAG_START,()=>{this.dragged=true;});field.on(FUIEvent.DRAG_MOVE,()=>{this.pan={x:field.x-(this.mapW-this.fieldW*this.zoom)/2,y:field.y-(this.fieldHeight-this.fieldH*this.zoom)/2};});viewport.on(FUIEvent.MOUSE_WHEEL,(event:FUIEvent)=>{event.propagationStopped=true;if(event.mouseWheelDelta)this.scale(event.mouseWheelDelta>0?1.15:1/1.15);});
  }
@@ -515,7 +600,7 @@ export class MapPanel {
   for(const marker of options.markers){
    const area=AREAS[marker.area];if(!area||!playableArea(area.id)||!this.known(area.id))continue;
    if(this.localMode&&(area.id!==this.current||!marker.point||!Number.isFinite(marker.point.x)||!Number.isFinite(marker.point.z)||!Chart.revealed(area.id,marker.point,this.game)))continue;
-   if(!this.localMode&&this.layerFor(area.id)!==this.layer)continue;
+   if(!this.localMode&&layerFor(area.id)!==this.layer)continue;
    const key=this.localMode?`${marker.point!.x.toFixed(2)},${marker.point!.z.toFixed(2)}`:area.id,group=buckets.get(key)??[];if(!group.some(item=>item.id===marker.id))group.push(marker);buckets.set(key,group);
   }
   for(const group of buckets.values()){
@@ -529,7 +614,7 @@ export class MapPanel {
  }
  private regionFocusHint(field:GComponent):void{
   const target=this.focused;if(!target||this.localMode||!target.regionOnly&&this.known(target.area))return;
-  const area=AREAS[target.area];if(!area||!playableArea(area.id)||this.layerFor(area.id)!==this.layer)return;
+  const area=AREAS[target.area];if(!area||!playableArea(area.id)||layerFor(area.id)!==this.layer)return;
   // A journal reference supplies only an approximate region, never a discovered POI.
   const region=AREAS[area.id.startsWith('S')?area.id.slice(0,3):area.id]??area,p=this.position(region.id),u=this.unit;
   const hint=UI.place(field,new GComponent(),'map:focus-region',p.x,p.y,1,1);hint.touchable=false;
@@ -572,27 +657,48 @@ export class MapPanel {
  private worldPin(parent:GComponent,area:AreaDef):void{
   const waypoint=waypointUnlocked(this.game.state.flags,area),p=this.position(area.id),known=this.known(area.id),current=area.id===this.currentId(),selected=area.id===this.selected,size=this.controlH,color=current?CYAN:selected?GOLD:known?C.ink:C.muted;
   const marker=UI.place(parent,new GComponent(),'map:place:'+area.id,p.x,p.y,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'MarkerIcon',size/2-9,size/2-9,18,18);icon.touchable=false;if(waypoint){icon.setPosition(size/2-13*this.unit,size/2-13*this.unit);icon.setSize(26*this.unit,26*this.unit);this.exitRune(icon);}else icon.drawRegularPolygon(1.5,color,C.dark,4,0);
-  if(current)this.text(marker,'◆',size/2+8*this.unit,size/2-17*this.unit,18*this.unit,24*this.unit,14*this.unit,CYAN,true);
-  if(selected||current){const width=Math.max(90*this.unit,area.name.length*this.font+12),labelY=p.y>this.fieldH*.6?size/2-this.font-26*this.unit:size/2+16*this.unit;UI.fill(marker,'LabelBacking',(size-width)/2,labelY,width,this.font+8,new Color(C.dark.r,C.dark.g,C.dark.b,230));this.text(marker,area.name,(size-width)/2,labelY,width,this.font+8,this.font,color,true);}
-  marker.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(!this.dragged){if(this.embedded){this.selected=area.id;this.embedded.onSelectArea?.(area.id);return;}if(waypoint)this.later(()=>this.selectWaypoint(area.id));else{this.selected=area.id;this.waypoint='';this.later(()=>this.build());}}});
+  if(selected||current)this.placeCaption(marker,area.name,current,p.y);
+  marker.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(!this.dragged){if(this.embedded){this.selected=area.id;if(waypoint){this.hud.actions.previewTravel?.(area.id);this.waypointChapter=chapterForArea(area.id);this.waypoint=area.id;this.listOffset=0;}this.embedded.onSelectArea?.(area.id);return;}if(waypoint)this.later(()=>this.selectWaypoint(area.id));else{this.selected=area.id;this.waypoint='';this.later(()=>this.build());}}});
+ }
+ private placeCaption(marker:GComponent,name:string,current:boolean,y:number):void{
+  const u=this.unit,size=this.controlH,width=Math.max(84*u,name.length*this.font+12*u);
+  const top=y>this.fieldH*.6?size/2-this.font-24*u:size/2+14*u;
+  const left=Math.max(size/2-marker.x*this.zoom,Math.min((size-width)/2,size/2+(this.fieldW-marker.x)*this.zoom-width));
+  UI.fill(marker,'LabelBacking',left,top,width,this.font+6*u,new Color(C.dark.r,C.dark.g,C.dark.b,226));
+  this.text(marker,name,left,top,width,this.font+6*u,this.font,current?CYAN:GOLD,true);
+  if(current)this.text(marker,'◆',size/2-24*u,size/2-19*u,16*u,20*u,14*u,CYAN,true);
+ }
+ private atlasFog(field:GComponent,points:XY[],world:boolean):void{
+  const {width,height,pixels}=atlasFogMask(points,world,this.fieldW,this.fieldH,this.unit);
+  const overlay=UI.place(field,new GComponent(),world?'WorldUnknownFog':'WorldExplorationFog',0,0,this.fieldW,this.fieldH);
+  overlay.touchable=false;
+  const texture=new Texture2D();
+  texture.reset({width,height,format:Texture2D.PixelFormat.RGBA8888});
+  texture.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);
+  texture.setWrapMode(Texture2D.WrapMode.CLAMP_TO_EDGE,Texture2D.WrapMode.CLAMP_TO_EDGE);
+  texture.uploadData(pixels);
+  const frame=new SpriteFrame();frame.packable=false;frame.texture=texture;
+  const node=this.hud.node('AtlasFog',overlay.node,this.fieldW/2,-this.fieldH/2,this.fieldW,this.fieldH);
+  const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.spriteFrame=frame;
+  sprite.color=new Color(C.panel.r,C.panel.g,C.panel.b);
+  node.once(Node.EventType.NODE_DESTROYED,()=>{frame.destroy();texture.destroy();});
  }
  private createWorld(field:GComponent):void{
   UI.image(field,'WorldIllustration','atlas/world',0,0,this.fieldW,this.fieldH,Color.WHITE);
   // The overview expresses regions. Exact local markers stay on authored regional atlases.
-  const positions=[{x:.22,y:.53},{x:.57,y:.27},{x:.40,y:.73}];
-  const cover=UI.place(field,new AtlasGraph(),'WorldUnknownFog',0,0,this.fieldW,this.fieldH);cover.touchable=false;
+  const positions:Record<string,XY>={surface:{x:.22,y:.53},highlands:{x:.57,y:.27},riverbend:{x:.40,y:.73},undercity:{x:.26,y:.26},necropolis:{x:.70,y:.68}};
   const known=LAYERS.map((layer,i)=>({layer,i})).filter(({layer})=>Object.values(AREAS).some(area=>playableArea(area.id)&&layer.match(area.id)&&this.known(area.id)));
-  const g=cover._content,step=16;for(let x=0;x<this.fieldW;x+=step)for(let y=0;y<this.fieldH;y+=step){const d=Math.min(...known.map(({i})=>Math.hypot((x+step/2)/this.fieldW-positions[i].x,(y+step/2)/this.fieldH-positions[i].y)));const t=Math.max(0,Math.min(1,(d-.11)/.14));g.fillColor=new Color(C.dark.r,C.dark.g,C.dark.b,Math.round(50+198*t*t*(3-2*t)));g.rect(x,-y-step,step,step);g.fill();}
-  for(const {layer,i}of known){const p=positions[i],size=this.controlH,marker=UI.place(field,new GComponent(),'map:place:region:'+layer.id,p.x*this.fieldW,p.y*this.fieldH,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'RegionRune',size/2-12*this.unit,size/2-12*this.unit,24*this.unit,24*this.unit);this.exitRune(icon);
+  this.atlasFog(field,known.map(({layer})=>positions[layer.id]),true);
+  for(const {layer,i}of known){const p=positions[layer.id],size=this.controlH,marker=UI.place(field,new GComponent(),'map:place:region:'+layer.id,p.x*this.fieldW,p.y*this.fieldH,size,size);marker.setPivot(.5,.5,true);marker.opaque=true;const icon=UI.place(marker,new AtlasGraph(),'RegionRune',size/2-12*this.unit,size/2-12*this.unit,24*this.unit,24*this.unit);this.exitRune(icon);
    this.text(marker,layer.name,size/2-65*this.unit,size/2+16*this.unit,130*this.unit,24*this.unit,this.font,GOLD,true);
-   marker.onClick(()=>this.later(()=>{if(this.dragged)return;this.layer=i;this.worldMode=false;this.reset();this.build();}));
+   marker.onClick(()=>this.later(()=>{if(this.dragged)return;this.layer=i;this.syncWaypointChapter();this.worldMode=false;this.reset();this.build();}));
   }
  }
  private controls(frame:GComponent):void{
   const u=this.unit,h=this.controlH,pad=8*u,y=this.mapH-h-8*u;
   this.button(frame,'map:regions',LAYERS[this.layer].name+' ▾',pad,6*u,132*u,h,()=>{this.regionMenuOpen=!this.regionMenuOpen;this.legendOpen=false;this.build();});
   if(this.embedded)this.button(frame,'map:world-toggle',this.worldMode?T('map.region'):T('map.world'),pad+140*u,6*u,74*u,h,()=>{this.worldMode=!this.worldMode;this.localMode=false;this.reset();this.build();},this.worldMode);
-  if(!this.worldMode)this.button(frame,'map:local',this.localMode?T('map.region'):T('map.local'),this.mapW-96*u,6*u,88*u,h,()=>{this.localMode=!this.localMode;if(this.localMode)this.layer=this.layerFor(this.current);this.reset();this.build();},this.localMode);
+  if(!this.worldMode)this.button(frame,'map:local',this.localMode?T('map.region'):T('map.local'),this.mapW-96*u,6*u,88*u,h,()=>{this.localMode=!this.localMode;if(this.localMode){this.layer=layerFor(this.current);this.waypointChapter=chapterForArea(this.current);}this.reset();this.build();},this.localMode);
   this.button(frame,'map:legend',T('map.legend'),pad,y,52*u,h,()=>{this.legendOpen=!this.legendOpen;this.regionMenuOpen=false;this.build();},this.legendOpen);
   this.button(frame,'map:zoom-out','−',pad+60*u,y,h,h,()=>this.scale(.8));
   this.zoomLabel=this.text(frame,Math.round(this.zoom*100)+'%',pad+112*u,y,40*u,h,12*u,C.ink,true);
@@ -605,23 +711,9 @@ export class MapPanel {
  private sidebar(parent:GComponent,x:number,y:number,w:number,h:number):void{
   const u=this.unit,pad=12*u,cw=w-pad*2,side=UI.panel(parent,'MapSidebar',x,y,w,h,C.panel,false);
   UI.image(side,'WaypointLeather','leather-inset-v8',0,0,w,h,Color.WHITE);UI.image(side,'WaypointFrame','rpg-selection-frame-v3',0,0,w,h,Color.WHITE,true);
-  const points=this.destinations();this.text(side,T('map.waypoints'),pad,6*u,cw,25*u,18*u,GOLD);this.text(side,T('map.unlocked',{count:points.length}),pad,31*u,cw,20*u,12*u,C.muted);
-  const foot=h-102*u,listY=58*u,listH=Math.max(48*u,foot-listY-6*u),rowH=52*u,gap=8*u;
-  const host=this.hud.node('WaypointScroll',side.node,pad+cw/2,-listY-listH/2,cw,listH),viewport=this.hud.node('WaypointViewport',host,0,0,cw,listH);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
-  const content=this.hud.node('WaypointContent',viewport,0,listH/2,cw,Math.max(listH,points.length*(rowH+gap)-gap));content.getComponent(UITransform)!.setAnchorPoint(.5,1);
-  const scroll=host.addComponent(ScrollView);scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.cancelInnerEvents=true;scroll.inertia=true;scroll.elastic=false;
-  for(const [i,point]of points.entries()){
-   const selected=point.id===this.waypoint,row=this.hud.node('map:waypoint:'+point.id,content,0,-i*(rowH+gap)-rowH/2,cw,rowH);
-   const skin=UiSkin.asset(row,selected?'rpg-selection-frame-v3':'prep-button-dark-v2',cw,rowH,true);
-   const button=row.addComponent(Button);button.transition=Button.Transition.NONE;button.interactable=!this.hud.mapTravel.busy;
-   ButtonSurface.attach(row,{width:cw-8*u,height:rowH-8*u,radius:3*u,overlay:true,after:skin.node});
-   const rune=this.hud.text(row,'◎',-cw/2+18*u,0,24*u,24*u,F.color('quality.epic'),rowH);rune.horizontalAlign=Label.HorizontalAlign.CENTER;
-   this.hud.text(row,point.name,16*u,10*u,cw-58*u,15*u,selected?GOLD:C.ink,24*u);
-   this.hud.text(row,LAYERS[this.layerFor(point.id)].name+(point.area===this.current?' · '+T('map.current'):''),16*u,-12*u,cw-58*u,11*u,C.muted,20*u);
-   row.on(Button.EventType.CLICK,()=>{this.listOffset=scroll.getScrollOffset().y;this.selectWaypoint(point.id);});
-  }
-  if(!points.length)this.text(side,T('map.empty'),pad,listY,cw,listH,13*u,C.muted,true);
-  this.listOffset=Math.max(0,Math.min(this.listOffset,points.length*(rowH+gap)-gap-listH));scroll.scrollToOffset(new Vec2(0,this.listOffset),0);
+  const points=this.destinations();this.chapterButton(side,pad,3*u,cw);
+  const foot=h-102*u,listY=58*u,listH=Math.max(48*u,foot-listY-6*u),gap=8*u;
+  this.waypointList(side,points,pad,listY,cw,listH);
   const destination=AREAS[this.waypoint],status=destination?this.game.fastTravelAvailability(destination):{available:false,reason:T('map.select')},busy=this.hud.mapTravel.busy;
   const selectedArea=AREAS[this.selected],poi=this.localMode?(this.selectedPoi==='custom'&&this.localMark?{id:'custom',label:T('legend.mark'),point:this.localMark}:this.selectedPoi!=='player'?this.pois().find(p=>p.id===this.selectedPoi):undefined):!this.worldMode&&!this.waypoint&&selectedArea&&this.known(selectedArea.id)?{id:selectedArea.id,label:selectedArea.name,point:selectedArea.spawn}:undefined,note=this.hud.mapTravel.error||(busy?T('map.busy'):poi?poi.label+' · '+T('map.discovered'):status.reason);
   UI.image(side,'TravelRule','rpg-footer-rule-v4',pad,foot,cw,5*u,Color.WHITE);
@@ -629,11 +721,13 @@ export class MapPanel {
   const travelWidth=poi&&this.localMode?(cw-gap)/2:cw,travel=this.button(side,'map:travel',poi?T('map.walk'):busy?T('map.busy'):destination?T('map.travel',{name:destination.name}):T('map.select'),pad,h-this.controlH-12*u,travelWidth,this.controlH,()=>{if(poi){const area=this.localMode?this.current:poi.id,exit=this.localMode?AREAS[area].exits.find(e=>'exit:'+e.id===poi.id):undefined;this.hud.actions.navigate({area,point:{...poi.point},label:poi.label,exitId:exit?.id});}else this.hud.actions.click('map-travel:'+this.waypoint);},false,true);
   travel.enabled=(!!poi||status.available)&&!busy;travel.alpha=travel.enabled?1:.55;
   if(poi&&this.localMode)this.button(side,'map:mark',this.localMark?T('map.unmark'):T('map.mark'),pad+travelWidth+gap,h-this.controlH-12*u,travelWidth,this.controlH,()=>{this.localMark=this.localMark?null:{...poi.point};if(!this.localMark)this.selectedPoi='player';this.build();});
-  const index=points.findIndex(p=>p.id===this.waypoint),itemTop=index*(rowH+gap);if(index>=0&&(itemTop<this.listOffset||itemTop+rowH>this.listOffset+listH)){this.listOffset=Math.max(0,Math.min(itemTop,points.length*(rowH+gap)-gap-listH));scroll.scrollToOffset(new Vec2(0,this.listOffset),0);}
  }
- private minimumZoom():number{return this.fieldW>0&&this.fieldH>0?Math.min(1,this.mapW/this.fieldW,this.fieldHeight/this.fieldH):1;}
- private fit():void{this.field?.stopDrag();this.zoom=this.minimumZoom();this.pan={x:0,y:0};this.transform();}
- private scale(factor:number):void{this.field?.stopDrag();this.zoom=Math.max(this.minimumZoom(),Math.min(3,this.zoom*factor));this.transform();}
+ private fit():void{this.field?.stopDrag();this.zoom=1;this.pan={x:0,y:0};this.transform();}
+ private scale(factor:number):void{
+  this.field?.stopDrag();
+  const zoom=Math.max(1,Math.min(3,this.zoom*factor)),ratio=zoom/this.zoom;
+  this.pan={x:this.pan.x*ratio,y:this.pan.y*ratio};this.zoom=zoom;this.transform();
+ }
  private clusterMarkers():void{
   if(!this.field||this.localMode&&!this.embedded||this.worldMode)return;
   const field=this.field,old=Array.from({length:field.numChildren},(_,i)=>field.getChildAt(i)).filter(n=>n.name.startsWith('map:cluster:'));for(const node of old)node.dispose();
@@ -656,6 +750,12 @@ export class MapPanel {
    const x=group.reduce((v,p)=>v+p.x,0)/group.length,y=group.reduce((v,p)=>v+p.y,0)/group.length,size=this.controlH,cluster=UI.place(field,new GComponent(),'map:cluster:'+group.map(p=>p.name).join(','),x,y,size,size);cluster.setPivot(.5,.5,true);cluster.setScale(1/this.zoom,1/this.zoom);cluster.opaque=true;
    const icon=UI.place(cluster,new AtlasGraph(),'ClusterRune',size/2-13*this.unit,size/2-13*this.unit,26*this.unit,26*this.unit);this.exitRune(icon);
    const count=this.text(cluster,String(tasks.length||group.length),size/2+9*this.unit,size/2-21*this.unit,20*this.unit,22*this.unit,13*this.unit,tasks.length?GOLD:C.ink,true);count.touchable=false;
+   if(!this.localMode){
+    // Preserve the party and the selected destination when nearby pins merge.
+    const here=group.some(pin=>pin.name==='map:place:'+this.currentId()||pin.name==='map:place:'+this.current);
+    const chosen=group.some(pin=>pin.name==='map:place:'+this.selected);
+    if(here||chosen)this.placeCaption(cluster,AREAS[here?this.current:this.selected].name,here,y);
+   }
    cluster.onClick((event:FUIEvent)=>{event.propagationStopped=true;if(this.dragged)return;this.later(()=>{if(tasks.length){this.chooseTaskMarkers(tasks);return;}this.zoom=Math.min(3,this.zoom*1.6);this.pan={x:(this.fieldW/2-x)*this.zoom,y:(this.fieldH/2-y)*this.zoom};this.transform();});});
   }
   if(player)field.setChildIndex(player,field.numChildren-1);
@@ -663,10 +763,22 @@ export class MapPanel {
  private transform():void{
   if(!this.field||this.field.isDisposed)return;
   const heightLimit=this.fieldHeight;
-  this.zoom=Math.max(this.minimumZoom(),Math.min(3,this.zoom));const limitX=Math.max(0,(this.fieldW*this.zoom-this.mapW)/2),limitY=Math.max(0,(this.fieldH*this.zoom-heightLimit)/2);this.pan.x=Math.max(-limitX,Math.min(limitX,this.pan.x));this.pan.y=Math.max(-limitY,Math.min(limitY,this.pan.y));this.field.setScale(this.zoom,this.zoom);this.field.setPosition((this.mapW-this.fieldW*this.zoom)/2+this.pan.x,(heightLimit-this.fieldH*this.zoom)/2+this.pan.y);
+  this.zoom=Math.max(1,Math.min(3,this.zoom));const limitX=Math.max(0,(this.fieldW*this.zoom-this.mapW)/2),limitY=Math.max(0,(this.fieldH*this.zoom-heightLimit)/2);this.pan.x=Math.max(-limitX,Math.min(limitX,this.pan.x));this.pan.y=Math.max(-limitY,Math.min(limitY,this.pan.y));this.field.setScale(this.zoom,this.zoom);this.field.setPosition((this.mapW-this.fieldW*this.zoom)/2+this.pan.x,(heightLimit-this.fieldH*this.zoom)/2+this.pan.y);
   if(this.viewport&&this.root){const global=this.viewport.localToGlobal(),origin=this.root.globalToLocal(global.x,global.y),width=this.fieldW*this.zoom,height=this.fieldH*this.zoom,extraX=Math.max(0,width-this.mapW),extraY=Math.max(0,height-heightLimit);this.field.dragBounds=new Rect(origin.x+(extraX?-extraX:(this.mapW-width)/2),origin.y+(extraY?-extraY:(heightLimit-height)/2),width+extraX,height+extraY);}
   for(let i=0;i<this.field.numChildren;i++){const child=this.field.getChildAt(i);if(child.name.startsWith('map:place:')||child.name.startsWith('map:task:'))child.setScale(1/this.zoom,1/this.zoom);}this.clusterMarkers();if(this.zoomLabel)this.zoomLabel.text=Math.round(this.zoom*100)+'%';
  }
- private locate():void{if(this.worldMode){this.worldMode=false;this.localMode=false;this.layer=this.layerFor(this.current);this.reset();this.build();}if(this.localMode){const p=Chart.current?.state.player??AREAS[this.current].spawn;this.zoom=1.2;this.pan={x:-p.x*this.mapScale*this.zoom,y:p.z*this.mapScale*this.zoom*this.localZ};this.transform();}else{this.layer=this.layerFor(this.current);this.selected=this.currentId();this.reset();this.build();const p=this.position(this.currentId());this.zoom=1.4;this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};this.transform();}}
+ private locate():void{
+  if(this.localMode){
+   const p=this.game.state.player;this.zoom=1.2;
+   this.pan={x:-p.x*this.mapScale*this.zoom,y:p.z*this.mapScale*this.zoom*this.localZ};
+  }else{
+   this.worldMode=false;this.layer=layerFor(this.current);this.waypointChapter=chapterForArea(this.current);
+   this.selected=this.waypoint=this.current;this.focused=undefined;this.selectedPoi='player';
+   this.hud.mapTravel.error='';this.listOffset=0;this.reset();this.build();
+   const p=this.position(this.currentId());this.zoom=1.4;
+   this.pan={x:(this.fieldW/2-p.x)*this.zoom,y:(this.fieldH/2-p.y)*this.zoom};
+  }
+  this.transform();
+ }
  inspect(){return{open:!!this.root&&!this.root.isDisposed,embedded:!!this.embedded,ownsRoot:this.ownsRoot,mode:this.worldMode?'world':this.localMode?'local':'region',zoom:this.zoom,pan:{...this.pan},captures:this.captureCount,taskMarkers:Array.from(this.taskPins.values()).flat().map(marker=>({id:marker.id,entryId:marker.entryId,area:marker.area})),selectedEntry:this.focused?.entryId??'',selectedMarker:this.focused?.markerId??'',waypoints:this.destinations().map(p=>p.id),selectedWaypoint:this.waypoint,travelBusy:this.hud.mapTravel.busy,region:LAYERS[this.layer].id,regionPickerOpen:this.regionMenuOpen,regionCount:LAYERS.length,regionAreaCount:this.areas().length,selectedPoi:this.selectedPoi,revealedExits:this.localMode?this.pois().filter(p=>p.kind==='exit').map(p=>({id:p.id,name:p.destination,locked:!!p.locked,x:p.point.x,z:p.point.z})):[],worldPositions:this.localMode?[]:this.areas().map(area=>({id:area.id,...this.position(area.id)}))};}
 }

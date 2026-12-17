@@ -1,5 +1,7 @@
 # 剑与火：破晓之战
 
+[游戏设计规范](docs/design/standards/README.md) · [地图与跨章回访](docs/design/standards/world.md) · [游戏设计技能](.agents/skills/singularity-game-design/SKILL.md)
+
 从仓库根运行 `npm run pack:wechat` 或 `npm run pack:taptap` 可分别制作微信、TapTap 正常测试包。各平台的配置、交付目录及上架步骤见[小游戏发布入口](src/cocos/release/README.md)。
 
 从仓库根运行 `npm start` 试玩。新旅程从 1 级开始，指定进度用 test 的独立快速验证档。当前工作流见[项目协作](AGENTS.md)和[构建档位](docs/development/build-profiles.md)。下方按日期记录当时的玩法与验证条件。

@@ -8,7 +8,7 @@ const {ccclass}=_decorator;
 export interface ButtonSurfaceOptions {
  width:number;height:number;x?:number;y?:number;radius?:number;
  /** Artwork gets a translucent inlay; plain rows use the existing brown fill. */
- overlay?:boolean;idleFill?:Color;border?:Color;
+ overlay?:boolean;pressedFill?:Color;idleFill?:Color;border?:Color;
  /** Keep the inlay above this background and below text, icons and selection edges. */
  after?:Node;parent?:Node;name?:string;
 }
@@ -30,7 +30,9 @@ export class ButtonSurface extends Component {
  private paint(state:ButtonFeedbackState):void {
   const g=this.ink;if(!g?.isValid)return;g.clear();
   const o=this.options,w=Math.max(1,o.width),h=Math.max(1,o.height),radius=Math.min(o.radius??4,w/2,h/2);
-  const fill=state==='idle'?o.idleFill:o.overlay?F.color(state==='pressed'?'control.pressed':'control.hover',state==='pressed'?100:40):state==='pressed'?C.button:C.hover;
+  const fill=state==='idle'?o.idleFill:
+   state==='pressed'?o.pressedFill??(o.overlay?F.color('control.pressed',100):C.button):
+   o.overlay?F.color('control.hover',40):C.hover;
   if(fill){g.fillColor=fill;g.roundRect(-w/2,-h/2,w,h,radius);g.fill();}
   if(o.border){g.strokeColor=o.border;g.lineWidth=1;g.roundRect(-w/2,-h/2,w,h,radius);g.stroke();}
  }

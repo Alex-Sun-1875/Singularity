@@ -1,3 +1,6 @@
+import {rewardText as R} from '../../shared/i18n/RewardText';
+import {rewardSurface,rewardIcon,type RewardView} from '../../shared/ui/RewardPanel';
+import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {Label,Node,Sprite,UIOpacity,UITransform} from 'cc';
 import type {ItemDef} from '../../data/equipment/Equipment';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
@@ -5,7 +8,6 @@ import {EquipmentArt} from './EquipmentArt';
 import {equipmentBasePresentation,equipmentTypeName} from './EquipmentPresentation';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {applyRpgFont,fitRpgLine} from '../../shared/ui/RpgFont';
-import {UiSkin} from '../../shared/ui/UiSkin';
 import {UiChrome} from '../../shared/ui/UiChrome';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
@@ -13,7 +15,7 @@ import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {EQUIPMENT_DROP_NOTICE_SECONDS,equipmentDropPriority,highlightedEquipment} from '../common/LootFeedback';
 import {equipmentText} from '../locales';
 
-type Pickup={item:ItemDef;count:number;elapsed:number;duration:number;priority:number;dropId?:string;available?:boolean};
+type Pickup={item?:ItemDef;receipt?:RewardView;count:number;elapsed:number;duration:number;priority:number;dropId?:string;available?:boolean};
 const NOTICE_HEIGHT=72;
 
 /** A single passive HUD lane. Acquisition events survive unrelated system toasts,
@@ -40,6 +42,9 @@ export class EquipmentPickupNotice {
   this.render();
  }
 
+ receipt(receipt:RewardView){
+  this.queue({receipt,count:1,priority:4,elapsed:0,duration:5});
+ }
  enqueue(item:ItemDef,count=1,level=this.level){
   if(this.level!==level){this.level=level;if(this.current)this.render();}
   const priority=equipmentDropPriority(item.quality);
@@ -88,7 +93,7 @@ export class EquipmentPickupNotice {
  get hasNotice(){return !!this.current;}
  get dropVisible(){return !!this.current?.dropId;}
  get height(){return NOTICE_HEIGHT*this.unit;}
- inspect(){return {visible:this.visible,current:this.current?{id:this.current.dropId,item:this.current.item.id,elapsed:this.current.elapsed,duration:this.current.duration,available:this.current.available}:null,pending:this.pending.map(n=>({id:n.dropId,item:n.item.id,elapsed:n.elapsed}))};}
+ inspect(){return {visible:this.visible,current:this.current?{id:this.current.dropId,item:this.current.item?.id??this.current.receipt?.title,elapsed:this.current.elapsed,duration:this.current.duration,available:this.current.available}:null,pending:this.pending.map(n=>({id:n.dropId,item:n.item?.id??n.receipt?.title,elapsed:n.elapsed}))};}
 
  layout(x:number,y:number,visible:boolean){
   this.anchor.x=x;this.anchor.y=y;
@@ -108,12 +113,29 @@ export class EquipmentPickupNotice {
   this.animatedNotice=null;
   for(const child of [...root.children])child.destroy();root.removeAllChildren();
   const notice=this.current;if(!notice){root.active=false;return;}
-  const {item}=notice,s=this.unit,w=this.width,role=qualityFeedbackRole(item.quality);
-  // Both states share the accepted v2 cut-metal border and its brown material.
-  // Only the truthful status text differs; this lane never captures input.
+  const s=this.unit,w=this.width;
+  // Use the receipt surface without a modal or input listeners.
   root.getComponent(UITransform)!.setContentSize(w,NOTICE_HEIGHT*s);
   const frame=this.hud.node('EquipmentNoticeFrame',root,0,0,w,NOTICE_HEIGHT*s);
-  UiSkin.panel(frame,w,NOTICE_HEIGHT*s,F.color('text.outline',230),'panel',false,s/2,'loot-drop-panel-v1',true);
+  rewardSurface(frame,w,NOTICE_HEIGHT*s,s,true);
+  if(notice.receipt){
+   const v=notice.receipt;
+   const hint=v.items.some(item=>item.group===R.pending)?R.pending:v.letter?R.inbox:'';
+   const title=this.hud.text(root,[v.title,v.source,v.rolls?.length?Math.max(...v.rolls)+' 点':'',hint].filter(Boolean).join(' · '),0,17*s,w-29*s,13*s,C.goldLight,20*s);
+   applyRpgFont(title);title.enableWrapText=false;title.horizontalAlign=Label.HorizontalAlign.CENTER;
+   const step=Math.min(76*s,(w-24*s)/v.items.length);
+   v.items.forEach((entry,i)=>{
+    const amount=entry.quantity??1,x=step*(i-(v.items.length-1)/2);
+    const node=this.hud.node('RewardNoticeIcon',root,x-(amount>1?12:0)*s,-10*s,22*s,22*s);
+    rewardIcon(node,entry,Math.min(26*s,step*(amount>1 ? .4:.59)));
+    if(amount>1){
+     const count=this.hud.text(root,'×'+amount,x+step*.26,-10*s,step*.51,12*s,C.ink,19*s);
+     count.enableWrapText=false;applyRpgFont(count);
+    }
+   });
+   this.animate();return;
+  }
+  const item=notice.item!,role=qualityFeedbackRole(item.quality);
   const iconX=-w/2+50*s,iconSize=56*s;
   if(item.quality==='传奇'||item.quality==='神器'){
    // Keep the existing four-corner engraving behind the item silhouette.

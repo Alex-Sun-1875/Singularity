@@ -16,6 +16,11 @@ export class CampaignDirector {
  finish(id:string){const d=campaignScene(id);if(!d||d.area!==this.s.area||!this.s.receipts[`campaign:queued:${id}`])return false;this.s.receipts[`campaign:seen:${id}`]=true;this.host.changed();return true;}
  replay(id:string){const d=campaignScene(id);return d?.area===this.s.area&&!!this.s.receipts[`campaign:seen:${id}`];}
  task(id:string){for(const scene of CAMPAIGN_SCENES)if(scene.trigger==='task'&&scene.task===id&&scene.area===this.s.area)this.queue(scene.id);}
+ // A scene without a proximity requirement can take over before the first gameplay tick.
+ queueArrival(){
+  const s=this.s;if(s.status==='dead')return;
+  for(const d of CAMPAIGN_SCENES)if(d.area===s.area&&d.trigger==='approach'&&!d.at&&!d.boss)this.queue(d.id);
+ }
  tick(){
   const s=this.s;if(s.status==='dead')return;
   for(const d of CAMPAIGN_SCENES){if(d.area!==s.area||d.trigger==='task')continue;

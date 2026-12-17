@@ -93,7 +93,7 @@ fs.writeFileSync(path.join(source,'BUILD_README.txt'),[
  profile.name==='release'?'内容范围：第一、二章可玩，后续章节敬请期待。':'内容范围：第一至三章可玩，后续章节敬请期待。',
  guestTest?'登录模式：游客测试，未登录 TapTap；仅使用本机存档，不提供云存档或跨设备同步。':'登录模式：冷启动及回前台先静默调用 tap.checkSession；登录态失效后调用 tap.login，仅失败时显示重试提示。无需自建登录服务。',
  '账号边界：未执行服务端 code2Session，不取得 openid、不创建游戏账号或自定义 token；不以临时 code 标识玩家。本机存档尚未按账号隔离或接入云同步。',
- '完整 ZIP 由官方转换器生成，所有分包已包含；上传时直接选择 ZIP，不要额外套一层目录。',
+ '完整 ZIP 包含官方转换器导出的全部游戏文件和分包。打包工具逐文件核对无损压缩结果，上传时直接选择版本目录下的 ZIP。',
  'release-info.json 记录构建信息；包旁的报告和 SHA-256 文件记录体积与校验值。',
  ...release.localBlockers.map(blocker=>'待完成：'+blocker),
  '本次仅完成本地构建，尚未上传、提审、发布或通过 TapTap 真机验收。',

@@ -52,7 +52,9 @@ export class GoldMenuButton extends Component {
   this.setInteractable(!options.disabled);
   const version=++this.version;this.loaded=false;this.loadError='';
   const skin=options.skin??(options.primary?S.primary:S.secondary);
-  this.ready=UiSkin.frame('ui/quiet-bronze/'+skin,0,this.node).then(frame=>{if(isValid(this,true)&&version===this.version){this.skin!.spriteFrame=frame;this.loaded=true;}}).catch(error=>{if(isValid(this,true)&&version===this.version){this.loadError=String(error);console.warn('Gold menu button skin unavailable:',error);}});
+  const path='ui/quiet-bronze/'+skin,ready=UiSkin.readyFrame(path,0,this.node);
+  if(ready){this.skin!.spriteFrame=ready;this.loaded=true;this.ready=Promise.resolve();return;}
+  this.ready=UiSkin.frame(path,0,this.node).then(frame=>{if(isValid(this,true)&&version===this.version){this.skin!.spriteFrame=frame;this.loaded=true;}}).catch(error=>{if(isValid(this,true)&&version===this.version){this.loadError=String(error);console.warn('Gold menu button skin unavailable:',error);}});
  }
  setLabel(value:string){if(this.caption)this.caption.string=value;}
  setInteractable(enabled:boolean){if(this.button)this.button.interactable=enabled;if(this.caption)this.caption.color=enabled?this.ink:F.color('text.disabled');}

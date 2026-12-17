@@ -13,7 +13,7 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {getArea} from '../../data/world/WorldData';
 import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {startMenuText as t} from '../locales/StartMenuText';
-import {JourneyStartScreen} from './JourneyStartScreen';
+import {ModalHudCover} from '../../shared/ui/ModalHudCover';
 
 export interface JourneySaveRow {catalog:SaveCatalog;entry:SaveEntry}
 export interface SavePanelState {
@@ -54,7 +54,7 @@ export function showJourneySaves(hud:Hud,state:SavePanelState){
  const bottom=Math.max(0,safe.y),top=Math.min(hud.height,safe.y+safe.height);
  const width=Math.min(dialog?478:724,(right-left)/u-24),height=Math.min(dialog?(dialog.eviction?288:236):348,(top-bottom)/u-16);
  const overlay=hud.node('JourneySaveOverlay',hud.modal,0,0,hud.width,hud.height);
- overlay.addComponent(JourneyStartScreen).concealHud(hud);
+ overlay.addComponent(ModalHudCover).concealHud(hud);
  overlay.addComponent(BlockInputEvents);
  const shade=overlay.addComponent(CompactGraphics);
  shade.fillColor=new Color(12,9,7,180);shade.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);shade.fill();

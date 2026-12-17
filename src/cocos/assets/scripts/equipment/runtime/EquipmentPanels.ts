@@ -163,7 +163,7 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
  ATTRIBUTES.forEach((key,i)=>{
   const y=rowsTop+rowH/2+i*(rowH+gap),iconH=Math.min(rowH-2,layout.attributeIcon);
   P.art(ui,stats,'attribute-row',0,-y*u,w,rowH,true);
-  P.art(ui,stats,'attribute-'+key,(-w/2+23)*u,-y*u,layout.attributeIcon,iconH);
+  P.art(ui,stats,'attribute-'+key,(-w/2+23)*u,-y*u,layout.attributeIcon,iconH,'contain');
   label(names[key],-w/2+66,y,44,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
   const bonus=p.equipmentAttributes[key],tag=[key===primary?pt('attribute.primary'):'',bonus?`+${bonus}`:''].filter(Boolean).join(' · ');
   if(tag){
@@ -207,10 +207,7 @@ export function renderCharacterStats(hud:Hud,game:GameSession){
  ];
  const count=5,skillSize=Math.min(detail.skillIcon,w/count),skillGap=Math.min(detail.skillGap,(w-count*skillSize)/(count-1));
  const buildTop=h-skillSize-30,rowsTop=36,rowsH=buildTop-rowsTop-3;
- Controls.statList(ui,right,h/2-rowsTop,w,rowsH,stats.map(([name,value,icon])=>({name,value,icon})),(parent,id,x,y,size)=>{
-  const icon=id==='accuracy'?UiSkin.sprite(parent,'ui/icons/attack',size*u,size*u):UiSkin.asset(parent,'rpg-stat-'+id+'-v3',size*u,size*u,false);
-  icon.node.setPosition(x,y);
- });
+ Controls.statList(ui,right,h/2-rowsTop,w,rowsH,stats.map(([name,value,icon])=>({name,value,icon})));
  P.rule(ui,right,0,(h/2-buildTop)*u,w);
  label('当前构筑',-w/4,buildTop+13,w/2,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
  const experience=label(p.level>=p.maxLevel?'等级已满':`经验 ${p.xp} / ${p.xpToNext}`,w/4,buildTop+13,w/2,D.typography.small,C.muted);
@@ -259,10 +256,10 @@ function backpackItems(game:GameSession,v:View){
 }
 
 /** Warm the equipment shown on entry. Further rows acquire their frames when mounted. */
-export function backpackEntryArt(game:GameSession):string[]{
+export function backpackEntryArt(game:GameSession){
  const v=state(game),items=backpackItems(game,v).slice(0,D.inventory.columns*4);
  if(v.inspecting&&v.selected&&!items.includes(v.selected))items.push(v.selected);
- return items;
+ return {items,inspecting:!!v.inspecting};
 }
 
 function mountBackpackRows(content:Node,scroll:ScrollView,count:number,columns:number,pitch:number,height:number,offset:number,mount:(index:number)=>Node){
@@ -322,9 +319,12 @@ export function renderBackpackGrid<T>(ui:RpgPanel,right:Node,gridW:number,option
   Controls.filterTab(ui,right,label,x,y,tabW,'inventory-category:'+key,current,()=>options.select(key));
  });
  const cell=Math.min(Math.max(ui.hit,64*u),(gridW-(columns-1)*ui.gap)/columns),pitch=cell+ui.gap,firstX=-(columns-1)*pitch/2;
- const gridTop=toolbarHeight+ui.gap,gridH=Math.max(1,Math.min(ui.bodyHeight-gridTop-4*u,3*pitch-ui.gap));
+ const gridTop=toolbarHeight+ui.gap,available=ui.bodyHeight-gridTop-4*u;
+ const visibleRows=Math.max(1,Math.min(3,Math.floor((available+ui.gap+.01*u)/pitch)));
+ const gridH=Math.max(1,Math.min(available,visibleRows*pitch-ui.gap));
  const rows=Math.max(1,Math.ceil(items.length/columns));
- const grid=ui.scroll(right,0,controlTop-gridTop-gridH/2,gridW,gridH,rows*pitch-ui.gap);
+ // Keep the first and last resting positions aligned to complete, tappable rows.
+ const grid=ui.scroll(right,0,controlTop-gridTop-available/2,gridW,gridH,rows*pitch-ui.gap);
  grid.name=options.name+'GridContent';grid.parent!.name=options.name+'GridViewport';
  const scroll=grid.parent!.parent!.getComponent(ScrollView)!;
  if(items.length)mountBackpackRows(grid,scroll,rows*columns,columns,pitch,gridH,options.offset??0,i=>{

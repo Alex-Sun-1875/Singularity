@@ -1,3 +1,4 @@
+import {rewardArt} from '../../shared/ui/RewardAtlas';
 import {BlockInputEvents,Label,Node,isValid,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
@@ -36,7 +37,10 @@ export class D20RollPanel {
   }).catch(error=>{this.pending=undefined;throw error;});
  }
  private report(error:unknown){if(!this.reportedLoadError){this.reportedLoadError=true;console.warn('[D20] Dice artwork unavailable',error);}}
- preload(){if(!this.pending)void this.prepare().catch(error=>this.report(error));}
+ preload(){
+  if(this.assets)return;
+  return this.pending??this.prepare().catch(error=>this.report(error));
+ }
 
  /** Render the same die at rest before a roll. The preview camera renders a single frame. */
  preview(host:Node,width:number,height:number,unit:number){
@@ -46,11 +50,13 @@ export class D20RollPanel {
    disposed=true;this.hud.modalDisposers.delete(cleanup);preview?.destroy();preview=undefined;
   };
   this.hud.modalDisposers.add(cleanup);
-  void this.prepare().then(assets=>{
+  const mount=(assets:TreasureDieAssets)=>{
    if(disposed||!isValid(host,true))return;
    preview=new TreasureDie(host,assets,width,height,unit,1,ROLL_MOTION_MS);
    preview.draw(16,preview.duration);
-  }).catch(error=>{if(!disposed)this.report(error);});
+  };
+  if(this.assets){try{mount(this.assets);}catch(error){this.report(error);}}
+  else void this.prepare().then(mount).catch(error=>{if(!disposed)this.report(error);});
  }
 
  show(id:string,score:number,action?:string,label='',timing?:RollTiming,title='',second?:number,third?:number,ring=second!==undefined){
@@ -104,6 +110,8 @@ export class D20RollPanel {
   this.mountRoll(host,host,w,h,u,this.motion,this.reveal);
  }
  private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,reveal?:Node){
+  // Fetch the two sheets during the committed throw. Results still work if a load needs retrying.
+  for(const tile of ['die','vault'])void UiSkin.frame(rewardArt(tile),0,root).catch(()=>{});
   const cleanup=this.disposeRoot=()=>{
    this.hud.modalDisposers.delete(cleanup);this.die?.destroy();this.die=undefined;this.reveal=undefined;this.root=undefined;this.disposeRoot=undefined;
   };

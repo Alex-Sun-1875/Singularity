@@ -1,5 +1,7 @@
 # 游戏数据与 Web 调试
 
+玩法目标与收益边界见[游戏设计规范](../design/standards/README.md)。这里维护配置来源、校验、生成与调试流程。
+
 ## 从哪里改
 
 Cocos 的游戏配置统一从 [assets/scripts/data](../../src/cocos/assets/scripts/data) 进入。各系统保留子目录，游戏按需引用具体文件。不要在运行时代码维护第二套掉率、价格、等级门槛或成长表。

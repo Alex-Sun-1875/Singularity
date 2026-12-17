@@ -73,18 +73,28 @@ export class GoldPanelHeader extends Component {
   const a=camera.worldToScreen(t.convertToWorldSpaceAR(new Vec3(s.x-width/2,s.y-height/2))),b=camera.worldToScreen(t.convertToWorldSpaceAR(new Vec3(s.x+s.width-width/2,s.y+s.height-height/2)));
   return {left:a.x,right:b.x,bottom:a.y,top:b.y};
  }
- private capsule():Bounds|null {
+ /** Rightmost usable point in the centered panel's own design units. */
+ static contentRight(hud:HeaderViewport,center:{x:number;y:number},headerY:number,hit:number,gap:number){
+  const capsule=this.capsuleBounds(),pixels=viewportMetrics.windowSize;
+  if(!capsule)return Infinity;
+  const top=center.y+headerY+hit/2;
+  if((capsule.top/pixels.height-.5)*hud.height+gap<=top-hit||
+     (capsule.bottom/pixels.height-.5)*hud.height-gap>=top)return Infinity;
+  return (capsule.left/pixels.width-.5)*hud.width-center.x-gap;
+ }
+ private static capsuleBounds():(Bounds&{source:'native'|'reserved'})|null {
   const rect=viewportMetrics.menuRect,size=viewportMetrics.windowSize;
-  if(rect){this.capsuleSource='native';return {left:rect.left/rect.windowWidth*size.width,right:rect.right/rect.windowWidth*size.width,bottom:size.height-rect.bottom/rect.windowHeight*size.height,top:size.height-rect.top/rect.windowHeight*size.height};}
-  if(!isMinigameRuntime){this.capsuleSource='none';return null;}
+  if(rect){return {source:'native',left:rect.left/rect.windowWidth*size.width,right:rect.right/rect.windowWidth*size.width,bottom:size.height-rect.bottom/rect.windowHeight*size.height,top:size.height-rect.top/rect.windowHeight*size.height};}
+  if(!isMinigameRuntime)return null;
   // Older hosts: reserve the existing conservative header corner.
-  this.capsuleSource='reserved';const density=viewportMetrics.devicePixelRatio;
-  return {left:size.width-H.fallbackCapsuleWidth*density,right:size.width,bottom:size.height-H.fallbackCapsuleHeight*density,top:size.height};
+  const density=viewportMetrics.devicePixelRatio;
+  return {source:'reserved',left:size.width-H.fallbackCapsuleWidth*density,right:size.width,bottom:size.height-H.fallbackCapsuleHeight*density,top:size.height};
  }
  refresh():void {
   if(!this.options||!this.native)return;
   const o=this.options,hit=this.button.getComponent(UITransform)!.width,inset=o.inset??H.inset*o.unit,x=o.width/2-inset-hit/2;
-  const right=this.bounds(x),safe=this.safeBounds(),capsule=this.capsule(),gap=H.gap*viewportMetrics.devicePixelRatio;
+  const right=this.bounds(x),safe=this.safeBounds(),capsule=GoldPanelHeader.capsuleBounds(),gap=H.gap*viewportMetrics.devicePixelRatio;
+  this.capsuleSource=capsule?.source??'none';
   const inside=(b:Bounds)=>b.left>=safe.left-.5&&b.right<=safe.right+.5&&b.bottom>=safe.bottom-.5&&b.top<=safe.top+.5;
   const overlaps=(b:Bounds)=>!!capsule&&b.left<capsule.right+gap&&b.right>capsule.left-gap&&b.bottom<capsule.top+gap&&b.top>capsule.bottom-gap;
   this.mode=o.dismissSide==='left'?'back':inside(right)&&!overlaps(right)?'close':'back';

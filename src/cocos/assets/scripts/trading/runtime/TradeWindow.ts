@@ -30,6 +30,10 @@ export class TradeWindow {
   GoldPanelHeader.attach(this.panel,{width:this.width*u,unit:u,hit:this.hit*u,centerY:this.y(32),viewport:hud,action:'close'},()=>hud.actions.click('close'));
   this.rule(64);this.rule(this.height-56);
  }
+ get headerRight(){
+  const limit=GoldPanelHeader.contentRight(this.hud,this.panel.position,this.y(32),this.hit*this.scale,this.gap*this.scale);
+  return Math.min(this.width-76,this.width/2+limit/this.scale);
+ }
  x(value:number){return (-this.width/2+value)*this.scale;}
  y(value:number){return (this.height/2-value)*this.scale;}
  text(parent:Node,value:string,x:number,y:number,w:number,h=24,size:number=D.typography.body,color=C.ink){

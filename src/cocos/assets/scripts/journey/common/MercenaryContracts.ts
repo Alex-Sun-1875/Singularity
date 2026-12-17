@@ -1,6 +1,6 @@
 import {VAULT_ROLL,VAULT_LOOT,guildMapTarget,searchGuildMap,vaultAction} from '../../treasure/common/GuildClaims';
 import {bountyBox} from '../../treasure/common/GuildVault';
-import {GUILD_TIERS,WEEKLY_ORDERS} from '../../data/automation/GuildRewards';
+import {GUILD_TIERS,WEEKLY_ORDERS,GUILD_MAP_LEVEL} from '../../data/automation/GuildRewards';
 import {INN} from '../../navigation/common/FastTravel';
 import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyReady,bountyRoll,bountyTarget,bountyWanted,type BountyKind,type BountyPolicy} from '../../automation/common/Bounty';
 import {automationText as A,bountyRewardText} from '../../automation/locales';
@@ -18,7 +18,7 @@ import {campaignChapterReady,campaignStageKey} from '../../data/journey/Campaign
 import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {guildSteps,mercenaryText as T} from '../locales/MercenaryText';
 import {boardFor,legendary,type GuildBoard,GUILD_BOARDS,GUILD_JOBS,GUILD_POSTINGS,isGuildJob} from '../../data/automation/GuildPostings';
-import {guildStop,guildTerms,guildVariant,guildSiteId,requiresCapture,type BountyOrder,type BountyReceipt} from '../../automation/common/Bounty';
+import {guildStop,guildTerms,guildVariant,guildSiteId,requiresCapture,type BountyOrder,type BountyTerms,type BountyReceipt} from '../../automation/common/Bounty';
 
 export {INN};
 export const BOARD='journey-board:S01-T1',MIRA='t1-mira';
@@ -27,7 +27,7 @@ export function boardOpen(s:GameState,g:GuildBoard){
  return s.progression.level>=g.level&&campaignChapterReady(s,g.chapter)&&(!g.legend||
   s.receipts[campaignStageKey('c2-contact')]===true&&s.receipts['journey:boss:2']===true);
 }
-export function guildName(b:BountyOrder){
+export function guildName(b:BountyTerms){
  return isGuildJob(b.kind)?T(b.kind):T(bountyWanted(b)?'outlaw':'wolf');
 }
 export function guildGoal(b:BountyOrder){
@@ -65,11 +65,9 @@ export function guildDestination(s:GameState){
  if(bountyReady(b))return {area:INN,point:AREAS[INN].objects.find(o=>o.id===MIRA)!,objectId:MIRA,label:T('mira')};
  const site=guildStop(b)??HUNT_ENCOUNTERS[b.area][b.site],target=(s.area===b.area?s.enemies:s.encounters[b.area])?.find(e=>e.id===bountyTarget(b));
  const point=target??site;
- if(isGuildJob(b.kind)){
-  const label=b.phase==='pursuit'?T('pursuit'):target?.phase==='dead'&&requiresCapture(b)?T('arrest'):guildSteps(b.kind,b.variant!)[b.site];
-  return {area:b.area,point:{x:point.x,z:point.z},label,guildSiteId:guildSiteId(b),enemyId:target&&target.hp>0?target.id:undefined};
- }
- return {area:b.area,point:{x:point.x,z:point.z},label:guildName(b)};
+ const label=b.phase==='pursuit'?T('pursuit'):target?.phase==='dead'&&requiresCapture(b)?T('arrest'):
+  isGuildJob(b.kind)?guildSteps(b.kind,b.variant!)[b.site]:guildName(b);
+ return {area:b.area,point:{x:point.x,z:point.z},label,guildSiteId:guildSiteId(b),enemyId:target&&target.hp>0?target.id:undefined};
 }
 interface GuildOffer {kind:BountyKind;area:string;site:number;variant?:number;token:string}
 export const LAST_SLOT='mercenary:last';
@@ -144,7 +142,8 @@ export class MercenaryContracts {
  // Only the physical board enumerates unsigned work. Refresh on confirmation
  // so yesterday's open dialogue cannot sign a different posting.
  private offers(){
-  if(this.s.progression.level>=BOUNTY_LEVEL)return [];
+  // Apprentice jobs stay available until the first regional board opens.
+  if(this.s.progression.level>=boardFor('seal').level)return [];
   const day=this.host.day(),routes=availableRoutes(this.host.game,AREAS),level=this.s.progression.level;
   const grounds=Object.keys(HUNT_ENCOUNTERS).filter(id=>routes.has(id)&&HUNTING_GROUNDS[id].level<=level
     &&campaignChapterReady(this.s,chapterForArea(id)))
@@ -243,12 +242,12 @@ export class MercenaryContracts {
    if(bountyReady(b))message=T('jobDone',{step:done});
    else if(b.site!==previous)message=T('jobNext',{done,next:message});
   }else if(b.phase==='fight')message=A(bountyWanted(b)?'bounty.intercept':'bounty.found');
-  this.host.emit('mercenary_progress',message);
+  this.host.emit('mercenary_progress',message,{id:GUILD});
  }
  rewardText(record:BountyReceipt){
   const box=bountyBox(record),kind=record.kind,ledger=this.host.game.bountyLedger();
   const reward=bountyRewardText(this.s.seed,record)+(box?'\n'+T('extra',{box:T(GUILD_TIERS[box.tier])}):'')+
-   (!legendary(kind)&&ledger.ordinary===WEEKLY_ORDERS?'\n'+T('mapGift'):'');
+   (!legendary(kind)&&ledger.ordinary===WEEKLY_ORDERS?'\n'+(this.s.progression.level<GUILD_MAP_LEVEL?T('mapPending',{level:GUILD_MAP_LEVEL}):T('mapGift')):'');
   return isGuildJob(kind)&&this.host.game.bountyLedger().completed[kind]===3
    ?reward+'\n'+T('newLetter',{client:T(`${kind}Client`)}):reward;
  }
@@ -259,7 +258,7 @@ export class MercenaryContracts {
    rows.push(['sign:'+o.token,isGuildJob(o.kind)?T(o.kind):T(o.kind==='wanted'?'takeWanted':'takeHunt')]);
    for(const policy of BOUNTY_POLICIES)rows.push(['run:'+policy+':'+o.token,T('run')]);
   }
-  this.host.show(POSTINGS,T('board'),T(this.s.progression.level>=BOUNTY_LEVEL?'dockHelp':'boardHelp'),[...rows,['journal',T('log')],['leave',T('leave')]]);
+  this.host.show(POSTINGS,T('board'),T(this.s.progression.level>=boardFor('seal').level?'dockHelp':'boardHelp'),[...rows,['journal',T('log')],['leave',T('leave')]]);
  }
  /** Called once after the normal hunt-cycle receipt commits, never for
   * training enemies, summons, story guards or automatic bounty targets. */

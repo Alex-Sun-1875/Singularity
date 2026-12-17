@@ -26,10 +26,20 @@
 
 ## 机制隔离
 
-- 两档新旅程均从 1 级开始，使用正常冷却、经验、日限、掉落和探索规则。平台、资源预览、登录方式和玩法档位独立。网页参数、缓存或存档不能启用满级、加速或验证工具。
+- 两档新旅程遵循[普通旅程与章节开放规则](../design/standards/campaign.md#通关与开放)。平台、资源预览、登录方式和玩法档位独立。网页参数、缓存或存档不能启用满级、加速或验证工具。
 - `test` 普通旅程使用 `singularity.test.normal.`，快速验证使用 `singularity.test.quick.`。进度定位、补给、材料与再战调整只写验证档，验证旅程不上报成就、不兑换真实奖励。无普通档时玩家可选择复制旧共享旅程。保留旧 `singularity.dev.` 原文，不读取、清理或迁移。
 - `release` 保留原键，关闭验证档、快速验证和技能靶场，验证节点表为空。自 2026-12-15 起，旧 dev 档位在分配版本前被拒绝。
 - [档位工具](../../src/cocos/tools/build-profile.cjs)生成只读 `BuildProfile.ts`。核对导出与转换后的实际编译标记，旧产物或混合档位重新构建。结束后检查编辑器恢复 test 配置。
+
+### 按开放范围筛选贴图
+
+[共享资源配置](../../src/cocos/release/shared/resources.json)中的普通分包用 `excludeFiles` 和 `releaseExcludeFiles` 填写包内路径。使用 UUID 引用的 `selectivePacks` 按 `assets/resources/` 起算，`htmlOnlySources` 只供 Web 预览，`releaseExcludeSources` 从正式档位排除。两者填写完整文件路径。生成工具先展开 `sources` 通配符，再从子包预制体和运行时路由排除指定文件。父包仍须排除全部原始匹配项，避免文件回流。
+
+新增开放区域时，核对当前模型、备用图和跨区共用贴图。例子见[分包回归测试](../../src/cocos/tests/resource-packs.test.ts)。指令厅的遗物图仅用于黑冠城域，同组家具也用于第二章。核对包体变化时使用同一代码版本和玩法档位，按原始 UUID 对照 ZIP 内的资源和压缩字节数。
+
+室内底图按样式分到 `indoor-*`，世界图和地区图分到 `atlas-*`。前两章共用的图保留在正式包，第三章专用分包通过 `excludeFromRelease` 整组排除。两类目录都在 `excludedResourceTrees` 中，避免退回默认资源包。石桥镇的旅店和商铺内饰各自按需加载。新增分组后运行 `python3 src/cocos/tools/taptap/prepare.py --routes-only --platform web-mobile`，同步 UUID 路由和引用预制体。
+
+TapTap 保留转换器原始 `game.zip`。报告工具核对游戏目录，省略重复的目录记录并用标准 DEFLATE 重新打包。逐文件解压字节一致且整体更小时才采用优化包。版本目录下的 ZIP、SHA-256、分包大小和上传设置均以最终文件为准。`report.json` 中 `converterZipBytes` 和 `losslessBytesSaved` 分别记录原包大小和压缩节省量。按需加载减少单次请求涉及的分包体积，不能计入完整 ZIP 的节省量。
 
 ## 版本与产物
 

@@ -6,7 +6,33 @@ const backend=arg('backend','desktop');if(!['desktop','android'].includes(backen
 const output=path.resolve(arg('out',path.join(__dirname,'../../test-results/performance/world-qa')));fs.mkdirSync(output,{recursive:true});
 if(fs.existsSync(path.join(output,'report.json')))throw Error('Refusing to overwrite a correctness report');
 const urls=[arg('reference'),arg('url','http://127.0.0.1:7496/')].filter(Boolean);
-const reports=[];
+const reports=[],allMapTextures=args.includes('--map-textures');
+
+// Check the loaded GPU resources. Houses, dungeon walls and painted interiors
+// can bind textures directly, outside the walking camera's flat layer cache.
+async function inspectMapTextures(){
+ const {app,cc}=__perf,world=app.world,textures=new Map(),materials=new Set();
+ for(const [key,loaded] of app.flatWorld.layers.textureCache)textures.set(await loaded,key);
+ for(const renderer of world.root.getComponentsInChildren(cc.MeshRenderer))
+  for(const material of renderer.sharedMaterials)if(material)materials.add(material);
+ for(const material of materials)material.passes.forEach((pass,index)=>{
+  for(const name of Object.keys(pass.properties)){
+   const t=material.getProperty(name,index);
+   if(t instanceof cc.Texture2D&&!textures.has(t))textures.set(t,t.uuid||material.name+'.'+name);
+  }
+ });
+ const issues=[];
+ for(const [t,key] of textures){
+  if(!t?.isValid||!t.width||!t.height||!t.getGFXTexture()){issues.push({key,reason:'unavailable'});continue;}
+  // A mip sampler needs the full chain down to 1x1, including rectangular atlases.
+  const expected=1+Math.floor(Math.log2(Math.max(t.width,t.height)));
+  if(t.getSamplerInfo().mipFilter!==cc.Texture2D.Filter.NONE&&t.mipmapLevel!==expected)
+   issues.push({key,levels:t.mipmapLevel,expected});
+ }
+ const survey=app.hud.areaSurvey;
+ if(!survey?.ready||survey.areaId!==world.area.id||!survey.frame?.texture?.isValid)issues.push({reason:'missing map capture'});
+ return {area:world.area.id,name:world.area.name,textureCount:textures.size,issues};
+}
 async function renderedFogPixels(page){
  const clip=await page.evaluate(()=>{
   const {app,cc}=__perf,{host,fog}=app.hud.miniMap;
@@ -63,8 +89,17 @@ async function renderedFogPixels(page){
   if(androidSession)await androidSession.nativeUi(true);
   await page.evaluate(require('./page-driver.cjs'));
   const rows=[];
-  for(const area of args.includes('--animation-only')?[]:['U1-06','S13','S01','S02','S01-T1','H03']){
+  const areas=allMapTextures?await page.evaluate(async()=>Object.keys((await System.import('chunks:///_virtual/WorldData.ts')).AREAS)):
+   args.includes('--animation-only')?[]:['U1-06','S13','S01','S02','S01-T1','H03','S14'];
+  for(const area of areas){
    await page.evaluate(area=>__perf.setup({area,mode:'idle',family:'BOW'}),area);
+   const textures=await page.evaluate(inspectMapTextures);
+   assert.equal(textures.area,area);
+   if(index===urls.length-1){
+    if(textures.issues.length)await page.screenshot({path:path.join(output,`${index}-${area}.png`)});
+    assert.deepEqual(textures.issues,[],`invalid map textures in ${area}: ${JSON.stringify(textures.issues)}`);
+   }
+   if(allMapTextures){rows.push(textures);continue;}
    const data=await page.evaluate(async()=>{
     const {app,cc}=__perf;app.enabled=false;__perf.current=null;const w=app.world;
     const {prepareCombatLoadout}=await System.import('chunks:///_virtual/CombatLoadouts.ts');
@@ -125,6 +160,7 @@ async function renderedFogPixels(page){
     }
     return {area:w.area.id,cases,maxDelta,visibilityCases,visibilityMismatches,camera,fogChecks,meshPrimitives,meshIndexMismatches,warmupNodes:w.root.children.filter(n=>n.name.includes('ShaderWarmup')).length};
    });
+   data.textures=textures;
    assert.equal(data.maxDelta,0,`collision changed in ${area}`);assert.equal(data.visibilityMismatches,0,`visibility changed in ${area}`);assert.equal(data.warmupNodes,0,`loading shader warmup leaked nodes in ${area}`);assert.equal(data.meshIndexMismatches,0,`mesh index exceeds vertex buffer in ${area}`);
    if(index===urls.length-1){assert.equal(data.fogChecks.mismatches,0,`fog geometry changed in ${area}`);assert.equal(data.fogChecks.activationChanges,0,`stable minimap readouts toggle active state in ${area}`);assert.equal(data.fogChecks.readoutTextChanges,0,`stable minimap readouts rewrite different text in ${area}`);}rows.push(data);
    if(index===urls.length-1&&(area==='S13'||area==='S01')){
@@ -138,6 +174,7 @@ async function renderedFogPixels(page){
   let native;if(androidSession){await androidSession.nativeUi();const graphics=await androidSession.graphicsLog();assert.deepEqual(graphics.errors,[]);native={environment:androidSession.environment,graphicsErrors:graphics.errors};fs.writeFileSync(path.join(output,`${index}-android-chromium.log`),graphics.log);}
   assert.deepEqual(errors,[]);reports.push({url,rows,errors,animation,native});if(androidSession){await androidSession.close();androidSession=null;}else await context.close();
  }}finally{await androidSession?.close();await browser?.close();}
- if(reports.length===2){const a=reports[0].rows,b=reports[1].rows;for(let i=0;i<a.length;i++)assert.deepEqual(b[i].camera,a[i].camera,`camera changed in ${a[i].area}`);}
- fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({status:'passed',reports},null,2));console.log(`PASS: ${backend} correctness; ${reports.reduce((n,r)=>n+r.rows.reduce((n,a)=>n+a.cases,0),0)} collision cases; ${reports.reduce((n,r)=>n+(r.animation?.samples??0),0)} animation poses`);
+ if(!allMapTextures&&reports.length===2){const a=reports[0].rows,b=reports[1].rows;for(let i=0;i<a.length;i++)assert.deepEqual(b[i].camera,a[i].camera,`camera changed in ${a[i].area}`);}
+ fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({status:'passed',reports},null,2));if(allMapTextures)console.log(`PASS: ${backend} map textures; ${reports.at(-1).rows.length} areas; ${reports.at(-1).rows.reduce((n,r)=>n+r.textureCount,0)} texture checks`);
+ else console.log(`PASS: ${backend} correctness; ${reports.reduce((n,r)=>n+r.rows.reduce((n,a)=>n+a.cases,0),0)} collision cases; ${reports.reduce((n,r)=>n+(r.animation?.samples??0),0)} animation poses`);
 })().catch(e=>{fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({status:'failed',error:e.stack,reports},null,2));console.error(e);process.exitCode=1;});

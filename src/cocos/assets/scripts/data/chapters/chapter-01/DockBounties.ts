@@ -9,8 +9,8 @@ const at=(x:number,z:number,enemy?:string,capture=false):DockStop=>({x,z,enemy,c
 export const DOCK_POSTINGS:Record<DockJob,Posting>={
  seal:{area:'S02',art:'contract-sweep-v1',chase:'R1-1',routes:[
   [at(14,-21),at(3,-7,'R1-1',true),at(-18,10)],
-  [at(-14,-23),at(12,-30),at(22,-10,'R1-1',true)],
-  [at(-24,12),at(-4,6),at(18,-17)],
+  [at(-14,-21),at(12,-30),at(22,-10,'R1-1',true)],
+  [at(-24,12),at(-4,6),at(22,-17)],
  ]},
  fang:{area:'S19',art:'contract-trail-v1',chase:'BEAST_HOUND',routes:[
   [at(-37,5),at(-19,12,'BEAST_DUSK_HOUND'),at(4,9)],

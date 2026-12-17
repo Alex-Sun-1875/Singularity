@@ -38,8 +38,9 @@ export function renderShopInventory(hud:Hud,game:GameSession,menu:string,merchan
  const format=(n:number)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','),wallet=format(game.state.player.gold),walletW=Math.max(42,wallet.length*9);
  ui.label(MERCHANTS[merchant].name,64+(w-340)/2,27,w-340,30,21,C.gold);
  ui.label(SHOP_SERVICES[merchant].service,64+(w-340)/2,48,w-340,19,11.5,C.muted);
- const coin=UiSkin.asset(ui.panel,D.artwork.coin,19*u,19*u,false);coin.node.setPosition(ui.x(w-94-walletW),ui.y(32));
- const balance=ui.label(wallet,w-76-walletW/2,32,walletW,28,16,C.gold);balance.horizontalAlign=Label.HorizontalAlign.RIGHT;balance.enableWrapText=false;
+ const end=ui.headerRight;
+ const coin=UiSkin.asset(ui.panel,D.artwork.coin,19*u,19*u,false);coin.node.setPosition(ui.x(end-18-walletW),ui.y(32));
+ const balance=ui.label(wallet,end-walletW/2,32,walletW,28,16,C.gold);balance.horizontalAlign=Label.HorizontalAlign.RIGHT;balance.enableWrapText=false;
  const tabsW=gridW-56,tabW=(tabsW-(filters.length-1)*ui.gap)/filters.length;
  filters.forEach((filter,i)=>ui.tab(filter.label,left+tabW/2+i*(tabW+ui.gap),88,tabW,'shop:'+filter.id,filter.id===v!.filter));
  ui.tab(v.descending?t('priceDescending'):t('priceAscending'),left+gridW-24,88,48,'shop:sort');

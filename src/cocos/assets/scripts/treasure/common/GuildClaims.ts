@@ -10,6 +10,8 @@ import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
 import {TRACKED_MAP,guildVault,guildSource,trackedMap,discovery,discover,settleDiscovery,opening,openGuildBox,boxChoices,guildLoot,type GuildBox,type GuildDraw} from './GuildVault';
 import {mercenaryText as T} from '../../journey/locales/MercenaryText';
 
+// Presentation data belongs to the live dialogue, never to save files or the award ledger.
+export const vaultReceipts=new WeakMap<object,{id:string;box?:GuildBox}>();
 export const VAULT_ROLL='mercenary:vault-roll',VAULT_LOOT='mercenary:vault-loot';
 type Host={game:GameSession;changed():void;grant(item:string,source:string):void;emit(type:string,text?:string):void;
  show(id:string,title:string,body:string,options:[string,string][]):void};
@@ -40,6 +42,7 @@ function showLoot(h:Host,b:GuildBox,r:GuildDraw){
  if(n>1)choices.push(['next:'+b.id,T('chosen')+' '+(r.index+1)+'/'+n+' ›']);
  choices.push(['leave',T('leave')]);
  h.show(VAULT_LOOT,T(GUILD_TIERS[b.tier]),summary.join(' · ')+'\n'+lines.join(' · '),choices);
+ if(h.game.state.dialogue)vaultReceipts.set(h.game.state.dialogue,{id:b.id,box:b});
 }
 function release(h:Host,b:GuildBox,r:GuildDraw){
  const s=h.game.state,p=s.player,key=guildSource(b.id),loot=guildLoot(s,b,r);
@@ -55,7 +58,8 @@ function release(h:Host,b:GuildBox,r:GuildDraw){
  if(!duplicate)h.grant(loot.item,key);
  const gems=Object.entries(loot.bank).map(([k,v])=>{const [stat,tier]=k.split(':');return tier+'级'+GEM_STAT_NAMES[stat as keyof typeof GEM_STAT_NAMES]+' ×'+v/5;});
  const text=[duplicate?T('converted',{item:EQUIPMENT[loot.item].name}):EQUIPMENT[loot.item].name,T('extraGold',{n:gold}),iron?T('scrap',{n:iron}):'',loot.runes?T('rune',{n:loot.runes}):'',loot.cores?T('core',{n:loot.cores}):'',...gems].filter(Boolean).join(' · ');
- h.show(VAULT_LOOT,T('claimBox'),text,[['leave',T('done')]]);return true;
+ h.show(VAULT_LOOT,T('claimBox'),text,[['leave',T('done')]]);
+ if(s.dialogue)vaultReceipts.set(s.dialogue,{id:b.id,box:b});return true;
 }
 export function vaultAction(h:Host,action:string,atBoard:boolean){
  const [cmd,id]=action.split(':'),s=h.game.state;
@@ -63,7 +67,8 @@ export function vaultAction(h:Host,action:string,atBoard:boolean){
  if(cmd==='find'){
   const found=settleDiscovery(s,id);
   if(!found){h.emit('notice',T('fullBag'));return;}
-  h.show(VAULT_LOOT,T('rollMap'),found.tier?T('extra',{box:T(GUILD_TIERS[found.tier])}):T('scrap',{n:1}),[['leave',T('done')]]);return;
+  h.show(VAULT_LOOT,T('rollMap'),found.tier?T('extra',{box:T(GUILD_TIERS[found.tier])}):T('scrap',{n:1}),[['leave',T('done')]]);
+  if(s.dialogue)vaultReceipts.set(s.dialogue,{id});return;
  }
  if(!atBoard)return;
  const vault=guildVault(s,week);

@@ -1,3 +1,4 @@
+import {REWARD_RIM,rewardRegions} from './RewardAtlas';
 import {CompactGraphics} from './CompactGraphics';
 import {gameResources as resources} from '../assets/GameResources';
 import {ButtonComponent as Button,Color,Graphics,Node,Rect,Size,Sprite,SpriteFrame,Texture2D,UITransform,macro,dynamicAtlasManager} from 'cc';
@@ -6,7 +7,7 @@ import {UI_COLORS as C} from './UiTheme';
 import {UI_FRAME_GOLD,UI_FRAME_LAYOUT,UI_HUD_CARD_FRAME,UI_QUEST_ROW_FRAME} from './UiChrome';
 import {FeedbackView as F} from './FeedbackView';
 import {DoubleGoldFrame,type DoubleGoldFrameOptions} from './DoubleGoldFrame';
-import {PANEL_CORNERS,PREPARATION_SKIN_INSETS} from './PreparationTheme';
+import {PANEL_CORNERS,PREPARATION_ICON_RECTS,PREPARATION_SKIN_INSETS} from './PreparationTheme';
 import {FrameCache} from '../assets/FrameCache';
 import {HUD_SKILL_ATLAS_ICONS} from './HudSkillAtlas';
 import {HUD_PANEL_ATLAS_PATH,HUD_PANEL_ATLAS_REGIONS} from './HudPanelAtlas';
@@ -15,10 +16,14 @@ import {GOLD_FRAME_ATLAS_PATHS,GOLD_FRAME_ATLAS_REGIONS} from './GoldFrameAtlas'
 
 const ROOT='ui/quiet-bronze/';
 const STATUS_ENGRAVING='hero-status-engraving-v1',statusEngravingSlice=84;
+// Same gold rim as the skill row, with the icon slot removed from both long edges.
+export const GOLD_ROW_FRAME='ui/boss-awareness/row-selected';
 export const HUD_FEEDBACK_PREFIX=ROOT+'hud-feedback/';
 const cardSlice=UI_HUD_CARD_FRAME.slice,questSlice=UI_QUEST_ROW_FRAME.slice;
 const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
+ [REWARD_RIM]:[64,64,64,64],
+ [GOLD_ROW_FRAME]:[24,24,20,20],
  [UI_HUD_CARD_FRAME.skin]:[cardSlice,cardSlice,cardSlice,cardSlice],
  [STATUS_ENGRAVING]:[statusEngravingSlice,statusEngravingSlice,statusEngravingSlice,statusEngravingSlice],
  [UI_QUEST_ROW_FRAME.skin]:[questSlice,questSlice,questSlice,questSlice],
@@ -59,6 +64,7 @@ export class UiSkin {
   });
  }
  private static panelRegion(path:string){
+  if(rewardRegions[path])return rewardRegions[path].rect;
   const feedback=HUD_FEEDBACK_ATLAS_REGIONS[path];if(feedback)return feedback;
   // Keep the status panel, engraving and bars together on the authored atlas.
   if(path===ROOT+UI_HUD_CARD_FRAME.skin||path===ROOT+STATUS_ENGRAVING)return HUD_PANEL_ATLAS_REGIONS[path];
@@ -66,7 +72,7 @@ export class UiSkin {
   return HUD_PANEL_ATLAS_REGIONS[path]??GOLD_FRAME_ATLAS_REGIONS[path];
  }
  /** Texture-only prewarm follows the same native atlas policy as drawable frames. */
- static texturePath(path:string){return (HUD_FEEDBACK_ATLAS_REGIONS[path]?HUD_FEEDBACK_ATLAS_PATH:this.panelRegion(path)?(GOLD_FRAME_ATLAS_PATHS[path]??HUD_PANEL_ATLAS_PATH):path)+'/texture';}
+ static texturePath(path:string){if(rewardRegions[path])return rewardRegions[path].path+'/texture';return (HUD_FEEDBACK_ATLAS_REGIONS[path]?HUD_FEEDBACK_ATLAS_PATH:this.panelRegion(path)?(GOLD_FRAME_ATLAS_PATHS[path]??HUD_PANEL_ATLAS_PATH):path)+'/texture';}
  static frame(path:string,inset=0,owner?:Node):Promise<SpriteFrame>{
   const region=this.panelRegion(path),source=this.texturePath(path),key=path+':'+inset+(region?':panel':'');
   return this.frames.get(key,owner,()=>{
@@ -93,22 +99,41 @@ export class UiSkin {
    const frame=new SpriteFrame();frame.packable=!region&&!metalTrim&&!path.startsWith('portraits/')&&!path.startsWith('ui/cinematics/')&&!mipmappedChrome&&!path.includes('double-gold-')&&!path.includes('start-menu-');frame.texture=texture;
    // Native Sprite regions retain each original size, border inset and shader.
    // Static regions serve platforms where the engine's dynamic atlas is off.
-   if(region){const[x,y,w,h]=region;frame.reset({texture,rect:new Rect(x,y,w,h),originalSize:new Size(w,h)});frame.packable=false;}
-   const id=path.slice(ROOT.length),edges=path.startsWith(ROOT)?INSETS[id]??(/^prep-(button|scope|categories|chip|badge|plaque|point-counter|skill-cost|step)/.test(id)?[20,20,12,12]:id.startsWith('button-')||id.startsWith('panel-')||id==='mask-disabled'?[24,24,24,24]:[0,0,0,0]):Array(4).fill(path.startsWith('ui/combat-relief/rpg-')?PANEL_CORNERS.skillSlice:inset);
+   const local=path.startsWith(ROOT),id=local?path.slice(ROOT.length):path;
+   const source=region??PREPARATION_ICON_RECTS[id];
+   if(source){const[x,y,w,h]=source;frame.reset({texture,rect:new Rect(x,y,w,h),originalSize:new Size(w,h)});frame.packable=false;}
+   const edges=INSETS[id]??(
+    !local?Array(4).fill(path.startsWith('ui/combat-relief/rpg-')?PANEL_CORNERS.skillSlice:inset):
+    /^prep-(button|scope|categories|chip|badge|plaque|point-counter|skill-cost|step)/.test(id)?[20,20,12,12]:
+    id.startsWith('button-')||id.startsWith('panel-')||id==='mask-disabled'?[24,24,24,24]:[0,0,0,0]
+   );
    [frame.insetLeft,frame.insetRight,frame.insetTop,frame.insetBottom]=edges;return frame;
  }
- static sprite(parent:Node,path:string,w:number,h:number,tint=Color.WHITE,sliced=false,pixelScale?:number):Sprite {
+ static sprite(parent:Node,path:string,w:number,h:number,tint=Color.WHITE,mode:boolean|'contain'=false,pixelScale?:number):Sprite {
+  const sliced=mode===true;
   const node=new Node('Skin:'+path);node.layer=parent.layer;parent.addChild(node);
   // Nine-slice caps are drawn at the requested logical scale, independently of the hit target.
   const pixel=pixelScale??(path.startsWith(ROOT)?.5:1);node.addComponent(UITransform).setContentSize(w/pixel,h/pixel);node.setScale(pixel,pixel,1);
   const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.color=tint;
   const inset=sliced&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
   const pending=this.frame(path,inset,node),ready=this.readyFrame(path,inset,node);
-  if(ready)sprite.spriteFrame=ready;else void pending.then(frame=>{if(node.isValid)sprite.spriteFrame=frame;}).catch(()=>{});
+  // Use the original frame size for both cached sprites and first-time loads.
+  const assign=(frame:SpriteFrame)=>{
+   if(!node.isValid)return;
+   if(mode==='contain'){
+    const {width,height}=frame.originalSize,k=Math.min(w/width,h/height)/pixel;
+    node.getComponent(UITransform)!.setContentSize(width*k,height*k);
+   }
+   sprite.spriteFrame=frame;
+  };
+  if(ready)assign(ready);else void pending.then(assign).catch(()=>{});
   return sprite;
  }
+ static goldRowFrame(parent:Node,w:number,h:number):Sprite {
+  return this.sprite(parent,GOLD_ROW_FRAME,w,h,Color.WHITE,true,.5);
+ }
  // panel-surface is a neutral 3.5% polish; the parent Graphics owns its semantic base fill.
- static asset(parent:Node,id:string,w:number,h:number,sliced=true,pixelScale?:number):Sprite{return this.sprite(parent,ROOT+id,w,h,Color.WHITE,sliced,pixelScale);}
+ static asset(parent:Node,id:string,w:number,h:number,mode:boolean|'contain'=true,pixelScale?:number):Sprite{return this.sprite(parent,ROOT+id,w,h,Color.WHITE,mode,pixelScale);}
  /** Shadow-free HUD cards use logical corners independent of their width and content. */
  static hudCard(parent:Node,w:number,h:number,logicalPixel:number,kind:'status'|'quest'='status'):void {
   const f=kind==='quest'?UI_QUEST_ROW_FRAME:UI_HUD_CARD_FRAME;
@@ -118,7 +143,10 @@ export class UiSkin {
  /** One component owns menu metal, material, shadow and optional crest. */
  static goldFrame(parent:Node,w:number,h:number,options:DoubleGoldFrameOptions):void {
   const frame=parent.getComponent(DoubleGoldFrame)??parent.addComponent(DoubleGoldFrame);
-  frame.configure(w,h,options,id=>{const pending=this.frame(ROOT+id,0,parent);return this.readyFrame(ROOT+id,0,parent)??pending;});
+  frame.configure(w,h,options,id=>{
+   const path=id.startsWith('ui/')?id:ROOT+id;
+   const pending=this.frame(path,0,parent);return this.readyFrame(path,0,parent)??pending;
+  });
  }
  static panel(parent:Node,w:number,h:number,fill=C.inset,shape:'panel'|'capsule'|'legacy'='panel',crest=false,pixelScale=1,borderSkin?:string,bakedSurface=false):void {
   if(shape!=='legacy'){

@@ -76,9 +76,13 @@ export class FlatWorldLayers {
    // invalidates that library's cached objects after the first area change.
    if(!this.disposed&&path.startsWith('flat2d/')&&!this.textures.has(asset)){
     asset.addRef();this.textures.add(asset);
-   const tile=[this.style.ground,this.style.road,this.style.grass,this.style.wood,this.style.paving,this.style.water,this.style.groundVariation,ROOM_PLASTER,...Object.values(MAP_ART_SURFACES),...Object.values(townGround)].some(surface=>surface?.resource===path);
+    const tile=[this.style.ground,this.style.road,this.style.grass,this.style.wood,this.style.paving,this.style.water,this.style.groundVariation,ROOM_PLASTER,...Object.values(MAP_ART_SURFACES),...Object.values(townGround)].some(surface=>surface?.resource===path);
     asset.setWrapMode(tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE,tile?Texture2D.WrapMode.REPEAT:Texture2D.WrapMode.CLAMP_TO_EDGE);
-    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);const mip=tile||path===ironwood.resource||path===MAP_ART_TEXTURE_ROOT+'wayside-v1'||path===MAP_ART_TEXTURE_ROOT+'worksite-slate-v1'||path===MAP_ART_TEXTURE_ROOT+'highland-trades'||path.endsWith('-streets')||path===MAP_ART_TEXTURE_ROOT+'gothic-landmarks'||/\/(river|crown|vault)-buildings$/.test(path)||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id);asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
+    asset.setFilters(Texture2D.Filter.LINEAR,Texture2D.Filter.LINEAR);
+    // Both cameras share this sampler. Enabling a mip filter after loading
+    // cannot create the missing levels of a single-level compressed atlas.
+    const mip=asset.mipmapLevel>1&&(tile||path===ironwood.resource||path===MAP_ART_TEXTURE_ROOT+'wayside-v1'||path===MAP_ART_TEXTURE_ROOT+'worksite-slate-v1'||path===MAP_ART_TEXTURE_ROOT+'highland-trades'||path.endsWith('-streets')||path===MAP_ART_TEXTURE_ROOT+'gothic-landmarks'||/\/(river|crown|vault)-buildings$/.test(path)||path===MAP_ART_TEXTURE_ROOT+'valley-trees'||path===COUNTER_ATLAS||path===DOOR_LEAF_ATLAS||path===reliefResource(this.world.area.id));
+    asset.setMipFilter(mip?Texture2D.Filter.LINEAR:Texture2D.Filter.NONE);if(mip)asset.setAnisotropy(4);
    }resolve(asset);
   }));this.textureCache.set(key,pending);return pending;
  }

@@ -5,7 +5,6 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
-    {"path": "expedition/interiors", "name": "indoor-scenes", "includeFiles": ["house.jpg", "store.jpg", "lamp.jpg", "archive.jpg", "crypt.jpg", "derelict.jpg", "herbs.jpg", "gears.jpg", "gilded.jpg", "bell-hall.jpg", "bell-crypt.jpg"]},
     {"path": "expedition/surfaces", "name": "river-surfaces", "excludeFromRelease": true, "includeFiles": ["stonebridge-shore.jpg", "stonebridge-barley.jpg", "crypt-fractured-bed.jpg", "crypt-salvaged-flags.jpg"]},
     {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "scenery.png", "riverbank.effect"]},
     {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
@@ -15,7 +14,9 @@
     {
       "path": "ui/quiet-bronze",
       "name": "panel-art",
+      "excludeSelectiveSources": ["ui-common", "ui-appearance", "ui-opening", "ui-guide", "ui-character", "ui-inventory", "ui-journal", "ui-profession", "ui-workshop"],
       "excludeFiles": [
+        "last-watch-sword-v2.png",
         "button-medallion-v8.png",
         "button-medallion-v10.png",
         "character-room-v2.png",
@@ -25,7 +26,6 @@
         "compass-frame-v10.png",
         "compass-tool-rail-v8.png",
         "forge-room-v2.png",
-        "prep-card-selected-v2.png",
         "prep-hero-narrow-v2.png",
         "prep-hero-v2.png",
         "prep-inspect-common-sword-v7.png",
@@ -129,12 +129,6 @@
         "skill-war-p1.png",
         "skill-war-p2.png"
       ]
-    },
-    {
-      "path": "atlas",
-      "name": "map-atlas",
-      "includeFiles": ["world.jpg", "stonebridge.png", "highlands.png", "undercity.png", "riverbend.png", "necropolis.png"],
-      "releaseExcludeFiles": ["riverbend.png", "necropolis.png"]
     },
     {
       "path": "audio/music",
@@ -250,7 +244,7 @@
     {
       "path": "flat2d/terrain-v1",
       "name": "painted-terrain",
-      "excludeSelectiveSources": ["dungeon-terrain", "regional-terrain"],
+      "excludeSelectiveSources": ["dungeon-terrain", "regional-terrain", "stonebridge-inn", "stonebridge-shops"],
       "excludeFiles": [
         "bedrock.png",
         "cobble.png",
@@ -374,6 +368,7 @@
     }
   ],
   "excludedResourceTrees": [
+    "atlas",
     "expedition",
     "audio/combat-v11",
     "audio/combat-v10",
@@ -416,7 +411,169 @@
   "note": "Only the current painted world and native 3D hero ship in this profile. Historical art and models remain in the source project. No account credentials belong in this file.",
   "selectivePacks": [
     {
+      "name": "ui-common",
+      "sources": [
+        "ui/quiet-bronze/prep-header-v2.png",
+        "ui/quiet-bronze/prep-surface-v2.png",
+        "ui/quiet-bronze/prep-logo-v5.png",
+        "ui/quiet-bronze/prep-rule-v5.png",
+        "ui/quiet-bronze/prep-active-v5.png",
+        "ui/quiet-bronze/prep-shell-rule-v5.png",
+        "ui/quiet-bronze/prep-button-dark-v2.png",
+        "ui/quiet-bronze/prep-button-gold-v2.png",
+        "ui/quiet-bronze/prep-badge-*.png",
+        "ui/quiet-bronze/prep-card-v5.png",
+        "ui/quiet-bronze/prep-card-selected-v2.png",
+        "ui/quiet-bronze/prep-identity-v5.png",
+        "ui/quiet-bronze/prep-crest-sword-v5.png",
+        "ui/quiet-bronze/prep-book-row*-v8.png",
+        "ui/quiet-bronze/prep-socket-v8.png",
+        "ui/quiet-bronze/prep-skill-selected-v5.png",
+        "ui/quiet-bronze/prep-selection-row-v7.png",
+        "ui/quiet-bronze/prep-info-v5.png",
+        "ui/quiet-bronze/rpg-coin-v2.png",
+        "ui/quiet-bronze/rpg-campfire-v2.png",
+        "ui/quiet-bronze/rpg-footer-rule-v4.png",
+        "ui/quiet-bronze/panel-frame.png",
+        "ui/quiet-bronze/panel-surface.png",
+        "ui/quiet-bronze/divider-horizontal.png",
+        "ui/quiet-bronze/indicator-selected.png",
+        "ui/quiet-bronze/skill-soft-shadow-v17.png",
+        "ui/quiet-bronze/loot-drop-aura-v1.png",
+        "ui/quiet-bronze/rpg-skill-group-rule-v6.png"
+      ]
+    },
+    {
+      "name": "ui-appearance",
+      "sources": [
+        "ui/quiet-bronze/appearance-hair-*.png",
+        "ui/quiet-bronze/opening-attire.png",
+        "ui/quiet-bronze/opening-collar.png"
+      ]
+    },
+    {
+      "name": "ui-opening",
+      "sources": [
+        "ui/quiet-bronze/opening-hall.jpg",
+        "ui/quiet-bronze/opening-card-*.jpg",
+        "ui/quiet-bronze/opening-fire-*.png",
+        "ui/quiet-bronze/opening-gate.jpg",
+        "ui/quiet-bronze/rpg-material-v3.png"
+      ]
+    },
+    {
+      "name": "ui-guide",
+      "sources": [
+        "ui/quiet-bronze/opening-combat.jpg",
+        "ui/quiet-bronze/opening-ford.jpg",
+        "ui/quiet-bronze/opening-growth.jpg",
+        "ui/quiet-bronze/opening-hunt.jpg",
+        "ui/quiet-bronze/opening-navigation.jpg",
+        "ui/quiet-bronze/opening-signet.jpg",
+        "ui/quiet-bronze/opening-story.jpg"
+      ]
+    },
+    {
+      "name": "ui-character",
+      "sources": [
+        "ui/quiet-bronze/prep-dressing-*.png",
+        "ui/quiet-bronze/prep-plaque-v2.png",
+        "ui/quiet-bronze/prep-attribute-*.png",
+        "ui/quiet-bronze/prep-selection-inlay-v7.png",
+        "ui/quiet-bronze/prep-worn-socket-v8.png",
+        "ui/quiet-bronze/prep-empty-offhand-v6.png",
+        "ui/quiet-bronze/rpg-stat-*-v3.png",
+        "ui/quiet-bronze/prep-socket-selected-v8.png",
+        "ui/quiet-bronze/prep-worn-socket-selected-v8.png",
+        "ui/quiet-bronze/rpg-equipment-sword.png",
+        "ui/quiet-bronze/rpg-equipment-bow.png",
+        "ui/quiet-bronze/rpg-equipment-staff.png",
+        "ui/quiet-bronze/rpg-equipment-head.png",
+        "ui/quiet-bronze/rpg-equipment-chest.png",
+        "ui/quiet-bronze/rpg-equipment-hands.png",
+        "ui/quiet-bronze/rpg-equipment-feet.png",
+        "ui/quiet-bronze/rpg-equipment-offhand.png",
+        "ui/quiet-bronze/rpg-equipment-necklace.png",
+        "ui/quiet-bronze/rpg-equipment-ring.png"
+      ]
+    },
+    {
+      "name": "ui-inventory",
+      "sources": [
+        "ui/quiet-bronze/prep-item-*.png",
+        "ui/quiet-bronze/prep-scope-*.png",
+        "ui/quiet-bronze/prep-chip-v2.png",
+        "ui/quiet-bronze/prep-categories-v2.png",
+        "ui/quiet-bronze/rpg-painted-*.png"
+      ]
+    },
+    {
+      "name": "ui-journal",
+      "sources": [
+        "ui/quiet-bronze/guild-*.png",
+        "ui/quiet-bronze/contract-*.png"
+      ]
+    },
+    {
+      "name": "ui-profession",
+      "sources": [
+        "ui/quiet-bronze/rpg-profession-*.png",
+        "ui/quiet-bronze/rpg-family-*.png",
+        "ui/quiet-bronze/prep-weapon-bow-v5.png",
+        "ui/quiet-bronze/prep-smoke-v2.png",
+        "ui/quiet-bronze/prep-stat-*-v5.png",
+        "ui/quiet-bronze/prep-side-tab-*.png",
+        "ui/quiet-bronze/prep-skill-cost-v5.png",
+        "ui/quiet-bronze/prep-locked-skill-v8.png",
+        "ui/quiet-bronze/prep-point-counter-v5.png",
+        "ui/quiet-bronze/prep-step-v2.png",
+        "ui/quiet-bronze/rpg-skill-rank-*-v6.png"
+      ]
+    },
+    {
+      "name": "ui-workshop",
+      "sources": [
+        "ui/quiet-bronze/rpg-anvil-v2.png",
+        "ui/quiet-bronze/rpg-approved-sword-v3.png",
+        "ui/quiet-bronze/rpg-forge-anvil-v7.png",
+        "ui/quiet-bronze/rpg-forge-approved-room-v7.png",
+        "ui/quiet-bronze/rpg-forge-arrow-v7.png",
+        "ui/quiet-bronze/rpg-forge-coin-v7.png",
+        "ui/quiet-bronze/rpg-forge-confirm-v7.png",
+        "ui/quiet-bronze/rpg-forge-heading-rule-v7.png",
+        "ui/quiet-bronze/rpg-forge-iron-v7.png",
+        "ui/quiet-bronze/rpg-forge-limit-v7.png",
+        "ui/quiet-bronze/rpg-forge-list-rule-v7.png",
+        "ui/quiet-bronze/rpg-forge-list-underline-v7.png",
+        "ui/quiet-bronze/rpg-forge-name-rule-v7.png",
+        "ui/quiet-bronze/rpg-forge-rule-v7.png",
+        "ui/quiet-bronze/rpg-forge-stage-v7.png",
+        "ui/quiet-bronze/rpg-forge-stamp-v7.png",
+        "ui/quiet-bronze/rpg-forge-tab-*-v7.png"
+      ]
+    },
+    {"name": "atlas-world", "sources": ["atlas/world.jpg"]},
+    {"name": "atlas-stonebridge", "sources": ["atlas/stonebridge.png"]},
+    {"name": "atlas-highlands", "sources": ["atlas/highlands.png"]},
+    {"name": "atlas-undercity", "sources": ["atlas/undercity.png"]},
+    {"name": "atlas-riverbend", "sources": ["atlas/riverbend.png"], "excludeFromRelease": true},
+    {"name": "atlas-necropolis", "sources": ["atlas/necropolis.png"], "excludeFromRelease": true},
+    {"name": "stonebridge-inn", "sources": ["flat2d/terrain-v1/third-cup.png"]},
+    {"name": "stonebridge-shops", "sources": ["flat2d/terrain-v1/double-door-leaves.jpg", "flat2d/terrain-v1/counter-joinery.jpg", "flat2d/terrain-v1/room-plaster.jpg"]},
+    {"name": "indoor-house", "sources": ["expedition/interiors/house.jpg"]},
+    {"name": "indoor-store", "sources": ["expedition/interiors/store.jpg"]},
+    {"name": "indoor-lamp", "sources": ["expedition/interiors/lamp.jpg"], "excludeFromRelease": true},
+    {"name": "indoor-archive", "sources": ["expedition/interiors/archive.jpg"]},
+    {"name": "indoor-crypt", "sources": ["expedition/interiors/crypt.jpg"]},
+    {"name": "indoor-derelict", "sources": ["expedition/interiors/derelict.jpg"]},
+    {"name": "indoor-herbs", "sources": ["expedition/interiors/herbs.jpg"]},
+    {"name": "indoor-gears", "sources": ["expedition/interiors/gears.jpg"]},
+    {"name": "indoor-gilded", "sources": ["expedition/interiors/gilded.jpg"]},
+    {"name": "indoor-bell-hall", "sources": ["expedition/interiors/bell-hall.jpg"], "excludeFromRelease": true},
+    {"name": "indoor-bell-crypt", "sources": ["expedition/interiors/bell-crypt.jpg"], "excludeFromRelease": true},
+    {
       "name": "regional-buildings",
+      "htmlOnlySources": ["flat2d/world/house-natural-v3.png"],
       "sources": [
         "flat2d/world/structures-natural-v3.png", "flat2d/world/house-natural-v3.png",
         "flat2d/world/tower-natural-v3.png"
@@ -424,6 +581,12 @@
     },
     {
       "name": "regional-terrain",
+      "htmlOnlySources": [
+        "flat2d/terrain-v1/crown-citadel-streets.png", "flat2d/terrain-v1/crown-borough-streets.png",
+        "flat2d/terrain-v1/crown-court-streets.png", "flat2d/terrain-v1/crown-works-streets.png",
+        "flat2d/terrain-v1/crown-furniture-streets.png", "flat2d/terrain-v1/crown-setts.jpg"
+      ],
+      "releaseExcludeSources": ["flat2d/terrain-v1/shipwreck.png", "flat2d/terrain-v1/vault-streets.png"],
       "sources": [
         "flat2d/terrain-v1/bedrock-v4.jpg", "flat2d/terrain-v1/birch-litter.jpg",
         "flat2d/terrain-v1/earth-v3.jpg", "flat2d/terrain-v1/forest-v3.jpg",
@@ -444,6 +607,7 @@
     },
     {
       "name": "dungeon-terrain",
+      "htmlOnlySources": ["flat2d/terrain-v1/dungeon-relic-command.png"],
       "sources": ["flat2d/terrain-v1/crypt-*", "flat2d/terrain-v1/dungeon-*", "flat2d/terrain-v1/palace-finishes.jpg", "flat2d/terrain-v1/vault-buildings.png"]
     },
     {
@@ -457,6 +621,9 @@
     {
       "name": "boot-ui",
       "sources": [
+        "ui/quiet-bronze/unified-gold-panel-v13.png",
+        "ui/quiet-bronze/leather-inset-v8.png",
+        "ui/quiet-bronze/rpg-forge-header-rule-v7.png",
         "ui/quiet-bronze/hud-panel-atlas-v1.png",
         "ui/quiet-bronze/hud-feedback-atlas-v1.png",
         "ui/quiet-bronze/gold-frame-panel-atlas-v1.png",

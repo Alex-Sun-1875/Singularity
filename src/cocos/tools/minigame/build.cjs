@@ -160,6 +160,8 @@ async function main(){
    throw new Error('Creator did not finish this build; inspect '+creatorOut);
   }
   const build=path.join(creatorProject,'build',name);
+  const {patchMinigameBuild,patchBuild}=require('../fix-webgl-mip.cjs');
+  save(path.join(logs,'webgl-mip-fix.json'),preview?patchBuild(build,false):patchMinigameBuild(build));
   await run('Check compiled gameplay profile',node,[tool('build-profile.cjs'),'--verify-build',build,'--profile',options.profile]);
   if(options.profile==='release'){
    await run('Check release source snapshot',node,[tool('release-notes.cjs'),'--verify-source',notesDirectory,...platformArgs]);

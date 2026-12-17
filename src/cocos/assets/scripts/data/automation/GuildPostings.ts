@@ -103,7 +103,7 @@ export const GUILD_POSTINGS:Record<GuildJob,{area:string;art:string;chase:string
  bell:{area:'U2-02',art:'contract-watch-v1',chase:'BEAST_CAVE_SPIDER',routes:[
   [at(13,21),at(-23,23,'BEAST_CAVE_SPIDER'),at(-22,-14)],
   [at(-21,-5),at(4,-22,'BEAST_ROCK_SCORPION'),at(32,2)],
-  [at(36,-10),at(14,30),at(-26,12)],
+  [at(33,-10),at(14,30),at(-26,12)],
  ]},
  keeper:{area:'B07',art:'contract-trail-v1',chase:'BEAST_IRON_HIDE',routes:[
   [at(-32,19),at(-22,-24),at(19,-17,'BEAST_IRON_HIDE')],
@@ -113,17 +113,17 @@ export const GUILD_POSTINGS:Record<GuildJob,{area:string;art:string;chase:string
  pilot:{area:'B02',art:'contract-sweep-v1',chase:'R1-1',routes:[
   [at(-16,-31),at(30,-16,'R1-1',true),at(16,19)],
   [at(18,28),at(-12,20),at(-30,-11,'R1-1',true)],
-  [at(-38,-1),at(-2,-32),at(29,-4,'R1-1',true)],
+  [at(-38,-1),at(-2,-31),at(29,-4,'R1-1',true)],
  ]},
  ferry:{area:'B16',art:'contract-watch-v1',chase:'BEAST_BRAMBLE_BOAR',routes:[
   [at(27,-1),at(13,29,'BEAST_BRAMBLE_BOAR'),at(-24,11)],
   [at(-15,15),at(-20,-13,'BEAST_BRAMBLE_BOAR'),at(17,-25)],
-  [at(7,-33),at(36,3),at(0,26)],
+  [at(11,-33),at(36,3),at(0,26)],
  ]},
  reeds:{area:'B13',art:'contract-trail-v1',chase:'BEAST_BRAMBLE_BOAR',routes:[
-  [at(11,63),at(-84,12,'BEAST_BRAMBLE_BOAR'),at(-21,-43)],
-  [at(-34,-29),at(45,-29),at(62,35,'BEAST_THORN_ALPHA')],
-  [at(89,22),at(-22,59),at(-72,-7,'BEAST_HOUND')],
+  [at(11,63),at(-80,-2,'BEAST_BRAMBLE_BOAR'),at(-19,-43)],
+  [at(-34,-29),at(45,-20),at(59,35,'BEAST_THORN_ALPHA')],
+  [at(89,19),at(-22,59),at(-72,-7,'BEAST_HOUND')],
  ]},
  ticket:{area:'B16',art:'contract-sweep-v1',chase:'R1-1',routes:[
   [at(-38,-1),at(-2,-31),at(25,2,'R1-1',true)],
@@ -148,12 +148,12 @@ export const GUILD_POSTINGS:Record<GuildJob,{area:string;art:string;chase:string
  diver:{area:'U2-02',art:'contract-watch-v1',chase:'BEAST_CAVE_SPIDER',routes:[
   [at(-45,-33),at(30,-41,'BEAST_CAVE_SPIDER'),at(42,19)],
   [at(42,5),at(-1,40,'BEAST_ROCK_SCORPION'),at(-53,3)],
-  [at(-53,21),at(-28,-43,'BEAST_ROCK_SCORPION'),at(40,-26)],
+  [at(-53,21),at(-28,-43,'BEAST_ROCK_SCORPION'),at(40,-23)],
  ]},
  courier:{area:'B02',art:'contract-sweep-v1',chase:'R1-1',routes:[
-  [at(43,-35),at(41,33,'R1-1',true),at(-28,34)],
+  [at(40,-35),at(41,33,'R1-1',true),at(-28,34)],
   [at(-12,36),at(-44,-7),at(4,-47,'R1-1',true)],
-  [at(-15,-50),at(53,-18),at(22,39,'R1-1',true)],
+  [at(-15,-50),at(40,-18),at(22,39,'R1-1',true)],
  ]},
  beacon:{area:'B07',art:'contract-trail-v1',chase:'BEAST_HOUND',routes:[
   [at(32,44,'BEAST_HOUND'),at(-43,30),at(-33,-30,'BEAST_THORN_ALPHA')],

@@ -1,7 +1,7 @@
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {CompactMask as Mask} from './CompactMask';
 import {CompactGraphics} from './CompactGraphics';
-import {BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,ScrollBar,Sprite,SpriteFrame,Texture2D,Vec2,builtinResMgr,sys,UITransform} from 'cc';
+import {_decorator,EventTouch,BlockInputEvents,ButtonComponent as Button,Color,Graphics,Label,Node,ScrollView,ScrollBar,Sprite,SpriteFrame,Texture2D,Vec2,builtinResMgr,sys,UITransform} from 'cc';
 import type {GameSession} from '../../core/GameSession';
 import type {Hud} from '../../app/Hud';
 import {UiSkin} from './UiSkin';
@@ -20,6 +20,23 @@ const TABS:NavigationTab[]=[['character','人物','attributes'],['profession','�
 const BAG_TABS:NavigationTab[]=[['equipment','装备','inventory'],['packSupplies','补给','inventory-supplies'],['packMaterials','材料','inventory-materials']];
 export interface RpgFooterAction {label:string;action:string;enabled?:boolean;primary?:boolean;run?:()=>void;back?:boolean}
 let scrollbarFrame:SpriteFrame|undefined;
+const currentTouch=new Vec2(),initialTouch=new Vec2();
+/** Cocos cancels a child button after seven design units, even on a fitted list.
+ * Ignore finger jitter in screen pixels before native scrolling takes over. */
+@_decorator.ccclass('PanelScrollView')
+class PanelScrollView extends ScrollView {
+ tapSlop=0;
+ protected _onTouchMoved(event:EventTouch,captureListeners?:Node[]){
+  const touch=event.touch;
+  if(this.tapSlop&&!this._touchMoved&&touch&&Vec2.distance(touch.getUILocation(currentTouch),touch.getUIStartLocation(initialTouch))<=this.tapSlop)return;
+  super._onTouchMoved(event,captureListeners);
+ }
+ static attach(host:Node,hud:Hud){
+  const scroll=host.addComponent(PanelScrollView);
+  if(sys.isMobile)scroll.tapSlop=D.interaction.tapSlopLogical*viewportMetrics.logicalPixel(hud.height);
+  return scroll;
+ }
+}
 export class RpgPanel {
  private readonly header:GoldPanelHeader;
  readonly headerY:number;readonly referenceLayout:boolean;readonly wornSocketRise:number;readonly logicalPixel:number;
@@ -65,17 +82,19 @@ export class RpgPanel {
   // of header clearance. Move only the tab hit boxes; their artwork stays put.
   this.wornSocketRise=!this.referenceLayout&&!title&&(active==='character'||active==='equipment')?D.compactSheet.additionalBootLiftLogical*screenUnit:0;
   this.headerY=headerY;
-  this.navigation(active,headerY+this.wornSocketRise,faceY,ratio,title);
+  // Keep header content clear of the host menu even when the dismiss control moved left.
+  const rightLimit=GoldPanelHeader.contentRight(hud,shell.position,headerY,this.hit,this.gap);
+  this.navigation(active,headerY+this.wornSocketRise,faceY,ratio,rightLimit,title);
   this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,glyphOffsetY:faceY-headerY,viewport:hud,action:'close'},()=>hud.actions.click('close'));
   this.footerY=-this.height/2+this.gap+this.hit/2;this.bodyTop=Math.min(headerBottom,headerY-this.hit/2)-this.gap;this.bodyBottom=hasFooter?this.footerY+this.hit/2+this.gap:-this.height/2+this.gap;
   this.divider(this.panel,headerBottom);if(hasFooter)this.divider(this.panel,this.bodyBottom-this.gap/2);
  }
- private navigation(active:RpgTab,hitY:number,y:number,ratio:number,title?:string):void {
+ private navigation(active:RpgTab,hitY:number,y:number,ratio:number,rightLimit:number,title?:string):void {
   const {header,typography,colorRoles}=D,u=this.scale;
   const bag=BAG_TABS.some(([id])=>id===active),workshop=active==='forge'||active==='gems';
   const tabs=bag?BAG_TABS:this.hud.trainingRange?TABS.filter(([id])=>id!=='achievements'):TABS;
   if(workshop||active==='catalog'){
-   const edge=this.hit+this.gap+H.inset*ratio,left=-this.width/2+edge,right=this.width/2-edge;
+   const edge=this.hit+this.gap+H.inset*ratio,left=-this.width/2+edge,right=Math.min(this.width/2-edge,rightLimit);
    const goldW=Math.min(125*u,(right-left)*.28),textW=Math.max(1,workshop?this.x(260)-left:right-left-goldW-this.gap);
    const caption=this.text(this.panel,title??(active==='forge'?'洛恩的锻炉':'宝石工坊'),left+textW/2,y,textW,30*u,C.gold,21*u);
    caption.node.name='StandalonePanelTitle';caption.enableWrapText=false;caption.overflow=Label.Overflow.SHRINK;caption.horizontalAlign=Label.HorizontalAlign.LEFT;
@@ -89,9 +108,9 @@ export class RpgPanel {
   }
   const gap=Math.max(header.tabMinimumGap*u,this.gap),count=tabs.length,minWidth=count*this.hit+(count-1)*gap;
   const dismissEdge=H.inset*ratio+this.hit,closeInset=dismissEdge+this.gap;
-  const decorationGap=header.decorationGapLogical*ratio,rightDismissEdge=this.width/2-dismissEdge;
+  const decorationGap=header.decorationGapLogical*ratio,rightDismissEdge=Math.min(this.width/2-dismissEdge,rightLimit);
   const logoWidth=this.expanded?header.logoWidth:header.compactLogoWidth,halfLogo=logoWidth*u/2;
-  const logoX=Math.max(this.x(header.logoX),-rightDismissEdge+this.gap+halfLogo);
+  const logoX=Math.max(this.x(header.logoX),-this.width/2+closeInset+halfLogo);
   const logoSeparatorX=Math.max(this.x(header.leftSeparatorX),logoX+halfLogo+this.gap/2);
   const balanceOffset=(header.goldX-header.coinX)*u,halfBalance=header.goldWidth*u/2;
   const coinX=Math.min(this.x(header.coinX),rightDismissEdge-decorationGap-balanceOffset-halfBalance);
@@ -99,7 +118,9 @@ export class RpgPanel {
   const preferred=(this.expanded?header.tabWidth:68)*u;
   // Reserve the same space on both sides of the panel midpoint, even when one
   // sheet has fewer tabs or omits the coin counter.
-  let halfLane=Math.min(-logoSeparatorX-gap/2,coinX-header.coinSize*u/2-Math.max(gap,header.trailingGapLogical*ratio));
+  const coinLeft=coinX-header.coinSize*u/2;
+  const trailingGap=Math.max(gap,Math.min(header.trailingGapLogical*ratio,coinLeft-minWidth/2));
+  let halfLane=Math.min(-logoSeparatorX-gap/2,coinLeft-trailingGap);
   if(2*halfLane>=minWidth){
    if(this.expanded){
     if(bag){
@@ -118,7 +139,7 @@ export class RpgPanel {
    gold.node.name='RpgHeaderGold';
    gold.enableWrapText=false;gold.overflow=Label.Overflow.SHRINK;
   }else{
-   halfLane=Math.max(1,this.width/2-closeInset);
+   halfLane=Math.max(1,Math.min(this.width/2-closeInset,rightLimit));
   }
   const available=2*halfLane,w=Math.max(this.hit,Math.min(preferred,(available-(count-1)*gap)/count));
   const span=tabs.length*(w+gap)-gap;
@@ -129,7 +150,7 @@ export class RpgPanel {
    viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
    const content=this.hud.node('RpgTabs',viewport,-available/2,0,span,this.hit);
    content.getComponent(UITransform)!.setAnchorPoint(0,.5);
-   const scroll=strip.addComponent(ScrollView);scroll.content=content;scroll.vertical=false;scroll.horizontal=true;scroll.cancelInnerEvents=true;
+   const scroll=PanelScrollView.attach(strip,this.hud);scroll.content=content;scroll.vertical=false;scroll.horizontal=true;scroll.cancelInnerEvents=true;
    const index=tabs.findIndex(tab=>tab[0]===active);
    scroll.scrollToOffset(new Vec2(Math.min(span-available,Math.max(0,(index+.5)*(w+gap)-available/2)),0),0);
    parent=content;firstX=w/2;tabY=0;
@@ -170,7 +191,7 @@ export class RpgPanel {
  divider(parent:Node,y:number){P.art(this,parent,'shell-rule',0,y,D.canvas.width,D.decoration.ruleHeight);}
  drape(parent:Node,w:number,h:number){if(this.expanded){P.art(this,parent,'smoke',w/2-D.decoration.smokeWidth/2*this.scale,h/2-D.decoration.smokeHeight/2*this.scale,D.decoration.smokeWidth,D.decoration.smokeHeight);return;}const s=UiSkin.asset(parent,'rpg-drape-v3',44*this.scale,h,false);s.node.setPosition(w/2-22*this.scale,0);}
  tab(parent:Node,title:string,x:number,y:number,w:number,action:string,selected=false,offset=0,run?:()=>void,plate=false,tone:'gold'|'quiet'='gold'){const n=this.hud.node(action,parent,x,y,w,this.hit),b=n.addComponent(Button);b.transition=Button.Transition.NONE;let artwork:Node|undefined;if(plate){const s=UiSkin.asset(n,selected?tone==='quiet'?'rpg-tab-selected-v3':'rpg-button-gold-v3':'rpg-button-dark-v3',w,26*this.scale,true);s.node.setPosition(0,offset);artwork=s.node;}this.feedback(n,w-4*this.scale,22*this.scale,offset,artwork);const l=this.text(n,title,0,offset,w-12,28*this.scale,plate&&selected&&tone!=='quiet'?C.dark:C.ink,15*this.scale);l.horizontalAlign=Label.HorizontalAlign.CENTER;n.on(Button.EventType.CLICK,()=>run?run():this.hud.actions.click(action));return n;}
- feedback(node:Node,width:number,height:number,y=0,after?:Node){return ButtonSurface.attach(node,{width:Math.max(1,width-4*this.scale),height:Math.max(1,height-4*this.scale),y,radius:3*this.scale,overlay:true,after});}
+ feedback(node:Node,width:number,height:number,y=0,after?:Node,pressedFill?:Color){return ButtonSurface.attach(node,{pressedFill,width:Math.max(1,width-4*this.scale),height:Math.max(1,height-4*this.scale),y,radius:3*this.scale,overlay:true,after});}
  button(parent:Node,title:string,x:number,y:number,w:number,action:string,enabled=true,selected=false,h=this.hit,run?:()=>void,style?:'primary'|'footer'|'catalog'|'step'|'attribute'){
   const n=this.hud.node(action,parent,x,y,w,h),b=n.addComponent(Button);b.transition=Button.Transition.NONE;b.interactable=enabled;const vh=style==='step'?24*this.scale:style==='primary'||style==='footer'?Math.min(h,D.footer.buttonHeight*this.actionScale):h,vw=style==='step'?26*this.scale:w;
   if(style==='attribute'){const skin=UiSkin.asset(n,'rpg-attribute-plus-v4',25.6*this.scale,24.7*this.scale,false);if(!enabled)skin.color=F.color('text.disabled',220);}else if(style!=='catalog'){const skin=this.expanded?P.art(this,n,style==='primary'&&enabled?'button-gold':'button-dark',0,0,vw/this.scale,vh/this.scale,true):UiSkin.asset(n,style==='primary'&&enabled?'rpg-button-gold-v3':'rpg-button-dark-v3',vw,vh,true);if(!enabled)skin.color=new Color(255,255,255,185);}
@@ -187,7 +208,7 @@ export class RpgPanel {
  static scroll(hud:Hud,parent:Node,x:number,y:number,w:number,h:number,contentHeight:number,scale:number,scrollbarOffset=3.5*scale){
   const host=hud.node('RpgScroll',parent,x,y,w,h),viewport=hud.node('Viewport',host,0,0,w,h);viewport.addComponent(Mask).type=Mask.Type.GRAPHICS_RECT;
   const content=hud.node('Content',viewport,0,h/2,w,Math.max(h,contentHeight));content.getComponent(UITransform)!.setAnchorPoint(.5,1);
-  const overflow=contentHeight>h+scale,scroll=host.addComponent(ScrollView);scroll.content=content;scroll.horizontal=false;scroll.vertical=overflow;scroll.cancelInnerEvents=true;
+  const overflow=contentHeight>h+scale,scroll=PanelScrollView.attach(host,hud);scroll.content=content;scroll.horizontal=false;scroll.vertical=overflow;scroll.cancelInnerEvents=true;
   if(overflow){
    // Outside the clipped content: the last inventory column keeps its full hit area.
    const track=hud.node('RpgScrollbar',host,w/2+scrollbarOffset,0,2*scale,h),g=track.addComponent(CompactGraphics);g.fillColor=new Color(C.line.r,C.line.g,C.line.b,100);g.roundRect(-scale,-h/2,2*scale,h,scale);g.fill();

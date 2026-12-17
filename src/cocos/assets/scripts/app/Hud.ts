@@ -8,9 +8,10 @@ import {CompactMask as Mask} from '../shared/ui/CompactMask';
 import type {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
 import {LabelVariants} from '../shared/ui/LabelVariants';
+import {applyRpgFont,fitRpgLine} from '../shared/ui/RpgFont';
 import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Mat4,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
 import type {GameSession} from '../core/GameSession';
-import type {AutomationMode,NavigationTarget} from '../automation/common/Automation';
+import type {Automation,NavigationTarget} from '../automation/common/Automation';
 import type {JourneyGuidance} from '../journey/common/JourneyGuide';
 import {journeyText} from '../journey/locales';
 import {QuestTracker,type QuestTrackerLine} from '../journey/runtime/QuestTracker';
@@ -18,8 +19,9 @@ import {encounterText} from '../chapters/chapter-02/locales/ChapterTwoEncounterT
 import {AREAS} from '../data/world/WorldData';
 import {EQUIPMENT,type ItemDef} from '../data/equipment/Equipment';
 import {MapPanel} from '../navigation/runtime/MapPanel';
+import {directionArrow} from '../navigation/common/DirectionArrow';
 import {AdventureJournalPanel,type JournalOpenOptions} from '../journey/runtime/AdventureJournalPanel';
-import {bountyNotice,type BountyTravel} from '../journey/common/MercenaryContracts';
+import {bountyNotice,guildName,type BountyTravel} from '../journey/common/MercenaryContracts';
 import {specialQuestNotices} from '../journey/common/AdventureJournal';
 import {HUD_FEEDBACK_PREFIX,UiSkin} from '../shared/ui/UiSkin';
 import {FeedbackView as F} from '../shared/ui/FeedbackView';
@@ -44,11 +46,12 @@ import {TrainingStatsHud} from '../debug/runtime/TrainingRangeView';
 import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../data/equipment/Supplies';
 import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
-export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;}
+export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;previewTravel?(id:string):void;}
 const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英',checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
 const COOLDOWN_SWEEP_STEPS=96;
+const arrivedAtGuide=(guide:JourneyGuidance|null)=>!!guide&&!guide.blocked&&!guide.hops&&guide.distance<=1.35;
 const MOBILE_SKILL_HIT=60,MOBILE_COMBAT_CLEARANCE=4.1,SKILL_UPGRADE_FEEDBACK_SECONDS=1.5,COMBAT_PRESS_SECONDS=.12;
 // Cocos design units. Keep the portrait, metal rim and experience arc concentric.
 const PORTRAIT_DIAMETER=68,PORTRAIT_RIM_RADIUS=PORTRAIT_DIAMETER/2+3,PORTRAIT_XP_RADIUS=PORTRAIT_RIM_RADIUS+2,PORTRAIT_XP_STROKE=2;
@@ -72,12 +75,19 @@ export class Hud {
  }
  get uiUnit(){return this.touchMode?this.height/Math.max(1,viewportMetrics.windowSize.height/Math.max(1,viewportMetrics.devicePixelRatio)):1.25;}
  private equipmentPickupsAvailable=false;
+ showRewardNotice(view:import('../shared/ui/RewardPanel').RewardView){this.equipmentNotice.receipt(view);this.layoutTopMessages();}
  showEquipmentPickup(item:ItemDef,count=1,level?:number){this.equipmentNotice.enqueue(item,count,level);this.layoutTopMessages();}
  clearEquipmentPickups(){this.equipmentNotice.clear();this.layoutTopMessages();}
  dismissEquipmentDrop(id:string){this.equipmentNotice.dismissDrop(id);this.layoutTopMessages();}
  updateEquipmentPickups(dt:number,available:boolean,game?:GameSession){if(game)this.equipmentNotice.syncGroundLoot(game);this.equipmentPickupsAvailable=available;this.equipmentNotice.update(dt,available&&!this.portrait&&!this.automationExpanded&&!this.modal.children.length);this.layoutTopMessages();}
- private guidance:JourneyGuidance|null=null;private guidanceClock=Infinity;
- setGuidance(guide:JourneyGuidance|null){this.guidance=guide;}
+ private guidance:JourneyGuidance|null=null;private guidanceDirty=true;
+ private routeCaption='';private trainingStatsClock=Infinity;
+ private trackerGuide:JourneyGuidance|null=null;
+ private routeRow:Automation['navigationRow'];
+ get navigationRow(){return this.routeRow;}
+ setGuidance(guide:JourneyGuidance|null,tracker=guide){
+  this.guidance=guide;this.trackerGuide=tracker;this.guidanceDirty=true;
+ }
  get activeGuidance(){return this.guidance;}
  get portrait():boolean{return this.width<760;}
  hairstyles:readonly HairstyleOption[]=[];
@@ -91,7 +101,7 @@ export class Hud {
  readonly mapTravel={busy:false,error:''};
  areaSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
- private safeRevision=-1;private safeGeometry='';
+ private safeRevision=-1;private safeGeometry='';private menuGeometry='';
  private readonly characterCacheScale:number;
  private characterCacheEnabled=true;
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
@@ -116,7 +126,7 @@ export class Hud {
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
  private noticeSession?:GameSession;private noticeRevision=-1;private noticeLocale?:GameLocale;
- private noticeDay=-1;private noticeTravel:BountyTravel='idle';private noticeSeconds=0;
+ private noticeDay=-1;private noticeTravel:BountyTravel='idle';private noticeSeconds=0;private noticeBlocked=false;
  private automationState:AutomationHudState&{taskId?:string}={mode:'manual',navigating:false,paused:false,status:''};
  private tooltips=new Map<string,string>();private touchMode=false;private disabledShades=new Map<string,Node>();
  private skillDescription:Node|null=null;
@@ -466,7 +476,7 @@ export class Hud {
   const questScale=this.touchMode?pixelScale:1.25,portraitGap=this.touchMode?8*pixelScale:6;
   const portraitBottom=stats.position.y+portrait.position.y-portrait.getComponent(UITransform)!.height/2;
   this.questTracker=new QuestTracker(this,{left,top:top-statsH-portraitGap,width:statsW,scale:questScale,hit:this.touchMode?touchMin:48,expanded:questExpanded,portraitGap,portraitBottom});
-  this.noticeRevision=-1;
+  this.noticeRevision=-1;this.guidanceDirty=true;this.trainingStatsClock=Infinity;
   this.navigationButton=this.questTracker.navigationButton;this.automationLabel=this.questTracker.actionLabel;
   for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton,this.questTracker.noticeButton,this.questTracker.bountyButton])this.pointerTargets.add(target);
   // Medallion centres sit toward the outer gold lip. Empty mounts remain
@@ -544,7 +554,9 @@ export class Hud {
   });
   this.labels.set('toast',this.text(this.root,'',0,top-72,Math.max(240,Math.min(580,this.width-740)),this.touchMode?24:17,C.ink,70));this.labels.get('toast')!.horizontalAlign=Label.HorizontalAlign.CENTER;
   this.equipmentNotice.mount(Math.min(300*(this.touchMode?pixelScale:1.25),this.labels.get('toast')!.node.getComponent(UITransform)!.width),this.touchMode?pixelScale:1.25);
-  this.labels.set('compass',this.text(this.root,'',0,top-22,statsW,this.touchMode?21:14,C.gold,36));this.labels.get('compass')!.horizontalAlign=Label.HorizontalAlign.CENTER;
+  const compass=this.text(this.root,'',0,top-22,statsW,this.touchMode?21:14,C.gold,36);
+  compass.horizontalAlign=Label.HorizontalAlign.CENTER;compass.enableWrapText=false;this.labels.set('compass',compass);
+  for(const key of ['toast','compass'])applyRpgFont(this.labels.get(key)!);
   this.labels.set('hint',this.text(this.root,this.touchMode?'':'WASD 移动 · Shift 慢行 · 滚轮缩放',0,bottom+132,Math.max(220,Math.min(480,this.width-600)),12,C.muted,24));this.labels.get('hint')!.horizontalAlign=Label.HorizontalAlign.CENTER;
   this.attackRangeY=bottom+220;
   const rangeWidth=Math.max(260,Math.min(520,this.width-620));
@@ -602,21 +614,34 @@ export class Hud {
   if(this.trainingStats&&this.trainingStats.root.active!==showTraining){this.trainingStats.root.active=showTraining;this.refreshTrainingStats();}
   if(this.questTracker)this.questTracker.root.active=!practice;
   const mini=this.root.getChildByName('MiniMapHost')??this.mapDock?.getChildByName('MiniMapHost');if(mini)mini.active=!practice;
-  this.refreshMiniMap(game,worldCamera);this.labels.get('checks')!.string=growth.unspentPoints?String(growth.unspentPoints):'';this.labels.get('compass')!.string=compass;this.layoutTopMessages();
+  this.refreshMiniMap(game,worldCamera);this.labels.get('checks')!.string=growth.unspentPoints?String(growth.unspentPoints):'';
   this.labels.get('health')!.string=`生命 ${Math.ceil(p.hp)} / ${p.maxHp}${p.shield>0?` 盾${Math.ceil(p.shield)}`:''}`;
   const resource=resourceProfile(s);this.labels.get('focus')!.string=`${resource.name} ${Math.floor(p.focus)} / ${p.maxFocus}`;F.tint(this.labels.get('focus')!,resource.feedback);this.labels.get('save')!.string=save.startsWith('已保存')?'✓':'·';F.tint(this.labels.get('save')!,save.startsWith('已保存')?'state.success':save==='尚未保存'?'state.failure':'state.idle');
-  this.guidanceClock+=dt;
-  if(this.guidanceClock+1e-6>=.2){
-   this.guidanceClock=0;
-   if(practice)this.refreshTrainingStats();
-   else{
-    const guide=this.guidance;this.setQuestLine('area',(guide?.blocked&&guide.progress?`${guide.blockage?.summary??journeyText('detail.blocked')} · `:'')+(guide?.hops?`→${AREAS[guide.nextArea??guide.destination.area].name}`:AREAS[s.area]?.name??s.area)+(guide?.safe?'·安全区':'')+(guide?.progress?` · ${Math.ceil(guide.distance)}m`:''));
-    this.setQuestLine('quest-progress',guide?.progress??(guide?.blocked?guide.blockage?.summary??journeyText('detail.blocked'):''));
-    this.setQuestLine('quest-distance',guide?guide.blocked?guide.blockage?.summary??journeyText('status.blocked'):guide.distance>=1000?`${(guide.distance/1000).toFixed(1)}km`:`${Math.ceil(guide.distance)}m`:'');
-    if(guide){const dx=guide.bearing.x-p.x,dz=guide.bearing.z-p.z,r=worldCamera.node.right,u=worldCamera.node.up,angle=Math.atan2(dx*r.x+dz*r.z,dx*u.x+dz*u.z),arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle/(Math.PI/4))+8)%8];this.setQuestLine('objective',guide.blocked?guide.instruction:`${arrow} ${guide.instruction}`);this.setQuestLine('quest-route',guide.blocked?guide.blockage?.reason??encounterText('ui.hudTaskBlocked'):guide.reminder??(guide.hops?`出口 ${Math.ceil(guide.distance)}m · ${AREAS[guide.nextArea??guide.destination.area].name}`:guide.distance>2?`${Math.ceil(guide.distance)}m · ${guide.detail}`:guide.detail));}
-    else{this.setQuestLine('objective',game.objective());this.setQuestLine('quest-route',encounterText('ui.hudTaskOpen'));}
+  const heading=this.labels.get('compass')!,navigating=!!this.routeRow&&!this.automationState.paused;
+  if(practice){
+   this.trainingStatsClock+=dt;
+   if(this.trainingStatsClock+1e-6>=.2){this.trainingStatsClock=0;this.refreshTrainingStats();}
+  }else if(this.guidanceDirty){
+   this.guidanceDirty=false;
+   const guide=this.trackerGuide,running=navigating&&this.routeRow==='tracker';
+   this.setQuestLine('area',(running&&guide?.hops?AREAS[guide.nextArea??guide.destination.area].name:AREAS[s.area]?.name??s.area)+(guide?.safe?'·安全区':''));
+   this.setQuestLine('objective',guide?.instruction??game.objective());
+   this.setQuestLine('quest-progress',guide?.blocked?guide.blockage?.summary??journeyText('detail.blocked'):guide?.progress??'');
+   this.setQuestLine('quest-route',guide?.blocked?guide.blockage?.reason??encounterText('ui.hudTaskBlocked'):
+    guide?.reminder??(running?guide?.detail:undefined)??encounterText('ui.hudTaskOpen'));
+   // Use one path sample for both bearing and distance. Only the central caption moves with the player.
+   const target=navigating?this.guidance:null;
+   this.routeCaption='';
+   if(target&&!target.blocked&&target.distance>0){
+    const step=target.destination.bountyRoute&&s.bounty&&target.instruction===guildName(s.bounty)?AREAS[target.destination.area].name:target.instruction;
+    const distance=target.distance>=1000?`${(target.distance/1000).toFixed(1)}km`:`${Math.ceil(target.distance)}m`;
+    const title=fitRpgLine(step,heading.node.getComponent(UITransform)!.width-6*heading.fontSize,heading.fontSize);
+    this.routeCaption=`${title} ${directionArrow(p,target.bearing,worldCamera.node)} ${distance}`;
    }
   }
+  const caption=navigating?this.routeCaption:compass;
+  if(heading.string!==caption)heading.string=caption;
+  this.layoutTopMessages();
   this.labels.get('weapon')!.string=weapon?.name??'';this.labels.get('toast')!.string=toast;F.tint(this.labels.get('toast')!,toastRole);const healthRole=playerHealthFeedbackRole(p.hp,p.maxHp);F.tint(this.labels.get('health')!,healthRole==='health.player'?'health.text':healthRole);
   for(const[fill,value,max,role]of [[this.health,p.hp,p.maxHp,'health.player'],[this.focus,p.focus,p.maxFocus,resource.feedback]]as const){F.bar(fill,value,max,role);fill.node.active=value>0;}
   // XP is local to this level, using the same curve as the character panel.
@@ -749,30 +774,43 @@ export class Hud {
  }
  private setQuestLine(key:QuestTrackerLine,value:string){this.questTracker?.setLine(key,value);}
  setQuestNotices(game:GameSession,visible:boolean,day=-1,travel:BountyTravel='idle'){
-  // The session already tracks threats and the full disengagement delay.
-  if(!visible||game.state.combat.engagement){
+  if(!visible){
    if(this.noticeRevision!==-1)this.questTracker?.setNotices();
-   this.noticeRevision=-1;return;
+   this.noticeRevision=-1;this.noticeTravel='idle';return;
   }
   const locale=currentLocale(),b=game.state.bounty,seconds=b?.phase==='pursuit'?Math.ceil(b.remaining):0;
-  if(this.noticeSession===game&&this.noticeRevision===game.contentRevision&&this.noticeLocale===locale&&
+  const blocked=travel==='paused'&&!!this.guidance?.blocked;
+  if(this.noticeBlocked===blocked&&this.noticeSession===game&&this.noticeRevision===game.contentRevision&&this.noticeLocale===locale&&
     this.noticeDay===day&&this.noticeTravel===travel&&this.noticeSeconds===seconds)return;
   this.noticeSession=game;this.noticeRevision=game.contentRevision;this.noticeLocale=locale;
   this.noticeDay=day;this.noticeTravel=travel;this.noticeSeconds=seconds;
-  const notices=specialQuestNotices(game);
-  this.questTracker?.setNotices(notices[0],notices.length,bountyNotice(game,travel));
+  this.noticeBlocked=blocked;
+  const notices=specialQuestNotices(game),bounty=bountyNotice(game,travel);
+  if(blocked&&bounty){
+   bounty.status=this.guidance?.blockage?.summary??journeyText('detail.blocked');
+   bounty.action=journeyText('block.inspect');
+  }
+  this.questTracker?.setNotices(notices[0],notices.length,bounty);
  }
- setAutomation(mode:AutomationMode,navigating:boolean,status:string,visible:boolean,paused=false,taskId?:string,experience?:AutomationExperience,waitingMain=false,bossChallenge=false){
+ setAutomation(automation:Automation,status:string,visible:boolean,experience:AutomationExperience,waitingMain:boolean){
+  const {mode,paused,bossChallenge,navigationRow}=automation,navigating=!!automation.destination;
+  const taskId=(automation.destination??automation.pausedDestination)?.taskId;
+  if(this.routeRow!==navigationRow||this.automationState.paused!==paused)this.guidanceDirty=true;
+  this.routeRow=navigationRow;
   this.automationState.mode=mode;this.automationState.navigating=navigating;this.automationState.status=status;this.automationState.paused=paused;this.automationState.taskId=taskId;this.automationState.experience=experience;
   this.automationState.waitingMain=waitingMain;this.automationState.bossChallenge=bossChallenge;this.automationHud?.update(this.automationState,visible&&!this.trainingRange);
   if(this.navigationButton)this.navigationButton.active=visible&&!this.trainingRange;
-  const arrived=!!this.guidance&&!this.guidance.blocked&&!this.guidance.hops&&this.guidance.distance<=1.35;
-  const navigationPaused=paused&&mode==='manual';
-  const taskMode=mode==='quest',taskRunning=taskMode&&!paused,taskPaused=taskMode&&paused;
-  const feedback=navigationFeedback({navigating:navigating||taskRunning,paused:navigationPaused||taskPaused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked});this.miniMap?.setNavigationFeedback(feedback.role);
-  if(this.automationLabel)this.automationLabel.string=bossChallenge?paused?'继续':'停止':waitingMain?'取消等待':this.guidance?.blocked&&(!taskMode||paused)?journeyText('block.inspect'):taskMode?paused?'继续':'停止':arrived?'抵达':'出发';
-  this.questTracker?.setFeedback(navigationFeedback({navigating:taskRunning||bossChallenge&&!paused,paused:taskPaused||bossChallenge&&paused,arrived:!taskMode&&arrived,blocked:!!this.guidance?.blocked}).role);
-  this.questTracker?.setNavigationInteractable(taskMode||bossChallenge||!!this.guidance);
+  const active=navigationRow==='tracker',guide=this.trackerGuide,blocked=!!guide?.blocked;
+  const arrived=!navigationRow&&arrivedAtGuide(guide),waiting=waitingMain&&!navigationRow;
+  this.miniMap?.setNavigationFeedback(navigationFeedback({navigating:!!navigationRow&&!paused,paused:!!navigationRow&&paused,arrived:!navigationRow&&arrivedAtGuide(this.guidance),blocked:!!this.guidance?.blocked}).role);
+  if(this.automationLabel){
+   const inspect=blocked&&!bossChallenge&&(!active||paused);
+   const action=waiting?'取消等待':inspect?journeyText('block.inspect'):
+    active?(paused?'继续':'停止'):arrived?'抵达':guide?'出发':'';
+   if(this.automationLabel.string!==action)this.automationLabel.string=action;
+  }
+  this.questTracker?.setFeedback(navigationFeedback({navigating:active&&!paused,paused:active&&paused,arrived,blocked}).role);
+  this.questTracker?.setNavigationInteractable(active||!!guide||waiting);
  }
  setAimCancelVisible(visible:boolean):void {
   if(this.cancel.active===visible)return;
@@ -841,9 +879,17 @@ export class Hud {
  requestJournal(request:JournalOpenOptions){this.journalRequest={...request};}
  journal(game:GameSession,visited:Record<string,boolean>,options?:JournalOpenOptions){const request=options??this.journalRequest;this.journalRequest=undefined;this.journalPanel??=new AdventureJournalPanel(this,this.mapPanel);this.journalPanel.show(game,visited,request);}
  journalAction(action:string){return this.journalPanel?.handle(action)??false;}
+ resumedJournalIllustration(game:GameSession){
+  if(this.journalRequest||this.journalMode!=='map')return;
+  return this.mapPanel.resumeIllustration(game);
+ }
  get journalMode(){return this.journalPanel?.currentMode??'journal';}
  atlas(game:GameSession,visited:Record<string,boolean>,selected?:string){this.journal(game,visited,{mode:'map',...(selected?{entryId:'area:'+selected,area:selected}:{})});}
  atlasKey(code:number):boolean{return this.mapPanel.key(code);}
+ // Full-screen layers manage their own lifetime across HUD layout changes.
+ isGameplayLayer(child:Node):boolean{
+  return child!==this.modal&&child.name!=='JourneyLoading'&&child.name!=='PreparingPage'&&child.name!=='CampaignScene';
+ }
  // Button.onDisable restores the child target's scale; disable every nested button before destroying any faces.
  private deactivateControls(node:Node){for(const button of node.getComponentsInChildren(Button))button.enabled=false;node.active=false;}
  resize(){
@@ -861,17 +907,19 @@ export class Hud {
   const fontRenderingChanged=characterCacheAvailable!==this.characterCacheEnabled;
   this.characterCacheEnabled=characterCacheAvailable;
   const size=view.getVisibleSize();
-  let safeChanged=false;
+  let safeChanged=false,menuChanged=false;
   if(changed||this.safeRevision!==viewportMetrics.revision){
    this.safeRevision=viewportMetrics.revision;
    const r=sys.getSafeAreaRect(false),key=[r.x,r.y,r.width,r.height,viewportMetrics.devicePixelRatio].join(',');
    safeChanged=this.safeGeometry!==key;this.safeGeometry=key;
+   const menu=viewportMetrics.menuRect,next=menu?[menu.left,menu.top,menu.right,menu.bottom,menu.windowWidth,menu.windowHeight].join(','):'';
+   menuChanged=this.menuGeometry!==next;this.menuGeometry=next;
   }
   if(!fontRenderingChanged&&!touchScaleChanged&&!safeChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
    this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();
-   return (changed||safeChanged)&&!!this.modal.getChildByName('RpgDialog');
+   return (changed||menuChanged)&&!!(this.modal.getChildByName('RpgDialog')||this.modal.getChildByName('MerchantInventoryPanel'));
   }
-  const obsolete=this.root.children.filter(child=>child!==this.modal&&child.name!=='CampaignScene');
+  const obsolete=this.root.children.filter(child=>this.isGameplayLayer(child));
   for(const child of obsolete)this.deactivateControls(child);
   this.miniMap?.destroy();this.miniMap=null;
   for(const child of obsolete)child.destroy();

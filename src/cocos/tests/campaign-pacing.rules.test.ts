@@ -26,6 +26,25 @@ import {CLOCK_QUEST} from '../assets/scripts/data/equipment/GrowingEquipment';
 const world:WorldQuery={move:(from,delta)=>({x:from.x+delta.x,z:from.z+delta.z}),visible:()=>true,height:()=>0};
 const purse=(game:GameSession)=>({xp:game.state.progression.totalXp,gold:game.state.player.gold,iron:game.state.player.iron,runes:game.state.player.runes,cores:game.state.player.cores});
 
+test('arrival is ready before the first gameplay tick and never replays a completed scene',()=>{
+ const game=new GameSession(73014,world);
+ game.enter(AREAS['S01-T1']);
+ const time=game.state.time;
+ game.campaign.queueArrival();
+ assert.deepEqual(game.campaign.pending().map(scene=>scene.id),['border-arrival']);
+ assert.equal(game.state.time,time);
+ const revision=game.contentRevision;
+ game.campaign.queueArrival();
+ assert.equal(game.contentRevision,revision);
+ assert.ok(game.campaign.finish('border-arrival'));
+ const resumed=GameSession.restore(game.snapshot(),world);
+ resumed.campaign.queueArrival();
+ assert.deepEqual(resumed.campaign.pending(),[]);
+ resumed.enter(AREAS.S02);
+ resumed.campaign.queueArrival();
+ assert.deepEqual(resumed.campaign.pending(),[]);
+});
+
 test('special quest notices follow journal discovery and remove completed objectives',()=>{
  const game=new GameSession(73014,world),s=game.state;
  assert.deepEqual(specialQuestNotices(game),[]);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
@@ -10,6 +11,11 @@ import {BOARD,INN,MIRA,POSTINGS,LAST_SLOT,guildDestination,bountyNotice,bountyDe
 import {bountyRoll,bountyTarget,guildStop,guildWeek} from '../assets/scripts/automation/common/Bounty';
 import {guildSteps,mercenaryText as t} from '../assets/scripts/journey/locales/MercenaryText';
 import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
+import {authoredWaypoint} from '../assets/scripts/navigation/common/FastTravel';
+import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
+import {riverDistrict,riverObstacles} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
+import {navigationGuidance} from '../assets/scripts/journey/common/JourneyGuide';
+import {Automation} from '../assets/scripts/automation/common/Automation';
 import {availableRoutes} from '../assets/scripts/automation/common/AutomationRoute';
 import {bountyBox,discovery,opening,guildVault,guildLoot,validateVault,guildSource,openGuildBox} from '../assets/scripts/treasure/common/GuildVault';
 import {equipmentD20} from '../assets/scripts/equipment/common/EquipmentRandom';
@@ -18,6 +24,14 @@ import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
 const inn=AREAS[INN],board=inn.objects.find(o=>o.id===BOARD)!,mira=inn.objects.find(o=>o.id===MIRA)!;
 const world:WorldQuery={height:()=>0,visible:()=>true,move:(p,d)=>({x:p.x+d.x,z:p.z+d.z})};
 const monday=Date.UTC(2026,11,14,2),day=86400000;
+// River fields load their collision plan with the scene. Elsewhere the base
+// area omits terrain barriers such as the water on both sides of a bridge.
+function siteNavigation(id:string){
+ const area=AREAS[id],district=riverDistrict(id);
+ const obstacles=district?riverObstacles(JSON.parse(readFileSync('assets/resources/expedition/'+district.key+'/plan.json','utf8'))):
+  [...area.obstacles,...getTerrain(area).barriers];
+ return new Navigation(area.width,area.depth,obstacles,true);
+}
 function session(level=30,seed=73013,clock=()=>monday,complete=true){
  const g=new GameSession(seed,world,clock),s=g.state;
  awardXp(s.progression,'fixture',cumulativeXp(level));
@@ -52,7 +66,14 @@ function complete(g:GameSession){
 }
 test('HUD shows board, live steps, settlement and daily reset without starting automation',()=>{
  let now=monday;
- assert.equal(bountyNotice(session(5)),undefined);
+ assert.equal(t('group'),'悬赏任务');
+ for(const level of [1,5]){
+  const recruit=session(level);
+  assert.deepEqual(bountyNotice(recruit),{title:t('guild'),status:'今日 0/10',action:'前往',ready:false,travel:'idle'});
+  assert.equal(bountyDestination(recruit.state).objectId,BOARD);
+  assert.equal(bountyDestination(recruit.state).bountyRoute,true);
+  assert.equal(guildVault(recruit.state,recruit.bountyLedger().week).maps.length,0);
+ }
  const g=session(6,73013,()=>now);
  assert.deepEqual(bountyNotice(g),{title:t('guild'),status:'今日 0/10',action:'前往',ready:false,travel:'idle'});
  assert.equal(bountyNotice(g,'running')?.travel,'running');
@@ -63,6 +84,7 @@ test('HUD shows board, live steps, settlement and daily reset without starting a
  assert.deepEqual(bountyNotice(g),{title:t('seal'),status:'调查 1/3',action:'出发',ready:false,travel:'idle'});
  assert.equal(bountyNotice(g,'running')?.action,'停止');
  assert.equal(bountyNotice(g,'paused')?.action,'继续');
+ assert.equal(bountyDestination(g.state).bountyRoute,true);
  assert.equal(bountyDestination(g.state).guildSiteId,guildDestination(g.state)?.guildSiteId);
  assert.ok(!b.continuous);
  b.site=1;b.phase='fight';
@@ -71,6 +93,7 @@ test('HUD shows board, live steps, settlement and daily reset without starting a
  assert.equal(bountyNotice(g)?.status,'追赏 5秒');
  b.phase='won';
  assert.equal(bountyDestination(g.state).objectId,MIRA);
+ assert.equal(bountyDestination(g.state).bountyRoute,true);
  assert.deepEqual(bountyNotice(g),{title:t('seal'),status:'已完成',action:'交差',ready:true,travel:'idle'});
  assert.deepEqual(bountyNotice(g,'running'),{title:t('seal'),status:'已完成',action:'停止',ready:true,travel:'running'});
  assert.deepEqual(bountyNotice(g,'paused'),{title:t('seal'),status:'已完成',action:'继续',ready:true,travel:'paused'});
@@ -89,11 +112,12 @@ test('thirty contracts, every signed route, encounter, letter and day gate',()=>
   const group=boardFor(job),post=GUILD_POSTINGS[job],a=AREAS[post.area];
   let now=monday;const g=session(job==='badge'?20:group.level,73013,()=>now);
   const path=availableRoutes(g,AREAS).get(a.id);assert.ok(path?.length,job);
-  const nav=new Navigation(a.width,a.depth,a.obstacles,true);
+  const nav=siteNavigation(a.id),arrival=authoredWaypoint(a)!.point;
   for(let v=0;v<3;v++){
    let point=path[path.length-1].entry;
+   assert.ok(nav.path(arrival,post.routes[v][0]).length,job+' '+v+' from waypoint');
    for(const step of post.routes[v]){
-    assert(!nav.blocked(step,.55),job);
+    assert(!nav.blocked(step,.9),job+' '+v+' '+JSON.stringify(step));
     assert(nav.path(point,step).length,job+v+' '+JSON.stringify(point));point=step;
    }
    assert.equal(guildSteps(job,v).length,3);
@@ -190,6 +214,59 @@ function checkpoint(){
  assert(g.equip('SQ_LUCKY_RING','ringLeft'));
  return g;
 }
+function ferryWorld():WorldQuery{
+ const nav=siteNavigation('B16');
+ return {height:getTerrain(AREAS.B16).height,visible:(a,b)=>nav.visible(a,b),path:(a,b)=>nav.path(a,b),
+  move:(p,d,r)=>{
+   const x=p.x+d.x,z=p.z+d.z;
+   return [{x,z},{x,z:p.z},{x:p.x,z}].find(q=>!nav.blocked(q,r))??{x:p.x,z:p.z};
+  }};
+}
+test('the third ferry order resumes at the riverbank, investigates the leak and completes the crossing',()=>{
+ const original=checkpoint(),area=AREAS.B16,w=ferryWorld();
+ for(let i=0;i<2;i++){accept(original,'ferry');complete(original);}
+ accept(original,'ferry');original.enter(area,authoredWaypoint(area)!.point);
+ const game=GameSession.restore(original.snapshot(),w),s=game.state,order=s.bounty!;
+ game.enter(area,s.player);
+ assert.equal(order.variant,2);
+ const dest=bountyDestination(s);
+ assert.equal(dest.label,'查漏水处');
+ assert.equal(navigationGuidance(game,AREAS,w,dest)?.blocked,false);
+ const {phases}=runFerry(game,w);
+ assert.deepEqual([...phases],['0/track','1/track','2/track']);
+ assert.equal(game.bountyLedger().records.length,2);
+});
+function runFerry(g:GameSession,w:WorldQuery){
+ const s=g.state,order=s.bounty!,pilot=new Automation();
+ pilot.setMode('bounty');
+ const phases=new Set<string>();
+ let foughtOnRoad=false;
+ for(let frame=0;frame<4000&&pilot.active&&order.phase!=='paid';frame++){
+  phases.add(order.site+'/'+order.phase);
+  if(!order.site&&s.combat.engagement)foughtOnRoad=true;
+  const step=pilot.update(g,w,AREAS,.05);
+  if(step.prepare)g.allocateAutomaticProgression();
+  if(step.equip)g.equip(step.equip.item,step.equip.slot);
+  if(step.pickup)g.pickupLoot(step.pickup);
+  g.advance(.05,step.input);
+ }
+ assert.ok(pilot.active,pilot.status);
+ assert.equal(order.phase,'paid',pilot.status);
+ assert.equal(bountyDestination(s).objectId,MIRA);
+ assert.ok(!order.continuous);
+ return {foughtOnRoad,phases};
+}
+test('a single ferry order clears the entry pack, continues all three steps and keeps manual turn-in',()=>{
+ const area=AREAS.B16,w=ferryWorld();
+ const g=startCheckpoint(CHECKPOINTS[CHECKPOINTS.length-1],'WAR',w),s=g.state;
+ g.enter(AREAS[s.area],s.player);
+ accept(g,'ferry');
+ g.enter(area,AREAS.B13.exits.find(e=>e.to===area.id)!.entry);
+ const {phases,foughtOnRoad}=runFerry(g,w);
+ assert.ok(foughtOnRoad);
+ assert.ok(phases.has('1/fight')&&phases.has('2/track'));
+ assert.equal(g.bountyLedger().records.length,0);
+});
 test('one real chapter-three save keeps all 90 receipts, letters, opened boxes and equipped loot',()=>{
  let now=Date.now();
  const restore=(g:GameSession)=>GameSession.restore(g.snapshot(),world,()=>now);

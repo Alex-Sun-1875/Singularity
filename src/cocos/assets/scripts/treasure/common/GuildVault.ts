@@ -5,7 +5,7 @@ import {chestPrize,chestDiceCount} from '../../data/treasure/ChestRewards';
 import {chestById,chestSource} from '../../data/treasure/TreasureCatalog';
 import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
 import {gemTierForLevel} from '../../data/gems/Gems';
-import {guildTier,guildPrize,MAP_ROOMS,WEEKLY_ORDERS,type GuildTier} from '../../data/automation/GuildRewards';
+import {guildTier,guildPrize,MAP_ROOMS,WEEKLY_ORDERS,GUILD_MAP_LEVEL,type GuildTier} from '../../data/automation/GuildRewards';
 import {legendary} from '../../data/automation/GuildPostings';
 import {guildWeek,type BountyReceipt} from '../../automation/common/Bounty';
 
@@ -44,7 +44,7 @@ export function guildVault(s:GameState,week:number){
   if(!legendary(b.kind))counts.set(w,(counts.get(w)??0)+1);
  }
  const maps:GuildMap[]=[];
- if(s.progression.level>=6)for(let i=0;i<((counts.get(week)??0)>=WEEKLY_ORDERS?3:2);i++){
+ if(s.progression.level>=GUILD_MAP_LEVEL)for(let i=0;i<((counts.get(week)??0)>=WEEKLY_ORDERS?3:2);i++){
   const m=roomMap(s.seed,week,i);
   if(!discovery(s,m.id)?.paid)maps.push(m);
  }
@@ -141,7 +141,7 @@ export function validateVault(s:GameState){
   if(!r||typeof r.paid!=='boolean'||!Array.isArray(r.rolls)||JSON.stringify(r.rolls)!==JSON.stringify(faces(s.seed,key,r.rolls.length===2)))fail();
   if(isMap){
    const d=r as Discovery;
-   if(!validMap(id)||!Number.isInteger(d.level)||d.level<6||d.level>Math.min(10,s.progression.level))fail();
+   if(!validMap(id)||!Number.isInteger(d.level)||d.level<GUILD_MAP_LEVEL||d.level>Math.min(10,s.progression.level))fail();
    continue;
   }
   const b=boxes.get(id)??fail(),draw=r as GuildDraw;

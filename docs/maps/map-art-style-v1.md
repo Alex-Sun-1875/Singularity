@@ -1,5 +1,7 @@
 # 地图美术与跨视图设计规范
 
+新增或重制前先按[地图与跨章回访](../design/standards/world.md)判断现有地点能否承接任务。只增加后续阶段事件和敌人时，沿用已有实景与传送落点。
+
 2026-12-03 的[石桥镇街面、建筑与网页对照](../design/warrior-echo-and-map-art-v1.md#石桥镇作为建筑与地图样例)记录了本规范在旅店、市场与桥头的具体应用。
 
 区域插画表达地区之间的距离和方向，行走地图按角色步幅、通行宽度和交战距离布置。两者用地标、路线关系与地方色彩互相辨认。铁誓边境的石桥、断岳高地的双坑和誓火深城的圆炉，在两个尺度下都应有清楚的剪影。[铁誓边境](../../src/cocos/assets/resources/atlas/stonebridge.png) · [断岳高地](../../src/cocos/assets/resources/atlas/highlands.png) · [誓火深城](../../src/cocos/assets/resources/atlas/undercity.png)

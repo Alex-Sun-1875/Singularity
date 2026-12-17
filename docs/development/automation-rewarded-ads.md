@@ -1,6 +1,6 @@
 # 激励视频与自动操作时长
 
-完整观看一次 TapTap 激励视频，可解锁 **30 分钟自动／挂机共用时长**。按 2026-11-18 确认的范围，仅 TapTap 的 release 档位启用。微信小游戏、HTML 及 TapTap dev／test 免费使用自动／挂机。真实广告位仍待后台关联。
+适用档位、奖励、开始与暂停见[自动操作与共用时长](../design/standards/automation.md#激励视频与共用时长)。此处维护广告位、回调、持久化与平台验证。真实广告位仍待后台关联。
 
 ## 当前开关与后台配置
 
@@ -11,18 +11,14 @@
 
 ## 已准备的流程
 
-1. 启用入口后，点击自动或挂机时检查共用余额；有余额直接按既有模式切换、恢复和停止。
-2. 无余额时打开公共暗金弹窗，显示30分钟奖励、剩余时长与“观看广告”操作；不会因打开顶部菜单或到时自动播放广告。
-3. 玩家主动观看后，通过 `tap.createRewardedVideoAd({adUnitId})`、`load()`、`show()` 接入。只有 `onClose` 中的 `isEnded === true` 才结算时长；`show()` 成功、取消、缺少回调数据、错误和超时都不能奖励。
-4. 结算成功并通过存储写后校验后，显示开始自动／挂机按钮。由玩家点击开始，避免广告关闭、后台返回或登录检查期间意外启动。
-5. 提前关闭或失败不增加时长；重复点击被串行锁拦截，监听使用同一引用移除，旧请求的迟到回调不能完成新请求。奖励按观看前捕获的领取序号去重。
-6. 时长耗尽暂停自动操作并提示，保留模式／任务上下文；再次点击模式才提供续用选择。手动操作和普通目标寻路保留原规则。
+1. [ChapterGame](../../src/cocos/assets/scripts/app/ChapterGame.ts) 的 `handleAutomationUnlock` 检查余额，保留停止和恢复操作。无余额时复用 [AutomationUnlockPanel](../../src/cocos/assets/scripts/automation/runtime/AutomationUnlockPanel.ts) 显示奖励时长、余额和观看按钮。
+2. 玩家主动观看后，通过 `tap.createRewardedVideoAd({adUnitId})`、`load()`、`show()` 接入。仅 `onClose` 明确返回 `isEnded === true` 才结算。`show()` 成功、取消、缺少回调数据、错误和超时都不能奖励。
+3. 串行锁拦截重复点击，用同一引用移除监听。旧请求的迟到回调不能完成新请求。按观看前的领取序号去重。存储写后校验成功才启用开始按钮。
 
 ## 计时与持久化
 
-- 只对前台、未暂停且实际运行的 `quest`／`idle` 模式扣减。手动接管、菜单、剧情、检定、加载、死亡、横屏限制和后台不计时。等待怪物刷新仍属于挂机运行。
-- 使用实际前台帧时间，不用玩法模拟的0.1秒帧长截断值；切换模式共用同一账本，不重新赠送时长。
-- `AutomationTimeBank` 经 `PlatformServices` 保存 `sword-fire.automation-time.v1`；沿用公共存储命名空间，实际仅在 TapTap release 使用。账本独立于成长存档，新建旅程不重置已获得的余额，也不改写装备、经验、每日额度或掉落规则。dev／test 不读取、扣减或更改该余额。
+- `advanceAutomationTime` 核对前台运行与暂停状态，覆盖 `quest`、`idle` 和 `bounty`，排除 `manual` 和靶场。使用实际前台帧时间，避免套用玩法模拟的 0.1 秒帧长上限。
+- [AutomationTimeBank](../../src/cocos/assets/scripts/automation/common/AutomationTimeBank.ts) 经 `PlatformServices` 保存 `sword-fire.automation-time.v1`。使用公共存储命名空间，与成长存档隔离，仅 TapTap release 使用。
 - 完成视频后先保存新增时长，保存失败仅重试同一份记录，不要求重看广告，不允许先使用未验证的余额。读取损坏时保留原记录，不静默重置。
 - 运行时最多提前保存15秒用量，正常暂停／退出归还未用部分，避免每帧写存储和重启恢复已花时长。进程被直接终止可能损失最多15秒；这属于当前本地持久化方案的限制。
 - 这是客户端本地余额，未接入服务端广告奖励校验或账号云端同步，不宣称能防御本地存储篡改。

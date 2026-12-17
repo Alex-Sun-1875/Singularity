@@ -440,12 +440,12 @@ export class GameSession {
   this.state.projectiles=[];this.state.fireZones=[];this.state.action=null;this.state.dialogue=null;this.previous={x:0,z:0};this.merchant=null;this.merchantAnchor=null;this.navigation.clear();
   this.state.barrels=area.obstacles.filter(o=>o.kind==='barrel').map((o,i)=>({id:`${area.id}:barrel:${i}`,x:o.x,z:o.z,fuse:-1,exploded:!!this.state.flags[`${area.id}:barrel:${i}:exploded`]}));
   this.state.flags[`visited:${area.id}`]=true;
+  if(!fastTravel&&playableArea(area.id))this.state.flags[`waypoint:${area.id}`]=true;
   if(!fastTravel&&chapterForArea(area.id)>=2&&unlockSkills(this.state.progression,true)){
    activateCombatLoadout(this.state.combat,this.state.progression);this.state.progression.ultimateGiftClaimed=true;this.state.combat.charge=0;
    this.emit('notice','全部技能已开放为1级，获得2技能点。');this.spendAutomaticSkillPoints();
   }
   if(!fastTravel&&area.checkpoint&&this.safe())this.setCheckpoint();
-  if(!fastTravel)this.discoverWaypoint();
   recordPetChapterEntry(this.state);this.petCombat.clearTransient();this.recalculate();this.changed();this.emit('area',area.name,{id:area.id});return this.drain();
  }
  private syncEarlyEnemies(){
@@ -1011,7 +1011,6 @@ export class GameSession {
   this.combatRules.pruneActionEffects();
   this.updateCombatEngagement();
   if(this.state.bounty&&this.state.player.hp>0)this.mercenaries.progressBounty(dt);
-  this.discoverWaypoint();
   const task=this.journey.currentTask();
   if(task&&task.goal!=='observe'&&this.state.player.hp>0&&this.safe()&&this.journey.complete(task.id))this.campaign.task(task.id);
   // The active encounter already is authoritative. Detach it at snapshot/travel, not every rendered frame.
@@ -1679,17 +1678,9 @@ export class GameSession {
  private canComplete(){const f=this.state.flags;return f.captain_defeated&&f.gate_raised&&f.recovered&&f.read_letter&&f.meeting&&f.workers_released&&(f.trap_handled||f.trap_disabled)&&f.choice_made;}
  questObjective():string{if(this.areaDef?.objects.some(o=>o.action==='journey_board'))return this.journey.taskHint();const f=this.state.flags;if(f.m8_complete)return '终局已完成 · 可继续探索已开放道路';if(!f.accepted&&!f.independent_clue&&!f.recovered)return f.rejected?'向信使或军营取得独立线索':'与弥菈谈委托，或向信使独立追查';if(!f.recovered)return '找回圣匣车中被截获的原信与完整星片';if(!f.read_letter)return '亲自阅读遗物匣中的原信';if(!f.meeting)return '前往 U1-04 长桌，与伊芙琳见面并表明立场';if(!f.workers_released)return '前往 U1-05 释放被扣押的工匠';if(!f.workers_departed)return '从 U1-05 核验过的出口带工匠实际离场';if(!f.captain_defeated)return '回地表击败 S10 莫德兰';if(!f.gate_raised)return '亲手抬起 S10 横杆，领取未熄之誓';if(!f.choice_made)return '回 U1-04 长桌确认救援与星片的约定';if(!f.m3_heat_test)return '前往 H03 疏散工位，实际完成散热回退试验';if(!f[GARETH_BANNER])return '前往 H18 沉渡旧栈桥，查明加雷斯守船的军令';if(!f[INTERLOCK_CONFIRMED])return '在 H08 对照军令和从磨坊带来的闸钥';if(!f.m4_bridge_open)return '在 H08 接回手柄，放下通往军械岸的矿桥';if(!f.m4_bridge_reward)return '在 H09 打开桥后武备台';if(!f[HRAG_HUNT_OPEN])return '在 H09 与同伴商量去沉钟泄洪闸的准备';if(!f[HRAG_SLUICE_SAFE])return '前往 H19 阻止赫拉格，并在干阶核对撤离情况';if(!f.m4_contact)return '前往 U1-08，建立第一次可中止接触';if(!f.m5_pressure)return '从 U2-03 内侧分区泄压，打开深闸';if(!f.m5_archive)return '在 U2-06 核验两个角度的原刻与现代拓本';if(CHAPTER_THREE_OPEN&&!this.state.receipts[campaignStageKey('c3-mirrors')])return f.core_plans_known?'返回 U2-05 沉钟禁域，在东北水道击败渊潮巨兽':'前往 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.m6_verified)return '在 B10 战后完成校光、复秤、封签并开匣';if(!f.m7_prepared)return '在 F04 或 F07 实际核验一条安全出口';if(!f.west_tower_down||!f.east_tower_down)return `亲手卸下${!f.west_tower_down?' F09 西':''}${!f.east_tower_down?' F10 东':''}弩台固定销`;if(!f['boss_defeated:BOSS_R4'])return '进入 F13 决战庭，击败阿德里安';if(!f.m7_vault)return '在 F14 转动同侧绞盘，开启黑冠主箱';if(!f.core_plans_known)return '在 U2-07 解除镜阵，取得迁行与静眠原图';if(!f.core_exit_verified)return '在 U1-08 实走迁行口，核验两端安全线';return '回 U1-08 选择并亲手执行终局方案';}
  private fastTravelOrigin:{state:GameState;area:AreaDef}|undefined;
- private discoverWaypoint():void {
-  const area=this.areaDef;if(!area||this.state.flags[`waypoint:${area.id}`])return;
-  const waypoint=authoredWaypoint(area);
-  if(waypoint&&dist(this.state.player,waypoint.point)<=3&&this.safe()&&!this.inCombat()){
-   this.state.flags[`waypoint:${area.id}`]=true;this.changed();
-  }
- }
  fastTravelAvailability(area:AreaDef,bossKey?:string):{available:boolean;reason:string} {
   const s=this.state,boss=bossKey?new BossDirectory({[area.id]:area}).find(this,bossKey):undefined;
-  // A previously defeated directory target can use its map's authored entrance
-  // even when that map has no ordinary waypoint. Map travel keeps its own unlock.
+  // Boss directory travel checks the defeated target separately from map unlocks.
   const waypoint=authoredWaypoint(area),point=bossKey?waypoint?.point??area.spawn:waypoint?.point;
   const blocked=(reason:string)=>({available:false,reason});
   if(riverChapterArea(area.id)&&(!campaignChapterReady(s,3)||area.id==='B10'&&!s.receipts[campaignStageKey('c3-crane')]))return blocked(mapText('map.notUnlocked'));

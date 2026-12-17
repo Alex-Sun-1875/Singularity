@@ -10,9 +10,10 @@ const memoryObservations=Array.from({length:11},(_,i)=>({source:'synthetic-test-
 const {evaluateDeviceReport}=require('../tools/performance/device-gate.cjs');
 const {parseProcStat,parseGraphicsLog,inspectNativeUi,parsePssSnapshot}=require('../tools/performance/android.cjs');
 const {assertSourcePolicy,assertBuildPolicy,assertEnginePolicy,assertMinigameEntryPolicy}=require('../tools/render-policy.cjs');
-const {fixTextureUpload}=require('../tools/fix-webgl-mip.cjs');
+const {fixTextureUpload,patchMinigameBuild}=require('../tools/fix-webgl-mip.cjs');
 const {compactMeshUploads,compactSkinningUploads}=require('../tools/compact-webgl-mesh-uploads.cjs');
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {useBakedAnimation} from '../assets/scripts/actors/common/AnimationMode';
@@ -45,6 +46,26 @@ test('the Web export clamps both 2D mip extents before calculating compressed by
  assert.equal(patched,upload.replace(dimensions,'Math.max(1,w+p.x===t.width>>m?w:r.width),h=Math.max(1,s+p.y===t.height>>m?s:r.height)')+cube);
  assert.throws(()=>fixTextureUpload(cube),/Expected one/);
  assert.throws(()=>fixTextureUpload(upload+upload),/Expected one/);
+});
+test('minigame engine uploads the final ASTC block on both orientations of a rectangular atlas',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'minigame-mips-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const file=path.join(dir,'cocos-js','cc.123ab.js');
+ fs.mkdirSync(path.dirname(file));
+ const source=`const p={x:0,y:0},w=t.width>>m,s=t.height>>m,r={width:w,height:s};
+ switch(3553){case 3553:var d=w+p.x===t.width>>m?w:r.width,h=s+p.y===t.height>>m?s:r.height;
+ gl.compressedTexSubImage2D(3553,m,p.x,p.y,d,h,t.format,Math.ceil(d/4)*Math.ceil(h/4)*16);}`;
+ fs.writeFileSync(file,source);
+ patchMinigameBuild(dir);
+ const upload=new Function('t','m','gl',fs.readFileSync(file,'utf8'));
+ for(const [width,height]of [[1024,512],[512,1024],[1024,1024]]){
+  const levels:number[][]=[];
+  const gl={compressedTexSubImage2D(...args:number[]){levels.push([args[4],args[5],args[7]]);}};
+  for(let m=0;m<=10;m++)upload({width,height},m,gl);
+  assert.deepEqual(levels[0],[width,height,width*height]);
+  assert.deepEqual(levels[9],[width/512,height/512,16]);
+  assert.deepEqual(levels[10],[1,1,16]);
+ }
 });
 test('the Web engine keeps draw ranges while publishing active vertices and changed UI indices',()=>{
  const source=`

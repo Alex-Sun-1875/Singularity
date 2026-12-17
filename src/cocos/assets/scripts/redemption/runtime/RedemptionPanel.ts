@@ -1,3 +1,6 @@
+import {gearReward,gemBank,materials,type RewardItem,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {rewardArt} from '../../shared/ui/RewardAtlas';
+import {rewardText as R} from '../../shared/i18n/RewardText';
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
 import type {RedemptionReward} from '../../data/redemption/RedemptionCampaigns';
 import {SUPPLIES} from '../../data/equipment/Supplies';
@@ -39,6 +42,19 @@ export function suspendRedemptionInput(hud:Hud):void {
  const input=inputs.get(hud);if(input?.edit.isValid)input.edit.blur();if(input){input.focused=false;input.lastBlur=Date.now();}
 }
 const rewardLabel=(reward:RedemptionReward)=>{const name=reward.kind==='equipment'?EQUIPMENT[reward.item]?.name??reward.item:reward.kind==='supply'?SUPPLIES[reward.item].name:reward.kind==='stone'?`强化石${GEM_TIER_NAMES[reward.tier]}阶`:({gold:'金币',iron:'铁',runes:'符纹',cores:'锻造芯',drills:'开孔材料'} as const)[reward.kind];return `${name} ×${reward.amount}`;};
+function redemptionItems(record:Pick<ReturnType<GameSession['redemption']['records']>[number],'weapon'|'gems'|'rewards'>,remaining:Record<string,number>={}){
+ const items:RewardItem[]=record.weapon?[gearReward(record.weapon)]:[];
+ for(const reward of record.rewards??[]){
+  const quantity=reward.amount;
+  if(reward.kind==='equipment')items.push({...gearReward(reward.item),quantity,value:quantity>1?undefined:EQUIPMENT[reward.item]?.quality});
+  else if(reward.kind==='supply'){const supply=SUPPLIES[reward.item];items.push({icon:supply.groundArt,label:supply.name,quantity});}
+  else if(reward.kind==='stone')items.push({icon:rewardArt('stone'),label:'强化石'+GEM_TIER_NAMES[reward.tier]+'阶',quantity});
+  else items.push(...materials({[reward.kind]:quantity}));
+ }
+ const bank:Record<string,number>={};
+ for(const g of record.gems){const key=g.stat+':'+g.tier;bank[key]=(bank[key]??0)+g.units;}
+ return [...items,...gemBank(bank,remaining)];
+}
 const units=(bank:Record<string,number>|undefined)=>Object.values(bank??{}).reduce((sum,n)=>sum+n,0);
 const route=(suffix:string)=>'redemption:'+suffix;
 const ui=(suffix:string)=>'redemption-ui:'+suffix;
@@ -154,12 +170,17 @@ export function renderRedemptionMenu(hud:Hud,game:GameSession,menu:string,v:Rede
  if(menu.startsWith(route('record:'))||menu===route('result')||menu===route('pending')){
   const grantId=menu.startsWith(route('record:'))?menu.slice(route('record:').length):v.lastGrantId,record=game.redemption.records().find(r=>r.grantId===grantId);
   if(!record){show(t('records.title'),t('records.empty'),[]);return true;}
-  const count=units(record.remaining),body=(v.feedback?v.feedback+'\n':'')+(count?t('records.pending',{count}):t('records.saved'));
-  show(t('records.detail'),body+(count&&!pending.allowed?'\n'+pending.reason:''),recordRows(record),[{back:true,label:t('action.back'),action:route('records')},...(count?[pendingButton]:[]),{label:t('records.new'),action:ui('new')}]);return true;
+  const count=units(record.remaining),body=count?t('records.pending',{count}):v.feedback||t('records.saved');
+  showRewardPanel(hud,{title:R.redeemed,source:redemptionCampaignById(record.campaignId)?.name,scene:'vault',
+   items:redemptionItems(record,record.remaining),note:body+(count&&!pending.allowed?' '+pending.reason:''),
+   actions:[...(count?[pendingButton]:[]),{label:t('action.back'),action:route('records')},{label:t('records.new'),action:ui('new')}]});return true;
  }
  const q=game.redemption.quote(v.code,v.selection),campaign=q.campaign;
  if(!campaign){v.feedback=t('entry.invalid');entry(hud,v);return true;}
- if(q.record){show(t('records.detail'),t('entry.claimed'),recordRows(q.record),[{back:true,label:t('action.back'),action:'redemption'},{label:t('entry.records'),action:route('records')}]);return true;}
+ if(q.record){
+  const remaining=game.redemption.records().find(r=>r.grantId===q.record!.grantId)?.remaining;
+  showRewardPanel(hud,{title:R.redeemed,source:campaign.name,scene:'vault',note:t('entry.claimed'),items:redemptionItems(q.record,remaining),
+   actions:[{label:t('action.back'),action:'redemption'},{label:t('entry.records'),action:route('records')}]});return true;}
  if(menu===route('weapon')){
   const current=EQUIPMENT[game.state.equipment.weapon],currentPower=equipmentWeaponStrength(game.state.equipment.weapon,game.state.progression.level);show(t('weapon.title'),t('weapon.hint')+'\n'+t('weapon.current',{name:current?.name??'',power:currentPower})+(v.feedback?'\n'+v.feedback:''),q.weaponOptions.map(option=>{
    const item=EQUIPMENT[option.id];return {label:option.name+(v.selection.weapon===option.id?' · '+t('weapon.selected'):''),detail:t('weapon.facts',{quality:item.quality,kind:item.weaponFamily??item.kind,level:item.requiredLevel??item.level})+'\n'+weaponDetail(option.id,game.state.progression.level)+(option.reason?'\n'+option.reason:''),icon:equipmentIcon(item),action:ui('weapon:'+option.id),disabled:!option.available};

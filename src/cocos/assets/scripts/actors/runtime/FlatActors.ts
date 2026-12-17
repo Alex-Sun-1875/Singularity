@@ -11,7 +11,7 @@ import {MONSTER_ACTORS} from '../../data/world/MonsterEcology';
 import {campaignBattle,type CampaignBeat} from '../../data/cinematics/CampaignScenes';
 import {CAMPAIGN_SPEAKERS,campaignCastModels,type CampaignScene} from '../../cinematics/common/CinematicTypes';
 import {cinematicMark,type CinematicFraming,type CinematicPose} from '../../cinematics/runtime/CinematicBlocking';
-import type {GameEvent,InteractionDef,Point} from '../../core/Contracts';
+import type {GameEvent,InteractionDef,Point,EnemySpawn} from '../../core/Contracts';
 import {npcTurn,type NpcConversation} from './NpcMotion';
 import {impactStyle,impactKey,falconLean,type EnemyContact} from '../../data/combat/CombatImpact';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
@@ -203,6 +203,24 @@ export class FlatActors {
  private concept(modelId:string):string {
   if(!CONCEPTS.has(modelId)&&!NPC_ART.has(modelId))throw new Error(`Missing independent flat character artwork for '${modelId}'`);
   return modelId;
+ }
+ /** Match createEnemy's native/painted choice before the destination scene exists. */
+ static destinationArt(enemies:readonly EnemySpawn[]){
+  const cast=new Set<string>(),native=new Set<string>();
+  for(const enemy of enemies.slice().sort((a,b)=>Number(!!b.bossId)-Number(!!a.bossId))){
+   const appearance=enemyProfile(enemy)?.bossAppearance;
+   const model=!appearance&&enemy.bossId&&BOSS_NATIVE_MODELS[enemy.bossId];
+   if(model){native.add(model.prefab);continue;}
+   const id=enemyConcept(enemy,appearance);
+   cast.add(BOSS_FLAT_ASSETS[id]??RESOURCE+id);
+  }
+  return {cast:Array.from(cast),native:Array.from(native)};
+ }
+ static firstImage(manifest:FlatActorManifest){
+  // A packed boss has different atlases for each pose. Warm the idle sheet only.
+  const first=manifest.packedAtlases&&Object.values(manifest.packedAtlases.frames)[0];
+  const image=first?Object.values(first)[0]?.image:manifest.actions.idle?.frameImages?.[0]??manifest.actions.idle?.image??manifest.image;
+  return image&&imageName(image);
  }
  async load(modelId:string):Promise<FlatAsset>{
   if(this.disposed)throw new Error('Flat actors were destroyed before loading '+modelId);

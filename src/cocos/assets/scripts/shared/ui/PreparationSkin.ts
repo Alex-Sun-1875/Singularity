@@ -31,9 +31,10 @@ export class PreparationSkin {
   }
   return {stage,figureWidth:figureH*s.figureAspect*u};
  }
- static art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number,sliced=false){
-  const s=UiSkin.asset(parent,preparationSkinAsset(id),w*ui.scale,h*ui.scale,sliced,ui.scale*D.canvas.width/D.canvas.sourceWidth);s.node.setPosition(x,y);
-  if(x===0&&y===0&&['side-tab','side-tab-selected','card','selection-row','skill-row','point-counter','step','scope-active','chip','button-dark','button-gold'].includes(id))ui.feedback(parent,w*ui.scale,h*ui.scale,0,s.node);
+ static art(ui:RpgPanel,parent:Node,id:string,x:number,y:number,w:number,h:number,mode:boolean|'contain'=false){
+  const s=UiSkin.asset(parent,preparationSkinAsset(id),w*ui.scale,h*ui.scale,mode,ui.scale*D.canvas.width/D.canvas.sourceWidth);s.node.setPosition(x,y);
+  if(x===0&&y===0&&['side-tab','side-tab-selected','card','selection-row','skill-row','point-counter','step','scope-active','chip','button-dark','button-gold'].includes(id))ui.feedback(parent,w*ui.scale,h*ui.scale,0,s.node,
+   id.startsWith('side-tab')||id==='point-counter'||id==='step'?F.color('control.hover',78):undefined);
   return s;
  }
  static rule(ui:RpgPanel,parent:Node,x:number,y:number,w:number){return this.art(ui,parent,'rule',x,y,w,D.decoration.ruleHeight);}

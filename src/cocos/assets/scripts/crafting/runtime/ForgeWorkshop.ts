@@ -1,3 +1,5 @@
+import {gearReward,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {rewardText as R} from '../../shared/i18n/RewardText';
 import {Label,Node,UITransform} from 'cc';
 import type {MenuRow} from '../../shared/ui/MenuPanel';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
@@ -104,7 +106,15 @@ export function workshopList(ui:RpgPanel,title:string,summary:string,rows:MenuRo
 }
 export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  const s=game.state,worn=new Set(Object.values(s.equipment)),ids=Object.keys(s.inventory).filter(id=>s.inventory[id]>0&&EQUIPMENT[id]?.kind!=='spell').sort((a,b)=>Number(a!==s.equipment.weapon)-Number(b!==s.equipment.weapon)||Number(worn.has(b))-Number(worn.has(a))||a.localeCompare(b));
- const requested=menu.split(':')[1],id=ids.includes(requested)?requested:s.equipment.weapon,item=EQUIPMENT[id],q=game.forging.enhancement(id),v=q.view!,result=menu.startsWith('forge-result:')||menu.startsWith('forge-cost:')&&menu.split(':')[2]==='result',pool=menu.startsWith('forge-pool:'),costDetails=menu.startsWith('forge-cost:'),ui=new RpgPanel(hud,game,'forge','ForgeWorkshop',true),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=ui.contentTop,b=ui.contentBottom,h=b-a;
+ const requested=menu.split(':')[1],id=ids.includes(requested)?requested:s.equipment.weapon,item=EQUIPMENT[id],q=game.forging.enhancement(id),v=q.view!,result=menu.startsWith('forge-result:')||menu.startsWith('forge-cost:')&&menu.split(':')[2]==='result',pool=menu.startsWith('forge-pool:'),costDetails=menu.startsWith('forge-cost:');
+ if(menu.startsWith('forge-result:')&&v.lastRoll){
+  const roll=v.lastRoll;
+  showRewardPanel(hud,{title:R.upgrade,scene:'forge',source:item.name,rolls:[roll.score],heading:roll.added?R.addStat:R.boostStat,
+   items:[{...gearReward(id),label:FORGING_STAT_NAMES[roll.stat]+' '+forgingValue(roll.stat,roll.amount),value:'+'+(v.rank-1)+' → +'+v.rank}],
+   actions:[{label:q.step?R.more:R.forge,action:'forge-item:'+id},{label:R.cost,action:'forge-cost:'+id+':result'},{label:R.pool,action:'forge-pool:'+id}]});
+  return true;
+ }
+ const ui=new RpgPanel(hud,game,'forge','ForgeWorkshop',true),u=ui.scale,hu=ui.hit/u,gap=ui.gap/u,a=ui.contentTop,b=ui.contentBottom,h=b-a;
  const unlock=forgingNextUnlock(s.progression.level),next=unlock&&unlock.rank<=v.maximum?unlock:undefined;
  const pane=(left:number,w:number,name:string)=>{const n=ui.surface(ui.panel,ui.x(left+w/2),ui.y((a+b)/2),w*u,h*u,C.background);n.name=name;return n;},left=pane(8,230,'ForgeEquipmentList'),middle=pane(246,316,'ForgeItem'),right=pane(572,264,'ForgeAction');ui.drape(right,264*u,h*u);
  const text=(parent:Node,value:string,x:number,y:number,w:number,height=25,size=14,color=C.ink,center=false)=>{const label=ui.text(parent,value,x*u,y*u,w*u,height*u,color,size*u);if(center)label.horizontalAlign=Label.HorizontalAlign.CENTER;return label;};

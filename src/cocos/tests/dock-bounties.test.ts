@@ -5,7 +5,7 @@ import type {Point,WorldQuery} from '../assets/scripts/core/Contracts';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {DOCK_JOBS,DOCK_POSTINGS,type DockJob} from '../assets/scripts/data/chapters/chapter-01/DockBounties';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
-import {BOARD,INN,MIRA,POSTINGS,RESULT,guildDestination} from '../assets/scripts/journey/common/MercenaryContracts';
+import {BOARD,GUILD,INN,MIRA,POSTINGS,RESULT,bountyDestination,guildDestination} from '../assets/scripts/journey/common/MercenaryContracts';
 import {bountyReady,bountyTarget,guildStop,guildVariant,type BountyKind} from '../assets/scripts/automation/common/Bounty';
 import {Automation} from '../assets/scripts/automation/common/Automation';
 import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
@@ -35,7 +35,40 @@ function restore(game:GameSession){
  return copy;
 }
 
-test('dock postings use the guild unlock, a shared day limit, locked terms and a non-repeating cycle',()=>{
+test('level one can sign either field bounty, retain the order and still browse apprentice jobs',()=>{
+ for(const kind of ['wanted','hunt'] as const){
+  const g=session(1);
+  g.interact(board);
+  assert.deepEqual(g.mercenaries.guildOffers().map(o=>o.kind),['wanted','hunt']);
+  assert.equal(g.mercenaries.postings().length,3);
+  const action=g.state.dialogue!.options.find(o=>o.id.startsWith('sign:'+kind+':'));
+  assert.ok(action);g.choose(action.id);
+  const b=g.state.bounty!;
+  assert.equal(b.level,1);assert.equal(b.kind,kind);assert.equal(b.area,'S02');
+  assert.equal(b.continuous,false);assert.deepEqual(restore(g).state.bounty,b);
+ }
+});
+
+test('field bounty guidance goes from investigation to the live target and then arrest',()=>{
+ for(const kind of ['wanted','hunt'] as const){
+  const g=session(1),order=sign(g,kind)!,s=g.state;
+  g.enter(AREAS[order.area],bountyDestination(s).point);
+  const guide=()=>navigationGuidance(g,AREAS,world,bountyDestination(s));
+  assert.equal(objectiveTarget(g,guide())?.action,'调查');
+  const events=g.advance(.05,{x:0,z:0});
+  assert.ok(events.some(e=>e.type==='mercenary_progress'&&e.id===GUILD));
+  const enemy=s.enemies.find(e=>e.id===bountyTarget(order))!;
+  assert.equal(guide()?.targetType,'enemy');
+  assert.equal(guide()?.targetId,enemy.id);
+  if(kind==='wanted'){
+   enemy.hp=0;enemy.phase='dead';
+   assert.equal(guide()?.instruction,'靠近拘捕');
+   assert.deepEqual(guide()?.point,{x:enemy.x,z:enemy.z});
+  }
+ }
+});
+
+test('dock postings use the regional unlock, a shared day limit, locked terms and a non-repeating cycle',()=>{
  const low=session(5),unlocked=session(6);
  low.interact(board);unlocked.interact(board);
  assert.equal(low.state.dialogue?.id,POSTINGS);
@@ -167,7 +200,7 @@ test('a timed-out pursuit across midnight keeps the case, gem and letter credit 
 });
 
 // Drive the actual inputs, collisions, combat and travel without a renderer.
-function runRoute(job:DockJob){
+function runRoute(job:DockJob|'wanted'|'hunt'){
  let nav:Navigation;
  function select(id:string){const a=AREAS[id];nav=new Navigation(a.width,a.depth,a.obstacles,true);}
  select(INN);
@@ -176,15 +209,17 @@ function runRoute(job:DockJob){
    const x=p.x+d.x,z=p.z+d.z;
    return [{x,z},{x,z:p.z},{x:p.x,z}].find(q=>!nav.blocked(q,r))??{x:p.x,z:p.z};
   }};
- const g=session(6,w),s=g.state,pilot=new Automation();
+ const field=job==='wanted'||job==='hunt';
+ const g=session(field?1:6,w),s=g.state,pilot=new Automation();
  sign(g,job,true);pilot.setMode('bounty');
- let returns=0;
+ let returns=0,drillsBeforeTurnIn=0;
  const enter=(area:string,entry:Point,warp=false)=>{select(area);g.enter(AREAS[area],entry,warp);};
  for(let frame=0;frame<32000&&pilot.active;frame++){
   const step=pilot.update(g,w,AREAS,.05);
-  if(step.returnToInn){
-   assert(bountyReady(s.bounty!));assert(g.fastTravel(inn));
-   enter(INN,s.player,true);g.completeFastTravel(true);returns++;continue;
+  if(step.waypoint){
+   if(step.waypoint===INN){assert(bountyReady(s.bounty!));returns++;drillsBeforeTurnIn=s.gems.drills;}
+   assert(g.fastTravel(AREAS[step.waypoint]));
+   enter(step.waypoint,s.player,true);g.completeFastTravel(true);continue;
   }
   if(step.travel){
    const exit=step.travel;
@@ -194,12 +229,21 @@ function runRoute(job:DockJob){
   if(step.equip)g.equip(step.equip.item,step.equip.slot);
   if(step.pickup)g.pickupLoot(step.pickup);
   g.advance(.05,step.input);
-  if(s.bounty?.serial===4)break;
+  if(s.bounty?.serial===(field?2:4))break;
+ }
+ if(field){
+  assert.equal(s.bounty?.serial,2,job+' '+s.area+' '+pilot.status+' '+s.status+' '+s.bounty?.phase);
+  const paid=g.bountyLedger().records;
+  assert.equal(paid.length,1);assert.equal(paid[0].level,1);assert.equal(paid[0].kind,job);
+  // Clearing packs en route can independently award a drill.
+  assert.equal(s.gems.drills-drillsBeforeTurnIn,1);assert.equal(returns,1);
+  assert.deepEqual(restore(g).bountyLedger().records,paid);return;
  }
  assert.equal(s.bounty?.serial,4,job+' '+s.area+' '+pilot.status);
  assert.equal(s.bounty?.kind,job);assert.equal(s.bounty?.variant,1);
  assert.deepEqual(g.bountyLedger().records.map(r=>r.variant),[0,1,2]);
- assert.equal(returns,job==='gear'?3:0);
+ assert.equal(returns,3);
  assert.equal(GameSession.restore(g.snapshot(),w).bountyLedger().completed[job],3);
 }
+for(const job of ['wanted','hunt'] as const)test('level-one field order pays and signs again · '+job,()=>runRoute(job));
 for(const job of DOCK_JOBS)test('continuous bounty takes all three routes and signs again · '+job,()=>runRoute(job));

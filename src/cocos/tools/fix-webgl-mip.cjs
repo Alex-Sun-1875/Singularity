@@ -19,7 +19,18 @@ function fixTextureUpload(engine){
  return engine.slice(0,index)+`Math.max(1,${width}),${heightVariable}=Math.max(1,${height})`+engine.slice(index+original.length);
 }
 
-function patchBuild(directory){
+// Mini games load the local cc chunk directly, without a Web import map.
+function patchMinigameBuild(directory){
+ const dir=path.join(directory,'cocos-js');
+ const files=fs.readdirSync(dir).filter(name=>/^cc(?:\.[a-z0-9]+)?\.js$/.test(name));
+ if(files.length!==1)throw Error('Expected one generated Cocos minigame engine chunk');
+ const file=path.join(dir,files[0]),engine=fs.readFileSync(file,'utf8');
+ const patched=fixTextureUpload(engine);
+ fs.writeFileSync(file,patched);
+ return {engineFile:'cocos-js/'+files[0],originalHash:hash(engine),patchedHash:hash(patched)};
+}
+
+function patchBuild(directory,compact=true){
  const indexFile=path.join(directory,'index.html'),html=fs.readFileSync(indexFile,'utf8');
  const importMapTag=/<script\b[^>]*\bsrc="(src\/import-map(?:\.[\w-]+)?\.json)"[^>]*\btype="systemjs-importmap"[^>]*>/;
  const match=html.match(importMapTag);
@@ -29,7 +40,8 @@ function patchBuild(directory){
  const engineFiles=fs.readdirSync(engineDirectory).filter(name=>/^_virtual_cc-[\w-]+\.js$/.test(name));
  if(engineFiles.length!==1)throw Error('Expected one generated Cocos Web engine chunk');
  const [engineName]=engineFiles,engineFile=path.join(engineDirectory,engineName),engine=fs.readFileSync(engineFile,'utf8');
- const patched=compactSkinningUploads(compactMeshUploads(fixTextureUpload(engine))),patchedHash=hash(patched);
+ const mip=fixTextureUpload(engine);
+ const patched=compact?compactSkinningUploads(compactMeshUploads(mip)):mip,patchedHash=hash(patched);
  const patchedName=engineName.replace(/\.js$/,`.mip.${patchedHash.slice(0,12)}.js`);
  map.imports[`../cocos-js/${engineName}`]=`../cocos-js/${patchedName}`;
  const mapSource=JSON.stringify(map),patchedMap=`src/import-map.${hash(mapSource).slice(0,12)}.json`;
@@ -39,7 +51,7 @@ function patchBuild(directory){
  fs.writeFileSync(indexFile,html.replace(match[0],match[0].replace(mapPath,patchedMap)));
  fs.unlinkSync(engineFile);
  fs.unlinkSync(mapFile);
- const result={engine:'Cocos Creator 3.8.8',originalHash:hash(engine),patchedHash,patch:'webgl-2d-mip-dimensions',meshUploads:'active-lines-particles-instances-and-skinning-with-retained-ui-indices',engineFile:`cocos-js/${patchedName}`,importMap:patchedMap};
+ const result={engine:'Cocos Creator 3.8.8',originalHash:hash(engine),patchedHash,patch:'webgl-2d-mip-dimensions',meshUploads:compact?'active-lines-particles-instances-and-skinning-with-retained-ui-indices':undefined,engineFile:`cocos-js/${patchedName}`,importMap:patchedMap};
  fs.writeFileSync(path.join(directory,'webgl-mip-fix.json'),JSON.stringify(result,null,2)+'\n');
  return result;
 }
@@ -48,4 +60,4 @@ if(require.main===module){
  if(process.argv.length!==3)throw Error('Usage: node fix-webgl-mip.cjs <Web build directory>');
  console.log(JSON.stringify(patchBuild(path.resolve(process.argv[2]))));
 }
-module.exports={fixTextureUpload};
+module.exports={fixTextureUpload,patchMinigameBuild,patchBuild};

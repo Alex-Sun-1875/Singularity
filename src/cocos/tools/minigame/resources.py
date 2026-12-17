@@ -131,6 +131,20 @@ def pack_exclusions(pack):
     return sorted(excluded)
 
 
+def selective_sources(group):
+    """Expand first, so exclusions also apply to assets collected by wildcards."""
+    files = set()
+    for pattern in group.get('sources', []):
+        matches = {p for p in RESOURCE_ROOT.glob(pattern) if p.is_file() and p.suffix != '.meta'}
+        if not matches:
+            raise SystemExit('Empty selective resource pattern: ' + pattern)
+        files.update(matches)
+    skipped = {RESOURCE_ROOT / name for name in group.get('excludeSources', [])}
+    if skipped - files:
+        raise SystemExit('Unknown selective exclusions: ' + str(sorted(skipped - files)))
+    return files - skipped
+
+
 def selective_packs(profile):
     """Cocos prefab references collect existing UUIDs into small bundles.
 
@@ -142,12 +156,7 @@ def selective_packs(profile):
         name = group['name']
         if not name or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in name):
             raise SystemExit('Invalid selective bundle name: ' + name)
-        files = set()
-        for pattern in group.get('sources', []):
-            matches = {p for p in RESOURCE_ROOT.glob(pattern) if p.is_file() and p.suffix != '.meta'}
-            if not matches:
-                raise SystemExit('Empty selective resource pattern: ' + pattern)
-            files.update(matches)
+        files = selective_sources(group)
         if group.get('weaponVariants'):
             folder = RESOURCE_ROOT / 'actors/props-native'
             manifest = folder / 'manifest.json'
@@ -241,9 +250,18 @@ def scope_resources(profile, platform, gameplay_profile):
     if gameplay_profile == 'release':
         trees.extend(p['path'] for p in profile['packs'] if p.get('excludeFromRelease'))
         profile['packs'] = [p for p in profile['packs'] if not p.get('excludeFromRelease')]
+        profile['selectivePacks'] = [g for g in profile.get('selectivePacks', []) if not g.get('excludeFromRelease')]
         for pack in profile['packs']:
             if files := pack.get('releaseExcludeFiles'):
                 pack.setdefault('excludeFiles', []).extend(files)
+    # Keep the full source patterns for the parent bundle's exclusion filter.
+    # Only the child prefab and its logical UUID routes should be narrowed.
+    for group in profile.get('selectivePacks', []):
+        skipped = list(group.get('htmlOnlySources', [])) if platform == 'wechatgame' else []
+        if gameplay_profile == 'release':
+            skipped.extend(group.get('releaseExcludeSources', []))
+        if skipped:
+            group.setdefault('excludeSources', []).extend(skipped)
     for group in profile['collections']:
         skipped = set(group.get('htmlOnlyFolders', [])) if platform == 'wechatgame' else set()
         if gameplay_profile == 'release':

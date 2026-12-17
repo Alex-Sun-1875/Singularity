@@ -1,3 +1,5 @@
+import {gearReward,materials,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {rewardText as R} from '../../shared/i18n/RewardText';
 import {BlockInputEvents,Color,Label,type Node,UITransform,sys} from 'cc';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import {BOSS_LOOT_POLICY,bossRewardKind,type BossDiceView} from '../../equipment/common/BossLoot';
@@ -278,31 +280,13 @@ function renderEquipmentColumn(ui:RewardPanel,content:Node,title:string,rows:Det
  });
 }
 
-function showMaterialLoot(hud:Hud,view:BossDiceView){
- const ui=rewardPanel(hud,'BossLootResult','materials'),{panel,art,shell,text,u,bodyTop,bodyH,bodyX,rightW,leftW}=ui;
- const size=Math.min(leftW,bodyH-24*u),plate=hud.node('BossLootArtFrame',art,0,11*u,size,size);
- const frame=equipmentIconFrame(plate,size,size,{scale:u,appearance:'preparation'});
- text(frame.content,'BossLootScore',String(view.score),0,0,size-10*u,Math.min(56,size/u*.55),C.goldLight,Label.HorizontalAlign.CENTER);
- text(art,'BossLootSource',bossDiceName(view),0,-bodyH/2+9*u,leftW,12,C.muted,Label.HorizontalAlign.CENTER);
- text(panel,'BossLootItemName',tr('loot.rewards'),bodyX,bodyTop-13*u,rightW,21,C.ink);
- shell.divider(panel,'title',bodyTop-29*u,rightW,bodyX);
- const rewards=[
-  {amount:view.gold,label:tr('loot.gold',{count:view.gold}),icon:'rpg-coin-v2'},
-  {amount:view.iron,label:tr('loot.iron',{count:view.iron}),icon:'rpg-iron-v3'},
-  {amount:view.drills,label:tr('loot.drills',{count:view.drills})},
- ].filter(reward=>reward.amount>0);
- rewards.forEach(({label,icon},i)=>{
-  const y=bodyTop-47*u-i*25*u;
-  if(icon)UiSkin.asset(panel,icon,20*u,20*u,false).node.setPosition(bodyX-rightW/2+12*u,y);
-  text(panel,'BossLootMaterial',label,bodyX+15*u,y,rightW-30*u,15,C.goldLight);
- });
- if(view.duplicate)text(panel,'BossLootDescription',tr('loot.exhausted'),bodyX,bodyTop-(51+25*rewards.length)*u,rightW,12,C.muted);
- resultFooter(ui.footer,view,false);
-}
-
-export function showBossDice(hud:Hud,game:GameSession,d20:D20RollPanel,view:BossDiceView,stage:'ready'|'result'){
+export function showBossDice(hud:Hud,game:GameSession,d20:D20RollPanel,view:BossDiceView,stage:'ready'|'result',heldGold=0){
  if(stage==='ready'){showRollOffer(hud,d20,view);return;}
  const item=view.item?EQUIPMENT[view.item]:undefined;
- if(item)showEquipmentLoot(hud,game,view,item);
- else showMaterialLoot(hud,view);
+ const items=[...item?[gearReward(item.id)]:[],...materials(view,{gold:heldGold})];
+ const note=[heldGold?R.wallet:'',view.pity&&tr(view.pity==='epic'?'loot.epicMarker':'loot.legendMarker'),view.duplicate&&tr('loot.exhausted'),!view.claimed&&tr('loot.capacity')].filter(Boolean).join(' · ');
+ const actions=view.claimed?[{label:tr('loot.continue'),action:DISMISS}]:
+  [{label:tr('loot.claim'),action:'boss-dice:claim'},{label:tr('loot.later'),action:DISMISS}];
+ showRewardPanel(hud,{title:R.boss,source:bossDiceName(view),rolls:[view.score],items,note,
+  heading:view.claimed?R.received:R.pending,actions:item?[...actions,{label:R.details,action:'reward-details',onClick:()=>showEquipmentLoot(hud,game,view,item)}]:actions});
 }

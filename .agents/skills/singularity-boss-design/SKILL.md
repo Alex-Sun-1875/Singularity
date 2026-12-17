@@ -9,7 +9,7 @@ description: 设计、接入或验收剑与火的具名 Boss 战，涵盖三阶�
 
 玩家能从整身动作读懂威胁，在近战和远程都有可行解法。连招承接前一拍的落点、重心和持武器姿势，特效与真实命中一致，整套结束或条件失效后留出反击窗口。
 
-用地图和 `AREAS[*].enemies` 的 `bossId` 确定目标，包含固定 `ELITE_` 遭遇。循环精英与击杀经验见[怪物设计](../singularity-monster-design/SKILL.md)。开放地图与未开放模板分别记录。
+按[战斗与遭遇](../../../docs/design/standards/combat.md)区分首领、猎群和回访事件。用地图和 `AREAS[*].enemies` 的 `bossId` 确定目标，包含固定 `ELITE_` 遭遇。循环精英与击杀经验见[怪物设计](../singularity-monster-design/SKILL.md)。开放地图与未开放模板分别记录。
 
 ## 交付成果
 

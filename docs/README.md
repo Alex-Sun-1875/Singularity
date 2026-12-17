@@ -1,5 +1,7 @@
 # 当前设计与开发资料
 
+[游戏设计规范](design/standards/README.md) · [设计技能](../.agents/skills/singularity-game-design/SKILL.md) · [专题方案与历史](design/README.md)
+
 [当前进度](PROGRESS.md) · [第三章五图试走](../source-art/maps/oathfall-atlas-v3/riverbend.md) · [风暴河湾实景与通行记录](../source-art/maps/riverbend-field-v1/README.md)
 
 [游戏数据与 Web 调试](development/game-data.md) · [打开本机数据调试页](http://127.0.0.1:7469/data-lab/)
@@ -13,6 +15,8 @@
 > 只评审这次存档改动。给出能复现的风险、对应代码位置和影响范围，重点检查切换验证档后能否回到原旅程。
 
 ## 项目记录
+
+以下按当时版本保留。跨系统的长期约定见[游戏设计规范](design/standards/README.md)，八章主线见[战役设计](design/campaign-v8.md)。
 
 2026-12-13 [后六章地图设计](maps/campaign-chapters-03-08.md)沿用八章剧情。[七张新增大地图与龙狱](../source-art/maps/oathfall-atlas-v3/atlas.jpg)共设 69 处目的地，含独立古龙战场。可在[路线预演](../source-art/maps/oathfall-atlas-v3/index.html)中切换区域。各档位实际开放范围见[章节配置](../src/cocos/assets/scripts/data/progression/CampaignProgression.ts)。
 

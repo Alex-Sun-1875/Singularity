@@ -28,7 +28,7 @@ export const CHEST_ROWS=[
  {"id":5,"gold":50,"guildGold":0,"potions":0,"gemCap":4}
 ] as const;
 export const CONTRACT_ROWS=[
- {"id":1,"unlock":6,"dailyLimit":10,"chapterBonus":3,"criticalMultiplier":2}
+ {"id":1,"unlock":1,"dailyLimit":10,"chapterBonus":3,"criticalMultiplier":2}
 ] as const;
 export const FORGE_ROWS=[
  {"id":1,"gold":15,"iron":1,"runes":0,"cores":0},

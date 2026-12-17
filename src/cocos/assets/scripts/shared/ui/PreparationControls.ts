@@ -1,5 +1,5 @@
 import {UI_METRICS as M} from './UiMetrics';
-import {Color,Label,Node} from 'cc';
+import {Color,Label,Node,Sprite} from 'cc';
 import type {RpgPanel} from './RpgPanel';
 import {PreparationSkin as P} from './PreparationSkin';
 import {PANEL_CORNERS,PREPARATION_DESIGN as D,preparationSkinAsset,type PreparationSkinName} from './PreparationTheme';
@@ -18,8 +18,7 @@ function text(ui:RpgPanel,value:string,x:number,y:number,w:number,h:number,size:
 /** Native Cocos compositions. Pages supply live data and actions; this owns appearance. */
 export class PreparationControls {
  /** Names and numbers share a baseline and type size. Long pairs get a second line. */
- static statList(ui:RpgPanel,parent:Node,top:number,width:number,height:number,rows:PreparationStat[],
-  icon:(root:Node,id:string,x:number,y:number,size:number)=>void){
+ static statList(ui:RpgPanel,parent:Node,top:number,width:number,height:number,rows:PreparationStat[]){
   const u=ui.scale,s=D.statList,font=Math.max(s.font,ui.minFont/u),start=-width/2+s.icon+s.iconGap,end=width/2-2;
   // The bundled serif uses a narrow decimal point and range dash. Keep two
   // ordinary percentages on one line, with a little room for raster rounding.
@@ -44,7 +43,9 @@ export class PreparationControls {
   };
   let y=pitch/2;
   for(const {r,changed,arrow,after,length,lines} of prepared){
-   icon(root,r.icon,(-width/2+s.icon/2)*u,-y*u,s.icon);
+   const id=r.icon.startsWith('stat-')?preparationSkinAsset(r.icon):'rpg-stat-'+r.icon+'-v3';
+   const path=r.icon==='accuracy'?'ui/icons/attack':'ui/quiet-bronze/'+id;
+   this.icon(ui,root,path,(-width/2+s.icon/2)*u,-y*u,s.icon);
    line(r.name,start,lines===2?end:end-length-s.columnGap,y,Label.HorizontalAlign.LEFT);
    const at=y+(lines-1)*pitch,right=Label.HorizontalAlign.RIGHT;
    if(changed){
@@ -62,12 +63,21 @@ export class PreparationControls {
   const label=text(ui,value,x,y,options.textWidth??width-D.identity.textInset,options.labelHeight??D.identity.labelHeight,options.fontSize??D.typography.identity,C.ink,Label.HorizontalAlign.CENTER);
   return {image,label};
  }
- static tab(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{label:string;width:number;selected:boolean}){
-  const u=ui.scale,s=D.tab,n=ui.button(parent,'',options.x*u,options.y*u,options.width*u,options.action,options.enabled!==false,false,ui.hit,options.run,'catalog');
-  P.art(ui,n,options.selected?'side-tab-selected':'side-tab',0,0,options.width,Math.min(ui.hit,s.height*Math.max(ui.logicalPixel,u))/u,true);
+ static tab(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{label:string;width:number;selected:boolean;edge:'top'|'bottom'}){
+  const u=ui.scale,s=D.tab,n=ui.button(parent,'',options.x*u,options.y*u,options.width*u,options.action,options.enabled!==false,false,ui.hit,()=>{
+   if(options.selected)return;
+   // The outgoing page stays visible while cold artwork loads.
+   label.string=options.label+'…';label.color=F.color('state.ready');
+   options.run();
+  },'catalog');
+  const faceH=Math.min(ui.hit,s.height*Math.max(ui.logicalPixel,u));
+  P.art(ui,n,options.selected?'side-tab-selected':'side-tab',0,0,options.width,faceH/u,true);
   const size=Math.max(D.typography.sideTab*u,D.typography.footer*ui.logicalPixel);
   const label=ui.text(n,options.label,0,0,(options.width-s.textInset)*u,s.labelHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,size);
   label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableWrapText=false;label.overflow=Label.Overflow.SHRINK;
+  // Align the visible faces to the adjoining edges without shifting the touch targets.
+  const offset=(options.edge==='top'?1:-1)*(ui.hit-faceH)/2;
+  for(const child of n.children)child.setPosition(child.position.x,child.position.y+offset);
   return n;
  }
  static cardBackground(ui:RpgPanel,parent:Node,width:number,height:number,selected=false){
@@ -83,14 +93,14 @@ export class PreparationControls {
   const w=width*ui.scale,h=height*ui.scale,r=radius*ui.logicalPixel;
   const skin=UiSkin.asset(parent,preparationSkinAsset(selected?'book-row-selected':'book-row'),w,h,true,r/PANEL_CORNERS.rowSource);
   const inset=1.5*ui.logicalPixel;
-  ButtonSurface.attach(parent,{width:w-2*inset,height:h-2*inset,radius:r-inset,overlay:true,after:skin.node});
+  ButtonSurface.attach(parent,{width:w-2*inset,height:h-2*inset,radius:r-inset,overlay:true,pressedFill:F.color('control.hover',78),after:skin.node});
   return skin;
  }
  static icon(ui:RpgPanel,parent:Node,path:string|undefined,x:number,y:number,size:number,name?:string){
   if(!path)return;
   const w=size*ui.scale,tile=path.startsWith('ui/combat-relief/rpg-')||path==='ui/quiet-bronze/'+preparationSkinAsset('locked-skill');
   const pixel=tile?Math.min(PANEL_CORNERS.logical*ui.logicalPixel/PANEL_CORNERS.skillSource,w/(2*PANEL_CORNERS.skillSlice)):undefined;
-  const image=UiSkin.sprite(parent,path,w,w,Color.WHITE,tile,pixel);if(name)image.node.name=name;image.node.setPosition(x,y);return image;
+  const image=UiSkin.sprite(parent,path,w,w,Color.WHITE,tile?true:'contain',pixel);if(name)image.node.name=name;image.node.setPosition(x,y);return image;
  }
  static filterTab(ui:RpgPanel,parent:Node,label:string,x:number,y:number,width:number,action:string,selected:boolean,run:()=>void,inactiveColor=C.ink){
   const tab=ui.tab(parent,label,x,y,width,action,false,0,run);
@@ -104,7 +114,7 @@ export class PreparationControls {
  static professionCard(ui:RpgPanel,options:Position&PreparationAction&{width:number;height:number;selected:boolean;image:string;title:string;description:string;badge?:{label:string;tone:'gold'|'teal'}}){
   const u=ui.scale,s=D.professionCard,w=options.width,h=options.height,n=ui.button(ui.panel,'',ui.x(options.x),ui.y(options.y),w*u,options.action,options.enabled!==false,false,h*u,options.run,'catalog');
   this.cardBackground(ui,n,w,h,options.selected);
-  const painting=UiSkin.asset(n,options.image,(w-s.artInset)*u,h*s.artHeight*u,false);painting.node.setPosition(0,h*s.artY*u);
+  const painting=UiSkin.asset(n,options.image,(w-s.artInset)*u,h*s.artHeight*u,'contain');painting.node.setPosition(0,h*s.artY*u);
   const title=ui.text(n,options.title,0,h*s.titleY*u,(w-2*D.contentInsets.text)*u,s.titleHeight*u,options.selected?F.color(D.colorRoles.selected):C.ink,s.titleFont*u);title.horizontalAlign=Label.HorizontalAlign.CENTER;
   P.rule(ui,n,0,h*s.ruleY*u,w-2*D.contentInsets.rule);
   const detail=ui.text(n,options.description,0,h*s.descriptionY*u,(w-2*D.contentInsets.text)*u,s.descriptionHeight*u,C.ink,s.descriptionFont*u);detail.horizontalAlign=Label.HorizontalAlign.CENTER;
@@ -117,7 +127,7 @@ export class PreparationControls {
    const m=D.compactAttribute,root=options.list,left=-s.width/2,right=s.width/2,hit=ui.hit/u,gap=ui.gap/u;
    const plus=right-m.sideInset-hit/2,minus=plus-hit-gap;
    P.art(ui,root,'attribute-row',0,-y*u,s.width,options.height,true);
-   P.art(ui,root,options.icon,(left+10+m.iconWidth/2)*u,-y*u,m.iconWidth,Math.min(options.height-8,m.iconWidth));
+   P.art(ui,root,options.icon,(left+10+m.iconWidth/2)*u,-y*u,m.iconWidth,Math.min(options.height-8,m.iconWidth),'contain');
    const nameX=left+16+m.iconWidth,valueL=nameX+m.nameWidth+3,valueR=minus-hit/2-5;
    const put=(v:string,l:number,r:number,dy:number,size:number,color=C.ink,align=Label.HorizontalAlign.LEFT)=>{
     const lab=ui.text(root,v,(l+r)*u/2,(-y+dy)*u,(r-l)*u,(size+6)*u,color,size*u);
@@ -132,7 +142,7 @@ export class PreparationControls {
    return;
   }
   const image=P.art(ui,ui.panel,'attribute-row',ui.x(cx),ui.y(y),s.width,options.height,true);
-  P.art(ui,ui.panel,options.icon,ui.x(x(s.iconX)),ui.y(y),s.iconWidth,s.iconHeight);
+  P.art(ui,ui.panel,options.icon,ui.x(x(s.iconX)),ui.y(y),s.iconWidth,s.iconHeight,'contain');
   text(ui,options.label,x(s.nameX),y-(options.primaryLabel?s.primaryNameRise:0),s.nameWidth,s.nameHeight,D.typography.attributeName,C.ink,Label.HorizontalAlign.CENTER);
   if(options.primaryLabel)text(ui,options.primaryLabel,x(s.nameX),y+s.primaryLabelOffset,s.nameWidth,s.primaryLabelHeight,D.typography.small,F.color(D.colorRoles.selected),Label.HorizontalAlign.CENTER);
   P.separator(ui,ui.panel,ui.x(x(s.separatorX)),ui.y(y),s.separatorHeight);
@@ -143,12 +153,31 @@ export class PreparationControls {
   [options.decrease,options.increase].forEach((action,i)=>P.step(ui,i?'+' :'−',ui.referenceLayout?x(s.referenceButtonX)+i*s.referenceButtonStep:x(s.compactButtonX)+i*(Math.max(D.step.width,ui.hit/u)+ui.gap/u),y,action.action,action.enabled!==false,action.run,ui.referenceLayout?s.referenceButtonWidth:D.step.width));
   return image;
  }
+ /** Reuse the two equal-size row skins and native scroll position. Only the detail changes. */
+ static skillSelection(ui:RpgPanel,view:{selected:string},render:(layer:Node)=>void){
+  const frames=new Map<string,Node>();
+  const layer=ui.hud.node('SkillDetailContent',ui.panel,0,0,ui.width,ui.height);
+  render(layer);
+  return {
+   add(id:string,frame:Sprite){frames.set(id,frame.node);},
+   select(id:string){
+    if(id===view.selected)return;
+    const active=frames.get(view.selected)!,inactive=frames.get(id)!;
+    const from=active.parent!,to=inactive.parent!,a=active.getSiblingIndex(),b=inactive.getSiblingIndex();
+    active.parent=to;inactive.parent=from;
+    active.setSiblingIndex(b);inactive.setSiblingIndex(a);
+    frames.set(view.selected,inactive);frames.set(id,active);view.selected=id;
+    layer.destroyAllChildren();layer.removeAllChildren();
+    render(layer);
+   },
+  };
+ }
  static skillRow(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{height:number;title:string;level:string;selected:boolean;changed:boolean;iconPath?:string;iconName?:string}){
   const u=ui.scale,s=D.skillRow,n=ui.button(parent,'',options.x*u,options.y*u,s.width*u,options.action,options.enabled!==false,false,options.height*u,options.run,'catalog');
-  this.skillRowBackground(ui,n,s.width,options.height,options.selected);
+  const frame=this.skillRowBackground(ui,n,s.width,options.height,options.selected);
   this.icon(ui,n,options.iconPath,s.iconX*u,0,s.iconSize,options.iconName);
   const title=ui.text(n,options.title,s.nameX*u,0,s.nameWidth*u,s.labelHeight*u,C.ink,D.typography.rowTitle*u);title.enableWrapText=false;
-  const level=ui.text(n,options.level,s.levelX*u,0,s.levelWidth*u,s.labelHeight*u,options.changed?F.color(D.colorRoles.selected):C.ink,s.levelFont*u);level.horizontalAlign=Label.HorizontalAlign.RIGHT;level.enableWrapText=false;level.overflow=Label.Overflow.SHRINK;return n;
+  const level=ui.text(n,options.level,s.levelX*u,0,s.levelWidth*u,s.labelHeight*u,options.changed?F.color(D.colorRoles.selected):C.ink,s.levelFont*u);level.horizontalAlign=Label.HorizontalAlign.RIGHT;level.enableWrapText=false;level.overflow=Label.Overflow.SHRINK;return frame;
  }
  static pointCounter(ui:RpgPanel,parent:Node,options:Position&PreparationAction&{width:number;title:string;subtitle:string}){
   const u=ui.scale,s=D.counter,w=options.width,h=Math.min(ui.hit,48*Math.max(u,ui.logicalPixel));
