@@ -1,18 +1,20 @@
 # 战士最终技：恢复自然勾弧 v36
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 按用户纠正恢复刀气自然弧度：**尾尖从脚边起，刀腹自然悬起，形成连贯勾弧**。本轮以平滑几何高度包络替代压平底边的处理，不再要求整段刀腹贴地；尾尖仍贴近地面。
 
 只调整曲线几何，保留 v35 已确认的等级映射、连续波数、节奏和材质：1 级 1 道，2–3 级 2 道，4–5 级 3 道，约间隔 0.22 秒，每道独立推进和消散。原角色动作、实际伤害、护盾及其他技能保持。
 
 ## 展示
 
-- [下缘修改前后同帧慢放](media/curve-before-after.gif) / [视频](media/curve-before-after.mp4)：v35 与 v36 的真实单道画面对照。
+- 下缘修改前后同帧慢放 / 视频：v35 与 v36 的真实单道画面对照。
 - [侧视曲线示意](shape-direction.png)：尾尖低起，刀腹自然悬起。
-- [1／2／3 道三列动态](media/wave-count-comparison.mp4) / [原速循环 GIF](media/wave-count-comparison.gif)
-- [1 道原速](media/wave-count-1.mp4) / [2 道原速](media/wave-count-2.mp4) / [3 道原速](media/wave-count-3.mp4)：各 3.6 秒、30 fps。
-- [普通地面 3 道原速](media/three-waves-field.mp4)
-- [3 道近景慢放 GIF](media/three-wave-detail-slow.gif) / [慢放视频](media/three-waves-slow.mp4)
-- [三列概览](media/wave-count-overview.jpg) / [三道阶段](media/three-wave-stages.jpg)
+- 1／2／3 道三列动态 / 原速循环 GIF
+- 1 道原速 / 2 道原速 / 3 道原速：各 3.6 秒、30 fps。
+- 普通地面 3 道原速
+- 3 道近景慢放 GIF / 慢放视频
+- 三列概览 / 三道阶段
 
 三列为真实技能等级 1、3、5 的独立原生实录，同机位、同时刻排版；每列均配相同实际技能等级的当前版对照。`rank1/rank2/rank3` 缓存名表示 1／2／3 道演示方案。没有复制单道图片叠加成多道，没有生成式重绘或插帧。
 

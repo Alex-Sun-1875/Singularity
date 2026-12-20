@@ -26,7 +26,7 @@ export class TradeWindow {
   const ink=shade.addComponent(CompactGraphics);ink.fillColor=new Color(C.background.r,C.background.g,C.background.b,110);ink.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);ink.fill();
   const dismiss=shade.addComponent(Button);dismiss.transition=Button.Transition.NONE;shade.on(Button.EventType.CLICK,()=>hud.actions.click('close'));
   this.panel=hud.node('MerchantInventoryPanel',hud.modal,-hud.width/2+safe.x+safe.width/2,-hud.height/2+safe.y+safe.height/2,this.width*u,this.height*u);this.panel.addComponent(BlockInputEvents);
-  UiSkin.panel(this.panel,this.width*u,this.height*u,C.background,'panel',false,D.frame.pixelScaleLogical*u,D.frame.asset);
+  UiSkin.panel(this.panel,this.width*u,this.height*u,C.background,'panel',false,D.frame.pixelScaleLogical*u);
   GoldPanelHeader.attach(this.panel,{width:this.width*u,unit:u,hit:this.hit*u,centerY:this.y(32),viewport:hud,action:'close'},()=>hud.actions.click('close'));
   this.rule(64);this.rule(this.height-56);
  }

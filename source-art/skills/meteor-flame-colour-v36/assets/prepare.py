@@ -8,13 +8,19 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
 BASE=ROOT/'source-art/skills/meteor-complete-sigil-v35/seal/r2'
-PURE=ROOT/'source-art/skills/meteor-ignition-glow-v34/final-empty-r1/media/impact-0650ms.jpg'
+PURE=art_work.path()/'source-art/skills/meteor-ignition-glow-v34/final-empty-r1/media/impact-0650ms.jpg'
 BACKGROUND=PURE.with_name('impact-4600ms.jpg')
-CURRENT=ROOT/'source-art/skills/meteor-complete-sigil-v35/final2-empty-r1/media/impact-0650ms.jpg'
-SEAL_PREVIEW=ROOT/'source-art/skills/meteor-complete-sigil-v35/final2-empty-r1/early/FIR_02-seal-preview.jpg'
+CURRENT=art_work.path()/'source-art/skills/meteor-complete-sigil-v35/final2-empty-r1/media/impact-0650ms.jpg'
+SEAL_PREVIEW=art_work.path()/'source-art/skills/meteor-complete-sigil-v35/final2-empty-r1/early/FIR_02-seal-preview.jpg'
 ATLAS=ROOT/'src/cocos/assets/resources/vfx/production/fire-meteor-burst-v32.png'
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 read=lambda p:np.asarray(Image.open(p).convert('RGBA'),dtype=float)/255
@@ -141,7 +147,7 @@ actual=np.asarray(Image.open(CURRENT).convert('RGB'))[510:1160,50:1160]
 canvas.paste(Image.fromarray(actual).resize((540,316),Image.Resampling.LANCZOS),(18,796)) if False else None
 d.text((18,915),'取样方法：以 burst shader红通道1.10上界估计火焰覆盖，逐像素还原前景；温度排序映射保留原沿线深浅。',font=small,fill='#cbb298')
 d.text((18,947),'纯火源：meteor-ignition-glow-v34/final-empty-r1/media/impact-0650ms.jpg；实际新色仍需标准构建复查。',font=small,fill='#cbb298')
-preview=HERE/'seal-v36-native-flame-colour-final.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v36-native-flame-colour-final.jpg';canvas.save(preview,quality=96,subsampling=0)
 new_lup=np.asarray(Image.fromarray(light_bytes,'RGBA').resize((1024,1024),Image.Resampling.BILINEAR),float)/255
 new_energy=main[...,:3]*main[...,3,None]+new_lup[...,:3]
 assert np.array_equal(new_energy[...,0],old_energy[...,0])
@@ -150,8 +156,8 @@ for label,lo,hi in [('low',.12,.42),('mid',.45,.76),('hot',.82,1.08)]:
     m=(sv>=lo)&(sv<=hi)
     report.append({'label':label,'oldEmittedRGBNormalisedMedian':np.median(sc[m],axis=0).tolist(),'newEmittedRGBNormalisedMedian':np.median(new_energy[m]/np.maximum(new_energy[m,0,None],.001),axis=0).tolist()})
 record={'revision':'v36-native-flame-colour-only','generation':'None this round. Deterministic RGB grade of v35r2; original cloud generation/prompt retained unchanged.',
- 'sources':{str(p.relative_to(ROOT)):sha(p) for p in [BASE/'fire-meteor-seal-colour-v35r2.png',BASE/'fire-meteor-seal-light-v35r2.png',PURE,BACKGROUND,CURRENT,ATLAS]},
- 'nativeSample':{'phaseSeconds':.65,'pureFireNoSeal':str(PURE.relative_to(ROOT)),'backgroundPhaseSeconds':4.6,'roi':[55,390,1135,1065],'excludedCharacterRectangle':[1060,390,1135,760],'coverageEstimate':'a=clamp((native.R-background.R)/(1.10-background.R),0,1); E=native-background*(1-a). Known burst shader R gain1.10; source red near1. This is engineering foreground estimation, not true renderer alpha readback.','groups':native_stats},
+ 'sources':{str(art_work.relative(p, ROOT)):sha(p) for p in [BASE/'fire-meteor-seal-colour-v35r2.png',BASE/'fire-meteor-seal-light-v35r2.png',PURE,BACKGROUND,CURRENT,ATLAS]},
+ 'nativeSample':{'phaseSeconds':.65,'pureFireNoSeal':str(art_work.relative(PURE, ROOT)),'backgroundPhaseSeconds':4.6,'roi':[55,390,1135,1065],'excludedCharacterRectangle':[1060,390,1135,760],'coverageEstimate':'a=clamp((native.R-background.R)/(1.10-background.R),0,1); E=native-background*(1-a). Known burst shader R gain1.10; source red near1. This is engineering foreground estimation, not true renderer alpha readback.','groups':native_stats},
  'atlasCheck':{'phase':'4x4 frame2/3, blend.4, premultiply then shaderRGB1.10','groups':atlas_stats},
  'grade':{'method':'Brightness-conditioned temperature-rank quantile lookup learned only from pure native flame foreground. Along-line temperature ordering/bright-core variation retained; light-only halos receive same mapping. Main/light R and A bytes preserved exactly; G/B only.','intensityMetric':'max/red emitted energy remains byte-identical at every pixel; perceived luminance changes only as required by hue correction, no intensity/timing gain.','lookups':lookups,'sourceToNew':report},
  'projection':{'nativeGroundEllipseCentre':[float(cx),float(cy)],'radii':[float(rx),float(ry)],'factor':float(ry/rx),'sealOpacity':.9,'sourceTextureCentre':[511.5,511.5],'sourceTextureRadius':460.,'composite':'I_flame+(sealPremul-background*sealAlpha)*(1-estimatedFlameAlpha); same actual pure-flame frame in both panels. Not new native screenshot.'},

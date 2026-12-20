@@ -2,7 +2,10 @@
 // Shared by the Web lab and CLI. Use the same V5.2 roll table as the game.
 const model=require('../../source-art/ui/guild-bounties-v1/chest-yields-v5.js');
 const {CAMPAIGN_PACING:pace}=require('../../src/cocos/assets/scripts/data/progression/CampaignProgression');
-const {bountyBands,bountyGold}=require('../../src/cocos/assets/scripts/automation/common/Bounty');
+const {bountyGold}=require('../../src/cocos/assets/scripts/automation/common/Bounty');
+const {bountyContents}=require('../../src/cocos/assets/scripts/data/treasure/BountyChests');
+const {boardFor}=require('../../src/cocos/assets/scripts/data/automation/GuildPostings');
+const stoneUnlock=boardFor('gear').level;
 const {CHAPTER_ECONOMY:eco,GEM_SYNTHESIS_FEES:fee,SHOP_PRICES}=require('../../src/cocos/assets/scripts/data/economy/Economy');
 const {GEM_POLICY,GEM_STATS,GEM_SOCKET_LEVELS,GEM_OPEN_COST,gemSynthesisOutcome,gemSynthesisCap,gemTierForLevel}=require('../../src/cocos/assets/scripts/data/gems/Gems');
 const {forgingThreshold}=require('../../src/cocos/assets/scripts/data/crafting/EquipmentForging');
@@ -15,7 +18,7 @@ const {LUCKY_RING_LEVEL}=require('../../src/cocos/assets/scripts/data/equipment/
 const {BOUNTY_LEVEL,BOUNTY_LIMIT}=require('../../src/cocos/assets/scripts/data/automation/AutomationPolicy');
 const M=model.withGame({
   mapCounts:[1,2,3].map(ch=>CHEST_REWARDS.map(r=>CHESTS.filter(c=>!c.blueprint&&c.chapter===ch&&c.tier===r.id).length)),
-  chestPrize,chestDiceCount,guildTier,gemTier:gemTierForLevel,bountyGold,bountyBands,
+  chestPrize,chestDiceCount,guildTier,gemTier:gemTierForLevel,bountyGold,bountyContents,stoneUnlock,
   dailyLimit:BOUNTY_LIMIT,unlock:BOUNTY_LEVEL,weeklyOrders:WEEKLY_ORDERS,
   current(i,chapter){
     return M.mean(i+1,{source:'map',chapter,level:chapter*10,ring:false});
@@ -45,11 +48,8 @@ function schedule() {
    const cap=gemSynthesisCap(gemTierForLevel(level),chapter);
    const tiers=[4,3,2,1].filter(t=>t<cap);
 
-   const band=bountyBands(Math.max(BOUNTY_LEVEL,level)),faces=new Int8Array(21);
-   for(let p=1;p<=20;p++){
-     faces[p]=band.find(v=>v.lo<=p&&v.hi>=p).tier;
-
-   }
+   const stones=Array.from({length:6},(_,tier)=>Array.from({length:21},(_,score)=>
+     score&&tier?bountyContents(tier,score,level,chapter):null));
    const boxes=Array.from({length:6},(_,tier)=>Array.from({length:21},(_,score)=>{
      if(!score||tier<2)return null;
      const r=M.reward(tier,score,{chapter,level,source:'repeat'});
@@ -58,7 +58,7 @@ function schedule() {
 
      return {gold:r.gold,gems,choose:r.gemChoice};
    }));
-   days.push({day,chapter,level,plays,income,tiers,faces,boxes,ring:level>=LUCKY_RING_LEVEL,cap});
+   days.push({day,chapter,level,plays,income,tiers,stones,boxes,ring:level>=LUCKY_RING_LEVEL,cap});
  }
  return days;
 }
@@ -91,15 +91,17 @@ function simulate(i,{orders=BOUNTY_LIMIT,weekly=2,bow=false,skip=false,shop=fals
  // The three policies leave all random draws for earnings on the same stream.
  let gold=0,material=0,visited=0,ready=0,finish=0,spent=0,created=0,raw=0,seven=0;
  const roll=n=>1+Math.max(rand(20),n>1?rand(20):0,n>2?rand(20):0);
- function box(d,kind,lucky){
+ function box(d,kind,lucky,stone=false){
    const face=roll(1+Number(lucky)+Number(kind==='legend'));
+   const tier=M.tierFor(kind,face);
    if(kind!=='room'){
      material++;gold+=bountyGold(d.chapter,face);
-     const tier=d.faces[face];
-     bank[tier][rand(5)]+=GEM_POLICY.exchangeUnits;
-     if(tier===5)raw++;
+     if(stone){
+       const r=d.stones[tier][roll(M.rollCount(tier,lucky))];
+       bank[r.stoneTier][r.chooseStat?1:rand(5)]+=r.stones*GEM_POLICY.exchangeUnits;
+     }
+     return;
    }
-   const tier=M.tierFor(kind,face);
    if(!tier)return;
    const x=d.boxes[tier][roll(M.rollCount(tier,lucky))];
    gold+=x.gold;
@@ -113,7 +115,10 @@ function simulate(i,{orders=BOUNTY_LIMIT,weekly=2,bow=false,skip=false,shop=fals
    if(story)gold+=d.income;
    if(d.level<BOUNTY_LEVEL||(skip&&!d.plays))continue;
    const lucky=ring&&d.ring;
-   for(let j=0;j<orders;j++)box(d,legend&&d.day>legendAfter&&j===0?'legend':'ordinary',lucky);
+   for(let j=0;j<orders;j++){
+     const special=legend&&d.day>legendAfter&&j===0;
+     box(d,special?'legend':'ordinary',lucky,special||d.level>=stoneUnlock&&rand(3)===0);
+   }
    const rooms=M.roomCount(Math.max(0,d.day-legendAfter),orders-Number(legend),weekly);
    while(visited<rooms){box(d,'room',lucky);visited++}
    const gap=Math.max(0,drills-material);

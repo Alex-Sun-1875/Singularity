@@ -57,16 +57,29 @@ function validate(input){
  assert(gem.slice(0,-1).every(g=>g.fee>0)&&gem[0].drillCost===0,'合成费需大于零，首孔免费');
  assert(rank[0].endStep>0&&rank.at(-1).level===80,'强化阶数需覆盖 80 级');
  assert(contract.length===1,'悬赏规则只能有一条');
+ const {welcome,spirit}=data;
+ assert(spirit.length===5&&spirit[0].fragmentGoal>0,'灵兽五档品阶均需配置正数碎片门槛');
+ rising(spirit.map(r=>r.fragmentGoal),'灵兽合成所需碎片');
+ assert(spirit.every(r=>r.standbyBase>=0&&r.standbyBase<=500),'备战基础加成不得超过 5%');
+ d20(spirit.map(r=>r.boxHigh),'灵宠开箱碎片');
+ d20(spirit.map(r=>r.ordinaryHigh),'普通灵宠悬赏交单');
+ assert(welcome.length===5,'启程赠礼需配置普通至神铸五档');
+ for(const {stoneBoxes,spiritBoxes} of welcome){
+  assert([stoneBoxes,spiritBoxes].every(n=>n>=1&&n<=100),'每档灵石和灵宠宝箱数量应为 1～100 个');
+ }
  assert(contract[0].dailyLimit>0&&contract[0].dailyLimit<=100&&contract[0].unlock>0&&contract[0].unlock<=80,'悬赏次数或等级超出范围');
  d20(synthesis.map(r=>r.high),'synthesis');
  assert(synthesis.length===3&&synthesis.every((r,i)=>r.levels===i)&&synthesis[1].high===19,'合成依次为失败、升一级、满点升两级，跳级仅限 20 点');
  assert(synthesis[0].cappedGems===0&&synthesis[1].cappedGems===1&&synthesis[2].cappedGems>=1,'合成触顶颗数须依次为 0、1、正整数');
- rising(bounty.map(r=>r.level),'bounty.level');
- assert(bounty[0].level===0,'悬赏点数的首个等级下界应为 0');
+ assert(bounty.length===2&&bounty[0].one&&bounty[0].five===0&&bounty[1].one===0&&bounty[1].two&&bounty[1].five,'悬赏交单需配置普通和传奇两组宝箱品质');
  for(const {id,one,two,three,four,five} of bounty){
   const faces=[one,two,three,four,five];
-  assert(faces.indexOf(20)>0&&faces.slice(0,faces.indexOf(20)+1).every((v,i)=>i===0||v>=faces[i-1]),'悬赏档位不能倒序或断档');
+  assert(faces.filter(Boolean).length===4,'悬赏档位不能断档');
   d20(faces.filter(Boolean),'bounty '+id);
+ }
+ assert(data.guild.length===5,'悬赏宝箱需要五档');
+ for(const {stoneCap,base,bonus,perfect} of data.guild){
+  assert(stoneCap>=1&&stoneCap<=3&&base>0&&base<=bonus&&bonus<=perfect,'灵石宝箱等级或数量无效');
  }
  for(const row of quality)assert(chest[row.tier-1],'quality 第 '+row.id+' 行引用的箱阶不存在');
  for(const row of chest){

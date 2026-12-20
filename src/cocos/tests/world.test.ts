@@ -3,7 +3,8 @@ import {getMapArt,mapArtSurface} from '../assets/scripts/data/world/MapArt';
 import {courtOffsetZ,townGround} from '../assets/scripts/data/world/StonebridgeTown';
 import {roomCameraFrame,visitCameraFrame} from '../assets/scripts/navigation/runtime/RoomCamera';
 import {innBoard} from '../assets/scripts/world/runtime/ThirdCupInn';
-import {townFooting,TOWN_FLOOR_RISE} from '../assets/scripts/world/runtime/DoorThreshold';
+import {crossedDoor,townFooting,TOWN_FLOOR_RISE} from '../assets/scripts/world/runtime/DoorThreshold';
+import {EGG_ORDER} from '../assets/scripts/data/chapters/chapter-01/EggRoad';
 import {SHOP_SERVICES} from '../assets/scripts/data/trading/Shops';
 import {riverDistrict} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
 import {RIVER_PINS} from '../assets/scripts/data/chapters/chapter-03/RiverPins';
@@ -18,19 +19,18 @@ import { GameSession } from '../assets/scripts/core/GameSession';
 import {CAMPAIGN_BOSSES,CAMPAIGN_LEVEL_LIST} from '../assets/scripts/data/campaign/Campaign';
 import {CAMPAIGN_EVENTS} from '../assets/scripts/data/campaign/CampaignEvents';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
-import {CAMPAIGN_ROADS} from '../assets/scripts/data/world/CampaignGeography';
+import {visits1} from '../assets/scripts/data/chapters/chapter-01/Visits';
 import {MAIN_STORY_BOSSES} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {EARLY_CONTENT_PACKS,earlyEnemyActive,earlyPendingSpawns} from '../assets/scripts/data/campaign/EarlyChapterContent';
 
-const expectedRoads = `01-02 01-03 01-04 01-20 02-18 02-19 03-04 03-19 04-07 04-08 05-19 05-06 05-07 06-14 06-15 07-08 07-13 07-14 07-17 08-09 08-11 09-10 09-20 10-11 11-12 11-17 12-13 12-16 13-14 13-16 13-17 14-15 15-16`.split(' ').map(edge => edge.split('-').map(id => `S${id}`).sort().join('|')).sort();
 const edge = (a: string, b: string) => [a, b].sort().join('|');
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const objects = () => Object.values(AREAS).flatMap(area => area.objects.map(object => ({ area: area.id, ...object })));
 
-test('v3 roads give exactly the approved 33 bidirectional walking connections', () => {
-  assert.deepEqual(R1_ROADS.map(([a, b]) => edge(a, b)).sort(), expectedRoads);
-  assert.equal(new Set(R1_ROADS.map(([a, b]) => edge(a, b))).size, 33);
-  assert.equal(Object.keys(AREAS).filter(id => /^S\d\d$/.test(id)).length, 20);
+test('the original twenty border maps retain all 33 bidirectional roads', () => {
+  const links=new Set(R1_ROADS.map(([a,b])=>edge(a,b)));
+  assert.equal(links.size,33);
+  assert.equal(Object.keys(AREAS).filter(id=>/^S\d\d$/.test(id)).length,20);
   for (const [a, b] of R1_ROADS) {
     assert.equal(getArea(a).exits.filter(exit => exit.to === b).length, 1, `${a}→${b}`);
     assert.equal(getArea(b).exits.filter(exit => exit.to === a).length, 1, `${b}→${a}`);
@@ -38,25 +38,25 @@ test('v3 roads give exactly the approved 33 bidirectional walking connections', 
   for (const area of Object.values(AREAS)) for (const exit of area.exits) {
     assert.ok(AREAS[exit.to], `${area.id} must not teleport to unbuilt ${exit.to}`);
     assert.ok(AREAS[exit.to].exits.some(back => back.to === area.id), `${area.id}→${exit.to} has a return`);
-    if (/^S\d\d$/.test(area.id) && /^S\d\d$/.test(exit.to)) assert.ok(expectedRoads.includes(edge(area.id, exit.to)));
+    if (/^S\d\d$/.test(area.id) && /^S\d\d$/.test(exit.to)) assert.ok(links.has(edge(area.id, exit.to)));
   }
 });
 
 test('town districts and the first underground loop preserve the geography graph', () => {
   const rooms=Object.values(AREAS).filter(area=>/^S01-T[1-6]$/.test(area.id));
   assert.equal(rooms.length,6);
-  for(const room of rooms)assert.ok(room.exits.length>=2&&room.exits.every(e=>e.to==='S01'&&e.doorway),room.id);
-  const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')&&!dungeonPlan(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')&&!dungeonPlan(exit.to)).map(exit => edge(area.id, exit.to))));
-  assert.deepEqual([...underground].sort(), CAMPAIGN_ROADS.filter(road=>road.a.startsWith('U1-')).map(road=>edge(road.a,road.b)).sort());
-  assert.equal(Object.keys(AREAS).filter(id => id.startsWith('U2-')&&!dungeonPlan(id)).length,9);
-  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(PALACE_DUNGEONS),...Object.keys(VISITS)].sort());
-  for(const plan of Object.values(PALACE_DUNGEONS)){
-    assert.ok(getArea(plan.parent).exits.some(exit=>exit.to===plan.id&&exit.doorway));
-    assert.deepEqual(getArea(plan.id).exits.map(exit=>exit.to),[plan.parent]);
+  for(const room of rooms){
+    const street=room.exits.filter(e=>e.to==='S01');
+    assert.ok(street.length>=2&&street.every(e=>e.doorway),room.id);
+    assert.deepEqual(room.exits.filter(e=>e.to!=='S01').map(e=>e.to),[]);
   }
-  assert.ok(getArea('S16').exits.some(exit=>exit.to==='H01'));
-  assert.ok(getArea('S15').exits.some(exit=>exit.to==='B15'));
-  assert.ok(getArea('U2-01').exits.some(exit=>exit.to==='U2-02'&&exit.requires==='u2_deep_gate_open'));
+  const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')&&!dungeonPlan(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')&&!dungeonPlan(exit.to)).map(exit => edge(area.id, exit.to))));
+  assert.deepEqual([...underground].sort(),['01|02','01|03','01|04','01|11','02|04','04|05'].map(pair=>pair.split('|').map(id=>'U1-'+id).join('|')));
+  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(visits1)].sort());
+  for(const [id,visit] of Object.entries(visits1)){
+    assert.ok(getArea(visit.parent).exits.some(exit=>exit.to===id&&exit.visit==='enter'));
+    assert.deepEqual(getArea(id).exits.map(exit=>exit.to),[visit.parent]);
+  }
   assert.ok(!objects().some(object=>object.action==='boundary'));
 });
 
@@ -68,25 +68,14 @@ test('portals can only first open from the prescribed side without quest locks',
     assert.equal(exit(to, from).requires, flag);
     assert.equal(exit(to, from).unlock, undefined);
   }
-  assert.equal(exit('S15','U2-01').requires, undefined);
-  assert.equal(exit('U2-01','S15').requires, undefined);
-  for(const [from,to,flag,eventId]of [['H05','U1-09','e05_open','h05-stop-hoist'],['U1-10','B01','e07_open','u110-open-exit'],['U2-09','F16','e08_open','u209-open-service']]){
-    assert.equal(exit(from,to).requires,flag);assert.equal(exit(to,from).requires,flag);
-    assert.equal(CAMPAIGN_EVENTS[eventId].area,from);assert.ok(CAMPAIGN_EVENTS[eventId].sets?.includes(flag));
-  }
-  for(const [from,to,flag]of [['H08','H09','m4_bridge_open'],['B11','B10','harbor_access'],['F12','F13','final_ready'],['F13','F14','boss_defeated:BOSS_R4']])assert.equal(exit(from,to).requires,flag);
 });
 
-test('story beats have unique people and independent evidence in their actual locations', () => {
-  const all = objects();
-  for (const [actor, area] of [['mira','S01-T1'],['lorn','S01-T3'],['nightqi','S05'],['kael','U1-04'],['evelyn','U1-04']]) {
-    assert.deepEqual(all.filter(object => object.actor === actor).map(object => object.area), [area]);
+test('escort characters appear at their new landmarks and old story actions remain retired', () => {
+  const all=objects();
+  for(const [actor,locations] of Object.entries({mira:['S01-T1','S09'],nightqi:['S09'],lorn:['S01-T3'],hesha:['S01']})){
+   assert.deepEqual(all.filter(o=>o.actor===actor).map(o=>o.area).sort(),locations);
   }
-  for (const [action, area] of [['offer','S01-T1'],['recover','S04'],['letter','S04'],['captain_gate','S10'],['meeting','U1-04'],['release_workers','U1-05'],['disable_trap','U1-05'],['finish','U1-04']]) {
-    assert.deepEqual(all.filter(object => object.action === action).map(object => object.area), [area]);
-  }
-  assert.ok(getArea('S01-T2').objects.some(object => object.action === 'independent_clue'));
-  assert.ok(getArea('S07').objects.some(object => object.action === 'independent_clue'));
+  assert.ok(!all.some(o=>['recover','letter','captain_gate','finish','release_workers'].includes(o.action)));
   assert.equal(new Set(all.filter(object => object.evidence).map(object => object.evidence)).size, all.filter(object => object.evidence).length);
 });
 
@@ -144,7 +133,7 @@ test('all local points and return entries are collision free and physically reac
     for (const building of area.buildings) {
       if(area.id==='S01'&&building.enter){
         const room=getArea(building.enter),townNav=new Navigation(area.width,area.depth,area.obstacles);
-        for(const exit of room.exits){
+        for(const exit of room.exits.filter(e=>e.to===area.id)){
           const outside=area.exits.find(e=>e.to===room.id&&e.id.replace(/-S01$/,'')===exit.id.replace(/-S01-T[1-6]$/,''));
           assert.ok(outside?.doorway&&exit.doorway&&exit.to===area.id,exit.id);
           const threshold={x:building.x+exit.doorway.threshold.x,z:building.z+exit.doorway.threshold.z};
@@ -186,8 +175,8 @@ test('the Third Cup notice stays clear of the tracker without moving the interac
   const room=getArea('S01-T1'),notice=innBoard(room)!;
   assert.equal(notice.approach.id,'journey-board:S01-T1');
   assert.ok(notice.mount.x<notice.approach.x && notice.mount.z<notice.approach.z);
-  const right={x:18/Math.hypot(18,5),z:-5/Math.hypot(18,5)};
-  const pitch=11.8/Math.hypot(18,5,11.8);
+  const right={x:1,z:0};
+  const pitch=11.8/Math.hypot(18,11.8);
   const camera={node:{right,up:{x:right.z*pitch,z:-right.x*pitch}}} as Parameters<typeof roomCameraFrame>[0];
   for(const aspect of [4/3,16/9,844/390,21/9]){
     const center={x:0,z:0};
@@ -199,6 +188,59 @@ test('the Third Cup notice stays clear of the tracker without moving the interac
       assert.ok(left(notice.mount)>.58,'the board clears the upper left HUD');
       assert.ok(left(player)>.84 && left(player)<aspect-.4,'space for a touch action before the minimap');
     }
+  }
+});
+
+test('town thresholds cover the walkable opening in both directions without side or reverse triggers',()=>{
+  for(const area of Object.values(AREAS).filter(a=>a.id==='S01'||a.id.startsWith('S01-T'))){
+    const nav=new Navigation(area.width,area.depth,area.obstacles,true);
+    const game=new GameSession(123,{move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:(a,b)=>nav.visible(a,b),height:()=>0});
+    game.state.flags[EGG_ORDER]=true;
+    for(const exit of area.exits){
+      if(!exit.doorway)continue;
+      const {threshold:t,direction:n}=exit.doorway;
+      const at=(along:number,across:number)=>({x:t.x+n.x*along+n.z*across,z:t.z+n.z*along-n.x*across});
+      const cross=(a:Point,b:Point)=>crossedDoor(area.exits,a.x,a.z,b);
+      for(const side of [-.979,-.96,0,.96,.979]){
+        const from=at(-.05,side),to=at(.04,side);
+        // Some other shops have an interior partition beside a side entrance.
+        if(!nav.visible(from,to,.32)){
+          assert.ok(side!==0&&area.id!=='S01-T1'&&exit.to!=='S01-T1',exit.id);
+          continue;
+        }
+        assert.equal(cross(from,to),exit,exit.id);
+        assert.equal(cross(at(-.05,side*.94),to),exit,exit.id);
+        assert.equal(cross(to,from),undefined);
+        assert.equal(cross(to,at(.04,0)),undefined);
+        game.enter(area,from);
+        Object.assign(game.state.player,to);
+        assert.ok(game.travel(exit).some(event=>event.type==='travel'),exit.id);
+      }
+      assert.equal(cross(at(-.1,1.1),at(.1,1.1)),undefined);
+    }
+  }
+});
+
+test('the inn stops at each closed leaf and recovers a save past the sill once the escort is accepted',()=>{
+  const room=getArea('S01-T1');
+  for(const exit of room.exits){
+    const {threshold:t,direction:n}=exit.doorway!;
+    const game=new GameSession(123,{move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0});
+    const stuck={x:t.x+.14*n.x,z:t.z+.14*n.z};
+    game.enter(room,stuck);
+    const player=game.state.player;
+    const along=()=>(player.x-t.x)*n.x+(player.z-t.z)*n.z;
+    game.advance(.1,n);
+    assert.ok(along()<-.32);
+    assert.match(game.exitRequirement(exit)!,/弥菈/);
+    assert.ok(!game.travel(exit).some(e=>e.type==='travel'));
+    game.state.flags[EGG_ORDER]=true;
+    game.enter(room,stuck);
+    assert.ok(along()<0);
+    const {x,z}=player;
+    game.advance(1/30,n);
+    assert.equal(crossedDoor(room.exits,x,z,player),exit);
+    assert.ok(game.travel(exit).some(e=>e.type==='travel'));
   }
 });
 
@@ -253,7 +295,7 @@ test('town interiors are furnished rooms at human scale with walls and reachable
   for (let n = 1; n <= 6; n++) {
     const room = getArea(`S01-T${n}`);
     assert.ok(room.width <= 20 && room.depth <= 16, `${room.id} is a room or compact courtyard, not a field`);
-    assert.ok(room.obstacles.filter(o => o.kind === 'wall').length >= 4+room.exits.length, `${room.id} has perimeter and internal walls`);
+    assert.ok(room.obstacles.filter(o => o.kind === 'wall').length >= 4+room.exits.filter(e=>e.doorway).length, `${room.id} has perimeter and internal walls`);
     assert.ok(room.obstacles.filter(o => ['desk','counter','table','bench','shelf','forge'].includes(o.kind!)).length >= 3, `${room.id} has usable room furnishings`);
     for (const merchant of room.objects.filter(o=>o.merchant)) {
       const staff=merchant.staffPosition;

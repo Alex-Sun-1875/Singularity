@@ -7,6 +7,7 @@ import {skillWeaponRequirement} from '../combat/common/SkillWeapons';
 import {CompactMask as Mask} from '../shared/ui/CompactMask';
 import type {LocalMapCapture} from '../navigation/runtime/LocalMapCapture';
 import {CompactGraphics} from '../shared/ui/CompactGraphics';
+import {backpackNotice} from '../treasure/common/BackpackChests';
 import {LabelVariants} from '../shared/ui/LabelVariants';
 import {applyRpgFont,fitRpgLine} from '../shared/ui/RpgFont';
 import {Node,Graphics,Label,Sprite,SpriteFrame,UITransform,Canvas,Camera,Layers,Color,Mat4,Vec2,Vec3,view,ResolutionPolicy,EventTouch,sys,director,Sorting2D,ButtonComponent as Button,BlockInputEvents} from 'cc';
@@ -27,7 +28,9 @@ import {HUD_FEEDBACK_PREFIX,UiSkin} from '../shared/ui/UiSkin';
 import {FeedbackView as F} from '../shared/ui/FeedbackView';
 import {navigationFeedback,playerHealthFeedbackRole,type FeedbackRole} from '../shared/ui/FeedbackPalette';
 import {UI_COLORS as C,UI_DESIGN_SIZE,UI_HUD_INSETS} from '../shared/ui/UiTheme';
-import {UiChrome} from '../shared/ui/UiChrome';
+import {UiChrome,UI_FRAME_LAYOUT} from '../shared/ui/UiChrome';
+import {GoldPanelHeader} from '../shared/ui/GoldPanelHeader';
+import {spiritText} from '../pets/locales/SpiritBestiaryText';
 import {GoldMenuButton} from '../shared/ui/GoldMenuButton';
 import {htmlPhonePreview} from '../platform/html/HtmlPreview';
 import {startMenuText} from '../journey/locales/StartMenuText';
@@ -50,7 +53,7 @@ import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../data/equipment/Supplies';
 import {resourceProfile,skillResourceText} from '../combat/common/ClassResource';
 
 export interface HudActions {click(action:string):void;touch(control:string,phase:'start'|'move'|'end'|'cancel',event:EventTouch):void;navigate(target:NavigationTarget):void;previewTravel?(id:string):void;}
-const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英',checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
+const TITLES:Record<string,string>={attack:'攻击',dash:'闪避',combat0:'单体',combat1:'进阶',combat2:'自保',combat3:'群攻',ultimate:'终极',interact:'交互',map:'地图',inventory:'背包',bosses:'首领与精英','spirit-bestiary':spiritText('title'),checks:'技能',settings:'设置',supplies:'补给',pause:'暂停','potion-health':'生命药','potion-resource':'资源药','skill-heal':'灵泉复苏',rest:'补给'};
 const POTION_ART:Record<string,string>=Object.fromEntries(Object.values(SUPPLIES).map(supply=>[supply.icon,supply.groundArt]));
 const COMBAT_ARC_SPAN=102*Math.PI/180,COMBAT_ARC_CENTER=Math.PI*.75;
 const COOLDOWN_SWEEP_STEPS=96;
@@ -81,6 +84,7 @@ export class Hud {
  showRewardNotice(view:import('../shared/ui/RewardPanel').RewardView){this.equipmentNotice.receipt(view);this.layoutTopMessages();}
  showEquipmentPickup(item:ItemDef,count=1,level?:number){this.equipmentNotice.enqueue(item,count,level);this.layoutTopMessages();}
  clearEquipmentPickups(){this.equipmentNotice.clear();this.layoutTopMessages();}
+ get hasPickupNotice(){return this.equipmentNotice.hasNotice;}
  dismissEquipmentDrop(id:string){this.equipmentNotice.dismissDrop(id);this.layoutTopMessages();}
  updateEquipmentPickups(dt:number,available:boolean,game?:GameSession){if(game)this.equipmentNotice.syncGroundLoot(game);this.equipmentPickupsAvailable=available;this.equipmentNotice.update(dt,available&&!this.portrait&&!this.automationExpanded&&!this.modal.children.length);this.layoutTopMessages();}
  private guidance:JourneyGuidance|null=null;private guidanceDirty=true;
@@ -100,7 +104,7 @@ export class Hud {
  private flatHead:SpriteFrame|null=null;private defaultHead:SpriteFrame|null=null;private portraitImage:Sprite|null=null;
  private headHasCircularAlpha=false;private portraitMask:Mask|null=null;
  readonly modalDisposers=new Set<()=>void>();
- private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastExperience=-1;private lastExperienceLevel=-1;
+ private miniMap:MiniMap|null=null;private portraitRing:Graphics|null=null;private lastHeroName='';private lastExperience=-1;private lastExperienceLevel=-1;
  readonly mapTravel={busy:false,error:''};
  areaSurvey:LocalMapCapture|null=null;
  private mapPanel=new MapPanel(this);private journalPanel:AdventureJournalPanel|undefined;private journalRequest:JournalOpenOptions|undefined;private pixelWidth=0;private pixelHeight=0;
@@ -109,6 +113,12 @@ export class Hud {
  private characterCacheEnabled=true;
  private pointerTargets=new Set<Node>();private cooldownLabels=new Map<string,Label>();private cooldownDisplay=new WeakMap<Label,{step:number;whole:boolean}>();private counts=new Map<string,Label>();
  private skillPointMark?:Node;
+ private chestMark?:Node;
+ chestNotice(parent:Node,x:number,y:number,u:number){
+  const mark=this.node('ChestNotice',parent,x,y,0,0),g=mark.addComponent(CompactGraphics);
+  g.fillColor=new Color(213,50,26);g.strokeColor=new Color(255,211,130);g.lineWidth=u;
+  g.circle(0,0,4.4*u);g.fill();g.stroke();return mark;
+ }
  private skillRanks=new Map<string,{tag:Node;label:Label;upgrade:Node;scale:number}>();
  private skillBadgeInk!:CompactGraphics;
  private skillBadgesDirty=false;
@@ -124,7 +134,7 @@ export class Hud {
  private supplyBeltExpanded=false;
  private attackRangeY=0;private aimCancelGap=12;
  private attackRangeRoot:Node|undefined;private attackRangeText:LabelVariants|undefined;
- private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number;interactive:boolean}[]=[];
+ private mapDock:Node|null=null;private mapDockHome={x:0,y:0};private mapDockSlots:{node:Node;radius:number}[]=[];
  private captionLane=0;private captionLaneBottom=0;
  private automationHud:AutomationHud|null=null;private automationLabel:Label|null=null;private navigationButton:Node|null=null;
  private questTracker:QuestTracker|null=null;
@@ -161,12 +171,12 @@ export class Hud {
   }
   const overlap=top-header.bottom;
   if(overlap<=-32)return;
-  const edge=header.root.getComponent(UITransform)!.width/2+8+halfWidth;
-  if(Math.abs(point.x)>=edge)return;
-  if(edge>outer){point.y-=Math.max(0,overlap);return;}
+  const center=header.root.position.x,edge=header.root.getComponent(UITransform)!.width/2+8+halfWidth;
+  if(Math.abs(point.x-center)>=edge)return;
+  if(Math.abs(center)+edge>outer){point.y-=Math.max(0,overlap);return;}
   // Ease around the touch area and keep the same side through small camera movements.
-  const side=Math.abs(point.x)<32&&Math.abs(previousX)>32?previousX:point.x;
-  point.x+=((side>0?edge:-edge)-point.x)*Math.min(1,1+overlap/32);
+  const side=Math.abs(point.x-center)<32&&Math.abs(previousX-center)>32?previousX:point.x;
+  point.x+=(center+(side>center?edge:-edge)-point.x)*Math.min(1,1+overlap/32);
  }
  isOverAutomation(point:Vec2){return !!this.automationHud?.contains(point);}
  toggleAutomation(){this.automationHud?.toggle();this.layoutTopMessages();}
@@ -253,8 +263,10 @@ export class Hud {
  isJoystickTouch(point:Vec2):boolean {const base=this.joystick?.parent;return !!base?.activeInHierarchy&&!!base.getComponent(UITransform)?.hitTest(point);}
  node(name:string,parent=this.root,x=0,y=0,w=100,h=40):Node {const n=new Node(name);n.layer=Layers.Enum.UI_2D;parent.addChild(n);n.setPosition(x,y);n.addComponent(UITransform).setContentSize(w,h);return n;}
  panel(parent:Node,x:number,y:number,w:number,h:number,fill=C.panel):Node {
-  const n=this.node('Panel',parent,x,y,w,h);UiSkin.panel(n,w,h,fill,'legacy');
-  UiSkin.asset(n,'leather-inset-v8',w-10,h-10,false).node.setSiblingIndex(1);UiChrome.frame(this.node('FineOrnament',n,0,0,w,h),w,h);return n;
+  const n=this.node('Panel',parent,x,y,w,h);
+  const pixelScale=Math.min(.5,Math.min(w,h)/(2*UI_FRAME_LAYOUT.panelSlice));
+  UiSkin.goldFrame(n,w,h,{fill,pixelScale,surface:{skin:'leather-inset-v8',tint:Color.WHITE,inset:5}});
+  UiChrome.frame(this.node('FineOrnament',n,0,0,w,h),w,h);return n;
  }
  text(parent:Node,value:string,x:number,y:number,w=320,size=20,color=C.ink,h=42,labelType:typeof Label=Label):Label {const n=this.node('Text',parent,x,y,w,h);const l=n.addComponent(labelType);l.string=value;l.fontSize=size;l.lineHeight=size*1.42;l.color=color;l.fontFamily='Microsoft YaHei';l.horizontalAlign=Label.HorizontalAlign.LEFT;l.verticalAlign=Label.VerticalAlign.CENTER;l.overflow=Label.Overflow.SHRINK;return l;}
  fixedHudText(label:Label):void {
@@ -291,8 +303,9 @@ export class Hud {
   if(touch){this.buttonLabels.set(action,label);for(const [event,phase]of [[Node.EventType.TOUCH_START,'start'],[Node.EventType.TOUCH_MOVE,'move'],[Node.EventType.TOUCH_END,'end'],[Node.EventType.TOUCH_CANCEL,'cancel']]as const)n.on(event,(e:EventTouch)=>{e.propagationStopped=true;if(button.interactable||this.isDescribableSkill(action)||phase==='end'||phase==='cancel')this.actions.touch(action,phase,e);});}
   else n.on(Button.EventType.CLICK,()=>this.actions.click(action));
   if(mapTool){
-   const settings=action==='settings',size=settings?diameter:diameter*(action==='bosses'?20/28:.58),key=settings?'settings':action==='bosses'?'boss-entry':iconPath;
-   const icon=UiSkin.sprite(n,HUD_FEEDBACK_PREFIX+'tool-'+key,size,size,action==='bosses'?Color.WHITE:C.ink);
+   const settings=action==='settings',painted=action==='bosses'||action==='spirit-bestiary';
+   const size=settings?diameter:diameter*(painted?20/28:.58),key=settings?'settings':action==='bosses'?'boss-entry':iconPath;
+   const icon=UiSkin.sprite(n,HUD_FEEDBACK_PREFIX+'tool-'+key,size,size,painted?Color.WHITE:C.ink);
    icon.node.name=settings?'SettingsMark':'ControlIcon';
    if(action==='supplies')icon.node.setRotationFromEuler(0,0,-45);
    this.controlOrder(icon,MINIMAP_RENDER_ORDER.toolIcon);
@@ -467,7 +480,7 @@ export class Hud {
   void UiSkin.frame('portraits/native-raphael',0,image.node).then(frame=>{this.defaultHead=frame;if(this.portraitImage===image&&image.isValid)this.refreshPortrait();}).catch(error=>console.warn('[HUD] Default portrait unavailable:',error));
   this.portraitRing=UiChrome.circle(portrait,PORTRAIT_RIM_RADIUS);this.lastExperience=-1;this.lastExperienceLevel=-1;portrait.on(Node.EventType.TOUCH_END,()=>this.actions.click('attributes'));
   // Keep the original text baseline and left edge; reserve the right corners for the engraving.
-  this.labels.set('name',this.text(stats,'拉斐尔',bx-20,39,barWidth-40,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
+  this.labels.set('name',this.text(stats,'',bx-11,39,barWidth-22,this.touchMode?23:18,C.gold,28));this.labels.get('name')!.overflow=Label.Overflow.SHRINK;this.labels.get('name')!.fontFamily='SimSun';this.labels.get('name')!.enableWrapText=false;
   this.labels.set('health',this.text(stats,'',bx,15,barWidth,this.touchMode?21:14,C.ink,28));
   this.labels.set('focus',this.text(stats,'',bx,-22,barWidth,this.touchMode?20:13,C.muted,28));
   this.labels.set('save',this.text(stats,'',infoRight-16,40,32,this.touchMode?18:12,C.muted,24));this.labels.get('save')!.horizontalAlign=Label.HorizontalAlign.RIGHT;
@@ -482,10 +495,8 @@ export class Hud {
   this.noticeRevision=-1;this.guidanceDirty=true;this.trainingStatsClock=Infinity;
   this.navigationButton=this.questTracker.navigationButton;this.automationLabel=this.questTracker.actionLabel;
   for(const target of [this.questTracker.root,this.questTracker.textButton,this.navigationButton,this.questTracker.noticeButton,this.questTracker.bountyButton])this.pointerTargets.add(target);
-  // Medallion centres sit toward the outer gold lip. Empty mounts remain
-  // decorative extension points and never intercept map/world input.
-  const toolHit=this.touchMode?touchMin:48,toolFace=this.touchMode?28*pixelScale:32,reserveFace=this.touchMode?18*pixelScale:20;
-  const miniRight=Math.min(this.width/2-10,right+12),miniTop=Math.min(this.height/2-10,top+12);
+  const toolHit=this.touchMode?touchMin:48,toolFace=this.touchMode?28*pixelScale:32;
+  const miniRight=Math.min(this.width/2-10,right),miniTop=Math.min(this.height/2-10,top);
   const attackSize=originalUnit*1.32,skillFace=originalUnit-(this.touchMode?4*pixelScale:4),arcStart=COMBAT_ARC_CENTER+COMBAT_ARC_SPAN/2,arcEnd=COMBAT_ARC_CENTER-COMBAT_ARC_SPAN/2;
   // Anchor the visual attack button using the original layout and insets.
   const maxArcRadius=Math.max((attackSize+originalUnit)/2+gap,(originalUnit+gap)/(2*Math.sin(COMBAT_ARC_SPAN/6)),this.touchMode?(attackSize+skillFace)/2+48*pixelScale:0);
@@ -494,34 +505,34 @@ export class Hud {
   // Use the outer gold stroke while keeping the controls overlapping the band;
   // widen their angular spacing rather
   // than pushing them away from the map to fit the native touch targets.
-  const miniSize=this.touchMode?256:240,orbitRadius=miniSize*247.5/512;
-  const firstAngle=155*Math.PI/180,toolStep=Math.max(40*Math.PI/180,2*Math.asin(Math.min(1,(toolHit+gap)/(2*orbitRadius))));
-  // Five live mounts share the full touch gap on the same gold rim.
-  // Keep the remaining decorative mount centred in the unused arc.
-  const reserveStep=(Math.PI*2-toolStep*4)/2,mountAngles=[...[0,1,2,3,4].map(i=>firstAngle+toolStep*i),firstAngle+toolStep*4+reserveStep];
-  const toolActions=['inventory','checks','settings','bosses','supplies',undefined] as const;
-  const mountPoints=mountAngles.map((angle,i)=>({x:Math.cos(angle)*orbitRadius,y:Math.sin(angle)*orbitRadius,radius:(toolActions[i]?toolHit:reserveFace)/2}));
-  const miniX=miniRight-Math.max(miniSize/2,...mountPoints.map(p=>p.x+p.radius)),miniY=miniTop-Math.max(miniSize/2,...mountPoints.map(p=>p.y+p.radius));
+  // Keep the five familiar tools in place. The paw bisects the remaining arc.
+  // On short screens six circular targets need at least one target pitch of radius.
+  const toolActions=['inventory','checks','settings','bosses','supplies','spirit-bestiary'] as const;
+  const rim=247.5/512,orbitRadius=Math.max((this.touchMode?256:240)*rim,toolHit+gap),miniSize=orbitRadius/rim;
+  const firstAngle=155*Math.PI/180,toolStep=Math.max(40*Math.PI/180,2*Math.asin((toolHit+gap)/(2*orbitRadius)));
+  const mountPoints=toolActions.map((action,i)=>{
+   const angle=firstAngle+(action==='spirit-bestiary'?Math.PI+2*toolStep:i*toolStep);
+   return {action,x:Math.cos(angle)*orbitRadius,y:Math.sin(angle)*orbitRadius};
+  });
+  const miniY=miniTop-Math.max(miniSize/2,...mountPoints.map(p=>p.y+toolHit/2));
+  let miniX=miniRight-Math.max(miniSize/2,...mountPoints.map(p=>p.x+toolHit/2));
+  for(const p of mountPoints){
+   const limit=GoldPanelHeader.contentRight(this,{x:0,y:miniY},p.y,toolHit,gap);
+   miniX=Math.min(miniX,limit-p.x-toolHit/2);
+  }
   const miniHost=this.node('MiniMapHost',this.root,miniX,miniY,miniSize,miniSize);this.circularHitArea(miniHost,miniSize);this.pointerTargets.add(miniHost);this.miniMap=new MiniMap(this,miniHost,0,0,miniSize);
   this.mapDock=miniHost;this.mapDockHome={x:miniX,y:miniY};this.mapDockSlots=[];
   const tools=this.node('MapTools',miniHost,0,0,0,0);
-  for(let i=0;i<6;i++){
-   const {x,y}=mountPoints[i],action=toolActions[i],face=action?toolFace:reserveFace;
-   if(action){
-    const n=this.roundButton(action,x,y,toolHit,toolFace,false,action==='settings'?'':action==='supplies'?'supplies-bottle':action,tools,true,MINIMAP_RENDER_ORDER.toolBezel);this.mapDockSlots.push({node:n,radius:toolHit/2,interactive:true});
+  for(const {action,x,y} of mountPoints){
+    const n=this.roundButton(action,x,y,toolHit,toolFace,false,action==='settings'?'':action==='supplies'?'supplies-bottle':action,tools,true,MINIMAP_RENDER_ORDER.toolBezel);this.mapDockSlots.push({node:n,radius:toolHit/2});
     if(action==='bosses'){
      const u=this.touchMode?pixelScale:toolFace/28,badge=this.node('BossCountBadge',n,9.5*u,-9.5*u,11*u,11*u),g=badge.addComponent(CompactGraphics);g.fillColor=C.dark;g.strokeColor=C.gold;g.lineWidth=.75*u;g.circle(0,0,5.5*u);g.fill();g.stroke();
      const count=this.text(badge,'',0,0,11*u,7*u,C.gold,11*u);count.horizontalAlign=Label.HorizontalAlign.CENTER;count.lineHeight=9*u;this.labels.set('bosses',count);
     }
+    if(action==='inventory'){this.chestMark=this.chestNotice(n,toolFace*.34,toolFace*.34,this.touchMode?pixelScale:toolFace/28);this.chestMark.active=false;}
     if(action==='checks'){const mark=this.skillPointMark=this.node('SkillPointMark',n,toolFace*.32,toolFace*.32,0,0),g=mark.addComponent(CompactGraphics);g.fillColor=C.gold;g.strokeColor=C.dark;g.lineWidth=2;g.circle(0,0,3*pixelScale);g.fill();g.stroke();mark.active=false;}
     n.on(Node.EventType.MOUSE_ENTER,()=>{const hint=this.labels.get('hint');if(hint&&!this.touchMode)hint.string=action==='supplies'?`药品 · 点击${this.supplyBeltExpanded?'收起':'展开'}药品栏`:TITLES[action];});
     if(action==='checks'){const count=this.text(n,'',toolFace*.42,toolFace*.42,28,this.touchMode?16:11,C.gold,24);count.horizontalAlign=Label.HorizontalAlign.CENTER;count.enableOutline=true;count.outlineColor=C.dark;count.outlineWidth=2;this.labels.set('checks',count);}
-   }else{
-    const n=this.node('MapToolReserved:'+(i-2),tools,x,y,face,face),artSize=face*72/64;
-    const rim=UiSkin.sprite(n,HUD_FEEDBACK_PREFIX+(this.touchMode?'tool-reserved':'tool-reserved-desktop'),artSize,artSize);
-    this.controlOrder(rim,MINIMAP_RENDER_ORDER.toolBezel);
-    this.mapDockSlots.push({node:n,radius:face/2,interactive:false});
-   }
   }
   const joyRoom=this.questTracker.noticeBottom-gap-bottom,joySize=Math.min(312,Math.max(280,touchMin*3),joyRoom),joyRadius=joySize*3/7,knobRadius=joyRadius*7/24;
   this.joystickRadius=joyRadius-knobRadius;
@@ -581,7 +592,6 @@ export class Hud {
   for(const key of ['toast','compass','weapon']){const label=this.labels.get(key)!;label.color=key==='compass'?C.route:C.ink;label.enableOutline=true;label.outlineWidth=2;label.outlineColor=new Color(9,7,5,240);}
   this.captionLane=lane;
   this.captionLaneBottom=Math.min(this.questTracker.noticeBottom,miniY-orbitRadius-toolHit/2);
-  this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,Math.max(0,2*lane));
   this.bossNotice.mount(this.touchMode?pixelScale:1.25);
   if(BUILD_PROFILE.trainingRange){
    const trainingHit=this.touchMode?touchMin:48,trainingWidth=this.touchMode?120*pixelScale:160;
@@ -595,6 +605,9 @@ export class Hud {
   this.aimCancelGap=gap;
   this.cancel=this.panel(this.root,supplies.position.x,bottom+supplies.getComponent(UITransform)!.height+gap+cancelH/2,cancelW,cancelH,C.danger);this.cancel.name='CancelAim';this.text(this.cancel,'移到此处取消',0,0,cancelW-20,this.touchMode?24:16,C.ink,48).horizontalAlign=Label.HorizontalAlign.CENTER;this.cancel.active=false;this.pointerTargets.add(this.cancel);
   this.layoutCombatControls();
+  // Use the actual gap after both the platform menu and the combat fan have moved the map.
+  const toolsLeft=miniHost.position.x+Math.min(...mountPoints.map(p=>p.x))-toolHit/2;
+  this.automationHud=new AutomationHud(this,this.touchMode?pixelScale:1.25,top,left+statsW+gap,toolsLeft-gap);
   this.modal.setSiblingIndex(this.root.children.length-1);
   if(this.portrait){
    const guard=this.node('RotateToLandscape',this.root,0,0,this.width,this.height),g=guard.addComponent(CompactGraphics);
@@ -669,15 +682,17 @@ export class Hud {
   for(const[fill,value,max,role]of [[this.health,p.hp,p.maxHp,'health.player'],[this.focus,p.focus,p.maxFocus,resource.feedback]]as const){F.bar(fill,value,max,role);fill.node.active=value>0;}
   // XP is local to this level, using the same curve as the character panel.
   // Redraw only when progression changes; health updates never touch this ring.
-  if(this.portraitRing&&(growth.totalXp!==this.lastExperience||growth.level!==this.lastExperienceLevel)){
+  if(this.portraitRing&&(growth.totalXp!==this.lastExperience||growth.level!==this.lastExperienceLevel||this.lastHeroName!==game.heroName)){
+   this.lastHeroName=game.heroName;
    this.lastExperience=growth.totalXp;this.lastExperienceLevel=growth.level;
    const progress=progressionView(growth),full=progress.level>=progress.maxLevel,fraction=full?1:Math.max(0,Math.min(1,progress.xp/progress.xpToNext));
    const experience=full?'已满级':`${progress.xp}/${progress.xpToNext}`;
-   this.labels.get('name')!.string=`拉斐尔·Lv${growth.level}·${experience}`;
+   this.labels.get('name')!.string=`${game.heroName}·Lv${growth.level}·${experience}`;
    const g=this.portraitRing;g.clear();UiChrome.drawCircle(g,PORTRAIT_RIM_RADIUS);g.lineWidth=PORTRAIT_XP_STROKE;F.ink(g,'reward.experience','stroke');
    if(fraction>0){g.moveTo(0,-PORTRAIT_XP_RADIUS);g.arc(0,0,PORTRAIT_XP_RADIUS,-Math.PI/2,-Math.PI/2+Math.PI*2*fraction,true);g.stroke();}
   }
   if(this.skillPointMark)this.skillPointMark.active=game.state.progression.skillPoints>0;
+  if(this.chestMark)this.chestMark.active=!this.trainingRange&&backpackNotice(game);
   const loadout=assignedLoadout(combat);
   this.buttonLabels.get('attack')!.string=weapon?.kind==='bow'?(this.touchMode?'蓄箭':'蓄力箭'):weapon?.kind==='staff'?'杖弹':'攻击';
   this.skillIconGroup=combat.family??'';
@@ -789,8 +804,8 @@ export class Hud {
   let x=this.mapDockHome.x;const y=this.mapDockHome.y;
   for(let attempt=0;attempt<80;attempt++){
    const clear=this.mapDockSlots.every(slot=>controls.every(n=>{
-    const radius=n.getComponent(UITransform)!.width/2,p=n.position,margin=slot.interactive?gap:gap/2;
-    return Math.hypot(x+slot.node.position.x-p.x,y+slot.node.position.y-p.y)>=slot.radius+radius+margin;
+    const radius=n.getComponent(UITransform)!.width/2,p=n.position;
+    return Math.hypot(x+slot.node.position.x-p.x,y+slot.node.position.y-p.y)>=slot.radius+radius+gap;
    }));if(clear)break;x-=4;
   }
   dock.setPosition(x,y);
@@ -938,9 +953,9 @@ export class Hud {
    const menu=viewportMetrics.menuRect,next=menu?[menu.left,menu.top,menu.right,menu.bottom,menu.windowWidth,menu.windowHeight].join(','):'';
    menuChanged=this.menuGeometry!==next;this.menuGeometry=next;
   }
-  if(!fontRenderingChanged&&!touchScaleChanged&&!safeChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
+  if(!fontRenderingChanged&&!touchScaleChanged&&!safeChanged&&!menuChanged&&Math.abs(size.width-this.width)<1&&Math.abs(size.height-this.height)<1){
    this.journalPanel?.refreshLayout();this.mapPanel.refreshLayout();
-   return (changed||menuChanged)&&!!(this.modal.getChildByName('RpgDialog')||this.modal.getChildByName('MerchantInventoryPanel'));
+   return changed&&!!(this.modal.getChildByName('RpgDialog')||this.modal.getChildByName('MerchantInventoryPanel'));
   }
   const obsolete=this.root.children.filter(child=>this.isGameplayLayer(child));
   for(const child of obsolete)this.deactivateControls(child);

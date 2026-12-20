@@ -2,6 +2,13 @@ from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 import numpy as np, json
 from scipy.ndimage import label
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 here=Path(__file__).resolve().parent;root=here.parents[2]
 ref=Image.open(root/'source-art/skills/warrior-ultimate-halfmoon-concept-20261205/halfmoon.png').convert('RGB')
 def measure(raw):
@@ -18,7 +25,7 @@ def measure(raw):
     thick=np.median([np.ptp(yy[xx==x])+1 for x in range(round(xm)-4,round(xm)+5)])
     chord=(y_left+y_right)/2;span=hi-lo;depth=chord-top
     return active, (xm,float(top)),dict(tipSpanPx=span,depthPx=float(depth),bodyPx=float(thick),heroPx=122,spanInHeroHeights=round(span/122,2),depthFraction=round(float(depth/span),3),bodyFraction=round(float(thick/span),3))
-old,oc,om=measure(root/'src/.tmp/halfmoon-training-20261205-front');new,nc,nm=measure(root/'src/.tmp/halfmoon-refit-range-front')
+old,oc,om=measure(art_work.path('halfmoon-training-20261205-front'));new,nc,nm=measure(art_work.path('halfmoon-refit-range-front'))
 rm=dict(tipSpanPx=848,depthPx=220,bodyPx=66,heroPx=369,spanInHeroHeights=round(848/369,2),depthFraction=round(220/848,3),bodyFraction=round(66/848,3))
 data={'method':'Reference traced at painted outer and inner edges. Web frame 72 of each identical camera, luma increase >18/255 from frame 10. One connected crescent. Head to rear boot in pose reference or standing Web frame 94; character size is approximate.','reference':rm,'previous':om,'updated':nm}
 (here/'screen-measurements.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -34,5 +41,5 @@ for i,(title,im,(cx,cy),m) in enumerate([('确认稿',ref,(826,243),rm),('调整
     board.paste(patch,(x,y));d.rectangle((x-1,y-1,x+w,y+h),outline='#56635e')
     d.text((x,192),f"跨度 ≈ {m['spanInHeroHeights']:.1f} 个身高",font=font(16),fill='#f3f3e9')
     d.text((x,218),f"弧深 / 跨度 ≈ {m['depthFraction']:.0%}     刀身厚 / 跨度 ≈ {m['bodyFraction']:.0%}",font=font(14),fill='#c1cfc5')
-board.save(here/'comparison.png')
+board.save(ART_OUT/'comparison.png')
 print(json.dumps(data,ensure_ascii=False))

@@ -1,6 +1,13 @@
 """Install only the reviewed candidate and its complete-source local build."""
 from pathlib import Path
 import json,hashlib,shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2]
 MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109');BUILD=MIRROR/'build/concept-2d-locomotion-v9'
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
@@ -10,11 +17,11 @@ assert len(proof['changedThisRevision'])==4 and len(proof['unchangedClips'])==10
 assert proof['all16MeshGeometryUVWeightsMaterialsPreserved']and proof['allFourHairstylesPreserved']and proof['bindPreserved']
 assert saved['savedActionsMatch']and proof['runtimeGLBSHA256']==saved['runtimeGLBSHA256']==art['runtimeGLBSHA256']==sha(BASE/'raphael-polish.glb')
 assert art['actualEngineViewsReviewed']and not art['userApproved']
-assert len(read(BASE/'runtime/after/report.json')['records'])==96
-assert len(read(BASE/'runtime/after-motion/report.json')['records'])==240
-assert not read(BASE/'runtime/live-review.json')['errors']
-assert all(not r.get('errors')for r in read(BASE/'runtime/canonical-smoke.json')['rows'])
-assert read(BASE/'runtime/preview-review.json')['gifDurationMilliseconds']==2000
+assert len(read(ART_OUT/'runtime/after/report.json')['records'])==96
+assert len(read(ART_OUT/'runtime/after-motion/report.json')['records'])==240
+assert not read(ART_OUT/'runtime/live-review.json')['errors']
+assert all(not r.get('errors')for r in read(ART_OUT/'runtime/canonical-smoke.json')['rows'])
+assert read(ART_OUT/'runtime/preview-review.json')['gifDurationMilliseconds']==2000
 scripts=lambda folder:{p.relative_to(folder).as_posix():sha(p)for p in folder.rglob('*.ts')}
 source_scripts=scripts(ROOT/'src/cocos/assets/scripts');assert source_scripts==scripts(MIRROR/'assets/scripts'),'Build mirror must contain the complete current script set'
 assert 'build Task (concept-2d-locomotion-v9) Finished' in (MIRROR/'temp/build-concept-2d-locomotion-v9-out.log').read_text(encoding='utf-8')

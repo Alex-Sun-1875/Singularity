@@ -5,10 +5,16 @@ from functools import lru_cache
 import argparse,hashlib,json,os
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-snowblade-v13/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-snowblade-v13/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS={
  'BASIC_WAR':('普攻三连','亮刃随挥剑前冲，银白气流沿攻击方向拉开。',16),
  'WAR_01':('断空斩','横向刀气、纵劈气刃、十字冲击依次接续。',25),
@@ -118,8 +124,8 @@ def proof():
   'opacityPolicy':{'waveLayerPeak':.78,'previousWaveLayerPeak':.55,'barrierAdditionalGain':.65,'interpretation':'Lower transparency means less see-through. Keep feathered inner edges and wakes.'},
   'geometryRevision':{'shape':'flowing-silver-qi-horizontal-vertical-cross','horizontalScreenAxisDegrees':6,'verticalScreenAxisDegrees':78,'frontsPerCast':3,'nativeSegmentPolicy':{'basic':'One visual beat per native combo stage','WAR_01':'First native swing: horizontal; second native swing: upright and final cross','WAR_05':'One visual beat per native skill segment'},'defaultSingleReleaseNormalizedLaunchOffsets':[0,.17,.34],'stages':['horizontal wave','upright cleave','final cross'],'longitudinalStream':'Textured 3D mesh from native hand source toward the moving front; local additive leading glow.'},
   'productionIntegration':False,'platformPerformance':'TapTap device performance not assessed'}
- data['files']={str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
+ data['files']={str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (BASE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
 
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('mode',choices=['video','gifs','stills','verify','sample']);args=parser.parse_args();verify(['WAR_01'] if args.mode=='sample' else SHOTS)

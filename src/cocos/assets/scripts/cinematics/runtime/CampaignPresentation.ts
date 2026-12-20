@@ -83,14 +83,14 @@ export class CampaignPresentation {
  private reflow(){
   if(!this.view)return;
   const l=this.view.layout,offset=this.pages.slice(0,this.page).join('').replace(/\n/g,'').length;
-  this.pages=subtitlePages(cinematicText(this.current().text),l.captionWidth,S.caption*l.unit);
+  this.pages=subtitlePages(this.game.heroText(cinematicText(this.current().text)),l.captionWidth,S.caption*l.unit);
   let total=0;this.page=0;while(this.page<this.pages.length-1&&total+this.pages[this.page].replace(/\n/g,'').length<=offset){total+=this.pages[this.page].replace(/\n/g,'').length;this.page++;}
   this.display();
  }
  private display(){
   const last=this.beat+1===this.scene!.beats.length&&this.page+1===this.pages.length;
   const area=this.world.area.kind;
-  this.view?.show(cinematicText(this.current().speaker),this.pages[this.page],last&&area!=='interior'&&area!=='town');
+  this.view?.show(this.game.heroText(cinematicText(this.current().speaker)),this.pages[this.page],last&&area!=='interior'&&area!=='town');
  }
  private showBeat(){
   this.pages=[];this.page=0;this.time=0;this.change=0;this.framePending=true;this.reflow();

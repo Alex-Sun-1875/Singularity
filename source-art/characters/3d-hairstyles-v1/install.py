@@ -1,17 +1,24 @@
 from pathlib import Path
 import json,hashlib,shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2]
 MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109')
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-source=read(BASE/'source-verification.json');ui=read(BASE/'runtime/selection/report.json')
+source=read(BASE/'source-verification.json');ui=read(ART_OUT/'runtime/selection/report.json')
 assert source['originalCurlyDesignRetained']and source['faceBodyGeometryUVWeightsPreserved']and source['allFaceAndClothingMaterialRecordsPreserved']and source['all14MotionCurvesPreserved']
 assert len(ui['rows'])==4 and ui['persisted']=='nero'and not ui['errors']and not ui['hood']['actual']and ui['mobile']['id']=='dante'
-assert (BASE/'runtime/selection/report.json').stat().st_mtime>=(BASE/'raphael-polish.glb').stat().st_mtime
+assert (ART_OUT/'runtime/selection/report.json').stat().st_mtime>=(BASE/'raphael-polish.glb').stat().st_mtime
 views=[]
 for style in ['curly','dante','nero','vergil']:
- report=read(BASE/'runtime/after'/style/'report.json');assert report['info']['revision']=='hairstyles-v1'and report['info']['validMeshes']==16 and len(report['info']['activeHairs'])==1 and not report['errors'];assert len(report['info']['clips'])==14
- assert (BASE/'runtime/after'/style/'report.json').stat().st_mtime>=(BASE/'raphael-polish.glb').stat().st_mtime
+ report=read(ART_OUT/'runtime/after'/style/'report.json');assert report['info']['revision']=='hairstyles-v1'and report['info']['validMeshes']==16 and len(report['info']['activeHairs'])==1 and not report['errors'];assert len(report['info']['clips'])==14
+ assert (ART_OUT/'runtime/after'/style/'report.json').stat().st_mtime>=(BASE/'raphael-polish.glb').stat().st_mtime
  views.append({'id':style,'count':len(report['records'])})
 actor=ROOT/'src/cocos/assets/resources/actors/raphael';staged=MIRROR/'assets/resources/actors/raphael'
 for name in ['manifest.json','raphael-polish.glb']:assert sha(BASE/name)==sha(staged/name)

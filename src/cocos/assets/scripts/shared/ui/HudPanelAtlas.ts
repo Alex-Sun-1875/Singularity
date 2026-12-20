@@ -7,12 +7,6 @@ export const HUD_PANEL_ATLAS_REGIONS:Readonly<Record<string,readonly [number,num
   256,
   256
  ],
- "ui/quiet-bronze/unified-gold-panel-v13": [
-  2,
-  262,
-  256,
-  128
- ],
  "ui/quiet-bronze/bar-track": [
   0,
   394,

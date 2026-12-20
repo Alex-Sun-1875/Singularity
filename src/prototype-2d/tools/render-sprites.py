@@ -7,7 +7,7 @@ blender -b -t 2 --python src/prototype-2d/tools/render-sprites.py --
 No FBX, production actors, rigs, action curves or source .blend files are saved.
 Sheets have one direction per row, one animation frame per column.
 Runtime sheets are finalized at half size; full-resolution PNG frames remain
-in each actor's frames/ directory. --finalize-existing performs only that
+in the external prototype-2d/<actor>/frames/ directory. --finalize-existing performs only that
 conversion on existing sheets, without re-rendering.
 """
 from pathlib import Path
@@ -17,6 +17,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix,Vector
 from bpy_extras.object_utils import world_to_camera_view
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'src/prototype-2d/assets/characters'
@@ -51,7 +55,7 @@ def set_time(frame):
 
 
 def load_actor(identity):
-    source=ROOT/'src/.tmp/native-production/source'/(identity+'.blend')
+    source=art_work.path('native-production/source')/(identity+'.blend')
     before=sha(source)
     bpy.ops.wm.open_mainfile(filepath=str(source),load_ui=False,use_scripts=False)
     scene=bpy.context.scene
@@ -98,7 +102,7 @@ def load_actor(identity):
     pivot.location.z=-sole
     print('[SPRITE_FLOOR]',identity,sole,flush=True)
     assert sha(source)==before
-    return rig,pivot,props,{'nativeSource':str(source.relative_to(ROOT)).replace('\\','/'),
+    return rig,pivot,props,{'nativeSource':str(art_work.relative(source, ROOT)).replace('\\','/'),
         'nativeSourceSHA256':before,'faceHairRevision':face_record['version'],
         'wardrobeRevision':'existing v5_wardrobe_adapter','rigBones':len(rig.data.bones),
         'actionSource':'Existing Native65 canonical actions; Quaternius CC0',
@@ -242,7 +246,7 @@ def render(identity,actions,directions,still=False):
     canvas=fit_canvas(identity,rig,pivot,props,still)
     camera=studio();scene=bpy.context.scene
     folder=OUT/identity;folder.mkdir(parents=True,exist_ok=True)
-    raw=folder/'frames';raw.mkdir(exist_ok=True)
+    raw=art_work.directory('prototype-2d',identity,'frames')
     path=folder/'manifest.json'
     manifest=json.loads(path.read_text())if path.exists()else{}
     if manifest.get('runtimeSheetScale')==.5:
@@ -297,7 +301,7 @@ def finalize_characters(identities):
         if manifest.get('runtimeSheetScale')==.5:continue
         manifest['sourceRender']={key:manifest[key]for key in ['frameWidth','frameHeight','origin']}
         manifest['sourceRender'].update({'worldUnitsPerPixel':manifest['camera']['worldUnitsPerPixel'],
-                                        'rawFramesFolder':'frames','preservedAtFullResolution':True})
+                                        'rawFramesFolder':art_work.relative(art_work.path('prototype-2d',identity,'frames'),folder).as_posix(),'preservedAtFullResolution':True})
         for name,record in manifest['actions'].items():
             target=folder/record['image']
             image=bpy.data.images.load(str(target),check_existing=False)
@@ -313,7 +317,10 @@ def finalize_characters(identities):
         manifest['camera']['worldUnitsPerPixel']*=2
         manifest['runtimeSheetScale']=.5
         manifest['runtimeScaleMethod']='Blender Image.scale 50%; full-resolution transparent source frames retained'
-        temp=path.with_suffix('.json.tmp');temp.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8');temp.replace(path)
+        with art_work.staging(__file__) as staging:
+            temp=staging/path.name
+            temp.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
+            temp.replace(path)
         print('[SPRITE_RUNTIME_HALF]',identity,manifest['frameWidth'],manifest['frameHeight'],flush=True)
     budget={}
     for path in OUT.glob('*/manifest.json'):
@@ -328,7 +335,7 @@ def finalize_characters(identities):
             'characters':budget,'totalPNGBytes':sum(r['pngBytes']for r in budget.values()),
             'totalEstimatedRGBABytes':sum(r['estimatedRGBABytes']for r in budget.values())}
     report['totalEstimatedRGBAMiB']=round(report['totalEstimatedRGBABytes']/1024**2,2)
-    (OUT/'runtime-budget.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
+    (art_work.directory('prototype-2d')/'runtime-budget.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
     print('[SPRITE_RUNTIME_BUDGET]',report,flush=True)
 
 

@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent/'local-qwen21-unified-v3'))
 import prepare
@@ -19,7 +20,7 @@ import appearance
 
 ROOT = HERE.parents[3]
 CURRENT = ROOT/'src/cocos/assets/resources/flat2d/characters/raphael'
-STAGE = HERE/'candidate-runtime'
+STAGE = WORK / 'candidate-runtime'
 BASE = json.loads((HERE/'baseline-manifest.json').read_text('utf-8'))
 M = json.loads((STAGE/'manifest.json').read_text('utf-8'))
 FRAMES = prepare.inventory(M)
@@ -39,8 +40,8 @@ def canvas(action, direction, phase=0, old=False):
 
 
 def main():
-    folder = HERE/'review'
-    folder.mkdir(exist_ok=True)
+    folder = WORK / 'review'
+    folder.mkdir(parents=True,exist_ok=True)
     metrics = []
     for weapon in ['W01','W02','L01','W07','W08','L02','W11']:
         for carry in ['explore', 'held']:

@@ -1,18 +1,20 @@
 # 战士最终技：刀气逐波真实命中 v40
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 使用最新正常 test 生产构建录制，无预览、碰撞替身或自制 effect 注入。五个实际技能等级分别验证 1／2／2／3／3 道刀气；每道亮芯前移时可独立命中同一敌人一次，命中去重按 cast／waveIndex／target 分开。
 
 前两斩仍各占 20% 伤害，末段 60% 总预算按道数分摊，**没有把每道都变成额外一份 60% 伤害**。旧第三段瞬时扇面已经由移动刀气命中替换。真实碰撞与已批准月牙共用轮廓参数、出生时刻和推进曲线，仅有效亮芯造成伤害，尾流与末期散气不伤害。
 
 ## 实装展示
 
-- **[三道逐波命中慢放](media/three-wave-detail-slow.gif)**
-- [等级 1／3／5 原速对照](media/wave-count-comparison.gif) / [视频](media/wave-count-comparison.mp4)
-- [1 道](media/wave-count-1.mp4) / [2 道](media/wave-count-2.mp4) / [3 道](media/wave-count-3.mp4) 原速
-- [普通地面 3 道](media/three-waves-field.mp4)
-- [单道到达时机](media/single-wave-crescent.gif) / [三道慢放视频](media/three-waves-slow.mp4)
-- [命中阶段图](media/three-wave-stages.jpg) / [三档概览](media/wave-count-overview.jpg)
-- 正常机位与 HUD：[靶场](media/normal-hud-training.jpg) / [普通地面](media/normal-hud-field.jpg)
+- **三道逐波命中慢放**
+- 等级 1／3／5 原速对照 / 视频
+- 1 道 / 2 道 / 3 道 原速
+- 普通地面 3 道
+- 单道到达时机 / 三道慢放视频
+- 命中阶段图 / 三档概览
+- 正常机位与 HUD：靶场 / 普通地面
 
 沿路靶初始位于前方 7 米、9 米，避开前两斩原有近战范围，保留真实受击位移。侧方对照在前方 7 米、侧偏 1.6 米，身后对照在后方 3 米。排版数字直接读取真实目标 HP，不生成或预演扣血；原速 3.6 秒、30 fps，慢放 0.5×。
 

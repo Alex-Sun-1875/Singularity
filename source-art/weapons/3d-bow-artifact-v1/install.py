@@ -1,9 +1,16 @@
 from pathlib import Path
 import json,hashlib,shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];BUILD=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109/build/concept-2d-bow-artifact-v1')
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-review=read(BASE/'runtime/after/report.json');bows=read(BASE/'runtime/all-bows-review.json');proof=read(BASE/'preservation.json');stage=read(BASE/'stage-record.json')
+review=read(ART_OUT/'runtime/after/report.json');bows=read(ART_OUT/'runtime/all-bows-review.json');proof=read(BASE/'preservation.json');stage=read(BASE/'stage-record.json')
 assert not review['errors']and not review['engineErrors']and not bows['errors']and not bows['engineErrors'];assert len(bows['results'])==7 and all(r['valid']for r in bows['morphViews'])
 assert proof['characterGLBSHA256']==sha(ROOT/'src/cocos/assets/resources/actors/raphael/raphael-polish.glb')
 assert all(sha(ROOT/f'src/cocos/assets/resources/actors/props-native/design-{id.lower()}/design-{id.lower()}.fbx')==h for id,h in proof['allSevenBowFBXSHA256'].items())

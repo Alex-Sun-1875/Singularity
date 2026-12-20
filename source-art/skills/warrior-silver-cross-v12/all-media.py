@@ -5,10 +5,16 @@ from functools import lru_cache
 import argparse,hashlib,json,os
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-silver-cross-v12/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-silver-cross-v12/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS={
  'BASIC_WAR':('普攻三连','银色弧刃随挥剑前推，横斩与纵劈交汇。',16),
  'WAR_01':('断空斩','横向前冲、纵向落刃，三段冲击波依次推进。',22),
@@ -118,8 +124,8 @@ def proof():
   'opacityPolicy':{'waveLayerPeak':.78,'previousWaveLayerPeak':.55,'barrierAdditionalGain':.65,'interpretation':'Lower transparency means less see-through. Keep feathered inner edges and wakes.'},
   'geometryRevision':{'shape':'curved-cross-slash-with-three-travelling-fronts','horizontalScreenAxisDegrees':6,'verticalScreenAxisDegrees':78,'frontsPerOffensiveCue':3,'normalizedLaunchOffsets':[0,.17,.34],'eachFrontNormalizedLifetime':.64},
   'productionIntegration':False,'platformPerformance':'TapTap device performance not assessed'}
- data['files']={str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
+ data['files']={str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (BASE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
 
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('mode',choices=['video','gifs','stills','verify','sample']);args=parser.parse_args();verify(['WAR_01'] if args.mode=='sample' else SHOTS)

@@ -1,6 +1,13 @@
 """Public component extraction review; no new artwork or gameplay changes."""
 from pathlib import Path
 import hashlib,json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 QA=ROOT/'src/cocos/test-results/rpg-shared-v6'
 def read(p):return json.loads(p.read_text('utf-8'))
@@ -33,5 +40,5 @@ result={'date':'2026-11-12','request':'Extract approved UI designs into public v
  'preview':{'url':'http://127.0.0.1:7469/?preview=rpg-shared-v6','output':'src/cocos/build/concept-2d','candidate':'src/cocos/build/concept-2d-rpg-shared-v6','backup':copied['backup'],'published':False},
  'fixtures':'Independent browser profiles, canonical progression/gear APIs and rendered controls. User save not cleared or replaced.',
  'remaining':['TapTap physical-device/platform acceptance remains separate.']}
-(HERE/'implementation-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');(QA/'source-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+(HERE/'implementation-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');(ART_OUT/'source-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(result['validation'],ensure_ascii=False))

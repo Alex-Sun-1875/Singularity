@@ -3,7 +3,7 @@
 const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../../../..'),out=path.join(__dirname,'runtime');fs.mkdirSync(out,{recursive:true});
+const root=path.resolve(__dirname,'../../../..'),out=path.resolve(root,'../Singularity-asset-archive/work/2d-concepts',path.basename(__dirname),'runtime');fs.mkdirSync(out,{recursive:true});
 const actorDir=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael');
 const sha=value=>crypto.createHash('sha256').update(value).digest('hex');
 const url=process.env.CHAPTER_URL||'http://127.0.0.1:7469/?view=2d&test=max&revision=locomotion-v3';

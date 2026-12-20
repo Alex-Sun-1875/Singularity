@@ -1,7 +1,8 @@
 // Reuse the existing isolated Playwright/Cocos art inspection workflow.
+const artWork = require('../../../../tools/art-work.cjs');
 const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
-const phase=process.argv[2]||'before',out=path.join(__dirname,phase);fs.mkdirSync(out,{recursive:true});
+const phase=process.argv[2]||'before',out=artWork.output(__dirname, phase);fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});
  try{

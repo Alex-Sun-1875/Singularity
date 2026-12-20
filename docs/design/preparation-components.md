@@ -89,7 +89,7 @@ Controls.attributeRow(ui, {
 
 火、雷、奥三项减伤的显示值相同时只列一个百分比。数值有差异时分别列出三项。紧凑布局的加减控件保留 48 个逻辑像素的点按区和至少 8 个逻辑像素的间隔，可见按钮收在属性卡内侧。
 
-844 × 390 横屏 Web 预览的[人物页](../../source-art/ui/mobile-stat-typography/character-844.jpg)、[加点页](../../source-art/ui/mobile-stat-typography/allocation-844.jpg)与[右栏调整前后对比](../../source-art/ui/mobile-stat-typography/right-column-comparison.jpg)使用同一角色和装备。加点图中预览了四点力量。
+844 × 390 横屏 Web 预览的[人物页](../../source-art/ui/mobile-stat-typography/character-844.jpg)、[加点页](../../source-art/ui/mobile-stat-typography/allocation-844.jpg)与右栏调整前后对比（已归档）使用同一角色和装备。加点图中预览了四点力量。
 
 ### 手机属性加点左栏
 
@@ -99,7 +99,7 @@ Controls.attributeRow(ui, {
 
 人物和背包的主副手槽围绕人物中线对称，图案与点按框使用相同的中心。长柄武器按各件装备自己的原画斜放，盾牌保持正向。界面裁切和旋转只作用于槽位和浮卡，地面掉落、角色持握与强化展示仍使用原图。
 
-点击已穿戴装备或背包物品时，在所点槽位旁显示装备浮卡。优先保留槽位可见，临近面板边缘时换侧或向内移动。卡头显示名称、品质、部位、穿戴状态和装备图，正文展示真实属性与效果，长内容在卡内滚动。点击卡外仅收起浮卡，保持原页、筛选及滚动位置，底层按钮须等下一次点击才执行。卡头左侧依次显示品质色名称、品质与装备类型及等级、穿戴状态，右上角展示完整装备原画。古金双线边框和带菱饰的细金线沿用人物页样式。背包格和详情页使用同一件物品的图。品质、材质和无光环的呈现要求见[装备品质与工艺](../../.agents/skills/singularity-ui-design/references/visual-style.md#装备品质与工艺)。底部左键是深色「装备详情」，右键是金色「卸下」或适用的穿戴操作。卡内没有关闭按钮。详情页可比较候选装备、查看强化与宝石、前往商人。卸下可替换的主手会换回已持有的职业初始武器，物品留在背包。无法卸下时禁用按钮并显示原因。空槽继续打开同部位筛选。[主副手调整对比](../../source-art/ui/equipment-hover-card/hand-slots-comparison.jpg)、[844 × 390 武器浮卡](../../source-art/ui/equipment-hover-card/restored-weapon-card-844.jpg)及[780 × 360 武器浮卡](../../source-art/ui/equipment-hover-card/restored-weapon-card-780.jpg)。
+点击已穿戴装备或背包物品时，在所点槽位旁显示装备浮卡。优先保留槽位可见，临近面板边缘时换侧或向内移动。卡头显示名称、品质、部位、穿戴状态和装备图，正文展示真实属性与效果，长内容在卡内滚动。点击卡外仅收起浮卡，保持原页、筛选及滚动位置，底层按钮须等下一次点击才执行。卡头左侧依次显示品质色名称、品质与装备类型及等级、穿戴状态，右上角展示完整装备原画。古金双线边框和带菱饰的细金线沿用人物页样式。背包格和详情页使用同一件物品的图。品质、材质和无光环的呈现要求见[装备品质与工艺](../../.agents/skills/singularity-ui-design/references/visual-style.md#装备品质与工艺)。底部左键是深色「装备详情」，右键是金色「卸下」或适用的穿戴操作。卡内没有关闭按钮。详情页可比较候选装备、查看强化与宝石、前往商人。卸下可替换的主手会换回已持有的职业初始武器，物品留在背包。无法卸下时禁用按钮并显示原因。空槽继续打开同部位筛选。主副手调整对比（已归档）、[844 × 390 武器浮卡](../../source-art/ui/equipment-hover-card/restored-weapon-card-844.jpg)及[780 × 360 武器浮卡](../../source-art/ui/equipment-hover-card/restored-weapon-card-780.jpg)。
 
 ## 后续调整
 

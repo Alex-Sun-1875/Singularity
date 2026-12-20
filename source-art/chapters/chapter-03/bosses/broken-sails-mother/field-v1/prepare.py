@@ -7,6 +7,12 @@ import uuid
 
 import numpy as np
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
@@ -110,8 +116,7 @@ def install():
                     **layout,actions=actions())
     # Use an intermediate logical sheet. Only deduplicated sprites ship.
     pack = runpy.run_path(str(COCOS/'tools/pack-boss-atlases.py'))['pack']
-    (COCOS/'temp').mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=COCOS/'temp') as scratch:
+    with tempfile.TemporaryDirectory(dir=ART_OUT) as scratch:
         folder=Path(scratch)
         atlas.save(folder/'sails.png')
         lines=['  '+json.dumps(k)+': '+json.dumps(v,separators=(',',':')) for k,v in manifest.items()]

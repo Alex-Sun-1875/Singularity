@@ -3,6 +3,11 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'source-art/skills/pure-skills-v2'
@@ -94,8 +99,8 @@ def main():
             thumb = ImageOps.contain(im.convert('RGB'), (704, 470))
             canvas.paste(thumb, (x + (720 - thumb.width) // 2, y + 44 + (470 - thumb.height) // 2))
     draw.text((16, 1055), '当前四系 · 30技能 / 150阶     奥术暂撤，冰系退出     升级属性与门槛保留     静态概念，尚未接入游戏', font=small, fill='#b9c4d0')
-    canvas.save(OUT / 'current-overview.jpg', quality=92)
-    ImageOps.grayscale(canvas).save(OUT / 'current-silhouettes.jpg', quality=91)
+    canvas.save(art_work.mirror(OUT) / 'current-overview.jpg', quality=92)
+    ImageOps.grayscale(canvas).save(art_work.mirror(OUT) / 'current-silhouettes.jpg', quality=91)
     notes = {
         'WAR_01': '沿首版单层细长月牙与狭长走廊，强化锋缘、定向金属斩裂和接触火星；没有改成多层巨刃。',
         'BOW_02': '沿首版主箭首击后分出细淡子箭，强化首击与五处分支的物理穿刺；不加光羽绸带或递归分裂。',
@@ -105,7 +110,7 @@ def main():
     lines = ['# 四系技能强化概念稿', '',
              '2026-11-08。奥术秘法暂时撤下，冰系继续退出；当前只保留战技、弓术、火焰、雷霆四系与通用技能，共30技/150阶。人物1—40级、属性成长与保留技能门槛沿用原表。', '',
              '四张新强化候选沿用原版造型与交战距离，把提升放在材质深度、方向短尾、真实接触爆发及消散节奏。150阶表现方案同步加强，伤害、目标上限与几何不因装饰增加。新稿尚待用户审阅，没有接入游戏或完成动画/碰撞/手机性能验收。', '',
-             '![四系强化总览](current-overview.jpg)', '',
+             '![四系强化总览](' + art_work.relative(art_work.mirror(OUT)/'current-overview.jpg', OUT).as_posix() + ')', '',
              '| 强化候选 | 方向 | 基础参考 |', '|---|---|---|']
     for skill, file, title, base in CURRENT:
         lines.append(f'| [{title}]({file}) | {notes[skill]} | [{base}]({base}) |')

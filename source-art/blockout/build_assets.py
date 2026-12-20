@@ -2,8 +2,14 @@ from pathlib import Path
 import bpy, math, os, json
 from mathutils import Vector
 from math import radians
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 BASE=str(Path(__file__).resolve().parents[2] / 'assets/blockout')
-for folder in ['models','props','sprites','previews']:
+for folder in ['models','props','sprites']:
  (Path(BASE)/folder).mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 M={}
@@ -213,12 +219,12 @@ for group,filename in [(chars[:3],'character_lineup'),(chars[3:],'npc_lineup')]:
   for o in descendants(rr):o.hide_render=rr not in group
  for i,r in enumerate(group):r.location.x=(i-1)*1.60
  cam.location=(3,-9,5.1);aim(cam,(0,0,.90));cam.data.ortho_scale=5.4
- scene.render.resolution_x=1200;scene.render.resolution_y=650;scene.render.filepath=f'{BASE}/previews/{filename}.png';bpy.ops.render.render(write_still=True)
+ scene.render.resolution_x=1200;scene.render.resolution_y=650;scene.render.filepath=str(art_work.directory('assets/blockout/previews')/(filename+'.png'));bpy.ops.render.render(write_still=True)
 for i,r in enumerate(chars):r.location=((i%3-1)*1.7,(i//3)*2.5,0)
 for i,r in enumerate(props):r.location=((i%5-2)*1.7,5+(i//5)*2,0)
 for r in allroots:
  for o in descendants(r):o.hide_render=False
-scene.render.filepath='//renders/'
+scene.render.filepath=str(art_work.directory('assets/blockout/renders'))+'/'
 bpy.ops.wm.save_as_mainfile(filepath=str(Path(__file__).with_name('sword_and_fire_assets.blend')))
 D={'model_player': ('char_player', '行路人'), 'model_raider': ('enemy_raider', '围路兵'), 'model_roadblock_boss': ('boss_roadblock', '路障头目'), 'model_ahe': ('char_ahe', '阿禾'), 'model_zhou': ('char_zhou', '老周'), 'model_luoduo': ('char_luoduo', '罗铎')}
 for a in manifest['assets']:

@@ -7,11 +7,15 @@ import {authoredWaypoint,chapterWaypoints,waypointUnlocked} from '../assets/scri
 import {getArea,AREAS} from '../assets/scripts/data/world/WorldData';
 import {journeyGuidance} from '../assets/scripts/journey/common/JourneyGuide';
 import {JOURNEY_TASKS,PLAYABLE_CHAPTERS,journeyBossKey,playableArea,chapterForArea} from '../assets/scripts/data/journey/ChapterJourney';
-import {CAMPAIGN_STAGES,campaignStageKey,type CampaignStage} from '../assets/scripts/data/journey/CampaignStages';
+import {CAMPAIGN_STAGES,campaignStageActions,campaignStageKey,nextCampaignStage,type CampaignStage} from '../assets/scripts/data/journey/CampaignStages';
 import {CAMPAIGN_PHASES,PLAYER_MAX_XP} from '../assets/scripts/data/progression/CampaignProgression';
-import {awardXp} from '../assets/scripts/progression/common/Progression';
+import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {Automation} from '../assets/scripts/automation/common/Automation';
 import {availableRoutes,enemyApproachPath} from '../assets/scripts/automation/common/AutomationRoute';
+import {chestById,chestObjectId,clueObjectId,trailById} from '../assets/scripts/data/treasure/TreasureCatalog';
+import {chestScore} from '../assets/scripts/treasure/common/TreasureRules';
+import {takeCombatExperience} from '../assets/scripts/progression/common/HuntingExperience';
+import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
 test('HUD bearings keep screen directions and request text presentation for diagonal arrows',()=>{
  const from={x:4,z:7},camera={right:{x:1,z:0},up:{x:0,z:-1}};
  for(const [dx,dz,arrow] of [
@@ -58,6 +62,110 @@ test('running automatic quests and bounties may skip a queued campaign scene',()
   auto.stop();assert.equal(auto.skipsCampaignScenes,false);
  }
 });
+
+test('automatic quests return to the revealed counterweight chest and continue the main story',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const chest=chestById('highland-balance-cache')!,trail=trailById(chest.chain!)!;
+ const area=AREAS[chest.area],object=area.objects.find(o=>o.id===chestObjectId(chest.id))!;
+ const clue=area.objects.find(o=>o.id===clueObjectId(trail.clues[2].id))!;
+ const stage=CAMPAIGN_STAGES.find(stage=>stage.id==='c2-quarry')!;
+ const level=19;
+ for(const face of [1,20]){
+  const seed=Array.from({length:500},(_,i)=>i+1).find(seed=>chestScore(seed,chest.id)===face);
+  assert.ok(seed);
+  const game=new GameSession(seed-1,world),s=game.state;
+  awardXp(s.progression,'test:counterweight-level',cumulativeXp(level));
+  s.progression.skillPoints=0;
+  for(const previous of CAMPAIGN_STAGES.slice(0,CAMPAIGN_STAGES.indexOf(stage)))s.receipts[campaignStageKey(previous.id)]=true;
+  for(const action of campaignStageActions(s,stage).slice(0,-2)){
+   if(action.taskId)s.receipts['journey:task:'+action.taskId]=true;
+   if(action.eventId)s.receipts['campaign:'+action.eventId]=true;
+   if(action.treasureReceipt)s.receipts[action.treasureReceipt]=true;
+  }
+  s.receipts['treasure:lead:'+trail.id]='event';
+  const quiet={...area,enemies:[]},remote={...AREAS['U1-06'],enemies:[]};
+  const areas={...AREAS,[area.id]:quiet,[remote.id]:remote};
+  const auto=new Automation();auto.setMode('quest');
+  game.enter(quiet,clue);
+  assert.equal(journeyGuidance(game,areas,world,undefined,'task',2,{automatic:true,finite:true})?.destination.objectId,clue.id);
+  game.interact(clue);assert.equal(auto.dialogueChoice(game),'leave');game.choose('leave');
+
+  for(const start of [quiet,remote]){
+   game.enter(start,start.spawn);
+   assert.equal(game.interactionVisible(object),false,'interaction range is still enforced');
+   const guide=journeyGuidance(game,areas,world,undefined,'task',2,{automatic:true,finite:true});
+   assert.equal(guide?.destination.objectId,object.id);
+   assert.equal(guide?.blocked,false);
+   auto.refreshArea();auto.update(game,world,areas,.05);
+   assert.equal(auto.active,true,'the revealed chest stays a task target outside interaction range');
+  }
+  game.enter(quiet,object);auto.refreshArea();
+  assert.equal(auto.update(game,world,areas,.05).interact,object.id);
+  game.interact(object);
+  const actions:string[]=[];
+  for(let i=0;i<3;i++){
+   const choice=auto.dialogueChoice(game);if(!choice)break;
+   actions.push(choice);game.choose(choice);
+  }
+  assert.deepEqual(actions,['roll-open','reveal','leave']);
+  assert.equal(s.dialogue,null);
+  assert.equal(s.receipts['treasure:'+chest.id+':opened'],'roll');
+  assert.equal(s.receipts[campaignStageKey(stage.id)],true);
+  assert.equal(nextCampaignStage(s)?.id,'c2-evidence');
+ }
+});
+
+test('closing an unrelated interaction keeps the main target and continuing retries postponed tasks',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const game=new GameSession(32,world),s=game.state;
+ awardXp(s.progression,'test:chapter-two',cumulativeXp(11));s.progression.skillPoints=0;
+ for(const stage of CAMPAIGN_STAGES.filter(stage=>stage.chapter===1))s.receipts[campaignStageKey(stage.id)]=true;
+ const object=AREAS.H01.objects.find(o=>o.eventId==='highland-front')!;
+ const area={...AREAS.H01,spawn:object,enemies:[],objects:[object],exits:[]};
+ const areas={H01:area};
+ game.enter(area,object);
+ const auto=new Automation();auto.setMode('quest');
+ assert.equal(auto.update(game,world,areas,.05).interact,object.id);
+ auto.deferInteraction('unrelated-resident');
+ s.time+=1;
+ assert.equal(auto.update(game,world,areas,.05).interact,object.id);
+ auto.deferInteraction(object.id);
+ s.time+=1;auto.update(game,world,areas,.05);
+ assert.equal(auto.pauseReason,'blocked');
+ assert.equal(s.receipts['journey:task:highland-front'],undefined);
+ auto.resume();
+ s.time+=1;
+ assert.equal(auto.update(game,world,areas,.05).interact,object.id);
+ assert.equal(auto.active,true);
+});
+
+test('the level-locked highland approach can hunt for required XP and then resume the main stage',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
+ const game=new GameSession(32,world),s=game.state;
+ awardXp(s.progression,'test:under-level',cumulativeXp(20)-1);
+ s.progression.skillPoints=0;
+ const stage=CAMPAIGN_STAGES.find(stage=>stage.id==='c2-interlock')!;
+ for(const previous of CAMPAIGN_STAGES.slice(0,CAMPAIGN_STAGES.indexOf(stage)))s.receipts[campaignStageKey(previous.id)]=true;
+ Object.assign(s.flags,{'highland:gareth-banner':true,'highland:nailos-key':true,'early:c2-pressure-return':true});
+ const gate={id:'interlock-test-road',to:'H08',label:'进入断岳前堡',requiredLevel:20,x:0,z:0,entry:{x:0,z:0}};
+ const hunt={...AREAS.H07,enemies:[],objects:[],exits:[gate]};
+ const object=AREAS.H08.objects.find(o=>o.eventId==='c2-interlock-check')!;
+ const fortress={...AREAS.H08,enemies:[],objects:[object],exits:[]};
+ const areas={H07:hunt,H08:fortress};
+ game.enter(hunt);
+ const options={automatic:true,finite:true};
+ const guide=()=>journeyGuidance(game,areas,world,undefined,'task',2,options);
+ assert.equal(guide()?.kind,'hunt');
+ assert.equal(guide()?.destination.area,hunt.id);
+ const allowance=game.huntingExperience();
+ takeCombatExperience(s.receipts,Date.now(),s.progression.level,allowance.remaining,allowance.remaining);
+ assert.equal(game.huntingExperience().remaining,0);
+ assert.equal(guide()?.blockage?.code,'level');
+ awardXp(s.progression,'test:required-level',1);
+ assert.equal(s.progression.level,20);
+ assert.equal(guide()?.destination.objectId,object.id);
+ assert.equal(guide()?.blocked,false);
+});
 test('navigation routes around the physical wall and respects both sides of the door',()=>{
  const nav=new Navigation(30,30,[{x:0,z:0,width:2,depth:18,height:3}]);
  const path=nav.path({x:-5,z:0},{x:5,z:0});assert.ok(path.length>2);
@@ -69,6 +177,58 @@ test('unreachable destinations return no invented connection',()=>{
  const nav=new Navigation(20,20,[{x:0,z:0,width:1,depth:22,height:3}]);
  assert.deepEqual(nav.path({x:-5,z:0},{x:5,z:0}),[]);
 });
+test('a float32 capsule contact at the furnace wall still has a route to the return valve',()=>{
+ const area=AREAS['U1-07'],terrain=getTerrain(area);
+ const nav=new Navigation(area.width,area.depth,[...area.obstacles,...terrain.barriers],true);
+ const point={x:-71.57774353027344,z:Math.fround(-25.68)};
+ const valve=area.objects.find(o=>o.eventId==='c2-pressure-return')!;
+ assert.equal(nav.blocked(point,.32),true,'the native float32 position rounds just inside the clearance');
+ assert.equal(nav.blocked(point,.319),false);
+ const path=nav.path(point,valve);
+ assert.ok(path.length>1,'a submillimetre contact must not make the return valve unreachable');
+ for(let i=2;i<path.length;i++)assert.ok(nav.visible(path[i-1],path[i],.32));
+ const inside={x:-70,z:-27};
+ assert.deepEqual(nav.path(inside,valve),[],'a genuinely embedded actor cannot route through the rock');
+});
+test('an idle Hrag can be approached from a rim connector just outside its arena',()=>{
+ const point={x:-33.8596076965332,z:13.142447471618652};
+ const center={x:0,z:15};
+ // The Web WASM grid first connects to (-34,13), 34.059m from the arena
+ // center, before following valid terrain inwards. The boss is still idle.
+ const route=[point,{x:-34,z:13},{x:-33,z:14},{x:-30,z:17},center];
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:()=>route};
+ const game=new GameSession(33,world);
+ awardXp(game.state.progression,'test:hrag-entry',cumulativeXp(20));
+ game.state.flags.m4_bridge_reward=true;
+ game.state.flags['highland:hrag-hunt-open']=true;
+ game.enter(AREAS.H19,point);
+ const boss=game.state.enemies.find(e=>e.bossId==='BEAST_HRAG')!;
+ assert.equal(boss.phase,'idle');
+ assert.deepEqual(enemyApproachPath(game,world,boss,true),route);
+ boss.hp--;boss.phase='approach';
+ assert.deepEqual(enemyApproachPath(game,world,boss,true),[],'engaged combat must still respect the arena boundary');
+});
+test('an unreachable live main boss pauses with a route reason and resumes after the route opens',()=>{
+ let accessible=false;
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>accessible?[a,b]:[]};
+ const game=new GameSession(33,world),s=game.state;
+ awardXp(s.progression,'test:hrag-route',cumulativeXp(20));s.progression.skillPoints=0;
+ const stage=CAMPAIGN_STAGES.find(stage=>stage.id==='c2-hrag')!;
+ for(const previous of CAMPAIGN_STAGES.slice(0,CAMPAIGN_STAGES.indexOf(stage)))s.receipts[campaignStageKey(previous.id)]=true;
+ Object.assign(s.flags,{m4_bridge_reward:true,'highland:hrag-hunt-open':true});
+ s.receipts['campaign:c2-hrag-brief']=true;
+ game.enter(AREAS.H19);
+ const auto=new Automation();auto.setMode('quest');
+ const blocked=auto.update(game,world,AREAS,.05);
+ assert.equal(auto.pauseReason,'blocked');
+ assert.ok(blocked.notice?.includes(stage.name));
+ accessible=true;
+ auto.resume();
+ s.time+=.05;
+ const resumed=auto.update(game,world,AREAS,.05);
+ assert.equal(auto.active,true);
+ assert.ok(Math.hypot(resumed.input.x,resumed.input.z)>0);
+});
 test('shared regional routes preserve one-way exits and immediately reflect level and door changes',()=>{
  const exit=(id:string,to:string,extra:Partial<AreaDef['exits'][number]>={})=>({id,to,label:id,x:0,z:0,entry:{x:0,z:0},...extra});
  const areas:Record<string,AreaDef>={
@@ -78,6 +238,7 @@ test('shared regional routes preserve one-way exits and immediately reflect leve
   S04:{...getArea('S04'),exits:[]},
  };
  const game=new GameSession(1,{move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0});
+ game.enter(areas.S01);
  assert.deepEqual([...availableRoutes(game,areas).keys()],['S01']);
  game.state.progression.level=5;
  assert.deepEqual(availableRoutes(game,areas).get('S04')!.map(e=>e.id),['level','onward']);
@@ -117,7 +278,7 @@ test('H14 guidance skips the embedded nearest monster and retains genuine blocke
 });
 
 test('automation walks to a firing position and lands real bow damage without crossing a low barrier',()=>{
- const area:AreaDef={...getArea('H14'),id:'navigation-range',width:30,depth:30,spawn:{x:-9,z:0},enemies:[{id:'prey',kind:'raider',x:4,z:0,respawnSeconds:28}],objects:[],exits:[],buildings:[],obstacles:[{x:0,z:0,width:1,depth:30,height:.4}]};
+ const area:AreaDef={...getArea('S19'),id:'navigation-range',width:30,depth:30,spawn:{x:-9,z:0},enemies:[{id:'prey',kind:'raider',x:4,z:0,respawnSeconds:28}],objects:[],exits:[],buildings:[],obstacles:[{x:0,z:0,width:1,depth:30,height:.4}]};
  const nav=new Navigation(area.width,area.depth,area.obstacles);
  const world:WorldQuery={move:(from,delta,radius)=>{
   const p={x:from.x,z:from.z},steps=Math.max(1,Math.ceil(Math.hypot(delta.x,delta.z)/.15));
@@ -139,10 +300,10 @@ test('automation walks to a firing position and lands real bow damage without cr
 test('entry unlocks a destination away from the checkpoint, listed only under its chapter',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0},g=new GameSession(1,world);
  const town=getArea('S01'),dock=getArea('S02');
- g.enter(town,{x:40,z:-35});
+ g.enter(town,{x:14,z:-13});
  assert.ok(waypointUnlocked(g.state.flags,town));
  assert.ok(!waypointUnlocked(g.state.flags,dock));
- g.enter(dock,{x:64,z:0});
+ g.enter(dock,{x:12,z:0});
  assert.deepEqual(authoredWaypoint(dock)?.point,dock.spawn);
  const flags=GameSession.restore(g.snapshot(),world).state.flags;
  assert.ok(waypointUnlocked(flags,dock));
@@ -167,8 +328,8 @@ test('entry unlocks a destination away from the checkpoint, listed only under it
 
 test('navigation takes an unlocked shortcut, keeps its target, and walks after rollback',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
- const g=new GameSession(42,world),a=new Automation(),start=getArea('S01'),via=getArea('S04'),goal=getArea('S07');
- g.enter(via);g.enter(start);
+ const g=new GameSession(42,world),a=new Automation(),start=getArea('S01'),via=getArea('S02'),goal=getArea('S19');
+ g.enter(via);g.enter(start);g.state.flags['egg-road-cart']=g.state.flags['egg-road-bridge']=true;
  const target={area:goal.id,point:{x:14,z:22},label:'mill'};
  a.navigate(target);
  const update=()=>a.update(g,world,AREAS,.05);
@@ -190,8 +351,8 @@ test('navigation takes an unlocked shortcut, keeps its target, and walks after r
 
 test('automatic routing avoids threatened landings and never bypasses a locked road',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
- const g=new GameSession(44,world),pilot=new Automation(),town=getArea('S01'),via=getArea('S04'),goal=getArea('S07');
- g.enter(via);g.enter(goal);g.enter(town);
+ const g=new GameSession(44,world),pilot=new Automation(),town=getArea('S01'),via=getArea('S02'),goal:AreaDef={...getArea('S19'),enemies:[{id:'threat',kind:'raider',x:9,z:2}]};
+ g.enter(via);g.enter(goal);g.enter(town);g.state.flags['egg-road-cart']=g.state.flags['egg-road-bridge']=true;
  const enemy=g.state.encounters[goal.id][0];Object.assign(enemy,authoredWaypoint(goal)!.point);
  const target={area:goal.id,point:goal.spawn,label:goal.name};
  pilot.navigate(target);
@@ -207,40 +368,40 @@ test('automatic routing avoids threatened landings and never bypasses a locked r
 });
 
 test('map travel preserves resources, encounters, merchant stock and quest progress, including same-area return',()=>{
- const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0},game=new GameSession(2,world),town=getArea('S01'),pass=getArea('S04');
- game.enter(town);game.enter(pass);game.state.enemies[0].hp=17;game.enter(town,{x:35,z:-32});
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0},game=new GameSession(2,world),town=getArea('S01'),pass:AreaDef={...getArea('S02'),enemies:[{id:'guard',kind:'raider',x:11,z:9,hp:60}]};
+ game.enter(town);game.enter(pass);game.state.enemies[0].hp=17;game.enter(town,{x:13,z:-11});
  game.state.player.hp=37;game.state.player.focus=12;game.state.player.healthPotions=0;game.state.cooldowns.consumable=3;
  const before=game.snapshot();assert.equal(game.fastTravelAvailability(pass).available,true);assert.equal(game.fastTravel(pass),true);
  assert.equal(game.fastTravel(pass),false,'a second request cannot start during loading');
- game.enter(pass,pass.objects.find(o=>o.action==='checkpoint'),true);game.completeFastTravel(true);
+ game.enter(pass,pass.spawn,true);game.completeFastTravel(true);
  assert.equal(game.state.player.hp,37);assert.equal(game.state.player.focus,12);assert.equal(game.state.player.healthPotions,0);assert.equal(game.state.cooldowns.consumable,3);
  assert.equal(game.state.enemies[0].hp,17);assert.deepEqual(game.state.merchantStock,before.merchantStock);assert.deepEqual(game.state.receipts,before.receipts);assert.deepEqual(game.state.progression,before.progression);
  assert.equal(game.fastTravelAvailability(pass).available,false,'already beside the rune');
- game.state.player.x=30;game.state.player.z=-35;assert.equal(game.fastTravelAvailability(pass).available,true);
- assert.equal(game.fastTravel(pass),true);game.enter(pass,pass.objects.find(o=>o.action==='checkpoint'),true);game.completeFastTravel(true);assert.equal(game.state.enemies[0].hp,17);
+ game.state.player.x=14;game.state.player.z=-9;assert.equal(game.fastTravelAvailability(pass).available,true);
+ assert.equal(game.fastTravel(pass),true);game.enter(pass,pass.spawn,true);game.completeFastTravel(true);assert.equal(game.state.enemies[0].hp,17);
 });
 
 test('map travel rejects combat, projectiles and unfinished interactions; failure restores the whole snapshot',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0},game=new GameSession(3,world),town=getArea('S01');
- game.enter(town,{x:30,z:-30});game.state.flags['waypoint:S01']=true;
+ game.enter(town,{x:13,z:-11});game.state.flags['waypoint:S01']=true;
  const ready=()=>game.fastTravelAvailability(town).available;assert.equal(ready(),true);
  game.state.dialogue={id:'test',speaker:'test',text:'test',options:[]} as any;assert.equal(ready(),false);game.state.dialogue=null;
- game.state.projectiles.push({owner:'enemy',x:29,z:-30,remaining:1} as any);assert.equal(ready(),false);game.state.projectiles=[];
- game.state.enemies.push({id:'nearby',x:29,z:-30,hp:10,kind:'raider',phase:'approach'} as any);assert.equal(ready(),false);game.state.enemies=[];
+ game.state.projectiles.push({owner:'enemy',x:12,z:-11,remaining:1} as any);assert.equal(ready(),false);game.state.projectiles=[];
+ game.state.enemies.push({id:'nearby',x:12,z:-11,hp:10,kind:'raider',phase:'approach'} as any);assert.equal(ready(),false);game.state.enemies=[];
  const before=game.snapshot();assert.equal(game.fastTravel(town),true);game.enter(town,town.spawn,true);game.completeFastTravel(false);assert.deepEqual(game.snapshot(),before);assert.equal(ready(),true);
 });
 
 test('quest automation waits for a passing projectile, then continues across maps',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>[a,b]};
  const origin={x:0,z:0};
- const exit={...origin,id:'east',to:'S04',label:'east',entry:origin};
- const onward={...origin,id:'onward',to:'S07',label:'onward',entry:origin};
+ const exit={...origin,id:'east',to:'S02',label:'east',entry:origin};
+ const onward={...origin,id:'onward',to:'S19',label:'onward',entry:origin};
  const town={...getArea('S01'),spawn:origin,enemies:[],exits:[exit]};
- const pass={...getArea('S04'),spawn:origin,enemies:[],exits:[onward]};
- const areas={S01:town,S04:pass,S07:getArea('S07')};
+ const pass={...getArea('S02'),spawn:origin,enemies:[],exits:[onward]};
+ const areas={S01:town,S02:pass,S19:getArea('S19')};
  const game=new GameSession(4,world);game.enter(town);
  const automation=new Automation();automation.setMode('quest');
- automation.navigate({area:'S07',point:origin,label:'mill',stageId:'c1-mill'},true);
+ automation.navigate({area:'S19',point:origin,label:'mill',stageId:'egg-road-tracks'},true);
  game.state.projectiles.push({id:'passing-shot',kind:'crossbow',owner:'enemy',x:0,z:1,angle:0,speed:8,remaining:4,damage:1,weapon:'crossbow',hits:[],leg:'out',returning:false,charged:false,pierce:1,age:0});
  assert.equal(game.travel(exit).some(e=>e.type==='travel'),false,'safety rule applies to manual travel too');
  const step=automation.update(game,world,areas,.05);
@@ -250,7 +411,7 @@ test('quest automation waits for a passing projectile, then continues across map
  assert.equal(automation.update(game,world,areas,.05).travel,exit);
  assert.equal(game.travel(exit).some(e=>e.type==='travel'),true);
  game.enter(pass,origin);automation.refreshArea();
- assert.equal(automation.destination?.area,'S07');assert.equal(automation.update(game,world,areas,.05).travel,onward);
+ assert.equal(automation.destination?.area,'S19');assert.equal(automation.update(game,world,areas,.05).travel,onward);
 });
 
 test('automatic combat drinks at the end of the current swing before chaining another',()=>{
@@ -263,7 +424,7 @@ test('automatic combat drinks at the end of the current swing before chaining an
   enemy.hp=enemy.maxHp=500;enemy.phase='recovery';enemy.phaseTime=60;
   state.combat.activeSlots.fill(null);state.combat.ultimate=null;delete state.progression.learned.COM_02;
   const auto=new Automation();auto.setMode(mode);
-  if(mode==='quest')auto.navigate({area:area.id,point:enemy,label:'opponent',enemyId:enemy.id,stageId:'c1-mill'},true);
+  if(mode==='quest')auto.navigate({area:area.id,point:enemy,label:'opponent',enemyId:enemy.id,stageId:'egg-road-tracks'},true);
   for(let i=0;i<100&&state.action?.comboStage!==3;i++)game.advance(.02,{x:0,z:0,attack:true,aim:0});
   const swing=state.action;assert.equal(swing?.comboStage,3);
   const lowHealth=Math.floor(player.maxHp*.45),stock=player.healthPotions;

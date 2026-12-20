@@ -1,5 +1,5 @@
 import {UI_METRICS as M} from './UiMetrics';
-import {Color,Label,Node,Sprite} from 'cc';
+import {Color,Label,Node,Sprite,UITransform} from 'cc';
 import type {RpgPanel} from './RpgPanel';
 import {PreparationSkin as P} from './PreparationSkin';
 import {PANEL_CORNERS,PREPARATION_DESIGN as D,preparationSkinAsset,type PreparationSkinName} from './PreparationTheme';
@@ -9,7 +9,8 @@ import {UI_COLORS as C} from './UiTheme';
 import {FeedbackView as F} from './FeedbackView';
 
 export interface PreparationAction {action:string;enabled?:boolean;run:()=>void}
-export interface PreparationStat {name:string;value:string;before?:string;icon:string}
+interface StatAmount {value:string;bonus?:string;current?:string}
+export interface PreparationStat extends StatAmount {name:string;before?:string;icon:string}
 interface Position {x:number;y:number}
 function text(ui:RpgPanel,value:string,x:number,y:number,w:number,h:number,size:number,color=C.ink,align=Label.HorizontalAlign.LEFT){
  const label=ui.text(ui.panel,value,ui.x(x),ui.y(y),w*ui.scale,h*ui.scale,color,size*ui.scale);label.horizontalAlign=align;return label;
@@ -17,8 +18,33 @@ function text(ui:RpgPanel,value:string,x:number,y:number,w:number,h:number,size:
 
 /** Native Cocos compositions. Pages supply live data and actions; this owns appearance. */
 export class PreparationControls {
+ /** Keep the suffix attached to the value, even when the serif font finishes loading later. */
+ static statAmount(ui:RpgPanel,parent:Node,amount:StatAmount,right:number,y:number,width:number,height:number,size:number,accent=false){
+  const make=(text:string,color:Color)=>{
+   const label=ui.text(parent,text,right,y,width,height,color,size);
+   label.node.getComponent(UITransform)!.setAnchorPoint(1,.5);
+   label.horizontalAlign=Label.HorizontalAlign.RIGHT;label.enableWrapText=false;
+   return label;
+  };
+  const base=make(amount.value,accent?C.goldLight:C.ink);
+  base.node.name='StatValue';base.overflow=Label.Overflow.SHRINK;base.isBold=accent;
+  const delta=amount.bonus?make(amount.bonus,F.color(D.colorRoles.selected)):undefined;
+  const align=()=>{
+   const space=delta?.node.active?delta.node.getComponent(UITransform)!.width+size*.42:0;
+   base.node.setPosition(right-space,y);
+   base.node.getComponent(UITransform)!.width=Math.max(1,width-space);
+  };
+  if(delta){
+   delta.node.name='StatBonus';delta.overflow=Label.Overflow.NONE;
+   delta.node.on(Node.EventType.SIZE_CHANGED,align);delta.updateRenderData(true);align();
+  }
+  return (current:boolean)=>{
+   base.string=current?amount.current??amount.value:amount.value;
+   if(delta){delta.node.active=!current;align();}
+  };
+ }
  /** Names and numbers share a baseline and type size. Long pairs get a second line. */
- static statList(ui:RpgPanel,parent:Node,top:number,width:number,height:number,rows:PreparationStat[]){
+ static statList(ui:RpgPanel,parent:Node,top:number,width:number,height:number,rows:PreparationStat[],options?:{visibleRows:number;switches:((current:boolean)=>void)[]}){
   const u=ui.scale,s=D.statList,font=Math.max(s.font,ui.minFont/u),start=-width/2+s.icon+s.iconGap,end=width/2-2;
   // The bundled serif uses a narrow decimal point and range dash. Keep two
   // ordinary percentages on one line, with a little room for raster rounding.
@@ -26,11 +52,12 @@ export class PreparationControls {
    c==='%'?.96:/[MWmw]/.test(c)?1.06:c.charCodeAt(0)>127?1.02:.68),0)*font;
   const prepared=rows.map(r=>{
    const changed=r.before!==undefined&&r.before!==r.value,after=measure(r.value),old=changed?measure(r.before!):0,arrow=changed?measure('→')+2*s.arrowGap:0;
-   const length=old+arrow+after,lines=measure(r.name)+s.columnGap+length>end-start?2:1;
+   const length=r.bonus?Math.max(measure(r.current??''),after+measure(r.bonus)+font*.42):old+arrow+after;
+   const lines=measure(r.name)+s.columnGap+length>end-start?2:1;
    return {r,changed,arrow,after,length,lines};
   });
   const count=prepared.reduce((n,r)=>n+r.lines,0),minPitch=Math.max(s.minPitch,font*D.typography.lineHeight+1);
-  const fit=Math.max(1,Math.floor(height/minPitch));
+  const fit=Math.min(options?.visibleRows??Infinity,Math.max(1,Math.floor(height/minPitch)));
   let visible=0;
   for(const {lines} of prepared){if(visible+lines>fit)break;visible+=lines;}
   visible=Math.max(1,visible);
@@ -52,7 +79,10 @@ export class PreparationControls {
     line(r.before!,end-length,end-after-arrow,at,right);
     line('→',end-after-arrow,end-after,at,Label.HorizontalAlign.CENTER,C.muted);
    }
-   line(r.value,end-after,end,at,right,changed?F.color(D.colorRoles.selected):C.ink);
+   if(r.bonus){
+    const toggle=this.statAmount(ui,root,r,end*u,-at*u,Math.min(length,end-start)*u,pitch*u,s.font*u);
+    options?.switches.push(toggle);
+   }else line(r.value,end-after,end,at,right,changed?F.color(D.colorRoles.selected):C.ink);
    y+=lines*pitch;
   }
   return root;

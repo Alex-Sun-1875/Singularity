@@ -1,7 +1,8 @@
 // Read-only reuse assessment of the project's retained native 3D actor.
+const artWork = require('../../../../tools/art-work.cjs');
 const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
-const out=path.join(__dirname,'native-preview');fs.mkdirSync(out,{recursive:true});
+const out=artWork.output(__dirname, 'native-preview');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:7469/?view=3d&test=max&revision=rotation-review');await page.waitForFunction(()=>globalThis.System);

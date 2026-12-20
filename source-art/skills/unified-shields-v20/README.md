@@ -1,10 +1,12 @@
 # 统一护盾效果设计 v20
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 后续脚部包覆已按用户反馈修正，最新运行图与验证见 [v21 脚部修正](../unified-shields-v21-feet/README.md)。下文 v20 录制保留作历史对照。
 
 用户已批准按此稿实施，见 [确认记录](acceptance.json)。本轮原生 3D 接入说明及验证边界见 [runtime-implementation.md](runtime-implementation.md)；下文保留原设计阶段说明，原设计合成动画不冒充运行录像。
 
-实际产物：[四系运行效果](media/unified-shields-runtime.mp4)、[运行对照图](media/unified-shields-runtime.jpg)、[实际击破](media/shield-break-runtime.mp4)。类型检查、已有两项护盾规则用例、Cocos Web 构建和五段原生场景录制均通过；移动跟随、暂停不重播与清理检查见 [runtime-verification.json](runtime-verification.json)。运行录制没有脚本／纹理覆盖或护盾图片后期合成。TapTap 真机效果与性能仍待验证。
+实际产物：四系运行效果、运行对照图、实际击破。类型检查、已有两项护盾规则用例、Cocos Web 构建和五段原生场景录制均通过；移动跟随、暂停不重播与清理检查见 [runtime-verification.json](runtime-verification.json)。运行录制没有脚本／纹理覆盖或护盾图片后期合成。TapTap 真机效果与性能仍待验证。
 
 用户要求：整体重新设计护盾，共用同一套效果，仅花纹与颜色不同。当前交付为设计稿和合成动画，不接入正式游戏。
 

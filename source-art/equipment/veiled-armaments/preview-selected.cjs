@@ -1,8 +1,9 @@
 // Run from src/cocos against a local test Web build, in an isolated browser profile.
+const artWork = require('../../../tools/art-work.cjs');
 const path=require('node:path'),fs=require('node:fs');
 const req=require('node:module').createRequire(path.resolve('package.json'));
 const {chromium,devices}=req('playwright'),driver=req('./tools/performance/page-driver.cjs');
-const out=path.resolve('temp/court-four-live'),ids=['L01','DG_A03','DG_A04','DG_A05'];
+const out=artWork.directory('court-four-live'),ids=['L01','DG_A03','DG_A04','DG_A05'];
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']});

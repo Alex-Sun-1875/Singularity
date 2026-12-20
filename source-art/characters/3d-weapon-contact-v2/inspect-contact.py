@@ -19,7 +19,7 @@ def tree(objects,region=None):
     return BVHTree.FromPolygons(vertices,polygons) if polygons else None
 
 rows=[]
-for label,source in [('before',ROOT/'src/.tmp/native-production/source/raphael.blend'),('after',OUT/'authored-bow.blend')]:
+for label,source in [('before',ROOT.parent/'Singularity-asset-archive/work/native-production/source/raphael.blend'),('after',OUT/'authored-bow.blend')]:
     bpy.ops.wm.open_mainfile(filepath=str(source));rig=bpy.data.objects['raphael_Native65']
     objects=[o for o in bpy.data.objects if o.type=='MESH' and '_native_' in o.name and '_hood_' not in o.name]
     body=[o for o in objects if '_native_body_' in o.name]

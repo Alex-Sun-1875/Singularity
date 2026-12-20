@@ -1,8 +1,10 @@
 # 已恢复上一版雷系设计预览
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 按用户要求，当前恢复为刚才前后对照中左侧、能够正常显示闪电的上一版。最新的再次收细和主弧合并调整已撤回。
 
-[恢复版动画](media/restored-review.mp4) · [恢复版动图](media/restored-preview.gif)
+恢复版动画 · 恢复版动图
 
 录制器、呈现脚本、轮廓数据和电光图集与保存的上一版输入逐文件指纹一致。动画由该版本已保存的真实 Cocos 录制重新编码，三招共 191 帧、30 帧/秒。恢复记录见 [restoration.json](restoration.json)。
 
@@ -16,7 +18,7 @@
 
 继续对齐用户指定的首版 2D 雷系设计。本轮修正亮地面上的过白叠加与细分叉层次，随后按用户“还是粗了一点”的反馈，将主干及蓝色外缘整体再收窄一档。
 
-[三招原速对照](media/previous-vs-revised.mp4) · [本轮单画面动画](media/revised-full-size.mp4) · [雷网动图](media/thunder-comparison.gif) · [原稿对照板](media/reference-comparison.jpg)
+三招原速对照 · 本轮单画面动画 · 雷网动图 · 原稿对照板
 
 主弧轮廓、粗细变化、长回弧、外伸分叉和电光纹理沿用从用户原稿提取的数据。提取定位见 [reference-trace.png](reference-trace.png)，来源指纹和采样记录见 [reference-profile.json](reference-profile.json)。素材使用确定性像素处理。
 

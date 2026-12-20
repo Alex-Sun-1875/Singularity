@@ -109,7 +109,7 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  const requested=menu.split(':')[1],id=ids.includes(requested)?requested:s.equipment.weapon,item=EQUIPMENT[id],q=game.forging.enhancement(id),v=q.view!,result=menu.startsWith('forge-result:')||menu.startsWith('forge-cost:')&&menu.split(':')[2]==='result',pool=menu.startsWith('forge-pool:'),costDetails=menu.startsWith('forge-cost:');
  if(menu.startsWith('forge-result:')&&v.lastRoll){
   const roll=v.lastRoll;
-  showRewardPanel(hud,{title:R.upgrade,scene:'forge',source:item.name,rolls:[roll.score],heading:roll.added?R.addStat:R.boostStat,
+  showRewardPanel(hud,{title:R.upgrade,scene:'forge',source:item.name,heading:roll.added?R.addStat:R.boostStat,
    items:[{...gearReward(id),label:FORGING_STAT_NAMES[roll.stat]+' '+forgingValue(roll.stat,roll.amount),value:'+'+(v.rank-1)+' → +'+v.rank}],
    actions:[{label:q.step?R.more:R.forge,action:'forge-item:'+id},{label:R.cost,action:'forge-cost:'+id+':result'},{label:R.pool,action:'forge-pool:'+id}]});
   return true;
@@ -139,7 +139,7 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
  const title=text(scene,`${item.name} +${v.rank}`,titleX,h/2-29,titleWidth,42,16.5);title.enableWrapText=true;text(scene,`${item.quality} · ${equipmentTypeName(item)}`,titleX,h/2-64,titleWidth,24,12.5,F.color(qualityFeedbackRole(item.quality)));art(ui,scene,'rpg-forge-name-rule-v7',titleX*u,(h/2-81)*u,112,9);
  art(ui,scene,'rpg-forge-stamp-v7',0,(-h/2+18)*u,174,29.4);text(scene,v.rank?'强化锻印 · 已完成':'洛恩的强化台',13,-h/2+18,137,24,12.5,C.ink,true);
  const transaction=result?s.forging.transactions.slice().reverse().find(t=>t.kind==='enhance'&&t.item===id):undefined,cost=transaction?.kind==='enhance'?transaction:q.step;
- const reason=q.reason.includes('请前往')?'请到石桥镇的洛恩铁匠铺':!q.step?(v.rank>=v.maximum?'已达装备强化极限':next?`Lv${next.level} 开放强化 +${next.rank}`:'已达当前等级上限'):q.reason,roll=v.lastRoll;
+ const reason=q.reason.includes('请前往')?'请到白鹿桥镇的洛恩铁匠铺':!q.step?(v.rank>=v.maximum?'已达装备强化极限':next?`Lv${next.level} 开放强化 +${next.rank}`:'已达当前等级上限'):q.reason,roll=v.lastRoll;
  const list=ui.scroll(right,0,0,246*u,h*u,(pool?Math.max(h,110+(v.capacity+(q.next?.candidates.length??0))*31):costDetails?Math.max(h,280+hu):Math.max(h,304+2*hu))*u);
  const line=(value:string,y:number,size=14,color=C.ink,center=false,height=25)=>text(list,value,0,-y,236,height,size,color,center);
  const rule=(y:number)=>art(ui,list,'rpg-forge-rule-v7',0,-y*u,238,6.9);
@@ -157,7 +157,7 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
   line(next?`下一阶：Lv${next.level} 开放 +${next.rank}`:`角色上限 +${v.stage} · ${item.quality}极限 +${v.maximum}`,237,12.5,C.muted);
   const material=ui.button(list,'强化石材料与合成 ›',0,-(270+hu/2)*u,236*u,'forge-materials',true,false,ui.hit,undefined,'catalog');art(ui,material,'rpg-forge-tab-dark-v7',0,0,224,32).node.setSiblingIndex(0);
  }else{
-  line(result&&roll?`强化完成 · ${roll.score} 点`:'强化预览',15,18);art(ui,list,'rpg-forge-heading-rule-v7',0,-32*u,238,6);
+  line(result&&roll?'强化完成':'强化预览',15,18);art(ui,list,'rpg-forge-heading-rule-v7',0,-32*u,238,6);
   text(list,`+${result?Math.max(0,v.rank-1):v.rank}`,-64,-57,86,37,26,C.ink,true);art(ui,list,'rpg-forge-arrow-v7',0,-57*u,25,15.7);text(list,`+${result?v.rank:q.step?.rank??v.rank}`,64,-57,86,37,26,F.color('state.success'),true);rule(81);
   const affix=ui.button(list,'',0,-(89+hu/2)*u,236*u,'forge-pool:'+id,true,false,ui.hit,undefined,'catalog');art(ui,affix,'rpg-stat-power-v3',-104*u,0,17,17);text(affix,result&&roll?(roll.added?'新增 ':'增强 ')+FORGING_STAT_NAMES[roll.stat]:q.next?.added?'随机新增属性':'随机增强属性',-12,0,158,28,14);text(affix,result&&roll?forgingValue(roll.stat,roll.amount):`${q.next?.candidates.length??0} 项候选 ›`,88,0,66,26,12.5,C.gold,true);
   const caps=99+hu;rule(caps);art(ui,list,'rpg-forge-stage-v7',-103*u,-(caps+20)*u,17,16.5);text(list,`角色等级上限  +${v.stage}`,15,-caps-20,204,25,14);art(ui,list,'rpg-forge-limit-v7',-103*u,-(caps+45)*u,18.7,16);text(list,`${item.quality}装备极限  +${v.maximum}`,15,-caps-45,204,25,14);rule(caps+64);
@@ -165,9 +165,9 @@ export function renderForgeWorkshop(hud:Hud,game:GameSession,menu:string){
   const feesY=caps+104+hu/2,fees=ui.button(list,'',0,-(feesY+25)*u,236*u,'forge-cost:'+id+(result?':result':''),true,false,ui.hit+50*u,undefined,'catalog');art(ui,fees,'rpg-forge-coin-v7',-100*u,25*u,34,32.3);text(fees,`${cost?.gold??0} 金币`,-44,25,74,27,14);art(ui,fees,'rpg-forge-iron-v7',23*u,25*u,34.9,32);text(fees,`${cost?.iron??0} 废铁`,79,25,74,27,14);
   line(`拥有：${s.player.gold} 金币 · ${s.player.iron} 废铁`,feesY+hu/2+14,12.5,C.muted,true);
   line('费用含强化石 · 查看明细 ›',feesY+hu/2+36,11.5,C.gold,true);
-  const feedback=result?'强化记录已保存':q.allowed?'D20 点数决定词条数值':reason;rule(feesY+hu/2+55);line(feedback,feesY+hu/2+77,12.5,result||q.allowed?F.color('state.success'):F.color('state.blocked'),true,38);
+  const feedback=result?'强化记录已保存':q.allowed?'强化后随机提升词条数值':reason;rule(feesY+hu/2+55);line(feedback,feesY+hu/2+77,12.5,result||q.allowed?F.color('state.success'):F.color('state.blocked'),true,38);
  }
- const primary=result?{label:q.step?'继续强化':'返回强化',action:'forge-item:'+id,enabled:true,primary:true} :{label:q.step?`掷骰强化 · ${q.step.gold}金币`:v.rank>=v.maximum?'已达装备极限':next?`Lv${next.level} 开放 +${next.rank}`:'已达等级上限',action:q.step?`forge-submit:${id}:${q.token}`:'forge-info',enabled:q.allowed,primary:true};
+ const primary=result?{label:q.step?'继续强化':'返回强化',action:'forge-item:'+id,enabled:true,primary:true} :{label:q.step?`确认强化 · ${q.step.gold}金币`:v.rank>=v.maximum?'已达装备极限':next?`Lv${next.level} 开放 +${next.rank}`:'已达等级上限',action:q.step?`forge-submit:${id}:${q.token}`:'forge-info',enabled:q.allowed,primary:true};
  const secondary={back:pool||costDetails,label:pool||costDetails?'返回预览':'费用明细',action:pool||costDetails?'forge-item:'+id:'forge-cost:'+id+(result?':result':'')};
  ui.footer(workshopStatus(game),[secondary,primary,...(secondary.back?[]:[{back:true,label:'返回洛恩',action:'shop'}])]);
  workshopHeader(ui,id,'enhance');

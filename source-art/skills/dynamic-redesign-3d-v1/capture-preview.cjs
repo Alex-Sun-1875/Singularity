@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const artWork = require('../../../tools/art-work.cjs');
 
 // Deterministic screenshots of the independent design canvas. Never builds or edits the game.
 const fs=require('node:fs');
@@ -53,7 +54,7 @@ async function main(){
   if(!args.out)throw new Error('--out is required');
   if(Boolean(args.skill)===Boolean(args.reel))throw new Error('Use exactly one of --skill or --reel');
   const fps=finiteNumber(args.fps,'fps',1,60),width=Math.round(finiteNumber(args.width,'width',320,3840)),height=Math.round(finiteNumber(args.height,'height',180,2160));
-  const output=path.resolve(args.out);fs.mkdirSync(output,{recursive:true});
+  const output=artWork.directory(args.out);
   const hosted=await servePreview(Math.round(finiteNumber(args.port??0,'port',0,65535)));
   let browser;
   try{

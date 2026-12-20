@@ -6,10 +6,16 @@ from itertools import chain
 import json, hashlib, re
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-crescent-blade-v37'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-ultimate-crescent-blade-v37')
+OUT=art_work.directory(ART_OUT, 'media')
 CASES=[('training',1),('training',2),('training',3),('field',3)]
 BANDS={1:'技能1级',2:'技能2–3级',3:'技能4–5级'}
 FPS=30;FRAMES=108
@@ -170,7 +176,7 @@ def proof(profile,summaries):
    assert abs(ms-source_frames/rate*1000)<11
    media[name]={'frames':im.n_frames,'milliseconds':ms}
  assets=['swoosh-profile.json','swoosh.frag','build-flow.py','swoosh-flow.png','swoosh-flow.rgba']
- data={'status':'isolated side-crescent ranked-wave motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor chain and gameplay clock. Separately rendered real-rank cases are arranged in three columns; each case has its own same-rank current control.','revisionScope':'new direct height/depth side-crescent cubic geometry; old height envelope and maxX inversion removed; v35 rank mapping, release rhythm, material and forward trajectories retained','rankWaveCounts':profile['rankWaveCounts'],'representativeCases':[{k:r[k] for k in ['scene','waveCount','skillRank']} for r in summaries.values()],'releaseIntervalSeconds':profile['pulseInterval'],'individualWaveLifeSeconds':profile['waveLife'],'visualWindowSeconds':profile['visualDuration'],'geometryAndMaterial':'long saber-like crescent; only a short near-actor root is low, the released body remains suspended as one rigid shape; v35 pressure material retained','outerCurveValidation':'after age .18s, outer rows9..64 have positive localY rise and nonnegative local[z,y] turns within -1e-6 tolerance; the short terrain-sampled root is excluded','primaryMedia':'media/single-wave-crescent.gif','currentControls':{'reusedFrom':'v36 current recordings for training counts 1/2/3 and field count 3','reason':'same immutable compiled game, camera, viewport, real skill rank and deterministic clock; complete true frames reused without repainting or synthesizing','sameCompiledGameAndRankVerified':True},'nativeClipTracksModified':False,'damageRulesModified':False,'extraVisualWavesAddDamage':False,'sourceAssets':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in assets},'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'isolated side-crescent ranked-wave motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor chain and gameplay clock. Separately rendered real-rank cases are arranged in three columns; each case has its own same-rank current control.','revisionScope':'new direct height/depth side-crescent cubic geometry; old height envelope and maxX inversion removed; v35 rank mapping, release rhythm, material and forward trajectories retained','rankWaveCounts':profile['rankWaveCounts'],'representativeCases':[{k:r[k] for k in ['scene','waveCount','skillRank']} for r in summaries.values()],'releaseIntervalSeconds':profile['pulseInterval'],'individualWaveLifeSeconds':profile['waveLife'],'visualWindowSeconds':profile['visualDuration'],'geometryAndMaterial':'long saber-like crescent; only a short near-actor root is low, the released body remains suspended as one rigid shape; v35 pressure material retained','outerCurveValidation':'after age .18s, outer rows9..64 have positive localY rise and nonnegative local[z,y] turns within -1e-6 tolerance; the short terrain-sampled root is excluded','primaryMedia':'media/single-wave-crescent.gif','currentControls':{'reusedFrom':'v36 current recordings for training counts 1/2/3 and field count 3','reason':'same immutable compiled game, camera, viewport, real skill rank and deterministic clock; complete true frames reused without repainting or synthesizing','sameCompiledGameAndRankVerified':True},'nativeClipTracksModified':False,'damageRulesModified':False,'extraVisualWavesAddDamage':False,'sourceAssets':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in assets},'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  profile,summaries=verify();movies();gifs();single_detail_gif();stages();proof(profile,summaries)

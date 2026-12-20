@@ -1,11 +1,18 @@
 """Install reviewed side-view source actions and the complete Cocos build."""
 from pathlib import Path
 import json,hashlib,shutil,struct
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2]
 MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109');BUILD=MIRROR/'build/concept-2d-locomotion-v10'
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-proof=read(BASE/'source-verification.json');saved=read(BASE/'saved-source-review.json');art=read(BASE/'art-review.json');preview=read(BASE/'preview/preview-review.json')
+proof=read(BASE/'source-verification.json');saved=read(BASE/'saved-source-review.json');art=read(BASE/'art-review.json');preview=read(ART_OUT/'preview/preview-review.json')
 assert not art.get('userRejected'),'User reverted this adjustment; active locomotion is v9'
 assert len(proof['changedThisRevision'])==2 and len(proof['unchangedClips'])==12
 assert all(proof[k]for k in ['all16MeshGeometryUVWeightsMaterialsPreserved','allFourHairstylesPreserved','bindPreserved'])

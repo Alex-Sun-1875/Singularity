@@ -17,9 +17,9 @@ def save(name, asset):
     (OUT / path.name).write_bytes(data)
     meta = OUT / (path.name+'.meta')
     if not meta.exists():
-        template = (OUT / 'unified-gold-panel-v13.png.meta').read_text(encoding='utf-8')
+        template = (OUT / 'leather-inset-v8.png.meta').read_text(encoding='utf-8')
         old_id = json.loads(template)['uuid']
-        meta.write_text(template.replace(old_id, str(uuid.uuid4())).replace('unified-gold-panel-v13', name), encoding='utf-8')
+        meta.write_text(template.replace(old_id, str(uuid.uuid4())).replace('leather-inset-v8', name), encoding='utf-8')
     return {'id': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
 
 exports = []

@@ -3,11 +3,19 @@ from pathlib import Path
 from shutil import copy2
 import runpy, math
 from PIL import Image, ImageDraw, ImageFont
+import sys
 
-OUT=Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+HERE=Path(__file__).resolve().parent
+OUT=ART_OUT
 RAW=Path(r'C:\Users\Alexa\.codex\generated_images\01a1e07a-ae0c-79f3-83e9-6d9363988a5b')
-previous=runpy.run_path(str(OUT/'compose-review.py'))
+previous=runpy.run_path(str(HERE/'compose-review.py'))
 base=previous['base']
+(OUT/'raw').mkdir(exist_ok=True)
 S=Image.Resampling.LANCZOS
 FONT=r'C:\Windows\Fonts\msyh.ttc'
 BOLD=r'C:\Windows\Fonts\msyhbd.ttc'

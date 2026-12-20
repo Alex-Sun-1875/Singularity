@@ -44,7 +44,7 @@ export class D20RollPanel {
    return assets;
   }).catch(error=>{this.pending=undefined;throw error;});
  }
- private report(error:unknown){if(!this.reportedLoadError){this.reportedLoadError=true;console.warn('[D20] Dice artwork unavailable',error);}}
+ private report(error:unknown){if(!this.reportedLoadError){this.reportedLoadError=true;console.warn('[Rewards] Animation artwork unavailable',error);}}
  preload(){
   if(this.assets)return;
   return this.pending??this.prepare().catch(error=>this.report(error));

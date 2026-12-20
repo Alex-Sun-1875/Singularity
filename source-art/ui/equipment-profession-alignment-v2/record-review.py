@@ -2,6 +2,12 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import json, hashlib
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -31,10 +37,10 @@ for i,(name,title,note) in enumerate(rows):
   im=Image.open(folder/(name+'.png')).convert('RGB').resize((COL,429),Image.Resampling.LANCZOS)
   board.paste(im,(x,y+66))
  pair=board.crop((0,y-4,W,y+ROW))
- pair.save(HERE/(name+'-compare.jpg'),quality=95)
+ pair.save(ART_OUT/(name+'-compare.jpg'),quality=95)
 write(d,(PAD,92+len(rows)*ROW+8),'布局保留 48px 触控区和 8px 间距；筛选条与列表纵向间距据此调整。',19,'#B8AF9B')
 write(d,(PAD,92+len(rows)*ROW+43),'名称、品质、点数与装备槽来自真实规则；TapTap 真机仍待验收。',19,'#B8AF9B')
-board.save(HERE/'03-after-comparison.jpg',quality=94)
+board.save(ART_OUT/'03-after-comparison.jpg',quality=94)
 
 browser=json.loads((QA/'regression/browser-review.json').read_text('utf-8'))
 five=json.loads((QA/'five-page-review.json').read_text('utf-8'))
@@ -56,7 +62,7 @@ for path in files:
  relative=path.relative_to(ROOT/'src/cocos')
  sha=hashlib.sha256(path.read_bytes()).hexdigest()
  assert sha==hashlib.sha256((MIRROR/relative).read_bytes()).hexdigest(),relative
- hashes.append({'file':str(path.relative_to(ROOT)).replace('\\','/'),'sha256':sha})
+ hashes.append({'file':str(art_work.relative(path, ROOT)).replace('\\','/'),'sha256':sha})
 evidence={
  'status':'corrected_and_reviewed_in_actual_Cocos_output; user_acceptance_pending',
  'date':'2026-11-11','approvedDesign':'source-art/ui/equipment-profession-points-v1',
@@ -75,8 +81,8 @@ evidence={
  'sourceHashes':hashes
 }
 (HERE/'alignment-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
-(QA/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
+(ART_OUT/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
 spec=json.loads((SOURCE/'design-spec.json').read_text('utf-8'))
 spec['latestAlignmentReview']='../equipment-profession-alignment-v2/alignment-review.json'
 (SOURCE/'design-spec.json').write_text(json.dumps(spec,ensure_ascii=False,indent=2),encoding='utf-8')
-print(json.dumps({'comparedPages':5,'regressionStates':len(browser['reports']),'sourceFilesMatched':len(hashes),'comparison':str(HERE/'03-after-comparison.jpg')},ensure_ascii=False))
+print(json.dumps({'comparedPages':5,'regressionStates':len(browser['reports']),'sourceFilesMatched':len(hashes),'comparison':str(ART_OUT/'03-after-comparison.jpg')},ensure_ascii=False))

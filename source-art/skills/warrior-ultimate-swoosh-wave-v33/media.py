@@ -5,11 +5,17 @@ from functools import lru_cache
 import json, hashlib
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-swoosh-wave-v33'
+CACHE=art_work.path('warrior-ultimate-swoosh-wave-v33')
 PREVIOUS=CACHE.parent/'warrior-ultimate-ground-cross-v32'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+OUT=art_work.directory(ART_OUT, 'media')
 SCENES={'training':'当前靶场','field':'游戏地面'}
 @lru_cache(maxsize=12)
 def font(size,bold=False):return ImageFont.truetype('C:/Windows/Fonts/'+('msyhbd.ttc' if bold else 'msyh.ttc'),size)
@@ -165,7 +171,7 @@ def proof(summaries):
   assert abs(ms-46/15*1000)<11
   media['wave-detail-slow.gif']={'frames':im.n_frames,'milliseconds':ms,'crop':[320,0,1180,570],'speed':0.5}
  sources=['swoosh-profile.json','swoosh.frag','build-flow.py','swoosh-flow.png','swoosh-flow.rgba']
- data={'status':'isolated redesigned swoosh motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor, three clips and session clock; the third-stage old crossing branches and old moon are replaced by one new horizontal asymmetrical swoosh mesh, new air-density fragment shader and deterministic 256-pixel flow texture. First two attacks and original native actor chain remain.','revisionScope':'complete third-stage visual redesign; native actor clips, shield and gameplay damage rules unchanged','designDirection':'thick leading hook advanced forward; fine pointed tail toward the actor; detached forward travel','profileParameters':'swoosh-profile.json','shaderSource':'swoosh.frag','flowTexture':'swoosh-flow.png','flowGeneration':'deterministic local build-flow.py; no image generation','sourceAssets':{name:hashlib.sha256((BASE/name).read_bytes()).hexdigest() for name in sources},'currentBaseline':{'reusedFrom':'v32 current recordings for training and field','reason':'same immutable compiled game, actor/camera setup, viewport and deterministic clock; original true frames reused without repainting, synthesizing or altering game content','sameCompiledGameVerified':True},'groundConformance':True,'nativeClipTracksModified':False,'presentationContactHold':'disabled for proposal WAR_05 to preserve continuous native motion sampling','damageRulesModified':False,'travelTailAddsDamage':False,'previousComparison':'v32 proposal and v33 proposal, same scene/frame/camera','validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'isolated redesigned swoosh motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor, three clips and session clock; the third-stage old crossing branches and old moon are replaced by one new horizontal asymmetrical swoosh mesh, new air-density fragment shader and deterministic 256-pixel flow texture. First two attacks and original native actor chain remain.','revisionScope':'complete third-stage visual redesign; native actor clips, shield and gameplay damage rules unchanged','designDirection':'thick leading hook advanced forward; fine pointed tail toward the actor; detached forward travel','profileParameters':'swoosh-profile.json','shaderSource':'swoosh.frag','flowTexture':'swoosh-flow.png','flowGeneration':'deterministic local build-flow.py; no image generation','sourceAssets':{name:hashlib.sha256((BASE/name).read_bytes()).hexdigest() for name in sources},'currentBaseline':{'reusedFrom':'v32 current recordings for training and field','reason':'same immutable compiled game, actor/camera setup, viewport and deterministic clock; original true frames reused without repainting, synthesizing or altering game content','sameCompiledGameVerified':True},'groundConformance':True,'nativeClipTracksModified':False,'presentationContactHold':'disabled for proposal WAR_05 to preserve continuous native motion sampling','damageRulesModified':False,'travelTailAddsDamage':False,'previousComparison':'v32 proposal and v33 proposal, same scene/frame/camera','validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  summaries=verify();movies();gif();detail_gif();stages();proof(summaries)

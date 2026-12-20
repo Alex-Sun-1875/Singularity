@@ -7,6 +7,12 @@ import hashlib
 import json
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
@@ -19,7 +25,7 @@ md.rounded_rectangle((808, 4, 1727, 240), 28, fill=255)
 md.ellipse((1410, 475, 1665, 712), fill=255)
 md.rounded_rectangle((1400, 690, 1685, 746), 10, fill=255)
 mask = mask.filter(ImageFilter.GaussianBlur(10))
-mask.save(ROOT / 'review-edit-mask.png')
+mask.save(ART_OUT/'review-edit-mask.png')
 
 font_path = 'C:/Windows/Fonts/msyh.ttc'
 bold_path = 'C:/Windows/Fonts/msyhbd.ttc'
@@ -65,7 +71,7 @@ for key, title, subtitle, color in rows:
     board.paste(outputs[key].resize((BW, SH), Image.Resampling.LANCZOS), (40, y + row_label))
     y += row_label + SH + gap
 d.text((40, y + 10), '美术设计提案 · 云端生成局部 + 原始游戏截图保护合成 · 尚未接入游戏', font=font(21), fill='#AF9D85')
-board.save(ROOT / 'overview-v2.jpg', quality=94, subsampling=0)
+board.save(ART_OUT/'overview-v2.jpg', quality=94, subsampling=0)
 
 # A focused before/after makes the light change reviewable without re-sending full screens.
 crop_box = (1000, 205, 1280, 560)
@@ -78,7 +84,7 @@ for i, (image, label) in enumerate([(old, '初稿 · 长直光束'), (new, '新�
     x = 30 + i * 580
     dd.text((x, 66), label, font=font(23), fill='#AF9D85')
     detail.paste(image.resize((560, 710), Image.Resampling.LANCZOS), (x, 104))
-detail.save(ROOT / 'beam-comparison-v2.jpg', quality=94, subsampling=0)
+detail.save(ART_OUT/'beam-comparison-v2.jpg', quality=94, subsampling=0)
 
 files = ['legendary-generated-v1.png', 'legendary-generated-v2.png', 'epic-generated-v2.png', 'legendary-v2.png', 'epic-v2.png', 'picked-up-v2.png', 'overview-v2.jpg', 'beam-comparison-v2.jpg']
 record = {
@@ -108,4 +114,4 @@ record = {
     'prompts': ['prompt.txt', 'prompt-vfx-v2.txt', 'prompt-epic-v2.txt'],
 }
 (ROOT/'provenance.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-print(json.dumps({'canvas': [W, H], 'checks': checks, 'overview': str(ROOT/'overview-v2.jpg')}, ensure_ascii=False))
+print(json.dumps({'canvas': [W, H], 'checks': checks, 'overview': str(ART_OUT/'overview-v2.jpg')}, ensure_ascii=False))

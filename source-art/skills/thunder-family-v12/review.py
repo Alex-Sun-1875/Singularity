@@ -10,11 +10,17 @@ from pathlib import Path
 import av
 import numpy as np
 from PIL import Image, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/thunder-family-v12/final/implemented'
-MEDIA=HERE/'media'
+CACHE=art_work.path('thunder-family-v12/final/implemented')
+MEDIA=art_work.directory(ART_OUT, 'media')
 CASES={'THU_03':'雷霆战印 · 蓄电与三次附雷','THU_04':'扇雷横扫 · 两次扫击与雷冠庇护','THU_06':'雷光护幕 · 受击与移动防护'}
 spec=importlib.util.spec_from_file_location('previous',HERE.parent/'thunder-implementation-v11/review.py')
 previous=importlib.util.module_from_spec(spec)
@@ -160,8 +166,8 @@ def main():
                   'src/cocos/assets/scripts/features/combat/runtime/ThunderArcField.ts',
                   'src/cocos/assets/scripts/features/combat/runtime/Effects.ts']},
               'validation':{'typecheck':'passed','coreTypecheck':'passed','existingTests':{'passed':155,'failed':0},'webBuild':'test profile passed'},
-              'files':{str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
-    (HERE/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+              'files':{str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps(results,ensure_ascii=False))
 
 

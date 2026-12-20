@@ -30,7 +30,7 @@ function icon(id){
 const installed=createRules(baseline);
 let tables=structuredClone(baseline),rules=installed,selected=location.hash.slice(1),exportValue,returnTo;
 let gemView,board;
-const related={bounty:'bounty',chest:'chest',gems:'gem',forge:'forge',growth:'gem',economy:'chapter',simulation:'synthesis'};
+const related={welcome:'welcome',bounty:'bounty',chest:'chest',gems:'gem',forge:'forge',growth:'gem',economy:'chapter',simulation:'synthesis'};
 const params=new Map(),batches=new Map(),batchMode=new Set();
 if(selected==='chest'&&new URLSearchParams(location.search).get('pool')==='guild')params.set('chest',{id:'guild:5'});
 function chestSource(p,values,change){
@@ -236,7 +236,7 @@ function editor(){
  const apply=elem('button','应用并重算','primary'),reset=elem('button','还原本表'),save=elem('button','导出源表');
  const caption=elem('p',null,'explain');
  const info=elem('div',null,'guide');
- const target=()=>({chest:'chest',quality:'chest',bounty:'bounty',contract:'bounty',gem:'gems',synthesis:'gems',shop:'gems',rank:'forge',forge:'forge',chapter:'economy'})[name];
+ const target=()=>({welcome:'welcome',spirit:'welcome',chest:'chest',quality:'chest',bounty:'bounty',guild:'bounty',contract:'bounty',gem:'gems',synthesis:'gems',shop:'gems',rank:'forge',forge:'forge',chapter:'economy'})[name];
  const back=button('查看试算',()=>{returnTo=null;show(target());});
  info.append(caption,back);
  const box=elem('div',null,'scroll grid');

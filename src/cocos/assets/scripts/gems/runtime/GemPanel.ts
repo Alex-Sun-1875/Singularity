@@ -1,3 +1,4 @@
+import {rewardBandChance} from '../../shared/ui/RewardLayout';
 import {gemBank,gemReward,showRewardPanel} from '../../shared/ui/RewardPanel';
 import {rewardText as R} from '../../shared/i18n/RewardText';
 import {shopChapter} from '../../data/trading/Shops';
@@ -76,7 +77,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
    const low=i?GEM_SYNTHESIS_BANDS[i-1].high+1:1;
    const reward=gemSynthesisOutcome(band.high,tier,quote.synthesisCap!);
    const output=reward.count?t('synthesis.reward',{tier:tierName(reward.tier),count:reward.count}):t('synthesis.failure');
-   return t('synthesis.band',{faces:low===band.high?low:`${low}–${band.high}`,output});
+   return t('synthesis.band',{chance:rewardBandChance(low,band.high),output});
   });
   const body=[detail,...bands].join('\n'),title=gemName(tier+1)+' · '+statName(stat);
   hud.show(title,quoteDetail(quote,body),[back,{label:t('synthesis.roll'),action:`gem-synthesize:${id}:${stat}:${tier}:${quote.token}`,primary:true,disabled:!quote.allowed}],false,{placement:'center',dismissOnBackdrop:false});
@@ -89,7 +90,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const {tier,units}=gemSynthesisPayout(record.rules,record.score,record.tier,record.stage,record.chapter!);
   const key=gemBankKey(record.stat,tier),pending=game.state.gems.pendingSources?.[record.request];
   const spent=t('synthesis.spent',{tier:tierName(record.tier),count:GEM_POLICY.inputGems,gold:record.gold});
-  showRewardPanel(hud,{title:units?R.crafted:R.synthesisFailed,scene:'forge',source:t('synthesis.title'),rolls:[record.score],
+  showRewardPanel(hud,{title:units?R.crafted:R.synthesisFailed,scene:'forge',source:t('synthesis.title'),
    items:units?gemBank({[key]:units},pending):[gemReward(record.tier,record.stat,GEM_POLICY.inputGems)],
    heading:units?R.received:R.consumed,note:spent,
    actions:pending?.[key]?[back,{label:t('action.pending'),action:'gem-pending:'+id}]:[back]});

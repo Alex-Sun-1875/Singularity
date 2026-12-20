@@ -1,14 +1,16 @@
 # 火系原稿对齐 v32 实景交付
 
+> 本页的历史预览或试稿已[移到项目外](../../../../docs/assets/README.md)，可按原路径追溯。
+
 本轮为本地实景复核后的候选，用户美术验收仍待反馈。陨石恢复原稿斜落、包焰深色岩核、法阵预告，以及注册在同一落点的完整爆燃轮廓；动画由Cocos曲面和贴图驱动。正常相机投影与CG存在差异，实际圆形预警范围保持正确，不压扁去套图。
 
-- [陨石实际命中，完整HUD原速9秒](../contact-final-r1/media/FIR_02-native.mp4)
-- [陨石空地局部，原速9秒](../contact-final-empty-r1/media/FIR_02-closeup.mp4)
-- [原稿下两格与下落／爆燃／退火阶段对照](../contact-final-empty-r1/media/reference-vs-native-stages.jpg)
-- [着陆前最后实际可见帧](../contact-final-empty-r1/media/pre-impact.jpg)
-- [真实岩尖触地与冲击同帧](../contact-final-empty-r1/media/impact-0000ms.jpg)
-- [火矛实际回归，完整HUD原速6秒](../regression-r1/media/FIR_01-native.mp4)
-- [火域实际回归，完整HUD原速8秒](../regression-r1/media/FIR_05-native.mp4)
+- 陨石实际命中，完整HUD原速9秒
+- 陨石空地局部，原速9秒
+- 原稿下两格与下落／爆燃／退火阶段对照
+- 着陆前最后实际可见帧
+- 真实岩尖触地与冲击同帧
+- 火矛实际回归，完整HUD原速6秒
+- 火域实际回归，完整HUD原速8秒
 - [逐招编译、资产与媒体SHA清单](manifest.json)
 
 陨石原生片每段270帧／30fps，保留默认4.3镜头、人物与HUD；局部片仅裁切原画布，不叠加特效、不改时间。真实相机投影的陨石飞行倾角约47.598°，下落与爆燃事件落点、陨石鼻锚及法阵位置一致。预落地、冲击后0.05／0.25／0.65／1.25／1.65／4.62秒均保留独立原帧。

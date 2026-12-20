@@ -60,22 +60,10 @@ export function campaignPrerequisiteTargets(game:GameSession,areas:Record<string
    }
    return;
   }
-  // These outcomes are committed by the existing exit and tower rules.
-  if(flag==='final_ready'){for(const key of ['m7_prepared','west_tower_down','east_tower_down'])resolve(key,next);return;}
-  if(flag==='workers_returned'){
-   if(!flags.workers_released){resolve('workers_released',next);return;}
-   if(!receipts['campaign:c1-exit-test']){resolve('early:c1-exit-test',next);return;}
-   const area=areas['U1-05'],exit=area?.exits.find(e=>!game.exitRequirement(e));
-   if(exit)add(exit.id,{area:area.id,point:exit,label:exit.label,exitId:exit.id});
-   return;
-  }
-  if(flag==='gate_raised'&&!flags.captain_defeated){resolve('captain_defeated',next);return;}
-  if(flag==='workers_released'&&!flags.meeting){resolve('meeting',next);return;}
-  const legacy:Record<string,string>={workers_released:'release_workers',gate_raised:'captain_gate',meeting:'meeting'};
   for(const {area,object} of objects){
    const source=object.action==='campaign_event'?CAMPAIGN_EVENTS[object.eventId??'']:undefined;
    const produces=source?.sets?.includes(flag)||source?.choices?.some(choice=>choice.sets.includes(flag));
-   if(object.evidence!==flag&&!(legacy[flag]&&object.action===legacy[flag])&&!produces)continue;
+   if(object.evidence!==flag&&!produces)continue;
    if(game.interactionAvailability(object).completed)continue;
    const dependencies=source?missing(source):[];
    if(dependencies.length){for(const dependency of dependencies)resolve(dependency,next);continue;}
@@ -83,11 +71,10 @@ export function campaignPrerequisiteTargets(game:GameSession,areas:Record<string
    add(object.id,{area:area.id,point:object,label:object.label,objectId:object.id});
   }
   const boss=flag.startsWith('boss_defeated:')?flag.slice(14):undefined;
-  if(boss||flag==='captain_defeated')for(const area of Object.values(areas)){
-   if(flag==='captain_defeated'&&area.id!=='S10')continue;
-   const enemy=area.enemies.find(e=>boss?e.bossId===boss:e.kind==='captain');
+  if(boss)for(const area of Object.values(areas)){
+   const enemy=area.enemies.find(e=>e.bossId===boss);
    const target=enemy?.id===CHAINWELL_LEADER&&game.state.area===area.id?chainwellTarget(game.state.enemies,enemy.id)??enemy:enemy;
-   if(enemy&&target)add(enemy.id,{area:area.id,point:target,enemyId:target.id,label:campaignText('event.defeatPrerequisite',{name:boss?CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??area.name:campaignText('event.captain')})});
+   if(enemy&&target)add(enemy.id,{area:area.id,point:target,enemyId:target.id,label:campaignText('event.defeatPrerequisite',{name:CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??area.name})});
   }
  };
  const prerequisites=missing(event),required=prerequisites.filter(flag=>!flag.startsWith('patrol:'));

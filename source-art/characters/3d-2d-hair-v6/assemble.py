@@ -2,7 +2,14 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';phase=OUT/'after'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';phase=OUT/'after'
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',27);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',21)
 canvas=Image.new('RGB',(1440,548),(39,46,50));draw=ImageDraw.Draw(canvas)
 draw.text((22,12),'2D 设计卷发重建 · Cocos 实际渲染',font=font,fill='#ede3d5')

@@ -1,7 +1,8 @@
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
-const cache=path.join(root,'src/.tmp/archer-polish-v5');
+const cache=artWork.path('archer-polish-v5');
 const args=process.argv.slice(2),integrated=args.includes('--integrated'),variant=integrated?'integrated':args.includes('--refined')?'refined':'current',probe=args.includes('--probe');
 const formation=[[4.9,.05],[6.4,-1.15],[5.65,1.4],[7.35,.42]];
 const shots={

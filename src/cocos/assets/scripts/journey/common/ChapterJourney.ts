@@ -58,7 +58,7 @@ export class ChapterJourney {
  claimLifecycle(group:string,item:string){return false;}
  select(route:string){if(!['task','hunt','mixed'].includes(route))return false;this.s.receipts['journey:tracking']=route;this.host.changed();return true;}
  tracking(){return this.s.receipts['journey:tracking']==='task'?'task':this.s.receipts['journey:tracking']==='hunt'?'hunt':'mixed';}
- taskHint(){const stage=nextCampaignStage(this.s);if(stage&&campaignChapterReady(this.s,stage.chapter))return `${stage.area} · ${stage.name}`;const task=this.currentTask();if(task)return `${task.area} · ${task.name}${task.goal==='hunt'?` ${this.progress(task)}/${task.kills}`:''}`;const c=PLAYABLE_CHAPTERS.find(c=>c.id===chapterForArea(this.s.area))!;return this.s.receipts[journeyBossKey(c.id)]?'本章任务与关底已完成':`${c.arena} · 挑战${c.bossName}`;}
+ taskHint(){return nextCampaignStage(this.s)?.name??'护送完成 · 可沿原路返回';}
  waitForMainStory(){
   if(remainingPlayerXp(this.s.progression)>0||nextCampaignStage(this.s))return false;
   const last=CAMPAIGN_STAGES.filter(stage=>campaignChapterReady(this.s,stage.chapter)&&campaignStageDone(this.s,stage)).pop();

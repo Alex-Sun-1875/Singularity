@@ -6,10 +6,16 @@ import json
 import av
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/fire-spells-design-v5/final'
-MEDIA=HERE/'media'
+CACHE=art_work.path('fire-spells-design-v5/final')
+MEDIA=art_work.directory(ART_OUT, 'media')
 FPS=30
 ORDER=['FIR_01','FIR_04','FIR_05','FIR_02']
 NAMES={'FIR_01':'赤焰枪','FIR_04':'炎墙封路','FIR_05':'焚天火海','FIR_02':'焚星坠落 · 终极技能'}
@@ -124,7 +130,7 @@ def validate():
  def hits(r):return[(e.get('skill'),e.get('id'),e.get('target'),e.get('value'),e.get('segment')) for e in r['events'] if e['type']=='hit']
  assert hits(current)==hits(design),'Meteor hit identities or damage changed'
  results['meteorComparison']={'sameBundle':True,'sameCameraTargetsGeometry':True,'sameHitIdentitiesAndDamage':True,'windupChangedForUltimate':True,'sigil':'Approved original art, perspective composited for design review only'}
- (HERE/'verification.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(results,ensure_ascii=False))
 
 def main():
@@ -187,7 +193,7 @@ def validate_media():
   with Image.open(file) as image:
    assert image.n_frames>1
    results[file.name]={'dimensions':list(image.size),'frames':image.n_frames}
- (HERE/'media-validation.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'media-validation.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
  print(json.dumps(results))
 
 if __name__=='__main__':main();validate_media()

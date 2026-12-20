@@ -2,8 +2,15 @@ from pathlib import Path
 import bpy,math,random,json,os
 from mathutils import Vector
 from math import sin,cos,pi
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 random.seed(17)
-BASE=str(Path(__file__).resolve().parents[2] / 'assets/studies/player-refined')
+BASE=str(art_work.directory('assets/studies/player-refined'))
 for folder in ['models','props','sprites','previews']:
  (Path(BASE)/folder).mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
@@ -204,7 +211,7 @@ scene.render.resolution_x=512;scene.render.resolution_y=512;cam.data.ortho_scale
 for a,d in zip([45,135,225,315],['front_right','back_right','back_left','front_left']):
  az=math.radians(a);cam.location=(5*sin(az),-5*cos(az),.94+5*math.tan(math.radians(32)));cam.rotation_euler=(Vector((0,0,.94))-cam.location).to_track_quat('-Z','Y').to_euler();scene.render.filepath=BASE+'/sprites/model_player_refined_'+d+'.png';bpy.ops.render.render(write_still=True)
 scene.render.filepath='//renders/'
-bpy.ops.wm.save_as_mainfile(filepath=str(Path(__file__).with_name('player_refined.blend')))
+bpy.ops.wm.save_as_mainfile(filepath=str(ART_OUT/'player_refined.blend'))
 dg=bpy.context.evaluated_depsgraph_get();tri=0
 for o in root.children_recursive:
  if o.type=='MESH':

@@ -1,7 +1,9 @@
+import {DEFAULT_HERO_NAME} from '../../data/chapters/chapter-01/OpeningJourney';
 import {alignedMapOffset,atlasFogMask,journalRowHeight,mapFieldSize,revealJournalRow} from '../common/MapLayout';
 import {visitParent,visitFor} from '../../data/world/VisitCatalog';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
+import {UI_FRAME_LAYOUT} from '../../shared/ui/UiChrome';
 import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {ButtonComponent as Button,Color,KeyCode,Label,Node,Rect,ScrollView,Sprite,SpriteFrame,Texture2D,UITransform,Vec2,sys} from 'cc';
 import {AutoSizeType,Event as FUIEvent,GComponent,GGraph,GRoot,GTextField} from 'fairygui-cc';
@@ -30,13 +32,9 @@ import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 
 const LAYERS=[
- {id:'surface',name:'铁誓边境',image:'stonebridge',match:(id:string)=>/^S\d\d$/.test(id)},
- {id:'highlands',name:'断岳高地',image:'highlands',match:(id:string)=>/^H\d\d$/.test(id)},
- {id:'riverbend',name:'风暴河湾',image:'riverbend',match:(id:string)=>/^B\d\d$/.test(id)},
- {id:'city',name:'黑冠城域',image:'city',match:(id:string)=>/^F\d\d$/.test(id)},
+ {id:'surface',name:'白鹿桥边境',image:'stonebridge',match:(id:string)=>/^S\d\d$/.test(id)},
  {id:'undercity',name:'誓火深城',image:'undercity',match:(id:string)=>id.startsWith('U1-')},
- {id:'necropolis',name:'沉钟禁域',image:'necropolis',match:(id:string)=>id.startsWith('U2-')},
-].filter(layer=>layer.id!=='city'&&(CHAPTER_THREE_OPEN||!['riverbend','necropolis'].includes(layer.id)));
+];
 function layerFor(id:string):number{const parent=visitParent(id)??dungeonPlan(id)?.parent??id,index=LAYERS.findIndex(layer=>layer.match(parent.startsWith('S')?parent.slice(0,3):parent));return Math.max(0,index);}
 export function regionIllustration(id:string){
  return 'atlas/'+LAYERS[layerFor(id)].image;
@@ -152,7 +150,7 @@ export class MapPanel {
   const top=Math.max(headerY+this.controlH+8*u,menuBottom+8*u),bottom=h-Math.max(8*u,safe.y+4*u),page=UI.panel(root,'MapPage',0,0,w,h,C.background,false);
   this.surface=page;
   UI.image(page,'MapLeather','leather-inset-v8',0,0,w,h,Color.WHITE);
-  UI.image(page,'MapOuterFrame','double-gold-frame-rpg-v4',pad-5*u,headerY-3*u,right-pad+10*u,bottom-headerY+8*u,Color.WHITE,true);
+  UI.image(page,'MapOuterFrame',UI_FRAME_LAYOUT.panelSkin,pad-5*u,headerY-3*u,right-pad+10*u,bottom-headerY+8*u,Color.WHITE,true);
   UI.image(page,'MapHeader','prep-header-v2',pad,headerY,right-pad,this.controlH,Color.WHITE);
   GoldPanelHeader.attach(page.node,{width:right-pad,centerX:(pad+right)/2,centerY:-headerY-this.controlH/2,unit:u,hit:this.controlH,inset:0,viewport:this.hud,action:'map:close'},()=>this.hud.actions.click('close'));
   const titleX=pad+this.controlH+8*u,titleW=78*u,tabX=titleX+titleW+12*u,tabW=88*u;
@@ -525,7 +523,7 @@ export class MapPanel {
  // River plan images are authored with -Z at the top, including the rooms.
  private get localZ(){return riverArea(this.current)||visitFor(this.current)?-1:1;}
  private pois():Poi[]{
-  const area=AREAS[this.current],game=this.game,p=game?.state.area===area.id?game.state.player:area.spawn;const result:Poi[]=[{id:'player',label:'拉斐尔',detail:'队伍当前位置',point:p,kind:'player'}];
+  const area=AREAS[this.current],game=this.game,p=game?.state.area===area.id?game.state.player:area.spawn;const result:Poi[]=[{id:'player',label:game?.heroName??DEFAULT_HERO_NAME,detail:'队伍当前位置',point:p,kind:'player'}];
   if(riverArea(area.id)){
    const gates=riverPassages(area.id);
    for(const o of area.objects)result.push({id:o.id,label:o.label,point:o,detail:o.description,kind:gates.some(g=>g.site===o.id)?'exit':'quest'});

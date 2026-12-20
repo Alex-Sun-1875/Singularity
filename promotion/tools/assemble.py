@@ -2,6 +2,11 @@
 from pathlib import Path
 import hashlib, html, json, re, shutil, subprocess
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'promotion'
@@ -43,6 +48,8 @@ def board(files, dest, columns=2, thumb=(640,360)):
     result.save(dest,quality=90)
 
 def main():
+    raw=art_work.path('promotion/videos/raw')
+    edits=art_work.directory('promotion/edits')
     upload=OUT/'upload'; videos=OUT/'videos'; records=OUT/'records'; previews=OUT/'previews'
     for p in [upload,videos,records,previews]: p.mkdir(parents=True,exist_ok=True)
     for family,name in FAMILIES:
@@ -50,16 +57,16 @@ def main():
         appearance=record['configuration']['appearance']
         if record['buildProfile']!='test' or record['errors'] or not record['mainUnchanged'] or record['result']['level']!=20 or not record['result']['kills'] or record['area']!='H14' or record.get('panels',{}).get('area')!='H14' or record['result'].get('movedDistance',0)<20 or not appearance['hidden'] or not any(h['id']=='dante' and h['selected'] for h in appearance['hairstyles']):
             raise RuntimeError('Recording is not ready: '+family)
-        export(videos/'raw'/(family+'.webm'),videos/(family+'-Lv20-combat.mp4'))
-        export(videos/'raw'/(family+'-panels.webm'),videos/(family+'-Lv20-panels.mp4'))
+        export(raw/(family+'.webm'),videos/(family+'-Lv20-combat.mp4'))
+        export(raw/(family+'-panels.webm'),videos/(family+'-Lv20-panels.mp4'))
         print('Encoded',family,flush=True)
-    export(videos/'raw'/'WORLD-exploration.webm',videos/'WORLD-exploration.mp4')
+    export(raw/'WORLD-exploration.webm',videos/'WORLD-exploration.mp4')
 
     # Readable official names come from the game; no captions or overlays are burned in.
     segments=[(family,.35,13.0) for family,_ in FAMILIES]
     concat=[]
     for family,start,length in segments:
-        clip=records/f'edit-combat-{family}.mp4'
+        clip=edits/f'edit-combat-{family}.mp4'
         export(videos/(family+'-Lv20-combat.mp4'),clip,start,length)
         concat.append(clip)
     panel_segments=[]
@@ -69,9 +76,9 @@ def main():
         if panel['errors'] or not panel['mainUnchanged'] or any(x.get('nonOverlapping') is False for x in panel['panelChecks']):
             raise RuntimeError('Panel validation failed: '+family)
         start=take['start']+(.05 if shot.endswith('-effect') else .8);length=min(length,take['end']-start-.1)
-        clip=records/f'edit-panel-{family}-{shot}.mp4';export(videos/(family+'-Lv20-panels.mp4'),clip,start,length);concat.append(clip)
+        clip=edits/f'edit-panel-{family}-{shot}.mp4';export(videos/(family+'-Lv20-panels.mp4'),clip,start,length);concat.append(clip)
         panel_segments.append((family,shot,start,length))
-    list_file=records/'concat.txt';list_file.write_text('\n'.join("file '"+str(p).replace('\\','/')+"'" for p in concat),encoding='utf-8')
+    list_file=edits/'concat.txt';list_file.write_text('\n'.join("file '"+str(p).replace('\\','/')+"'" for p in concat),encoding='utf-8')
     reel=videos/'SwordAndFire-Lv20-four-classes.mp4'
     run(['-y','-f','concat','-safe','0','-i',list_file,'-vf','fps=30,format=yuv420p','-c:v','h264_nvenc','-preset','p5','-b:v','14M','-maxrate','18M','-bufsize','28M','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',reel])
     shutil.copy2(reel,upload/'01-four-classes-gameplay.mp4')

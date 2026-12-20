@@ -1,7 +1,8 @@
 // Actual Cocos meshes/materials rendered into an isolated native RenderTexture.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
-const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'designs.json'),'utf8')).map(r=>r.id),out=path.join(__dirname,'runtime/gallery');fs.mkdirSync(out,{recursive:true});
+const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'designs.json'),'utf8')).map(r=>r.id),out=path.join(artWork.output(__dirname,'runtime'),'gallery');fs.mkdirSync(out,{recursive:true});
 const selected=process.argv.includes('--ids')?process.argv[process.argv.indexOf('--ids')+1].split(','):ids;
 (async()=>{const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await b.newPage({viewport:{width:1200,height:800}}),errors=[];page.on('pageerror',e=>errors.push(e.message));

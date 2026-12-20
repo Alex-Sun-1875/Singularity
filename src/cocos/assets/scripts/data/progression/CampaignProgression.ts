@@ -5,16 +5,7 @@ import {mainStoryBossExperience,MAIN_STORY_BOSSES} from '../chapters/MainStoryBo
  * these records never unlock a map, pay XP or claim an unfinished quest exists.
  */
 export const CAMPAIGN_MAX_LEVEL=80;
-export const campaignPacingKey=(chapter:number)=>`campaign:pacing:v3:${chapter}`;
-export const CAMPAIGN_PATROL_KEY='campaign:pacing:v4:2';
-export const CHAPTER_FIELD_ROUTE_KEY='campaign:pacing:v5:2';
-export const CHAPTER_EXPEDITION_KEY='campaign:pacing:v6:2';
-export const CHAPTER_DAILY_BALANCE_KEY='campaign:pacing:v7:2';
-export const CHAPTER_STORY_BALANCE_KEY='campaign:pacing:v8:2';
-export const CAMPAIGN_RULE_RECEIPTS=[
- campaignPacingKey(1),campaignPacingKey(2),CAMPAIGN_PATROL_KEY,CHAPTER_FIELD_ROUTE_KEY,CHAPTER_EXPEDITION_KEY,
- CHAPTER_DAILY_BALANCE_KEY,CHAPTER_STORY_BALANCE_KEY,
-] as const;
+export const CAMPAIGN_RULE_RECEIPTS=['campaign:egg-road:v2'] as const;
 export const secondChapterMainExperience=(amount:number)=>amount-Math.round(amount*.075);
 export const reducedStoryExperience=(amount:number)=>Math.floor(amount/2);
 // Sum of the per-source story cuts in the current chapter-two route.
@@ -47,10 +38,10 @@ export function combatBudgetLevel(level:number):number {
  return 40;
 }
 
-export const CHAPTER_THREE_OPEN=BUILD_PROFILE.name==='test';
+export const CHAPTER_THREE_OPEN=false;
 export const CAMPAIGN_PHASES=[
  {chapter:1,level:1,endLevel:10,enhance:1,recommendedBossLevel:10,bossContentLevel:10,bossDurabilityMultiplier:14,released:true},
- {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.hrag.level,bossContentLevel:MAIN_STORY_BOSSES.hrag.level,bossDurabilityMultiplier:12,released:true},
+ {chapter:2,level:11,endLevel:20,enhance:2,recommendedBossLevel:MAIN_STORY_BOSSES.hrag.level,bossContentLevel:MAIN_STORY_BOSSES.hrag.level,bossDurabilityMultiplier:12,released:false},
  {chapter:3,level:21,endLevel:30,enhance:3,recommendedBossLevel:30,bossContentLevel:30,bossDurabilityMultiplier:17,released:CHAPTER_THREE_OPEN},
  {chapter:4,level:31,endLevel:40,enhance:4,recommendedBossLevel:40,bossContentLevel:40,bossDurabilityMultiplier:18,released:false},
  {chapter:5,level:41,endLevel:50,enhance:5,recommendedBossLevel:50,bossContentLevel:50,bossDurabilityMultiplier:18.5,released:false},
@@ -58,37 +49,14 @@ export const CAMPAIGN_PHASES=[
  {chapter:7,level:61,endLevel:70,enhance:7,recommendedBossLevel:70,bossContentLevel:70,bossDurabilityMultiplier:19.5,released:false},
  {chapter:8,level:71,endLevel:80,enhance:8,recommendedBossLevel:80,bossContentLevel:80,bossDurabilityMultiplier:20,released:false},
 ] as const;
-export const PLAYER_MAX_LEVEL=Math.max(...CAMPAIGN_PHASES.filter(phase=>phase.released).map(phase=>phase.endLevel));
+// Keep the character progression cap independent from the published story route.
+export const PLAYER_MAX_LEVEL=BUILD_PROFILE.name==='test'?30:20;
 export const PLAYER_MAX_XP=cumulativeXp(PLAYER_MAX_LEVEL);
 export type CampaignPhase=typeof CAMPAIGN_PHASES[number];
 export const campaignPhase=(level:number)=>CAMPAIGN_PHASES.find(p=>level<=p.endLevel)??CAMPAIGN_PHASES[7];
 
-/** Existing main receipts retained as source identities, not frozen XP awards.
- * Audit tools resolve these IDs against Journey/Campaign and actual spawns.
- * Optional encounters, investigations and archives belong to exploration;
- * hunting and re-fights remain free alternatives rather than a requirement.
- */
-export const RELEASED_CHAPTER_XP_SOURCES:Record<number,{story:string[];fixedFirstClear:string[]}>= {
- 1:{story:['journey:task:border-traces','journey:task:border-mill','journey:task:border-hunt','journey:task:border-camp','journey:task:border-watch','M1_XP_1','M2_XP_1','M2_XP_2'],fixedFirstClear:[
-  'enemy:S07:s07-lane-raider','enemy:S07:s07-lane-shield','enemy:S07:s07-mill-archer',
-  'enemy:S07:campaign-mill-hound-a','enemy:S07:campaign-mill-hound-b',
-  'enemy:S09:s09-tax-shield','enemy:S09:s09-back-archer','enemy:S09:s09-tax-raider','enemy:S09:s09-back-raider',
-  'enemy:U1-03:campaign-U1-03-U1-4-1','enemy:U1-03:u103-prospector-raider','enemy:U1-03:campaign-U1-03-U1-2-3',
-  mainStoryBossExperience(MAIN_STORY_BOSSES.nailos),mainStoryBossExperience(MAIN_STORY_BOSSES.mordran),
- ]},
- 2:{story:['journey:task:highland-front','journey:task:highland-workers','journey:task:highland-hunt','journey:task:highland-ridge','journey:task:highland-oath','M3_XP_1','M4_XP_1','M4_XP_2'],fixedFirstClear:[
-  'enemy:H03:campaign-H03-U1-1-1','enemy:H03:campaign-H03-R2-1-2',
-  'enemy:H03:campaign-workshop-crawler','enemy:H03:campaign-workshop-spitter','enemy:H03:campaign-workshop-hound-a','enemy:H03:campaign-workshop-hound-b',
-  mainStoryBossExperience(MAIN_STORY_BOSSES.gareth),mainStoryBossExperience(MAIN_STORY_BOSSES.hrag),'enemy:H08:campaign-H08-R2-2-2','enemy:H08:campaign-H08-R2-2-3',
- ]},
- 3:{story:['journey:task:river-wind','journey:task:river-roll','journey:task:river-bells','journey:task:river-stairs','journey:task:river-reeds','journey:task:river-seals','journey:task:river-home','M5_XP_1','M5_XP_2','M6_XP_1'],fixedFirstClear:[
-  'enemy:B02:campaign-B02-R3-1-1','enemy:B02:campaign-B02-R3-1-2',
-  'enemy:B07:campaign-B07-R3-3-1','enemy:B07:campaign-B07-R3-1-2',
-  'enemy:U2-05:campaign-U2-05-U2-2-1','enemy:U2-05:campaign-U2-05-U2-4-2',
-  'enemy:B09:campaign-B09-R3-4-1','enemy:B09:campaign-B09-R3-2-2',
-  'enemy:B11:campaign-B11-R3-4-1','enemy:B11:campaign-B11-R3-1-2',
-  mainStoryBossExperience(MAIN_STORY_BOSSES.sails),mainStoryBossExperience(MAIN_STORY_BOSSES.ash),'enemy:B10:campaign-B10-R3-1-2','enemy:B10:campaign-B10-R3-1-3','enemy:B10:campaign-B10-R1-3-4',
- ]},
+export const RELEASED_CHAPTER_XP_SOURCES:Record<number,{story:string[];fixedFirstClear:string[]}>={
+ 1:{story:[],fixedFirstClear:[]},
 };
 
 /** Exit includes the next chapter's entry level. Chapter two reserves part of

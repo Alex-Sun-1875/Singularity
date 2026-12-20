@@ -1,6 +1,13 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',27);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',21)
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',27);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',21)
 styles=[('curly','银白卷发'),('dante','但丁'),('nero','尼禄'),('vergil','维吉尔')]
 canvas=Image.new('RGB',(1440,560),(39,46,50));draw=ImageDraw.Draw(canvas);draw.text((20,12),'四款发型 · 游戏内实际渲染',font=font,fill='#ede3d5')
 for i,(style,label)in enumerate(styles):

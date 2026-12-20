@@ -46,7 +46,7 @@ function leafMesh(column:number,side:number,art?:LeafArt){
  return utils.createMesh({positions,normals,uvs,colors,indices},undefined,{calculateBounds:true});
 }
 
-type Pair={threshold:Point;normal:Point;yaw:number;left:Node;right:Node;angle:number};
+type Pair={threshold:Point;normal:Point;yaw:number;left:Node;right:Node;angle:number;requires?:string};
 export class TownDoorLeaves{
  private readonly pairs:Pair[]=[];
  constructor(area:AreaDef,parent:Node,height:(p:Point)=>number,material:Material,layer:number,ownedMeshes:Set<Mesh>,art?:{main:LeafArt;side:LeafArt}){
@@ -69,17 +69,18 @@ export class TownDoorLeaves{
     const r=leaf.addComponent(MeshRenderer);r.mesh=mesh;r.setSharedMaterial(material,0);
     return leaf;
    };
-   this.pairs.push({threshold:t,normal:n,yaw,left:hang(-1,leftMesh),right:hang(1,rightMesh),angle:0});
+   this.pairs.push({threshold:t,normal:n,yaw,left:hang(-1,leftMesh),right:hang(1,rightMesh),angle:0,requires:exit.requires});
   }
  }
- update(x:number,z:number){
+ update(x:number,z:number,insideFlags?:Readonly<Record<string,boolean>>){
   for(const pair of this.pairs){
    const dx=x-pair.threshold.x,dz=z-pair.threshold.z,n=pair.normal;
    const along=dx*n.x+dz*n.z,across=dx*n.z-dz*n.x;
    const distance=Math.hypot(along,1.45*Math.max(0,Math.abs(across)-.75));
    // The complete crossing corridor, including the swept tips on the room
    // side, is already clear before the walker reaches either leaf.
-   const t=Math.max(0,Math.min(1,(3.65-distance)/(3.65-1.58)));
+   const locked=pair.requires&&insideFlags&&!insideFlags[pair.requires];
+   const t=locked?0:Math.max(0,Math.min(1,(3.65-distance)/(3.65-1.58)));
    const angle=100*t*t*(3-2*t);
    if(angle===pair.angle)continue;
    pair.left.setRotationFromEuler(0,pair.yaw+angle,0);

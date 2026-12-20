@@ -2,8 +2,15 @@
 from pathlib import Path
 import importlib.util,json,hashlib
 from PIL import Image,ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/fire-jet-reference-fidelity-v23/final/FIR_04';MEDIA=HERE/'media'
+CACHE=art_work.path('fire-jet-reference-fidelity-v23/final/FIR_04');MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('base_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 report=json.loads((CACHE/'capture.json').read_text(encoding='utf8'))
@@ -34,7 +41,7 @@ def verify():
  jets=[s for m in report['metrics'] for s in m['ground']['active'] if s['kind']=='jets']
  assert jets and all(s['emitters']==5 and s['vertices']==20 for s in jets)
  assert not report['metrics'][-1]['ground']['active']
- lifecycle=json.loads((HERE/'runtime-lifecycle.json').read_text(encoding='utf8'));assert all(s['coreUnchanged'] for s in lifecycle)
+ lifecycle=json.loads((ART_OUT/'runtime-lifecycle.json').read_text(encoding='utf8'));assert all(s['coreUnchanged'] for s in lifecycle)
  textures={};production=ROOT/'src/cocos/assets/resources/vfx/production';build=ROOT/'src/cocos/build/concept-2d/assets'
  for name in ['fire-ground-jets-v22','fire-jet-seal-v22']:
   source=production/(name+'.png');uuid=json.loads((production/(name+'.png.meta')).read_text(encoding='utf8'))['uuid'];expected=Image.open(source).convert('RGBA').tobytes()
@@ -44,5 +51,5 @@ def verify():
 if __name__=='__main__':
  checks=verify();compare();frame(36).save(MEDIA/'game-overview.jpg',quality=94)
  base.video(MEDIA/'ground-flame-reference-corrected.mp4',(frame(i) for i in range(report['frames'])),(1280,758))
- (HERE/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(checks,ensure_ascii=False))

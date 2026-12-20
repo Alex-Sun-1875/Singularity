@@ -2,6 +2,13 @@
 from pathlib import Path
 import json,hashlib
 from PIL import Image,ImageDraw,ImageFont,ImageChops,ImageStat
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 ROOT=Path(__file__).resolve().parent
 PROJECT=ROOT.parents[2]
 CAPTURES=PROJECT/'src/cocos/test-results/ui-alignment-v3'
@@ -18,10 +25,10 @@ for index,(name,title,reference) in enumerate(labels):
     for row,(path,label) in enumerate([(ROOT/reference,'确认的设计稿'),(BASELINE/('mobile-'+name+'.png'),'上一轮运行画面'),(current,'此次对齐后的运行画面')]):
         ImageDraw.Draw(compare).text((14,row*424+5),label,font=FONT,fill='#d6bd85')
         compare.paste(Image.open(path).convert('RGB').resize((844,390),Image.Resampling.LANCZOS),(0,row*424+34))
-    compare.save(ROOT/'review'/(name+'-comparison.jpg'),quality=96)
+    compare.save(art_work.directory(ART_OUT, 'review')/(name+'-comparison.jpg'),quality=96)
     reference_image=Image.open(ROOT/reference).convert('RGBA').resize((844,390),Image.Resampling.LANCZOS)
-    Image.blend(reference_image,im.convert('RGBA'),.5).save(ROOT/'review'/(name+'-overlay.png'))
+    Image.blend(reference_image,im.convert('RGBA'),.5).save(art_work.directory(ART_OUT, 'review')/(name+'-overlay.png'))
     records.append({'screen':name,'file':current.relative_to(PROJECT).as_posix(),'sha256':hashlib.sha256(current.read_bytes()).hexdigest()})
-board.save(ROOT/'review/runtime-panels-v3.jpg',quality=96)
-(ROOT/'runtime-review.json').write_text(json.dumps({'method':'Same-scale source/previous/current contact sheets; 50% overlays expose positional differences. Runtime images are unretouched Cocos captures.','viewport':[844,390],'user_art_acceptance':'pending','platform_acceptance':'TapTap real device pending','captures':records},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+board.save(art_work.directory(ART_OUT, 'review')/'runtime-panels-v3.jpg',quality=96)
+(ART_OUT/'runtime-review.json').write_text(json.dumps({'method':'Same-scale source/previous/current contact sheets; 50% overlays expose positional differences. Runtime images are unretouched Cocos captures.','viewport':[844,390],'user_art_acceptance':'pending','platform_acceptance':'TapTap real device pending','captures':records},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print('Prepared four measured comparisons, overlays and current runtime overview.')

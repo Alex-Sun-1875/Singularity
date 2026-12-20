@@ -11,10 +11,11 @@ from scipy import ndimage as ndi
 
 sys.dont_write_bytecode=True
 HERE=Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 sys.path.insert(0,str(HERE.parent/'local-qwen21-unified-v3'))
 import prepare,appearance
 ACTOR=prepare.ACTOR
-STAGE=HERE/'candidate'
+STAGE=WORK / 'candidate'
 Y,X=np.mgrid[:768,:512]
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

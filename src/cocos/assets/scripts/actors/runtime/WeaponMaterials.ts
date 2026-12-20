@@ -1,5 +1,6 @@
 import {gameResources as resources} from '../../shared/assets/GameResources';
-import {JsonAsset,Mesh,MeshRenderer,Node,Prefab,SkinnedMeshRenderer} from 'cc';
+import {gfx,JsonAsset,Mesh,MeshRenderer,Node,Prefab,SkinnedMeshRenderer,Vec3} from 'cc';
+import {ashBowLimbIndices} from '../common/BowGeometry';
 import {NativeActorMaterials,type NativeActorMaterialManifest} from './NativeActorMaterials';
 import {CourtStaffMist} from './CourtStaffMist';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
@@ -46,6 +47,7 @@ export class WeaponMaterials {
  readonly mist=new CourtStaffMist();
  private native=new NativeActorMaterials();
  private readonly ferruleMeshes=new Set<Mesh>();
+ private static readonly preparedBowBuffers=new WeakSet<gfx.Buffer>();
  private manifest:Promise<WeaponManifest>|null=null;
  private static readManifest():Promise<WeaponManifest>{return new Promise<WeaponManifest>((resolve,reject)=>resources.load('actors/props-native/manifest',JsonAsset,(error,asset)=>error?reject(error):resolve(asset.json as WeaponManifest)));}
  private load():Promise<WeaponManifest>{
@@ -69,7 +71,26 @@ export class WeaponMaterials {
   const report=await this.native.apply(model,{runtimeProfile:'native-kit-v1',materials:record.materials});
   if(record.carryEffect)await this.mist.attach(model,resource,record.carryEffect,record.carryAccent,usage==='held');
   if(report.unmatched.length)throw new Error('Weapon PBR material names do not match '+resource+': '+report.unmatched.join(', '));
+  if(resource==='design-w07'&&model.isValid)this.prepareAshBow(model);
   if(usage==='stowed'&&!record.carryEffect&&model.isValid)this.batchFerrules(model);
+ }
+ private prepareAshBow(model:Node):void {
+  const parts=model.getComponentsInChildren(MeshRenderer);
+  const string=parts.find(r=>r.node.name==='W07_AuthoredBowString');
+  const limbs=parts.find(r=>r.node.name==='Design_W07')?.mesh;
+  if(!limbs||!string?.mesh?.struct.morph?.targetNames?.includes('Draw'))return;
+  string.getMaterialInstance(0)?.setProperty('albedoScale',new Vec3(2.6,2.6,2.6));
+  // Instances share the limb buffers. Leave the imported data and the separate
+  // articulated string intact, including when equipping the same model again.
+  for(const [i,part] of limbs.renderingSubMeshes.entries()){
+   const buffer=part.indexBuffer;
+   if(!buffer||WeaponMaterials.preparedBowBuffers.has(buffer)||part.primitiveMode!==gfx.PrimitiveMode.TRIANGLE_LIST)continue;
+   const positions=limbs.readAttribute(i,gfx.AttributeName.ATTR_POSITION),indices=limbs.readIndices(i);
+   if(!(positions instanceof Float32Array)||!(indices instanceof Uint16Array||indices instanceof Uint32Array)||indices.byteLength!==buffer.size)continue;
+   const corrected=ashBowLimbIndices(positions,indices);
+   if(corrected)buffer.update(corrected.buffer);
+   WeaponMaterials.preparedBowBuffers.add(buffer);
+  }
  }
  /** The ferrules move with the same scabbard and share the player's shadow rule.
   * Keep their exact vertices and material in one submission per lighting pass. */

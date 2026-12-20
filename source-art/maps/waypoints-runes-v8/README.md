@@ -1,5 +1,7 @@
 # 古代符文传送阵 v8
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 按用户最新要求从空间裂隙重新设计为符文传送阵，参考《博德之门3》Ancient Sigil Circle 的发光刻线、断开的圆环和几何符号语言，保持左右对称与游戏视角下的可读性。
 
 研究来源为 [Larian 游戏画面 / PC Gamer](https://www.pcgamer.com/baldurs-gate-3-waypoints-fast-travel/)及 [Ancient Sigil Circle 条目](https://bg3.wiki/wiki/Ancient_Sigil_Circle)。参考截图只用于查看和必要局部的云端参考输入，不作为运行素材发布；新符文为原创生成图。
@@ -8,7 +10,7 @@
 
 - [原始生成图](rune-initial-generated.png)、[初始提示词](prompt.txt)：Codex 认为浮雕徽章感过重，未接入运行。
 - [修订生成图](rune-revised-generated.png)、[修订提示词](revision-prompt.txt)：改成平面魔法刻线，缩小中央符号，保留大面积透明负空间。
-- [生成、处理与校验记录](generation.json)、[不同背景及140px小样](rune-art-review.jpg)。
+- [生成、处理与校验记录](generation.json)、不同背景及140px小样。
 
 使用内置 OpenAI image_gen 云端生成两次（一次初稿、一次针对性编辑），未启动本地生成模型。Pillow 复用生成图的真实透明通道，作512px缩放、轻微颜色调整、一个像素的笔画透明度扩张和精确左右镜像，另从符文遮罩生成窄柔光。两张运行贴图逐通道水平镜像误差均为0。处理脚本：`tools/model-pipeline/prepare_waypoint_runes.py`。
 

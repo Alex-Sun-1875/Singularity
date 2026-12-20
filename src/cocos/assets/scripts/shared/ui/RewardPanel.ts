@@ -1,4 +1,4 @@
-import {BlockInputEvents,Color,isValid,Label,Node,sys} from 'cc';
+import {BlockInputEvents,ButtonComponent as Button,Color,isValid,Label,Node,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {SUPPLIES,SUPPLY_ICON_ANGLE} from '../../data/equipment/Supplies';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
@@ -13,12 +13,16 @@ import {FeedbackView as F} from './FeedbackView';
 import {GoldMenuButton} from './GoldMenuButton';
 import {ModalHudCover} from './ModalHudCover';
 import {REWARD_RIM,rewardArt} from './RewardAtlas';
-import {rewardFooter,rewardPages,type RewardItem} from './RewardLayout';
+import {ButtonSurface} from './ButtonSurface';
+import {rewardFooter,rewardPages,rewardTileLayout,type RewardItem as RewardStack} from './RewardLayout';
 import {applyRpgFont} from './RpgFont';
 import {UiSkin} from './UiSkin';
 import {UI_COLORS as C} from './UiTheme';
 
-export type {RewardItem};
+export interface RewardItem extends RewardStack {
+ portrait?:(parent:Node,size:number)=>void;
+ tile?:{action?:string;badge?:string};
+}
 export function rewardSurface(parent:Node,w:number,h:number,unit:number,compact=false){
  // Preserve the 396-wide mockup's corner size as the panel grows. Pickup notices keep the thin HUD trim.
  UiSkin.goldFrame(parent,w,h,{fill:new Color(34,24,17,compact?236:255),
@@ -27,7 +31,8 @@ export function rewardSurface(parent:Node,w:number,h:number,unit:number,compact=
 }
 export interface RewardAction {label:string;action:string;disabled?:boolean;onClick?:()=>void;}
 export interface RewardView {
- title:string;source?:string;rolls?:number[];score?:number;scene?:'ferry'|'castle'|'vault'|'forge';
+ portrait?:(parent:Node,size:number)=>void;
+ title:string;source?:string;scene?:'ferry'|'castle'|'vault'|'forge';
  items:RewardItem[];heading?:string;letter?:string;note?:string;actions:RewardAction[];
 }
 type Material=keyof typeof T.award;
@@ -68,6 +73,7 @@ export function gemBank(bank:Record<string,number>,pending:Record<string,number>
  return items;
 }
 export function rewardIcon(parent:Node,item:RewardItem,size:number){
+ if(item.portrait){item.portrait(parent,size);return;}
  const gear=item.equipment&&EQUIPMENT[item.equipment];
  if(gear){
   UiSkin.sprite(parent,'ui/treasure-v2/choice-light',size*1.55,size*1.28,new Color(242,195,116,106));
@@ -92,16 +98,20 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
  const top=Math.min(hud.height,safe.y+safe.height),bottom=Math.max(0,safe.y);
  const maxW=(right-left)/u-20,columns=Math.max(1,Math.min(6,Math.floor((maxW-36)/88)));
  const heading=view.heading??T.received;
- const ordered=[...view.items].sort((a,b)=>Number((a.group??heading)!==heading)-Number((b.group??heading)!==heading));
- const pages=rewardPages(ordered,heading,columns);
- page=Math.min(page,pages.length-1);
- const count=pages[0].reduce((n,group)=>n+group.items.length,0);
- const multi=pages.length>1,actionCount=view.actions.length;
- const width=Math.min(maxW,Math.max(318,actionCount*126+40+(multi?112:0),[0,320,354,396,452,528,598][count]));
- const extra=(view.letter?54:0)+(view.note?view.letter?24:42:0);
  const hit=Math.max(48,hud.touchTargetSize/u),footer=hit+16;
- const scale=Math.min(1,((top-bottom)/u-16-footer)/(218+extra));
- const height=(218+extra)*scale+footer,w=width*u,h=height*u;
+ const space=(top-bottom)/u-16-footer;
+ const extra=(view.letter?54:0)+(view.note?view.letter?24:42:0);
+ // Each chest has an independent choice, even if two chests contain identical items.
+ const grid=view.items[0]?.tile?rewardTileLayout(view.items.length,maxW,space-extra):undefined;
+ const pages=grid?[]:rewardPages([...view.items].sort((a,b)=>Number((a.group??heading)!==heading)-Number((b.group??heading)!==heading)),heading,columns);
+ const pageCount=grid?Math.ceil(view.items.length/grid.capacity):pages.length;
+ page=Math.min(page,pageCount-1);
+ const count=grid?0:pages[0].reduce((n,group)=>n+group.items.length,0);
+ const multi=pageCount>1,actionCount=view.actions.length;
+ const width=Math.min(maxW,Math.max(318,actionCount*126+40+(multi?112:0),grid?.width??[0,320,354,396,452,528,598][count]));
+ const contentH=grid?.height??218;
+ const scale=Math.min(1,space/(contentH+extra));
+ const height=(contentH+extra)*scale+footer,w=width*u,h=height*u;
  const panel=hud.node('RewardPanel',root,(left+right-hud.width)/2,(top+bottom-hud.height)/2,w,h);
  const y=(offset:number)=>h/2-offset*scale*u;
  rewardSurface(panel,w,h,u);
@@ -113,17 +123,10 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
   l.node.name=name;l.lineHeight=line;l.enableWrapText=lines>1;l.horizontalAlign=align;l.overflow=Label.Overflow.SHRINK;
   applyRpgFont(l);return l;
  }
- const dice=view.rolls??[],subtitle=view.source??'';
- const title=label('RewardTitle',view.title,0,subtitle||dice.length?33:43,width-46,33,gold);
+ const subtitle=view.source;
+ const title=label('RewardTitle',view.title,0,subtitle?33:43,width-46,33,gold);
  title.isBold=true;title.enableOutline=true;title.outlineColor=new Color(39,22,9);title.outlineWidth=u;
- if(dice.length){
-  const result=T.roll(dice)+(dice.length>1&&view.score?'  '+T.score(view.score):'');
-  const diceW=Math.min(result.length*9+8,width-(subtitle?144:56)),sourceW=Math.min(subtitle.length*16,width-54-diceW);
-  const center=(sourceW-diceW)/2;
-  if(subtitle)label('RewardSource',subtitle,center-16-sourceW/2,67,sourceW,15,ivory);
-  UiSkin.sprite(panel,rewardArt('die'),23*u,23*u,Color.WHITE,'contain').node.setPosition(center*u,y(67));
-  label('RewardRoll',result,center+15+diceW/2,67,diceW,15,gold);
- }else if(subtitle)label('RewardSource',subtitle,0,67,width-44,15,ivory);
+ if(subtitle)label('RewardSource',subtitle,0,67,width-44,15,ivory);
  const rules=hud.node('RewardRules',panel,0,0,w,h).addComponent(CompactGraphics);
  function headingRule(a:number,b:number){
   if(b-a<14)return;
@@ -135,47 +138,79 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
   }
   rules.fill();
  }
- const groups=pages[page],total=groups.reduce((n,g)=>n+g.items.length,0);
- const gap=20,available=width-42-(groups.length-1)*gap;
- // A single stored reward still needs room for its longer destination heading.
- const units=groups.map(g=>Math.max(g.items.length,g.title.length/5.5));
- const unit=available/units.reduce((n,v)=>n+v,0);
- let start=21-width/2;
- groups.forEach(({title,items},i)=>{
-  const span=units[i]*unit,mid=start+span/2,half=Math.min(span/2,title.length*8+8);
-  const reach=span/2-Math.min(16,span*.05);
-  headingRule(mid-reach,mid-half);headingRule(mid+half,mid+reach);
-  label('RewardGroup',title,mid,97,span,16,gold);
-  if(i){
-   rules.fillColor=new Color(194,135,61,154);
-   rules.rect((start-gap/2)*u,y(208),.8*u,111*scale*u);rules.fill();
-  }
-  const cell=Math.min(163,span/items.length);
-  items.forEach((item,index)=>{
-   const x=mid+(index-(items.length-1)/2)*cell;
-   const size=Math.min((total>3?55:65)*scale,cell*.73);
-   const n=hud.node('RewardIcon',panel,x*u,y(140),size*u,size*u);
-   rewardIcon(n,item,size*u);
-   const gear=item.equipment&&EQUIPMENT[item.equipment];
-   const ink=gear?F.color(qualityFeedbackRole(gear.quality)):item.icon?.includes('gem-jewels')?new Color(173,219,244):ivory;
-   const wrap=item.label.length>8&&item.label.length*12>cell-4;
-   label('RewardName',item.label,x,wrap?178:181,cell-3,wrap?12:13,ink,wrap?2:1);
-   const count='×'+(item.quantity??1);
-   const amount=item.value?item.value+((item.quantity??1)>1?' '+count:''):count;
-   label('RewardAmount',amount,x,wrap?205:201,cell-3,item.value?14:18,gold);
+ if(grid){
+  const entries=view.items.slice(page*grid.capacity,(page+1)*grid.capacity);
+  const half=heading.length*8+8;
+  headingRule(26-width/2,-half);headingRule(half,width/2-26);
+  label('RewardGroup',heading,0,97,width-50,16,gold);
+  const pitch=(width-32)/grid.columns,rowH=(contentH-110)/grid.rows;
+  entries.forEach((item,i)=>{
+   const row=Math.floor(i/grid.columns),column=i%grid.columns;
+   const n=Math.min(grid.columns,entries.length-row*grid.columns);
+   const x=(column-(n-1)/2)*pitch,offset=110+(row+.5)*rowH;
+   const tile=item.tile!,cw=pitch-8,ch=rowH*scale-8,marked=!!tile.badge;
+   const action=tile.action;
+   const cell=hud.node(action??'RewardTile',panel,x*u,y(offset),cw*u,ch*u);
+   if(action){
+    cell.addComponent(Button).transition=Button.Transition.NONE;
+    ButtonSurface.attach(cell,{width:cw*u,height:ch*u,radius:5*u,overlay:true,
+     idleFill:marked?new Color(119,76,26,90):new Color(17,11,8,86),
+     border:marked?gold:new Color(165,123,74,110)});
+    cell.on(Button.EventType.CLICK,()=>{if(isValid(root,true)&&root.parent)hud.actions.click(action);});
+   }
+   const iconSize=Math.min(cw*.55,(grid.rows===1?48:40)*scale);
+   const token=hud.node('RewardIcon',cell,0,ch*.21*u,iconSize*u,iconSize*u);
+   rewardIcon(token,item,iconSize*u);
+   const amount='×'+(item.quantity??1);
+   const name=action?item.label+' '+amount:item.label;
+   label('RewardName',name,x,offset+rowH*.11,cw-5,13,item.icon?.includes('gem-jewels')?new Color(173,219,244):ivory);
+   if(tile.badge||!action)label(tile.badge?'RewardTileChoice':'RewardAmount',tile.badge??amount,x,offset+rowH*.32,cw-6,15,gold);
   });
-  start+=span+gap;
- });
+ }else{
+  const groups=pages[page],total=groups.reduce((n,g)=>n+g.items.length,0);
+  const gap=20,available=width-42-(groups.length-1)*gap;
+  // A single stored reward still needs room for its longer destination heading.
+  const units=groups.map(g=>Math.max(g.items.length,g.title.length/5.5));
+  const unit=available/units.reduce((n,v)=>n+v,0);
+  let start=21-width/2;
+  groups.forEach(({title,items},i)=>{
+   const span=units[i]*unit,mid=start+span/2,half=Math.min(span/2,title.length*8+8);
+   const reach=span/2-Math.min(16,span*.05);
+   headingRule(mid-reach,mid-half);headingRule(mid+half,mid+reach);
+   label('RewardGroup',title,mid,97,span,16,gold);
+   if(i){
+    rules.fillColor=new Color(194,135,61,154);
+    rules.rect((start-gap/2)*u,y(208),.8*u,111*scale*u);rules.fill();
+   }
+   const cell=Math.min(163,span/items.length);
+   items.forEach((item,index)=>{
+    const x=mid+(index-(items.length-1)/2)*cell;
+    const portrait=view.items.length===1&&(view.portrait||view.items[0].portrait);
+    const size=Math.min((total>3?55:portrait?56:65)*scale,cell*.73);
+    const n=hud.node('RewardIcon',panel,x*u,y(140),size*u,size*u);
+    if(portrait)portrait(n,size*u);
+    else rewardIcon(n,item,size*u);
+    const gear=item.equipment&&EQUIPMENT[item.equipment];
+    const ink=gear?F.color(qualityFeedbackRole(gear.quality)):item.icon?.includes('gem-jewels')?new Color(173,219,244):ivory;
+    const wrap=item.label.length>8&&item.label.length*12>cell-4;
+    label('RewardName',item.label,x,wrap?178:181,cell-3,wrap?12:total===1&&view.scene==='vault'?15:13,ink,wrap?2:1);
+    const count='×'+(item.quantity??1);
+    const amount=item.value?item.value+((item.quantity??1)>1?' '+count:''):count;
+    label('RewardAmount',amount,x,wrap?205:201,cell-3,item.value?14:18,gold);
+   });
+   start+=span+gap;
+  });
+ }
  if(extra){
   rules.fillColor=new Color(225,165,76,195);
-  rules.rect((24-width/2)*u,y(218),(width-48)*u,.8*u);rules.fill();
+  rules.rect((24-width/2)*u,y(contentH),(width-48)*u,.8*u);rules.fill();
   if(view.letter){
    const x=96;
-   UiSkin.sprite(panel,rewardArt('letter'),61*u,45*scale*u,Color.WHITE,'contain').node.setPosition(-x*u,y(245));
-   label('RewardLetter',T.letter(view.letter),50,235,204,16,gold,1,Label.HorizontalAlign.LEFT);
-   label('RewardLetterHelp',T.letterHelp,50,255,204,13,ivory,1,Label.HorizontalAlign.LEFT);
+   UiSkin.sprite(panel,rewardArt('letter'),61*u,45*scale*u,Color.WHITE,'contain').node.setPosition(-x*u,y(contentH+27));
+   label('RewardLetter',T.letter(view.letter),50,contentH+17,204,16,gold,1,Label.HorizontalAlign.LEFT);
+   label('RewardLetterHelp',T.letterHelp,50,contentH+37,204,13,ivory,1,Label.HorizontalAlign.LEFT);
   }
-  if(view.note)label('RewardNote',view.note,0,view.letter?283:239,width-42,13,ivory,view.letter?1:2);
+  if(view.note)label('RewardNote',view.note,0,contentH+(view.letter?65:21),width-42,13,ivory,view.letter?1:2);
  }
  const buttonY=-h/2+(hit/2+11)*u;
  function button(option:RewardAction,x:number,span:number,primary:boolean){
@@ -191,7 +226,7 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
  if(multi){
   button({action:'reward-prev',label:'‹',disabled:page===0,onClick:()=>showRewardPanel(hud,view,page-1)},-side,hit,false);
   button({action:'reward-next',label:'›',disabled:page===pages.length-1,onClick:()=>showRewardPanel(hud,view,page+1)},side,hit,false);
-  const marker=label('RewardPage',(page+1)+' / '+pages.length,width/2-48,30,52,14,ivory);
+  const marker=label('RewardPage',(page+1)+' / '+pageCount,width/2-48,30,52,14,ivory);
   marker.enableOutline=true;marker.outlineColor=C.dark;marker.outlineWidth=1.5*u;
  }
  view.actions.forEach((action,i)=>button(action,(i-(actionCount-1)/2)*step,actionWidth,i===0));

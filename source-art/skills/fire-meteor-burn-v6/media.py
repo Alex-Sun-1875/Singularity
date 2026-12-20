@@ -7,10 +7,16 @@ import hashlib
 import numpy as np
 import av
 from PIL import Image,ImageDraw,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/fire-meteor-burn-v6/final'
-MEDIA=HERE/'media'
+CACHE=art_work.path('fire-meteor-burn-v6/final')
+MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('fire_v5_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 FPS=30
@@ -83,7 +89,7 @@ def verify():
   'totalFireVisualSecondsAfterHit':4.55,'lastFirePoolUse':{'previous':last_use(previous),'design':last_use(current)},
   'sameGameplayEvents':True,'sameCameraTargetsAndAction':True,'runtimeErrors':[],
   'sourceArt':'../fire-spells-design-v5/provenance.json','artAcceptance':'Pending user review','productIntegration':False}
- (HERE/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(result,ensure_ascii=False),flush=True)
 
 def main():
@@ -108,7 +114,7 @@ def main():
    assert decoded==195 and float(stream.average_rate)==30
    result[file.name]={'frames':decoded,'fps':30,'size':[stream.width,stream.height]}
  with Image.open(MEDIA/'meteor-long-burn-motion.gif') as image:assert image.n_frames==130
- (HERE/'media-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'media-validation.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf8')
  print(json.dumps(result),flush=True)
 
 if __name__=='__main__':main()

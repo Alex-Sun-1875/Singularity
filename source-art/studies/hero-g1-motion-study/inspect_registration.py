@@ -2,8 +2,15 @@ from pathlib import Path
 import bpy,json,math
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
-ROOT=Path(__file__).resolve().parents[3];OUT=ROOT/'assets/studies/hero-g1-motion-study';REV=OUT/'revision-local-01';REV.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(Path(__file__).with_name('hero_g1_motion_study.blend')))
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+ROOT=Path(__file__).resolve().parents[3];OUT=art_work.directory('assets/studies/hero-g1-motion-study');REV=OUT/'revision-local-01';REV.mkdir(exist_ok=True)
+bpy.ops.wm.open_mainfile(filepath=str(ART_OUT/'hero_g1_motion_study.blend'))
 s=bpy.context.scene;cam=s.camera;rig=bpy.data.objects['HeroStudy_RIG'];s.frame_set(1)
 scale=2.35;target=176/(512/scale*math.cos(math.radians(32)))
 image=json.loads((OUT/'image-validation.json').read_text())

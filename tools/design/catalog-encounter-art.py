@@ -7,6 +7,11 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'source-art/encounters/cloud-world-v2'
@@ -107,11 +112,11 @@ def main():
         with Image.open(ART/entry['file']) as im:
             preview=ImageOps.contain(im.convert('RGB'),(344,260))
             sheet.paste(preview,(x+(360-preview.width)//2,y+35+(260-preview.height)//2))
-    sheet.save(ART/'concept-overview.jpg',quality=90)
+    sheet.save(art_work.mirror(ART)/'concept-overview.jpg',quality=90)
     lines=['# 六区怪物、首领与掉落概念图', '',
            '2026-11-08。选用13张概念板：恢复原聊天的7张，加本轮6张区域掉落板；本轮另有1次吊坠链条的云端定向编辑。生成全部使用OpenAI内置image_gen，本轮没有启动Qwen/ComfyUI。', '',
            '**生成完成与美术审阅分开记录。** 本轮只通过概念方向审阅；正式动画、透明切图、碰撞、武器握点、脚部锚点及手机实机验收尚未完成，也未声称用户已验收。', '',
-           '![十三张选用概念板总览](concept-overview.jpg)', '',
+           '![十三张选用概念板总览](' + art_work.relative(art_work.mirror(ART)/'concept-overview.jpg', ART).as_posix() + ')', '',
            '## 内容入口', '',
            '- [完整设计](../../../docs/design/encounters-and-loot-v2.md)',
            '- [主线与命名](../../../docs/design/campaign-v6.md)',

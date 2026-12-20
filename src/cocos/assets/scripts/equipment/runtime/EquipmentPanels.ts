@@ -1,4 +1,6 @@
-import {attackRangeText,damageRangeText,ELEMENTS,playerDamageTakenMultiplier,defensePenetration,defenseRating} from '../../data/combat/CombatBalance';
+import {attackRangeText,ELEMENTS,playerDamageTakenMultiplier,defensePenetration,defenseRating} from '../../data/combat/CombatBalance';
+import {attributeValue,characterStats} from '../common/CharacterStats';
+import {showCharacterBonuses} from './CharacterBonusPanel';
 import {resourceProfile} from '../../combat/common/ClassResource';
 import {Label,Node,ScrollView,TransformBit,UITransform,Vec2} from 'cc';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -33,7 +35,7 @@ import {gemName,gemValueText} from '../../data/gems/Gems';
 type Filter='all'|'weapon'|'armor'|'jewelry';
 type View={selected:string;filter:Filter;scope:'current'|'all';inspecting?:boolean;overviewScroll?:number;scroll?:number;slot?:EquipmentSlot;equipmentNotice?:string;preparing?:string;draft?:Record<Attribute,number>;token?:string;notice?:string};
 const views=new WeakMap<GameSession,View>();
-export const isBackpackPage=(menu:string)=>menu==='inventory'||menu==='equipment'||menu==='inventory-supplies'||menu==='inventory-materials';
+export const isBackpackPage=(menu:string)=>menu==='inventory'||menu==='equipment'||menu==='inventory-supplies'||menu==='inventory-materials'||menu==='inventory-chests'||menu.startsWith('inventory-chests:')||menu==='inventory-maps';
 const names:Record<Attribute,string>={strength:'力量',dexterity:'敏捷',intellect:'智力',vitality:'体质'};
 function state(g:GameSession){let v=views.get(g);if(!v){v={selected:g.state.equipment.weapon,filter:'all',scope:'all'};views.set(g,v);}return v;}
 export function beginEquipmentVisit(g:GameSession){const v=state(g);v.scope='all';v.inspecting=false;v.overviewScroll=0;v.scroll=0;v.filter='all';v.slot=undefined;v.selected=g.state.equipment.weapon;v.equipmentNotice='';}
@@ -139,8 +141,8 @@ function sheetLabel(ui:RpgPanel,parent:Node,value:string,x:number,y:number,w:num
  label.horizontalAlign=Label.HorizontalAlign.CENTER;label.enableWrapText=false;return label;
 }
 /** Shared by the character and backpack sheets. Row geometry is in artwork units. */
-function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
- const {game,scale:u}=ui,s=game.state,p=game.progressionView(),layout=D.characterSheet;
+function characterSummary(ui:RpgPanel,left:Node,p:ReturnType<GameSession['progressionView']>,sheet?:{primary:Attribute;switches:((current:boolean)=>void)[]}){
+ const {game,scale:u}=ui,s=game.state,layout=D.characterSheet,bag=!sheet;
  const leftW=left.getComponent(UITransform)!.width/u,plate=layout.nameplate,plateW=leftW-2*plate.inset,plateY=plate.top+plate.height/2;
  const classY=plate.top+plate.height+12,barY=classY+19,ruleY=barY+13,headingY=ruleY+12;
  const w=leftW-20,h=ui.bodyHeight/u,rowsTop=headingY+12;
@@ -151,19 +153,37 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
  const end=rowsTop+4*rowH+3*gap,stats=ui.scroll(left,0,0,plateW*u,ui.bodyHeight,(end+34)*u,2*u);
  const label=(value:string,x:number,y:number,width:number,size:number,color=C.ink)=>sheetLabel(ui,stats,value,x*u,-y*u,width*u,size,color);
  P.art(ui,stats,'identity',0,-plateY*u,plateW,plate.height,true);
- label(pt('hero',{level:p.level}),0,plateY,plateW-2*D.identity.textInset,plate.font);
- label(pt(`name.${s.combat.family}`),0,classY,w,D.sheetDetail.body,F.color(D.colorRoles.selected));
+ const name=pt('hero',{name:game.heroName,level:p.level});
+ label(name+(bag?'':'  ›'),0,plateY,plateW-2*D.identity.textInset,plate.font).overflow=Label.Overflow.SHRINK;
+ if(!bag)ui.button(stats,'',0,-ui.hit/2,plateW*u,'name:edit',true,false,ui.hit,undefined,'catalog');
+ const job=label(pt(`name.${s.combat.family}`),bag?0:-32,classY,bag?w:w-76,D.sheetDetail.body,F.color(D.colorRoles.selected));
+ if(!bag){job.horizontalAlign=Label.HorizontalAlign.LEFT;job.overflow=Label.Overflow.SHRINK;}
  const capped=p.level>=p.maxLevel;
  ui.progress(stats,0,-barY*u,(w-12)*u,14*u,bag?(capped?1:p.xp):s.player.hp,bag?(capped?1:p.xpToNext):s.player.maxHp,!bag);
  label(bag?(capped?'等级已满':`经验 ${p.xp} / ${p.xpToNext}`):`${Math.ceil(s.player.hp)} / ${s.player.maxHp}`,0,barY,w-14,D.typography.small);
  P.rule(ui,stats,0,-ruleY*u,w);
- label('核心属性',-w/4,headingY,w/2,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
- P.badge(ui,stats,`余点 ${s.progression.unspentPoints}`,(w/2-32)*u,-headingY*u,64,'gold');
- const primary=resourceProfile(s).attribute;
+ label(pt('sheet.core'),-w/4+(bag?0:7),headingY,w/2,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
+ const points=P.badge(ui,stats,pt('sheet.unspent',{points:p.unspentPoints}),(w/2-32)*u,-(bag?headingY:classY)*u,64,'gold');
+ points.getComponentInChildren(Label)!.overflow=Label.Overflow.SHRINK;
+ const primary=sheet?.primary??resourceProfile(s).attribute;
  ATTRIBUTES.forEach((key,i)=>{
   const y=rowsTop+rowH/2+i*(rowH+gap),iconH=Math.min(rowH-2,layout.attributeIcon);
   P.art(ui,stats,'attribute-row',0,-y*u,w,rowH,true);
   P.art(ui,stats,'attribute-'+key,(-w/2+23)*u,-y*u,layout.attributeIcon,iconH,'contain');
+  if(sheet){
+   if(key===primary){
+    const x=(-w/2+5)*u,mark=ui.hud.node('PrimaryAttribute',stats,x,-y*u,16*u,18*u);
+    const ink=mark.addComponent(CompactGraphics);
+    ink.fillColor=C.panel;ink.strokeColor=C.gold;ink.lineWidth=u;
+    ink.roundRect(-7.5*u,-9*u,15*u,18*u,3*u);ink.fill();ink.stroke();
+    label(pt('sheet.primary'),x/u,y,16,12,C.goldLight).overflow=Label.Overflow.SHRINK;
+   }
+   const name=label(names[key],-w/2+57,y,40,D.typography.rowTitle,key===primary?C.goldLight:C.ink);
+   name.horizontalAlign=Label.HorizontalAlign.LEFT;name.overflow=Label.Overflow.SHRINK;
+   const amount=attributeValue(p.baseAttributes[key],p.attributes[key]);
+   sheet.switches.push(Controls.statAmount(ui,stats,amount,(w/2-12)*u,-y*u,(w-90)*u,rowH*u,16*u,true));
+   return;
+  }
   label(names[key],-w/2+66,y,44,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
   const bonus=p.equipmentAttributes[key],tag=[key===primary?pt('attribute.primary'):'',bonus?`+${bonus}`:''].filter(Boolean).join(' · ');
   if(tag){
@@ -178,6 +198,13 @@ function characterSummary(ui:RpgPanel,left:Node,bag:boolean){
   label(`攻击 ${attackRangeText(p.attackPower)}`,-w/4,end+20,w/2,D.sheetDetail.body);
   label(`护甲 ${Number(p.defense.armor.toFixed(1))}`,w/4,end+20,w/2,D.sheetDetail.body);
  }else{
+  let current=false;
+  const mode=label(pt('current'),w/4,headingY,w/2-12,D.typography.small,C.muted);
+  mode.horizontalAlign=Label.HorizontalAlign.RIGHT;mode.node.active=false;
+  ui.button(stats,'',0,-(rowsTop+end)*u/2,w*u,'character:values',true,false,(end-rowsTop)*u,()=>{
+   current=!current;mode.node.active=current;
+   for(const toggle of sheet.switches)toggle(current);
+  },'catalog');
   label(resourceProfile(s).name,-w/4,end+20,w/2,D.sheetDetail.body);
   label(`${Math.floor(s.player.focus)} / ${s.player.maxFocus}`,w/4,end+20,w/2,D.sheetDetail.body,F.color(D.colorRoles.selected));
  }
@@ -186,28 +213,21 @@ export function renderCharacterStats(hud:Hud,game:GameSession){
  const p=game.progressionView(),s=game.state,ui=new RpgPanel(hud,game,'character','CharacterStatsPanel',true),u=ui.scale;
  const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
  const left=sheetColumn(ui,info,'CharacterCoreAttributes'),center=sheetColumn(ui,portrait,'CharacterPortrait',bottom),right=sheetColumn(ui,side,'CharacterCombatOverview');
- characterLoadout(ui,center);characterSummary(ui,left,false);
+ const {primary,rows,details}=characterStats(s,p),switches:((current:boolean)=>void)[]=[];
+ characterLoadout(ui,center);characterSummary(ui,left,p,{primary,switches});
  const detail=D.sheetDetail,w=side[1]-16,h=ui.bodyHeight/u;
  const label=(value:string,x:number,y:number,width:number,size:number,color=C.ink)=>sheetLabel(ui,right,value,x*u,(h/2-y)*u,width*u,size,color);
- label('战斗概览',0,17,w,detail.title);
+ const show=()=>showCharacterBonuses(ui,details);
+ const top=label(pt('sheet.title'),-w/4,17,w/2,D.typography.rowTitle,C.goldLight);
+ top.horizontalAlign=Label.HorizontalAlign.LEFT;top.isBold=true;
+ label(pt('sheet.details'),w/4,17,w/2-8,14,C.gold).horizontalAlign=Label.HorizontalAlign.RIGHT;
+ ui.button(right,'',0,ui.bodyHeight/2-ui.hit/2,w*u,'character:bonuses',true,false,ui.hit,show,'catalog');
  P.rule(ui,right,0,(h/2-33)*u,w);
- const defense=p.defense,elemental=ELEMENTS.map(e=>reductionText(defenseRating(defense,e)));
- const elementKeys=['allocation.fireReduction','allocation.lightningReduction','allocation.arcaneReduction'] as const;
- const stats=[
-  [pt('panel.attackPower'),attackRangeText(p.attackPower),'power'],
-  [pt('panel.baseDamage'),damageRangeText(p.baseDamage),'power'],
-  [pt('panel.damageMultiplier'),percentText(p.damageBonus.multiplier),'power'],
-  ['护甲／物理减伤',`${Number(defense.armor.toFixed(1))} / ${reductionText(defense.armor)}`,'armor'],
-  ...(elemental.every(v=>v===elemental[0])?[['火／雷／奥减伤',elemental[0],'armor']]:
-   elemental.map((v,i)=>[pt(elementKeys[i]),v,'armor'])),
-  ['防御穿透',percentText(p.penetration),'accuracy'],
-  ['暴击率／暴伤',`${p.criticalChance.toFixed(1)}% / ${p.criticalDamage.toFixed(0)}%`,'criticalChance'],
-  ['命中／闪避',`${Number(p.accuracy.toFixed(2))} / ${Number(p.evasion.toFixed(2))}`,'accuracy'],
-  ['移动速度',p.movementSpeed.toFixed(1),'speed'],
- ];
  const count=5,skillSize=Math.min(detail.skillIcon,w/count),skillGap=Math.min(detail.skillGap,(w-count*skillSize)/(count-1));
  const buildTop=h-skillSize-30,rowsTop=36,rowsH=buildTop-rowsTop-3;
- Controls.statList(ui,right,h/2-rowsTop,w,rowsH,stats.map(([name,value,icon])=>({name,value,icon})));
+ const list=Controls.statList(ui,right,h/2-rowsTop,w,rowsH,rows,{visibleRows:7,switches});
+ const viewH=list.parent!.getComponent(UITransform)!.height;
+ ui.button(list,'',0,-viewH/2,w*u,'character:bonus-rows',true,false,viewH,show,'catalog');
  P.rule(ui,right,0,(h/2-buildTop)*u,w);
  label('当前构筑',-w/4,buildTop+13,w/2,D.typography.rowTitle).horizontalAlign=Label.HorizontalAlign.LEFT;
  const experience=label(p.level>=p.maxLevel?'等级已满':`经验 ${p.xp} / ${p.xpToNext}`,w/4,buildTop+13,w/2,D.typography.small,C.muted);
@@ -288,7 +308,7 @@ export function backpackSheet(ui:RpgPanel,slot?:EquipmentSlot,beforeInspect?:()=
  const gridInset=6*ui.scale;
  const {info,portrait,side,bottom,footerSpace}=wornSheetLayout(ui);
  const left=sheetColumn(ui,info,'BackpackCharacterSummary'),center=sheetColumn(ui,portrait,'BackpackDoll',bottom),right=sheetColumn(ui,side,'BackpackItemGrid');
- characterSummary(ui,left,true);
+ characterSummary(ui,left,ui.game.progressionView());
  characterLoadout(ui,center,slot,beforeInspect);
  return {right,gridW:side[1]*ui.scale-2*gridInset,footerSpace};
 }

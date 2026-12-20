@@ -13,5 +13,19 @@
     "Actual touch/mouse disclosure, preserved state after HUD rebuild, existing 8px phone gap",
     "Static panel atlas frame region matches corrected runtime asset exactly"
   ],
-  "tapTapDeviceValidated": false
+  "tapTapDeviceValidated": false,
+  "sharedPanelReview": {
+    "date": "2026-12-21",
+    "method": "Reused the edge-matched panel frame. Removed two redundant runtime borders and rebuilt both affected atlases.",
+    "verified": [
+      "All eight joins match across the full 48-pixel slice including the metal and the inner shadow. The original corners and alpha are preserved.",
+      "The 1032x516 panel atlas contains only the inset and the shared border. The standalone frame and both changed atlases match the Web build byte for byte.",
+      "The bestiary, inventory, equipment card, merchant, settings, journal, embedded and standalone maps, supply belt and aim cancel panel reference the same SpriteFrame in each run. Insets are 48 on all sides.",
+      "Verified the standalone texture at 844x390 DPR3 and the static atlas at 956x440 DPR3 with the shared region starting at (518, 2). Inspected the bestiary and inventory at 3840x1907 as well."
+    ],
+    "comparison": "../Singularity-asset-archive/work/shared-panel-frame-20261221/shared-frame-review.png",
+    "comparisonBase": "repository root",
+    "userApproved": false,
+    "tapTapDeviceValidated": false
+  }
 }

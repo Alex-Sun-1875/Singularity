@@ -2,6 +2,12 @@
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 base=Path(__file__).resolve().parent
 profile=json.loads((base/'swoosh-profile.json').read_text())
@@ -32,4 +38,4 @@ draw.text((690,460),'前端 · 加宽勾腹 / 短尖刀头',font=font(23),fill='
 draw.line((650,535,1000,535),fill='#d4a56b',width=5)
 draw.polygon([(1000,535),(982,524),(982,546)],fill='#d4a56b')
 draw.text((720,565),'沿地面向前冲出',font=font(24),fill='#d4a56b')
-im.save(base/'shape-direction.png')
+im.save(ART_OUT/'shape-direction.png')

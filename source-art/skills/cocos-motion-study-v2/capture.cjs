@@ -1,3 +1,4 @@
+const artWork = require('../../../tools/art-work.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -7,7 +8,7 @@ const root = path.resolve(__dirname,'../../..');
 const cocos = path.join(root,'src/cocos');
 const { chromium } = require(path.join(cocos,'node_modules/playwright'));
 const build = path.join(cocos,'build/concept-2d');
-const tmp = path.join(root,'src/.tmp/cocos-motion-study-v2');
+const tmp = artWork.path('cocos-motion-study-v2');
 const args = process.argv.slice(2);
 const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name)+1] : fallback;
 const variant = option('--variant','current');

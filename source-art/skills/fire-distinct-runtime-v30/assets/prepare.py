@@ -4,6 +4,11 @@ import hashlib, json, uuid, sys
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw, ImageFont
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 RES = ROOT/'src/cocos/assets/resources/vfx/production'
@@ -171,7 +176,7 @@ for j,i in enumerate([0,4,8,12]):
 for row,i in enumerate([0,5,10]):
     for repeat in range(4):preview.paste(composite(field_frames[i]),(repeat*256,235+row*140))
     d.text((12,212+row*140),f'整片连续火流 {i:02} / 横向重复检视',font=small,fill='#eac187')
-preview.save(HERE/'material-preview.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'material-preview.jpg',quality=95,subsampling=0)
 movie=[]
 for i in range(16):
     canvas=Image.new('RGB',(768,300),'#28312c');d=ImageDraw.Draw(canvas)
@@ -179,10 +184,10 @@ for i in range(16):
     canvas.paste(composite(lance_frames[i]).resize((512,192)),(128,25))
     for r in range(3):canvas.paste(composite(field_frames[i]),(r*256,169))
     movie.append(canvas)
-movie[0].save(HERE/'material-loop.webp',save_all=True,append_images=movie[1:],duration=83,loop=0,quality=92)
+movie[0].save(ART_OUT/'material-loop.webp',save_all=True,append_images=movie[1:],duration=83,loop=0,quality=92)
 
 record=dict(method='Deterministic approved-design light matte extraction and forward texture transport. No new generation, no local inference.',
-    reference=str(REF.relative_to(ROOT)),referenceSha256=hashlib.sha256(REF.read_bytes()).hexdigest(),
+    reference=str(art_work.relative(REF, ROOT)),referenceSha256=hashlib.sha256(REF.read_bytes()).hexdigest(),
     sourceRegions=boxes,subjectProtection='Both crops inspected: no soldiers/player body inside selected region; lance cropped before fingertips, field is the unobstructed right area.',
     sourceBackground='Neutral-channel regression from unlit floor cancels stone joints and floor grain before optical-alpha solving; retain source filament green/red relation and correlated warm blue, with G<=.86R and B<=.42R. Gaussian estimate is archived only as a background diagnostic.',
     animation='16 phases. Inner detail moves toward lance head or +U field flow. Two forward samples with zero-weight resets, unequal .43 phase offset. Lance silhouette/head pinned; field U periodic.',

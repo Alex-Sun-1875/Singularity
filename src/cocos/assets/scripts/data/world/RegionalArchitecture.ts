@@ -178,7 +178,7 @@ export const regionalFacades:Readonly<Partial<Record<string,readonly (string|nul
  S05:['river-lodge','highland-depot','tower-small'],
  S06:['market-bread','market-cloth','river-fisher','town-granary'],
  S07:['river-mill','river-inn','town-cottage','highland-depot'],
- S08:['highland-headframe','ruin','gothic-angel'],
+ S08:['highland-headframe','ruin','pillar'],
  S09:['river-warehouse','crown-pavilion','tent','tent'],
  S10:['highland-bastion','highland-bastion','river-customs','highland-depot'],
  S11:['tower','river-lodge','ruin'],
@@ -208,7 +208,7 @@ export const regionalFacades:Readonly<Partial<Record<string,readonly (string|nul
  B14:['shipwreck','tent','highland-depot'],
  B15:['town-cottage','river-lodge','pillar'],
  B16:['river-fisher','river-customs','river-inn'],
- B17:['gothic-tomb','gothic-angel','river-pump'],
+ B17:['gothic-tomb','gothic-bell','river-pump'],
  B18:['river-inn','river-customs','town-booth'],
 
  ...Object.fromEntries(Object.entries(crownBlocks).map(([id,plots])=>

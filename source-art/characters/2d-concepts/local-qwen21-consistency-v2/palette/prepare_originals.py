@@ -5,6 +5,11 @@ import json
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 from PIL import Image
 import numpy as np
 from apply_palette import apply_palette, build_masks, material_stats, MATERIALS, protection_mask
@@ -83,7 +88,7 @@ def main():
         ("back", PILOT / "run-back-p0-rgba.png", PILOT / "standing-back-p0-rgba.png"),
         ("right", side_run_path, side_ref_path),
     ]:
-        out = HERE / "original-only-calibration" / direction
+        out = ART_OUT / "original-only-calibration" / direction
         out.mkdir(parents=True, exist_ok=True)
         result, report = apply_palette(source_path, reference_path, direction,
                                        geometry_image=source_path, mask_output_dir=out)

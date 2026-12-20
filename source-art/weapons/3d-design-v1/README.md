@@ -1,5 +1,7 @@
 # 按2D设计重做的24件3D武器
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 后续[3D动作节奏优化](../../characters/3d-motion-tempo-v1/README.md)已调整当前主角跑步与动作采样，并提供正常速度前后对比。本页武器模型、材质和握持校准继续使用；本轮验收时的身体FBX哈希与慢放动图是历史证据，当前动作资源与时序以新记录为准。
 
 2026-11-09。用户要求各武器按现有2D设计重新建模、提高精细度并统一对齐。更新接入[可选3D主角试玩](http://127.0.0.1:7469/?view=2d&player=3d)，默认2D入口保留。当前目录24件武器各有独立模型，不再由7种外形代替其余装备；没有新增装备或改动伤害、射程、掉落和存档格式。
@@ -50,7 +52,7 @@ Cocos继续使用现有 `NativeActorMaterials` 恢复PBR。新道具在原绘制
 - `runtime/final-verification.json`：最终类型检查、构建、源资源/镜像构建一致性与以上证据汇总。F盘Cocos启动时偶发无法写入引擎设置文件，因此最终使用C盘临时目录的真实源资源副本、原有依赖和原 `Build-Local.ps1` 完成web-mobile构建，再复制回7469原试玩目录；没有使用此前缺类的失败镜像构建。
 - 运行验证仍按实际记录限定范围，不声称已经完成所有武器、所有技能、所有场景的碰撞或手机性能验收。
 
-可查看[24件模型总览](runtime/models-overview.jpg)、[2D与3D对照](runtime/design-comparison.jpg)、[模型转面](runtime/all-models-turntable.gif)、[全部武器动作](runtime/all-weapons-actions.gif)、[七件主要武器动作](runtime/core-weapons-actions.gif)及[背负位置](runtime/back-carry.jpg)。以上均是实际Cocos网格、材质或角色帧的裁切排版。[24件独立GLB包](exports/weapon-models-24.zip)包含自带材质的模型、尺寸/哈希、弓形变校准与原弓弦CC0许可证；不包含人物动作或为项目全部美术另行指定开源许可。
+可查看24件模型总览、2D与3D对照、模型转面、全部武器动作、七件主要武器动作及背负位置。以上均是实际Cocos网格、材质或角色帧的裁切排版。[24件独立GLB包](exports/weapon-models-24.zip)包含自带材质的模型、尺寸/哈希、弓形变校准与原弓弦CC0许可证；不包含人物动作或为项目全部美术另行指定开源许可。
 
 旧 `pilot*.log`、制作中的预览及弓处理迭代日志仅作过程记录；最终以安装记录、最后构建和 `runtime/` 当前输出为准。没有发布、上传、推送或提交Git。
 

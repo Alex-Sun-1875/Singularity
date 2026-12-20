@@ -1,4 +1,6 @@
 // Records the actual Cocos canvas. No replacement VFX, scene fixture, or camera edits.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),sourceBuild=path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -16,14 +18,14 @@ const kitShots=[
 const shots=kitShots.filter(s=>only?only.split(',').includes(s.id):singleTarget?s.id==='FIR_01':s.id==='FIR_02');
 if(!shots.length)throw Error('Unknown --only skill');
 const recording=stage+(emptyGround?'-empty':singleTarget?'-single':'')+'-r'+rank;
-const output=path.join(root,'src/.tmp/meteor-density-seal-v33',recording),reports=path.join(__dirname,recording);
+const output=artWork.path('meteor-density-seal-v33',recording),reports=artWork.output(__dirname, recording);
 if(fs.existsSync(path.join(reports,'capture.json')))throw Error('This recording label is already complete; choose a new --stage to preserve its evidence');
 fs.mkdirSync(output,{recursive:true});fs.mkdirSync(reports,{recursive:true});
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const mainFile=()=>{const dir=path.join(build,'assets/main');return path.join(dir,fs.readdirSync(dir).find(n=>/^index\..+\.js$/.test(n)));};
 const gameHash=sha(mainFile()),sourceHashes={};
 if(build!==sourceBuild){
- const index=path.join(__dirname,'snapshot.json');if(fs.existsSync(index)){const proof=JSON.parse(fs.readFileSync(index,'utf8'));if(path.resolve(proof.servedSnapshot??'')===build){if(proof.compiledSha256!==gameHash)throw Error('Frozen snapshot proof main SHA does not match the served main');const preserved=path.join(reports,'served-build-snapshot.json');fs.copyFileSync(index,preserved);buildProvenance.snapshotProofIndex=path.relative(root,preserved).replaceAll('\\','/');buildProvenance.snapshotProofIndexSha256=sha(preserved);if(proof.copyManifest&&fs.existsSync(proof.copyManifest)){buildProvenance.copyManifest=path.relative(root,proof.copyManifest).replaceAll('\\','/');buildProvenance.copyManifestSha256=sha(proof.copyManifest);}}}
+ const index=path.join(artOutput,'snapshot.json');if(fs.existsSync(index)){const proof=JSON.parse(fs.readFileSync(index,'utf8'));if(path.resolve(proof.servedSnapshot??'')===build){if(proof.compiledSha256!==gameHash)throw Error('Frozen snapshot proof main SHA does not match the served main');const preserved=path.join(reports,'served-build-snapshot.json');fs.copyFileSync(index,preserved);buildProvenance.snapshotProofIndex=path.relative(root,preserved).replaceAll('\\','/');buildProvenance.snapshotProofIndexSha256=sha(preserved);if(proof.copyManifest&&fs.existsSync(proof.copyManifest)){buildProvenance.copyManifest=path.relative(root,proof.copyManifest).replaceAll('\\','/');buildProvenance.copyManifestSha256=sha(proof.copyManifest);}}}
 }
 for(const file of ['SkillFireSprites.ts','FireImpactEffects.ts','FireFieldEffects.ts','SkillMeteorBody.ts','FireGroundEffects.ts','NativeSkillVfx.ts','Effects.ts']){const source=path.join(cocos,'assets/scripts/features/combat/runtime',file);if(fs.existsSync(source))sourceHashes[file]=sha(source);}
 // Read-only evidence for concurrent balance changes; never set the seed or alter combat rules.

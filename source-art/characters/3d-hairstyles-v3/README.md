@@ -1,5 +1,7 @@
 # 四款发型细修 v3
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 > 当前背弓与箭筒的校准另见 [贴背修正](../../weapons/3d-bow-carry-v2/README.md)。发型与武器导出均复用该校准；安装外观包前需用当前运行时代码重新构建。
 
 本轮承接 [v2](../3d-hairstyles-v2/README.md)，范围经用户确认是当前银白卷发、但丁、尼禄、维吉尔四款。重点修正“但丁鬓角太厚重”，同时整理另外三款的发际线、额角、鬓角与后颈收尾。
@@ -13,7 +15,7 @@
 
 可编辑文件：[raphael.blend](raphael.blend)、[构建入口](reproject-rebuild.py)；游戏导出：[raphael-polish.glb](raphael-polish.glb)、[manifest.json](manifest.json)。脸、衣服、武器、骨骼和原有 14 组动作继续共用。
 
-实际效果：[四款前/侧/后](runtime/hairstyles-all-views.jpg)、[相同镜头前后对比](runtime/hairstyles-before-after.jpg)、[但丁耳前近景](runtime/dante-temple-comparison.jpg)、[八方向旋转](runtime/hairstyles-turntable.gif)。[本地游戏](http://127.0.0.1:7469/?view=2d&player=3d&hair=dante&revision=hairstyles-v3-refined) 中按 **B → 发型** 切换。
+实际效果：四款前/侧/后、相同镜头前后对比、但丁耳前近景、八方向旋转。[本地游戏](http://127.0.0.1:7469/?view=2d&player=3d&hair=dante&revision=hairstyles-v3-refined) 中按 **B → 发型** 切换。
 
 检查记录：[保存后源文件](source-verification.json)、[选择与头罩](runtime/selection/report.json)、[美术观察](art-review.json)、[接入](install-record.json)、[本地入口](runtime/canonical-smoke.json)。工程通过、实际渲染检查和用户美术认可分开记录，不标记为用户已经验收。
 

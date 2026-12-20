@@ -1,7 +1,7 @@
 import {BUILD_PROFILE} from '../shared/BuildProfile';
 import {renderShopPanel,shopGreeting} from '../trading/runtime/ShopPanel';
 import {tradingText} from '../trading/locales/TradingText';
-import {tacticsText} from '../combat/locales/TacticsText';
+import {guideText,topics,guideDetails} from '../progression/locales/GuideText';
 import {trainingText} from '../debug/locales';
 import {BUILD_INFO} from './BuildInfo';
 import {currentLocale} from '../shared/i18n/Localization';
@@ -29,6 +29,10 @@ import {renderForging} from '../crafting/runtime/ForgingPanel';
 import {renderGemPanel} from '../gems/runtime/GemPanel';
 import {redemptionText} from '../redemption/locales';
 import {renderPetPanel} from '../pets/runtime/PetPanel';
+import {renderBackpackChests,renderBackpackMaps} from '../treasure/runtime/BackpackChestsPanel';
+import {renderGiftPanel} from '../dice/runtime/WelcomeDrawPanel';
+import {renderSpiritActions} from '../pets/runtime/SpiritActions';
+import {renderSpiritBestiary,spiritGuideRow} from '../pets/runtime/SpiritBestiaryPanel';
 import {petUiText} from '../pets/locales/PetUiText';
 import {renderEquipmentPanel,renderCharacterStats,discardAttributePreview} from '../equipment/runtime/EquipmentPanels';
 import {renderBackpackStock} from '../equipment/runtime/BackpackStock';
@@ -78,13 +82,18 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   // Story dialogue uses the ordinary offer, letter and investigation branches.
   const choices=d.id==='offer'?d.options.filter(o=>!o.id.startsWith('check:')):d.options;
   const actions=choices.map(option=>({label:option.label,action:'choice:'+option.id,back:optional&&option.id==='leave'}));
-  hud.show(d.speaker,body,actions,false,conversationPanel);return;
+  hud.show(d.speaker,game.heroText(body),actions,false,conversationPanel);return;
  }
  if(s.status==='dead'&&!start.fromTitle){hud.show('旅途尚未结束','返回最近检查点。已击败的敌人、证据与战利品仍然保留。',[{label:'返回检查点',action:'retry'},{label:startText('menu'),action:'title'}]);return;}
  if(!menu){hud.clearModal();return;}
  if(menu==='achievements'){showAchievements(hud,game);return;}
  const journalRequest=adventureJournalRoute(menu,chapterForArea(s.area));
  if(menu==='journal'||journalRequest){hud.journal(game,visited,journalRequest);return;}
+ if(menu==='spirit-bestiary'){renderSpiritBestiary(hud,game,!!start.fromTitle);return;}
+ if(menu.startsWith('spirit-confirm:')||menu.startsWith('spirit-page:')){renderSpiritActions(hud,game,menu);return;}
+ if(menu==='inventory-chests'||menu.startsWith('inventory-chests:')){renderBackpackChests(hud,game,menu.split(':')[1]);return;}
+ if(menu==='inventory-maps'){renderBackpackMaps(hud,game);return;}
+ if(renderGiftPanel(hud,game,menu))return;
  if(renderPetPanel(hud,game,menu))return;
  if(menu.startsWith('campaign-prerequisites:')){
   const id=menu.slice('campaign-prerequisites:'.length),targets=campaignPrerequisiteTargets(game,AREAS,id);
@@ -113,12 +122,15 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
   hud.show(title,body,[...(object.merchant==='lorn'?[{label:'装备强化',action:'counter:forge'},{label:'强化石合成',action:'counter:materials'}]:SHOP_SERVICES[object.merchant??'']?.gems?[{label:'宝石加工',action:'counter:gems'}]:[]),{label:object.merchant==='supplies'?'购买药水与护具':choice,action:'interaction-confirm:'+object.id},{label:worldText(merchant?'talk.noThanks':'talk.later'),action:'close'}],false,conversationPanel);return;
  }
  if(menu==='hunting'){
-  const high=s.progression.level>=11,ids=high?['H03','H04','H07','H17','S02','S08']:['S02','S03','S04','S08','S17'];
-  hud.showList('出发狩猎',`旅店与石桥镇是安全区。第一猎区：出旅店 → 石桥镇东侧通道 → 南渡码头。抵达后，兽群就在落点西北侧。\n同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。任务与刷怪都能升级、获得武器。`,ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪${id==='H17'?' · 可选巨兽首领':''} · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}],0,{management:true});return;
+  const ids=Object.keys(AREAS).filter(id=>HUNTING_GROUNDS[id]?.packs.length);
+  if(!ids.length){
+   hud.show('出发狩猎','沿途尚未开放猎区。可以从旅途日志查看当前任务。',[{label:encounterText('ui.taskPanel'),action:'journey'},{back:true,label:'返回旅途',action:'close'}]);return;
+  }
+  hud.showList('出发狩猎',`同群小怪在最近一次击杀至少 ${HUNT_RESPAWN_SECONDS/60} 分钟后补刷，须离刷新点至少 ${HUNT_RESPAWN_DISTANCE} 米。`,ids.map(id=>({label:`${getArea(id).name} · Lv${HUNTING_GROUNDS[id].level}`,detail:`${id} · ${HUNTING_GROUNDS[id].packs.flat().length}只游荡怪 · 点击查看路线`,action:'journey-map:'+id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:'战役见闻',action:'campaign-log'},{back:true,label:'返回旅途',action:'close'}],0,{management:true});return;
  }
  if(menu==='campaign-log'){const scenes=CAMPAIGN_SCENES.filter(d=>s.receipts[`campaign:seen:${d.id}`]);hud.showList(ct('ui.logTitle'),ct('ui.logDescription'),scenes.map(d=>({label:ct(d.title),detail:ct('ui.chapter',{chapter:d.chapter,area:getArea(d.area).name}),action:'campaign-log:'+d.id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:ct('ui.return'),action:'close'}]);return;}
- if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${ct(b.speaker)}: ${ct(b.text)}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
- if(menu==='journey-finish'){hud.show(BUILD_PROFILE.name==='release'?'前两章战役完成':encounterText('ui.riverTitle'),encounterText(BUILD_PROFILE.name==='release'?'ui.finishDescription':'ui.riverFinish'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
+ if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${game.heroText(ct(b.speaker))}: ${game.heroText(ct(b.text))}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
+ if(menu==='journey-finish'){hud.show('护送完成',encounterText('ui.finishDescription'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
  if(menu.startsWith('journey')){renderJourney(hud,game,menu);return;}
  if(menu==='map'){hud.atlas(game,visited);return;}
  if(menu==='navigation'){
@@ -157,7 +169,19 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  if(renderGemPanel(hud,game,menu))return;
  if(renderForging(hud,game,menu))return;
  if(renderShopPanel(hud,game,menu,merchantId))return;
- if(menu==='help'){hud.show('旅途手册',tacticsText('combatHelp')+'\n'+tacticsText('dodgeHelp')+'\nWASD / 左摇杆移动，Shift慢行，鼠标瞄准，J / 鼠标左键基础攻击；弓按住蓄力、松手放箭。\nQ/E/T（或1/2/4）使用右侧三个普通技能，R（或3）使用左上职业自保，G使用末位终极，空格独立闪避。技能默认自动瞄准射程内无遮挡的最近怪物，轻点释放；按住时实时跟随，目标失效后重新索敌。鼠标／触摸板按住或触屏原地长按技能、终极、闪避按钮3.6秒可查看说明，松开关闭且不施放。触屏拖动改为本次手动瞄准，键盘按住技能键后移动鼠标也可手动选点，松开释放。设置→操作可切换默认自动/手动瞄准。移入取消区放弃。Esc或鼠标右键也可取消瞄准。技能超距或被墙阻挡不会自动跑近。\n所有主动技能与闪避均有独立冷却，终极冷却长于普通技能。相同条件下，单体主力对单总伤害高于群攻终极，群攻终极高于普通群攻；群攻依靠覆盖更多目标取得收益。终极消耗45点当前职业资源，并保留短暂释放间隔。普攻与闪避不耗资源；技能消耗体力／专注／法力并自动恢复。命中值与目标闪避值决定接触后的命中率，范围60%—100%；弓术专注上限提高命中，当前专注多少不影响命中。敏捷同时提升闪避。实体箭仍须碰到目标，落空与被闪避均显示MISS；主动闪避仍按动作时机避开攻击。5使用生命药水，6使用对应职业药水，共享5秒冷却。灵泉复苏位于补给栏第三格，也可按7施放；疾风连射、猎王印和雷霆战印满足条件后自动强化，不占战斗按钮。C打开战斗技能，V打开成长属性，B背包，M地图，F交互。火墙和回风隼可以减缓追兵，护盾和机动技能用于应对危险。\n脱战后可随时更换装备、切换职业，并分配或重配属性与技能点。职业技能位置固定。在石桥镇西南的第三杯旅店找布兰买药。在镇西北的洛恩铁匠铺强化装备、合成强化石与神器，琳娜在同店经营宝石。怪物倒地后尸体保留约30秒，掉落装备会留在地面。靠近后点击拾取（键盘F）；顶部「自动」展开后可选人物、挂机或悬赏。人物会连续寻路、战斗，抵达现场行动和剧情分支后选择首个正常推进选项并继续；挂机只在当前场景刷怪。悬赏从'+BOUNTY_LEVEL+'级开放，每天自动完成最多10单，暂停后可查看悬赏战报。左侧寻路抵达人物或物件后也会自动打开交互。仅挂机刷怪经验受每日递减与5000上限限制，在挂机顶栏查看；自动任务与手动战斗不占用挂机额度。自动任务与挂机会自动寻路拾取，未拾取装备随存档保留。获得装备后直接入袋，无需逐件确认；可在背包查看说明与基础属性。强化词条与镶嵌宝石可在背包装备详情查看。选择前往铁匠或珠宝商，会带路到对应工位。探索时按 Enter 或空格继续，G 采用线索，R 消耗余烬再试一次。',[{label:'战斗技能',action:'checks'},{back:true,label:'返回旅途',action:'close'}],false,{management:true});return;}
+ if(menu==='help'){
+  hud.showList(guideText.help,'',topics.map(t=>({label:t.name,detail:t.summary,action:'help:'+t.id})),
+   [{back:true,label:'返回旅途',action:'close'}],hud.touchTargetSize,{management:true});return;
+ }
+ if(menu.startsWith('help:')){
+  const topic=topics.find(t=>t.id===menu.slice(5));
+  if(topic){
+   const body=[topic.intro.replace('\n',''),...topic.facts.map(([title,body])=>title+'　'+body),guideDetails(topic.id)].join('\n\n');
+   const link=topic.id==='combat'?{label:'战斗技能',action:'checks'}:topic.id==='pets'?spiritGuideRow(s.spirits):undefined;
+   const width=sys.isMobile?480*hud.touchTargetSize/48:700;
+   hud.show(topic.name,body,[...(link?[link]:[]),{back:true,label:guideText.index,action:'help'}],false,{management:true,width});return;
+  }
+ }
  if(menu==='settings'){
   const {musicLabel='背景音乐：开',combatAudioEnabled=true}=audio;
   const musicState=musicLabel.replace(/^背景音乐[：:]\s*/,''),musicFailed=musicState!=='开'&&musicState!=='关',tab=hud.settingsTab;
@@ -168,13 +192,13 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
    {label:'减少动态',detail:'',skin:'menu-motion-v5',action:'toggle-impact-motion',value:hud.reducedMotion?'开':'关',selected:hud.reducedMotion,toggle:true},
   ]:tab==='controls'?[
    {label:'技能瞄准',detail:hud.skillAimMode==='auto'?'轻点锁敌 · 拖动手动':'拖动选点 · 松开释放',action:'toggle-skill-aim',value:hud.skillAimMode==='auto'?'自动':'手动',selected:hud.skillAimMode==='auto'},
-   names,{label:'操作说明',detail:'移动、瞄准与取消',action:'help'},{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
+   {label:guideText.entry,detail:guideText.entryDetail,action:'help'},names,{label:'技能与加点',detail:'固定技能与职业强化',action:'checks'},
   ]:[
-   ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'进度、再战与旧档恢复',action:'quick'}]:[]),
+   ...(Object.keys(s.pets.roster).length&&game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
+   ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'护送路线与进度验证',action:'quick'}]:[]),
    {label:encounterText('ui.taskPanel'),detail:getArea(s.area).name,action:'journey'},
    ...(!game.developmentTools.enabled?[{label:redemptionText('entry'),detail:redemptionText('entry.detail'),action:'redemption'}]:[]),
    {label:tradingText('title'),detail:tradingText('hint'),action:'services'},
-   ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
    {label:ct('ui.language'),detail:'',action:'toggle-story-locale',value:currentLocale()==='en'?'EN':'中文'},
    {label:'暂停与旅途',detail:`${saved} · v${BUILD_INFO.version}`,action:'pause'},
    ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
@@ -193,15 +217,15 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  }
  hud.showList(game.developmentTools.enabled?'旅途暂停 · 验证中':'旅途暂停',`${getArea(s.area).name}\n${saved} · v${BUILD_INFO.version}${guestTest?'\n游客测试 · 仅本机存档，无云端同步':''}`,[
   ...(updateReady?[{label:'安装已下载更新',detail:'',action:'update:show'}]:[]),
-  ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'进度、再战与旧档恢复',action:'quick'}]:[]),
+  ...(BUILD_PROFILE.quickVerification?[{label:'快速验证',detail:'护送路线与进度验证',action:'quick'}]:[]),
   {label:startText('menu'),detail:startText('menu.detail'),action:'title'},
   {label:encounterText('ui.taskPanel'),detail:game.objective(),action:'journey'},
-  ...(game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
+  ...(Object.keys(s.pets.roster).length&&game.pets.view().enabled?[{label:petUiText('title'),detail:petUiText('index.description'),action:'pets'}]:[]),
   {label:tradingText('title'),detail:'装备、补给、宝石与培养',action:'services'},
   ...(s.progression.level>=BOUNTY_LEVEL?[{label:autoText('bounty.report'),detail:summary,action:'bounty-report'}]:[]),
   {label:'检查点休整',detail:'',action:'rest'},
   {label:'游戏设置',detail:'音乐、战斗音效、动态与操作',action:'settings'},
-  {label:'操作与帮助',detail:'',action:'help'},
+  {label:guideText.help,detail:'',action:'help'},
   ...(BUILD_PROFILE.trainingRange?[{label:trainingText('title'),detail:trainingText('entryDetail'),action:'training:enter'}]:[]),
    ...(skillEffectDebug?[{label:'技能效果调试',detail:'1—5级技能预览',action:'skill-effect-debug'}]:[]),
   game.developmentTools.enabled?{label:'返回原旅程',detail:'保留本次验证进度',action:'quick-return'}:{label:startText('restart'),detail:startText('restart.detail'),action:'new'},

@@ -30,7 +30,7 @@ img,svg{display:block;flex:none}svg{width:15px;height:15px}
 #screen:before{content:'';position:absolute;inset:-4px;background:url('../treasure-v2/assets/winches.webp') center/cover;filter:brightness(.44) saturate(.75) blur(1.8px)}
 #screen:after{content:'';position:absolute;inset:0;background:#0c090746;pointer-events:none}
 #panel{position:absolute;inset:18px 39px;z-index:1;background:#120f0a var(--skin) center/100% 100%;border-radius:13px;overflow:hidden;box-shadow:0 5px 20px #000b;display:grid;grid-template-rows:64px 1fr 60px}
-#panel:after{content:'';position:absolute;inset:0;border:24px solid transparent;border-image:url('../../../src/cocos/assets/resources/ui/quiet-bronze/double-gold-frame-rpg-v4.png') 48 stretch;pointer-events:none;z-index:20}
+#panel:after{content:'';position:absolute;inset:0;border:24px solid transparent;border-image:url('../../../src/cocos/assets/resources/ui/quiet-bronze/double-gold-frame-v6.png') 48 stretch;pointer-events:none;z-index:20}
 .bar{position:relative;display:flex;align-items:center;justify-content:center;background:url('../../../src/cocos/assets/resources/ui/quiet-bronze/prep-header-v2.png') center/100% 100%}
 .bar:after,.foot:before{content:'';height:6px;position:absolute;left:10px;right:10px;bottom:-3px;background:var(--divider) center/100% 100%;pointer-events:none;z-index:2}
 .bar .brand{position:absolute;left:62px;top:0;height:64px;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--dim)}

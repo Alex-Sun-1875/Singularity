@@ -1,6 +1,8 @@
 # 拉弓时异常三角面片修复
 
-用户截图为弓前方出现棕色大三角面。已在相同旅店、位置、朝向及拉弓阶段复现：[原图局部](reference-crop.png)、[实际复现与修复对比](runtime/bow-artifact-before-after.jpg)。
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
+用户截图为弓前方出现棕色大三角面。已在相同旅店、位置、朝向及拉弓阶段复现：[原图局部](reference-crop.png)、实际复现与修复对比。
 
 直接原因是构建缓存 `temp/asset-db/.../build1.0.1/release.json` 保存了另一版本的弓网格结构，实际打包的 `library/*.bin` 则是当前数据。以 W07 为例，旧结构最后一段 morph 数据结束于 755112 字节，当前原生网格只有 655272 字节；其他子网格的顶点布局也不同。于是 Cocos 16352 / Invalid typed array length 报错，部分表面被错误拉伸为用户看到的三角面。单看箭矢是否发射或节点是否 active，无法发现这种引擎日志错误。
 

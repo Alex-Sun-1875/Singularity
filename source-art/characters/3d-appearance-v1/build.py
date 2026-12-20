@@ -4,12 +4,18 @@ Only concept-specific tailoring/texture projection is added here.
 from pathlib import Path
 import bpy,bmesh,json,sys,math
 from mathutils import Vector,Matrix
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2]
 sys.path.insert(0,str(ROOT/'tools/model-pipeline'))
 import v5_face_hair_adapter as face
 import v5_wardrobe_adapter as cloth
 import cocos_v5_character_redesign as pipeline
-pipeline.OUT=BASE/'stage';pipeline.SOURCE=BASE/'sources'
+pipeline.OUT=ART_OUT/'stage';pipeline.SOURCE=BASE/'sources'
 DEST=ROOT/'src/cocos/assets/resources/actors/raphael'
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'source-art/characters/3d-motion-tempo-v1/compact-jog.blend'))
 rig=bpy.data.objects['raphael_Native65'];manifest=json.loads((DEST/'manifest.json').read_text(encoding='utf-8'));scene=bpy.context.scene
@@ -154,8 +160,8 @@ pipeline.SOURCE.mkdir(parents=True,exist_ok=True);bpy.context.preferences.filepa
 bpy.ops.wm.save_as_mainfile(filepath=str(pipeline.SOURCE/'raphael-editable.blend'),relative_remap=False)
 (BASE/'authoring-review.json').write_text(json.dumps({'faceHair':face_record,'preservedActionsSHA256':action_hash,'preservedBindSHA256':bind_hash,'meshCount':len(meshes),'rejectedHairPilot':'o4saken_curly01 clipped/decimated cards produced spikes; not installed','design':'Current silver curls, adult face, burgundy gold-embroidered split coat, single standing collar, charcoal sleeves/trousers, ivory cuffs, brown flip-top hip pouch'},indent=2)+'\n',encoding='utf-8')
 if '--probe'in sys.argv:
-    face._render('raphael',rig,BASE/'appearance-head-probe.png')
-    camera=scene.camera;camera.data.ortho_scale=2.12;target=Vector((0,0,.96));camera.location=target+Vector((.9,-4,.25));camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler();scene.render.resolution_x=600;scene.render.resolution_y=800;scene.render.filepath=str(BASE/'appearance-full-probe.png');bpy.ops.render.render(write_still=True)
+    face._render('raphael',rig,ART_OUT/'appearance-head-probe.png')
+    camera=scene.camera;camera.data.ortho_scale=2.12;target=Vector((0,0,.96));camera.location=target+Vector((.9,-4,.25));camera.rotation_euler=(target-camera.location).to_track_quat('-Z','Y').to_euler();scene.render.resolution_x=600;scene.render.resolution_y=800;scene.render.filepath=str(ART_OUT/'appearance-full-probe.png');bpy.ops.render.render(write_still=True)
     sys.exit(0)
 groups={name:[]for name in ['body','head','hair','eyes','brows']}
 for obj in meshes:

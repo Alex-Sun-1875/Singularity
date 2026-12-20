@@ -9,7 +9,7 @@ export const UI_FRAME_GOLD={
 };
 
 /** Shared skin geometry. Control measurements are logical screen units. */
-export const UI_FRAME_LAYOUT={skin:'unified-gold-panel-v13',panelSkin:'double-gold-frame-v6',panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:M.radius.panel,padding:M.space.section,hit:M.touch.minimum,gap:M.touch.gap,closeInset:M.space.control,closeGlyph:14} as const;
+export const UI_FRAME_LAYOUT={panelSkin:'double-gold-frame-v6',panelSlice:48,panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:M.radius.panel,padding:M.space.section,hit:M.touch.minimum,gap:M.touch.gap,closeInset:M.space.control,closeGlyph:14} as const;
 
 /** Paint samples from double-gold-frame-v6, shared with the baked HUD and square frames. */
 export const UI_ANTIQUE_METAL={groove:new Color(64,51,33),inner:new Color(128,99,60),
@@ -81,7 +81,7 @@ export class UiChrome {
  }
  static frame(parent:Node,w:number,h:number):Graphics {
   const g=parent.addComponent(CompactGraphics),stem=Math.min(18,w*.065);
-  // The SVG owns the two metal lips. Native engraving adds only curls/leaves,
+  // The shared frame owns the two metal lips. Native engraving adds only curls/leaves,
   // so its color and density remain identical at every stretched panel size.
   for(const pass of this.passes(1.05)){
    g.lineWidth=pass.width;g.strokeColor=pass.color;

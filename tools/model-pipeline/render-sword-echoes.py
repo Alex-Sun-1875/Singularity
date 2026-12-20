@@ -4,6 +4,11 @@ from pathlib import Path
 from statistics import median
 
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,7 +106,7 @@ def render():
     sheet = Image.new('L', (w * COLUMNS, h * 3))
     for index, mask in enumerate(contacts):
         sheet.paste(mask, ((index % COLUMNS) * w, (index // COLUMNS) * h))
-    tinted(sheet).save(ART / 'contact-poses-silver.png', optimize=True)
+    tinted(sheet).save(art_work.mirror(ART) / 'contact-poses-silver.png', optimize=True)
     atlas = Image.new('L', (COLUMNS * CELL, 15 * CELL))
 
     for move in range(3):

@@ -1,4 +1,5 @@
 import {WarriorSkillEffects} from './WarriorSkillEffects';
+import {BowEffects} from './BowEffects';
 import {ReturningFalcon} from './ReturningFalcon';
 import {PlayerEchoes} from './PlayerEchoes';
 import {Camera,Node,Material,MeshRenderer,ParticleSystem,Burst,Vec3,Quat,GradientRange,CurveRange,director,Director} from 'cc';
@@ -33,7 +34,7 @@ import {enemyProfile} from '../common/EnemyCombat';
 
 type Emitter={kind:VfxKind;node:Node;system:ParticleSystem;life:number;until:number;key?:string;touched:boolean;color?:string};
 type Body={kind:string;node:Node;key?:string;touched:boolean;playerArrow?:boolean};
-type Path={points:Vec3[];time:number;weapon:string;family?:string;playerArrow?:boolean};
+type Path={points:Vec3[];time:number;weapon:string;family?:string};
 type RibbonItem={node:Node;line:Line;points:Vec3[];centre:Vec3;width?:number;taper?:VfxLineTaper;color?:string;alpha?:number};
 type RibbonPool={items:RibbonItem[];used:number};
 export interface AttackRangePreview {rangeMetres:number;angle:number;valid:boolean;angleDegrees?:number;target?:Point;}
@@ -81,6 +82,7 @@ export class Effects {
  private aimIndicators?:SkillAimIndicators;
  private bossBoundaries?:BossArenaBoundary;
  private falcon?:ReturningFalcon;
+ private readonly bow:BowEffects;
  private meleeHost:MeleeVfxHost;private lowMotion=false;
  private basicTrails:{id:string;p:Point;angle:number;stage:number;start:number}[]=[];
  private fireContacts:{id:string;p:Point;start:number}[]=[];
@@ -109,7 +111,7 @@ export class Effects {
   // battle camera. Depth bias preserves its projected attachment position.
   return view?{wrist:Vec3.scaleAndAdd(new Vec3(),wrist,view,-.32),palm:Vec3.scaleAndAdd(new Vec3(),palm,view,-.32)}:{wrist,palm};
  }
- constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15),this.drawSwordEcho);this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireMage=new FireMageEffects(this.root,battleCamera,p=>world.height(p),(a,b,fromGround,toGround,clear)=>(clear||world.visible(a,b,fromGround,toGround))&&Math.abs((fromGround??world.height(a))-(toGround??world.height(b)))<1.2,()=>world.groundProjectionVersion,(origin,center,radius)=>world.groundFootprintClear(origin,center,radius));this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),fireMage:this.fireMage,thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(projectile:ProjectileState,rank:number)=>this.drawFireProjectile(projectile,rank),firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.skills=new NativeSkillVfx(host);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
+ constructor(readonly world:SceneBuilder,private readonly flatCamera?:Camera,private readonly nativePlayer=false,private readonly battleCamera:Camera|undefined=flatCamera,createBossVisuals?:CreateBossVisuals){this.root=new Node('CombatVFX');world.root.addChild(this.root);if(battleCamera)this.playerEchoes=new PlayerEchoes(this.root,battleCamera,p=>world.height(p),(from,to)=>world.visible(from,to)&&!world.navigation.blocked(to,.15),this.drawSwordEcho);this.area=world.area.id;this.warrior=new WarriorSkillEffects(this.root,battleCamera,(x,z)=>world.height({x,z}));this.fireMage=new FireMageEffects(this.root,battleCamera,p=>world.height(p),(a,b,fromGround,toGround,clear)=>(clear||world.visible(a,b,fromGround,toGround))&&Math.abs((fromGround??world.height(a))-(toGround??world.height(b)))<1.2,()=>world.groundProjectionVersion,(origin,center,radius)=>world.groundFootprintClear(origin,center,radius));this.shields=new UnifiedShieldEffects(this.root,p=>this.playerAt(p,UnifiedShieldEffects.centerHeight),nativePlayer?undefined:flatCamera);this.blades=new MeleeBladeSurfaces(this.root,flatCamera);this.groundThunder=new ThunderGroundAura(this.root,p=>world.height(p));this.thunderContacts=new ThunderContactLights(this.root,flatCamera);this.thunderField=new ThunderArcField(this.root,(p,h)=>this.at(p,h));this.fireSprites=new SkillFireSprites(this.root,battleCamera,p=>world.height(p),(a,b)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2);const host={warriorUltimate:(key:string,p:Point,a:number,rank:number,elapsed:number)=>this.warrior.ultimate(key,this.playerAt(p,0),a,rank,elapsed),warriorSweep:(key:string,p:Point,a:number,r:number,span:number,stage:number,t:number,alpha:number)=>this.warrior.draw(key+':stage:'+stage,this.playerAt(p,1.02),a,r,span,.2,alpha,t),warriorContact:(key:string,p:Point,a:number,strength:number,t:number)=>this.warrior.contact(key,this.playerAt(p,.85),a,strength,t),warriorCross:(key:string,p:Point,a:number,length:number,t:number,alpha:number)=>this.warrior.cross(key,this.playerAt(p,1.02),a,length,t,alpha),warriorPulse:(key:string,p:Point,a:number,t:number,alpha:number,iron=false)=>this.warrior.pulse(key,this.playerAt(p,1.02),a,t,alpha,iron,this.playerSource?.()?.hand),fireMage:this.fireMage,thunderBeam:(key:string,points:readonly Vec3[],width:number,alpha:number,role?:'launch'|'chain'|'launchDetail'|'chainDetail'|'accent')=>this.thunderField.addBeam(key,points,width,alpha,role),thunderField:(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number)=>this.thunderField.draw(key,points,rank,alpha,pulse),thunderContact:(key:string,center:Vec3,rank:number,alpha:number,time:number)=>this.thunderContacts.draw(key,center,rank,alpha,time),visible:(a:Point,b:Point)=>world.visible(a,b)&&Math.abs(world.height(a)-world.height(b))<1.2,thunderGround:(key:string,p:Point,radius:number,alpha:number,phase:number)=>this.groundThunder.draw(key,p,radius,alpha,phase),at:(p:Point,h?:number)=>this.at(p,h),line:(p:Vec3[],c:string,w?:number,a?:number,t?:VfxLineTaper,style?:VfxLineStyle)=>this.line(p,c,w,a,t,style),detailLine:(points:Vec3[],color:string,width=.02,alpha=140,style?:VfxLineStyle)=>{if(this.details.length<160)this.details.push({points,color,width,alpha,style});},burst:(k:VfxKind,p:Point,h:number,n:number,s?:number,c?:string,a?:number)=>this.burst(k,p,h,n,s,c,a),loop:(key:string,k:VfxKind,p:Point,h:number,s?:number,c?:string)=>this.loop(key,k,p,h,s,c),body:(p:ProjectileState)=>this.body(p),projectileAt:(p:ProjectileState,h:number)=>this.projectileAt(p,h),playerHand:()=>this.playerSource?.()?.hand,playerCastHand:()=>{const source=this.playerSource?.();return source?.castHand??source?.hand;},playerWardHands:()=>this.wardHands(),blade:(key:string,p:Point,height:number,angle:number,radius:number,span:number,width:number,alpha:number,progress:number,normal?:Vec3)=>this.blades.draw(key,this.playerAt(p,height),angle,radius,span,width,alpha,progress,normal),slash:(key:string,start:Vec3,end:Vec3,width:number,alpha:number,progress:number)=>this.blades.drawSlash(key,start,end,width,alpha,progress),fireProjectile:(projectile:ProjectileState,rank:number)=>this.drawFireProjectile(projectile,rank),firePlume:(key:string,p:Point,height:number,size:number,time:number,alpha:number)=>this.fireSprites.drawPlume(key,this.at(p,height),size,time,alpha),fireSprite:(key:string,p:Point,height:number,width:number,tall:number,phase:number,alpha:number)=>this.fireSprites.draw(key,this.renderingProjectile===p?this.projectileAt(this.renderingProjectile,height):this.at(p,height),width,tall,phase,Math.round(alpha*255)),fireRibbon:(key:string,p:Point,width:number,depth:number,angle:number,time:number,alpha:number,origin?:Point,cooling?:number)=>this.fireSprites.drawRibbon(key,this.at(p,.03),width,depth,angle,time,Math.round(alpha*255),origin,cooling),fireVolume:(key:string,p:Point,radius:number,rank:number,progress:number,alpha:number,angle?:number,age?:number,duration?:number)=>this.fireSprites.drawVolume(key,radius<1.1?this.at(p,.85):new Vec3(p.x,this.world.height(p)+.045,p.z),radius,rank,progress,Math.round(alpha*255),this.now,angle,age,duration)};this.meleeHost=host;this.bow=new BowEffects(this.root,battleCamera);this.skills=new NativeSkillVfx(host,this.bow);this.enemies=new NativeEnemyVfx(host,world,this.root,flatCamera,createBossVisuals);director.on(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);}
  static preload(){return Promise.all([VfxAssets.preload(),MeleeBladeSurfaces.preload(),UnifiedShieldEffects.preload(),BossGroundEffects.preload()]);}
  private preparedFamily='';
  async prepareShaders(point:Point,game?:GameSession){await Promise.all([VfxAssets.prepareShaders(this.world.root,this.at(point,.9),this.world.mesh('cylinder')),this.shields.prepare(this.playerAt(point,UnifiedShieldEffects.centerHeight)),game?this.prepareEquipment(game):Promise.resolve(),game?this.enemies.prepare(game):Promise.resolve()]);}
@@ -148,37 +150,20 @@ export class Effects {
   }
   if(this.disposed||family!=='BOW'||this.preparedFamily!==family)return;
   if(this.battleCamera){
+   this.bow.prepare();
    this.falcon??=new ReturningFalcon(this.root,this.battleCamera);
    await this.falcon.prepare();
   }
   if(this.disposed||this.preparedFamily!==family||count<4)return;
-  await (this.volleyWarmup??(this.volleyWarmup=this.warmVolleyPools(s.player,Math.min(24,Math.max(12,count+4)))));
+  await (this.volleyWarmup??(this.volleyWarmup=this.warmVolleyPools(Math.min(32,Math.max(12,count*3)))));
  }
- private async warmVolleyPools(point:Point,count:number){
+ // Wind, flashes and impact sparks share the bow mesh. Only the
+ // instanced physical arrows still need one pooled body per projectile.
+ private async warmVolleyPools(count:number){
   let jobs=0;
-  const yieldBatch=async()=>{if(++jobs%4===0)await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));};
-  for(const kind of ['spark','flash','dust'] as const){
-   if(this.disposed)return;
-   let existing=this.emitters.filter(e=>e.kind===kind).length;
-   while(existing++<count&&this.emitters.length<96&&!this.disposed){
-    const native=VfxAssets.emitter(kind,this.root);native.system.stop();native.node.active=false;
-    this.emitters.push({kind,...native,until:0,touched:false});await yieldBatch();
-   }
-  }
-  while(this.bodies.length<Math.min(32,count*3)&&!this.disposed){const body=this.createArrowBody();body.node.active=false;await yieldBatch();}
-  if(this.disposed)return;
-  const anchor=this.at(point,1.05);
-  for(const style of ['solid','core'] as const){
-   if(this.disposed)return;
-   const material=VfxAssets.lineMaterial(style,false);let pool=this.linePools.get(material);
-   if(!pool){pool={items:[],used:0};this.linePools.set(material,pool);}
-   while(pool.items.length<Math.min(32,count*2)&&this.lines.length<160&&!this.disposed){
-    const item=this.createRibbon(material);pool.items.push(item);
-    Reflect.set(item.line,'texture',VfxAssets.lineTexture(style));constant(item.line.width,.001);
-    item.line.color.mode=GradientRange.Mode.Color;item.line.color.color=vfxColor('#ffffff',0);
-    item.line.positions=[anchor,anchor.clone().add(new Vec3(.001,0,0))];item.node.active=true;item.node.active=false;
-    await yieldBatch();
-   }
+  while(this.bodies.length<count&&!this.disposed){
+   const body=this.createArrowBody();body.node.active=false;
+   if(++jobs%4===0)await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
   }
  }
  /** Release shared masks only after all Effects instances are destroyed. */
@@ -192,7 +177,7 @@ export class Effects {
  private playerAt(p:Point,height:number):Vec3{return this.nativePlayer?new Vec3(p.x,this.world.height(p)+height,p.z):this.at(p,height);}
  private projectileAt(p:ProjectileState,height:number):Vec3 {
   const base=p.owner==='player'?this.playerAt(p,height):this.at(p,height),straightShot=!!this.flatCamera&&p.kind==='arrow'||p.owner==='player'&&(p.skillId==='FIR_01'||p.kind==='staff'&&!p.skillId&&(this.fireFamily||this.thunderFamily));
-  if(p.owner!=='player'||p.child||p.returning||!straightShot&&p.age>=.14)return base;
+  if(p.owner!=='player'||p.child||p.returning||p.chainOrigin||!straightShot&&p.age>=.14)return base;
   let offset=this.projectileOffsets.get(p.id);
   if(!offset&&p.age<=.08){
    const source=this.playerSource?.();
@@ -355,6 +340,8 @@ export class Effects {
    const axis=this.projectileAt(next,height).subtract(position);
    if(axis.lengthSqr()>.000001)body.node.setRotation(Quat.rotationTo(new Quat(),new Vec3(0,0,1),axis.normalize()));
   }else body.node.setRotationFromEuler(0,p.angle*180/Math.PI,0);
+  // The visible steel point is +Z, whereas Node.forward is local -Z.
+  if(playerArrow)return Vec3.scaleAndAdd(new Vec3(),position,body.node.forward,-.43);
  }
  private projectile(p:ProjectileState){
   if(this.enemies.projectile(p,this.now))return;
@@ -378,14 +365,9 @@ export class Effects {
    return;
   }
   const spell=p.kind==='spell',staff=p.kind==='staff',kind:VfxKind=spell?(p.weapon==='T02'?'seal':p.weapon==='T03'?'prayer':'arcane'):staff?'charge':'arrowWake';
-  const playerArrow=p.owner==='player'&&p.kind==='arrow',color=p.owner==='enemy'?colors.danger:playerArrow?ARROW_COLORS.body:spell?(p.weapon==='T02'?colors.seal:p.weapon==='T03'?colors.prayer:colors.arcane):staff?'#c8d4cd':p.charged?'#e8ddb2':colors.steel;
-  this.loop('projectile:'+p.id,kind,p,height,staff?.55:p.charged?1.2:p.owner==='player'&&p.kind==='arrow'?.74:1,color);
-  let path=this.paths.get(p.id);if(!path){path={points:[],time:this.now,weapon:p.weapon,playerArrow};this.paths.set(p.id,path);}path.time=this.now;path.points.unshift(this.projectileAt(p,height));path.points.length=Math.min(path.points.length,spell?9:p.charged?8:5);
-  if(playerArrow){
-   this.line(path.points,ARROW_COLORS.halo,.10,32,true,'glow');
-   this.line(path.points,ARROW_COLORS.body,p.charged?.038:.025,185,true,'core');
-   this.line(path.points,ARROW_COLORS.core,.012,155,true,'core');return;
-  }
+  const color=p.owner==='enemy'?colors.danger:spell?(p.weapon==='T02'?colors.seal:p.weapon==='T03'?colors.prayer:colors.arcane):staff?'#c8d4cd':p.charged?'#e8ddb2':colors.steel;
+  this.loop('projectile:'+p.id,kind,p,height,staff?.55:p.charged?1.2:1,color);
+  let path=this.paths.get(p.id);if(!path){path={points:[],time:this.now,weapon:p.weapon};this.paths.set(p.id,path);}path.time=this.now;path.points.unshift(this.projectileAt(p,height));path.points.length=Math.min(path.points.length,spell?9:p.charged?8:5);
   this.line(path.points,color,spell?.065:staff?.022:p.charged?.035:.017,p.owner==='enemy'?190:staff?120:160);
   if(spell)this.loop('projectileCore:'+p.id,'charge',p,height,.65,color);
  }
@@ -399,7 +381,16 @@ export class Effects {
  private playerAction(game:GameSession){
   const s=game.state,a=s.action,p=s.player;if(!a)return;
   const def=COMBAT_SKILLS[a.skillId??''],release=actionReleaseAt(a),binding=this.playerSource?.(),motion=binding?.actionId===a.id?binding:undefined;
-  const family=def?.style??(a.kind==='staff'?weaponCombatFamily(s.equipment.weapon,s.combat):undefined),color=family==='WAR'?colors.steel:family==='FIR'?'#ffb85b':family==='THU'?THUNDER_COLORS.body:family==='BOW'||a.kind==='bow'||a.kind==='bowAim'?ARROW_COLORS.body:family==='COM'?'#ecdfb3':a.kind==='staff'?'#c8d4cd':colors.arcane;
+  const family=def?.style??(a.kind==='staff'?weaponCombatFamily(s.equipment.weapon,s.combat):undefined),color=family==='WAR'?colors.steel:family==='FIR'?'#ffb85b':family==='THU'?THUNDER_COLORS.body:family==='BOW'?ARROW_COLORS.body:family==='COM'?'#ecdfb3':a.kind==='staff'?'#c8d4cd':colors.arcane;
+  const archery=a.kind==='bowAim'||a.kind==='bow'||family==='BOW'&&a.skillId!=='BOW_04';
+  if(archery){
+   if(!a.emitted||motion?.phase==='rearm'){
+    const aim=a.kind==='bowAim',full=aim&&a.elapsed>=.8;
+    const progress=aim?a.elapsed/.8:motion?.phase==='rearm'?.68:a.kind==='bow'?.5+.5*a.elapsed/.12:a.elapsed/Math.max(.001,release);
+    this.bow.charge(motion?.castHand??motion?.hand??this.playerAt(p,1.1),motion?.bowAxis,a.angle,progress,full);
+   }
+   return;
+  }
   const elemental=family==='FIR'||family==='THU',releaseAge=a.elapsed-release;
   if(elemental&&((!a.emitted&&releaseAge<0)||(a.emitted&&releaseAge>=0&&releaseAge<.12))){
    const hand=motion?.castHand??motion?.hand??this.playerAt(p,1.1);
@@ -407,10 +398,9 @@ export class Effects {
    if(!this.nativePlayer&&family==='FIR'&&!cast.basic)this.fireMage.charge(hand,cast.facing,cast.progress,cast.releaseAge);
    else if(!this.nativePlayer||family!=='FIR')drawSpellCast(this.fireSprites,this.thunderField,cast.key,family,hand,cast.facing,cast.progress,cast.releaseAge,cast.ultimate,this.reducedMotion,cast.basic);
   }
-  const inWindup=motion?['prepare','raise','aim','rearm','channel'].includes(motion.phase??''):a.kind==='bowAim'||!a.emitted&&a.elapsed<release;
-  if(!elemental&&inWindup&&(!!def||a.kind==='staff'||a.kind==='bowAim'||a.kind==='bow'||a.kind.startsWith('spell:'))){
-   const charged=a.kind==='bowAim'&&a.elapsed>=.8;
-   const loop=this.loop('player:charge:'+a.id,'charge',p,1.10,family==='WAR'?.30:charged?.85:.47,color);
+  const inWindup=motion?['prepare','raise','aim','rearm','channel'].includes(motion.phase??''):!a.emitted&&a.elapsed<release;
+  if(!elemental&&inWindup&&(!!def||a.kind==='staff'||a.kind.startsWith('spell:'))){
+   const loop=this.loop('player:charge:'+a.id,'charge',p,1.10,family==='WAR'?.30:.47,color);
    if(loop&&motion)loop.node.setWorldPosition(motion.hand);
   }
   const released=motion?motion.phase==='release'||motion.phase==='channel':a.elapsed>=release&&(a.kind==='sword'||a.emitted),beat=motion?.beat??0;
@@ -427,7 +417,6 @@ export class Effects {
   }else if(a.kind==='dash'&&a.elapsed>=.04&&!this.actionCues.has(a.id)){
    this.actionCues.add(a.id);this.burst('dust',p,.08,8,.8);
   }
-  if(this.actionCues.size>192)this.actionCues.delete(this.actionCues.values().next().value!);
   if(a.kind==='sword'&&a.elapsed>=release&&a.elapsed<release+.20){
    const key='basic-trail:'+a.id;let trail=this.basicTrails.find(q=>q.id===a.id);
    if(!trail&&!this.actionCues.has(key)){
@@ -442,8 +431,11 @@ export class Effects {
   // A new event can create effects while a panel is open. Clear those once too.
   if(events.length)this.suspended=false;
   this.now=game.state.time;this.shields.onEvents(events,game);
-  let skillContacts:Set<string>|undefined;
-  for(const event of events)if(event.type==='skill_hit')(skillContacts??=new Set()).add(`${event.castId}:${event.targetId}`);
+  let skillContacts:Set<string>|undefined,blockedArrows:Set<string>|undefined;
+  for(const event of events){
+   if(event.type==='skill_hit')(skillContacts??=new Set()).add(`${event.castId}:${event.targetId}`);
+   if(event.type==='block'&&event.family==='BOW')(blockedArrows??=new Set()).add(`${event.action}:${event.id}`);
+  }
   for(const event of events){
    if(event.type==='level_up'){
     this.levelUpPendingArea=game.state.area;
@@ -460,6 +452,17 @@ export class Effects {
    if(event.type==='skill_hit'&&event.skillId==='WAR_02'){
     const hit=event as CombatSkillEvent;
     if(hit.to&&hit.targetId)this.playerEchoes?.assaultHit(hit.castId,hit.segment,hit.targetId,hit.to);
+   }
+   // One bow snap per emitted beat, even if a volley fans out to many
+   // targets or a close arrow is already gone at the end of the frame.
+   if(event.family==='BOW'&&(event.type==='projectile'&&event.kind==='arrow'&&event.owner==='player'||
+      event.type==='skill_segment'&&event.projectileId&&event.phase!=='redirect'&&!event.child)){
+    const key=`bow:${event.action??event.castId}:${event.segment??0}`;
+    if(!this.actionCues.has(key)){
+     this.actionCues.add(key);
+     const source=this.playerSource?.(),grip=source?.castHand??source?.hand??this.playerAt(game.state.player,1.1);
+     this.bow.release(grip,source?.bowAxis,Number(event.angle??game.state.player.angle),event.charged===true||event.skillId==='BOW_01'||event.skillId==='BOW_05'&&event.segment===2,this.now);
+    }
    }
    if(this.skills.event(event,this.now))continue;
    if(this.enemies.event(event,game))continue;
@@ -488,6 +491,14 @@ export class Effects {
    }
    if(event.type==='hit'&&Number(event.hpLost)>0){
     if(Number(event.comboStage)>0){this.meleeContacts.push({id:String(event.action)+':'+event.id,p:{...p},angle:Number(event.angle)||0,stage:Number(event.comboStage),start:this.now});if(this.meleeContacts.length>12)this.meleeContacts.shift();continue;}
+    if(event.family==='BOW'&&event.owner==='player'&&event.source!=='spell'){
+     if(!event.skillId)this.skills.finishArrow(String(event.action),p,this.now);
+     // The returning falcon and blocked shots have their own contact art.
+     if(!blockedArrows?.has(`${event.action}:${event.id}`)&&event.skillId!=='BOW_06'){
+      this.bow.impact(this.at(p,.87),Number(event.angle??0),event.charged===true||event.critical===true||event.skillId==='BOW_01',this.now);
+     }
+     continue;
+    }
     // Generic damage still drives HUD/audio; the skill event owns its contact.
     if(skillContacts?.has(`${event.action}:${event.id}`))continue;
     if(event.action==='burn'){this.burst('ember',p,.18,2,.28);continue;}
@@ -499,7 +510,7 @@ export class Effects {
      this.thunderBasicContacts.push({id:String(event.action)+':'+event.id,p:{...p},start:this.now});if(this.thunderBasicContacts.length>12)this.thunderBasicContacts.shift();continue;
     }
     const spell=event.source==='spell',environment=event.source==='environment',weapon=this.paths.get(String(event.action))?.weapon??game.state.action?.kind.slice(6),identity:VfxKind=weapon==='T02'?'seal':weapon==='T03'?'prayer':'arcane',color=weapon==='T02'?colors.seal:weapon==='T03'?colors.prayer:colors.arcane;
-    this.burst(environment?'ember':spell?identity:'spark',p,.9,environment?4:spell?5:4,event.critical===true?1.15:.7,spell?color:this.paths.get(String(event.action))?.playerArrow?ARROW_COLORS.contact:undefined);
+    this.burst(environment?'ember':spell?identity:'spark',p,.9,environment?4:spell?5:4,event.critical===true?1.15:.7,spell?color:undefined);
     // The shared contact cue owns the short bright impact; avoid double flashes.
    }else if(event.type==='block'){this.burst('spark',p,1,6,.7);}
    else if(event.type==='hurt'){
@@ -559,7 +570,7 @@ export class Effects {
   }
   if(preview){this.aimIndicators??=new SkillAimIndicators(this.root,p=>this.world.height(p),this.flatCamera);this.aimIndicators.update(s.player,preview,range);}
   else this.aimIndicators?.clear();
-  this.falcon?.begin();
+  this.falcon?.begin();this.bow.begin(this.now,this.lowMotion);
   for(const projectile of s.projectiles){
    if(projectile.skillId==='BOW_06'&&this.falcon&&(projectile.falconTurnLeft!==undefined||projectile.leg==='back')){
     this.falcon.draw(projectile,this.playerAt(projectile,1.05),this.lowMotion);
@@ -578,7 +589,7 @@ export class Effects {
   }
   for(const id of this.fireCues)if(!s.fireZones.some(fire=>fire.id===id))this.fireCues.delete(id);
   for(const barrel of s.barrels)if(!barrel.exploded&&barrel.fuse>=0)this.loop('fuse:'+barrel.id,'ember',barrel,.86,.22);
-  this.playerAction(game);this.warriorAction(game);this.skills.update(game);this.shields.update(game);
+  this.playerAction(game);this.warriorAction(game);this.skills.update(game);this.bow.end();this.shields.update(game);
   this.playerEchoes?.update(s,this.lowMotion);
   expireContacts(this.fireContacts,this.now,.32);
   for(const q of this.fireContacts)this.fireSprites.drawVolume('basic-hit:'+q.id,this.at(q.p,.9),.48,1,(this.now-q.start)/.32,235,this.now);
@@ -594,6 +605,7 @@ export class Effects {
   if(!this.pendingSpellProjectiles.length&&!(this.nativePlayer&&this.handCast?.family==='FIR')){this.fireMage.end();this.fireSprites.end();this.thunderField.end();this.endEmitters();}
   for(const d of this.details)this.line(d.points,d.color,d.width,d.alpha,false,d.style);this.details.length=0;
   for(const b of this.bodies)if(!b.touched){b.key=undefined;b.node.active=false;}
+  while(this.actionCues.size>192)this.actionCues.delete(this.actionCues.values().next().value!);
   for(const [id,path]of this.paths)if(this.now-path.time>.35)this.paths.delete(id);
   for(const pool of this.linePools.values())for(let i=pool.used;i<pool.items.length;i++)pool.items[i].node.active=false;
  }
@@ -609,6 +621,6 @@ export class Effects {
  }
  clearAim(){this.aimIndicators?.clear();}
  /** Menus stop native simulation; retain cue history so resuming an action cannot replay its burst. */
- clear(preserveCues=false){this.falcon?.clear();this.suspended=false;this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireMage.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
- destroy(){director.off(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);this.disposed=true;this.clear();this.falcon?.destroy();this.playerEchoes?.destroy();this.shields.destroy();this.aimIndicators?.destroy();this.bossBoundaries?.destroy();this.enemies.destroy();this.blades.destroy();this.warrior.destroy();this.fireSprites.destroy();this.fireMage.destroy();this.groundThunder.destroy();this.thunderContacts.destroy();this.thunderField.destroy();this.root.destroy();this.emitters=[];this.lines=[];this.linePools.clear();this.bodies=[];}
+ clear(preserveCues=false){this.bow.clear();this.falcon?.clear();this.suspended=false;this.bossBoundaries?.hide();if(!preserveCues)this.levelUpPendingArea='';this.handCast=undefined;this.pendingSpellProjectiles.length=0;this.aimIndicators?.clear();this.fireContacts=[];this.thunderBasicContacts=[];this.basicTrails=[];this.meleeContacts=[];this.playerEchoes?.clear(preserveCues);this.blades.clear();this.warrior.clear(preserveCues);this.fireSprites.clear();this.groundThunder.clear();this.thunderContacts.clear();this.thunderField.clear();this.skills.clear(preserveCues);this.shields.clear(preserveCues);this.fireMage.clear();this.enemies.clear(preserveCues);this.details=[];for(const e of this.emitters){e.system.stop();e.node.active=false;e.key=undefined;e.until=0;}for(const l of this.lines)l.node.active=false;for(const pool of this.linePools.values())pool.used=0;for(const b of this.bodies){b.node.active=false;b.key=undefined;}this.loops.clear();this.paths.clear();this.projectileOffsets.clear();this.projectileRanges.clear();this.renderingProjectile=undefined;if(!preserveCues){this.phases.clear();this.actionCues.clear();this.fireCues.clear();}this.lineIndex=0;}
+ destroy(){director.off(Director.EVENT_BEFORE_DRAW,this.syncSpellHand,this);this.disposed=true;this.clear();this.bow.destroy();this.falcon?.destroy();this.playerEchoes?.destroy();this.shields.destroy();this.aimIndicators?.destroy();this.bossBoundaries?.destroy();this.enemies.destroy();this.blades.destroy();this.warrior.destroy();this.fireSprites.destroy();this.fireMage.destroy();this.groundThunder.destroy();this.thunderContacts.destroy();this.thunderField.destroy();this.root.destroy();this.emitters=[];this.lines=[];this.linePools.clear();this.bodies=[];}
 }

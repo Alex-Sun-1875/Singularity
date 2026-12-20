@@ -3,6 +3,12 @@ from pathlib import Path
 import json, hashlib, uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -88,8 +94,8 @@ flat=q[...,:3]*q[...,3,None]+np.array([40,49,44])/255*(1-q[...,3,None])
 flat=Image.fromarray(np.uint8(np.clip(flat,0,1)*255))
 canvas.paste(flat.resize((420,420)),(20,45))
 canvas.paste(flat.resize((535,194)),(450,169))
-canvas.save(HERE/'meteor-seal-preview.jpg',quality=95,subsampling=0)
-record=dict(reference=str(REF.relative_to(ROOT)),sourceRegion=box,
+canvas.save(ART_OUT/'meteor-seal-preview.jpg',quality=95,subsampling=0)
+record=dict(reference=str(art_work.relative(REF, ROOT)),sourceRegion=box,
     method='Deterministic warm-signal white top-hat (9px opening) isolates thin local engraving peaks and rejects baked diffuse floor glow/grey haze; ellipse deprojection of the visible linework. Only two unambiguous outside rims are rebuilt, not pixel-identical art.',
     deprojection=dict(sourceCentre=[398,905.5],sourceRadius=[168,60.5],targetCentre=[255.5,255.5],targetRadius=231),
     occlusion='Meteor/flame-covered rear-centre inner engraving removed conservatively. Hidden motifs left absent; no rock, flame column or characters in output.',

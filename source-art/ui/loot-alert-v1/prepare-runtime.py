@@ -4,6 +4,12 @@ import json
 import math
 import uuid
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT=Path(__file__).resolve().parent
 REPO=ROOT.parents[2]
@@ -74,5 +80,5 @@ if not file.exists():
     meta['uuid']=str(uuid.uuid4());file.write_text(json.dumps(meta,indent=2)+'\n',encoding='utf-8')
 review=Image.new('RGBA',(800,480),'#28221b');review.alpha_composite(panel,(76,30))
 warm=Image.new('RGBA',aura.size,'#F5A45D');warm.putalpha(alpha);review.alpha_composite(warm,(272,170))
-review.convert('RGB').save(ROOT/'runtime-skins-review.jpg',quality=94)
+review.convert('RGB').save(ART_OUT/'runtime-skins-review.jpg',quality=94)
 print('Prepared accepted-panel skin and soft-aura alpha; existing metadata is preserved.')

@@ -6,9 +6,12 @@ param(
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $workspace=[IO.Path]::GetFullPath((Join-Path $project '../..'))
-$candidate=if($CandidateRoot){[IO.Path]::GetFullPath($CandidateRoot)}else{Join-Path $workspace 'src/.tmp/native-production/actors'}
-$backup=if($BackupRoot){[IO.Path]::GetFullPath($BackupRoot)}else{Join-Path $workspace 'src/.tmp/native-production/previous-production'}
-if(!$candidate.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar) -or !$backup.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar)){throw 'Staged actors and backup must stay inside the workspace.'}
+. (Join-Path $workspace 'tools/art-work.ps1')
+if (!$CandidateRoot) { $CandidateRoot = 'native-production/actors' }
+if (!$BackupRoot) { $BackupRoot = 'native-production/previous-production' }
+$candidate = Get-ArtWorkPath $CandidateRoot
+$backup = Get-ArtWorkPath $BackupRoot
+if ($candidate -eq $backup) { throw 'Use separate directories for candidates and backups.' }
 $production=Join-Path $project 'assets/resources/actors'
 foreach($id in $Actors){
  if($id -notmatch '^[a-z][a-z-]*$'){throw 'Invalid actor directory name.'}
@@ -23,8 +26,8 @@ foreach($id in $Actors){
 New-Item -ItemType Directory -Path $backup -Force|Out-Null
 foreach($id in $Actors){
  $target=[IO.Path]::GetFullPath((Join-Path $production $id))
- $saved=[IO.Path]::GetFullPath((Join-Path $backup $id))
- if(!$target.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar) -or !$saved.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar)){throw 'Actor path escaped the workspace.'}
+ $saved=Get-ArtWorkPath (Join-Path $backup $id)
+ if(!$target.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar)){throw 'Actor path escaped the workspace.'}
  if(!(Test-Path -LiteralPath $saved)){Copy-Item -LiteralPath $target -Destination $saved -Recurse}
  foreach($name in @(($id+'.fbx'),'manifest.json')){Copy-Item -LiteralPath (Join-Path $candidate ($id+'/'+$name)) -Destination (Join-Path $target $name) -Force}
  $manifestPath=Join-Path $target 'manifest.json'
@@ -43,21 +46,17 @@ foreach($id in $Actors){
  # Retire the old per-role textures outside assets. Keep them for restoration;
  # the native FBX and material adapter use the shared author texture directory.
  $oldTextures=Join-Path $target 'textures'
- $retired=[IO.Path]::GetFullPath((Join-Path $backup ('retired-'+$id+'-textures')))
- if(!$retired.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar)){throw 'Retired texture path escaped the workspace.'}
+ $retired=Get-ArtWorkPath (Join-Path $backup ('retired-'+$id+'-textures'))
  if((Test-Path -LiteralPath $oldTextures) -and !(Test-Path -LiteralPath $retired)){Move-Item -LiteralPath $oldTextures -Destination $retired}
  foreach($name in @('textures.meta','inspection.json','inspection.json.meta')){
   $old=Join-Path $target $name;$retiredFile=Join-Path $backup ('retired-'+$id+'-'+$name)
   if((Test-Path -LiteralPath $old) -and !(Test-Path -LiteralPath $retiredFile)){Move-Item -LiteralPath $old -Destination $retiredFile}
  }
- $inspection=Join-Path $candidate ($id+'/inspection.json')
- if(Test-Path -LiteralPath $inspection){Copy-Item -LiteralPath $inspection -Destination (Join-Path $target 'inspection.json') -Force}
  Write-Output ('Installed native actor '+$id)
 }
 $shared=Join-Path $production 'native-shared/textures'
 $incoming=Join-Path $candidate 'native-shared/textures'
-$retiredShared=[IO.Path]::GetFullPath((Join-Path $backup 'retired-native-shared'))
-if(!$retiredShared.StartsWith($workspace+[IO.Path]::DirectorySeparatorChar)){throw 'Shared texture backup escaped the workspace.'}
+$retiredShared=Get-ArtWorkPath (Join-Path $backup 'retired-native-shared')
 if(Test-Path -LiteralPath $shared){
  foreach($file in Get-ChildItem -LiteralPath $shared -Filter '*.png' -File){
   if(Test-Path -LiteralPath (Join-Path $incoming $file.Name)){continue}

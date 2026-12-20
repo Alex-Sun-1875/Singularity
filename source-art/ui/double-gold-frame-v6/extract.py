@@ -93,13 +93,13 @@ ring = np.clip(np.array(outer_track).astype(float)-np.array(inner_track), 0, 255
 track.putalpha(Image.fromarray(ring).resize((104, 48), Image.Resampling.LANCZOS))
 track.save(HERE / 'double-gold-toggle-track-v6.png')
 
-template = (OUT / 'unified-gold-panel-v13.png.meta').read_text(encoding='utf-8')
+template = (OUT / 'leather-inset-v8.png.meta').read_text(encoding='utf-8')
 exports = []
 for name in ['double-gold-frame-v6', 'double-gold-inset-v6', 'double-gold-stag-v6', 'double-gold-tab-rule-v6', 'double-gold-toggle-thumb-v6', 'double-gold-divider-v6', 'double-gold-toggle-track-v6']:
     data = (HERE / (name+'.png')).read_bytes()
     (OUT / (name+'.png')).write_bytes(data)
     meta = OUT / (name+'.png.meta')
     if not meta.exists():
-        meta.write_text(template.replace('7c24294c-9712-4a7e-bdf4-833e199b18b9', str(uuid.uuid4())).replace('unified-gold-panel-v13', name), encoding='utf-8')
+        meta.write_text(template.replace(json.loads(template)['uuid'], str(uuid.uuid4())).replace('leather-inset-v8', name), encoding='utf-8')
     exports.append({'id': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
 (HERE / 'provenance.json').write_text(json.dumps({'date': '2026-11-11', 'source': 'User-attached design image, retained as reference-design.png', 'method': 'Local deterministic crop, nine-slice pixel composition and alpha extraction; no new generated image.', 'panelBounds': box, 'cornerInsetPixels': corner, 'runtimeFramePixelScale': 1, 'inputGeometrySeparateFromSkinPixels': True, 'exports': exports, 'exportBytes': sum(x['bytes'] for x in exports), 'artReview': 'Recorded separately in art-review.json'}, indent=2), encoding='utf-8')

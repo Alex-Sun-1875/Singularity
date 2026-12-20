@@ -1,5 +1,7 @@
 # 第一章材质与界面方向稿 v2
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 更新：2026-11-05。已按“研究《博德之门3》→本作资源设计→运行接入”的顺序完成一版。此目录保留 **AI 方向候选及生产源资源**；AI 色卡和组合板没有直接贴进游戏，独立 `ui-kit` 和六套完整 PBR 已适配到 Cocos 手机横屏构建。最终美术与真机性能仍未验收；接入状态见[工程进度](../../../docs/PROGRESS.md)。
 
 ![材质与界面组合板](material-direction-board-v2.png)
@@ -17,7 +19,7 @@
 
 已独立复核所有源图SHA-256、可用的官方MD5与实际1024²尺寸；17张UI素材的尺寸/alpha/哈希通过。浏览器实际加载24个所选材质通道，未发现页面错误或失败请求；390px审阅页无横向溢出。记录在[源文件验证](review/source-verification.json)、[浏览器审阅](review/browser-review.json)和[UI透明检查](ui-kit/alpha-report.json)。这是资源审阅证据，不代表游戏手机HUD或第一章视觉已经验收。
 
-![配套PBR材质的中性灯光审阅](review/matched-pbr-neutral.png)
+配套PBR材质的中性灯光审阅
 
 复现仅使用既有Python/Pillow、Blender 4.5.15、resvg和浏览器工具：`tools/materials/fetch_terrain_kit.py`核验并汇总地表源图；`render_material_review.py`通过Blender原生材质节点渲染；`build_resource_review.py`生成离线HTML。UI原始矢量和导出入口位于`source-art/materials/chapter-one-v3/ui-kit/`。资源制作阶段没有改动游戏生产资源；后续已完成[运行 PBR 接入](../../../docs/assets/pbr-runtime-v3.md)，没有新增测试依赖。
 

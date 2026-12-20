@@ -1,6 +1,7 @@
 """Adapt the existing hero with Blender's native IK, then bake ordinary FBX clips.
 No runtime IK, new model, skin/UV edits, dependencies, or generated imagery.
 """
+import os
 from pathlib import Path
 import bpy,json,math,hashlib,sys
 from mathutils import Vector,Matrix
@@ -8,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT=Path(__file__).resolve().parents[3]
 OUT=Path(__file__).resolve().parent
-SOURCE=ROOT/'src/.tmp/native-production/source/raphael.blend'
+SOURCE=ROOT.parent/'Singularity-asset-archive/work/native-production/source/raphael.blend'
 OUT.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
 scene=bpy.context.scene
@@ -34,7 +35,7 @@ for f in range(50):time(f);samples.append(snapshot())
 
 # Load the same final bow export used by Cocos; preserve importer axis transforms.
 prior=set(bpy.data.objects)
-bpy.ops.import_scene.fbx(filepath=str(ROOT/'src/.tmp/native-production/props/bow.fbx'))
+bpy.ops.import_scene.fbx(filepath=str(ROOT.parent/'Singularity-asset-archive/work/native-production/props/bow.fbx'))
 prop_objects=list(set(bpy.data.objects)-prior)
 bow=next(o for o in prop_objects if o.type=='MESH')
 matrix=bow.matrix_world.copy();bow.parent=rig;bow.parent_type='BONE';bow.parent_bone='attach_bow_l'
@@ -183,6 +184,6 @@ for image in bpy.data.images:
         image.filepath=str(OUT.parent/'native-shared/textures'/name)
 bpy.ops.export_scene.fbx(filepath=str(target),use_selection=True,object_types={'ARMATURE','MESH'},axis_forward='Z',axis_up='Y',global_scale=1,apply_unit_scale=True,apply_scale_options='FBX_SCALE_ALL',use_mesh_modifiers=True,mesh_smooth_type='FACE',add_leaf_bones=False,use_armature_deform_only=False,bake_anim=True,bake_anim_use_all_bones=True,bake_anim_use_nla_strips=False,bake_anim_use_all_actions=True,bake_anim_force_startend_keying=True,bake_anim_step=.5,bake_anim_simplify_factor=.001,path_mode='RELATIVE',colors_type='NONE',embed_textures=False,use_custom_props=True)
 assert max(abs(a-b) for n in rest for row,other in zip(rest[n],rig.data.bones[n].matrix_local) for a,b in zip(row,other))<1e-5
-report={'tool':'Blender 4.5.15 native two-bone IK with elbow pole targets and CopyRotation, baked; no runtime solver','source':str(SOURCE.relative_to(ROOT)),'beforeHold':before,'afterHold':rows[40],'frames':rows,'staff':staff_reports,'fbxSHA256':hashlib.sha256(target.read_bytes()).hexdigest()}
+report={'tool':'Blender 4.5.15 native two-bone IK with elbow pole targets and CopyRotation, baked; no runtime solver','source':os.path.relpath(SOURCE,ROOT),'beforeHold':before,'afterHold':rows[40],'frames':rows,'staff':staff_reports,'fbxSHA256':hashlib.sha256(target.read_bytes()).hexdigest()}
 (OUT/'rig-report.json').write_text(json.dumps(report,indent=2)+'\n')
 print('CONTACT_REPORT',json.dumps({k:report[k] for k in ['beforeHold','afterHold','fbxSHA256']}),flush=True)

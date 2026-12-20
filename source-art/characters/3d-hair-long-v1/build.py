@@ -4,6 +4,11 @@ import bpy, sys, json, hashlib, copy, math
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[2]
 sys.path.insert(0, str(ROOT / 'tools/model-pipeline'))
@@ -180,7 +185,7 @@ if '--render' in sys.argv:
         scene.collection.objects.link(node)
         node.location = loc
         node.rotation_euler = (target - node.location).to_track_quat('-Z', 'Y').to_euler()
-    folder = BASE / 'blender-preview'
+    folder = ART_OUT / 'blender-preview'
     folder.mkdir(exist_ok=True)
     for angle in [0, 90, 180]:
         rad = math.radians(angle)

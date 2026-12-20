@@ -2,7 +2,7 @@
 
 ## 2026年11月11日 三类新野兽与原预算替换
 
-棘牙野猪、灰纹洞穴蛛和岩尾蝎已接入前两章，拥有独立的四向图像与冲撞、短扑、尾刺招式。云端 OpenAI image_gen 共生成3张1536×1024原图，本地复用既有图集工具清理透明通道、整图等比缩至1152×768并维护固定脚部锚点；没有启动本地生成模型或新增依赖。原图、提示词、处理阈值和SHA256分别保存在[生产记录](../../source-art/encounters/monster-variety-v2/production.json)，[静态代表姿态](../../source-art/encounters/monster-variety-v2/art-review.jpg)与[运行画面](../../src/cocos/test-results/monster-variety-v2/runtime-review.jpg)分开记录，用户美术验收未代为确认。
+棘牙野猪、灰纹洞穴蛛和岩尾蝎已接入前两章，拥有独立的四向图像与冲撞、短扑、尾刺招式。云端 OpenAI image_gen 共生成3张1536×1024原图，本地复用既有图集工具清理透明通道、整图等比缩至1152×768并维护固定脚部锚点；没有启动本地生成模型或新增依赖。原图、提示词、处理阈值和SHA256分别保存在[生产记录](../../source-art/encounters/monster-variety-v2/production.json)，静态代表姿态与[运行画面](../../src/cocos/test-results/monster-variety-v2/runtime-review.jpg)分开记录，用户美术验收未代为确认。
 
 新外观替换127个普通位置：洞穴蛛57、野猪39、岩尾蝎31。31处猎区、71群和568个位置保持不变，每群仍为6近战＋2远程；逐位置核对生命、等级、坐标、刷新周期、单次经验及三轮补给抽取均与替换前一致。伤残／死亡读档与旧增援填充怪的经验和掉落去重已核对，详见[规则记录](../../src/cocos/test-results/monster-variety-v2/rules-review.json)。
 

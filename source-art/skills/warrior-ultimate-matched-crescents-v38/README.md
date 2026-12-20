@@ -1,5 +1,7 @@
 # 战士最终技：红线月牙 v38
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 沿用户最新红线重画：前尖更高、更竖，前部刀腹加宽，外下弧回弯更深。忽略红线的重描和孤立点，只取两条边构成完整月牙；参考图保存在 `reference-red-outline.png`，采样轮廓由 `trace-profile.py` 与 `swoosh-profile.json` 追溯。
 
 **三道共用同一固定刀气网格与高度**，全部 scale=1、formation=1，取消末道放大与按波龄缩高。仅位置、释放时间和消散状态不同；尾部从人物脚边低起，主体离体前进，不随途经地形挤形或抬落。保留 0.22 秒接出、原生连贯动作、前进节奏与流动纹理。
@@ -7,13 +9,13 @@
 ## 展示
 
 - [红线与拟合轮廓叠对](reference-trace-overlay.png) / [统一模板示意](shape-direction.png)
-- **[三道同形同高慢放](media/three-wave-detail-slow.gif)**：三道共用轮廓与高度，观察分别接出、推进与消散。
-- [单道近景慢放](media/single-wave-crescent.gif)：1 道实录第 35–77 帧，固定裁切，0.5×，观察红线月牙轮廓。
-- [1／2／3 道三列动态](media/wave-count-comparison.mp4) / [三列原速 GIF](media/wave-count-comparison.gif)
-- [1 道原速](media/wave-count-1.mp4) / [2 道原速](media/wave-count-2.mp4) / [3 道原速](media/wave-count-3.mp4)
-- [普通地面 3 道](media/three-waves-field.mp4)
-- [3 道近景慢放](media/three-wave-detail-slow.gif) / [慢放视频](media/three-waves-slow.mp4)
-- [三列概览](media/wave-count-overview.jpg) / [三道阶段](media/three-wave-stages.jpg)
+- **三道同形同高慢放**：三道共用轮廓与高度，观察分别接出、推进与消散。
+- 单道近景慢放：1 道实录第 35–77 帧，固定裁切，0.5×，观察红线月牙轮廓。
+- 1／2／3 道三列动态 / 三列原速 GIF
+- 1 道原速 / 2 道原速 / 3 道原速
+- 普通地面 3 道
+- 3 道近景慢放 / 慢放视频
+- 三列概览 / 三道阶段
 
 等级映射保持：1 级 1 道，2–3 级 2 道，4–5 级 3 道。代表录制等级为 1、3、5，各原速片段 3.6 秒、30 fps。三列为独立原生实录排版，没有复制单道图片叠加。本轮采用新机位 centre=3.6、height=5.9，四组 current／proposal 共八段全部重新实录，不复用旧基线；逐组核对编译产物哈希及同等级命中事件。
 

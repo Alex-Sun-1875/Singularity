@@ -4,6 +4,12 @@ from fractions import Fraction
 import argparse, hashlib, json
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -139,7 +145,7 @@ def verification(args,report,checks,encoded):
 
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--stage',default='after');parser.add_argument('--rank',type=int,default=1);parser.add_argument('--verify-only',action='store_true');parser.add_argument('--empty',action='store_true');parser.add_argument('--single',action='store_true');parser.add_argument('--details',action='store_true');parser.add_argument('--only',default='')
- args=parser.parse_args();folder=HERE/f'{args.stage}{"-empty" if args.empty else "-single" if args.single else ""}-r{args.rank}'
+ args=parser.parse_args();folder=ART_OUT/f'{args.stage}{"-empty" if args.empty else "-single" if args.single else ""}-r{args.rank}'
  report=json.loads((folder/'capture.json').read_text(encoding='utf8'))
  shots=[json.loads((folder/(s['id']+'.json')).read_text(encoding='utf8')) for s in report['shots']]
  cache=ROOT/report['cache'];media=folder/'media';media.mkdir(exist_ok=True)

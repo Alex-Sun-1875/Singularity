@@ -1,5 +1,7 @@
 // Project-original refined skill bezel. Native UiChrome owns the floral engraving.
 // Reuses the installed Resvg exporter and the v13 subdued gold palette.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=__dirname,project=path.resolve(root,'../../..');
 const {Resvg}=require(path.join(project,'src/cocos/node_modules/@resvg/resvg-js'));
@@ -53,8 +55,8 @@ const preview=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="270" 
  <g font-family="sans-serif" font-size="15" fill="${palette.light}"><text x="22" y="27">v13</text><text x="318" y="27">v14 — wider layered metal</text><text x="22" y="244">120 px / 64 px</text><text x="318" y="244">120 px / 64 px</text></g>
  ${img(old,22,62,120)}${img(old,190,90,64)}${img(svg,318,62,120)}${img(svg,486,90,64)}
 </svg>`;
-fs.writeFileSync(path.join(root,'isolated-preview-v14.svg'),preview);
-fs.writeFileSync(path.join(root,'isolated-preview-v14.png'),new Resvg(preview).render().asPng());
+fs.writeFileSync(path.join(artOutput,'isolated-preview-v14.svg'),preview);
+fs.writeFileSync(path.join(artOutput,'isolated-preview-v14.png'),new Resvg(preview).render().asPng());
 const provenance={version:'unified-gold-skill-v14',date:'2026-11-08',userDirection:'Thicken the small circular skill frames and refine their construction and decoration while retaining the current gold brightness.',ownership:'Project-original deterministic SVG refinement of unified-gold-skill-v13. No generation or external downloads.',palette,geometry:{outerRadius:250.5,previousMetalBand:16.5,metalBand:27,totalVisibleBezel:33.425,diameterUnchanged:true,approximateBezelAt58:3.786,approximateBezelAt64:4.178,approximateBezelAt86:5.615},construction:'Outer raised lip, two narrow chased channels, recessed inner seam and return lip. The wider metal face leaves space for four native twin-leaf scroll groups. Floral scrolls remain native UiChrome paths, not baked into this bitmap.',exporter:'@resvg/resvg-js@2.6.2 (MPL-2.0), existing project dependency',assets:[{id,source:'source-art/ui/clean-gold-v11/'+id+'.svg',sourceSHA256:sha(svg+'\n'),derivedFrom:'source-art/ui/clean-gold-v11/unified-gold-skill-v13.svg',asset:'src/cocos/assets/resources/ui/quiet-bronze/'+id+'.png',pngSHA256:sha(png),size:[512,512],bytes:png.length}],artReview:{isolated:'Generated 120 px and 64 px comparison against v13; pending parent review.',runtime:'Pending integration by parent.',userAcceptance:'Not recorded.'}};
 fs.writeFileSync(path.join(root,'provenance-v14.json'),JSON.stringify(provenance,null,2)+'\n');
 console.log(JSON.stringify({id,bytes:png.length,size:[512,512],preview:'isolated-preview-v14.png'}));

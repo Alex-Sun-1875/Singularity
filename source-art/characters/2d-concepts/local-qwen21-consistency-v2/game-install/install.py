@@ -15,6 +15,11 @@ import os
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from PIL import Image, ImageDraw
@@ -123,7 +128,7 @@ def small_reviews(processed):
                 frame = processed[(state, direction, phase)].resize((128, 192), Image.Resampling.LANCZOS)
                 sheet.paste(frame, (phase * 128, di * 208 + 16), frame)
                 draw.text((phase * 128 + 4, di * 208 + 2), f"{direction} {phase}", fill="white")
-        sheet.save(HERE / f"{state}-cycle-review.jpg", quality=88)
+        sheet.save(ART_OUT/f"{state}-cycle-review.jpg", quality=88)
 
 
 def run(install=False):
@@ -278,13 +283,13 @@ def run(install=False):
         if runtime.MANIFEST.read_bytes() != original_manifest_bytes:
             raise RuntimeError("Runtime manifest changed during preparation")
         entries = [(runtime.ACTOR / n, encoded[n]) for n in names] + [(runtime.MANIFEST, payload)]
-        for path, data in entries:
-            stage = path.with_name(path.name + ".qwen-stage")
-            stage.write_bytes(data)
-        for path, data in entries:
-            os.replace(path.with_name(path.name + ".qwen-stage"), path)
-            if path.read_bytes() != data:
-                raise RuntimeError(f"Written byte verification failed: {path}")
+        with art_work.staging(__file__) as staging:
+            for index, (path, data) in enumerate(entries):
+                (staging / str(index)).write_bytes(data)
+            for index, (path, data) in enumerate(entries):
+                os.replace(staging / str(index), path)
+                if path.read_bytes() != data:
+                    raise RuntimeError(f"Written byte verification failed: {path}")
         for filename, value in meta_hashes.items():
             if sha(Path(filename).read_bytes()) != value:
                 raise RuntimeError(f"Unexpected meta mutation: {filename}")

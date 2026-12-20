@@ -2,7 +2,14 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json,hashlib,io,subprocess
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',22);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',16)
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',22);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',16)
 canvas=Image.new('RGB',(1280,840),(38,45,49));d=ImageDraw.Draw(canvas);d.text((18,12),'原模型细化 · 游戏实际渲染',font=font,fill='#e5d8bc');d.text((18,44),'原脸型与五官保留，肤色轻调、原发型波浪细修，服装新增织纹与金绣',font=small,fill='#bfc4c3')
 for i,(phase,angle,label)in enumerate([('before',0,'原版'),('after',0,'本次 · 正面'),('after',90,'本次 · 侧面'),('after',180,'本次 · 背面')]):
     x=i*320;d.text((x+12,78),label,font=font,fill='#d5c7ad'if i==0 else'#a8d8cd');im=Image.open(OUT/phase/f'body-{angle}.png').convert('RGB').resize((320,480),Image.Resampling.LANCZOS);canvas.paste(im,(x,116))

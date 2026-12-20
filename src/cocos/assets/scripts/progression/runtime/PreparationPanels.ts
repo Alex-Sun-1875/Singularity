@@ -57,7 +57,7 @@ function plaque(ui:RpgPanel,value:string,x:number,y:number,w:number,size=16){ret
 
 export function renderProfessionPanel(hud:Hud,game:GameSession){
  const v=professionPreview(game),ui=new RpgPanel(hud,game,'profession','ProfessionPanel',true),u=ui.scale,gap=ui.gap/u,a=top(ui),b=bottom(ui),current=game.state.combat.family;
- const layout=D.layouts.profession;pane(ui,...layout.portrait,'ProfessionPortrait');const heroTop=a,heroH=b-heroTop-48;P.characterStage(ui,ui.panel,ui.x(103),ui.y(heroTop+heroH/2),Math.min(layout.portrait[1]-8,heroH*435/560),heroH);plaque(ui,t('hero',{level:game.state.progression.level}),102,b-32,174,15.5);
+ const layout=D.layouts.profession;pane(ui,...layout.portrait,'ProfessionPortrait');const heroTop=a,heroH=b-heroTop-48;P.characterStage(ui,ui.panel,ui.x(103),ui.y(heroTop+heroH/2),Math.min(layout.portrait[1]-8,heroH*435/560),heroH);plaque(ui,t('hero',{name:game.heroName,level:game.state.progression.level}),102,b-32,174,15.5);
  if(ui.referenceLayout)P.caption(ui,ui.panel,t('currentProfession',{name:''}),t(`name.${current}`),ui.x(102),ui.y(b-10),200);else center(ui,t('currentProfession',{name:t(`name.${current}`)}),102,b-10,200,22,12.5,F.color('state.selected'));
  const cardW=(layout.cards.width-gap)/2,cardH=Math.min(layout.cards.maxHeight,(b-a-gap)/2),cardTop=(a+b-2*cardH-gap)/2,left=layout.cards.left;
  FAMILIES.forEach((family,i)=>{
@@ -121,7 +121,7 @@ function allocationSidebar(ui:RpgPanel,game:GameSession,tab:'attributes'|'skills
   const pad=2*ui.logicalPixel/u,base=cy+(jobH-crest-pad)/2;
   P.art(ui,parent,'crest-sword',0,(base+(nameH+crest)/2+pad)*u,crest*s.crestAspect,crest,'contain');
   P.art(ui,parent,'identity',0,base*u,w*.92,nameH,true);
-  const name=ui.text(parent,t('hero',{level:game.state.progression.level}),0,base*u,(w*.92-7)*u,nameH*u,C.ink,D.typography.identity*u);
+  const name=ui.text(parent,t('hero',{name:game.heroName,level:game.state.progression.level}),0,base*u,(w*.92-7)*u,nameH*u,C.ink,D.typography.identity*u);
   name.horizontalAlign=Label.HorizontalAlign.CENTER;name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;
   P.caption(ui,parent,t('currentProfession',{name:''}),t(`name.${current}`),0,(base-(nameH+jobH)/2)*u,w,Math.max(D.caption.font,ui.minFont/u));
  }

@@ -8,6 +8,11 @@ import argparse,hashlib,json,re,shutil,statistics,uuid
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/'source-art/encounters/monster-ecology-v1'
@@ -66,7 +71,7 @@ def main():
         target=TARGET/key;target.mkdir(exist_ok=True)
         for name in ['atlas.png','manifest.json']:shutil.copy2(pack/name,target/name)
         for path,kind in [(target,'directory'),(target/'atlas.png','image'),(target/'manifest.json','json')]:meta(path,kind)
-        sheet=Image.new('RGB',packed.size,'#323a34');sheet.paste(packed,(0,0),packed);sheet.resize((1152,768),Image.Resampling.LANCZOS).save(pack/'contact.jpg',quality=88)
+        sheet=Image.new('RGB',packed.size,'#323a34');sheet.paste(packed,(0,0),packed);sheet.resize((1152,768),Image.Resampling.LANCZOS).save(art_work.mirror(pack)/'contact.jpg',quality=88)
         review=dict(generation='succeeded',provider='OpenAI image_gen built-in cloud',transparentBackgroundRequested=True,raw=rel(raw),rawSha256=sha(raw),prompt=rel(folder/'prompt.txt'),promptSha256=sha(folder/'prompt.txt'),sourceSize=list(im.size),sourceMode=im.mode,processing=dict(method='existing alpha only, all RGB untouched; no per-frame scale or translation',backgroundAlphaCut=cut,opaqueAlpha=opaque,reason='Generated RGBA contained background mist; remove using channel levels, not RGB matting.'),clearedPixels=int(np.count_nonzero((alpha>0)&(alpha<=cut))),atlasSha256=sha(target/'atlas.png'),manifestSha256=sha(target/'manifest.json'),staticArtReview='passed-for-pilot: organic identity, complete body, four drawn views, explicit anticipation/strike/recovery; walk contacts are sparse two-pose animation',runtimeReview='pending actual game validation',userArtAcceptance='not claimed',runtime=rel(target),worldUnitsPerPixel=upp,rgbaBytes=1536*1024*4,bounds=bounds)
         review['processing']['uniformAtlasScale']=cell/256
         if cell!=256:review['processing']['method']='Source RGB preserved during alpha-channel cleanup, followed by one uniform whole-atlas Lanczos reduction; no per-frame fitting, translation or invented poses'

@@ -12,8 +12,7 @@ import {CAMPAIGN_STAGES,campaignStageBudget,campaignStageKey} from '../journey/C
 import {pacingFightEnemies} from '../campaign/EarlyChapterContent';
 import {campaignPatrolMembers,patrolMemberDefeated} from '../chapters/chapter-02/ChapterPatrols';
 import {isExpeditionEvent,isExpeditionGuard} from '../chapters/chapter-02/ChapterExpeditions';
-import {MIRROR_LEGACY_XP,MIRROR_SOURCE} from '../chapters/chapter-03/MainStages';
-import {mainStoryBoss,mainStoryBossExperience,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../chapters/MainStoryBosses';
+import {mainStoryBoss,mainStoryBossExperience,MAIN_STORY_BOSSES} from '../chapters/MainStoryBosses';
 
 export interface CampaignExperienceSource {
  source:string;amount:number;chapter:number;category:'main'|'exploration';pool:'main'|'exploration';
@@ -40,80 +39,14 @@ function distribute(entries:WeightedSource[],budget:number,registry=sources):voi
  for(const {i}of remainders)if(remaining>0){amounts[i]++;remaining--;}
  ordered.forEach((entry,i)=>registry.set(entry.source,{...entry,amount:amounts[i],pool:entry.category}));
 }
-function installMainSources():void {
- const bossSources=new Set(Object.values(MAIN_STORY_BOSSES).map(mainStoryBossExperience));
- let previousTarget=0,previousChapter=0;
- const owned=new Set<string>();
- for(const stage of CAMPAIGN_STAGES){
-  const {target,completion}=campaignStageBudget(stage);
-  const chapter=stage.chapter;
-  if(previousChapter!==chapter){
-   previousChapter=chapter;
-   previousTarget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1].experience.entryTotalXp;
-  }
-  const budget=target-previousTarget,entries:WeightedSource[]=[];previousTarget=target;
-  const add=(entry:Omit<WeightedSource,'chapter'|'category'|'stageId'>)=>{
-   if(entries.some(value=>value.source===entry.source))return;
-   if(owned.has(entry.source))throw new Error('Main XP source belongs to two stages: '+entry.source);
-   owned.add(entry.source);entries.push({...entry,chapter,category:'main',stageId:stage.id});
-  };
-  const fixed=(source:string,weight=1,xpWeight=weight)=>{const [,area,...id]=source.split(':'),enemyId=id.join(':');add({source,area,enemyId,label:enemyId,proofKey:`kill:${area}:${enemyId}`,weight,xpWeight});};
-  const fight=(eventId:string,area:string)=>{
-   for(const enemy of pacingFightEnemies(eventId))add({source:`enemy:${area}:${enemy.id}`,area,enemyId:enemy.id,label:CAMPAIGN_ENEMY_TEMPLATES[enemy.templateId??'']?.name??enemy.id,proofKey:`kill:${area}:${enemy.id}`,weight:1,xpWeight:10,experienceOnly:true});
-   for(const member of campaignPatrolMembers(eventId))add({source:member.source,area:member.area,enemyId:member.enemyId,label:member.enemyId,proofKey:member.proofKey,huntCycle:member.cycle,weight:1,xpWeight:8,experienceOnly:true});
-  };
-  const fixedFirstClear=RELEASED_CHAPTER_XP_SOURCES[chapter].fixedFirstClear;
-  for(const action of stage.actions){
-   if(action.expedition)continue;
-   if(action.kind==='task'){
-    const task=JOURNEY_TASKS.find(value=>value.id===action.taskId);if(!task)throw new Error('Missing main task: '+action.taskId);
-    add({source:'journey:task:'+task.id,area:task.area,label:task.name,proofKey:'journey:task:'+task.id,weight:task.goal==='observe'?4:8});
-    if(task.encounterId==='quarry-rescue')fight('c2-quarry-survey',task.area);
-   }
-   if(action.kind==='task')for(const source of fixedFirstClear){
-    if(source.split(':')[1]===action.area&&!bossSources.has(source))fixed(source,1,stage.id==='c2-workshop'?4:1);
-   }
-   const boss=action.kind==='boss'&&mainStoryBoss(action.bossId);
-   if(boss)fixed(mainStoryBossExperience(boss),6);
-   if(action.kind==='event'&&action.eventId){
-    const event=CAMPAIGN_EVENTS[action.eventId];if(!event)throw new Error('Missing main event: '+action.eventId);
-    const source=event.experienceEvent??'campaign:'+event.id;
-    add({source,area:event.area,label:event.label,eventId:event.id,...(!event.experienceEvent?{proofKey:source}:{}),weight:4,...(action.field?{xpWeight:1,experienceOnly:true}:{})});
-    for(const enemyId of event.defeatIds??[])fixed(`enemy:${event.area}:${enemyId}`);
-    fight(event.id,event.area);
-    // A boss victory can leave its guards alive. Those kills become mandatory
-    // at the following clearEncounter action, which owns their XP instead.
-    if(event.clearEncounter)for(const fixedSource of fixedFirstClear.filter(source=>source.split(':')[1]===event.area&&!bossSources.has(source)))if(!owned.has(fixedSource))fixed(fixedSource);
-   }
-   const id=action.flag==='read_letter'?'M1_XP_1':action.flag==='workers_departed'?'M2_XP_1':action.flag==='gate_raised'?'M2_XP_2':undefined;
-   if(id){const event=MAIN_XP_EVENTS.find(event=>event.id===id)!;add({source:id,area:action.area,label:event.trigger,eventId:id,weight:4});}
-  }
-  const nodeBudget=budget-completion;
-  if(budget<=0||nodeBudget<0||!entries.length&&nodeBudget!==0)throw new Error('Invalid main stage XP budget: '+stage.id);
-  distribute(entries,nodeBudget);
-  const source=campaignStageKey(stage.id);sources.set(source,{source,chapter,category:'main',pool:'main',area:stage.area,label:stage.name,proofKey:source,weight:1,amount:completion,stageId:stage.id});
- }
- for(const {id:chapter} of PLAYABLE_CHAPTERS){
-  const budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1].experience,expected=chapter===2?secondChapterMainExperience(budget.requiredXp):budget.requiredXp;
-  if(Array.from(sources.values()).filter(entry=>entry.chapter===chapter&&entry.category==='main').reduce((n,entry)=>n+entry.amount,0)!==expected)throw new Error('Main chapter XP differs from its budget');
- }
-}
-installMainSources();
-for(const entry of sources.values()){
- if(entry.chapter===2&&!entry.enemyId)entry.amount=reducedStoryExperience(entry.amount);
-}
-if(totalXp(Array.from(sources.values()).filter(entry=>entry.chapter===2))!==CAMPAIGN_CHAPTER_BUDGETS[1].experience.mainXp)throw new Error('Chapter two story XP cut differs from its budget: '+totalXp(Array.from(sources.values()).filter(entry=>entry.chapter===2)));
-
 /** Static producer closure bounds source feasibility. It neither moves a hero
  * nor completes any event. Branch outcomes are a union of possible routes;
  * geometry, victory and actual content duration still require play evidence. */
 export function campaignSourceReachability(areas:readonly AreaDef[],probabilistic=false):CampaignSourceReachability {
  const released=areas.filter(area=>playableArea(area.id)),byId=new Map(released.map(area=>[area.id,area]));
- const storySpawnGates=new Map(MAIN_STORY_BOSS_PACKS.flatMap(pack=>pack.enemies.map(enemy=>[enemy.id,pack.requires] as const)));
- const reached=new Set<string>(byId.has('S01-T1')?['S01-T1']:byId.has('S01')?['S01']:[]),flags=new Set<string>(),events=new Set<string>();
+ const reached=new Set<string>(byId.has('S01-T1')?['S01-T1']:[]),flags=new Set<string>(),events=new Set<string>();
  let rounds=0,changed=true;
  const add=(values:readonly (string|undefined)[])=>{for(const value of values)if(value&&!flags.has(value)){flags.add(value);changed=true;}};
- const has=(...values:string[])=>values.every(value=>flags.has(value));
  while(changed&&rounds++<100){
   changed=false;
   for(const id of Array.from(reached)){
@@ -121,29 +54,17 @@ export function campaignSourceReachability(areas:readonly AreaDef[],probabilisti
    for(const exit of area.exits){
     if(!byId.has(exit.to)||(exit.storyGate||exit.requiredLevel===undefined)&&exit.requires&&!flags.has(exit.requires))continue;
     if(!reached.has(exit.to)){reached.add(exit.to);changed=true;}add([exit.unlock]);
-    if(id==='U1-05'&&has('workers_released','early:c1-exit-test'))add(['workers_returned','workers_departed']);
    }
    for(const enemy of area.enemies){
-    if(storySpawnGates.get(enemy.id)?.some(flag=>!flags.has(flag)))continue;
     if(enemy.bossId)add(['boss_defeated:'+enemy.bossId]);
-    if(enemy.bossId==='BOSS_R1'||!enemy.bossId&&enemy.kind==='captain')add(['captain_defeated']);
    }
    for(const object of area.objects){
     const action=object.action;
     if(action==='inspect')add([object.evidence]);
     if(action==='secret_pass')add(['evidence:'+object.id]);
-    if(action==='independent_clue')add(['independent_clue']);
-    if(action==='offer')add(['offer_seen','accepted','rejected','saw_copy']);
-    if(action==='recover'||action==='rescue_cart')add(['recovered','cart_rescued','nightqi_available']);
-    if(action==='letter'&&has('recovered'))add(['read_letter']);
-    if(action==='meeting')add(['meeting','cooperation_chosen','star_copy_chosen','choice_made','truth_asked']);
-    if(action==='disable_trap'&&has('meeting'))add(['trap_disabled','trap_handled']);
-    if(action==='release_workers'&&has('meeting'))add(['workers_released','trap_handled']);
-    if((action==='captain_gate'||action==='gate')&&has('captain_defeated'))add(['gate_raised']);
-    if(action==='finish'&&has('captain_defeated','gate_raised','recovered','read_letter','meeting','workers_released','trap_handled','choice_made'))add(['chapter1_complete']);
     if(action==='checkpoint')add(['checkpoint:'+id]);
     if(action==='journey_task'&&object.eventId)add(['journey:task:'+object.eventId]);
-    if(probabilistic&&action==='dice_check'&&object.check){add(['check:'+object.check+':passed','check:'+object.check+':failed']);if(object.check==='undercity-disarm')add(['trap_disabled','trap_handled']);}
+    if(probabilistic&&action==='dice_check'&&object.check){add(['check:'+object.check+':passed','check:'+object.check+':failed']);}
     if(action!=='campaign_event')continue;
     const event=CAMPAIGN_EVENTS[object.eventId??''];
     if(!event||(event.requires??[]).some(flag=>!flags.has(flag))||event.requiresAny?.length&&!event.requiresAny.some(flag=>flags.has(flag)))continue;
@@ -151,13 +72,11 @@ export function campaignSourceReachability(areas:readonly AreaDef[],probabilisti
     add([...(event.sets??[]),...(event.choices??[]).flatMap(choice=>choice.sets)]);
    }
    for(const battle of CAMPAIGN_BATTLES.filter(battle=>battle.area===id))add(['campaign:battle:'+battle.id+':complete']);
-   if(id==='U1-06')add(['u106_array_stopped']);
    if(probabilistic){
     for(const scene of GROWING_SCENES.filter(scene=>scene.area===id))add([scene.flag]);
     for(const discovery of FIELD_DISCOVERIES.filter(discovery=>discovery.chapter===chapterForArea(id)))add([discovery.flag]);
    }
   }
-  if(has('m7_prepared','west_tower_down','east_tower_down'))add(['final_ready']);
  }
  if(rounds>=100)throw new Error('Campaign prerequisite closure did not converge');
  return {areas:reached,flags,events,rounds};
@@ -219,10 +138,8 @@ export function installCampaignExperience(areas:Record<string,AreaDef>):void {
 
 /** Unknown sources retain their explicitly supplied base reward. An unregistered
  * zero-XP/future event therefore never acquires a new award from this policy. */
-const sailsSource=mainStoryBossExperience(MAIN_STORY_BOSSES.sails);
 export function campaignExperienceQuote(source:string,baseAmount=0,paid?:Record<string,number>):CampaignExperienceQuote {
  const entry=sources.get(source);
- if(entry&&source===sailsSource&&paid?.[MIRROR_SOURCE]===MIRROR_LEGACY_XP)return {...entry,amount:0,registered:true};
  return entry?{...entry,registered:true}:{source,amount:baseAmount,category:'other',registered:false};
 }
 export function campaignExperienceSources(chapter?:number):CampaignExperienceSource[]{return Array.from(sources.values()).filter(entry=>chapter===undefined||entry.chapter===chapter).map(entry=>({...entry}));}
@@ -252,8 +169,7 @@ export function validateCampaignExperienceReceipts(xpReceipts:Record<string,numb
    if(source.startsWith('patrol:'))throw new Error('无效的章节巡猎经验来源');
    continue;
   }
-  const legacyMirrors=source===MIRROR_SOURCE&&earned===MIRROR_LEGACY_XP&&xpReceipts[sailsSource]===undefined;
-  const expected=legacyMirrors?MIRROR_LEGACY_XP:entry.amount*(entry.source.startsWith('enemy:')?monsterMultiplier:1);
+  const expected=entry.amount*(entry.source.startsWith('enemy:')?monsterMultiplier:1);
   const hasProof=!entry.proofKey||(entry.huntCycle?patrolMemberDefeated(completionReceipts,{proofKey:entry.proofKey,cycle:entry.huntCycle}):completionReceipts[entry.proofKey]===true);
   if(expected<=0||earned!==expected||!hasProof||proof&&!proof(entry))throw new Error('无效的章节经验奖励凭证');
  }

@@ -2,6 +2,11 @@
 from pathlib import Path
 from PIL import Image, ImageOps, ImageFilter, ImageChops, ImageDraw
 import hashlib, json, shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / 'source-art/maps/waypoints-runes-v8'
@@ -38,7 +43,7 @@ for name, image in [('rune-sigil-v8.png', core), ('rune-glow-v8.png', glow)]:
     path = OUT / name
     image.save(path)
     diff = ImageChops.difference(image, ImageOps.mirror(image))
-    outputs.append({'file': str(path.relative_to(ROOT)).replace('\\', '/'), 'size': image.size, 'mode': image.mode, 'sha256': sha(path), 'horizontalMirrorMaxError': max(v[1] for v in diff.getextrema())})
+    outputs.append({'file': str(art_work.relative(path, ROOT)).replace('\\', '/'), 'size': image.size, 'mode': image.mode, 'sha256': sha(path), 'horizontalMirrorMaxError': max(v[1] for v in diff.getextrema())})
 canvas = Image.new('RGB', (900, 440), (53, 57, 62))
 draw = ImageDraw.Draw(canvas)
 for index, background in enumerate([(53, 57, 62), (139, 130, 108), (53, 66, 55)]):
@@ -46,7 +51,7 @@ for index, background in enumerate([(53, 57, 62), (139, 130, 108), (53, 66, 55)]
     for size, y in [(230, 25), (140, 285)]:
         tile.alpha_composite(core.resize((size, size), Image.Resampling.LANCZOS), ((300-size)//2, y))
     canvas.paste(tile.convert('RGB'), (index*300, 0))
-canvas.save(ART / 'rune-art-review.jpg', quality=92)
+canvas.save(art_work.mirror(ART)/'rune-art-review.jpg', quality=92)
 record = {
     'style': 'bg3-inspired-rune-circle',
     'generation': {'provider': 'OpenAI built-in image_gen (cloud)', 'initial': {'file': 'rune-initial-generated.png', 'sha256': sha(ART/'rune-initial-generated.png'), 'prompt': 'prompt.txt', 'artReview': 'rejected-by-Codex-raised-emblem-appearance'}, 'revision': {'file': source.name, 'sha256': sha(source), 'prompt': 'revision-prompt.txt', 'artReview': 'representative-flat-stroke-sample-reviewed-runtime-pending'}},
@@ -57,4 +62,4 @@ record = {
     'acceptance': {'generationSucceeded': True, 'representativeArtReviewedByCodex': True, 'runtimeArtReview': 'pending', 'userApproval': 'not-claimed'}
 }
 (ART/'generation.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print(json.dumps({'outputs':outputs, 'review':str(ART/'rune-art-review.jpg')},ensure_ascii=False))
+print(json.dumps({'outputs':outputs, 'review':str(art_work.mirror(ART)/'rune-art-review.jpg')},ensure_ascii=False))

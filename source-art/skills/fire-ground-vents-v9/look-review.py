@@ -3,10 +3,16 @@ from pathlib import Path
 import importlib.util,json,hashlib
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/fire-ground-vents-v9/final/design/FIR_04'
-MEDIA=HERE/'media';MEDIA.mkdir(exist_ok=True)
+CACHE=art_work.path('fire-ground-vents-v9/final/design/FIR_04')
+MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('fire_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 
@@ -56,16 +62,16 @@ def main():
  data={
   'artBackend':'OpenAI image_gen cloud editing tool',
   'rawArt':'raw/ground-vents-lookdev.png','prompt':'lookdev-prompt.txt',
-  'references':['../../../src/.tmp/fire-ground-vents-v9/final/design/FIR_04/036.jpg','../reference-seals-v3/assets/FIR-source.png'],
+  'references':['../../../../Singularity-asset-archive/work/fire-ground-vents-v9/final/design/FIR_04/036.jpg','../reference-seals-v3/assets/FIR-source.png'],
   'artDirection':'Low fire, about .4-.6m; five flat circular vents; dark-orange engraved rims and broad connected inner heat flows.',
   'motionMethod':'Concept ground-footprint art and native fire-frame color masks are composited on clean ground. 120 frames at 30fps. This is a look-development animatic, not a native implementation of this art.',
   'sourceCaptureErrors':report['errors'],
   'generationStatus':'success','artAcceptance':'Pending user review',
   'nativePrototypeStatus':'Size/anchor study only; its solid outline treatment is superseded by the look-development art.',
   'productIntegration':False,
-  'sha256':{str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'raw/ground-vents-lookdev.png',HERE/'lookdev-prompt.txt']}
+  'sha256':{str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'raw/ground-vents-lookdev.png',HERE/'lookdev-prompt.txt']}
  }
- (HERE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  with Image.open(MEDIA/'ground-vent-lookdev-motion.gif') as gif:
   duration=0
   for frame in range(gif.n_frames):gif.seek(frame);duration+=gif.info['duration']

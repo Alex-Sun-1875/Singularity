@@ -1,7 +1,8 @@
 // One native production timing recording. No preview, effect, profile or damage overrides.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),build=path.join(root,'src/cocos/build/concept-2d');
-const variant=process.argv.includes('--after')?'after':'before',out=path.join(root,'src/.tmp/warrior-crescent-ground-clearance-v43',variant);fs.mkdirSync(out,{recursive:true});
+const variant=process.argv.includes('--after')?'after':'before',out=artWork.path('warrior-crescent-ground-clearance-v43',variant);fs.mkdirSync(out,{recursive:true});
 const {chromium}=require(path.join(root,'src/cocos/node_modules/playwright'));
 const main=path.join(build,'assets/main',fs.readdirSync(path.join(build,'assets/main')).find(n=>/^index\..+\.js$/.test(n))),gameHash=crypto.createHash('sha256').update(fs.readFileSync(main)).digest('hex');
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(build,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(build+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();const mime={'.js':'text/javascript','.json':'application/json','.html':'text/html','.wasm':'application/wasm','.css':'text/css','.png':'image/png','.jpg':'image/jpeg'}[path.extname(file)];if(mime)res.setHeader('Content-Type',mime);fs.createReadStream(file).pipe(res);});

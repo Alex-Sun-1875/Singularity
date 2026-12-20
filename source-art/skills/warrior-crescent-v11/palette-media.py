@@ -4,11 +4,17 @@ from fractions import Fraction
 import hashlib,json,os
 import av,numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
 ROOT=BASE.parents[2]
-CACHE=ROOT/'src/.tmp/warrior-crescent-v11/colour-study'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-crescent-v11/colour-study')
+OUT=art_work.directory(ART_OUT, 'media')
 PALETTES={
  'A':{'name':'雾银蓝','front':[.91,.97,1],'body':[.40,.62,.77]},
  'B':{'name':'浅香槟金','front':[1,.96,.87],'body':[.77,.63,.42]},
@@ -22,7 +28,7 @@ def text(d,xy,s,size=24,fill='#e2e8ed',bold=False,anchor='lm'):
  d.text(xy,s,font=f,fill=fill,anchor=anchor)
 
 report=json.loads((CACHE/'final/design/WAR_01/capture.json').read_text(encoding='utf8'))
-baseline=json.loads((ROOT/'src/.tmp/warrior-crescent-v11/final/design/WAR_01/capture.json').read_text(encoding='utf8'))
+baseline=json.loads((art_work.path('warrior-crescent-v11/final/design/WAR_01/capture.json')).read_text(encoding='utf8'))
 assert not report['errors'] and report['info']['player']['skeletons']
 assert report['events']==baseline['events'] and report['presentation']['camera']==baseline['presentation']['camera']
 assert report['style']['opacityScale']==.55
@@ -78,5 +84,5 @@ data={'palettes':PALETTES,'method':'For each native simulation frame, replace on
  'gif':{'frames':im.n_frames,'milliseconds':milliseconds,'playback':'.5x'},'video':{'frames':72,'fps':30,'seconds':2.4},
  'captureInputs':report['reviewInputs'],'artAcceptance':'Colour selection pending user review','productionIntegration':False}
 data['files']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('colour-options.*')}
-(BASE/'colour-verification.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(ART_OUT/'colour-verification.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps({'palettes':4,'gifFrames':im.n_frames,'milliseconds':milliseconds}))

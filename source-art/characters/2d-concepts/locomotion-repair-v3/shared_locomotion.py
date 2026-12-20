@@ -19,11 +19,12 @@ from scipy import ndimage as ndi
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 spec = importlib.util.spec_from_file_location('existing_locomotion_pixels', HERE/'repair.py')
 base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 M, FRAMES, ACTOR = base.M, base.FRAMES, base.ACTOR
-STAGE = HERE/'shared-candidate'
+STAGE = WORK / 'shared-candidate'
 DIRECTIONS = M['directions']
 WEAPONS = ['W01','W02','L01','W07','W08','L02','W11']
 OLD_DIR = HERE.parent/'body-scale-v4'
@@ -33,11 +34,13 @@ inferred = HERE.parent/'attack-identity-v5/legs-pilot/inferred-poses.json'
 if inferred.exists():
     for r in json.loads(inferred.read_text())['frames']:
         POSE[r['image'],r['index']] = r
-DELTA = {}
-for path in (HERE.parent/'attack-identity-v5/edits/legs/frames').glob('*.report.json'):
-    report = json.loads(path.read_text())
-    edit, details = report['edit'], report['report']
-    DELTA[edit['image'],edit['index']] = np.asarray(details.get('upperBodyTranslationWorldPixels',[0,0]))
+# The consolidated report has the same translation for each physical frame.
+leg_report = json.loads((HERE.parent / 'attack-identity-v5/legs-report.json').read_text('utf-8'))
+DELTA = {
+    (row['image'], row['index']): np.asarray(row.get('upperBodyTranslationWorldPixels', [0, 0]))
+    for row in leg_report['frames']
+}
+del leg_report
 X, Y = base.X, base.Y
 FONT = ImageFont.truetype('C:/Windows/Fonts/arial.ttf',14)
 REFERENCE_TORSO={
@@ -141,7 +144,7 @@ def erase_carried_weapon(image, record):
     target_torso=np.asarray([target_points[[11,12]].mean(0),target_points[[23,24]].mean(0)])
     transform=similarity(REFERENCE_TORSO[record['direction']],target_torso)
     inverse=np.linalg.inv(transform)
-    reference_gear=Image.open(HERE.parent/'attack-identity-v5/edits/static-gear-validation'/f'explore-W01-{record["direction"]}-gear.png').convert('RGBA')
+    reference_gear=Image.open(WORK.parent/'attack-identity-v5/edits/static-gear-validation'/f'explore-W01-{record["direction"]}-gear.png').convert('RGBA')
     raw=reference_gear.getchannel('A')
     mask=np.asarray(raw.transform((512,768),Image.Transform.AFFINE,tuple(inverse[:2].ravel()),Image.Resampling.BILINEAR))>40
     a=np.asarray(image).copy()
@@ -301,7 +304,7 @@ def prepare_shared():
             frameRectsByImage=rectangles,perFrameRects=rectangles[images[0].removesuffix('.png')],
             perFrameOrigins=origins,equipmentAnchors=anchors,sharedBody='raphael-locomotion-v3')
         bodies[state]['handOcclusion']=state
-        board.save(HERE/f'shared-body-{state}.jpg',quality=95)
+        board.save(WORK/f'shared-body-{state}.jpg',quality=95)
     gear_items=[];gear_defs={};quivers={};gear_board=Image.new('RGB',(7*180,2*4*275),'#22211f');draw=ImageDraw.Draw(gear_board)
     for wi,weapon in enumerate(WEAPONS):
         gear_defs[weapon]={}
@@ -311,11 +314,11 @@ def prepare_shared():
                 idle=('explore_idle_' if carry=='stowed' else 'idle_')+weapon
                 reference,record=base.world(idle,direction)
                 filename=f'{"explore-" if carry=="stowed" else ""}{weapon}-{direction}-gear.png'
-                image=Image.open(HERE.parent/'attack-identity-v5/edits/static-gear-validation'/filename).convert('RGBA')
+                image=Image.open(WORK.parent/'attack-identity-v5/edits/static-gear-validation'/filename).convert('RGBA')
                 if carry=='held':
                     pixels=np.asarray(image).copy()
                     if weapon in ['W07','W08','L02']:
-                        stored=Image.open(HERE.parent/'attack-identity-v5/edits/static-gear-validation'/f'explore-{weapon}-{direction}-gear.png').convert('RGBA')
+                        stored=Image.open(WORK.parent/'attack-identity-v5/edits/static-gear-validation'/f'explore-{weapon}-{direction}-gear.png').convert('RGBA')
                         quiver=np.asarray(stored).copy();quiver[~base.gear.quiver_geometry(weapon,direction,True)]=0
                         quivers[weapon,direction]=Image.fromarray(quiver)
                     keep=held_geometry(weapon,direction,image)
@@ -342,7 +345,7 @@ def prepare_shared():
         for offset,item in sorted(entries,key=lambda v:v[0]):
             item['record']['index']=hand_bases[state]+offset;gear_items.append(item)
     gear_name='locomotion-v3/equipment.png';gear_geometry=pack(gear_name,gear_items);files.append(gear_name)
-    gear_board.save(HERE/'shared-equipment.jpg',quality=94)
+    gear_board.save(WORK/'shared-equipment.jpg',quality=94)
     rects=[gear_geometry[i]['rect'] for i in range(len(gear_items))]
     origins=[gear_geometry[i]['origin'] for i in range(len(gear_items))]
     for weapon in gear_defs:

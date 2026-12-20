@@ -1,7 +1,14 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';after=OUT/'after';before=OUT/'calibration'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';after=OUT/'after';before=OUT/'calibration'
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',25);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',18)
 board=Image.new('RGB',(640,1070),(39,46,50));d=ImageDraw.Draw(board);d.text((16,9),'弓与箭筒贴背 · 上：之前 / 下：本次',font=font,fill='#ede3d5')
 for row in range(2):

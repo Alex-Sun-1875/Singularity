@@ -7,7 +7,7 @@ import cocos_native_motions as motion
 bpy.ops.wm.open_mainfile(filepath=str(BASE.parent/'3d-locomotion-v7/raphael.blend'))
 rig=bpy.data.objects['raphael_Native65'];rig.animation_data.action=None
 original=set(bpy.data.actions);candidates={'v7':bpy.data.actions['run']}
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend')) as (src,dst):
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend')) as (src,dst):
  dst.actions=['UAL1__Sprint_Loop','UAL1__Jog_Fwd_Loop']
 for a in dst.actions:candidates[a.name]=a
 motion.retarget_setup()

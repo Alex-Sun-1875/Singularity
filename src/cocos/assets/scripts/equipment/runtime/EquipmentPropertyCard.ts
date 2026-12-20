@@ -23,24 +23,29 @@ export function dismissEquipmentPropertyCard(hud:Hud){
  const close=openCards.get(hud);if(!close)return false;close();return true;
 }
 
-/** The anchored backpack overlay owns dismissal and leaves the scroll view mounted. */
-export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
- const {hud,scale:u}=ui;
+/** Character and backpack cards share the back action and leave the sheet mounted. */
+export function equipmentOverlay(ui:RpgPanel,name:string,cleanup?:()=>void){
+ const {hud}=ui;
  dismissEquipmentPropertyCard(hud);
- const layer=hud.node('EquipmentPropertyOverlay',hud.modal,0,0,hud.width,hud.height);
+ const layer=hud.node(name+'Overlay',hud.modal,0,0,hud.width,hud.height);
  // This shield covers the whole HUD, including the area outside the sheet. The
  // release that dismisses the card is consumed before any underlying control.
- const shade=hud.node('EquipmentPropertyBackdrop',layer,0,0,hud.width,hud.height);
+ const shade=hud.node(name+'Backdrop',layer,0,0,hud.width,hud.height);
  shade.addComponent(BlockInputEvents);shade.addComponent(Button).transition=Button.Transition.NONE;
  const dim=shade.addComponent(CompactGraphics);
  dim.fillColor=new Color(C.background.r,C.background.g,C.background.b,D.shell.backdropAlpha);
  dim.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);dim.fill();
+ let closed=false;
+ const close=()=>{if(closed)return;closed=true;openCards.delete(hud);hud.modalDisposers.delete(close);cleanup?.();layer.active=false;layer.destroy();};
+ openCards.set(hud,close);hud.modalDisposers.add(close);shade.on(Button.EventType.CLICK,close);
+ return {layer,close};
+}
+export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
+ const {hud,scale:u}=ui;
  const clip=inlay.getComponent(UITransform)!,mark=hud.node('PropertySelection',inlay,0,0,clip.width,clip.height),edge=mark.addComponent(CompactGraphics);
+ const {layer,close}=equipmentOverlay(ui,'EquipmentProperty',()=>mark.destroy());
  const rim=2*u;edge.lineWidth=rim;edge.strokeColor=F.color('selection.highlight',200);
  edge.roundRect(-clip.width/2+rim,-clip.height/2+rim,clip.width-2*rim,clip.height-2*rim,4*u);edge.stroke();
- let closed=false;
- const close=()=>{if(closed)return;closed=true;openCards.delete(hud);hud.modalDisposers.delete(close);mark.destroy();layer.active=false;layer.destroy();};
- openCards.set(hud,close);hud.modalDisposers.add(close);shade.on(Button.EventType.CLICK,close);
 
  const unit=ui.logicalPixel,gap=ui.gap,pad=Math.max(11*u,8*unit),ratio=ui.hit/D.interaction.hitLogical;
  const transform=layer.getComponent(UITransform)!,origin=transform.convertToNodeSpaceAR(ui.panel.worldPosition),point=transform.convertToNodeSpaceAR(inlay.worldPosition);
@@ -57,7 +62,7 @@ export function backpackPropertyCard(ui:RpgPanel,inlay:Node){
   if(sideRoom<w){cx=point.x;cy=point.y<origin.y?point.y+halfSlotY+gap+h/2:point.y-halfSlotY-gap-h/2;}
   card.setPosition(clamp(cx,bounds.left+w/2,bounds.right-w/2),clamp(cy,bounds.bottom+h/2,bounds.top-h/2));
   card.getComponent(UITransform)!.setContentSize(w,h);
-  UiSkin.panel(card,w,h,C.background,'panel',false,D.frame.pixelScaleLogical*ratio*.72,D.frame.asset);
+  UiSkin.panel(card,w,h,C.background,'panel',false,D.frame.pixelScaleLogical*ratio*.72);
  };
  return {card,inner,gap,close,place,maxHeight:bounds.top-bounds.bottom};
 }

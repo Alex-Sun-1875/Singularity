@@ -1,3 +1,4 @@
+import {eggRoadTarget,escortSteps} from '../../data/chapters/chapter-01/EggRoad';
 import type {AreaDef,Point,WorldQuery} from '../../core/Contracts';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
@@ -20,6 +21,8 @@ import {sideBossById} from '../../data/chapters/chapter-02/SideBosses';
 import {campaignBattle,countsForCampaignClear} from '../../data/campaign/CampaignBattles';
 import {interactionApproachPath} from '../../navigation/common/InteractionApproach';
 import {bossText} from '../../combat/locales/bosses';
+import {chestById} from '../../data/treasure/TreasureCatalog';
+import {chestSiteRevealed} from '../../treasure/common/TreasureRules';
 
 export interface JourneyGuidance {
  destination:NavigationTarget;point:Point;bearing:Point;distance:number;hops:number;nextArea?:string;
@@ -57,9 +60,9 @@ function explorationDormantOrResolved(game:GameSession,areas:Record<string,AreaD
 /** Completion uses authored task receipts, never XP remaining. Hidden quests
  * and unexplored sites do not become known by running the controller. */
 export function journeyQueueStatus(game:GameSession,areas:Record<string,AreaDef>){
- const s=game.state,quests=sideQuests().filter(quest=>sideKnown(game,quest));
+ const s=game.state,quests=sideQuests().filter(quest=>sideKnown(game,quest)&&quest.steps.every(id=>areas[CAMPAIGN_EVENTS[id]?.area]?.objects.some(o=>o.eventId===id)));
  const main=CAMPAIGN_STAGES.filter(stage=>campaignChapterReady(s,stage.chapter)&&!campaignStageDone(s,stage)).length;
- const bosses=PLAYABLE_CHAPTERS.filter(chapter=>campaignChapterReady(s,chapter.id)&&!s.receipts['journey:boss:'+chapter.id]).length;
+ const bosses=PLAYABLE_CHAPTERS.filter(chapter=>chapter.boss&&campaignChapterReady(s,chapter.id)&&!s.receipts['journey:boss:'+chapter.id]).length;
  const side=quests.filter(quest=>quest.steps.some(id=>s.receipts['campaign:'+id]!==true)).length;
  const exploration=campaignExperienceSources().filter(entry=>entry.category==='exploration'&&entry.area&&areas[entry.area]&&s.progression.xpReceipts[entry.source]===undefined&&(!entry.proofKey||!s.receipts[entry.proofKey])&&explorationKnown(game,entry.eventId,entry.area)&&explorationStillPossible(game,entry.eventId)&&!explorationDormantOrResolved(game,areas,entry)&&!entry.eventId?.startsWith('chapter2-action:')&&!sideQuests().some(quest=>quest.steps.some(id=>id===entry.eventId))).length;
  return {remaining:main+side+exploration,main,bosses,side,exploration};
@@ -112,7 +115,7 @@ function objectiveReminder(game:GameSession,areas:Record<string,AreaDef>,target:
  return {};
 }
 /** Guidance for a deliberately selected destination, sharing normal route gates. */
-export function navigationGuidance(game:GameSession,areas:Record<string,AreaDef>,world:WorldQuery,target:NavigationTarget):JourneyGuidance|null {
+export function navigationGuidance(game:GameSession,areas:Record<string,AreaDef>,world:WorldQuery|undefined,target:NavigationTarget):JourneyGuidance|null {
  const local=areas[game.state.area];if(!local||!areas[target.area])return null;
  if(target.entranceHint!==undefined&&local.id===target.area)return null;
  const route=availableRoutes(game,areas,target.area).get(target.area);
@@ -147,6 +150,10 @@ function guidancePath(game:GameSession,area:AreaDef,world:WorldQuery|undefined,t
 /** One actionable destination. No saved tutorial mode, input capture, or quest locks. */
 export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,world?:WorldQuery,taskId?:string,preference=game.journey.tracking(),chapterId=chapterForArea(game.state.area),options:JourneyGuidanceOptions={}):JourneyGuidance|null {
  const s=game.state,p=s.player,local=areas[s.area];if(!local)return null;
+ if(!taskId||escortSteps.some(step=>step.id===taskId)){
+  const target=eggRoadTarget(s,areas);
+  return target?navigationGuidance(game,areas,world,target):null;
+ }
  // Share one fresh regional search across all candidate hunting grounds.
  let routes:ReturnType<typeof availableRoutes>|undefined;
  const routeTo=(id:string)=>{if(id===s.area)return [];routes??=availableRoutes(game,areas);return routes.get(id)??null;};
@@ -237,10 +244,10 @@ export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,wo
   if(!exploration()&&game.huntingExperience().remaining>0&&(!options.finite||requiredLevel!==undefined&&s.progression.level<requiredLevel))hunting();
  };
  const hunting=(preferredArea?:string)=>{
-  kind='hunt';
   const grounds=Object.entries(HUNTING_GROUNDS).filter(([,def])=>def.level<=s.progression.level+1).map(([id,def])=>({id,def,route:routeTo(id)})).filter(v=>v.route!==null);
   grounds.sort((a,b)=>Math.abs(a.def.level-s.progression.level)-Math.abs(b.def.level-s.progression.level)||a.route!.length-b.route!.length);
   const ground=grounds.find(g=>g.id===preferredArea)??grounds[0];if(!ground)return;
+  kind='hunt';
   const alive=ground.id===s.area?s.enemies.filter(e=>e.hp>0&&e.respawnSeconds).sort((a,b)=>distance(a,p)-distance(b,p)):[];
   const slots=HUNT_ENCOUNTERS[ground.id],point=reachableEnemy(alive)??slots?.[0]??areas[ground.id].spawn;
   target={area:ground.id,point,label:'Lv'+ground.def.level+' '+areas[ground.id].name+'狩猎'};
@@ -269,7 +276,11 @@ export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,wo
     }
    }else if(stageAction.kind==='treasure'){
     const object=area.objects.find(object=>object.id===stageAction.objectId);
-    if(object&&game.interactionVisible(object))target={area:area.id,point:object,label:object.label,objectId:object.id,explorationSource:stageAction.treasureReceipt};
+    // The final clue reveals a main-story chest before the player reaches it.
+    // Its interaction is only visible at close range, so use the saved clue
+    // progress when planning the trip and check interaction access on arrival.
+    const chest=object?.action==='treasure_chest'?chestById(object.eventId??''):undefined;
+    if(object&&(chest?chestSiteRevealed(s,chest):game.interactionVisible(object)))target={area:area.id,point:object,label:object.label,objectId:object.id,explorationSource:stageAction.treasureReceipt};
    }else if(stageAction.kind==='action'){
     const object=area.objects.find(object=>object.action===stageAction.action||stageAction.action==='recover'&&object.action==='rescue_cart');
     if(object){
@@ -322,8 +333,11 @@ export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,wo
  if(target&&skipped(target)){target=undefined;task=undefined;}
  if(preference!=='hunt'&&target&&routeTo(target.area)===null){
   const blockedTarget=target;target=undefined;
-  if(blockedTarget.area==='H08'&&s.progression.level<20)exploration()||sideQuestTarget();
-  else preparation();
+  if(routeBlockage(game,areas,blockedTarget.area)?.code==='level'){
+   // Use one-time rewards first. If the remaining barrier is a required level,
+   // ordinary hunting can bridge that gap while the shared XP allowance lasts.
+   if(!exploration()&&!sideQuestTarget()&&game.huntingExperience().remaining>0)hunting();
+  }else preparation();
   target??=blockedTarget;
  }
  if(preference!=='hunt'&&!target)sideQuestTarget()||exploration();

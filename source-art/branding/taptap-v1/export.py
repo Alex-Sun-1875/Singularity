@@ -4,6 +4,12 @@ import hashlib
 import json
 import random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -123,4 +129,4 @@ sheet=Image.new('RGB',(1280,960),(19,29,31))
 sheet.paste(wide.resize((1280,720),Image.Resampling.LANCZOS),(0,0))
 for x,size in [(40,192),(270,128),(450,64),(550,48),(630,32)]:
     sheet.paste(icon.resize((size,size),Image.Resampling.LANCZOS),(x,740))
-sheet.save(HERE/'preview.jpg',quality=93)
+sheet.save(ART_OUT/'preview.jpg',quality=93)

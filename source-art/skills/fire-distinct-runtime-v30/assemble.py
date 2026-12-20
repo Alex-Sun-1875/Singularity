@@ -3,13 +3,19 @@ from pathlib import Path
 import argparse, hashlib, importlib.util, json, shutil
 import av
 from PIL import Image, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 spec=importlib.util.spec_from_file_location('native_fire_media',HERE/'media.py')
 media=importlib.util.module_from_spec(spec);spec.loader.exec_module(media)
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
-def relative(path):return path.relative_to(ROOT).as_posix()
+def relative(path):return art_work.relative(path, ROOT).as_posix()
 
 def load(folder):
  report=json.loads((folder/'capture.json').read_text(encoding='utf8'))
@@ -19,7 +25,7 @@ def load(folder):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--base-stage',default='final');p.add_argument('--meteor-stage',default='meteor-final');p.add_argument('--rank',type=int,default=1)
- args=p.parse_args();delivery=HERE/'delivery';delivery.mkdir(exist_ok=True)
+ args=p.parse_args();delivery=ART_OUT/'delivery';delivery.mkdir(exist_ok=True)
  sources={}
  for empty in [False,True]:
   suffix=('-empty' if empty else '')+f'-r{args.rank}'
@@ -57,7 +63,7 @@ def main():
   print('Encoded',name,decoded,'native frames',flush=True)
  # Keep clear stills alongside the two main movies. These are existing native
  # frame crops/stage layouts, never generated replacement effects.
- stills=[(HERE/'final4-single-r1/media/FIR_01-contact-detail.jpg','FIR_01-contact-detail.jpg'),
+ stills=[(ART_OUT/'final4-single-r1/media/FIR_01-contact-detail.jpg','FIR_01-contact-detail.jpg'),
          (sources[('base',True)]['folder']/'media/FIR_05-stages.jpg','FIR_05-stages.jpg'),
          (sources[('meteor',True)]['folder']/'media/FIR_02-stages.jpg','FIR_02-stages.jpg')]
  for source,name in stills:shutil.copy2(source,delivery/name)

@@ -2,8 +2,14 @@
 import json
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
+import sys
 
-ROOT=Path(__file__).resolve().parents[3];BASE=Path(__file__).resolve().parent/'runtime';SOURCE=BASE/'after'
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+ROOT=Path(__file__).resolve().parents[3];BASE=ART_OUT/'runtime';SOURCE=BASE/'after'
 record=json.loads((SOURCE/'frames.json').read_text())
 text=(ROOT/'src/cocos/assets/scripts/data/equipment/EquipmentCatalog.ts').read_text(encoding='utf-8')
 catalog=json.loads(text[text.index('= [')+2:text.rindex(']')+1]);names={x['id']:x['name'] for x in catalog}

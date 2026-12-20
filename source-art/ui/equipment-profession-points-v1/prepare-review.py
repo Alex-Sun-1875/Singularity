@@ -3,6 +3,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import hashlib
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -117,8 +123,8 @@ for heading,body in items:
     text(d,heading,x,ty,24,TEAL,True)
     ty=wrap(d,body,x,ty+38,COL,21,INK,32)+22
 text(d,'本轮审阅：结构、文案与示例点数。用户美术确认待进行。',PAD,board.height-42,19,MUTED)
-board.save(HERE/'00-overview.png')
-board.resize((1540,round(board.height*1540/BOARD_W)),Image.Resampling.LANCZOS).save(HERE/'00-overview-preview.jpg',quality=93)
+board.save(ART_OUT/'00-overview.png')
+board.resize((1540,round(board.height*1540/BOARD_W)),Image.Resampling.LANCZOS).save(ART_OUT/'00-overview-preview.jpg',quality=93)
 
 manifest={
     'created':'2026-11-11',
@@ -153,4 +159,4 @@ for slug, title, note in FILES:
     fp=HERE/(slug+'.png')
     manifest['deliverables'].append({'file':fp.name,'title':title,'note':note,'sha256':hashlib.sha256(fp.read_bytes()).hexdigest(),'prompt':slug+'-prompt.txt'})
 (HERE/'provenance.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
-print(json.dumps({'saved':str(HERE),'screens':len(FILES),'overview':str(HERE/'00-overview.png'),'generated_size':current.size,'runtime_modified':False},ensure_ascii=False))
+print(json.dumps({'saved':str(HERE),'screens':len(FILES),'overview':str(ART_OUT/'00-overview.png'),'generated_size':current.size,'runtime_modified':False},ensure_ascii=False))

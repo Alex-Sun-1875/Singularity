@@ -50,7 +50,7 @@ def main():
         'backend':'OpenAI image_gen built-in cloud tool',
         'generated':[{'raw':'raw/fire-lifecycle.png','layout':'4x4 RGBA, 384x256 cells','purpose':'ignition, peak, collapse, low flames, embers'},
                      {'raw':'raw/fire-lance.png','layout':'2x2 RGBA; repacked to existing 4x1 bolt atlas','purpose':'coherent pointed fire lance'}],
-        'references':['src/cocos/assets/resources/vfx/production/fire-pyro-v7.png','src/cocos/assets/resources/vfx/production/fire-bolt-v9.png','src/.tmp/current-vfx-refinement-v4/final/refined/FIR_02/027.jpg'],
+        'references':['src/cocos/assets/resources/vfx/production/fire-pyro-v7.png','src/cocos/assets/resources/vfx/production/fire-bolt-v9.png','../Singularity-asset-archive/work/current-vfx-refinement-v4/final/refined/FIR_02/027.jpg'],
         'promptSummary':[
             'Preserve current Cocos 3D visual language and exact 4x4 atlas/foot anchors. Sixteen coherent frames: ignition 0-3, curled luminous flame peak 4-7, settling fire 8-10, low residual tongues and sparse embers 11-15. Warm amber cores, orange-red folded fire. Transparent RGBA. No characters, circles, rocks, text, mushroom smoke, dotted debris, hard floor edge.',
             'Four phases of one long pointed fire lance, 2x2 RGBA. Hot pointed tip at right, continuous curled orange-red tail at left. Refine current projectile rather than replace the gameplay. Consistent head position, proportions and lighting. Transparent background, no labels or circles.'

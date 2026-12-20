@@ -8,10 +8,10 @@ import bpy,sys,json,math,hashlib,shutil,copy,os
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[2]
-STAGE=ROOT/'src/.tmp/character-redesign-v6'
+STAGE=ROOT.parent/'Singularity-asset-archive/work/character-redesign-v6'
 OUT=STAGE/'actors'
 SOURCE=ROOT/'source-art/characters/redesign-v6'
-OLD=ROOT/'src/.tmp/native-production/source'
+OLD=ROOT.parent/'Singularity-asset-archive/work/native-production/source'
 PRODUCTION=ROOT/'src/cocos/assets/resources/actors'
 IDS=['raphael','mira','lorn','nightqi','kael','evelyn','captain','raider','raider-shield','raider-archer']
 sys.path.insert(0,str(Path(__file__).parent))

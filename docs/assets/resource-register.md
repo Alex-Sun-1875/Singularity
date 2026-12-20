@@ -23,11 +23,11 @@
 
 2026-11-10 运行素材新增：火焰4张512×512 RGBA火舌（PNG共509,392字节），云端内置OpenAI image_gen生成，Pillow执行裁切、透明衰减和脚锚对齐；[原图／提示词／哈希与审阅状态](../../source-art/skills/fire-runtime-v3/provenance.json)。近战新增936,588字节原生动作载体，使用已有Quaternius UAL2 CC0动作及本地Blender适配，[来源和导出哈希](../../source-art/characters/player-melee-combo-v1/provenance.json)。生成、美术检查、运行接入分别登记，[接入范围和验证](../design/skill-vfx-range-integration-v1.md)。
 
-2026-11-10 近战连招强化v2：云端内置image_gen完成[三刀峰值图](../../source-art/skills/melee-combo-flair-v2/contact-peaks-v2.png)与[十二格分镜](../../source-art/skills/melee-combo-flair-v2/storyboard-v2.png)，另由Pillow制作[同尺寸前后对比](../../source-art/skills/melee-combo-flair-v2/before-after-v2.png)。三刀效果逐步强化银白主刃、交错残痕、金白爆点与低位尘环。静态概念和中文排版已检查，用户美术验收、真实动作帧与Cocos接入均未完成，未更新试玩构建。[提示词](../../source-art/skills/melee-combo-flair-v2/prompts/index.json) · [原图哈希与审阅](../../source-art/skills/melee-combo-flair-v2/provenance.json)。
+2026-11-10 近战连招强化v2：云端内置image_gen完成三刀峰值图与[十二格分镜](../../source-art/skills/melee-combo-flair-v2/storyboard-v2.png)，另由Pillow制作同尺寸前后对比。三刀效果逐步强化银白主刃、交错残痕、金白爆点与低位尘环。静态概念和中文排版已检查，用户美术验收、真实动作帧与Cocos接入均未完成，未更新试玩构建。[提示词](../../source-art/skills/melee-combo-flair-v2/prompts/index.json) · [原图哈希与审阅](../../source-art/skills/melee-combo-flair-v2/provenance.json)。
 
 2026-11-10 火系与近战连招方向：云端内置image_gen生成[火系1／3／5级对照](../../source-art/skills/fire-melee-direction-v1/fire-direction-v1.png)与[近战三刀分镜](../../source-art/skills/fire-melee-direction-v1/melee-combo-v1.png)各一张，原图不改像素，Pillow仅在外部增加中文说明带。均待用户审阅，不是动画序列帧、Cocos运行资源或真实判定图；未更新试玩构建。第三方游戏截图仅用于视觉研究，未交给生图、未接入项目资源。[来源与哈希](../../source-art/skills/fire-melee-direction-v1/provenance.json) · [研究资料](../../source-art/skills/fire-melee-direction-v1/research.json)。
 
-2026-11-10 技能分级概念稿：云端内置 image_gen 完成10次生成／编辑，选出6张1—5级主板与1张火系过程板，中文说明由Pillow确定性排版。火系前版过淡与弓术目标数不符的过程稿保留为未选用；当前7张候选均待用户审阅，尚未接入Cocos、制作动画或作为发布素材。[图集](../../source-art/skills/rank-vfx-draft-v1/boards-overview.jpg) · [原图与提示词来源](../../source-art/skills/rank-vfx-draft-v1/provenance.json)。
+2026-11-10 技能分级概念稿：云端内置 image_gen 完成10次生成／编辑，选出6张1—5级主板与1张火系过程板，中文说明由Pillow确定性排版。火系前版过淡与弓术目标数不符的过程稿保留为未选用；该轮候选已归档，尚未接入Cocos、制作动画或作为发布素材。图集、原图与提示词见[项目外归档说明](README.md)。
 
 2026-11-08 当前为**四系WAR/BOW/FIR/THU＋通用，共30技能、150阶**。奥术秘法暂撤、冰系职业移除，ARC/FRO各7技仅作历史保留；奥术不是当前待必须补完的项目。飞刃走廊与BOW_02分裂箭沿用最初原图结构，本轮另存四系强化候选；BOW_01/03/05仍走直线，雷电保留用户认可的既有`combat-thu.png`方向。四系加强材质层次、真实接触、短尾迹和逐级轻重节奏，不暗增伤害、段数或目标。
 
@@ -45,7 +45,7 @@ BOW_02“分裂箭”主箭有效命中后，从首击点分出1/2/3/4/5支子�
 
 | 资源 | 当前文件 | 状态 |
 | --- | --- | --- |
-| 拉斐尔造型与肖像 | [主角板](../../assets/concepts/revision-v5/hero-v5-balanced.png) | 当前概念，未转完整动作 |
+| 拉斐尔造型与肖像 | [选人立绘和 3D 模型](../../source-art/characters/hero-refinement-v1/README.md) | 以原版模型制作选人图和发型头像，保留早期角色板供追溯 |
 | 四核心探险者 | [核心人物板](../../assets/concepts/revision-v5/explorers-v5-recast.png) | 当前概念，未转完整动作 |
 | 其余四位关键人物 | [关键人物板](../../assets/concepts/revision-v5/rivals-v5-balanced.png) | 当前概念，未转完整动作 |
 | 普通敌人 | [细节参考](../../assets/concepts/raider-detail-reference-v2.png) | 当前专项参考 |

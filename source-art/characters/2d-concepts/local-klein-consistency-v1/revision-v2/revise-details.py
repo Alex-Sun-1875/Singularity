@@ -5,6 +5,12 @@ import json
 import hashlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
@@ -71,10 +77,10 @@ def restore_hands(image,before,case):
 cases=json.loads((ROOT/'cases.json').read_text(encoding='utf-8'))
 reports=[]
 for case in cases:
-    name=case['name'];folder=Path(case['directory']);out=HERE/'results'/name
+    name=case['name'];folder=Path(case['directory']);out=art_work.mirror(HERE) / 'results'/name
     out.mkdir(parents=True,exist_ok=True)
     before=Image.open(folder/'before.png').convert('RGB')
-    previous=Image.open(ROOT/'results'/name/'constrained-candidate.png').convert('RGB')
+    previous=Image.open(art_work.mirror(ROOT) / 'results'/name/'constrained-candidate.png').convert('RGB')
     if name=='sword-back':
         candidate,tip_metrics=SWORD.build_candidate(before)
         pants_report=None
@@ -108,22 +114,22 @@ labels=['剑尖原件复用','裤色对齐站姿','正跑手部复原','背跑�
 for i,(case,label) in enumerate(zip(cases,labels)):
     x=32+i*256;name=case['name']
     draw.text((x+8,5),label,font=FONT,fill=(25,25,25))
-    board.paste(Image.open(ROOT/'results'/name/'constrained-candidate.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,40))
-    board.paste(Image.open(HERE/'results'/name/'candidate-v2.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,455))
+    board.paste(Image.open(art_work.mirror(ROOT) / 'results'/name/'constrained-candidate.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,40))
+    board.paste(Image.open(art_work.mirror(HERE) / 'results'/name/'candidate-v2.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,455))
 draw.text((4,185),'上\n轮',font=FONT,fill=(55,55,55));draw.text((4,565),'本\n轮',font=FONT,fill=(55,55,55))
-board.save(HERE/'comparison-v2.jpg',quality=91,optimize=True)
+board.save(ART_OUT/'comparison-v2.jpg',quality=91,optimize=True)
 
 detail=Image.new('RGB',(900,930),(245,245,245));draw=ImageDraw.Draw(detail)
 tiles=[
  ('原剑鞘末端',ROOT/'guides/sword-back/before.png',(170,330,240,405)),
- ('上轮末端变形',ROOT/'results/sword-back/constrained-candidate.png',(139,395,209,470)),
- ('本轮末端平移复用',HERE/'results/sword-back/candidate-v2.png',(139,395,209,470)),
+ ('上轮末端变形',art_work.mirror(ROOT) / 'results/sword-back/constrained-candidate.png',(139,395,209,470)),
+ ('本轮末端平移复用',art_work.mirror(HERE) / 'results/sword-back/candidate-v2.png',(139,395,209,470)),
  ('原正跑手',ROOT/'guides/run-front/before.png',(188,266,278,356)),
- ('上轮手指错位',ROOT/'results/run-front/constrained-candidate.png',(188,266,278,356)),
- ('本轮手部复原',HERE/'results/run-front/candidate-v2.png',(188,266,278,356)),
+ ('上轮手指错位',art_work.mirror(ROOT) / 'results/run-front/constrained-candidate.png',(188,266,278,356)),
+ ('本轮手部复原',art_work.mirror(HERE) / 'results/run-front/candidate-v2.png',(188,266,278,356)),
  ('站姿裤色参考',ROOT/'geometry-inputs/explore-idle-right-p0.png',(145,395,410,645)),
- ('上轮跑步裤色',ROOT/'results/clothing-side/constrained-candidate.png',(145,395,410,645)),
- ('本轮跑步裤色',HERE/'results/clothing-side/candidate-v2.png',(145,395,410,645)),
+ ('上轮跑步裤色',art_work.mirror(ROOT) / 'results/clothing-side/constrained-candidate.png',(145,395,410,645)),
+ ('本轮跑步裤色',art_work.mirror(HERE) / 'results/clothing-side/candidate-v2.png',(145,395,410,645)),
 ]
 for i,(label,path,box) in enumerate(tiles):
     x=(i%3)*300;y=(i//3)*310
@@ -131,5 +137,5 @@ for i,(label,path,box) in enumerate(tiles):
     im=Image.open(path).crop(box);im.thumbnail((280,260),Image.Resampling.LANCZOS)
     if i<6:im=im.resize((252,252),Image.Resampling.NEAREST)
     detail.paste(im,(x+12,y+42))
-detail.save(HERE/'detail-comparison-v2.jpg',quality=93,optimize=True)
+detail.save(ART_OUT/'detail-comparison-v2.jpg',quality=93,optimize=True)
 print(json.dumps([{'case':r['case'],'hand_pixels_locked':True,'tip_unchanged_shape':bool(r['sword']),'pants_matched':r['pants'] is not None} for r in reports],indent=2))

@@ -5,9 +5,15 @@ from fractions import Fraction
 from functools import lru_cache
 import av
 from PIL import Image,ImageDraw,ImageFont
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/archer-polish-v5/final'
-MEDIA=HERE/'media'
+CACHE=art_work.path('archer-polish-v5/final')
+MEDIA=art_work.directory(ART_OUT, 'media')
 SHOTS={
  'BASIC_BOW':('普攻','箭尾小幅提亮，保留现有实体箭和射击动作。'),
  'BOW_02_R1':('连穿箭 · 1 级','沿实际转向保留短暂青绿残光，连续命中更容易辨认。'),
@@ -94,7 +100,7 @@ def contact_sheet():
 def main():
  MEDIA.mkdir(exist_ok=True);checks=verify()
  records={s:{v:report(v,s) for v in ['current',CANDIDATE]} for s in SHOTS}
- (HERE/('integration-captures.json' if INTEGRATED else 'capture-records.json')).write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf8')
+ (ART_OUT/('integration-captures.json' if INTEGRATED else 'capture-records.json')).write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf8')
  video('current-vs-integrated.mp4' if INTEGRATED else 'current-vs-polished.mp4',True)
  video('integrated-full-size.mp4' if INTEGRATED else 'polished-full-size.mp4',False);gif('BOW_02_R3');contact_sheet()
  outputs={}
@@ -102,6 +108,6 @@ def main():
   with av.open(str(file)) as c:
    st=c.streams.video[0];frames=sum(1 for _ in c.decode(st));outputs[file.name]={'frames':frames,'fps':str(st.average_rate),'size':[st.width,st.height]}
  for file in MEDIA.iterdir():outputs.setdefault(file.name,{})['sha256']=hashlib.sha256(file.read_bytes()).hexdigest()
- (HERE/('integration-verification.json' if INTEGRATED else 'verification.json')).write_text(json.dumps({'checks':checks,'outputs':outputs},ensure_ascii=False,indent=2),encoding='utf8')
+ (ART_OUT/('integration-verification.json' if INTEGRATED else 'verification.json')).write_text(json.dumps({'checks':checks,'outputs':outputs},ensure_ascii=False,indent=2),encoding='utf8')
  print(json.dumps({'checks':checks,'outputs':outputs},ensure_ascii=False))
 if __name__=='__main__':main()

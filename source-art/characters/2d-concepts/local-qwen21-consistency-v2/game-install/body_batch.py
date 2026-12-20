@@ -11,6 +11,12 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 V2 = HERE.parent
@@ -313,6 +319,6 @@ if __name__ == "__main__":
             detail=out.crop((145,165+HEAD_OFFSETS[direction][phase][1],380,450+WAIST_OFFSETS[direction][phase])).resize((172,178))
             bg=Image.new("RGBA",detail.size,"#303030");bg.alpha_composite(detail)
             board.paste(bg.convert("RGB"),(x+10,y+195))
-    board.save(HERE/"body-batch-review.jpg",quality=90)
+    board.save(ART_OUT/"body-batch-review.jpg",quality=90)
     (HERE/"body-batch-report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps({"frames":len(reports),"all_protected":all(r["original_arms_hands_rgba_exact"] and r["original_boots_rgba_exact"] and r["original_weapon_rgba_exact"] for r in reports),"review":str(HERE/"body-batch-review.jpg")},ensure_ascii=False))
+    print(json.dumps({"frames":len(reports),"all_protected":all(r["original_arms_hands_rgba_exact"] and r["original_boots_rgba_exact"] and r["original_weapon_rgba_exact"] for r in reports),"review":str(ART_OUT/"body-batch-review.jpg")},ensure_ascii=False))

@@ -5,12 +5,6 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
-    {"path": "expedition/surfaces", "name": "river-surfaces", "excludeFromRelease": true, "includeFiles": ["stonebridge-shore.jpg", "stonebridge-barley.jpg", "crypt-fractured-bed.jpg", "crypt-salvaged-flags.jpg"]},
-    {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "scenery.png", "riverbank.effect"]},
-    {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
-    {"path": "expedition/32", "name": "river-fen", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
-    {"path": "expedition/33", "name": "river-dockyard", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
-    {"path": "expedition/34", "name": "river-sanctum", "excludeFromRelease": true, "includeFiles": ["chasm.jpg", "plan.json", "objects.json", "layers.png", "light.png", "scenery.png"]},
     {
       "path": "ui/quiet-bronze",
       "name": "panel-art",
@@ -267,6 +261,10 @@
       ]
     },
     {
+      "path": "actors/companions",
+      "name": "pet-companions"
+    },
+    {
       "path": "actors/raphael",
       "name": "actor-raphael",
       "excludeFiles": [
@@ -313,17 +311,7 @@
     },
     {
       "path": "ui/boss-awareness",
-      "name": "boss-art",
-      "releaseExcludeFiles": ["verify-ash.png", "verify-gareth.png", "verify-hrag.png", "verify-map1.png", "verify-map2.png", "verify-map3.png", "verify-mordran.png", "verify-nailos.png", "verify-sails.png"]
-    },
-    {
-      "path": "chapters/chapter-01/bosses/hrag",
-      "name": "boss-hrag",
-      "excludeFiles": [
-        "appearance/hrag-base.glb"
-      ],
-      "referencedImagesOnly": true,
-      "additionalImages": ["vfx/*.png"]
+      "name": "boss-art"
     }
   ],
   "collections": [
@@ -333,6 +321,7 @@
       "htmlOnlyFolders": ["r4-1", "r4-2", "r4-4"],
       "releaseExcludeFolders": ["r3-1", "r3-2", "r3-3", "r3-4", "r4-3", "u2-1", "u2-2", "u2-3", "u2-4"],
       "exclude": [
+        "captain",
         "boss-r3",
         "boss-r4",
         "raphael"
@@ -342,7 +331,7 @@
     {
       "path": "chapters/chapter-01/bosses",
       "namePrefix": "boss-",
-      "exclude": ["hrag"],
+      "exclude": ["hrag", "grey-captain"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     },
@@ -355,14 +344,16 @@
     {
       "path": "chapters/chapter-03/bosses",
       "namePrefix": "boss-",
-      "releaseExcludeFolders": ["ash-tide-commander", "broken-sails-mother", "deepgate-keeper", "runic-custodian", "salvage-king"],
+      "exclude": ["ash-tide-commander", "broken-sails-mother", "sunken-harbor-knight", "tide-gargoyle"],
+      "releaseExcludeFolders": [ "deepgate-keeper", "runic-custodian", "salvage-king"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     },
     {
       "path": "chapters/chapter-04/bosses",
       "namePrefix": "boss-",
-      "htmlOnlyFolders": ["black-crown-adrian", "ironthorn-jailer"],
+      "exclude": ["black-crown-adrian"],
+      "htmlOnlyFolders": ["ironthorn-jailer"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     }
@@ -553,11 +544,8 @@
       ]
     },
     {"name": "atlas-world", "sources": ["atlas/world.jpg"]},
-    {"name": "atlas-stonebridge", "sources": ["atlas/stonebridge.png"]},
-    {"name": "atlas-highlands", "sources": ["atlas/highlands.png"]},
     {"name": "atlas-undercity", "sources": ["atlas/undercity.png"]},
-    {"name": "atlas-riverbend", "sources": ["atlas/riverbend.png"], "excludeFromRelease": true},
-    {"name": "atlas-necropolis", "sources": ["atlas/necropolis.png"], "excludeFromRelease": true},
+    {"name": "atlas-stonebridge", "sources": ["atlas/stonebridge.png"]},
     {"name": "stonebridge-inn", "sources": ["flat2d/terrain-v1/third-cup.png"]},
     {"name": "stonebridge-shops", "sources": ["flat2d/terrain-v1/double-door-leaves.jpg", "flat2d/terrain-v1/counter-joinery.jpg", "flat2d/terrain-v1/room-plaster.jpg"]},
     {"name": "indoor-house", "sources": ["expedition/interiors/house.jpg"]},
@@ -621,7 +609,6 @@
     {
       "name": "boot-ui",
       "sources": [
-        "ui/quiet-bronze/unified-gold-panel-v13.png",
         "ui/quiet-bronze/leather-inset-v8.png",
         "ui/quiet-bronze/rpg-forge-header-rule-v7.png",
         "ui/quiet-bronze/hud-panel-atlas-v1.png",

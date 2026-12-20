@@ -1,7 +1,9 @@
 // Narrow follow-up to the v1 real Cocos QA: complete square portrait bounds only.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),{chromium,devices}=require(path.join(cocos,'node_modules/playwright'));
-const proof=JSON.parse(fs.readFileSync(path.join(__dirname,'snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot),out=path.join(__dirname,'native-qa');
+const proof=JSON.parse(fs.readFileSync(path.join(artOutput,'snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot),out=path.join(artOutput,'native-qa');
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 if(sha(path.join(build,proof.mainFile))!==proof.compiledSha256||sha(proof.copyManifest)!==proof.copyManifestSha256)throw Error('Snapshot proof mismatch');
 if(fs.existsSync(path.join(out,'report.json')))throw Error('Completed portrait evidence already exists; preserve it');fs.mkdirSync(out,{recursive:true});

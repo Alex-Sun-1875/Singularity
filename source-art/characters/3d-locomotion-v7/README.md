@@ -1,5 +1,7 @@
 # 参考 2D 的 3D 跑步前倾 v7
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10。用户指出 v6 上身过于竖直，应按 2D 跑步设计向前倾。本版保留 v6 的抬腿和安静的骨盆，调整胸肩、头部位置的整体前倾。
 
 参考 [现有 2D 四向跑步](../2d-concepts/locomotion-repair-v3/shared-body-run.jpg)，经过实际侧面同屏比较，3D 的髋部至颈部方向从约 9° 调为约 22° 前倾；整个上身从下脊柱一起带动。胸、肩、手臂和背负装备随躯干前移，颈部补偿前倾，头部在原朝向上抬起 8°，避免仍显得低头看地。
@@ -10,6 +12,6 @@
 
 [适配源](lean-run.py)、[可编辑文件](raphael.blend)、[曲线与腿部保护](source-verification.json)、[保存后真实前倾与抬腿检查](saved-source-review.json)。只有保存后回读及实际引擎画面均核对后才接入；工程检查、代理画面检查与用户美术认可分别记录。
 
-实际 Cocos 预览：[半速前后对照](runtime/lean-run-comparison-slow.gif)、[关键帧](runtime/lean-run-keyframes.jpg)、[正常速度背面](runtime/back-walk-run.gif)、[正常速度侧面](runtime/side-walk-run.gif)。半速仅用于看清动作，游戏速度保持原样。
+实际 Cocos 预览：半速前后对照、关键帧、正常速度背面、正常速度侧面。半速仅用于看清动作，游戏速度保持原样。
 
 [本地 3D 游戏](http://127.0.0.1:7469/?view=2d&player=3d&revision=locomotion-v7)。

@@ -13,6 +13,11 @@ import shutil
 import time
 import urllib.request
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 PROJECT = Path(__file__).resolve().parents[2]
 ROOT = PROJECT / 'source-art/encounters/qwen-world-v1'
@@ -33,8 +38,7 @@ def node(kind, **inputs):
 
 
 def run(case):
-    out = ROOT / 'results' / case['id']
-    out.mkdir(parents=True, exist_ok=True)
+    out = art_work.directory(art_work.mirror(ROOT), 'results', case['id'])
     if (out / 'result.json').exists():
         print('Already completed:', case['id'], flush=True)
         return
@@ -96,7 +100,7 @@ def run(case):
                 else:
                     preview.paste(image)
                 preview.thumbnail((768, 768))
-                preview.save(out / 'preview.jpg', quality=90)
+                preview.save(out/'preview.jpg', quality=90)
             report = {'id': case['id'], 'prompt_id': prompt_id, 'model': 'Qwen-Image-2.1-Turbo INT8 convrot', 'endpoint': URL,
                       'cloud_generation': False, 'new_model_inference': True, 'reference': str(reference) if reference else None,
                       'seed': case['seed'], 'steps': 8, 'cfg': 1, 'sampler': 'euler', 'size': size, 'mode': mode,

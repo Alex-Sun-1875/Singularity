@@ -4,6 +4,12 @@ from fractions import Fraction
 import argparse, hashlib, json
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -90,7 +96,7 @@ def validate(report,shots,cache):
  return checks
 
 def verification(args,report,checks,encoded):
- comparison=None;before_file=HERE/f'before-r{args.rank}'/'verification.json'
+ comparison=None;before_file=ART_OUT/f'before-r{args.rank}'/'verification.json'
  if not report.get('emptyGround') and args.stage in ('after','final') and before_file.exists():
   before=json.loads(before_file.read_text(encoding='utf8'));comparison={}
   for skill,result in checks.items():
@@ -110,7 +116,7 @@ def verification(args,report,checks,encoded):
 
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--stage',default='after');parser.add_argument('--rank',type=int,default=1);parser.add_argument('--verify-only',action='store_true');parser.add_argument('--empty',action='store_true')
- args=parser.parse_args();folder=HERE/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ args=parser.parse_args();folder=ART_OUT/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
  report=json.loads((folder/'capture.json').read_text(encoding='utf8'))
  shots=[json.loads((folder/(s['id']+'.json')).read_text(encoding='utf8')) for s in report['shots']]
  cache=ROOT/report['cache'];media=folder/'media';media.mkdir(exist_ok=True)

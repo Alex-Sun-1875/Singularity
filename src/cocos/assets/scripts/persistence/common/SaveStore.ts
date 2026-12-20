@@ -9,7 +9,7 @@ import {ACHIEVEMENTS} from '../../data/achievements/AchievementCatalog';
 import {decodeJourneySnapshot,encodeJourneySnapshot,refreshReloadedEncounters} from './JourneySnapshot';
 
 /** New campaign rules use their own slots; historical saves are not migrated. */
-export const CAMPAIGN_SAVE_PREFIX='sword-fire.campaign90-v1';
+export const CAMPAIGN_SAVE_PREFIX='sword-fire.egg-road-v2';
 
 export interface KeyValueStore {
  getItem(key:string):string|null;
@@ -23,7 +23,7 @@ interface Envelope {version:2;revision:number;payload:unknown;hash:string;savedA
 export const HISTORY_LIMIT=3;
 export interface SaveEntry {
  id:string;time:number;current:boolean;
- detail?:{area:string;level:number;family?:GameState['combat']['family'];hair:string;seconds:number;gold:number;status:GameState['status'];opening:boolean};
+ detail?:{area:string;name?:string;level:number;family?:GameState['combat']['family'];hair:string;seconds:number;gold:number;status:GameState['status'];opening:boolean};
 }
 export interface SaveCatalog {quick:boolean;limit:number;entries:SaveEntry[];stamp:string;recovery:boolean;backedUp:boolean}
 export type SaveCommand='copy'|'delete'|'load';
@@ -292,7 +292,7 @@ export class SaveStore {
    const id=current?'current':source.slot,s=saved?.snapshot;
    sources.set(id,source);
    entries.push({id,time,current,detail:s?{area:s.area,level:s.progression.level,family:s.opening.step==='complete'?s.combat.family:s.opening.family,
-    hair:s.opening.hair,seconds:s.time,gold:s.player.gold,status:s.status,opening:s.opening.step!=='complete'}:undefined});
+    name:s.opening.name,hair:s.opening.hair,seconds:s.time,gold:s.player.gold,status:s.status,opening:s.opening.step!=='complete'}:undefined});
   };
   const read=(slot:string)=>{
    const raw=this.read(slot);

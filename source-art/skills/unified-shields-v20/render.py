@@ -8,11 +8,17 @@ import json,hashlib,importlib.util
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 import numpy as np
 import av
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 ASSETS=HERE/'assets';ASSETS.mkdir(exist_ok=True)
-MEDIA=HERE/'media';MEDIA.mkdir(exist_ok=True)
+MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('fire_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 DESIGN=json.loads((HERE/'design.json').read_text(encoding='utf8'))
@@ -194,7 +200,7 @@ def main():
   'patternAlphaMax':{f:float(PATTERNS[f].max()) for f in FAMILIES},
   'mainMovie':{'frames':frames,'fps':30,'durationSeconds':frames/30},
   'commonHitRippleIsIllustrative':True,'productionIntegration':False,
-  'sources':{str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'inputs/native-player-crop.png',HERE/'raw/shared-shell-v2.png']+[HERE.parent/'reference-seals-v3/assets'/f'{f}.png' for f in FAMILIES]}
+  'sources':{str(art_work.relative(p, ROOT)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'inputs/native-player-crop.png',HERE/'raw/shared-shell-v2.png']+[HERE.parent/'reference-seals-v3/assets'/f'{f}.png' for f in FAMILIES]}
  }
  with av.open(str(MEDIA/'unified-shields-motion.mp4')) as movie:
   v=movie.streams.video[0];assert v.frames==frames and float(v.average_rate)==30
@@ -204,7 +210,7 @@ def main():
   for i in range(gif.n_frames):gif.seek(i);duration+=gif.info.get('duration',0)
   assert duration==5500
   checks['gifDurationMilliseconds']=duration
- (HERE/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(checks,ensure_ascii=False),flush=True)
 
 def four_break(frame):

@@ -1,9 +1,10 @@
 // Native, fixed-step skill capture reuses the v38 training-range recorder.
 // No camera, palette, gameplay, texture or effect overrides at recording time.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=path.resolve(root,process.argv[3]||'src/cocos/build/concept-2d');
 const stage=process.argv[2]||'before';if(!/^[a-z0-9-]+$/i.test(stage))throw Error('Invalid stage');
-const out=path.join(root,'src/.tmp/fire-family-amber-v40',stage),reports=path.join(__dirname,stage);
+const out=artWork.path('fire-family-amber-v40',stage),reports=artWork.output(__dirname, stage);
 fs.mkdirSync(out,{recursive:true});fs.mkdirSync(reports,{recursive:true});
 const {chromium}=require(path.join(cocos,'node_modules/playwright')),sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const mainDir=path.join(build,'assets/main'),main=path.join(mainDir,fs.readdirSync(mainDir).find(n=>/^index\..+\.js$/.test(n))),mainHash=sha(main);

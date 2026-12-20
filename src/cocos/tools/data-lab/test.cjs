@@ -58,6 +58,32 @@ async function compareRules(){
    n++;return result;
   };
   const initial=run({});
+  if(id==='welcome'){
+   const {bountyContents}=native('data/treasure/BountyChests');
+   assert.deepEqual(initial.stats.map(r=>r[1]),[100,100,10,3]);
+   const {spiritCosts}=native('data/pets/SpiritBestiary');
+   assert.deepEqual(initial.contract.map(row=>row[1]),[10,10,10,10,10]);
+   const edited=structuredClone(baseline);
+   edited.spirit[4].fragmentGoal=55;
+   const scenario=createRules(validate(edited)).planners.find(p=>p.id===id);
+   assert.deepEqual(scenario.calculate({...defaults,tier:5}).contract.map(r=>r[2]),[55,110,165,220,275]);
+   assert.deepEqual(run({ring:true}).stats.slice(2).map(r=>r[1]),[10,3.8]);
+   for(const tier of [1,2,3,4,5])for(const ring of [false,true]){
+    const view=run({tier,ring});
+    assert.deepEqual(view.counts,[20,35-5*tier]);assert.equal(view.dice,ring&&tier!==5?2:1);
+    const prices=spiritCosts(tier);
+    assert.deepEqual(view.stats.slice(2).map(r=>r[1]),[prices[0],view.dice===2?3.8:3]);
+    assert.deepEqual(view.contract.map(row=>row[1]),prices);
+    assert.equal(view.contract[4][2],[50,100,150,200,250][tier-1]);
+    for(const [face,,rank,gems,stat,quality,choice,goal,pieces] of view.rows){
+     const p=bountyContents(tier,face,1,1);
+     assert.equal(choice,'随机');assert.equal(pieces,Math.ceil(face/4));
+     assert.equal(quality,['一阶·灵兽','二阶·珍兽','三阶·玄兽','四阶·圣兽','五阶·神兽'][tier-1]);
+     assert.deepEqual([rank,gems,tier,stat==='自选',choice==='自选'],[p.stoneTier,p.stones,p.stars,p.chooseStat,p.chooseSpirit]);
+     assert.equal(goal,prices[0]);
+    }
+   }
+  }
   for(const f of fields){
    if(id==='simulation')continue;
    for(const v of f.options?.map(row=>row[0])??[f.min,f.max])run({[f.key]:v});
@@ -87,9 +113,18 @@ async function compareRules(){
     assert.equal(view.dice,1+Number(board.legend)+Number(ring));
     for(const [face,,gold,tier,,,box] of view.rows){
      assert.equal(gold,bountyGold(terms.chapter,face));
-     assert.equal(tier,bountyBands(terms.level).find(b=>face>=b.lo&&face<=b.hi).tier);
-     assert.equal(box,['—','','白银','黄金','龙纹','神铸'][guildTier(board.legend?'legend':'ordinary',face)]);
+     assert.equal(tier,bountyBands(board.legend).find(b=>face>=b.lo&&face<=b.hi).tier);
+     assert.equal(box,['','普通','精良','稀有','史诗','神铸'][guildTier(board.legend?'legend':'ordinary',face)]);
     }
+   }
+   for(const ring of [false,true]){
+    const spirit=run({board:'any',ring,spirit:true,seed:42});
+    assert.deepEqual(spirit.tiers.map(t=>t.hi),[10,14,17,19,20]);
+    assert.equal(spirit.dice,ring?2:1);
+    const premium=run({board:'mountainLegend',ring,spirit:true,seed:42});
+    assert.equal(premium.dice,1);
+    assert.deepEqual(premium.tiers.map(t=>[t.tier,t.probability]),[[4,.5],[5,.5]]);
+    assert.ok(premium.sample.rolls.every(t=>t.tier===(t.score>10?5:4)));
    }
    const legend=run({board:'mountainLegend',level:20,orders:10,days:7,ring:true});
    assert.equal(legend.dice,3);assert.equal(legend.count,7);
@@ -113,7 +148,7 @@ async function compareRules(){
     const r=run({level,ring});
     for(const [face,pct,gold,tier] of r.rows){
      assert.equal(gold,bountyGold(defaults.chapter,face));
-     assert.equal(tier,bountyBands(level).find(r=>r.lo<=face&&r.hi>=face).tier);
+     assert.equal(tier,bountyBands(false).find(r=>r.lo<=face&&r.hi>=face).tier);
     }
    }
   }
@@ -195,7 +230,10 @@ async function compareRules(){
      assert.deepEqual(s.counts,totals.gems);assert.equal(s.failures,totals.failures);
      assert.equal(totals.costs.gold,initial.recipe.fee*count);
     }
-    if(id==='bounty')assert.equal(totals.gold,run({...values,seed:321}).sample.gold);
+    if(id==='bounty'){
+     assert.equal(totals.gold,run({...values,seed:321}).sample.gold);
+     assert.equal(totals.boxes,count);assert.equal(totals.drills,count);assert.deepEqual(totals.gems,{});
+    }
     for(const row of records.filter(r=>r.seed)){
      const trial=defaultSandbox.trialInputs(id,values,row.seed),r=run(trial);
      const one=r.rows[r.picked];
@@ -295,7 +333,7 @@ async function compareRules(){
    assert.equal(scenario.fields[0].max,3);
    assert.equal(scenario.fields[0].value,3);
    assert.deepEqual(scenario.calculate(defaults).stats,run({orders:3}).stats);
-   const cli=evaluate('check',defaults,500);assert.equal(initial.stats[0][1],cli.median+' 天');assert.equal(initial.stats[1][1],cli.d100+'%');
+   const cli=evaluate('check',defaults,500);assert.equal(initial.stats[0][1],cli.median>initial.limit?'超过 '+initial.limit+' 天':cli.median+' 天');assert.equal(initial.stats[1][1],cli.d100+'%');
   }
  }
  console.log('OK: '+n+' calculations, all '+Object.keys(AREAS).length+' areas, '+CHESTS.length+' chests, 75 bounty levels, Web & CLI and no redemption codes');
@@ -571,9 +609,9 @@ async function testPlans(page,open){
  const expected=await values();
  const detail=page.locator('.plan-details');
  assert.equal(await field('chest').count(),0);
- assert.deepEqual(await detail.locator('th').allTextContents(),['点数','命中概率','金币','宝石','附加箱']);
+ assert.deepEqual(await detail.locator('th').allTextContents(),['点数','命中概率','金币','开孔材料','宝箱']);
  assert.equal(await detail.locator('tbody tr').count(),20);
- assert.equal(await detail.locator('tbody tr').nth(16).locator('td').nth(4).textContent(),'白银箱');
+ assert.equal(await detail.locator('tbody tr').nth(16).locator('td').nth(4).textContent(),'精良宝箱');
  assert.equal(await detail.locator('tbody tr').nth(16).locator('td').nth(1).textContent(),'8.25%');
  await roll();
  await rolling(page);
@@ -698,14 +736,13 @@ async function testPlans(page,open){
  assert.equal((await settled(page)).length,2);
  await open('simulation');assert.equal(await page.locator('.comparison .chosen').count(),1);
  await open('maps');
+ assert.equal(await field('area').inputValue(),'S01-T1');
  await page.getByRole('searchbox').fill('S02');
  assert.equal(await field('area').inputValue(),'S02');
- await page.getByRole('searchbox').fill('石桥镇');
- await field('area').selectOption('S01');
- await page.locator('.choices button').filter({hasText:'宝箱'}).tap();
- await page.getByText('试开宝箱').tap();
- assert.equal(await field('id').inputValue(),'town-supplies');
- assert(await field('score').isEnabled());
+ await page.getByRole('searchbox').fill('白鹿桥镇');
+ assert.equal(await field('area').inputValue(),'S01');
+ assert.equal(await page.getByText('扶起车边的赫莎').count(),1);
+ assert.equal(await page.getByText('试开宝箱').count(),1);
  for(const width of [390,1280]){
   await page.setViewportSize({width,height:844});
   for(const b of await page.locator('nav button').all()){

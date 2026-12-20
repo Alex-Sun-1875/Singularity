@@ -1,8 +1,10 @@
 # 火法触地特效试作
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 原创图稿把落地闪光、燃烧火团、低伏尘烟、焦地、两种低火、枪尖和地面余热分开。参考《博德之门 3》实机中的明暗节奏和火焰与地面的关系。使用 Codex 内置 OpenAI `image_gen` 生成透明原稿。
 
-- [原稿](contact-sheet-source.png)
+- 原稿
 - [生成提示词](contact-sheet-prompt.txt)
 - [Cocos 图集](../../../src/cocos/assets/resources/vfx/production/fire-mage-brush.png)
 

@@ -1,4 +1,6 @@
 // Visual calibration only; production uses the manifest values after review.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
@@ -18,7 +20,7 @@ const fs=require('node:fs'),path=require('node:path');
    a.session.advance(1/30,{x:0,z:0,aim:angle});a.actors.update(a.session,1/30,false);idle.speed=0;idle.time=1/30;idle.sample();idle.time=0;idle.sample();a.positionCamera(1);a.flatWorld.update(a.camera,a.session);
   };
  });
- const out=path.join(__dirname,'depth-calibration');fs.mkdirSync(out,{recursive:true});
+ const out=path.join(artOutput,'depth-calibration');fs.mkdirSync(out,{recursive:true});
  fs.writeFileSync(path.join(out,'matrices.json'),JSON.stringify(await page.evaluate(()=>calibration),null,2));
  for(const z of [-.24,-.26,-.28,-.3])for(const d of [0,90,180,270]){await page.evaluate(([z,d])=>pose(z,d),[z,d]);await page.waitForTimeout(75);await page.screenshot({path:path.join(out,`${z}-${d}.jpg`),type:'jpeg',quality:94,clip:{x:440,y:180,width:480,height:520}});}
  console.log('Depth views saved');

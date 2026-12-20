@@ -7,6 +7,11 @@ import time
 import urllib.request
 from PIL import Image
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parent
 COMFY = Path(r"F:\Models\ComfyUI_windows_portable\ComfyUI")
@@ -24,7 +29,7 @@ def api(path, body=None):
 def run(case):
     name = case["name"]
     source = Path(case["directory"])
-    output = ROOT / "results" / name
+    output = art_work.mirror(ROOT) / "results" / name
     output.mkdir(parents=True, exist_ok=True)
     graph_name = "klein-4b-consistency-mask-" + ("single" if case["single_reference"] else "two") + "-reference-api.json"
     graph = json.loads((RESEARCH / graph_name).read_text(encoding="utf-8-sig"))

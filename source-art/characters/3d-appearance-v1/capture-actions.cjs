@@ -1,7 +1,8 @@
 // Adapt the existing native-actor recorder; each frame advances exactly 1/30 s.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const phase=process.argv[2]??'after',out=path.join(__dirname,'runtime',phase);fs.mkdirSync(out,{recursive:true});
+const phase=process.argv[2]??'after',out=path.join(artWork.output(__dirname,'runtime'),phase);fs.mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await b.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:7469/?view=2d&player=3d&test=max&revision=tempo-'+phase);await page.waitForFunction(()=>globalThis.System);await page.evaluate(async()=>{globalThis.cc=await System.import('cc');globalThis.app=()=>cc.director.getScene()?.getChildByName('ChapterGame')?.getComponent('ChapterGame');});await page.waitForFunction(()=>app()?.actors&&!app().loading||app()?.failure,undefined,{timeout:120000});assert.equal(await page.evaluate(()=>app().failure),'');

@@ -1,10 +1,11 @@
+import {goldTextField} from '../../shared/ui/GoldTextField';
 import {gearReward,gemBank,materials,type RewardItem,showRewardPanel} from '../../shared/ui/RewardPanel';
 import {rewardArt} from '../../shared/ui/RewardAtlas';
 import {rewardText as R} from '../../shared/i18n/RewardText';
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
 import type {RedemptionReward} from '../../data/redemption/RedemptionCampaigns';
 import {SUPPLIES} from '../../data/equipment/Supplies';
-import {BlockInputEvents,Color,EditBox,Label,Node,sys,UITransform} from 'cc';
+import {BlockInputEvents,Color,EditBox,Label,Node,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -116,23 +117,7 @@ function entry(hud:Hud,v:RedemptionViewState):void {
  shell.configure({title:t('title'),width,height,hit,unit:u,mobile,viewport:hud,dismissAction:ui('back')},action=>hud.actions.click(action));
  const text=(value:string,y:number,h:number,color=C.ink)=>{const l=hud.text(panel,value,0,y,width-pad*2,font,color,h);applyRpgFont(l);l.lineHeight=line;l.overflow=Label.Overflow.CLAMP;l.enableWrapText=true;return l;};
  const contentTop=height/2-bodyTop;text(message,contentTop-messageH/2,messageH,v.feedback?F.color('state.failure'):C.muted);
- const inputY=contentTop-messageH-gap-hit/2,fieldWidth=width-pad*2,field=hud.node('RedemptionCodeField',panel,0,inputY,fieldWidth,hit),inputWidth=fieldWidth-2*CONTENT.iconGap*u,input=hud.node('RedemptionCodeInput',field,0,0,inputWidth,hit);
- // EditBox owns a background Sprite on its host; keep the field face on a child
- // so two UI renderers never compete for that host's render component.
- const bg=hud.node('RedemptionCodeFieldFace',field,0,0,fieldWidth,hit).addComponent(CompactGraphics);
- bg.node.setSiblingIndex(0);
- bg.fillColor=C.button;bg.roundRect(-fieldWidth/2,-hit/2,fieldWidth,hit,6*u);bg.fill();bg.strokeColor=C.gold;bg.lineWidth=u;bg.roundRect(-fieldWidth/2,-hit/2,fieldWidth,hit,6*u);bg.stroke();
- const edit=input.addComponent(EditBox);edit.inputMode=EditBox.InputMode.SINGLE_LINE;edit.inputFlag=EditBox.InputFlag.DEFAULT;edit.returnType=EditBox.KeyboardReturnType.DONE;edit.maxLength=64;
- field.on(Node.EventType.TOUCH_END,()=>edit.focus());
- edit.textLabel??=hud.text(input,'',0,0,inputWidth-4,font,C.ink,hit);
- edit.placeholderLabel??=hud.text(input,'',0,0,inputWidth-4,font,C.muted,hit);
- for(const label of [edit.textLabel,edit.placeholderLabel]){
-  // The engine places EditBox labels at the upper-left corner. Its editor prefab
-  // supplies this anchor, whereas dynamically-created Label nodes default to .5/.5.
-  const transform=label.node.getComponent(UITransform)!;transform.setAnchorPoint(0,1);transform.setContentSize(inputWidth-4,hit);label.node.setPosition(-inputWidth/2+2,hit/2);
-  label.fontSize=font;label.lineHeight=line;label.color=label===edit.textLabel?C.ink:C.muted;label.horizontalAlign=Label.HorizontalAlign.LEFT;label.verticalAlign=Label.VerticalAlign.CENTER;label.enableWrapText=false;label.overflow=Label.Overflow.CLAMP;applyRpgFont(label);
- }
- edit.string=v.code;edit.placeholder=t('entry.placeholder');
+ const inputY=contentTop-messageH-gap-hit/2,fieldWidth=width-pad*2,edit=goldTextField(hud,panel,'RedemptionCode',inputY,fieldWidth,hit,u,font,v.code,t('entry.placeholder')),input=edit.node;
  const inputState={edit,focused:false,lastBlur:0};inputs.set(hud,inputState);
  input.on('editing-did-began',()=>{inputState.focused=true;});
  input.on('editing-did-ended',()=>{v.code=edit.string;inputState.focused=false;inputState.lastBlur=Date.now();});

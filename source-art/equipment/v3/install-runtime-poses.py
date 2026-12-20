@@ -2,6 +2,11 @@
 import argparse
 import json
 from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / 'source-art/characters/2d-concepts/player-actions/equipment-v3/metadata.json'
@@ -77,10 +82,11 @@ def main():
     if {key: actions[key] for key in run_before} != run_before:
         raise SystemExit('Installer changed run-owned actions')
     output = json.dumps(manifest, ensure_ascii=False, indent=2) + '\n'
-    temporary = TARGET.with_name(TARGET.name + '.equipment-merge.tmp')
-    with temporary.open('w', encoding='utf-8', newline='\n') as stream:
-        stream.write(output)
-    temporary.replace(TARGET)
+    with art_work.staging(__file__) as staging:
+        temporary = staging / TARGET.name
+        with temporary.open('w', encoding='utf-8', newline='\n') as stream:
+            stream.write(output)
+        temporary.replace(TARGET)
     report = {'installed': installed, 'pending': missing, 'advancedRunsInstalled': advanced_runs,
               'pendingRuns': missing_runs, 'baseRunActionsUnchanged': True,
               'pixelEdits': False, 'inventoryOrRulesChanged': False}

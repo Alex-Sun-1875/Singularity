@@ -1,9 +1,10 @@
+const artWork = require('../../../tools/art-work.cjs');
 /* Run against the standard test Web export served by npm start -- test. */
 const fs = require('node:fs'), path = require('node:path'), assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../../..'), {chromium,devices}=require(path.join(root,'src/cocos/node_modules/playwright'));
 const follow=process.argv.includes('--follow'),shallow=process.argv.includes('--shallow'),fan=shallow||process.argv.includes('--fan'),wings=fan&&process.argv.includes('--wings'),mirror=wings&&process.argv.includes('--mirror'),refit=fan||process.argv.includes('--refit');
-const out=shallow?path.join(__dirname,'../warrior-ultimate-shallow-fan'):fan?path.join(__dirname,'../warrior-ultimate-halfmoon-fan'):refit?path.join(__dirname,'../warrior-ultimate-halfmoon-reference-fit'):__dirname;
-const tmp=path.join(root,(shallow?'src/.tmp/halfmoon-shallow-fan-range':fan?'src/.tmp/halfmoon-fan-range':refit?'src/.tmp/halfmoon-refit-range':'src/.tmp/halfmoon-training-20261205')+(mirror?'-wings-mirrored':wings?'-wings':follow?'':'-front')); fs.mkdirSync(tmp,{recursive:true});
+const out=artWork.output(shallow?path.join(__dirname,'../warrior-ultimate-shallow-fan'):fan?path.join(__dirname,'../warrior-ultimate-halfmoon-fan'):refit?path.join(__dirname,'../warrior-ultimate-halfmoon-reference-fit'):__dirname);
+const tmp=artWork.path((shallow?'halfmoon-shallow-fan-range':fan?'halfmoon-fan-range':refit?'halfmoon-refit-range':'halfmoon-training-20261205')+(mirror?'-wings-mirrored':wings?'-wings':follow?'':'-front')); fs.mkdirSync(tmp,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-webgl','--enable-unsafe-swiftshader','--mute-audio']});
  try {

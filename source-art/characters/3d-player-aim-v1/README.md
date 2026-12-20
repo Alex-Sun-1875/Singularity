@@ -1,5 +1,7 @@
 # 现有绘制场景中的3D主角对比 v1
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-09。用户希望简化斜向射箭与连续转身的制作。本轮复用仓库已有原生人物，提供可操作的对比入口：
 
 - [3D主角对比](http://127.0.0.1:7469/?view=2d&player=3d)：原绘制场景、原NPC/敌人，主角使用真实蒙皮模型，可连续转身、任意角度射箭。
@@ -37,4 +39,4 @@
 
 原始数据为 `runtime/report.json`、`runtime/scenes.json`，汇总为 `runtime/verification.json`。隔离采样并非自然通关全97地点。`runtime/rotation.gif`是8个采样视角组成的预览，不能用它代替连续转向数值检查。普通存档实按截图为 `runtime/ordinary-diagonal.png`；`runtime/aim-contact.jpg`供放大检查八个代表视角。
 
-2026-11-09 按用户要求新增[实际动作动图](runtime/player-3d-turn-and-shoot.gif)：181帧、20fps、9.05秒循环，包含完整360°连续转身，以及45°右上/225°左下拉弓与放箭；射箭段以约2/3速度慢放。由 `capture-animation.cjs`从当前Cocos构建的独立试玩配置逐帧采集实际蒙皮模型和飞箭，`assemble-animation.py`仅缩放、加字幕并编码GIF。没有生成新动作或改游戏代码，未操作用户存档。逐帧来源与时长见 `runtime/animation/frames.json`；640×657输出约3.19MiB，代表转向/释放帧已目视检查，运行页面错误为0。
+2026-11-09 按用户要求新增实际动作动图：181帧、20fps、9.05秒循环，包含完整360°连续转身，以及45°右上/225°左下拉弓与放箭；射箭段以约2/3速度慢放。由 `capture-animation.cjs`从当前Cocos构建的独立试玩配置逐帧采集实际蒙皮模型和飞箭，`assemble-animation.py`仅缩放、加字幕并编码GIF。没有生成新动作或改游戏代码，未操作用户存档。逐帧来源与时长见 `runtime/animation/frames.json`；640×657输出约3.19MiB，代表转向/释放帧已目视检查，运行页面错误为0。

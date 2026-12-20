@@ -1,6 +1,12 @@
 """Copy a finished Cocos output bit-for-bit; never builds or edits its source."""
 from pathlib import Path
 import argparse, datetime, hashlib, json, re, shutil, stat, time
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 LOCK=ROOT/'src/cocos/temp/taptap-build.lock'
@@ -37,9 +43,9 @@ def main():
  if len(mains)!=1:raise RuntimeError('Expected one unambiguous main index; do not freeze mixed or stale main bundles')
  main=mains[0];main_sha=digest(main,True)
  if args.expected_main_sha and args.expected_main_sha.lower()!=main_sha:raise RuntimeError('The live main SHA differs from the expected completed build')
- destination=(ROOT/args.destination).resolve() if args.destination else (ROOT/f'src/.tmp/meteor-v35-frozen-build-{main_sha[:12]}-{time.time_ns()}').resolve()
- temp_root=(ROOT/'src/.tmp').resolve()
- if not destination.is_relative_to(temp_root):raise RuntimeError('Frozen output must stay within the intended ignored src/.tmp directory')
+ destination=art_work.path(ROOT / args.destination) if args.destination else (art_work.path(f'meteor-v35-frozen-build-{main_sha[:12]}-{time.time_ns()}')).resolve()
+ temp_root=art_work.path()
+ if destination == temp_root or not destination.is_relative_to(temp_root):raise RuntimeError('Frozen output must stay within the external art work directory')
  if destination.exists():raise RuntimeError('Destination already exists; every frozen build must have its own new directory')
  original=source_map(source);unlocked();started=datetime.datetime.now(datetime.timezone.utc).isoformat()
  def checked_copy(src,dst):
@@ -60,8 +66,8 @@ def main():
   atomic_json(copy_manifest,proof)
   index={'sourceBuild':str(source),'servedSnapshot':str(destination),'compiledSha256':main_sha,'mainFile':proof['mainFile'],
          'runtimeFileCount':len(original),'copyManifest':str(copy_manifest),'copyManifestSha256':digest(copy_manifest)}
-  atomic_json(HERE/'snapshot.json',index)
-  print(json.dumps({'snapshotIndex':str(HERE/'snapshot.json'),**index},ensure_ascii=False))
+  atomic_json(ART_OUT/'snapshot.json',index)
+  print(json.dumps({'snapshotIndex':str(ART_OUT/'snapshot.json'),**index},ensure_ascii=False))
  except Exception as error:
   # Keep any incomplete copy as evidence. Never delete, move, or rewrite the live output.
   atomic_json(Path(str(destination)+'.freeze-failed.json'),{'sourceBuild':str(source),'unpublishedSnapshot':str(destination),'error':str(error)})

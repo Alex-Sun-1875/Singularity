@@ -1,4 +1,6 @@
 // Real compiled Cocos game; no module, texture or animation overrides.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=process.argv.includes('--build')?path.resolve(process.argv[process.argv.indexOf('--build')+1]):path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright')),probe=process.argv.includes('--probe'),training=process.argv.includes('--training');
@@ -38,13 +40,13 @@ async function run(){
    await page.waitForTimeout(300);
    const hud=await page.evaluate(()=>{const {app,cc}=motionStudy,sprite=app.hud.actionIcons.get('combat3'),frame=sprite.spriteFrame,texture=frame.texture,canvas=document.createElement('canvas');canvas.width=texture.width;canvas.height=texture.height;canvas.getContext('2d').drawImage(texture.image.data,0,0);cc.game.pause();return {family:app.session.state.combat.family,skill:app.session.state.combat.activeSlots[3],icon:app.hud.iconPaths.get('combat3'),texture: texture._uuid,rect:frame.rect,size:[texture.width,texture.height],atlas:canvas.toDataURL('image/png').split(',')[1]};});
    if(hud.skill!=='WAR_04'||hud.size[0]!==1024||hud.size[1]!==512||Math.abs(hud.rect.x-268.032)>.01||Math.abs(hud.rect.y-268.032)>.01)throw Error('HUD whirlwind atlas binding mismatch '+JSON.stringify({...hud,atlas:undefined}));
-   fs.writeFileSync(path.join(__dirname,'hud-icon-runtime-atlas.png'),Buffer.from(hud.atlas,'base64'));delete hud.atlas;
-   await page.screenshot({path:path.join(__dirname,'hud-icon-runtime-844.png')});
-   fs.writeFileSync(path.join(__dirname,'hud-icon-runtime.json'),JSON.stringify({gameHash,errors,consoleErrors,...hud},null,2));
+   fs.writeFileSync(path.join(artOutput,'hud-icon-runtime-atlas.png'),Buffer.from(hud.atlas,'base64'));delete hud.atlas;
+   await page.screenshot({path:path.join(artOutput,'hud-icon-runtime-844.png')});
+   fs.writeFileSync(path.join(artOutput,'hud-icon-runtime.json'),JSON.stringify({gameHash,errors,consoleErrors,...hud},null,2));
    if(errors.length||consoleErrors.length)throw Error('HUD runtime error');console.log('HUD whirlwind verified',hud);return;
   }
   for(const [id,def]of Object.entries(shots).filter(([id])=>!process.argv.includes('--shot')||id===process.argv[process.argv.indexOf('--shot')+1])){
-   const dir=path.join(root,'src/.tmp/warrior-pressure-wave-v20',training?'training':'field',probe?'probe':'final',id);fs.mkdirSync(dir,{recursive:true});
+   const dir=artWork.path('warrior-pressure-wave-v20',training?'training':'field',probe?'probe':'final',id);fs.mkdirSync(dir,{recursive:true});
    const info=await page.evaluate(def=>motionStudy.select(def),{...def,id}),metrics=[];
    for(let frame=0;frame<Math.round(def.seconds*30);frame++){
     const result=await page.evaluate(save=>{const image=motionStudy.next(save),{app,state}=motionStudy,pool=app.effects.warrior,active=pool.layers.filter(l=>l.node.active),crossings=[];for(const h of active.filter(l=>l.key.endsWith(':horizontal'))){const v=active.find(l=>l.key===h.key.replace(/:horizontal$/,':vertical'));if(v){const cc=motionStudy.cc,axis=l=>{const x=cc.Vec3.transformQuat(new cc.Vec3(),cc.Vec3.UNIT_X,l.node.worldRotation);return Math.atan2(cc.Vec3.dot(x,app.camera.node.up),cc.Vec3.dot(x,app.camera.node.right))*180/Math.PI;},d=Math.abs(axis(h)-axis(v))%180;crossings.push(180-Math.min(d,180-d));}}return {image,warrior:pool.inspect(),shield:app.effects.shields.inspect(),crossings,action:state.action?{id:state.action.skillId,elapsed:state.action.elapsed,duration:state.action.duration}:null};},!probe||[0,9,14,18,20,22,25,28,32,36,40,45,50,58,66,78,82].includes(frame));
@@ -71,9 +73,9 @@ async function run(){
   }
   const lifecycle=await page.evaluate(async()=>{await motionStudy.select({...{id:'WAR_04',family:'WAR',centre:.15,height:2.9,targets:[[2,0],[-1.1,1.65]],seconds:2.3}});for(let i=0;i<24;i++)motionStudy.next(false);const {app,state}=motionStudy,before=JSON.stringify(state.combat),activeBefore=app.effects.warrior.inspect().active.length;app.effects.clear(true);app.effects.update(app.session);const resumed=app.effects.warrior.inspect(),sameCore=before===JSON.stringify(state.combat);state.action=null;app.effects.update(app.session);const cancelled=app.effects.warrior.inspect().active.length;app.effects.clear();return {activeBefore,activeResumed:resumed.active.length,sameCore,cancelled,cleared:app.effects.warrior.inspect().active.length};});
   if(!lifecycle.sameCore||!lifecycle.activeBefore||!lifecycle.activeResumed||lifecycle.cancelled||lifecycle.cleared)throw Error('Whirlwind lifecycle failed');
-  fs.writeFileSync(path.join(__dirname,'runtime-lifecycle-'+(training?'training':'field')+'.json'),JSON.stringify(lifecycle,null,2));fs.writeFileSync(path.join(__dirname,'runtime-log-'+(training?'training':'field')+'.json'),JSON.stringify({gameHash,errors,consoleErrors},null,2));
+  fs.writeFileSync(path.join(artOutput,'runtime-lifecycle-'+(training?'training':'field')+'.json'),JSON.stringify(lifecycle,null,2));fs.writeFileSync(path.join(artOutput,'runtime-log-'+(training?'training':'field')+'.json'),JSON.stringify({gameHash,errors,consoleErrors},null,2));
   if(errors.length||consoleErrors.length)throw Error('Game console errors');
-  await page.setViewportSize({width:844,height:390});await page.evaluate(async()=>{const {app,cc}=motionStudy;cc.view.setFrameSize(844,390);app.hud.root.active=true;app.enabled=true;cc.game.resume();});await page.waitForTimeout(300);await page.screenshot({path:path.join(__dirname,'runtime-hud-'+(training?'training':'field')+'-844.png')});await page.evaluate(()=>{motionStudy.app.enabled=false;motionStudy.cc.game.pause();});
+  await page.setViewportSize({width:844,height:390});await page.evaluate(async()=>{const {app,cc}=motionStudy;cc.view.setFrameSize(844,390);app.hud.root.active=true;app.enabled=true;cc.game.resume();});await page.waitForTimeout(300);await page.screenshot({path:path.join(artOutput,'runtime-hud-'+(training?'training':'field')+'-844.png')});await page.evaluate(()=>{motionStudy.app.enabled=false;motionStudy.cc.game.pause();});
  }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

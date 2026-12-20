@@ -3,8 +3,15 @@ from pathlib import Path
 import importlib.util,json,hashlib
 from PIL import Image,ImageDraw
 import av
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/unified-shields-v21-feet/final';MEDIA=HERE/'media'
+CACHE=art_work.path('unified-shields-v21-feet/final');MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('previous_runtime',HERE.parent/'unified-shields-v20/runtime-media.py')
 previous=importlib.util.module_from_spec(spec);spec.loader.exec_module(previous);base=previous.base
 ORDER=previous.ORDER;NAMES=previous.NAMES;COLORS=previous.COLORS
@@ -25,7 +32,7 @@ def four(frame):
 def compare():
  out=Image.new('RGB',(1280,770),'#191614');d=ImageDraw.Draw(out)
  base.text(d,(24,35),'护盾脚部包覆 · 实际场景对比',34,'#e7bc7d',True)
- old=Image.open(ROOT/'src/.tmp/unified-shields-v20/final/fire-active/036.jpg').convert('RGB')
+ old=Image.open(art_work.path('unified-shields-v20/final/fire-active/036.jpg')).convert('RGB')
  for n,(name,source) in enumerate([('调整前 · 下沿挤在鞋底',old),('调整后 · 双脚留在罩内',image('fire-active',36))]):
   x=20+n*635
   base.text(d,(x+10,87),name,25,'#c4b6a4' if n==0 else '#ffb476',True)
@@ -64,6 +71,6 @@ def main():
   with av.open(str(MEDIA/(filename+'.mp4'))) as movie:
    s=movie.streams.video[0];assert s.frames==165 and float(s.average_rate)==30
  result['sourceHashes']={name:hashlib.sha256((ROOT/'src/cocos'/name).read_bytes()).hexdigest() for name in ['assets/scripts/features/combat/runtime/UnifiedShieldEffects.ts','assets/scripts/features/combat/runtime/Effects.ts']}
- (HERE/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(result,ensure_ascii=False),flush=True)
 if __name__=='__main__':main()

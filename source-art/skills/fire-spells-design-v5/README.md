@@ -1,5 +1,7 @@
 # 火系法术动态设计 v5
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 本轮依据当前 Cocos 3D 实现制作评审动画。角色、骨骼动作、技能的落点与几何来自现有游戏；通过临时 HTTP 响应替换渲染模块和火焰图集，没有写入正式技能、资源目录或构建产物。
 
 ## 技能定位
@@ -16,10 +18,10 @@
 
 ## 交付
 
-- [完整火系动画](media/fire-spells-motion.mp4)：赤焰枪 → 火墙 → 火海 → 陨石终极技能，30 fps 原速。
-- [陨石单独动画](media/meteor-ultimate-motion.mp4) / [GIF](media/meteor-ultimate-motion.gif)
-- [当前与设计对比](media/meteor-current-vs-design.mp4)：按真实命中时刻对齐；两侧均为完整模拟录制，没有用定格填充消散段。
-- [陨石阶段稿](media/meteor-ultimate-stages.jpg) / [火系效果总览](media/fire-kit-effects.jpg)
+- 完整火系动画：赤焰枪 → 火墙 → 火海 → 陨石终极技能，30 fps 原速。
+- 陨石单独动画 / GIF
+- 当前与设计对比：按真实命中时刻对齐；两侧均为完整模拟录制，没有用定格填充消散段。
+- 陨石阶段稿 / 火系效果总览
 - [图集来源与提示词摘要](provenance.json) / [运行检查记录](verification.json)
 
 ## 复现

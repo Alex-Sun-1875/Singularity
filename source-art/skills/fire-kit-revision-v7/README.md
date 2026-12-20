@@ -1,5 +1,7 @@
 # 火系技能组合修订 v7
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 本轮由用户提出扩大陨石、合并两个铺地火技能并新增火系技能；用户选择了“烈焰喷流：定向持续输出”。沿用已完成的火系动态图与当前 Cocos 3D 角色、场景和动作，只制作设计候选，没有改动正式源码、资源、发布配置或构建产物。
 
 ## 本轮方案
@@ -20,10 +22,10 @@
 
 ## 交付与验证边界
 
-- [完整动态设计](media/fire-kit-revision-motion.mp4)：喷流 → 合并火域 → 扩大陨石。
-- [喷流动画](media/flame-jet.mp4) / [GIF](media/flame-jet.gif)
-- [扩大陨石动画](media/meteor-expanded.mp4) / [新旧范围对比](media/meteor-range-comparison.mp4)
-- [设计总览](media/fire-kit-design-board.jpg)
+- 完整动态设计：喷流 → 合并火域 → 扩大陨石。
+- 喷流动画 / GIF
+- 扩大陨石动画 / 新旧范围对比
+- 设计总览
 - [候选规则](design.json)、[图像来源](provenance.json)、[原生预览检查](verification.json)、[媒体解码检查](media-validation.json)
 
 新旧陨石使用相同构建、摄像机、目标与随机种子，半径参数与原生主焰尺寸分别验证，原有目标的单次伤害不变。本轮录制未证实额外目标命中，不能据此宣称碰撞或地形遮挡已完成验收。

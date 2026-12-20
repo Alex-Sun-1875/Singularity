@@ -9,6 +9,11 @@ import numpy as np
 from PIL import Image, ImageOps
 from scipy import ndimage
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 COCOS = ROOT / 'src/cocos'
@@ -233,8 +238,7 @@ def install():
                     relief=dict(image='surface-relief.png',regions=dict(beacon=[2,2,*surface.size]),sheen=.72),
                     **layout,actions=actions())
     pack = runpy.run_path(str(COCOS/'tools/pack-boss-atlases.py'))['pack']
-    (COCOS/'temp').mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=COCOS/'temp') as scratch:
+    with tempfile.TemporaryDirectory(dir=ART_OUT) as scratch:
         folder = Path(scratch)
         atlas.save(folder/'beacon.png')
         lines = ['  '+json.dumps(k)+': '+json.dumps(v,separators=(',',':')) for k,v in manifest.items()]

@@ -5,10 +5,16 @@ from functools import lru_cache
 import argparse,hashlib,json,os
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-reference120-v14/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-reference120-v14/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS={
  'BASIC_WAR':('普攻三连','横向气浪起手，竖向气浪切入，末段交错收尾。',16),
  'WAR_01':('断空斩','沿用原稿波前，银白剑气主体不透明，交叉钝角 120°。',18),
@@ -106,8 +112,8 @@ def proof():
   'opacityPolicy':{'waveLayerPeak':1,'centralVertexOpacity':1,'coreTextureAlpha':255,'bodyGain':1.8,'state':'Opaque central body, with a soft outline, temporal entrance/exit and fading wake.'},
   'geometryRevision':{'base':'warrior-aura-v9','userReference':'user-reference.jpg','targetProjectedObtuseAngleDegrees':120,'targetProjectedAcuteAngleDegrees':60,'horizontalWave':'Original orientation, mesh, size and timing preserved','verticalWave':'Rotate only the crossing plane around the attack direction to meet the visible 120-degree target'},
   'productionIntegration':False,'platformPerformance':'TapTap device performance not assessed'}
- data['files']={str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
+ data['files']={str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (BASE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name not in {'provenance.json','palette-provenance.json'} and '__pycache__' not in str(p)}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
 
 if __name__=='__main__':
  parser=argparse.ArgumentParser();parser.add_argument('mode',choices=['video','gifs','stills','verify','sample']);args=parser.parse_args();verify(['WAR_01'] if args.mode=='sample' else SHOTS)

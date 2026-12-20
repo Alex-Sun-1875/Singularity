@@ -23,7 +23,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "edits/dynamic"
+WORK = HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
+OUT = WORK / "edits/dynamic"
 spec = importlib.util.spec_from_file_location("dynamic_pose_helpers", HERE / "prepare_v5.py")
 helpers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helpers)

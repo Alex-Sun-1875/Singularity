@@ -1,36 +1,16 @@
 import {installEconomyRewards} from '../../economy/common/EconomyRewards';
-import {installEarlyChapterContent} from '../campaign/EarlyChapterContent';
-import {installCampaignExperience} from '../progression/CampaignExperience';
-import type { AreaDef, ExitDef, Point } from '../../core/Contracts';
-import {NAILOS_TRAIL_OPEN} from '../chapters/MainStoryBosses';
-import {installJourney} from '../journey/ChapterJourney';
-import {installCampaign} from './CampaignWorld';
+import {installPetJourneys} from '../pets/PetJourneys';
+import {p} from './AreaDefinitions';
+import {TOWN_DOOR_WIDTH} from './Travel';
 import {undergroundAccessPiers} from './UndergroundAccess';
 import {installVisits} from './VisitInteriors';
-import {installRiverFields} from '../chapters/chapter-03/RiverFields';
-import {installUndercityPassages} from './UndercityPassages';
-import {installPalaceDungeons} from './PalaceDungeons';
-import {CAMPAIGN_EVENTS} from '../campaign/CampaignEvents';
-import {CAMPAIGN_ENEMY_TEMPLATES} from '../campaign/Campaign';
-import {FIELD_DISCOVERIES} from '../campaign/FieldQuests';
-import {worldText} from '../../world/locales';
-import {installCampaignScenes} from '../cinematics/CampaignScenes';
-import {installMonsterEcology} from './MonsterEcology';
-import {installGrowingSources,GROWING_SCENES} from '../equipment/GrowingEquipment';
-import {installCampaignCombat} from '../campaign/CampaignBattles';
-import {installSideBosses,placeSideBossRematches} from '../chapters/chapter-02/SideBosses';
-import {installPetJourneys} from '../pets/PetJourneys';
-import {installTreasure} from '../treasure/TreasureCatalog';
-import {installHighlandErrands} from '../../chapters/chapter-02/common/HighlandErrands';
-
-// Local coordinates are metres: +X east and +Z north. Atlas coordinates are
-// composition references only; each scene has its own continuous walking space.
+import type {AreaDef,ExitDef,Point} from '../../core/Contracts';
 import {BORDER_AREAS,R1_ROADS} from '../chapters/chapter-01/Areas';
-import {BELL_VAULT_AREAS} from '../chapters/chapter-03/Areas';
-import {p} from './AreaDefinitions';
-export {R1_ROADS} from '../chapters/chapter-01/Areas';
+import {installRoadHunts} from './MonsterEcology';
+import {installEggRoad,roadHunts} from '../chapters/chapter-01/EggRoad';
 
-export const AREAS:Record<string,AreaDef>={...BORDER_AREAS,...BELL_VAULT_AREAS};
+export {R1_ROADS};
+export const AREAS:Record<string,AreaDef>={...BORDER_AREAS};
 
 type Side = 'north'|'east'|'south'|'west';
 function sideToward(from: AreaDef, to: AreaDef): Side {
@@ -60,7 +40,7 @@ for (const current of Object.values(AREAS).filter(a => /^S\d\d$/.test(a.id))) {
 for (const [a,b] of R1_ROADS) {
   const ap = roadPorts.get(`${a}:${b}`)!, bp = roadPorts.get(`${b}:${a}`)!;
   AREAS[a].exits.push({ id:`road-${a}-${b}`,to:b,label:`前往${AREAS[b].name}`, ...ap.at, entry:bp.entry });
-  AREAS[b].exits.push({ id:`road-${b}-${a}`,to:a,label:`返回${AREAS[a].name}`, ...bp.at, entry:ap.entry });
+  AREAS[b].exits.push({ id:`road-${b}-${a}`,to:a,label:`前往${AREAS[a].name}`, ...bp.at, entry:ap.entry });
 }
 
 function passage(a: string, b: string, aPoint: Point, bPoint: Point, id: string, aLabel: string, bLabel: string, flag?: string): ExitDef {
@@ -100,57 +80,30 @@ for(const building of AREAS.S01.buildings){
     const street=(offset:number)=>p(building.x+n.x*(edge+offset),building.z+n.z*(edge+offset));
     const id='door-town-'+room.id.slice(-1)+(side===front?'':'-'+side);
     const entry=side===front?'街门':'侧门';
-    town.exits.push({id:id+'-S01',to:room.id,label:'走进'+room.name,...street(.58),entry:local(-1.55),doorway:{threshold:street(-.55),direction:p(-n.x,-n.z)}});
-    room.exits.push({id:id+'-'+room.id,to:'S01',label:'从'+entry+'走上镇街',...local(-1.15),entry:street(1.45),doorway:{threshold:local(-.51),direction:n}});
+    town.exits.push({id:id+'-S01',to:room.id,label:'走进'+room.name,...street(.58),entry:local(-1.55),doorway:{threshold:street(-.55),direction:p(-n.x,-n.z),width:TOWN_DOOR_WIDTH}});
+    room.exits.push({id:id+'-'+room.id,to:'S01',label:'从'+entry+'走上镇街',...local(-1.15),entry:street(1.45),doorway:{threshold:local(-.51),direction:n,width:TOWN_DOOR_WIDTH}});
   }
 }
 
-passage('S07','U1-01',p(-15,32),p(0,-54),'E01','拉开普通插销，走下磨坊地窖','沿干阶回废磨坊村','e01_open');
-passage('S13','U1-03',p(-14,32),p(0,54),'E02','从上方放下固定梯，进入采掘廊','攀梯回旧石场','e02_open');
-passage('U1-02','S17',p(16,30),p(15,30),'E03','从内侧解开石门，走向峭壁洞窟','通过已解开的石门回声洞','e03_open');
-passage('S15','U2-01',p(-15,30),p(0,-50),'E04','沿稳定干阶进入西北前厅','沿干阶回古渠泵院');
-const sluiceDoor=passage('U1-01','U1-11',p(-20,-55),p(0,-54),'u1-bell-sluice','沿暗仓南侧干阶进入沉钟闸室','沿原路返回暗仓货栈');
-sluiceDoor.requires=NAILOS_TRAIL_OPEN;
-sluiceDoor.storyGate=true;
-passage('U1-01','U1-02',p(-66,0),p(62,0),'u1-corridor-0102','沿岩廊去回声洞','沿岩廊回地下货栈');
-passage('U1-01','U1-03',p(66,0),p(-70,0),'u1-corridor-0103','进入分段支护的采掘廊','沿装卸道回地下货栈');
-passage('U1-01','U1-04',p(0,56),p(0,-62),'u1-corridor-0104','顺着面包气味去工匠旧居','沿公共通道回地下货栈');
-passage('U1-02','U1-04',p(0,56),p(-70,0),'u1-corridor-0204','沿干坡去工匠旧居','从居所侧门去回声洞');
-passage('U1-04','U1-05',p(70,0),p(-72,0),'u1-corridor-0405','穿过工作带去囚工监区','沿检修通道回工匠旧居');
+passage('S07','U1-01',p(-15,32),p(0,-54),'E01','拉开普通插销，走下磨坊地窖','沿干阶回断轮磨坊','e01_open');
+passage('S13','U1-03',p(-14,32),p(0,54),'E02','从上方放下固定梯，进入断链矿廊','攀梯回断镐石场','e02_open');
+passage('U1-02','S17',p(16,30),p(15,30),'E03','从内侧解开石门，走向峭壁洞窟','通过已解开的石门回鸣岩洞厅','e03_open');
+passage('U1-01','U1-11',p(-20,-55),p(0,-54),'u1-bell-sluice','沿暗仓南侧干阶进入沉钟闸室','沿原路返回暗仓货栈');
+passage('U1-01','U1-02',p(-66,0),p(62,0),'u1-corridor-0102','沿岩廊去鸣岩洞厅','沿岩廊回暗仓货栈');
+passage('U1-01','U1-03',p(66,0),p(-70,0),'u1-corridor-0103','进入分段支护的断链矿廊','沿装卸道回暗仓货栈');
+passage('U1-01','U1-04',p(0,56),p(0,-62),'u1-corridor-0104','顺着面包气味去余火居所','沿公共通道回暗仓货栈');
+passage('U1-02','U1-04',p(0,56),p(-70,0),'u1-corridor-0204','沿干坡去余火居所','从居所侧门去鸣岩洞厅');
+passage('U1-04','U1-05',p(70,0),p(-72,0),'u1-corridor-0405','穿过工作带去铁锁监区','沿检修通道回余火居所');
 
-installCampaign(AREAS);
-installUndercityPassages(AREAS);
-for(const area of Object.values(AREAS))for(const exit of area.exits)area.obstacles.push(...undergroundAccessPiers(exit));
-installMonsterEcology(AREAS);
-installCampaignCombat(AREAS);
-installSideBosses(AREAS);
-installGrowingSources(AREAS);
-placeSideBossRematches(AREAS);
-installJourney(AREAS);
-installCampaignScenes(AREAS);
-installEarlyChapterContent(AREAS);
-installPetJourneys(AREAS);
-installHighlandErrands(AREAS);
-installRiverFields(AREAS);
-// Prerequisites name their real source and location rather than internal flag IDs.
-for(const event of Object.values(CAMPAIGN_EVENTS))for(const flag of [...event.requires??[],...event.requiresAny??[]]){
- if(event.prerequisiteHints?.[flag])continue;
- const source=Object.values(CAMPAIGN_EVENTS).find(e=>e.sets?.includes(flag)||e.choices?.some(c=>c.sets.includes(flag)));
- const legacy:Record<string,string>={workers_released:'release_workers',gate_raised:'captain_gate'};
- const clue=Object.values(AREAS).flatMap(area=>area.objects.filter(o=>o.evidence===flag||legacy[flag]&&o.action===legacy[flag]).map(object=>({area,object})))[0];
- const area=source?AREAS[source.area]:clue?.area,label=source?.label??clue?.object.label;
- const boss=flag.startsWith('boss_defeated:')?flag.slice(14):'',arena=boss?Object.values(AREAS).find(a=>a.enemies.some(e=>e.bossId===boss)):undefined;
- const discovery=FIELD_DISCOVERIES.find(d=>d.flag===flag),scene=GROWING_SCENES.find(s=>s.flag===flag);
- const hint=area&&label?worldText('interaction.prerequisite',{area:area.name,label}):arena?worldText('interaction.defeat',{area:arena.name,label:CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??arena.name}):discovery?worldText('interaction.discovery',{chapter:discovery.chapter,name:discovery.name}):scene?worldText('interaction.investigate',{area:AREAS[scene.area].name,label:scene.label}):flag==='workers_returned'?worldText('interaction.returnWorkers'):undefined;
- if(hint)(event.prerequisiteHints??={})[flag]=hint;
+for(const area of Object.values(AREAS)){
+ area.campaignRegion=area.id.startsWith('U1-')?'U1':'R1';
+ for(const exit of area.exits)area.obstacles.push(...undergroundAccessPiers(exit));
 }
-
-
-installCampaignExperience(AREAS);
-installEconomyRewards(AREAS);
-installPalaceDungeons(AREAS);
+installEggRoad(AREAS);
+installRoadHunts(AREAS,roadHunts);
+installPetJourneys(AREAS);
 installVisits(AREAS);
-installTreasure(AREAS);
+installEconomyRewards(AREAS);
 
 export function getArea(id: string): AreaDef {
   const found = AREAS[id];

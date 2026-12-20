@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {Point,WorldQuery} from '../assets/scripts/core/Contracts';
+import {guildVault} from '../assets/scripts/treasure/common/GuildVault';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {DOCK_JOBS,DOCK_POSTINGS,type DockJob} from '../assets/scripts/data/chapters/chapter-01/DockBounties';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
@@ -18,6 +19,9 @@ const midnight=Date.UTC(2026,11,16,16);
 function session(level=6,w=world,clock=()=>midnight-1000){
  const game=new GameSession(73013,w,clock);
  awardXp(game.state.progression,'fixture',cumulativeXp(level));
+ game.enter(inn,mira);game.interact(mira);game.choose('accept');
+ // The current prologue gates the roads out of town at the cart.
+ game.state.flags['egg-road-cart']=true;
  game.enter(inn,board);
  return game;
 }
@@ -40,11 +44,11 @@ test('level one can sign either field bounty, retain the order and still browse 
   const g=session(1);
   g.interact(board);
   assert.deepEqual(g.mercenaries.guildOffers().map(o=>o.kind),['wanted','hunt']);
-  assert.equal(g.mercenaries.postings().length,3);
+  assert.equal(g.mercenaries.postings().length,2);
   const action=g.state.dialogue!.options.find(o=>o.id.startsWith('sign:'+kind+':'));
   assert.ok(action);g.choose(action.id);
   const b=g.state.bounty!;
-  assert.equal(b.level,1);assert.equal(b.kind,kind);assert.equal(b.area,'S02');
+  assert.equal(b.level,1);assert.equal(b.kind,kind);assert.equal(b.area,kind==='wanted'?'S01':'S02');
   assert.equal(b.continuous,false);assert.deepEqual(restore(g).state.bounty,b);
  }
 });
@@ -171,7 +175,7 @@ test('retry keeps the signed case, current encounter, and counter until delivery
  assert.equal(resumed.state.enemies.filter(e=>e.id===bountyTarget(before)).length,1);
 });
 
-test('a timed-out pursuit across midnight keeps the case, gem and letter credit without gold',()=>{
+test('a timed-out pursuit across midnight keeps the case, chest and letter credit without gold',()=>{
  let now=midnight-1000;
  const g=session(6,world,()=>now),b=sign(g,'seal',true)!;
  g.enter(AREAS[b.area]);
@@ -196,7 +200,8 @@ test('a timed-out pursuit across midnight keeps the case, gem and letter credit 
  assert.equal(resumed.bountyLedger().records.length,1);
  assert.equal(resumed.state.player.gold,gold);
  assert.equal(resumed.state.gems.drills,1);
- assert.equal(Object.values(resumed.state.gems.bank).reduce((a,b)=>a+b,0),5);
+ assert.deepEqual(resumed.state.gems.bank,{});
+ assert.deepEqual(guildVault(resumed.state,-1).boxes.map(b=>b.category),['weaponBox']);
 });
 
 // Drive the actual inputs, collisions, combat and travel without a renderer.
@@ -237,7 +242,8 @@ function runRoute(job:DockJob|'wanted'|'hunt'){
   assert.equal(paid.length,1);assert.equal(paid[0].level,1);assert.equal(paid[0].kind,job);
   // Clearing packs en route can independently award a drill.
   assert.equal(s.gems.drills-drillsBeforeTurnIn,1);assert.equal(returns,1);
-  assert.deepEqual(restore(g).bountyLedger().records,paid);return;
+  assert.deepEqual(restore(g).bountyLedger().records,paid);
+  assert.deepEqual(guildVault(s,-1).boxes.map(b=>b.category),[job==='hunt'?'spiritBox':'weaponBox']);return;
  }
  assert.equal(s.bounty?.serial,4,job+' '+s.area+' '+pilot.status);
  assert.equal(s.bounty?.kind,job);assert.equal(s.bounty?.variant,1);

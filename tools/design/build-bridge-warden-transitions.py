@@ -8,6 +8,11 @@ from uuid import NAMESPACE_URL, uuid5
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_fill_holes, distance_transform_edt, gaussian_filter, label, map_coordinates
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -506,7 +511,7 @@ def main():
         part = frame.resize((80, 80), Image.Resampling.LANCZOS)
         contact.paste(part, (col*85, 11), part)
         draw.text((col*85+3, 2), DIRECTIONS[col], fill='white')
-    contact.save(ROOT/'src/cocos/temp/warden-transitions-review.jpg', quality=91)
+    contact.save(art_work.directory('bridge-warden')/'warden-transitions-review.jpg', quality=91)
     print(atlas.size, len(frames), sha256((RUNTIME/(ATLAS+'.png')).read_bytes()).hexdigest())
 
 

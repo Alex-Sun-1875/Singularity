@@ -5,6 +5,12 @@ import json
 import math
 from pathlib import Path
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parents[4]
 TARGET = ROOT / 'src/cocos/assets/resources/flat2d/characters/raphael/manifest.json'
@@ -144,12 +150,13 @@ def main():
                   image: hashlib.sha256((TARGET.parent / image).read_bytes()).hexdigest()
                   for image in sorted(images)}}
     if not args.dry_run:
-        backup = HERE / 'manifest-before-hero-v4.json'
+        backup = ART_OUT/'manifest-before-hero-v4.json'
         if not backup.is_file():
             backup.write_text(json.dumps(original, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
-        temporary = TARGET.with_suffix('.hero-v4.tmp')
-        temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
-        temporary.replace(TARGET)
+        with art_work.staging(__file__) as staging:
+            temporary = staging / TARGET.name
+            temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+            temporary.replace(TARGET)
         (HERE / 'runtime-install.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(report, ensure_ascii=False))
 

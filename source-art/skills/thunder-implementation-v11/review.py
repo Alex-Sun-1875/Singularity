@@ -9,11 +9,17 @@ from pathlib import Path
 import av
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CACHE = ROOT / 'src/.tmp/thunder-implementation-v11/validated/implemented'
-MEDIA = HERE / 'media'
+CACHE = art_work.path('thunder-implementation-v11/validated/implemented')
+MEDIA = art_work.directory(ART_OUT, 'media')
 CASES = {'THU_01':'雷矛 · 短促主雷', 'CHAIN_R5':'连锁闪电 · 近邻传播', 'NETWORK_R5':'雷网 · 分叉爆发与地面雷晕'}
 spec = importlib.util.spec_from_file_location('previous_review', HERE.parent/'thunder-noncrossing-v10/review.py')
 previous = importlib.util.module_from_spec(spec)
@@ -152,9 +158,9 @@ def main():
               'platform':'Local Cocos Web validation, TapTap device validation pending',
               'userArtAcceptance':'Pending','compiledGameHash':read(case)['gameHash'],'cases':results,
               'assetSource':'Approved v8 reference strip, byte-identical; no new model generation',
-              'sourceHashes':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [ROOT/'src/cocos/assets/scripts/features/combat'/name for name in ['common/PureCombat.ts','runtime/NativeSkillVfx.ts','runtime/SkillEnergyStrokes.ts','runtime/ThunderArcField.ts','runtime/ThunderGroundAura.ts','runtime/Effects.ts']]},
-              'files':{str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
-    (HERE/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+              'sourceHashes':{str(art_work.relative(p, ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [ROOT/'src/cocos/assets/scripts/features/combat'/name for name in ['common/PureCombat.ts','runtime/NativeSkillVfx.ts','runtime/SkillEnergyStrokes.ts','runtime/ThunderArcField.ts','runtime/ThunderGroundAura.ts','runtime/Effects.ts']]},
+              'files':{str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps({case:{'damaged':len(r['damaged']),'missed':len(r['missed']),'maxConnections':r['maxConnectionsIncludingEntry'],'aftermathSeconds':r['aftermathDurationObserved'],'curveCrossingFrames':len(r['strongCurveCrossings'])} for case,r in results.items()},ensure_ascii=False))
 
 

@@ -5,7 +5,7 @@ import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import type {Point} from '../../core/Contracts';
 import {isMinigameRuntime} from '../../platform/RuntimePlatform';
-import {UI_PANEL_HEADER} from '../../shared/ui/UiChrome';
+import {UI_FRAME_LAYOUT,UI_PANEL_HEADER} from '../../shared/ui/UiChrome';
 import {viewportMetrics} from '../../platform/ViewportMetrics';
 import {AtlasUi as UI} from '../../shared/ui/AtlasUi';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -21,16 +21,19 @@ import {PREPARATION_DESIGN as D,PREPARATION_SKINS,servicePanelSize} from '../../
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {MapPanel,fitMapLocation,type MapFocus} from '../../navigation/runtime/MapPanel';
 import {BOUNTY_KINDS,BOUNTY_POLICIES,BOUNTY_LEVEL,BOUNTY_LIMIT,bountyBands,bountyGold,bountyWanted,bountyRoll,type BountyKind,type BountyPolicy} from '../../automation/common/Bounty';
+import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
+import {rewardBandChance} from '../../shared/ui/RewardLayout';
 import {shopChapter} from '../../data/trading/Shops';
-import {GEM_STATS,GEM_STAT_NAMES,gemName,gemLevelName} from '../../data/gems/Gems';
-import {gemArtworkPath,mountGemArtwork} from '../../gems/runtime/GemArtwork';
+import {EGG_ORDER} from '../../data/chapters/chapter-01/EggRoad';
+import {CHEST_GRADES,CHEST_TYPES,postingChest} from '../../data/treasure/BountyChests';
+import {chestArt} from '../../treasure/runtime/ChestArt';
 import {AREAS} from '../../data/world/WorldData';
-import {guildVault,opening,discovery,bountyBox} from '../../treasure/common/GuildVault';
-import {GUILD_TIERS,WEEKLY_ORDERS,GUILD_MAP_LEVEL} from '../../data/automation/GuildRewards';
+import {bountyBox} from '../../treasure/common/GuildVault';
+import {type GuildTier} from '../../data/automation/GuildRewards';
 import {boardOpen,GUILD,POSTINGS} from '../common/MercenaryContracts';
 import {boardFor,GUILD_BOARDS,legendary,GUILD_JOBS,GUILD_POSTINGS,isGuildJob} from '../../data/automation/GuildPostings';
 import {guildTerms,guildVariant} from '../../automation/common/Bounty';
-import {guildSteps} from '../locales/MercenaryText';
+import {chestLabel,guildSteps} from '../locales/MercenaryText';
 import {boardEntries,journalEntries,journalEntry,defaultJournalEntry,journalMarkers,type JournalEntry,type JournalTarget,type JournalAction} from '../common/AdventureJournal';
 import {mercenaryText} from '../locales/MercenaryText';
 import {journalUiText as T} from '../locales/AdventureJournalUiText';
@@ -51,7 +54,7 @@ export class AdventureJournalPanel {
  private expanded=new Set<number>([1]);private futureOpen=false;private offsets=new Map<string,number>();
  private treasureExpanded=new Set<number>();
  private reportOnly=false;
- private tab:'list'|'auto'|'report'|'starter'|'letters'|'vault'='list';
+ private tab:'list'|'auto'|'report'|'starter'|'letters'='list';
  private choosingBoard=false;private rotate=false;private first=false;
  private lastJob:typeof GUILD_JOBS[number]='seal';
  private kind:BountyKind='wanted';private policy:BountyPolicy='low';
@@ -112,7 +115,7 @@ export class AdventureJournalPanel {
    else if(value==='dock')this.kind=this.lastJob;
    else if(value==='letters'){this.tab=value;this.kind=this.lastJob;}
    else if(value==='safe'||value==='low'||value==='best')this.policy=value;
-   else if(value==='list'||value==='vault'||value==='auto'||value==='report'||value==='starter'){
+   else if(value==='list'||value==='auto'||value==='report'||value==='starter'){
     if((value==='list'||value==='auto')&&this.game&&isGuildJob(this.kind)&&!boardOpen(this.game.state,boardFor('seal'))){
      this.kind='wanted';
     }
@@ -221,7 +224,7 @@ export class AdventureJournalPanel {
   this.tree=UI.place(book,new GComponent(),'JournalDirectory',bodyX-x,bodyY-y,side,bodyH);
   this.right=UI.place(book,new GComponent(),'JournalReadingPane',this.layout.rightX-x,bodyY-y,this.layout.rightW,bodyH);
   const border=UI.place(book,new GComponent(),'BookMetalFrame',0,0,pw,ph);border.touchable=false;
-  UiSkin.asset(border.node,D.frame.asset,pw,ph,true,D.frame.pixelScaleLogical*u).node.setPosition(pw/2,-ph/2);
+  UiSkin.asset(border.node,UI_FRAME_LAYOUT.panelSkin,pw,ph,true,D.frame.pixelScaleLogical*u).node.setPosition(pw/2,-ph/2);
   this.hud.modalDisposers.add(this.dispose);this.renderHeader();this.renderTree(true);this.renderRight();
  }
  private chapterCaption?:Label;
@@ -382,10 +385,10 @@ export class AdventureJournalPanel {
  }
  private guildHeader(header:GComponent){
   const u=this.unit,done=this.game!.bountyLedger().records.length;
-  for(const [i,id] of (['list','auto','letters','vault','report'] as const).entries()){
+  for(const [i,id] of (['list','auto','letters','report'] as const).entries()){
    if(this.reportOnly&&id!=='report')continue;
    const active=this.tab===id||id==='list'&&this.tab==='starter';
-   const tab=this.button(header.node,mercenaryText(id),(this.reportOnly?340:225+i*78)*u,32*u-this.hit/2,78*u,'journal:guild:'+id,false,!this.reportOnly,true,15*u);
+   const tab=this.button(header.node,mercenaryText(id),(this.reportOnly?340:240+i*90)*u,32*u-this.hit/2,90*u,'journal:guild:'+id,false,!this.reportOnly,true,15*u);
    tab.getComponentInChildren(Label)!.color=F.color(active?D.colorRoles.selected:D.colorRoles.ink);
    if(active)UiSkin.asset(tab,'prep-active-v5',72*u,7*u,false).node.setPosition(0,-this.hit/2+8*u);
   }
@@ -406,7 +409,7 @@ export class AdventureJournalPanel {
    g.strokeColor=F.color('text.preparationAccent',90);g.lineWidth=.7*u;g.moveTo(0,-99*u);g.lineTo(0,99*u);g.stroke();
   };
   const text=(value:string,x:number,y:number,w:number,size=14,color=ink,align=Label.HorizontalAlign.LEFT)=>this.guildText(p,value,x,y,w,size,color,align);
-  const gem=(tier:number,x:number,y:number,size=23)=>mountGemArtwork(p,tier,size*u).setPosition(x*u,-y*u);
+  const chest=(parent:Node,tier:GuildTier,x:number,y:number,size=25)=>UiSkin.sprite(parent,chestArt(tier,false),size*1.24*u,size*u,Color.WHITE,'contain').node.setPosition(x*u,-y*u);
   const coin=(x:number,y:number)=>UiSkin.asset(p,D.artwork.coin,16*u,16*u,false).node.setPosition(x*u,-y*u);
   const footer=host.height-this.hit,inset=6*u,right=host.width-inset-this.footerWidth;
   const cta=(title:string,action:string,enabled=true)=>this.footerButton(p,title,right,footer,action,true,enabled);
@@ -417,55 +420,29 @@ export class AdventureJournalPanel {
   };
   UI.image(sheet,'GuildFooter','prep-shell-rule-v5',0,footer-6*u,host.width,6*u,Color.WHITE);
   const colors=[C.ink,new Color(137,205,159),new Color(128,202,229),new Color(202,171,232),new Color(248,204,128),new Color(246,138,124)];
-  if(this.tab==='vault'){
-   const vault=guildVault(s,ledger.week),boxes=vault.boxes.filter(b=>!opening(s,b.id)?.paid);
-   const w=344*u,h=footer-53*u,rowH=Math.max(this.hit,54*u);
-   const column=(x:number,n:number)=>RpgPanel.scroll(this.hud,p,x*u+w/2,-42*u-h/2,w,h,Math.max(h,n*rowH),u);
-   text(t('storage'),6,4,186,17,gold);text(t('vaultCount',{n:boxes.length}),192,7,154,13,muted,end);
-   divide(366);rule(5,32,342);rule(384,32,342);
-   text(t('map'),385,4,142,17,gold);text(s.progression.level>=GUILD_MAP_LEVEL&&ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('weekly',{n:Math.min(ledger.ordinary,WEEKLY_ORDERS)}),520,7,210,13,muted,end);
-   const list=column(6,boxes.length),maps=column(385,vault.maps.length);
-   if(!boxes.length)text(t('emptyVault'),6,103,344,14,muted,Label.HorizontalAlign.CENTER);
-   if(!vault.maps.length)text(s.progression.level<GUILD_MAP_LEVEL?t('mapClosed',{level:GUILD_MAP_LEVEL}):ledger.ordinary>=WEEKLY_ORDERS?t('weekMap'):t('noMap'),385,103,344,14,muted,Label.HorizontalAlign.CENTER);
-   boxes.forEach((box,i)=>{
-    const r=opening(s,box.id),y=i*rowH;
-    this.guildText(list,t(GUILD_TIERS[box.tier])+' · Lv'+box.level,-165,y/u+4,200,15,colors[box.tier]);
-    this.guildText(list,r?t('rollResult',{n:Math.max(...r.rolls)}):t('stored'),-165,y/u+25,198,12,muted);
-    this.button(list,t(r?'claimBox':'rollBox'),39*u,y,128*u,'choice:open:'+box.id,false,true,false,14*u);
-   });
-   vault.maps.forEach((m,i)=>{
-    const found=discovery(s,m.id),y=i*rowH;
-    this.guildText(maps,AREAS[m.area].name,-165,y/u+4,200,15,ink);
-    this.guildText(maps,m.bonus?t('mapReward'):t('weeklyLead')+' '+(i+1),-165,y/u+25,195,12,muted);
-    this.button(maps,t(found?'claimBox':'takeMap'),39*u,y,128*u,'choice:'+(found?'find:':'track:')+m.id);
-   });
-   footerHint(t('vaultNote'));cta(t('backBoard'),'journal:guild:list');return;
-  }
   if(this.tab==='report'){
    divide(364);
    const records=ledger.records.map(order=>({order,...bountyRoll(s.seed,order,order.outcome)}));
    text(t('summary'),6,4,207,17,gold);text(t('total',{n:count}),220,7,121,12,muted,end);rule(5,35,338);
-   const tiers=Array.from(new Set([...bountyBands(s.progression.level).map(row=>row.tier),...records.map(r=>r.tier)])).sort((a,b)=>a-b);
-   tiers.forEach((tier,i)=>{
-    const w=338/tiers.length,x=5+i*w;
-    gem(tier,x+w/2,72,39);text(gemLevelName(tier)+'级 ×'+records.filter(r=>r.tier===tier).length,x,94,w,13,colors[tier],Label.HorizontalAlign.CENTER);
+   CHEST_GRADES.forEach((grade,i)=>{
+    const tier=(i+1) as GuildTier,w=338/5,x=5+i*w;
+    chest(p,tier,x+w/2,64,36);
+    text(t(grade)+' ×'+records.filter(r=>r.tier===tier).length,x,86,w,13,colors[tier],Label.HorizontalAlign.CENTER);
    });
-   GEM_STATS.forEach((stat,i)=>{
-    text(GEM_STAT_NAMES[stat],5+68*i,119,68,12,muted,Label.HorizontalAlign.CENTER);
-    text('×'+records.filter(r=>r.stat===stat).length,5+68*i,138,68,14,gold,Label.HorizontalAlign.CENTER);
+   CHEST_TYPES.forEach((type,i)=>{
+    text(t(type)+' ×'+records.filter(r=>bountyBox(r.order)?.category===type).length,5+112*i,126,112,13,gold,Label.HorizontalAlign.CENTER);
    });
    rule(5,169,338);text(t('drill',{n:count}),6,183,170,14,muted);coin(245,195);text(t('earned',{n:records.reduce((n,r)=>n+r.gold,0)}),255,183,86,14,gold,end);
    text(t('history'),381,4,146,17,gold);text(t('guide'),510,7,220,11,muted,end);rule(380,30,351);
    if(!count)text(t('none'),382,91,344,14,muted,Label.HorizontalAlign.CENTER);
    const list=RpgPanel.scroll(this.hud,p,555*u,-123*u,350*u,171*u,records.length*42*u,u);
-   records.forEach(({order,first,second,stat,tier,gold:amount},i)=>{
+   records.forEach(({order,tier,gold:amount},i)=>{
     const y=i*42+9;
     const box=bountyBox(order);
-    if(box)this.guildText(list,t(GUILD_TIERS[box.tier]),-170,y+16,66,11,colors[box.tier]);
+    if(box)this.guildText(list,chestLabel(tier,box.category),-170,y+15,194,12,colors[tier]);
     this.guildText(list,legendary(order.kind)?t('legend'):isGuildJob(order.kind)?t(`${order.kind}Type`):t(bountyWanted(order)?'wanted':'hunt'),-170,y,42,13,muted);
-    this.guildText(list,first.join('/')+(second.length?' → '+second.join('/'):order.outcome==='lost'?' ×':''),-129,y,132,12,gold);
-    mountGemArtwork(list,tier,19*u).setPosition(16*u,-(y+12)*u);
-    this.guildText(list,GEM_STAT_NAMES[stat],30,y,84,12,colors[tier]);
+    this.guildText(list,t(order.outcome==='won'?'wonJob':order.outcome==='lost'?'lostJob':'paidJob'),-129,y,132,12,gold);
+    chest(list,tier,66,y+14,26);
     UiSkin.asset(list,D.artwork.coin,14*u,14*u,false).node.setPosition(132*u,-(y+12)*u);
     this.guildText(list,String(amount),142,y,28,13,ink,end);
    });
@@ -564,20 +541,23 @@ export class AdventureJournalPanel {
    const {level,chapter}=pinned??(job?guildTerms(Math.max(group.level,previewLevel),job):{level:previewLevel,chapter:shopChapter(s)});
    text(t('reward'),444,3,133,17,gold);text(locked?t('preview'):t('prize',{level}),565,7,166,12,muted,end);
    rule(442,29,291);rule(442,176,291);
-   const bands=bountyBands(level);
+   const spirit=pinned?pinned.spiritRule===2:!legendary(this.kind)&&postingChest(this.kind)==='spiritBox';
+   const bands=bountyBands(legendary(this.kind),spirit);
+   const attempts=spirit&&legendary(this.kind)?1:1+Number(legendary(this.kind))+Number(pinned?.lucky??hasLuckyRing(s.equipment));
+   const category=legendary(this.kind)?t(pinned?.reward??'selectBox'):t(postingChest(this.kind));
    bands.forEach(({tier,lo,hi},i)=>{
-    const y=88+(i-(bands.length-1)/2)*Math.min(39,105/bands.length);
-    gem(tier,458,y,24);text(gemName(tier),481,y-13,143,15,colors[tier]);
-    text(t('face',{range:lo===hi?String(hi):lo+'～'+hi}),620,y-13,111,15,ink,end);
+    const y=bands.length===5?42+i*22:48+i*27;
+    chest(p,tier,458,y,23);text(t(CHEST_GRADES[tier-1])+' · '+category,481,y-13,150,14,colors[tier]);
+    text(rewardBandChance(lo,hi,attempts),620,y-13,111,15,ink,end);
    });
-   text(t(job&&group.legend?'legendHints':'boxHints'),444,147,288,13,gold,Label.HorizontalAlign.CENTER);
+   text(t(spirit?'spiritOrder':'openLater'),444,147,288,13,gold,Label.HorizontalAlign.CENTER);
    text(t('drill',{n:1}),444,186,121,13,muted);
    const range=t('goldRange',{lo:bountyGold(chapter,1),hi:bountyGold(chapter,20)});
    coin(722-this.textWidth(range,13),198);text(range,548,186,183,13,gold,end);
   }
   changeBoard();
   const legendAvailable=offers.some(o=>legendary(o.kind));
-  const reason=job&&!boardOpen(s,group)?s.progression.level<group.level?t('locked',{level:group.level}):group.legend&&!boardOpen(s,GUILD_BOARDS[8])?t('legendGate'):t('chapterGate',{n:group.chapter}):
+  const reason=!s.flags[EGG_ORDER]?t('escortFirst'):job&&!boardOpen(s,group)?s.progression.level<group.level?t('locked',{level:group.level}):group.legend&&!boardOpen(s,GUILD_BOARDS[8])?t('legendGate'):t('chapterGate',{n:group.chapter}):
    job&&group.legend&&ledger.legendUsed?t('used'):job==='badge'?t('mineGate'):t('unavailable');
   const hint=locked?t('locked',{level:BOUNTY_LEVEL}):order?t('ongoing'):!selected?reason:job&&group.legend?t(auto?'legendNote':'legendHelp'):auto?t('remaining',{n:BOUNTY_LIMIT-count}):
    job?t(`${job}Client`)+' · '+t('letterCount',{n:Math.min(ledger.completed[job],3)}):t(wanted?'outlawHint':'wolfHint');
@@ -636,7 +616,7 @@ export class AdventureJournalPanel {
   const bounty=entry.id===GUILD?this.game?.state.bounty:undefined;
   const rewards=c.bountyRewards;
   const rewardRow=bounty&&rewards&&this.contractRewardRow(heading,[
-   {text:rewards.gem,art:gemArtworkPath(bountyBands(bounty.level)[0].tier)},
+   {text:rewards.box,art:chestArt(bountyBands(legendary(bounty.kind),bounty.spiritRule===2)[0].tier,false)},
    {text:rewards.drill,art:rewardArt('drills')},
    {text:rewards.gold,art:rewardArt('gold')},
   ],dw);

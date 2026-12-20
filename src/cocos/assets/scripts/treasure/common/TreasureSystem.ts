@@ -141,7 +141,7 @@ export class TreasureSystem {
   if(r.opened){this.show(d.id,T('result'),T('opened')+(remainingTreasure(r)?'\n'+T('pending'):''),[...(remainingTreasure(r)?[['claim',T('claim')] as [string,string]]:[]),['leave',T('returnExplore')]]);return;}
   if(r.draw){
    const n=choiceCount(chestPrize(d.tier,Math.max(...r.draw.rolls),r.level,d.chapter),r.draw);
-   const options:[string,string][]=[['take-chest',T('takeChest')]];
+   const options:[string,string][]=[['take-chest',T(n>1?'takeChest':'claim')]];
    if(n>1)options.push(['next-chest',T('nextChest',{i:r.draw.index+1,n})]);
    options.push(['leave',T('leave')]);this.show(d.id,chestName(d),'',options);return;
   }
@@ -226,7 +226,7 @@ export class TreasureSystem {
   const prize=chestPrize(d.tier,Math.max(...rolls),r.level,d.chapter);
   r.draw=lockChestDraw(s,prize,rolls,reservedChestItems(s));r.method=method;
   this.host.changed();
-  if(!prize.chooseGem&&!prize.chooseItem){
+  if(choiceCount(prize,r.draw)===1){
    if(!this.settle(d,r,method))return;
   }
   if(method==='roll')this.show(d.id,chestName(d),'',[['reveal',T('reveal')]]);

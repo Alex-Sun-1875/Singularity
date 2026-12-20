@@ -2,6 +2,11 @@
 from pathlib import Path
 import json
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 PROJECT = Path(__file__).resolve().parents[2]
 ROOT = PROJECT / 'source-art/encounters/qwen-world-v1'
@@ -9,7 +14,7 @@ ROOT.mkdir(parents=True, exist_ok=True)
 reference = PROJECT / 'assets/concepts/captain-detail-reference-v2.png'
 with Image.open(reference) as im:
     im.thumbnail((512, 512))
-    im.convert('RGB').save(ROOT / 'style-reference-preview.jpg', quality=85)
+    im.convert('RGB').save(art_work.mirror(ROOT)/'style-reference-preview.jpg', quality=85)
 
 plates = [
     ('r1-stonebridge', 'R1 / STONEBRIDGE',

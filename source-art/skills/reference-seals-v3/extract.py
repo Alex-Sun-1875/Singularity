@@ -4,6 +4,12 @@ import json
 import hashlib
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / 'reference.png'
@@ -101,7 +107,7 @@ def check():
         sheet.paste(original,(x+20,y+38))
         tex = Image.open(HERE/'assets'/f'{key}.png').resize((270,270),Image.Resampling.LANCZOS)
         sheet.paste(tex,(x+180,y+110),tex)
-    sheet.save(HERE/'media/extraction-check.jpg',quality=94)
+    sheet.save(ART_OUT/'media/extraction-check.jpg',quality=94)
 
 
 if __name__=='__main__':

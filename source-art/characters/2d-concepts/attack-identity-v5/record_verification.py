@@ -2,6 +2,12 @@
 from pathlib import Path
 import hashlib
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -18,12 +24,12 @@ def sha(path):
 
 
 manifest = read(ACTOR / 'manifest.json')
-pack = read(HERE / 'pack-report.json')
+pack = read(ART_OUT / 'pack-report.json')
 inventory = read(HERE / 'inventory.json')
 contract = read(HERE / 'playback-contract-before.json')
 audit = read(HERE / 'runtime-audit.json')
 deployment = read(DEPLOY)
-motion = read(HERE / 'test-results/flat2d-browser-motion.json')
+motion = read(ART_OUT / 'test-results/flat2d-browser-motion.json')
 reference = read(HERE / 'reference-lock-report.json')
 manifest_sha = sha(ACTOR / 'manifest.json')
 

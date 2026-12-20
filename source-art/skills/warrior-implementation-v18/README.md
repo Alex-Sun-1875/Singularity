@@ -1,12 +1,14 @@
 # 战士技能实际接入 · v18
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 已接入 `src/cocos/` 的日常游戏路径。沿用用户确认的 v15 技能分化和 v17 旋风斩，护盾技能与护盾被动保持原版。这里的视频为编译后的 Cocos 游戏实录；不同于 v17 动作概念稿，没有替换运行模块、素材、人物姿态或伪造命中事件。
 
 ## 查看效果
 
-- [整套技能原速实录，20.2 秒](media/warrior-runtime.mp4)
-- [旋风斩原速动态图](media/whirlwind-runtime.gif) / [0.5 倍慢放](media/whirlwind-runtime-slow.gif)
-- [八项效果一览](media/all-skills-runtime.jpg)
+- 整套技能原速实录，20.2 秒
+- 旋风斩原速动态图 / 0.5 倍慢放
+- 八项效果一览
 - [844×390 逻辑视口 HUD 实景，已修正合并图集](hud-icon-runtime-844.png)
 
 | 技能 | 本次结果 |

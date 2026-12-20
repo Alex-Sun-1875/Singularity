@@ -17,8 +17,8 @@ function plan(id,v,r,count){
  const {site,recipe}=r;
  switch(id){
   case 'bounty':return ['gold',v.days+' 天 × 每天 '+count/v.days+' 单',
-   r.terms+'。'+(r.legend?'传奇悬赏每日限 1 单。':'')+(r.dice>1?'每单 '+r.dice+' 骰取高。':'每单掷一次。')+'附加箱单独统计，不计箱内奖励。',
-   [tag('gold','预计收入 '+f(+(count*r.averageGold).toFixed(2))+' 金币'),tag('gem',f(count)+' 颗宝石'),tag('drill','开孔材料 × '+f(count))]];
+   r.terms+'。'+(r.legend?'传奇悬赏每日限 1 单。':'')+(r.dice>1?'每单 '+r.dice+' 骰取高。':'每单掷一次。')+'每单获得一只宝箱，箱内奖励另计。',
+   [tag('gold','预计收入 '+f(+(count*r.averageGold).toFixed(2))+' 金币'),tag(chestArt(1),f(count)+' 只宝箱'),tag('drill','开孔材料 × '+f(count))]];
   case 'gems':return ['tier-'+recipe.tier,recipe.attribute+' · '+(recipe.tier-1)+' 级合成 '+recipe.tier+' 级',
    '每次消耗 '+recipe.inputGems+' 颗材料和 '+f(recipe.fee)+' 金币，失败照扣。20 点获得 '+r.outcomes[19].tier+' 级宝石 × '+r.outcomes[19].count+'。',
    [gem(recipe.tier-1,count*recipe.inputGems),tag('gold','总工费 '+f(count*recipe.fee)+' 金币')]];
@@ -47,11 +47,11 @@ function winnings(id,result){
  if(t.equipment)lines.push(tag('gift','装备 × '+f(t.equipment)));
  for(const [tier,n] of Object.entries(t.gems))lines.push(gem(tier,n));
  if(id==='gems'&&!Object.keys(t.gems).length)lines.push(tag('gem','未获得宝石'));
- if(t.drills)lines.push(tag('drill','开孔材料 × '+f(t.drills)),tag(chestArt(3),'附加箱 × '+f(t.boxes)));
+ if(t.drills)lines.push(tag('drill','开孔材料 × '+f(t.drills)),tag(chestArt(3),'宝箱 × '+f(t.boxes)));
  lines.push(...materials(t.materials));
  return lines;
 }
-const groupTitles={gems:'合成结果',chest:'装备品质',proposal:'装备品质',forge:'最后一阶词条',bounty:'附加箱种类'};
+const groupTitles={gems:'合成结果',chest:'装备品质',proposal:'装备品质',forge:'最后一阶词条',bounty:'宝箱种类'};
 const kinds={failed:'合成失败',normal:'普通成功',jump:'满点跳级',capped:'满点触顶'};
 function distribution(id,{count,histogram,totals}){
  const box=elem('section',null,'batch-chart');
@@ -96,7 +96,7 @@ function historyView(id,result,inspect){
    if(r.score)entry.append(elem('b',r.score+' 点'));
    if(id==='gems')entry.append(r.count?gem(r.tier,r.count):tag('failure','失败'));
    else if(id==='forge')entry.append(elem('span',r.stat+' '+r.gain));
-   else if(id==='bounty')entry.append(gold(r.gold),gem(r.tier,1),elem('small',r.box==='—'?'无附加箱':r.box+'宝箱'));
+   else if(id==='bounty')entry.append(gold(r.gold),tag(chestArt(r.tier),r.box+'宝箱'));
    else if(r.score)entry.append(tag('rank',r.quality),gold(r.gold));
    else entry.append(...materials(r.materials));
    list.append(entry);

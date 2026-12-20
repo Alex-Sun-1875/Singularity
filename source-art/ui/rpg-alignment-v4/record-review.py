@@ -2,6 +2,12 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -47,7 +53,7 @@ for i,(title,name) in enumerate(pages):
     board.paste(original,(PAD,y+36));board.paste(current,(PAD+COL+GAP,y+36))
 caption(d,(PAD,160+len(pages)*ROW+4),'仅裁切与等比缩放真实运行截图；技能名称、技能数量和数值来自当前规则。',19,'#BDB29C')
 caption(d,(PAD,160+len(pages)*ROW+36),'旧稿中的连穿箭现已调整为当前技能配置；本次对齐布局，不回退玩法数据。TapTap 真机另行验收。',19,'#BDB29C')
-board.save(HERE/'design-runtime-comparison.jpg',quality=94)
+board.save(ART_OUT/'design-runtime-comparison.jpg',quality=94)
 
 overview_pages=[('人物','06-character'),*pages,('技能配置','07-combat-skills'),('锻造','08-forge')]
 overview=Image.new('RGB',(1940,112+4*480+70),'#100c08');d=ImageDraw.Draw(overview)
@@ -58,7 +64,7 @@ for i,(title,name) in enumerate(overview_pages):
     im=Image.open(QA/(name+'.png')).convert('RGB').resize((920,425),Image.Resampling.LANCZOS)
     overview.paste(im,(x,y+35))
 caption(d,(32,112+4*480+8),'独立验证存档；用户存档未清除。Web 检查不代替 TapTap 平台与真机验收。',19,'#BDB29C')
-overview.save(HERE/'mobile-runtime-overview.jpg',quality=94)
+overview.save(ART_OUT/'mobile-runtime-overview.jpg',quality=94)
 
 corners=Image.new('RGB',(1050,500),'#100c08');d=ImageDraw.Draw(corners)
 caption(d,(24,14),'圆角检查 · 四角边框位于内容层上方',25)
@@ -68,7 +74,7 @@ for row,(label,desktop_mode) in enumerate([('手机',False),('桌面',True)]):
     for i,box in enumerate([(0,0,size,size),(w-size,0,w,size),(0,h-size,size,h),(w-size,h-size,w,h)]):
         corner=im.crop(box).resize((160,160),Image.Resampling.NEAREST)
         corners.paste(corner,(160+i*215,75+row*200))
-corners.save(HERE/'rounded-corners.jpg',quality=96)
+corners.save(ART_OUT/'rounded-corners.jpg',quality=96)
 
 evidence={
     'date':'2026-11-12','status':'implemented_and_reviewed_in_native_Cocos_output; user_acceptance_pending',
@@ -82,6 +88,6 @@ evidence={
     'limitations':['TapTap real AppID/device/safe-area acceptance remains separate.','Current skill definitions differ from old concept; kept the current gameplay data.']
 }
 (HERE/'implementation-result.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
-(QA/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
+(ART_OUT/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
 p=REF/'design-spec.json';spec=json.loads(p.read_text('utf-8'));spec['latestAlignmentReview']='../rpg-alignment-v4/implementation-result.json';p.write_text(json.dumps(spec,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(evidence['validation'],ensure_ascii=False))

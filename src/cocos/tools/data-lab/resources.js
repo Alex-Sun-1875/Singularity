@@ -18,7 +18,7 @@ const paths={
 };
 const materials=new Set(['rune','core','drill','essence']);
 export const chestArt=tier=>'chest'+['','-bronze','-silver','','-dragon','-divine'][tier]+'-closed';
-export const guildChestArt=name=>chestArt(['','','白银','黄金','龙纹','神铸'].indexOf(name));
+export const guildChestArt=name=>chestArt(['','普通','精良','稀有','史诗','神铸'].indexOf(name));
 export const equipmentArt=slot=>slot?'rpg-equipment-'+(slot.startsWith('ring')?'ring':slot):'gift';
 export function picture(key){
  const ns='http://www.w3.org/2000/svg';
@@ -41,6 +41,7 @@ export function picture(key){
  return image;
 }
 const labels={
+ '宝石颗数':'gem','灵兽品阶':'die','合成所需碎片':'essence',
  '点数':'die','掷出点数':'die','取值':'die','金币':'gold','价格':'gold','单次金币':'gold','单阶金币':'gold','合成费':'gold','消耗金币':'gold','商店价格':'gold','基础金币':'gold',
  '本阶金币':'gold','预计金币':'gold','累计金币':'gold','工费（金币）':'gold','主线':'gold','探索上限':'gold','固定':'gold',
  '普通击杀':'gold','预计总额':'gold','总预算':'gold','首领':'gold','铁料':'iron','符文':'rune','核心':'core',
@@ -61,7 +62,8 @@ export function decorate(node,key){
 }
 export function statArt(id,result){
  switch(id){
-  case 'bounty':return ['gold','gem','tier-'+result.tiers.at(-1).tier,'drill'];
+  case 'welcome':return [chestArt(1),chestArt(5),'die','die'];
+  case 'bounty':return ['gold',chestArt(1),chestArt(result.tiers.at(-1).tier),'drill'];
   case 'chest':{
    const {item,tier}=result.rewards[result.picked];
    return result.site.blueprint?['iron','rune','core','health']:['gold',equipmentArt(item),'rank',tier?'tier-'+tier:'gem'];

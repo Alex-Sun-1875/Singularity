@@ -112,11 +112,13 @@ export class StonebridgeBlock{
  }
  update(game:GameSession,dt:number,prefetch:boolean){
   this.showFrontage(game,false,prefetch);
-  const player=game.state.player,room=this.open&&this.section(this.open);
+  // The active room can draw before the street has finished preloading.
+  const player=game.state.player,inside=this.current!=='S01';
+  const room=inside?this.section(this.current):this.open&&this.section(this.open);
   if(room){
    const origin=this.sections.get(this.current)!.center;
    const x=player.x+origin.x-room.center.x,z=player.z+origin.z-room.center.z;
-   room.world.doors?.update(x,z);
+   room.world.doors?.update(x,z,inside?game.state.flags:undefined);
    room.world.updateHouseWalker(x,z,this.camera,dt);
    room.flat?.roomWalker(x,z);
   }

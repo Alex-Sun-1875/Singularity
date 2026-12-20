@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 LIBRARY=ROOT/'src/.tools/makehuman-community/clothes'
 OUT=Path(os.environ.get('SINGULARITY_CHARACTER_ASSETS',ROOT/'src/cocos/assets/resources/actors'))/'props'
 SOURCE=Path(os.environ.get('SINGULARITY_CHARACTER_SOURCE',ROOT/'source-art/characters/cocos'))
-DRAFT=ROOT/'src/.tmp/character-fidelity/weapons'
+DRAFT=ROOT.parent/'Singularity-asset-archive/work/character-fidelity/weapons'
 PROFILES={
     'sword':('joepal_crude_sword',1.00,.12,'steel'),
     'bow':('culturalibre_wooden_bow',1.40,.50,'LibraryBow'),

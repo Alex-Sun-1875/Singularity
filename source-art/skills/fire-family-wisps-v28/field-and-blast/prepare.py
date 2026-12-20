@@ -8,6 +8,11 @@ import hashlib, json, uuid, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 RES = ROOT / 'src/cocos/assets/resources/vfx/production'
@@ -144,7 +149,7 @@ for j, i in enumerate([0, 3, 6, 9]):
 for j, i in enumerate([2, 6, 10, 13]):
     sheet.paste(composite(blast_frames[i]), (j*256,730))
     draw.text((j*256+10,704), f'一体爆燃 / {i:02}', font=small, fill='#eac187')
-sheet.save(HERE/'shape-and-colour-preview.jpg', quality=95, subsampling=0)
+sheet.save(ART_OUT/'shape-and-colour-preview.jpg', quality=95, subsampling=0)
 
 # Small animated local material previews, including the actual loop boundary.
 movie = []
@@ -154,11 +159,11 @@ for tick in range(32):
     canvas.paste(im,(0,72));canvas.paste(im,(256,72));canvas.paste(im,(512,72))
     ImageDraw.Draw(canvas).text((12,10),'连续横卷 / 仅素材循环小样，非游戏实录',font=font,fill='#eac187')
     movie.append(canvas)
-movie[0].save(HERE/'field-material-loop.webp', save_all=True, append_images=movie[1:], duration=83, loop=0, quality=90)
+movie[0].save(ART_OUT/'field-material-loop.webp', save_all=True, append_images=movie[1:], duration=83, loop=0, quality=90)
 
 record = dict(method='Deterministic Pillow/NumPy recolour and registration of existing authored v7 rolling fire. No generated imagery or local model.',
     userCorrection='Unify orange-gold translucency and forward motion, not identical clumped upright silhouettes.',
-    source=str(SOURCE.relative_to(ROOT)), sourceSha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
+    source=str(art_work.relative(SOURCE, ROOT)), sourceSha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
     sourceShape='v7 full fire lifecycle; existing 6..11 rolling waves are spatially repeated for the periodic field; the blast retains authored 0..15 progression.',
     paletteReference='fire-ground-jets-v27.png; measured orange-gold G/R .426.. .761 and B/R .036.. .339, no white or grey core.',
     fieldLoop='16 phases, two broad existing waves each advance 6->11; smooth zero-weight phase resets; no ping-pong. Repeat U within the frame before atlas mapping. Opposite U edge pixels are identical.',

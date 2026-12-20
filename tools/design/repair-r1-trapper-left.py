@@ -3,6 +3,11 @@ from pathlib import Path
 import argparse,hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 FOLDER=ROOT/'source-art/encounters/cloud-world-v2/actor-production-v1/R1-4'
@@ -34,7 +39,7 @@ def main():
     for row in range(4):
         for col in [0,2,3]:
             assert np.array_equal(original[edges[row]:edges[row+1],edges[col]:edges[col+1]],result[edges[row]:edges[row+1],edges[col]:edges[col+1]]);other+=1
-    output=folder/'sheet-v2-composite.png';Image.fromarray(result).save(output);review.convert('RGB').save(folder/'left-composite-review.jpg',quality=94)
+    output=folder/'sheet-v2-composite.png';Image.fromarray(result).save(output);review.convert('RGB').save(art_work.mirror(folder)/'left-composite-review.jpg',quality=94)
     report=dict(status='composite-prepared-for-independent-static-review',sourceSha256=sha(source),generatedEditSha256=sha(edit),outputSha256=sha(output),sourceFilesUnchanged=True,normalizedWholeEditSize=[768,768],uniformEditScale=768/1254,otherOriginalCellsRgbaByteExact=other,otherOriginalFacesCostumesAndPropsUnchanged=True,noMirroring=True,oldPassingStrayLineRemovedByWholeTargetCellReplacement=True,records=records,generationEvidence='left-repair-generation.json',artReview='Four actual left directions confirmed separately by root; composite/anchor review pending',runtimeInstalled=False)
     (folder/'left-composite-processing.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n','utf-8')
     print(args.id+' genuine-left composite: other12 cells byte-exact, all normalized alpha>3 target pixels retained, no mirror/per-frame scale.')

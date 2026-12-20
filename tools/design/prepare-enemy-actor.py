@@ -9,6 +9,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 from scipy import ndimage,optimize
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 from enemy_atlas_runtime import prepare_runtime
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -18,7 +24,7 @@ REGISTRY=ART/'actor-batch-reference-v1/registry.json'
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n','utf-8')
-def rel(path):return str(path.relative_to(ROOT)).replace('\\','/')
+def rel(path):return str(art_work.relative(path, ROOT)).replace('\\','/')
 def record_for(identity):return next(item for item in json.loads(REGISTRY.read_text('utf-8'))['items']if item['id']==identity)
 
 def source_file(folder,spec,args):
@@ -182,15 +188,15 @@ def prepare(folder,args):
     for col in range(4):
         for row in range(4):
             x=row*cell;y=col*(cell+24);record=records[(row,col)];ox,oy=record['origin'];contact.alpha_composite(frames[(row,col)],(round(x+cell/2-ox),round(y+cell-40-oy)));draw.line((x+6,y+cell-40,x+cell-6,y+cell-40),fill=(180,135,70,255));draw.text((x+6,y+cell+3),directions[col]+' / '+rows[row],fill='white')
-    contact.convert('RGB').save(output/'anchor-contact.jpg',quality=93)
-    preview=contact.convert('RGB');preview.thumbnail((1500,1500));preview.save(output/'anchor-contact-preview.jpg',quality=93)
+    contact.convert('RGB').save(art_work.mirror(output)/'anchor-contact.jpg',quality=93)
+    preview=contact.convert('RGB');preview.thumbnail((1500,1500));preview.save(art_work.mirror(output)/'anchor-contact-preview.jpg',quality=93)
     loop=[]
     for row in [1,2]:
         image=Image.new('RGBA',(cell*2,cell*2),(50,50,54,255));draw=ImageDraw.Draw(image)
         for col in range(4):
             x=col%2*cell;y=col//2*cell;ox,oy=records[(row,col)]['origin'];image.alpha_composite(frames[(row,col)],(round(x+cell/2-ox),round(y+cell-40-oy)));draw.line((x+5,y+cell-40,x+cell-5,y+cell-40),fill=(180,135,70,255));draw.text((x+5,y+5),directions[col],fill='white')
         image.thumbnail((900,900));loop.append(image.convert('RGB'))
-    loop[0].save(output/('pose-loop.gif'if formation else'walk-loop.gif'),save_all=True,append_images=loop[1:],duration=286,loop=0)
+    loop[0].save(art_work.mirror(output)/('pose-loop.gif'if formation else'walk-loop.gif'),save_all=True,append_images=loop[1:],duration=286,loop=0)
     _,resample=prepare_runtime(output)
     assert sha(source)==source_hash
     report=dict(status='source-prepared-awaiting-static-review',id=identity,source=rel(source),sourceSha256=source_hash,sourceDimensions=[w,h],sourceUnchanged=True,directionsActuallyConfigured=directions,rowsActuallyConfigured=rows,body=body,grouping='Multiple independent components per lens/formation cell remain one logical subject; no one-body assumption'if lens or formation else'Whole connected bodies plus nearest detached edge pixels; no hard-grid tip clipping',bodyDetectionAlpha=detection,components=components,alphaCleanup=dict(threshold=3,affectedPixels=cleared,allHigherAlphaRgbaPreservedExactlyOnce=not bool(excluded or flood_report),allRetainedBodyRgbaPreservedExactlyOnce=True,backgroundFloodException=flood_report,explicitE05DetachedResidueException=excluded,removedAlphaAbove3NonBodyPixels=sum(x['pixels']for x in excluded)),sourceAtlasSize=list(atlas.size),cellSize=cell,worldUnitsPerPixel=upp,perFrameScale=False,coreRegistration='Translation only, helmet/gear/core ROI; no toe-height body lift. Review configured ROI against identity.',attackAnchorBasis='Explicit source support override or idle support-plane projection, never automatic weapon-tip bottom.',frames=ordered,warnings=warnings,runtimeProduction='processed/runtime-1024',runtimeAtlasSha256=resample['runtimeAtlasSha256'],runtimeInstalled=False,artAcceptance='pending independent static/pose/edge review',gameAcceptance='pending actual game review')
@@ -221,12 +227,12 @@ def batch():
             image=Image.open(path).convert('RGBA');image.thumbnail((cw-12,ch-44));contact.paste(image,(x+(cw-image.width)//2,y+4+(ch-44-image.height)//2),image)
         label='HOLD: repair/review'if record['holdReason']else'static passed / source only'if record['packedReview']else'processed / review pending'if record['processed']else'raw / processing pending'
         draw.text((x+6,y+ch-36),record['id'],fill='white');draw.text((x+6,y+ch-20),label,fill=(245,140,120)if record['holdReason']else(230,200,150))
-    contact.save(PRODUCTION/'batch-review-contact.jpg',quality=93)
-    groups=PRODUCTION/'review-groups';groups.mkdir(exist_ok=True);group_files=[]
+    contact.save(art_work.mirror(PRODUCTION)/'batch-review-contact.jpg',quality=93)
+    groups=art_work.mirror(PRODUCTION)/'review-groups';groups.mkdir(exist_ok=True);group_files=[]
     for group_index in range(math.ceil(len(records)/6)):
         page=Image.new('RGB',(1024,1584),(47,47,51));page_draw=ImageDraw.Draw(page)
         for index,record in enumerate(records[group_index*6:(group_index+1)*6]):
-            x=index%2*512;y=index//2*528;folder=ROOT/record['directory'];preview=folder/'processed/anchor-contact-preview.jpg'
+            x=index%2*512;y=index//2*528;folder=ROOT/record['directory'];preview=art_work.mirror(folder/'processed')/'anchor-contact-preview.jpg'
             if not preview.exists():
                 try:preview=source_file(folder,{},argparse.Namespace(sheet=None))
                 except ValueError:continue
@@ -235,7 +241,7 @@ def batch():
         path=groups/('group-'+str(group_index+1).zfill(2)+'.jpg');page.save(path,quality=94);group_files.append(rel(path))
     expected=set(sum(plan.get('assigned',{}).values(),[]));delivered={r['id']for r in records}
     summary=dict(newIdentityTotal=32,pilotsInstalledAndGameAccepted=2,batchExpected=30,independentGenerationRecords=len(records),batchSourceProcessed=sum(r['processed']for r in records),batchPipelineStaticReviewed=sum(bool(r['packedReview'])for r in records),batchRuntimeInstalled=sum(bool(r['runtimeInstalled'])for r in records),awaitingDeliveryMetadata=sorted(expected-delivered),runtimeAcceptance='Only mine-crawler/mine-worker representatives game accepted so far; new30 batch source-static approved and installed, pending game QA')
-    write(PRODUCTION/'batch-status.json',dict(status='derived read-only aggregation of per-ID evidence; not a generation ledger',summary=summary,records=records,contact=rel(PRODUCTION/'batch-review-contact.jpg'),reviewGroups=group_files,generationFilesWritten=False,runtimeWritten=False))
+    write(PRODUCTION/'batch-status.json',dict(status='derived read-only aggregation of per-ID evidence; not a generation ledger',summary=summary,records=records,contact=rel(art_work.mirror(PRODUCTION)/'batch-review-contact.jpg'),reviewGroups=group_files,generationFilesWritten=False,runtimeWritten=False))
     print('Aggregated'+str(len(records))+' independent generation records; originals untouched.')
 
 def main():

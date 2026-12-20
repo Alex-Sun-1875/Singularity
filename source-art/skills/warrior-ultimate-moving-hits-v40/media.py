@@ -6,10 +6,16 @@ from itertools import chain
 import json, hashlib, re, shutil
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-moving-hits-v40'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-ultimate-moving-hits-v40')
+OUT=art_work.directory(ART_OUT, 'media')
 CASES=[('training',rank) for rank in range(1,6)]+[('field',5)]
 BANDS={1:'技能1级',2:'技能2–3级',3:'技能4–5级'}
 FPS=30;FRAMES=108
@@ -215,7 +221,7 @@ def proof(summaries,game_hash):
    assert abs(ms-source_frames/rate*1000)<11
    media[name]={'frames':im.n_frames,'milliseconds':ms}
  sources=['capture.cjs','review-fixture.js','media.py']
- data={'status':'production moving-wave damage captured; visual review pending','productionIntegration':True,'generatedFrames':False,'gameHash':game_hash,'build':'src/cocos/build/concept-2d','profile':'normal test','captureBasis':'Only latest production bundle, its native WarriorSkillEffects and real combat clock. Disposable in-memory level-80 actor; no production dev bypass or persistent user context.','injectedScripts':['review-fixture.js'],'previewInjected':False,'customEffectsInjected':False,'rankWaveCounts':[1,2,2,3,3],'fiveActualRanksCovered':[1,2,3,4,5],'representativeMediaRanks':[1,3,5],'eachWaveDealsRealDamage':True,'totalFinalSegmentBudgetIncreased':False,'oldInstantFinalFanRemoved':True,'damageExplanation':'First two melee strikes retain .2/.2 damage. The final .6 budget is divided by the captured 1/2/2/3/3 pulse count; each pulse can damage each enemy once when its swept visible crest arrives. The old instant third fan is replaced.','primaryMedia':'media/three-wave-detail-slow.gif','validation':summaries,'lifecycleLimitation':'Field uses real pause/close; training uses its normal training-range paused branch. Actual leaveTrainingRange transition is separately recorded and verified clean.','hudImages':{'training':'src/.tmp/warrior-ultimate-moving-hits-v40/training/rank5/normal-hud.jpg','field':'src/.tmp/warrior-ultimate-moving-hits-v40/field/rank5/normal-hud.jpg'},'coarseStepCaveat':'GameSession.advance(.2) uses native logical steps <= .02; it is not an un-subdivided .2-second PureCombat sweep test','exitTransitionEvidence':'src/.tmp/warrior-ultimate-moving-hits-v40/training/exit-transition.json','taptapDevice':'not verified','media':media,'sourceFiles':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in sources},'files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'production moving-wave damage captured; visual review pending','productionIntegration':True,'generatedFrames':False,'gameHash':game_hash,'build':'src/cocos/build/concept-2d','profile':'normal test','captureBasis':'Only latest production bundle, its native WarriorSkillEffects and real combat clock. Disposable in-memory level-80 actor; no production dev bypass or persistent user context.','injectedScripts':['review-fixture.js'],'previewInjected':False,'customEffectsInjected':False,'rankWaveCounts':[1,2,2,3,3],'fiveActualRanksCovered':[1,2,3,4,5],'representativeMediaRanks':[1,3,5],'eachWaveDealsRealDamage':True,'totalFinalSegmentBudgetIncreased':False,'oldInstantFinalFanRemoved':True,'damageExplanation':'First two melee strikes retain .2/.2 damage. The final .6 budget is divided by the captured 1/2/2/3/3 pulse count; each pulse can damage each enemy once when its swept visible crest arrives. The old instant third fan is replaced.','primaryMedia':'media/three-wave-detail-slow.gif','validation':summaries,'lifecycleLimitation':'Field uses real pause/close; training uses its normal training-range paused branch. Actual leaveTrainingRange transition is separately recorded and verified clean.','hudImages':{'training':'../Singularity-asset-archive/work/warrior-ultimate-moving-hits-v40/training/rank5/normal-hud.jpg','field':'../Singularity-asset-archive/work/warrior-ultimate-moving-hits-v40/field/rank5/normal-hud.jpg'},'coarseStepCaveat':'GameSession.advance(.2) uses native logical steps <= .02; it is not an un-subdivided .2-second PureCombat sweep test','exitTransitionEvidence':'../Singularity-asset-archive/work/warrior-ultimate-moving-hits-v40/training/exit-transition.json','taptapDevice':'not verified','media':media,'sourceFiles':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in sources},'files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  summaries,game_hash=verify();gifs();single_detail_gif();movies();stages();proof(summaries,game_hash)

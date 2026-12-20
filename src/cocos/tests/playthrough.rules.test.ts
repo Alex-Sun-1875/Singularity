@@ -217,7 +217,11 @@ function chapter(variant:'accept'|'copy'|'independent',build:Build='staff'){
  p.go('S01-T1');p.prepare();p.interact('offer');
  if(variant==='copy'){p.game.choose('ask_letter');assert.ok(p.game.state.flags.saw_copy);p.game.choose('accept');}else p.game.choose(variant==='accept'?'accept':'reject');
  if(variant==='independent'){p.go('S01-T2');p.interact('independent_clue');assert.equal(p.game.state.player.gold,0);}
- p.go('S04');p.clear();p.interact('recover');p.interact('letter');p.game.choose('read_letter');assert.ok(p.game.state.flags.read_letter);p.saveRestore();
+ p.go('S04');p.clear();p.interact('recover');p.interact('letter');
+ const letter=p.game.state.dialogue!.text;
+ assert.match(letter,/担架[\s\S]*伊芙琳·灰/);
+ if(variant==='copy')assert.match(letter,/抄件/);
+ p.game.choose('read_letter');assert.ok(p.game.state.flags.read_letter);p.saveRestore();
  p.go('S02');p.interact('journey_task');
  p.go('S07');
  for(let wave=0;wave<8&&!p.game.campaign.battleReady();wave++){p.clear();for(let i=0;i<25;i++)p.step({x:0,z:0});}
@@ -228,7 +232,11 @@ function chapter(variant:'accept'|'copy'|'independent',build:Build='staff'){
  assert.ok(p.game.equip(reward),p.game.equipmentAvailability().reason);
  p.game.allocateAutomaticProgression();
  // Descend before the captain, proving the underground is not quest-locked.
- p.go('U1-04');p.interact('meeting');if(variant==='copy')assert.match(p.game.state.dialogue!.text,/姓名/);p.game.choose(variant==='independent'?'star_copy':'cooperate');
+ p.go('U1-04');p.interact('meeting');if(variant==='copy'){
+  assert.match(p.game.state.dialogue!.text,/姓名/);
+  p.game.choose('ask_truth');assert.match(p.game.state.dialogue!.text,/渡口/);assert.ok(!p.game.state.flags.meeting);
+ }
+ p.game.choose(variant==='independent'?'star_copy':'cooperate');
  p.go('U1-05');p.interact('disable_trap');p.interact('release_workers');assert.ok(p.game.state.flags.workers_released);p.saveRestore();
  // The six combat-build fixtures begin the pass fight with the mill story resolved.
  p.game.state.flags['border:mill-lights']=true;
@@ -244,6 +252,18 @@ function chapter(variant:'accept'|'copy'|'independent',build:Build='staff'){
  if(build==='bow'){assert.ok(p.combatActions.bowAim>0);assert.ok(p.combatActions.arrow>0);assert.equal(p.combatActions.staff??0,0);}
  if(build==='spell'){assert.equal(p.game.state.inventory.T01,undefined);assert.ok(p.combatActions.FIR_01>0);assert.ok(p.combatActions.staff>0);assert.equal(p.combatActions.spell??0,0);}
 }
+test('the ferry roll remembers the rescue signal and remains readable without a chapter two choice',()=>{
+ const rescue=CAMPAIGN_EVENTS['c2-hrag-brief'],roll=CAMPAIGN_EVENTS['m6-verify-cargo'];
+ const read=roll.descriptionFor!;
+ assert.equal(read({}),roll.description);
+ for(const [choice,signal] of [['lamp',/袖子/],['chain',/铁链/]] as const){
+  const flags=Object.fromEntries(rescue.choices!.find(c=>c.id===choice)!.sets.map(flag=>[flag,true]));
+  const dialogue=read(flags)!;
+  assert.match(dialogue,signal);
+  assert.ok(dialogue.endsWith(roll.description));
+ }
+});
+
 for(const variant of ['accept','copy','independent'] as const)test(`real world command playthrough: ${variant}`,()=>chapter(variant));
 for(const build of ['sword','bow','spell'] as const)test(`real world full chapter build: ${build}`,()=>chapter('accept',build));
 

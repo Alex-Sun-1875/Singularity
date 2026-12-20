@@ -3,6 +3,12 @@ from pathlib import Path
 import importlib.util
 import sys
 from functools import lru_cache
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode=True
 import numpy as np
 from PIL import Image, ImageDraw
@@ -347,6 +353,6 @@ def detect_all():
     for col,d in enumerate(prepare.DIRECTIONS):
         im,info=canonical(d);patch=im.crop((180,65,340,220)).resize((200,194))
         board.paste(patch,(col*200,25),patch);draw.text((col*200+5,5),d,fill='white')
-    board.save(HERE/'canonical-heads-small.jpg',quality=90)
+    board.save(ART_OUT/'canonical-heads-small.jpg',quality=90)
 
 if __name__=='__main__':detect_all()

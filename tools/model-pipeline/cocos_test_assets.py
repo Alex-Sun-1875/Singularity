@@ -2,6 +2,12 @@
 from pathlib import Path
 import json,struct,zlib,unittest,hashlib,os
 from collections import defaultdict
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 ROOT=Path(__file__).resolve().parents[2]
 OUT=Path(os.environ.get('SINGULARITY_CHARACTER_ASSETS',ROOT/'src/cocos/assets/resources/actors'))
 SOURCE=Path(os.environ.get('SINGULARITY_CHARACTER_SOURCE',ROOT/'source-art/characters/cocos'))
@@ -149,7 +155,7 @@ class CharacterAssets(unittest.TestCase):
                     limit=(1024 if identity in ['raphael','mira'] else 512) if native else (1024 if relative.endswith('/skin.png') else (512 if relative.endswith(('/eyes.png','/brows.png')) else 256))
                     self.assertLessEqual(max(width,height),limit)
                 self.assertTrue(all(name.encode() in data for name in CLIPS))
-                check=json.loads((folder/'inspection.json').read_text())
+                check=json.loads(art_work.actor_inspection(folder).read_text())
                 self.assertEqual(check['fbxSha256'],hashlib.sha256(data).hexdigest(),'Stale Blender roundtrip report')
                 self.assertGreaterEqual(check['boneCount'],53)
                 self.assertTrue(CLIPS.issubset(set(check['actions'])))

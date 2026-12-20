@@ -1,4 +1,6 @@
 // Actual freshly compiled Cocos game. No module/texture HTTP overrides.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -36,7 +38,7 @@ async function run(){
   await page.addScriptTag({content:fixture});await page.evaluate(()=>installMotionStudy('current'));
   console.log('Ready actual fire kit',gameHash.slice(0,12));
   for(const def of shots){
-   const directory=path.join(root,'src/.tmp/fire-kit-implementation-v22',probe?'probe':'final',def.id);fs.mkdirSync(directory,{recursive:true});
+   const directory=artWork.path('fire-kit-implementation-v22',probe?'probe':'final',def.id);fs.mkdirSync(directory,{recursive:true});
    const info=await page.evaluate(def=>motionStudy.select({...def,family:'FIR'}),def);
    info.activeSlots=await page.evaluate(()=>[...motionStudy.state.combat.activeSlots]);
    if(info.loadout.ultimate!=='FIR_02')throw Error('Meteor did not enter the ultimate slot');
@@ -70,8 +72,8 @@ async function run(){
    return results;
   });
   if(lifecycle.some(r=>!r.coreUnchanged||r.id==='FIR_04'&&r.groundAfter.active.filter(s=>s.kind==='jets'&&s.emitters===5).length!==1||r.id==='FIR_05'&&!r.fireAfter))throw Error('Pause/resume lost a fire field');
-  fs.writeFileSync(path.join(__dirname,'runtime-lifecycle.json'),JSON.stringify(lifecycle,null,2));
-  fs.writeFileSync(path.join(__dirname,'runtime-log.json'),JSON.stringify({gameHash,errors,consoleErrors},null,2));
+  fs.writeFileSync(path.join(artOutput,'runtime-lifecycle.json'),JSON.stringify(lifecycle,null,2));
+  fs.writeFileSync(path.join(artOutput,'runtime-log.json'),JSON.stringify({gameHash,errors,consoleErrors},null,2));
   if(errors.length||consoleErrors.length)throw Error(JSON.stringify({errors,consoleErrors}));
  }finally{await browser.close();}
 }

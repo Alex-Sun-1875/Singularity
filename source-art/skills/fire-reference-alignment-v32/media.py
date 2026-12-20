@@ -4,6 +4,12 @@ from fractions import Fraction
 import argparse, hashlib, json, math, shutil
 import av
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];FPS=30
 STAGES=[(0,'岩尖触地 · 实际首次冲击帧'),(.05,'冲击开始'),(.25,'火浪前锋外扩'),(.65,'立体翻卷'),(1.25,'爆燃后收势'),(1.65,'收势向余火过渡'),(4.60,'退火结束')]
@@ -56,7 +62,7 @@ def verify(report,shot,cache):
  assert report['info']['rangeSessionIsSeparate']
  expected_max=report['info'].get('rangeMaxLevel')
  if expected_max is None:
-  evidence=HERE/f"{report['stage']}{'-empty' if report['emptyGround'] else ''}-r{report['rank']}"/'progression-contract-evidence.json'
+  evidence=ART_OUT/f"{report['stage']}{'-empty' if report['emptyGround'] else ''}-r{report['rank']}"/'progression-contract-evidence.json'
   expected_max=json.loads(evidence.read_text(encoding='utf8'))['sourceMaxLevel']
  assert report['info']['rangeCharacterLevel']==expected_max
  restored=report['journeyRestoration']
@@ -136,13 +142,13 @@ def target_alignment(shot):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--stage',default='after');p.add_argument('--rank',type=int,default=1);p.add_argument('--empty',action='store_true');p.add_argument('--verify-only',action='store_true');p.add_argument('--local-candidate',action='store_true')
- args=p.parse_args();folder=HERE/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ args=p.parse_args();folder=ART_OUT/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
  report,shot,cache=load(folder);result=verify(report,shot,cache);points,timing=stages(shot);alignment=target_alignment(shot)
- baseline=ROOT/f'source-art/skills/meteor-volume-v31/after7{"-empty" if args.empty else ""}-r{args.rank}'
+ baseline=art_work.path()/f'source-art/skills/meteor-volume-v31/after7{"-empty" if args.empty else ""}-r{args.rank}'
  # v31 has no v32 journey evidence. Its recorded technical result remains historical.
  old_report,old_shot,old_cache=load(baseline);old=summary(old_shot)
  fields=['casts','releases','hits','damage','positiveHitEvents','misses','criticalHits','maxCooldown']
- comparison={'baselineDirectory':str(baseline.relative_to(ROOT)),'baselineArtStatus':'user-rejected-v29-reference-mismatch',
+ comparison={'baselineDirectory':str(art_work.relative(baseline, ROOT)),'baselineArtStatus':'user-rejected-v29-reference-mismatch',
              'baselineCompiledSha256':old_report['gameHash'],'sameIndependentSkillSequence':True,
              'numbersEqual':all(abs(old[k]-result[k])<1e-8 for k in fields),'before':{k:old[k] for k in fields},'after':{k:result[k] for k in fields}}
  comparison['beforeCharacterLevel']=old_report['info']['gameplaySnapshot']['progression']['level']

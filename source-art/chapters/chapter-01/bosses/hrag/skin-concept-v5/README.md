@@ -1,11 +1,13 @@
 # 赫拉格地狱犬外观 · 侧身与尾部补火
 
+> 本页的历史预览或试稿已[移到项目外](../../../../../../docs/assets/README.md)，可按原路径追溯。
+
 基于[火焰增强版](../skin-concept-v4/README.md)，给肋侧、腹缘、后腿外侧和尾巴中段增加分开的短焰。肩颈的高火带出轮廓，侧身火簇贴着毛流卷起，亮芯小，外围留出可见的黑毛和银色高光。
 
 | 文件 | 内容 | 尺寸 | SHA-256 |
 | --- | --- | --- | --- |
 | [skin-design.png](skin-design.png) | 三分之四主视角及高机位侧视 | 1774 × 887 | `453435754068b701dde6ff0ad690e38303100a9fa8476d11ea4fafe450f9fdc1` |
-| [battle-comparison.png](battle-comparison.png) | 断轮磨坊同机位前后效果示意 | 1266 × 1271 | `dd2fcda12a7bd4e55b1e6abbcbb3fc77bcb3a664f84369aa4d2abed0430f8daf` |
+| `battle-comparison.png` | 断轮磨坊同机位前后效果示意 | 1266 × 1271 | `dd2fcda12a7bd4e55b1e6abbcbb3fc77bcb3a664f84369aa4d2abed0430f8daf` |
 
 主稿由 OpenAI ImageGen 基于火焰增强版编辑。战斗示意以同机位局部及本轮高机位侧视为参考，采用尾部、外侧后腿和肋腹三处局部遮罩合成。已检查两个文件可解码，确认战斗对照的变动像素仅落在局部遮罩内，并在战斗画面宽度检查短焰和毛发。游戏内特效待接入。
 

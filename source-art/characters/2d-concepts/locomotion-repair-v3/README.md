@@ -10,6 +10,8 @@
 
 ## 来源与制作
 
+共用走跑脚本从[腿部校正汇总](../attack-identity-v5/legs-report.json)读取各帧上身位移，已与原有 996 份逐帧报告逐项比对。候选图集、临时帧和复核图直接写到项目外的 `../Singularity-asset-archive/work/2d-concepts/locomotion-repair-v3/`。
+
 - 身体：原运行清单的`explore_walk_W01`、`explore_run_W01`；身份与无武器衣料来自相邻`attack-identity-v5/masters/neutral-*.png`。
 - 武器：`attack-identity-v5/edits/static-gear-validation/`中56张已审阅RGBA。
 - 调色、打包、姿势与图像处理：复用`local-qwen21-unified-v3`和`attack-identity-v5`中的现有确定性工具；路径名中的Qwen为历史工具目录，本轮未运行本地生成模型。
@@ -28,6 +30,6 @@
 
 本轮验证覆盖5个代表场景，未声称人工逐一游玩97个地点或完成真实手机性能验收。
 
-![实机走跑周期](runtime/shared-locomotion.gif)
+实机走跑周期（已归档）
 
-![普通存档实按D键](runtime/current-save-running.png)
+普通存档实按D键（已归档）

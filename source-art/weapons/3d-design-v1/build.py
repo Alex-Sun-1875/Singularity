@@ -9,11 +9,17 @@ from pathlib import Path
 import bpy,json,math,sys,hashlib,argparse
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent
 ROOT=BASE.parents[2]
 RECORDS=json.loads((BASE/'prepared/models.json').read_text(encoding='utf-8'))
 OUT=BASE/'models';OUT.mkdir(exist_ok=True)
-(BASE/'previews').mkdir(exist_ok=True)
+(ART_OUT/'previews').mkdir(exist_ok=True)
 MATS={}
 
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -274,7 +280,7 @@ def export(objects,name,row,stowed=False):
     for o in objects:
         for m in o.data.materials:
             if m and m.name not in mats:mats.append(m.name)
-    return {'id':name,'equipment':row['id'],'source':str((BASE/'sources'/(row['id']+'.blend')).relative_to(ROOT)).replace('\\','/'),'fbx':str(fbx.relative_to(ROOT)).replace('\\','/'),'sha256':sha(fbx),'materials':mats,'triangles':sum(len(o.data.loop_triangles) if (o.data.calc_loop_triangles() is None) else 0 for o in objects),'stowed':stowed,'morphs':sorted(set(k.name for o in objects if o.data.shape_keys for k in o.data.shape_keys.key_blocks if k!=o.data.shape_keys.reference_key))}
+    return {'id':name,'equipment':row['id'],'source':str((BASE/'sources'/(row['id']+'.blend')).relative_to(ROOT)).replace('\\','/'),'fbx':str(art_work.relative(fbx, ROOT)).replace('\\','/'),'sha256':sha(fbx),'materials':mats,'triangles':sum(len(o.data.loop_triangles) if (o.data.calc_loop_triangles() is None) else 0 for o in objects),'stowed':stowed,'morphs':sorted(set(k.name for o in objects if o.data.shape_keys for k in o.data.shape_keys.key_blocks if k!=o.data.shape_keys.reference_key))}
 
 def render(objects,id):
     scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=20;scene.cycles.device='CPU';scene.render.threads_mode='FIXED';scene.render.threads=4
@@ -284,7 +290,7 @@ def render(objects,id):
     bpy.ops.object.camera_add(location=center+Vector((1.6,-4,.35)));camera=bpy.context.object;camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler();camera.data.type='ORTHO';camera.data.ortho_scale=(hi-lo).z*1.13;scene.camera=camera
     for offset,power,size in [((-2,-3,3),500,3),((2,1,2),600,2),((1,-1,-2),80,2)]:
         bpy.ops.object.light_add(type='AREA',location=center+Vector(offset));light=bpy.context.object;light.data.energy=power;light.data.shape='DISK';light.data.size=size;light.rotation_euler=(center-light.location).to_track_quat('-Z','Y').to_euler()
-    scene.render.filepath=str(BASE/'previews'/(id+'-three-quarter.png'));scene.render.image_settings.file_format='PNG';bpy.ops.render.render(write_still=True)
+    scene.render.filepath=str(ART_OUT/'previews'/(id+'-three-quarter.png'));scene.render.image_settings.file_format='PNG';bpy.ops.render.render(write_still=True)
 
 def author(row,preview=False):
     bpy.ops.wm.read_factory_settings(use_empty=True);paint=front(row)

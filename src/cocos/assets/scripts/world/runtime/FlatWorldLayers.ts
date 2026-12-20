@@ -30,7 +30,8 @@ const STONEBRIDGE_BUILDINGS:Readonly<Record<string,string>>={
 export const PAINTED_TERRAIN_LAYER=1<<16;
 export const WALKING_VIEW_LAYER=1<<18;
 type Previous={enabled:boolean;materials:Material[];cast:number;receive:number;priority:number;layer:number};
-type Card={node:Node;fixture?:boolean;shadow?:Node;renderer:MeshRenderer;key:string;opaque:Material;occluder:boolean;fadedOut:boolean;base:Vec3;dimensions:Vec3;sourceRatio?:number;anchorToBase:boolean;reverseRoof:boolean};
+type Card={node:Node;fixture?:boolean;shadow?:Node;renderer:MeshRenderer;key:string;opaque:Material;occluder:boolean;fadedOut:boolean;base:Vec3;dimensions:Vec3;sourceRatio?:number;anchorToBase:boolean;reverseRoof:boolean;
+ departure?:{material:Material;tint:Color}};
 type CardGroup={node:Node;cards:Card[];bounds:geometry.AABB};
 type GroundPaint={positions:number[];indices:number[];colors:number[]};
 
@@ -46,7 +47,7 @@ export class FlatWorldLayers {
  private materials=new Set<Material>();private meshes=new Set<Mesh>();private frames=new Set<SpriteFrame>();private textures=new Set<Texture2D>();
  private textureCache=new Map<string,Promise<Texture2D>>();private spriteMeshes=new Map<string,Mesh>();private spriteMaterials=new Map<string,Material>();private unlitMaterials=new Map<Material,Material>();
  private retained=new Set<MeshRenderer>();private cards:Card[]=[];private unmapped=new Set<string>();
- private conditionalProps:{card:Card;object:InteractionDef}[]=[];
+ private conditionalProps:{card:Card;object:InteractionDef;leaveAt?:number}[]=[];
  private cardGroups:CardGroup[]=[];private cullPosition=new Vec3(Infinity,Infinity,Infinity);private cullHeight=-1;private cullAspect=-1;
  private groupBoundsDirty=true;private cullWidth=-1;private cullViewportHeight=-1;private cullProjection=-1;private cullNear=-1;private cullFar=-1;
  private root:Node|null=null;private art:Art|null=null;private disposed=false;private lastRotation=new Quat(0,0,0,0);
@@ -285,7 +286,7 @@ export class FlatWorldLayers {
   if(key==='stone-wall'){this.wall(object,p,d);return;}
   if(object.interaction){
    const o=object.interaction,rect=this.art!.sprites[key].rect;
-   const conditional=!!o.eventId||o.action.startsWith('highland_')||o.action==='pet_journey'||o.action==='growing_rematch';
+   const conditional=o.departAfterInspect!==undefined||!!o.eventId||o.action.startsWith('highland_')||o.action==='pet_journey'||o.action==='growing_rematch';
    const card=this.card(p,d,key,texture,rect[3]/rect[2],false,false,this.world.fixtureTint(p));
    card.fixture=true;card.occluder=d.y>1.25;
    if(conditional){
@@ -579,6 +580,18 @@ export class FlatWorldLayers {
   this.cullPosition.set(position);this.cullHeight=this.camera.orthoHeight;this.cullAspect=camera.aspect;this.cullWidth=viewport.width;this.cullViewportHeight=viewport.height;this.cullProjection=this.camera.projection;this.cullNear=this.camera.near;this.cullFar=this.camera.far;
   return visibilityChanged;
  }
+ private fadeDeparture(card:Card,remaining:number){
+  // The shared atlas and occlusion materials still serve other fixtures.
+  if(!card.departure){
+   const material=this.material(card.opaque.getProperty('mainTexture')as Texture2D,true);
+   card.departure={material,tint:(card.opaque.getProperty('mainColor')as Color).clone()};
+   card.renderer.setSharedMaterial(material,0);
+  }
+  const {material,tint}=card.departure,opacity=remaining/.5;
+  tint.a=Math.round((card.fadedOut?this.fixtureAlpha:255)*opacity);
+  material.setProperty('mainColor',tint);
+  card.shadow?.setScale(card.dimensions.x*.57*opacity,1,card.dimensions.z*.58*opacity);
+ }
  /** Native frustum culling/instancing handles the active groups. Ordinary camera
   * following does not rebuild geometry; only its view rotation updates cards. */
  update(camera?:Camera,foreground?:CinematicForeground,game?:GameSession){
@@ -636,7 +649,15 @@ export class FlatWorldLayers {
   if(game)for(const prop of this.conditionalProps){
    const {node,shadow,fadedOut}=prop.card;
    if(!node.parent?.activeInHierarchy)continue;
-   const active=game.interactionVisible(prop.object);
+   let active=game.interactionVisible(prop.object);
+   // Only a rescue seen in this scene gets a short hold. Reloading a cleared
+   // site starts with an inactive card and must never replay the departure.
+   if(!active&&node.active&&prop.object.departAfterInspect){
+    prop.leaveAt??=game.state.time+prop.object.departAfterInspect;
+    const remaining=prop.leaveAt-game.state.time;
+    active=remaining>0;
+    if(active&&remaining<.5)this.fadeDeparture(prop.card,remaining);
+   }
    if(active!==node.active){node.active=active;visibilityChanged=true;}
    if(shadow)shadow.active=active&&!(foreground&&fadedOut);
   }
@@ -662,7 +683,7 @@ export class FlatWorldLayers {
   // transpiler; reuse scratch storage for this frame's occlusion checks.
   for(let i=0;i<this.cards.length;i++){
    const card=this.cards[i];
-   if(!(card.occluder||card.fixture&&heads||card.fadedOut)||!card.node.activeInHierarchy)continue;
+   if(card.departure||!(card.occluder||card.fixture&&heads||card.fadedOut)||!card.node.activeInHierarchy)continue;
    let obscures=false;
    for(let j=0;j<headCount&&!obscures;j++){
     const delta=Vec3.subtract(this.occlusionDelta,heads?heads[j]:this.playerHead,card.node.worldPosition),x=Vec3.dot(delta,right),y=Vec3.dot(delta,up);

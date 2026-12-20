@@ -18,7 +18,7 @@ label strong{color:var(--gold)}.tick{display:flex;gap:8px;align-items:center;min
 label:has(input:disabled){opacity:.55}
 .wrap{display:grid;grid-template-columns:minmax(215px,25%) minmax(0,1fr);gap:17px}
 form,article,details{background:linear-gradient(135deg,#29251f,#1e1c18);border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 0 0 3px #110e0b45;padding:20px}
-article{min-width:0}aside,small,.hint,details{font-size:13px;color:var(--muted)}
+article{min-width:0}aside,small,details{font-size:13px;color:var(--muted)}
 aside{border-top:1px solid var(--line);padding:12px 0 0}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 0 14px;border-bottom:1px solid var(--line)}
 .metrics div+div{border-left:1px solid var(--line);padding-left:18px}.metrics span{display:block;color:var(--muted);font-size:13px}
@@ -61,7 +61,6 @@ td,th{font-size:12px}summary{font-size:14px}article{padding:11px}form h2{display
 <p id="loot"></p>
 <h2 class="sub">追赏策略对比　<small id="compareWin"></small></h2>
 <table><thead><tr><th>策略</th><th>追赏/日</th><th>总箱/日</th><th>龙纹/30天</th><th>传奇/30天</th><th>赏金/日</th></tr></thead><tbody id="modes"></tbody></table>
-<p class="hint" id="load"></p>
 </article>
 </div>
 <details open><summary>开箱规则与计算口径</summary>
@@ -102,21 +101,8 @@ function forecast({n=9,ring=true,level=20,chapter=2,silver=15,golden=18,mode="sa
     pmf.forEach((q,j)=>{next[j]+=q*empty;next[j+1]+=q*p});
     pmf=next;
   }
-  // Total sealed chest weight before any storage or carry bonuses.
-  let weights=[1];
-  for(let i=1;i<=n;i++){
-    const next=Array(i*12+1).fill(0);
-    weights.forEach((q,j)=>{
-      next[j]+=q*empty;
-      next[j+5]+=q*s;
-      next[j+8]+=q*h;
-      next[j+12]+=q*dragon;
-    });
-    weights=next;
-  }
-  const overload=weights.slice(51).reduce((a,b)=>a+b,0);
-  return {...stat,overload,weights,p,empty,s,h,dragon,counts,gear,pmf,total:p*n,
-   bonus:ms*top,weight:ms*5+mg*8+md*12,
+  return {...stat,p,empty,s,h,dragon,counts,gear,pmf,total:p*n,
+   bonus:ms*top,
    dDay:1-(1-dragon)**n,dWeek:1-(1-dragon)**(7*n),dMonth:1-(1-dragon)**(30*n),
    lMonth:1-(1-dragon*top)**(30*n),multi:pmf.slice(2).reduce((a,b)=>a+b,0)}
 }
@@ -168,7 +154,6 @@ function update(){
     const g=forecast({...opt,mode:value});
     return row(policy[value],[g.attempts,g.total,30*g.counts[2],30*g.gear[3],g.gold],mode===value);
   }).join('');
-  el('load').innerHTML='按所选策略，若把当天的箱子全装进空背包，平均重 <b>'+num(f.weight)+' kg</b>，超过初始 50 kg 的概率为 <b>'+pct(f.overload)+'</b>。可在旅店开箱或寄存。';
 }
 el('params').addEventListener('input',update);
 el('params').addEventListener('change',update);

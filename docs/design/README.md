@@ -85,13 +85,13 @@
 
 2026-11-10 [装备页对齐与主副手位置调整v5](../../source-art/ui/equipment-alignment-v5/README.md)：主副手移到人物脚下并排，装备页恢复原稿插画、连续分类栏、切角物品边框、横向展示与属性比较；真实库存和强化数值保持生效，附新旧运行对照。
 
-2026-11-10 [人物面板细节对齐v4](../../source-art/ui/character-panels-bg3-v4/README.md)：按用户六处红框复用原稿细节，修复导航高亮层级、属性细线与加号、战斗属性行、构筑图标边框和底栏装饰线；附[原稿／旧运行／新运行放大对照](../../source-art/ui/character-panels-bg3-v4/review/six-details-comparison.jpg)，本地试玩已同步。
+2026-11-10 [人物面板细节对齐v4](../../source-art/ui/character-panels-bg3-v4/README.md)：按用户六处红框复用原稿细节，修复导航高亮层级、属性细线与加号、战斗属性行、构筑图标边框和底栏装饰线；附原稿／旧运行／新运行放大对照，本地试玩已同步。
 
-2026-11-10 [近战连招强化版v2](../../source-art/skills/melee-combo-flair-v2/design-v2.json)：按“还需要更炫一点”的反馈，加强三刀银白主刃、细金边、交叉残痕和末刀金白爆点；低位尘环与碎屑仅作表现。[接触峰值](../../source-art/skills/melee-combo-flair-v2/contact-peaks-v2.png) · [完整分镜](../../source-art/skills/melee-combo-flair-v2/storyboard-v2.png) · [同尺寸前后对比](../../source-art/skills/melee-combo-flair-v2/before-after-v2.png)。云端image_gen生成两张原图，Pillow仅增加标注及缩放拼版；用户美术验收、动画衔接与运行接入仍待完成。上一版姿态与节奏提案保留，未修改试玩。[提示词](../../source-art/skills/melee-combo-flair-v2/prompts/index.json)与[来源／审阅记录](../../source-art/skills/melee-combo-flair-v2/provenance.json)已归档。
+2026-11-10 [近战连招强化版v2](../../source-art/skills/melee-combo-flair-v2/design-v2.json)：按“还需要更炫一点”的反馈，加强三刀银白主刃、细金边、交叉残痕和末刀金白爆点；低位尘环与碎屑仅作表现。接触峰值 · [完整分镜](../../source-art/skills/melee-combo-flair-v2/storyboard-v2.png) · 同尺寸前后对比。云端image_gen生成两张原图，Pillow仅增加标注及缩放拼版；用户美术验收、动画衔接与运行接入仍待完成。上一版姿态与节奏提案保留，未修改试玩。[提示词](../../source-art/skills/melee-combo-flair-v2/prompts/index.json)与[来源／审阅记录](../../source-art/skills/melee-combo-flair-v2/provenance.json)已归档。
 
 2026-11-10 [火系形体与三段近战连招提案](../../source-art/skills/fire-melee-direction-v1/design-spec.json)：结合《暗黑4》《流放之路2》实机截图与官方制作说明，提出明亮火芯、厚实橙焰和暗红外缘；[火系板](../../source-art/skills/fire-melee-direction-v1/fire-direction-v1.png)对照赤焰枪、焚星坠落、炎墙封路的1／3／5级形体。[近战分镜](../../source-art/skills/fire-melee-direction-v1/melee-combo-v1.png)拟定斜劈→反手横斩→双手下劈，三刀1.32秒，沿用普攻基础伤害预算，分别制作姿态、轨迹、接触与收招；时刻和输入缓存仍待接入调试。两板使用云端image_gen，仅为待用户审阅的静态概念，未修改运行代码或接入动画。[研究来源](../../source-art/skills/fire-melee-direction-v1/research.json)与[生成／审阅记录](../../source-art/skills/fire-melee-direction-v1/provenance.json)分别归档。
 
-2026-11-10 [技能1—5级特效首批设计稿](../../source-art/skills/rank-vfx-draft-v1/boards-overview.jpg)：断空斩、连穿箭、连锁雷弧与三种火系攻击，共6技30阶示意；火系按最新反馈改为高亮火芯、饱满橙红焰体、少烟并快速退亮，另附[焚星过程分镜](../../source-art/skills/rank-vfx-draft-v1/fire-burst-storyboard-v1.png)。均为待审阅静态概念，未修改运行技能或接入游戏；当前逐级数值标注来自导出的现行技能。原图、提示词、过程版本与[来源记录](../../source-art/skills/rank-vfx-draft-v1/provenance.json)保留。
+2026-11-10 技能1—5级特效首批设计稿：断空斩、连穿箭、连锁雷弧与三种火系攻击，共6技30阶示意；火系按最新反馈改为高亮火芯、饱满橙红焰体、少烟并快速退亮，另附焚星过程分镜。该轮静态概念未接入游戏。原图、提示词和过程版本已[移到项目外](../assets/README.md)。
 
 2026-11-10 [养成面板视觉对齐v3](../../source-art/ui/character-panels-bg3-v3/README.md)：逐屏同尺度对照原稿，复用原稿人物、拱门和剑轮廓，校准人物／装备／技能／强化的层级与材质；手机副导航及五槽间距保留48逻辑像素触控与8像素间隔。
 

@@ -3,6 +3,12 @@ from pathlib import Path
 import importlib.util,json,hashlib
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('fire_media',HERE.parent/'fire-spells-design-v5/media.py')
@@ -76,15 +82,15 @@ def main():
  scene=Image.fromarray(np.uint8(np.clip(result,0,255)))
  assert np.array_equal(np.asarray(scene)[~changed],np.asarray(source)[~changed])
  assert np.array_equal(np.asarray(scene)[actor],np.asarray(source)[actor])
- scene.save(HERE/'media/height75-scene.png')
+ scene.save(ART_OUT/'media/height75-scene.png')
  box=(325,190,680,550)
  out=Image.new('RGB',(710,820),'#1d1916');d=ImageDraw.Draw(out)
  base.text(d,(19,30),'选定版本 · 高度回调至 75%',25,'#ffbe79',True)
  out.paste(scene.crop(box).resize((710,720),Image.Resampling.LANCZOS),(0,59))
  base.text(d,(19,800),'原选图高度 1.5× / 原配色与法阵保留 / 概念稿，未实现',14,'#b6a99b')
- out.save(HERE/'media/height75-closeup.jpg',quality=96,subsampling=0)
+ out.save(ART_OUT/'media/height75-closeup.jpg',quality=96,subsampling=0)
  data={'source':'raw/user-selected.jpg','baselineAcceptedByUser':True,'requestedScaleFromDoubleHeight':.75,'scaleFromSelectedOriginal':1.5,'method':'Deterministic original-fire extraction, local stone fill and premultiplied-alpha vertical resampling. Original character pixels and circles are preserved. No new cloud/local generation for this adjustment.','samples':samples,'sourceCharacterPixelsUnchanged':True,'pixelsOutsideChangedMaskUnchanged':True,'artAcceptance':'Pending user review','productIntegration':False,'sourceSHA256':hashlib.sha256(source_path.read_bytes()).hexdigest()}
- (HERE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(samples),flush=True)
 
 if __name__=='__main__':main()

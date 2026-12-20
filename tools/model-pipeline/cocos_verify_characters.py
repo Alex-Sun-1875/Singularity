@@ -3,6 +3,11 @@ from pathlib import Path
 import bpy,sys,json,math,hashlib,os
 import numpy as np
 from mathutils import Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=Path(os.environ.get('SINGULARITY_CHARACTER_SOURCE',ROOT/'source-art/characters/cocos'));OUT=Path(os.environ.get('SINGULARITY_CHARACTER_ASSETS',ROOT/'src/cocos/assets/resources/actors'))
 IDS=['raphael','mira','lorn','nightqi','kael','evelyn','captain','raider','raider-shield','raider-archer']
@@ -66,7 +71,7 @@ def inspect(identity):
     report['motionGroundMinimum']=motion_ground
     report['motionGroundMaximum']={name:max(values) for name,values in ground_samples.items()}
     if native:report['runtimeProfile']='native-kit-v1';report['skinJointCount']=manifest['skinJointCount'];report['pendingClips']=sorted(missing)
-    (folder/'inspection.json').write_text(json.dumps(report,indent=2))
+    art_work.actor_inspection(folder, write=True).write_text(json.dumps(report,indent=2))
     assert report['allImagesResolved'],missing
     assert report['deathFinalDelta']<.001,report['deathFinalDelta']
     assert min(motion_ground.values())>-.008,motion_ground
@@ -110,7 +115,7 @@ def render(identity):
     material=bpy.data.materials.new('PreviewGround');material.diffuse_color=(.18,.17,.15,1);floor.data.materials.append(material)
     bpy.ops.object.text_add(location=(-.73,-.45,1.965),rotation=(math.pi/2,0,0));label=bpy.context.object;label.name='PreviewLabel';label.data.size=.055
     label_mat=bpy.data.materials.new('PreviewLabel');label_mat.use_nodes=True;label_bsdf=label_mat.node_tree.nodes.get('Principled BSDF');label_bsdf.inputs['Base Color'].default_value=(.8,.77,.69,1);label_bsdf.inputs['Emission Color'].default_value=(.8,.77,.69,1);label_bsdf.inputs['Emission Strength'].default_value=.3;label.data.materials.append(label_mat)
-    preview=SOURCE/'previews'/('runtime' if runtime else '');preview.mkdir(parents=True,exist_ok=True)
+    preview=ROOT.parent/'Singularity-asset-archive/work/characters/previews'/('runtime' if runtime else '');preview.mkdir(parents=True,exist_ok=True)
     views=[]
     for view,angle in [('front',0),('back',math.pi),('side',math.pi/2)]:
         camera.location=(-5*math.sin(angle),-5*math.cos(angle),1.0);aim(camera,(0,0,.96));label.rotation_euler=camera.rotation_euler;label.location=Vector((0,0,.96))+camera.rotation_euler.to_quaternion()@Vector((-.73,1.005,.45));label.data.body=identity+' / '+view;path=preview/f'{identity}-{view}.png';scene.render.filepath=str(path);bpy.ops.render.render(write_still=True);views.append(path)
@@ -137,5 +142,5 @@ for identity in (selected.split(',') if selected else IDS):
     if '--render' in sys.argv:render(identity)
     else:inspect(identity)
 if '--render' in sys.argv and not selected:
-    preview=SOURCE/'previews'/('runtime' if '--runtime' in sys.argv else '')
+    preview=ROOT.parent/'Singularity-asset-archive/work/characters/previews'/('runtime' if '--runtime' in sys.argv else '')
     compose([preview/f'{identity}-front.png' for identity in IDS],preview/'cast-front-contact-sheet.png',5)

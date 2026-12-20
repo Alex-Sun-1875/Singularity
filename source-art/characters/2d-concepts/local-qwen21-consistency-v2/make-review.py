@@ -2,6 +2,12 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 FONT = r"C:\Windows\Fonts\msyh.ttc"
@@ -70,8 +76,8 @@ def main():
     card(canvas, (8 + CELL_W, y), ROOT / "body/back/reference-standing-rgba.png", "背面站姿参考", "本轮头型与布料颜色基准")
     details(canvas, (8 + CELL_W * 2, y), ROOT / "sword/original-rgba.png", (178, 358, 220, 401), "背剑细节 · 原件")
     details(canvas, (8 + CELL_W * 3, y), ROOT / "final/standing-back.png", (147, 423, 189, 466), "背剑细节 · 本轮")
-    canvas.save(ROOT / "comparison-final.jpg", quality=92, subsampling=0)
-    print(json.dumps({"path": str(ROOT / "comparison-final.jpg"), "size": list(canvas.size),
+    canvas.save(ART_OUT/"comparison-final.jpg", quality=92, subsampling=0)
+    print(json.dumps({"path": str(ART_OUT/"comparison-final.jpg"), "size": list(canvas.size),
                       "scale": "all full figures 0.375x; no individual bbox fitting", "artwork_modified": False}))
 
 

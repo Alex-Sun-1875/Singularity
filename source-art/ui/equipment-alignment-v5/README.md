@@ -1,5 +1,7 @@
 # 装备页对齐与主副手位置调整 v5
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10，按用户提供的[原稿](references/approved-equipment.png)、[红框运行图](references/annotated-runtime.png)和[主副手目标位置](references/weapon-position.png)调整原生Cocos装备页。
 
 主手、副手移到人物脚下，横向并排，逻辑中心约为(138,300)和(194.3,300)；副手横坐标按实际触控尺寸计算，确保像素取整后仍保留8逻辑像素间隔。人物两侧改为左三、右四个防具／首饰槽。空槽显示暗色部位示意和名称，已装备物品显示正常插画、实际品质边框及选中反馈；没有向库存添加原稿示例装备。
@@ -8,7 +10,7 @@
 
 详情恢复横向武器展示、品质与可装备等级、分栏比较值、细分隔线和来源图案。当前物品的数值、强化词条、上限与来源来自现有装备数据；描述及较多词条在原生滚动区域查看。当前使用按类别复用的插画，不宣称106件装备已各有专属原画。世界模型及其他面板的EquipmentArt实现保留。
 
-[完整原稿／旧版／新版对照](review/equipment-comparison.jpg) · [局部放大对照](review/details-comparison.jpg) · [1级真实运行图](review/equipment-runtime.jpg) · [16级审阅档运行图](review/equipment-developed.jpg)。截图只去除黑边、缩放及排版，没有修图替换运行像素。主副手脚下位置是用户本轮指定的变更；分类栏及首排物品为手机触控范围保留少量纵向空间，不宣称整屏逐像素相同。
+完整原稿／旧版／新版对照 · 局部放大对照 · 1级真实运行图 · 16级审阅档运行图。截图只去除黑边、缩放及排版，没有修图替换运行像素。主副手脚下位置是用户本轮指定的变更；分类栏及首排物品为手机触控范围保留少量纵向空间，不宣称整屏逐像素相同。
 
 本轮没有生成新图，也没有增加依赖，复用Cocos Sprite、Button、ScrollView、UiSkin和Pillow。20项裁切资源的矩形、来源和SHA256见[runtime-assets.json](runtime-assets.json)，可通过[prepare-assets.py](prepare-assets.py)重建。源码和构建镜像一致性见[build-source-review.json](build-source-review.json)，运行截图校验见[runtime-review.json](runtime-review.json)，对照图生成方式见[prepare-review.py](prepare-review.py)。随包字体已核对新增中文，无缺字。
 

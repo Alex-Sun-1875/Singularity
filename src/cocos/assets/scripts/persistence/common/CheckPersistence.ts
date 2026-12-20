@@ -6,12 +6,11 @@ import {treasureText} from '../../treasure/locales/TreasureText';
 const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype;
 const exact=(v:Record<string,any>,keys:string[])=>Object.keys(v).length===keys.length&&keys.every(k=>k in v);
 const helpLabels:Record<string,string[]>={
- 'mira-motive':['已核对的求援抄件'],'mira-terms':['已核对的求援抄件'],'inn-lockbox':['洛恩的工具指引'],
- 'grave-record':['信使副本的日期'],'quarry-runes':['洛恩的工具指引'],'undercity-disarm':['原信中的退路提示'],
+ 'inn-lockbox':['洛恩的工具指引'],
 };
 /** Validate saved outcomes against the deterministic draw, not trusted totals. */
 export function validateDiceSnapshot(value:unknown,seed:number,flags:Record<string,boolean>,receipts:Record<string,unknown>,area?:string):void {
- const fail=():never=>{throw new Error('无效的 D20 检定存档');};
+ const fail=():never=>{throw new Error('无效的调查记录');};
  if(!object(value)||!exact(value,['inspiration','earned','records','active','gear'])||!Number.isInteger(value.inspiration)||value.inspiration<0||value.inspiration>4||!Array.isArray(value.earned)||value.earned.length>INSPIRATION_SOURCES.length||new Set(value.earned).size!==value.earned.length||value.earned.some((id:any)=>!INSPIRATION_SOURCES.includes(id))||!object(value.records)||Object.keys(value.records).length>Object.keys(SKILL_CHECKS).length||!object(flags)||!object(receipts))return fail();
  validateEquipmentDice(value.gear,receipts);
  const context=(v:unknown,id:string):v is CheckContext=>object(v)&&exact(v,['mode','modifiers','helpDie','helpLabel'])&&['normal','advantage','disadvantage'].includes(v.mode)&&JSON.stringify(v.modifiers)===JSON.stringify(skillModifiers(SKILL_CHECKS[id].skill))&&typeof v.helpDie==='boolean'&&(v.helpLabel===null||(treasureCheck(id)?[treasureText('help')]:helpLabels[id]??[]).includes(v.helpLabel))&&(!v.helpDie||v.helpLabel!==null);
@@ -29,8 +28,7 @@ export function validateDiceSnapshot(value:unknown,seed:number,flags:Record<stri
  for(const id of Object.keys(SKILL_CHECKS))if((flags[`check:${id}:passed`]||flags[`check:${id}:failed`])&&!value.records[id]?.committed)return fail();
  for(const source of value.earned){
   if(receipts['inspiration:'+source]!==true)return fail();
-  const flag=({'read-letter':'read_letter','ask-truth':'truth_asked','release-workers':'workers_released',captain:'captain_defeated'} as Record<string,string>)[source];
-  if(flag&&!flags[flag]||source.startsWith('check:')&&!flags[source+':passed'])return fail();
+  if(!flags[source+':passed'])return fail();
  }
  if(value.active!==null){const a=value.active;if(!object(a)||!exact(a,['id','area','sourceId','context'])||!SKILL_CHECKS[a.id]||a.area!==SKILL_CHECKS[a.id].area||a.sourceId!==SKILL_CHECKS[a.id].sourceId||area&&area!==a.area||!context(a.context,a.id))return fail();const r=value.records[a.id];if(r&&(r.committed||JSON.stringify(r.context)!==JSON.stringify(a.context)))return fail();}
 }

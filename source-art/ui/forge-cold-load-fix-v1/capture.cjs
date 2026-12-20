@@ -1,11 +1,13 @@
 // Actual frozen Cocos UI: cold native-image requests, normal menu actions and input.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
 const {chromium,devices}=require(path.join(cocos,'node_modules/playwright'));
-const proof=JSON.parse(fs.readFileSync(path.join(__dirname,'snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot);
+const proof=JSON.parse(fs.readFileSync(path.join(artOutput,'snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot);
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 if(sha(path.join(build,proof.mainFile))!==proof.compiledSha256||sha(proof.copyManifest)!==proof.copyManifestSha256)throw Error('Frozen proof mismatch');
-const onlyPhone=process.argv.includes('--only-phone'),output=path.join(__dirname,onlyPhone?'native-qa-phone-r3':'native-qa');fs.mkdirSync(output,{recursive:true});
+const onlyPhone=process.argv.includes('--only-phone'),output=path.join(artOutput,onlyPhone?'native-qa-phone-r3':'native-qa');fs.mkdirSync(output,{recursive:true});
 const prep=fs.readFileSync(path.join(cocos,'assets/scripts/app/PreparationResources.ts'),'utf8');
 const skins=Function('return '+prep.match(/const workshopChrome=([\s\S]*?);\s*const workshopPage/)[1])();
 const uuids=skins.map(id=>JSON.parse(fs.readFileSync(path.join(cocos,'assets/resources/ui/quiet-bronze',id+'.png.meta'),'utf8')).uuid);

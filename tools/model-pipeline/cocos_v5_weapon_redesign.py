@@ -5,6 +5,7 @@ Later export:   blender -b -t 2 --python this.py -- --preview
 --props sword,bow limits work. Existing .blend sources are NEVER re-imported or
 re-authored unless --author --force is explicitly supplied. No production writes.
 """
+import os
 from pathlib import Path
 import argparse, copy, hashlib, json, math, sys
 import bpy
@@ -14,8 +15,8 @@ from mathutils.kdtree import KDTree
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT/'source-art/characters/redesign-v6/props'
-OUT = ROOT/'src/.tmp/character-redesign-v6/props'
-NATIVE = ROOT/'src/.tmp/native-production/source/props/native-props.blend'
+OUT = ROOT.parent/'Singularity-asset-archive/work/character-redesign-v6/props'
+NATIVE = ROOT.parent/'Singularity-asset-archive/work/native-production/source/props/native-props.blend'
 LIBRARY = ROOT/'src/.tools/research-animation-kaykit/adventurers-free-2.0/KayKit_Adventurers_2.0_FREE/Assets/gltf'
 WOOD = ROOT/'source-art/materials/chapter-one-v3/pbr-library/wood_planks_grey'
 LEATHER = ROOT/'assets/materials/chapter-one-v3/ui/ui-smoked-leather-albedo-v1.png'
@@ -38,7 +39,7 @@ PROFILES = {
  'map-kit':dict(base='map-kit',length=.58,size=256),
 }
 
-def rel(path): return Path(path).relative_to(ROOT).as_posix()
+def rel(path): return Path(os.path.relpath(path, ROOT)).as_posix()
 def sha(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def meshes(): return [o for o in bpy.context.scene.objects if o.type=='MESH' and o.get('v5_prop')]
 def activate(objects):

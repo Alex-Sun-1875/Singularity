@@ -1,6 +1,12 @@
 """Encode the two actual normal-range regression casts; no generated effects."""
 from pathlib import Path
 import argparse, importlib.util, json, shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 spec=importlib.util.spec_from_file_location('meteor_media_v32',HERE/'media.py')
@@ -8,7 +14,7 @@ media=importlib.util.module_from_spec(spec);spec.loader.exec_module(media)
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--stage',default='regression');p.add_argument('--rank',type=int,default=1);p.add_argument('--verify-only',action='store_true');args=p.parse_args()
- folder=HERE/f'{args.stage}-r{args.rank}';report=json.loads((folder/'capture.json').read_text(encoding='utf8'))
+ folder=ART_OUT/f'{args.stage}-r{args.rank}';report=json.loads((folder/'capture.json').read_text(encoding='utf8'))
  assert report['stableBuild'] and not report['errors'] and not report['consoleErrors']
  assert report['journeyStart']['level']==1 and not report['journeyStart']['temporaryMax']
  assert report['info']['rangeSessionIsSeparate'] and report['info']['rangeCharacterLevel']==report['info']['rangeMaxLevel']

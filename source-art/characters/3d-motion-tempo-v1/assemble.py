@@ -2,7 +2,14 @@
 from pathlib import Path
 import json,hashlib,subprocess,io
 from PIL import Image,ImageDraw,ImageFont
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime'
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',20);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',15)
 scenarios=[('run','跑步'),('sword','挥剑'),('bow','拉弓 / 放箭'),('staff','法杖'),('dodge','翻滚')]
 records={phase:json.loads((OUT/phase/'frames.json').read_text(encoding='utf-8'))for phase in ['before','after']}

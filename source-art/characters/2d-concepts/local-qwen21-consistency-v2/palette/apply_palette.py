@@ -14,6 +14,12 @@ import json
 import numpy as np
 from PIL import Image, ImageCms, ImageDraw
 from scipy import ndimage as ndi
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 SIZE = (512, 768)
@@ -343,7 +349,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--strength", type=float, default=1)
     args = p.parse_args()
-    out = Path(args.out)
+    out = art_work.directory(ART_OUT, args.out)
     out.mkdir(parents=True, exist_ok=True)
     image, report = apply_palette(args.candidate, args.reference, args.direction,
                                   geometry_image=args.geometry, protect_mask=args.protect_mask,

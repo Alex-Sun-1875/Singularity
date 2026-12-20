@@ -32,14 +32,14 @@ const dark=0x885536,iron=0x524a42;
 const eave=3.86,rise=3.55;
 
 // Removing the roof exposes the same plaster, stone courses and portal.
-// Only the near walls are cut low so the entrance remains walkable in view.
+// Keep both side walls level in the straight-on view down the centre aisle.
 export function thirdCupCutaway(room:AreaDef){
  const shell=batch();
  for(const exit of room.exits){
   if(!exit.doorway)continue;
   const {threshold:t,direction:n}=exit.doorway,{main,head}=doorOpening(room.id,exit.id);
   const wall=shell.frame(t.x,0,t.z,n.x,n.z);
-  const cut=n.z>0||n.x>0,top=cut?.93:3.35,end=(n.z?room.width:room.depth)/2;
+  const cut=n.z>=0,top=cut?.93:3.35,end=(n.z?room.width:room.depth)/2;
   const jamb=main?.74:.64,doorWidth=2.44+jamb*2;
   for(const sign of [-1,1]){
    // End the plaster at the jamb so the lamp post and its stone foot
@@ -51,11 +51,13 @@ export function thirdCupCutaway(room:AreaDef){
    wall.box(mid,top-.055,.17,span+.03,.11,.56,Part.Oak,dark);
    wall.box(sign*(end-.26),0,.17,.32,top+.055,.61,Part.Oak,dark);
    if(n.z<0)wall.panel(sign*2.4,.44,-.11,1.08,2.61,Part.Pennant);
-   const post=sign*(1.22+jamb/2);
-   wall.box(post,.18,0,jamb,head-.18,.52,Part.Oak,dark);
-   for(const face of [-1,1])wall.panel(post,.18,face*.27,jamb,head-.18,main?Part.FrontPost:Part.SidePost,0xffffff,sign>0);
+   const post=sign*(1.22+jamb/2),postTop=n.x?top:head;
+   wall.box(post,.18,0,jamb,postTop-.18,.52,Part.Oak,dark);
+   if(!n.x)for(const face of [-1,1])wall.panel(post,.18,face*.27,jamb,head-.18,main?Part.FrontPost:Part.SidePost,0xffffff,sign>0);
   }
   wall.box(0,.012,0,innSill.width,innSill.rise-.012,innSill.depth,Part.Stone,0xead6be);
+  // A full-height side frame projects over the entire opening from this angle.
+  if(n.x)continue;
   const lintel=cut?.76:top-head;
   wall.box(0,head,0,doorWidth,lintel,.52,Part.Oak,dark);
   for(const face of [-1,1])wall.panel(0,head,face*.27,doorWidth,lintel,main?Part.FrontLintel:Part.SideLintel);

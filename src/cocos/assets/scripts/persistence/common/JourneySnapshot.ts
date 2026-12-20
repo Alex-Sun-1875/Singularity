@@ -64,7 +64,55 @@ export function encodeJourneySnapshot(state:Readonly<GameState>){
  };
 }
 
-export function decodeJourneySnapshot(value:unknown):unknown{
+// The first escort build used six panorama IDs and incompatible world coordinates.
+// Migrate compressed saves before resolving ordinary enemies against the authored slots.
+// The previous campaign has its own store and never enters this migration.
+const panoramaAreas:Record<string,string>={S31:'S01',S32:'S02',S33:'S19',S34:'S07',S35:'S10',S36:'S09'};
+function rehomeEscort(payload:unknown):unknown{
+ if(!object(payload)||!object(payload.encounters)||!object(payload.receipts)||payload.receipts['campaign:egg-road:v2']!==true
+  ||!Object.keys(payload.encounters).some(id=>Object.prototype.hasOwnProperty.call(panoramaAreas,id)))return payload;
+ const rename=(s:string)=>s.replace(/(^|[:-])(S3[1-6])(?=$|[:-])/g,(_,prefix,id)=>prefix+panoramaAreas[id]);
+ const mapped=(table:unknown,values=false)=>{
+  if(!object(table))return table;
+  return Object.fromEntries(Object.entries(table).map(([key,value])=>[rename(key),values&&typeof value==='string'?rename(value):value]));
+ };
+ const landing=(point:unknown)=>{
+  if(!object(point)||typeof point.area!=='string'||!Object.prototype.hasOwnProperty.call(panoramaAreas,point.area))return point;
+  const area=panoramaAreas[point.area];
+  return {...point,area,...AREAS[area].spawn};
+ };
+ const encounters=Object.fromEntries(Object.entries(payload.encounters).map(([area,list])=>{
+  if(!Array.isArray(list))throw Error('Invalid saved encounter');
+  return [rename(area),list.map(record=>{
+   if(!object(record)||typeof record.id!=='string')return record;
+   const id=rename(record.id),slot=definition(rename(area),id);
+   if(!object(record.spawn))return {...record,id};
+   const spawn={...record.spawn,id};
+   if(slot)Object.assign(spawn,slot);
+   return {...record,id,spawn};
+  })];
+ }));
+ const receipts=mapped(payload.receipts,true) as Record<string,unknown>;
+ for(const key of ['pet:chapter-entry','mercenary:trail','mercenary:watch','mercenary:sweep']){
+  const raw=receipts[key];
+  if(typeof raw!=='string')continue;
+  const entry=JSON.parse(raw);
+  if(object(entry)&&typeof entry.area==='string')receipts[key]=JSON.stringify({...entry,area:rename(entry.area)});
+ }
+ const area=typeof payload.area==='string'?rename(payload.area):payload.area;
+ const player=area!==payload.area&&typeof area==='string'&&object(payload.player)?{...payload.player,...AREAS[area].spawn}:payload.player;
+ const groundLoot=Array.isArray(payload.groundLoot)?payload.groundLoot.map(item=>{
+  const drop=landing(item);
+  return object(drop)&&typeof drop.source==='string'?{...drop,source:rename(drop.source)}:drop;
+ }):payload.groundLoot;
+ const bounty=payload.bounty;
+ return {...payload,area,player,encounters,receipts,groundLoot,checkpoint:landing(payload.checkpoint),flags:mapped(payload.flags),
+  dropRolls:mapped(payload.dropRolls),provenance:mapped(payload.provenance,true),
+  ...(object(bounty)&&typeof bounty.area==='string'?{bounty:{...bounty,area:rename(bounty.area)}}:{})};
+}
+
+export function decodeJourneySnapshot(payload:unknown):unknown{
+ const value=rehomeEscort(payload);
  if(!object(value)||!object(value.encounters)||!object(value.combat)||typeof value.area!=='string')throw new Error('Invalid journey snapshot');
  const encounters=Object.fromEntries(Object.entries(value.encounters).map(([area,roster])=>{
   if(!Array.isArray(roster)||roster.length>200)throw new Error('Invalid saved encounter');

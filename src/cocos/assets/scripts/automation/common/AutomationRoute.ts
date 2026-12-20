@@ -69,7 +69,14 @@ export function enemyApproachPath(game:GameSession,world:WorldQuery,enemy:EnemyS
  const clear=(q:Point)=>world.visible(q,enemy)&&Math.abs(world.height(q)-world.height(enemy))<1.2;
  const arena=keepInsideArena?bossArena(enemy):undefined;
  const pathTo=(goal:Point)=>arena?bossApproachPath(world,p,goal,arena):world.path?.(p,goal)??[];
- if(arena&&(bossDisengaged(enemy,p)||distance(p,arena.center)>arena.radius-BOSS_FIGHT_INSET))return pathTo(arena.center);
+ if(arena&&(bossDisengaged(enemy,p)||distance(p,arena.center)>arena.radius-BOSS_FIGHT_INSET)){
+  const inward=pathTo(arena.center);
+  if(inward.length)return inward;
+  // An idle or disengaged boss has no active fight to preserve. A connector
+  // near the rim can briefly leave the arena before leading back inside.
+  if(bossDisengaged(enemy,p)||enemy.phase==='idle'&&enemy.hp===enemy.maxHp)return world.path?.(p,arena.center)??[];
+  return [];
+ }
  if(distance(p,enemy)<=reach&&clear(p))return [{x:p.x,z:p.z}];
  const inside=(q:Point)=>!arena||distance(q,arena.center)<=arena.radius-BOSS_FIGHT_INSET;
  if(inside(enemy)){const direct=pathTo(enemy);if(direct.length)return direct;}

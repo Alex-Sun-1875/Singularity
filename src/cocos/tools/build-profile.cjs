@@ -24,7 +24,7 @@ function verifyBuild(directory,name){
   else if(entry.name.endsWith('.js')){
    const code=fs.readFileSync(file,'utf8');
    if(!allowWebTools&&code.includes('sf-web-data-lab'))throw new Error('Web data lab code in a non-preview build.');
-   if(/quick-routes-v1-[a-f0-9]{16}/.test(code))includesRoutes=true;
+   if(/egg-road-v1-[a-f0-9]{16}/.test(code))includesRoutes=true;
    for(const marker of code.match(/singularity-build-profile-v\d+-(?:dev|test|release)(?:-[a-f0-9]{12})?/g)||[])seen.add(marker);
   }
  }}

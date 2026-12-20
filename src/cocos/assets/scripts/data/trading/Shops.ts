@@ -11,7 +11,7 @@ export const SHOP_SERVICES:Record<string,{area:string;objectId:string;label:stri
  jeweler:{area:'S01-T3',objectId:'s01-jeweler',label:'琳娜 · 宝石商',service:'宝石与镶嵌',public:true,gems:true},
  mira:{area:'S01-T1',objectId:'t1-mira',label:'弥菈',service:'契约探险装备'},
  lorn:{area:'S01-T3',objectId:'t3-lorn',label:'洛恩',service:'装备强化与材料合成',public:true},
- nightqi:{area:'S05',objectId:'s05-nightqi',label:'夜祈',service:'猎装与狩猎委托'},
+ nightqi:{area:'S09',objectId:'camp-nightqi',label:'夜祈',service:'猎装与狩猎委托'},
  severin:{area:'H02',objectId:'h02-severin',label:'瑟维恩',service:'宝石与法术饰品',gems:true},
  ada:{area:'room-S02-0',objectId:'resident-room-S02-0',label:'渡运商·艾妲琳',service:'渡口护具与补给',supplies:true},
  hess:{area:'room-S05-0',objectId:'resident-room-S05-0',label:'皮货商·赫斯',service:'轻便皮甲'},

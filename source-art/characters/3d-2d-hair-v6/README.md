@@ -1,5 +1,7 @@
 # 拉斐尔：2D 银白卷发重建 v6
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 目标：按照已验收的 2D 设计，重做可随原生骨架连续转身的 3D 发型。保留现有脸型、身体、服装、武器和动作。
 
 - 设计依据：[原始四视图](../2d-concepts/identity-reference-v1/head-identity-master.png)。
@@ -13,7 +15,7 @@
 
 生成状态：透明发型四视图提取完成。美术检查：已查看实际 Cocos 近景、正常俯视和动作抽样；13 个视图、180 帧动作录制完成。早期 pilot 目录为未接入的试作。详细记录见 [art-review.json](art-review.json)。
 
-已接入 [本地游戏预览](http://127.0.0.1:7469/?view=2d&player=3d&revision=reference-silver-curls-v6)。[实际四视图](runtime/silver-curls-views.jpg)、[跑步与射箭动画](runtime/silver-curls-actions.gif)、[八方向视图](runtime/silver-curls-turntable.gif)。本地入口复核：新发型、2048 纹理、12 级 mip、13 个有效蒙皮网格、14 个动作均加载，无页面错误；默认 2D 入口也通过检查。见 [canonical-smoke.json](runtime/canonical-smoke.json)。
+已接入 [本地游戏预览](http://127.0.0.1:7469/?view=2d&player=3d&revision=reference-silver-curls-v6)。实际四视图、跑步与射箭动画、八方向视图。本地入口复核：新发型、2048 纹理、12 级 mip、13 个有效蒙皮网格、14 个动作均加载，无页面错误；默认 2D 入口也通过检查。见 [canonical-smoke.json](runtime/canonical-smoke.json)。
 
 验证：复用项目实际 Cocos RenderTexture 与动作录制入口；几何、UV、权重、非头发材质、14 组动作曲线及绑定矩阵的保存后校验见 source-verification.json。无新增测试框架或依赖。
 

@@ -76,7 +76,7 @@ Boss 图片和装饰性头像通过 `data/chapters/BossAssets.ts` 查询。灰�
 
 ## 共用系统
 
-宠物系统按[当前v3规则](../design/pet-system-v3-acquisition.md)维护12位西方伙伴，等级不受角色或品阶限制，能力统一派生为角色百分比增益。`PetJourneys`负责已有地图上的真实相遇、机关、路径护送与无普通掉落的专属试炼；`PetSystemV3`负责共享研究、培养和来源重放，`PetSkillEffects`负责真实事件触发与冷却。`pets/common/PetAccess.ts`集中管理开放条件：发布开关`PET_POLICY.enabled`与第三章`available`同时满足，且玩家已成功进入真实开放的第三章或后续章节、取得结构化进入凭证后才可使用。第一、二章和第二章通关不解锁；解锁后返回旧章节仍可使用。当前第三章显示敬请期待，现可玩章节继续关闭宠物；世界交互物、入口、操作、收益、属性与技能遵循同一开放规则，构建档位或单独布尔存档不能自行启用。宠物状态并入公共存档，旧格式先校验后迁移并保留投入；Cocos跟随表现按需创建，当前原生简模尚不代表最终美术验收。
+宠物系统按[当前v3规则](../design/pet-system-v3-acquisition.md)维护12位西方伙伴，等级不受角色或品阶限制，能力统一派生为角色百分比增益。`PetJourneys`负责已有地图上的真实相遇、机关、路径护送与无普通掉落的专属试炼；`PetSystemV3`负责共享研究、培养和来源重放，`PetSkillEffects`负责真实事件触发与冷却。`pets/common/PetAccess.ts`统一检查第一章开放状态与地图进入凭证。旧旅程根据真实到访和遭遇记录补记凭证。世界交互物、入口、操作、收益、属性与技能遵循同一开放规则，构建档位或单独布尔存档不能自行启用。宠物状态并入公共存档，旧格式先校验后迁移并保留投入；Cocos跟随表现按需创建，当前原生简模尚不代表最终美术验收。
 
 目录划分参考 slash-dsh 按职责组织工作区、模块和服务的方式，以及 Chromium 为跨处复用的代码指定公共归属的原则。Cocos 脚本和资源目录采用对应的章节与 Boss 标识。[Chromium 模块组织说明](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/README.md)
 

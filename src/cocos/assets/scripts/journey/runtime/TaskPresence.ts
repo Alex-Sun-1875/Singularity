@@ -3,6 +3,7 @@ import {Camera,Graphics,Label,Mat4,Node,Rect,Vec2,Vec3,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
+import {WHITE_STAG} from '../../data/world/InteractionArt';
 import type {JourneyGuidance} from '../common/JourneyGuide';
 import {objectiveTarget,type ObjectiveTarget} from '../common/ObjectiveTarget';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -56,7 +57,8 @@ export class TaskPresence {
   if(this.visible)this.updateCaption(target);
  }
  private place(sight:TaskSight,exit:boolean,pixelWidth:number,pixelHeight:number){
-  this.anchor.set(sight.x,sight.ground,sight.z);this.anchor.add(Vec3.multiplyScalar(this.projected,this.camera.node.up,exit?3.1:2));
+  const lift=this.target===WHITE_STAG.site?WHITE_STAG.markerHeight:exit?3.1:2;
+  this.anchor.set(sight.x,sight.ground,sight.z);this.anchor.add(Vec3.multiplyScalar(this.projected,this.camera.node.up,lift));
   this.camera.worldToScreen(this.anchor,this.projected);if(this.projected.z<0||this.projected.z>1){this.hide();return;}
   const x=this.projected.x/Math.max(1,pixelWidth)*this.width-this.width/2,y=this.projected.y/Math.max(1,pixelHeight)*this.height-this.height/2,halfW=150,halfH=31;
   const fits=(w:number,h:number)=>{

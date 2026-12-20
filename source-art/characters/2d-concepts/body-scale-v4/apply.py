@@ -12,6 +12,12 @@ import importlib.util
 import json
 import os
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode=True
 import numpy as np
 from PIL import Image, ImageDraw
@@ -120,7 +126,7 @@ def prepare_all():
     attack={r['direction']:r for r in json.loads((V3/'attack-head-guide-report.json').read_text())}
     grouped=collections.defaultdict(list)
     for r in inv['frames']:grouped[r['image']].append(r)
-    candidate=HERE/'candidate-runtime';candidate.mkdir(exist_ok=True)
+    candidate=ART_OUT/'candidate-runtime';candidate.mkdir(exist_ok=True)
     geometry={};reports=[];image_reports=[]
     for ordinal,(name,records) in enumerate(grouped.items()):
         source=Image.open(prepare.ACTOR/name).convert('RGBA');patches=[]
@@ -209,19 +215,22 @@ def review(inv,manifest,candidate,geometry):
             draw.line((x,y+24,x+149,y+24),fill='#444c55')
             board.paste(thumb,(x+5,y),thumb);draw.text((x+3,y+2),action.replace('explore_','e_').replace('_W01','')[:20],fill='white')
             draw.text((x+3,y+15),d,fill='#aaaaaa')
-    board.save(HERE/'calibrated-states-small.jpg',quality=90)
+    board.save(ART_OUT/'calibrated-states-small.jpg',quality=90)
 
 
 def install():
-    inv=json.loads((HERE/'inventory.json').read_text());report=json.loads((HERE/'apply-report.json').read_text());candidate=HERE/'candidate-runtime'
+    inv=json.loads((HERE/'inventory.json').read_text());report=json.loads((HERE/'apply-report.json').read_text());candidate=ART_OUT/'candidate-runtime'
     if prepare.digest(prepare.MANIFEST)!=inv['manifestSHA256']:raise RuntimeError('Source manifest changed')
     for r in inv['images']:
         if prepare.digest(prepare.ACTOR/r['image'])!=r['sha256'] or prepare.digest(str(prepare.ACTOR/r['image'])+'.meta')!=r['metaSHA256']:raise RuntimeError('Source or meta changed')
     for r in report['images']:
         if prepare.digest(candidate/r['image'])!=r['sha256']:raise RuntimeError('Candidate changed')
     paths=[(prepare.ACTOR/r['image'],candidate/r['image']) for r in report['images']]+[(prepare.MANIFEST,candidate/'manifest.json')]
-    for dest,src in paths:dest.with_name(dest.name+'.scale-stage').write_bytes(src.read_bytes())
-    for dest,src in paths:os.replace(dest.with_name(dest.name+'.scale-stage'),dest)
+    with art_work.staging(__file__) as staging:
+        for index, (dest, src) in enumerate(paths):
+            (staging / str(index)).write_bytes(src.read_bytes())
+        for index, (dest, src) in enumerate(paths):
+            os.replace(staging / str(index), dest)
     for r in inv['images']:
         if prepare.digest(str(prepare.ACTOR/r['image'])+'.meta')!=r['metaSHA256']:raise RuntimeError('Meta changed')
     report.update(status='installed',manifestSHA256=prepare.digest(prepare.MANIFEST));write(HERE/'apply-report.json',report)

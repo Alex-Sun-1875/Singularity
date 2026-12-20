@@ -35,6 +35,11 @@ import sys
 import tempfile
 from types import SimpleNamespace
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ACTOR = ROOT / "src/cocos/assets/resources/flat2d/characters/raphael"
@@ -118,7 +123,7 @@ def adapt(face, key, original, sheets, directions, phase_records):
 
 def install(candidate, sheets, hud, hashes, report):
     """Stage every write, preserve backups, and roll back only our known bytes."""
-    folder = Path(tempfile.mkdtemp(prefix="identity-install-", dir=HERE))
+    folder = Path(tempfile.mkdtemp(prefix="identity-install-", dir=ART_OUT))
     entries, replaced = [], []
     files = [(Path(s["sourcePath"]), Path(s["runtimePath"])) for s in sheets.values()] + [(HUD, HUD_RUNTIME)]
     for index, (source, destination) in enumerate(files):
@@ -192,7 +197,7 @@ def main():
     parser.add_argument("--assets", type=cli_path, default=HERE / "assets")
     parser.add_argument("--images", nargs="+", help="Exact baseline image paths to measure; no partial installation")
     parser.add_argument("--records", type=cli_path, action="append", help="Repeatable image-keyed provenance/visual-review records")
-    parser.add_argument("--report", type=cli_path, default=HERE / "measurement-report.json")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), default=ART_OUT / "measurement-report.json")
     parser.add_argument("--install", action="store_true", help="Install only a complete, validated 68-image candidate and exact original HUD")
     args = parser.parse_args()
     face_path = HERE.parent / "face-blend-v1/install-face-runtime.py"

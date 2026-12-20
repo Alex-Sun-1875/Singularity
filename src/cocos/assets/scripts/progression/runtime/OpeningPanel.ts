@@ -1,10 +1,12 @@
+import {rewardBandChance} from '../../shared/ui/RewardLayout';
 import {gearReward,showRewardPanel} from '../../shared/ui/RewardPanel';
 import {rewardText as R} from '../../shared/i18n/RewardText';
-import {BlockInputEvents,Button,Color,Director,director,Graphics,isValid,Label,Node,sys,tween,Vec3} from 'cc';
+import {BlockInputEvents,Button,Color,Director,director,EditBox,Graphics,isValid,Label,Node,sys,tween,Vec3} from 'cc';
 import type {Hud} from '../../app/Hud';
-import {OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,OPENING_SOURCE,openingWeapon,type OpeningJourney} from '../../data/chapters/chapter-01/OpeningJourney';
+import {DEFAULT_HERO_NAME,HERO_NAME_LIMIT,validHeroName,OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,OPENING_SOURCE,openingWeapon,type OpeningJourney} from '../../data/chapters/chapter-01/OpeningJourney';
 import {hasAttackEchoes} from '../../combat/common/CombatEchoes';
-import {openingArtwork,openingArtPath,openingBackdrop,openingShade as shade,openingSkills as skillsFor,openingWeaponArt} from './OpeningArtwork';
+import {guideIcons,guideIllustrations,openLockboxArt,openingArtwork,openingArtPath,openingBackdrop,openingShade as shade,openingSkills as skillsFor,openingWeaponArt} from './OpeningArtwork';
+import {hairstyleCardArt} from '../../shared/ui/PreparationTheme';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import type {D20RollPanel} from '../../dice/runtime/D20RollPanel';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
@@ -24,7 +26,10 @@ import {UI_METRICS} from '../../shared/ui/UiMetrics';
 import {UI_ANTIQUE_METAL,UI_MENU_BUTTON,UI_PANEL_HEADER} from '../../shared/ui/UiChrome';
 import {PREPARATION_DESIGN as D,PREPARATION_SKINS as S,UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {COMBAT_LOADOUTS} from '../common/CombatLoadouts';
-import {hairDescriptions,hairNames,openingSkillPreview,roles,topics} from './OpeningCopy';
+import {hairDescriptions,hairNames,openingSkillPreview,roles} from './OpeningCopy';
+import {guideText,topics} from '../locales/GuideText';
+import {goldTextField} from '../../shared/ui/GoldTextField';
+import {preparationText as pt} from '../locales';
 
 // The guide compares the same sample chest without drawing from a save or granting loot.
 const trial={gold:7,silver:16,bands:qualityBands(3)};
@@ -34,14 +39,33 @@ const fonts=D.typography,actionWidth=150,actionHeight=38,cardRadius=UI_METRICS.r
 
 /** The journey owns the choices. Only browsing and transient feedback live here. */
 export class OpeningPanel {
+ private nameInput?:EditBox;
+ private draftName?:string;
+ suspendName(){
+  const edit=this.nameInput;
+  if(edit?.isValid){this.draftName=edit.string;edit.blur();}
+ }
+ /** Submit the field with the same save as the selected hair, guide or next step. */
+ readName(){
+  const edit=this.nameInput;
+  if(!edit)return undefined;
+  const name=edit.string.trim();
+  edit.blur();
+  this.draftName=name;
+  if(!validHeroName(name)){
+   this.error=pt(name?'name.invalid':'name.empty');
+   return null;
+  }
+  return name;
+ }
  private skill=0;
- private topic=0;
+ private topic=-1;
  private inspect=false;
  private example?:'single'|'pair';
  rolling=false;
  busy=false;
  error='';
- restore?:'legacy'|'saves';
+ restore?:'saves';
  private prepared?:{key:string;owner:Node;pending?:Promise<void>};
  constructor(private readonly hud:Hud,private readonly dice:D20RollPanel,private readonly parent:Node){}
  destroy(){this.prepared?.owner.destroy();this.prepared=undefined;}
@@ -53,7 +77,7 @@ export class OpeningPanel {
   const owner=new Node('OpeningArtwork');this.parent.addChild(owner);
   const paths=openingArtwork(o);
   paths.push(openingArtPath(UI_MENU_BUTTON.primary));
-  if(this.restore)paths.push(openingArtPath(UI_MENU_BUTTON.secondary));
+  if(this.restore||o.step==='guide'||o.step==='appearance')paths.push(openingArtPath(UI_MENU_BUTTON.secondary));
   const pending=paths.filter(path=>!UiSkin.readyFrame(path,0,owner)).map(path=>UiSkin.frame(path,0,owner));
   // Acquire shared frames before retiring the previous lease. The displayed page
   // stays interactive only after the caller has removed its transition cover.
@@ -88,10 +112,10 @@ export class OpeningPanel {
     if(command==='trial-close'){this.dice.clear();this.example=undefined;}
     return true;
    }
-   if(topics[this.topic].id==='dice'&&(command==='trial-single'||command==='trial-pair')){
+   if(topics[this.topic]?.id==='dice'&&(command==='trial-single'||command==='trial-pair')){
     this.example=command==='trial-pair'?'pair':'single';return true;
    }
-   if(command==='inspect'&&topics[this.topic].id==='treasure'){this.inspect=true;return true;}
+   if(command==='inspect'&&topics[this.topic]?.id==='treasure'){this.inspect=true;return true;}
   }
   if(o.step==='profession'){
    if(command.startsWith('family:'))this.skill=0;
@@ -137,33 +161,18 @@ export class OpeningPanel {
    const node=UiSkin.sprite(cover,shade,w,h).node;
    node.setPosition(x,y);node.angle=angle;
   };
-  if(id==='ford'){
-   // The signet is painted into the upper-right of the panorama. Keep it below the tabs.
-   const w=Math.min(width*1.02,916*u),h=236*u;
-   const top=this.root.position.y+(195-this.headerRule-37)*u;
-   UiSkin.asset(cover,'opening-ford',w,h,false).node.setPosition(0,top-h/2);
-   gradient(w,h*.24,0,top-h*.12,180);
-   gradient(w,h*.36,0,top-h*.82,0);
-   if(w<width){
-    gradient(h,w*.12,-w*.44,top-h/2,-90);
-    gradient(h,w*.06,w*.47,top-h/2,90);
-   }
-  }else{
-   const aspect=id==='hunt'?2:id==='gate'?1536/432:1536/426;
-   const h=Math.max(height,width/aspect),w=h*aspect;
-   const focus=id==='gate'?.65:id==='growth'?.74:.79;
-   const target=this.root.position.x+((id==='gate'?604:667)-422)*u;
-   const x=Math.max((width-w)/2,Math.min((w-width)/2,target-(focus-.5)*w));
-   UiSkin.asset(cover,'opening-'+id,w,h,false).node.setPosition(x,0);
-  }
+  const aspect=id==='gate'?1536/432:1536/426;
+  const h=Math.max(height,width/aspect),w=h*aspect;
+  const focus=id==='gate'?.65:id==='growth'?.74:.79;
+  const target=this.root.position.x+((id==='gate'?604:667)-422)*u;
+  const x=Math.max((width-w)/2,Math.min((w-width)/2,target-(focus-.5)*w));
+  UiSkin.asset(cover,'opening-'+id,w,h,false).node.setPosition(x,0);
   // Fade the brightest scenery behind the copy, tab row and footer.
   gradient(height,width*.74,-width*.13,0,-90);
   gradient(width,height*.54,0,height*.23,180);
   gradient(width,height*.44,0,-height*.28,0);
-  if(id!=='ford'){
-   UiSkin.asset(cover,'skill-soft-shadow-v17',width*.84,height*1.32,false).node.setPosition(-width*(guide?.24:.32),0);
-   if(guide)UiSkin.asset(cover,'skill-soft-shadow-v17',width*1.45,height*.48,false).node.setPosition(width*.22,height*.345);
-  }
+  UiSkin.asset(cover,'skill-soft-shadow-v17',width*.84,height*1.32,false).node.setPosition(-width*(guide?.24:.32),0);
+  if(guide)UiSkin.asset(cover,'skill-soft-shadow-v17',width*1.45,height*.48,false).node.setPosition(width*.22,height*.345);
  }
  private shellRule(page:number,y:number){
   // Leave the left half of the painted hall unobstructed.
@@ -216,7 +225,7 @@ export class OpeningPanel {
  }
  render(o:OpeningJourney){
   if(o.step==='result'&&o.score&&o.family&&!this.rolling){
-   showRewardPanel(this.hud,{title:R.initial,source:R.issuer,rolls:[o.score],heading:R.pending,
+   showRewardPanel(this.hud,{title:R.initial,source:R.issuer,heading:R.pending,
     items:[gearReward(openingWeapon(o.family,o.score))],note:this.error||R.equipHint,
     actions:[{label:this.busy?R.equipping:R.equip,action:'opening:claim',disabled:this.busy}]});
    return;
@@ -231,9 +240,9 @@ export class OpeningPanel {
   const u=this.u=Math.min(safe.height/390,safe.width/contentWidth,width/844,height/390);
   const page=o.step==='appearance'?0:o.step==='profession'?1:o.step==='weapon'||o.step==='result'?2:3;
   // The background fills the viewport independently of the safe area and the host capsule.
-  if(page===3)this.topic=Math.max(0,topics.findIndex(t=>t.id===o.topic));
-  const topic=page===3?topics[this.topic].id:undefined;
-  if(page===1||topic==='treasure'){
+  if(page===3)this.topic=topics.findIndex(t=>t.id===o.topic);
+  const topic=page===3?topics[this.topic]?.id:undefined;
+  if(page===1){
    // Crop the material's baked edge marks offscreen.
    UiSkin.asset(cover,'rpg-material-v3',width*1.02,height,false);
   }
@@ -251,7 +260,7 @@ export class OpeningPanel {
   const centerX=Math.max(safe.x-margin,Math.min(0,safe.x+safe.width-width+margin));
   this.root=hud.node('OpeningContent',cover,centerX,safe.y+(safe.height-height)/2,844*u,390*u);
   if(page===0)this.hall(o);
-  if(page===2||topic){
+  if(page===2||page===3){
    const id=openingBackdrop(topic);
    this.backdrop(cover,id,page===3);
    // The content always draws over the scene, including the animated trial.
@@ -264,18 +273,18 @@ export class OpeningPanel {
   if(page===2)this.weapon(o);
   if(page===3)this.guide(o);
   this.footer(o,page);
-  if(this.inspect)this.ring();
+  if(this.inspect)this.lockbox();
   this.prepareNext(o);
  }
  private header(page:number){
   const edge=this.headerRule,y=edge/2+.5;
   this.art(S['crest-sword'].asset,37,y-15,30,30);
-  this.text(['角色外观','选择职业','第一把武器','玩法介绍'][page],75,y,224,23);
+  this.text(['创建角色','选择职业','第一把武器','玩法介绍'][page],75,y,224,23);
   this.steps(page,y);
   this.shellRule(page,edge);
  }
  private steps(page:number,y:number){
-  const names=['外观','职业','武器','玩法'],{width,height}=this.hud,menu=viewportMetrics.menuRect;
+  const names=['角色','职业','武器','玩法'],{width,height}=this.hud,menu=viewportMetrics.menuRect;
   const center=422-this.root.position.x/this.u;
   // Anchor the last word to the same right edge as the content and forward action.
   let right=807;
@@ -326,11 +335,22 @@ export class OpeningPanel {
    this.hud.modalDisposers.add(()=>drift.stop());
   }
   this.art('skill-soft-shadow-v17',x-84*body,feet-10*body,168*body,20*body);
+  // Keep the 369 x 1024 painted body aligned with its separate head.
   this.art('opening-attire',x-53.7*body,feet-298.2*body,107.5*body,298.4*body);
   this.art('appearance-hair-'+o.hair,x-22.5*body,feet-299.7*body,44.8*body,44.8*body);
-  const name=Math.min(bottom-31*scale,this.footerY+3);
-  this.art(S.identity.asset,x-73,name-15,146,30);
-  this.text('拉斐尔',x-58.5,name,117,fonts.identity,C.goldLight,'center');
+ }
+ private characterName(o:OpeningJourney){
+  const u=this.u,h=this.minHit,w=202,x=131,y=this.footerY;
+  this.text(pt('name.title'),37,y,84,16,C.goldLight,'right');
+  const host=this.area('OpeningName',x,y-h/2,w,h);
+  const edit=this.nameInput=goldTextField(this.hud,host,'OpeningName',0,w*u,36*u,u,17*u,this.draftName??o.name??DEFAULT_HERO_NAME,pt('name.title'));
+  host.on(Node.EventType.TOUCH_END,()=>edit.focus());
+  edit.node.on('text-changed',()=>{this.draftName=edit.string;});
+  edit.node.on('editing-return',()=>edit.blur());
+  this.hud.modalDisposers.add(()=>{
+   if(this.nameInput===edit){this.suspendName();this.nameInput=undefined;}
+  });
+  this.text(pt('name.length',{limit:HERO_NAME_LIMIT}),x+w+10,y,65,fonts.small,soft);
  }
  private appearance(o:OpeningJourney){
   const top=this.headerRule+55,gap=12,w=176,h=(this.bodyBottom-top-41-gap)/2;
@@ -341,8 +361,7 @@ export class OpeningPanel {
    this.choiceFrame(x,y,w,h,on);
    this.art('loot-drop-aura-v1',x+1,y+1,86,h-2,on?F.color('selection.highlight',190):F.color('state.paused',137));
    const portrait=Math.min(1.16,(h-5)/68),py=y+h-3-68*portrait;
-   this.art('opening-collar',x+4,py,70*portrait,68*portrait);
-   this.art('appearance-hair-'+id,x+4+5.5*portrait,py+portrait,57.3*portrait,57.3*portrait);
+   this.art(hairstyleCardArt(id),x+4,py,70*portrait,68*portrait);
    this.text(hairNames[id].slice(2),x+85,y+h/2,67,fonts.rowTitle,on?C.goldLight:C.ink);
    if(on)this.tick(x+w-26,y+7);
    this.hit('hair:'+id,x,y,w,h,3);
@@ -410,57 +429,61 @@ export class OpeningPanel {
   });
  }
  private guide(o:OpeningJourney){
-  const pitch=(770+this.gap)/topics.length,tab=pitch-this.gap,top=this.headerRule;
-  topics.forEach((t,i)=>{
-   const x=37+i*pitch,on=i===this.topic;
-   this.text(t.name,x,top+24,tab,16,on?C.goldLight:soft,'center');
-   if(on)this.art('start-menu-rule-v8',x,top+37,tab,9);
-   this.hit('topic:'+t.id,x,top,tab,this.minHit);
-  });
-  const t=topics[this.topic],left=57,y=top+86;
-  if(t.id==='dice'){this.diceGuide(y);return;}
-  if(t.id==='treasure'){
-   this.text('第一章 · 兽潮之夜  —  南渡码头',left,y+5,301,14,C.goldLight);
-   this.text('狼与鹿同渡',left-1,y+43,286,32);
-   this.text('冠龙纹矛尖在河石上磕了三下。',left,y+83,340,15);
-   this.text('对岸的狼跟着鹿下了水，一眼也没看它。',left,y+108,340,15);
-   this.text('最终战利品 · 神器戒指',649,280,142,13,C.goldLight,'center');
-   this.text('厄兰图斯之戒',628,307,158,23,C.goldLight,'center');
-   const u=this.u,lens=this.area('Magnifier',783,300,14,14).addComponent(CompactGraphics);
-   lens.lineWidth=1.5*u;lens.strokeColor=C.goldLight;lens.circle(-1.5*u,1.5*u,4.5*u);lens.stroke();
-   lens.moveTo(2*u,-2*u);lens.lineTo(6*u,-6*u);lens.stroke();
-   const hitTop=top+this.minHit+this.gap;
-   this.hit('inspect',616,hitTop,206,this.bodyBottom-hitTop);
-  }else{
-   this.text(t.title!,left-1,y,440,27);
-   this.text(t.intro!,left,y+48,410,15,C.ink,'left',62);
-   this.rule(left-4,y+87,418);
-   t.facts!.forEach(([title,body],i)=>{
-    const row=y+114+43*i;
-    this.text('◆',left,row,12,10,C.gold);
-    this.text(title,left+17,row,74,14,C.goldLight);
-    this.text(body,left+99,row,347,14,C.ink,'left',42);
+  const top=this.headerRule,left=57,t=topics[this.topic];
+  if(!t){
+   const gap=Math.max(this.gap,12),w=(770-2*gap)/3,h=(this.bodyBottom-top-2*gap-12)/3;
+   topics.forEach((item,i)=>{
+    const x=37+i%3*(w+gap),y=top+12+Math.floor(i/3)*(h+gap),cy=y+h/2;
+    UiSkin.asset(this.area('GuideTile',x,y,w,h),S['book-row'].asset,w*this.u,h*this.u,true,this.u/4);
+    this.choiceFrame(x,y,w,h,false);
+    const icon=Math.min(44,h-12);
+    UiSkin.sprite(this.area('GuideIcon',x+11,cy-icon/2,icon,icon),openingArtPath(guideIcons[item.id]),icon*this.u,icon*this.u,Color.WHITE,'contain');
+    this.text(item.name,x+65,cy-10,w-83,18,C.goldLight);
+    this.text(item.summary,x+65,cy+13,w-75,13,C.ink);
+    this.text('›',x+w-21,cy,15,20,C.gold,'center');
+    this.hit('topic:'+item.id,x,y,w,h,3);
    });
-   if(t.id==='growth')this.displayWeapon(o,654,y+59,240);
-   this.art('skill-soft-shadow-v17',502,this.footerRule-77,318,74);
-   this.caption(t.caption!,661,this.footerRule-40,274,17);
+   return;
   }
+  this.text(t.name,left,top+29,288,16,C.goldLight);
+  this.art('start-menu-rule-v8',left,top+42,135,8);
+  const y=top+78;
+  if(t.id==='dice'){this.diceGuide(y,t.title,t.intro);return;}
+  this.text(t.title,left-1,y,440,27);
+  this.text(t.intro,left,y+48,426,15,C.ink,'left',62);
+  this.rule(left-4,y+87,424);
+  t.facts.forEach(([title,body],i)=>{
+   const row=y+114+43*i;
+   this.text('◆',left,row,12,10,C.gold);
+   this.text(title,left+17,row,74,14,C.goldLight);
+   this.text(body,left+99,row,367,14,C.ink,'left',42);
+  });
+  const art=guideIllustrations[t.id];
+  if(art){
+   const w=230,h=Math.min(168,this.footerRule-top-114);
+   UiSkin.sprite(this.area('GuideIllustration',546,top+29,w,h),openingArtPath(art),w*this.u,h*this.u,Color.WHITE,'contain');
+  }
+  if(t.id==='growth')this.displayWeapon(o,654,y+59,240);
+  this.art('skill-soft-shadow-v17',502,this.footerRule-77,318,74);
+  if(t.id==='treasure'){
+   this.smallButton('inspect',guideText.inspect,571,this.footerRule-40,180);
+   this.hit('inspect',546,top+29,230,this.footerRule-40-this.minHit/2-this.gap-top-29);
+  }else this.caption(t.caption,661,this.footerRule-40,274,17);
  }
  private smallButton(action:string,label:string,x:number,y:number,w:number){
   const u=this.u,node=this.area('opening:'+action,x,y-this.minHit/2,w,this.minHit);
   node.addComponent(GoldMenuButton).configure({label,width:w*u,height:this.minHit*u,unit:u,visualHeight:actionHeight*u,
    fontSize:15*u,primary:true},()=>this.hud.actions.click('opening:'+action));
  }
- private diceGuide(y:number){
+ private diceGuide(y:number,title:string,intro:string){
   const u=this.u;
-  this.text('黄金宝箱',56,y,124,27);
-  this.text('试投不发放物品',185,y+2,165,14,C.goldLight);
-  this.text('开宝箱或领取首领战利品时，掷一枚二十面骰。',57,y+41,330,15);
-  this.text('幸运之戒双骰取高，神铸宝箱固定单骰。',57,y+66,330,15);
+  this.text(title,56,y,124,27);
+  this.text(guideText.trialHint,185,y+2,190,14,C.goldLight);
+  intro.split('\n').forEach((line,i)=>this.text(line,57,y+41+25*i,330,15));
   this.rule(53,y+88,324);
   trial.bands.forEach((band,i)=>{
    const start=i?trial.bands[i-1].high+1:1;
-   this.text((start===band.high?start:start+'–'+band.high)+' 点 '+band.quality,57+109*i,y+112,106,14,F.color(qualityFeedbackRole(band.quality)));
+   this.text(band.quality+' '+rewardBandChance(start,band.high),57+109*i,y+112,106,14,F.color(qualityFeedbackRole(band.quality)));
   });
   this.art('skill-soft-shadow-v17',532,y+102,263,43);
   this.art('ui/treasure-v2/chest-closed',559,y-23,219,152);
@@ -481,22 +504,20 @@ export class OpeningPanel {
   const skip=this.area('SkipGuideRoll',-422,-195,1688,780);
   skip.addComponent(BlockInputEvents);skip.on(Node.EventType.TOUCH_END,()=>this.dice.skip());
   const reveal=this.root=this.area('GuideResult',0,0,844,390);
-  const detail=pair?'金骰 '+trial.gold+' 点　银骰 '+trial.silver+' 点　·　采用 '+score+' 点':score+' 点';
-  this.text(detail+'　·　'+band.quality+'装备',135,293,574,16,F.color(qualityFeedbackRole(band.quality)),'center');
+  this.text(band.quality+'装备',135,293,574,16,F.color(qualityFeedbackRole(band.quality)),'center');
   this.smallButton('trial-close','返回介绍',332,338,180);
   this.dice.rollIn(host,476*u,304*u,u,pair?'guide:pair':'guide:single',trial.gold,{silver:pair?trial.silver:undefined,reveal});
  }
 
- private ring(){
-  const veil=this.area('InspectRelic',-422,-195,1688,780);
+ private lockbox(){
+  const veil=this.area('InspectLockbox',-422,-195,1688,780);
   veil.addComponent(BlockInputEvents);
   this.box(-422,-195,1688,780,new Color(7,9,10,230));
-  this.art('opening-signet',206,21,432,288);
-  this.box(206,309,432,60,new Color(16,19,21));
-  this.box(206,21,432,348,undefined,line,6);
-  this.text('神器戒指　／　裂天古龙·厄兰图斯',222,324,290,12,C.goldLight);
-  this.text('厄兰图斯之戒',222,350,290,22,C.ink,'left');
-  this.smallButton('dismiss','收起',514,339,111);
+  this.box(206,35,432,320,new Color(16,19,21),line,6);
+  UiSkin.sprite(this.area('Lockbox',256,49,332,218),openLockboxArt,332*this.u,218*this.u,Color.WHITE,'contain');
+  this.text(guideText.lockbox,226,292,279,15,C.goldLight);
+  this.text(guideText.lockboxReward,226,322,279,21);
+  this.smallButton('dismiss',guideText.dismiss,510,307,110);
  }
  private displayWeapon(o:OpeningJourney,x:number,y:number,length:number){
   const family=o.family!,score=o.score!;
@@ -516,12 +537,12 @@ export class OpeningPanel {
   const family=o.family!,score=o.score;
   const item=EQUIPMENT[openingWeapon(family,score??1)];
   const left=57,top=this.headerRule+43,center=616,dieY=200;
-  this.text('第一章 · 兽潮之夜',left,top,145,15,C.goldLight);
+  this.text('第一章 · 护蛋之路',left,top,145,15,C.goldLight);
   {
    this.art('rpg-skill-group-rule-v6',left+135,top-4,112,8).angle=180;
-   this.text('掷骰领'+roles[family].weapon,left-1,top+44,310,36,C.ink);
-   this.text('石桥镇的军需官把骰盘推到你面前。',left,top+84,325,15);
-   this.text('“一人一掷。看看哪把武器归你。”',left,top+108,325,15);
+   this.text('领取'+roles[family].weapon,left-1,top+44,310,36,C.ink);
+   this.text('白鹿桥镇的军需官打开了武器库。',left,top+84,325,15);
+   this.text('“每人一把。收好武器，路上小心。”',left,top+108,325,15);
    this.art('skill-soft-shadow-v17',center-86,dieY+50,172,33);
    const w=390,h=218,host=this.area('OpeningDie',center-w/2,dieY-h/2,w,h);
    if(this.rolling&&score)this.dice.rollIn(host,w*this.u,h*this.u,this.u,OPENING_SOURCE,score);
@@ -530,38 +551,44 @@ export class OpeningPanel {
   this.art('ui/combat-relief/'+COMBAT_SKILL_ICONS[family+'_01'],left,top+135,32,32);
   this.text(COMBAT_LOADOUTS[family].name+'   ·   '+item.weaponFamily,left+42,top+151,255,15,C.goldLight);
   const y=this.footerRule-35;
-  this.text('点数与品质',left,y,97,14,soft);
+  this.text('武器品质',left,y,97,14,soft);
   OPENING_BANDS.forEach((band,i)=>{
    const start=i?OPENING_BANDS[i-1].max+1:1,x=157+119*i;
    const color=F.color(qualityFeedbackRole(band.quality));
    this.text('◆',x,y,14,11,color);
-   this.text(start+'–'+band.max+'  '+band.quality,x+18,y,104,15,C.ink);
+   this.text(band.quality+'  '+rewardBandChance(start,band.max),x+18,y,104,15,C.ink);
   });
  }
  private footer(o:OpeningJourney,page:number){
   const claim=o.step==='result',back=page===1||o.step==='weapon';
   const disabled=page===1&&!o.family||this.rolling||this.busy;
   const action=['profession','weapon',claim?'claim':'roll','start'][page];
-  const label=['选择职业','第一把武器',this.rolling?'掷骰中…':this.busy?'装备中…':claim?'领取并装备':'投掷','开始冒险'][page];
-  const note=['发型可在人物页更换',o.family?'下一步掷骰领取职业武器':'请选择一个职业',this.rolling?'骰子已掷出':claim?'领取并装备后查看玩法介绍':'仅可掷一次，最高蓝色稀有',''][page];
+  const label=['选择职业','第一把武器',this.rolling?'领取中…':this.busy?'装备中…':claim?'领取并装备':'查看武器','开始冒险'][page];
+  const note=['点名字取名，发型可随时换',o.family?'下一步领取职业武器':'请选择一个职业',this.rolling?'正在准备武器':claim?'领取并装备后查看玩法介绍':'每人一件，最高可获稀有武器',''][page];
   const y=this.footerY,u=this.u,h=this.footerHeight;
   this.shellRule(page,this.footerRule);
+  if(page===0||page===3&&!o.topic)this.characterName(o);
   const button=(id:string,caption:string,x:number,w=actionWidth)=>{
    const node=this.area('opening:'+id,x,this.footerLine,w,h);
    node.addComponent(GoldMenuButton).configure({label:caption,width:w*u,height:h*u,unit:u,
     visualHeight:actionHeight*u,visualOffsetY:(actionHeight-h)*u/2,
-    primary:id!=='restore',fontSize:17*u,disabled:id===action&&disabled},()=>this.hud.actions.click('opening:'+id));
+    primary:id===action,fontSize:17*u,disabled:id===action&&disabled},()=>this.hud.actions.click('opening:'+id));
   };
   if(back)button('back','‹  上一步',37);
   const x=807-actionWidth;
   if(page===0&&this.restore&&!this.error){
    const w=128;
-   button('restore',this.restore==='legacy'?'复制旧旅程':startMenuText('saves'),x-w-this.gap,w);
+   button('restore',startMenuText('saves'),x-w-this.gap,w);
   }else if(page===3&&!this.error){
-   const item=EQUIPMENT[openingWeapon(o.family!,o.score!)];
-   this.text('已装备  ·  '+item.name,37,y,420,fonts.body,F.color(qualityFeedbackRole(item.quality)));
+   if(o.topic){
+    button('index',guideText.index,37,128);
+    const prev=topics[this.topic-1],next=topics[this.topic+1];
+    if(prev)button('topic:'+prev.id,'‹  '+guideText.previous,215,112);
+    this.text((this.topic+1)+' / '+topics.length,334,y,80,15,C.goldLight,'center');
+    if(next)button('topic:'+next.id,guideText.next+'  ›',422,112);
+   }else this.text(guideText.hint,414,y,x-430,fonts.body,C.ink,'center');
   }else{
-   const left=page===0?414:back?37+actionWidth+this.gap:37;
+   const left=page===0||page===3&&!o.topic?414:back?37+actionWidth+this.gap:37;
    this.text(this.error||note,left,y,x-left-16,fonts.body,this.error?C.red:soft,left===37?'left':'right');
   }
   button(action,page<2?label+'  ›':label,x);

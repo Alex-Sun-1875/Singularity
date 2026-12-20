@@ -1,4 +1,5 @@
 // Exercise the actual equip callback and cloned native inventory models.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'designs.json'),'utf8')).map(r=>r.id);
@@ -19,7 +20,7 @@ const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'designs.json'),'utf8')
  // The existing authored staff idle must also be used in a ready preview.
  await page.evaluate(()=>{const a=app();a.hud.actions.click('close');a.session.equip('W12');for(let i=0;i<27;i++){a.session.advance(1/30,{x:0,z:0,attack:i===0});a.actors.update(a.session,1/30,false);}a.hud.actions.click('inventory');});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const staff=await page.evaluate(()=>{const stage=cc.director.getScene().getChildByName('CharacterPreviewStage'),animation=stage.getComponentsInChildren(cc.SkeletalAnimation)[0],clip=animation.clips.find(c=>c?.name.split('|').pop()==='idle_staff');return {clip:clip?.name,playing:!!clip&&animation.getState(clip.name).isPlaying,carry:app().actors.inspect()[0].weaponCarry};});
- assert.ok(staff.clip&&staff.playing);assert.equal(staff.carry,'ready');await page.screenshot({path:path.join(__dirname,'runtime/inventory-staff.jpg'),type:'jpeg',quality:94});
+ assert.ok(staff.clip&&staff.playing);assert.equal(staff.carry,'ready');await page.screenshot({path:path.join(artWork.output(__dirname,'runtime'),'inventory-staff.jpg'),type:'jpeg',quality:94});
  await page.evaluate(()=>app().hud.actions.click('close'));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const remaining=await page.evaluate(()=>cc.director.getScene().children.filter(n=>n.name==='CharacterPreviewStage').length);assert.equal(remaining,0);assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(__dirname,'runtime/inventory-review.json'),JSON.stringify({records,staff,remaining,errors},null,2));console.log(JSON.stringify({weapons:records.length,staff,remaining,errors}));
+ fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),'inventory-review.json'),JSON.stringify({records,staff,remaining,errors},null,2));console.log(JSON.stringify({weapons:records.length,staff,remaining,errors}));
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

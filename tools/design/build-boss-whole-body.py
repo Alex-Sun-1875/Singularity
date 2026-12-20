@@ -6,6 +6,12 @@ from uuid import NAMESPACE_URL, uuid5
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 from boss_palette import grade, match_palette, palette_delta
 from actor_runtime_path import RESOURCES, actor_runtime_path
 
@@ -342,7 +348,7 @@ def build(kind, source_id, target, strike, columns):
             frame.thumbnail((112,115))
             preview.paste(frame,(col*120+(120-frame.width)//2,j*135+130-frame.height),frame)
         title.text((col*120+5,4),direction,'white')
-    preview.save(ROOT/f'src/cocos/temp/whole-boss-{kind}.jpg',quality=93)
+    preview.save(art_work.directory('boss-whole-body')/f'whole-boss-{kind}.jpg',quality=93)
     print(f'{kind}: {len(rows)} directions, {len(atlas.getbands())} channels, {atlas.size}')
 
 

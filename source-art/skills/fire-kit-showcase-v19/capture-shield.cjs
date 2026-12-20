@@ -1,4 +1,5 @@
 // Read-only recording of the existing native Cocos shield. No source/build mutation.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -40,7 +41,7 @@ async function run(){
   await page.addScriptTag({content:fixture});await page.evaluate(()=>installMotionStudy('current'));
   console.log('Ready existing shield',hash(original).slice(0,12));
   const shot={id:'FIR_03',family:'FIR',centre:1.15,height:2.35,targets:[[5.8,.03]],seconds:5.4};
-  const directory=path.join(root,'src/.tmp/fire-kit-showcase-v19/current/FIR_03');fs.mkdirSync(directory,{recursive:true});
+  const directory=artWork.path('fire-kit-showcase-v19/current/FIR_03');fs.mkdirSync(directory,{recursive:true});
   const info=await page.evaluate(def=>motionStudy.select(def),shot);
   const samples=[];
   for(let frame=0;frame<Math.round(shot.seconds*30);frame++){

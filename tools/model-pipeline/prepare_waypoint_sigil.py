@@ -4,6 +4,11 @@ import importlib.util
 import json
 import numpy as np
 from PIL import Image, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'source-art/maps/waypoints-v1'
@@ -42,7 +47,7 @@ def main():
     for name, color in [('gray', (105, 107, 102, 255)), ('dark', (30, 33, 31, 255))]:
         preview = Image.new('RGBA', result.size, color)
         preview.alpha_composite(result)
-        preview.convert('RGB').resize((512, 512), Image.Resampling.LANCZOS).save(SOURCE / ('sigil-' + name + '-preview.jpg'), quality=91)
+        preview.convert('RGB').resize((512, 512), Image.Resampling.LANCZOS).save(art_work.mirror(SOURCE) / ('sigil-' + name + '-preview.jpg'), quality=91)
     print(json.dumps(record, ensure_ascii=False))
 
 

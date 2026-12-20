@@ -1,5 +1,7 @@
 # 3D主角动作节奏调整
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 后续[原模型的肤色、发型与服装细化](../3d-appearance-v3/README.md)保留本页14条动作曲线与骨架，当前外观改为原脸、原身体模型上的材质/发型细修；本页旧外观动图是当时证据。
 
 2026-11-09。用户反馈3D动作像慢动作电影。本次接入[原3D试玩](http://127.0.0.1:7469/?view=2d&player=3d)，保留默认2D入口、已有武器外形和玩法时钟。
@@ -20,7 +22,7 @@
 
 `capture-tempo.cjs`沿用既有Playwright/Cocos原生采样方法，隔离测试存档，跑步、挥剑、弓、杖、翻滚各60帧，前后合计600个实际角色样本；相同输入下，动作与发射判定时间表完全一致。两边都以正常速度展示：每帧推进1/30秒，GIF用30/30/40毫秒循环编码，60帧总时长恰为2秒，视频为30fps。此前武器/动作目录的慢放GIF保留为历史观察材料。
 
-可查看[正常速度前后对比视频](runtime/tempo-comparison.webm)、[动图](runtime/tempo-comparison.gif)、[跑步单独对比](runtime/run-comparison.webm)及[代表帧](runtime/tempo-comparison-poster.jpg)。以上是实际Cocos角色帧的确定性裁切、缩放和排版，视频复用已安装Playwright的FFmpeg VP8编码器。
+可查看正常速度前后对比视频、动图、跑步单独对比及代表帧。以上是实际Cocos角色帧的确定性裁切、缩放和排版，视频复用已安装Playwright的FFmpeg VP8编码器。
 
 `runtime/live-review.json`另检查正常ChapterGame/Cocos帧循环，未使用手动暂停或姿势采样：跑步倍率约1.0，游戏/墙钟时间比约1.02，暂停时规则时间不前进，恢复与连续挥剑正常。`runtime/preview-review.json`记录正常循环1.5219→0.9333秒。
 

@@ -3,13 +3,19 @@ from pathlib import Path
 import json,hashlib,math,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
 ROOT=BASE.parents[2]
 OLD=BASE.parent/'warrior-aura-v9'
-BEFORE=ROOT/'src/.tmp/warrior-aura-v9/opacity-before/WAR_01'
-AFTER=ROOT/'src/.tmp/warrior-reference120-v14/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+BEFORE=art_work.path('warrior-aura-v9/opacity-before/WAR_01')
+AFTER=art_work.path('warrior-reference120-v14/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS=['BASIC_WAR','WAR_01','WAR_02','WAR_03','WAR_04','WAR_05','WAR_P1','WAR_P2']
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
 def font(size,bold=False):return ImageFont.truetype(str(FONT/('msyhbd.ttc' if bold else 'msyh.ttc')),size)
@@ -26,7 +32,7 @@ rgba=np.asarray(Image.open(BASE/'blade.png').convert('RGBA'))
 assert np.all(rgba[:rgba.shape[0]*2//3,:,3]==255),'Core texture contains transparency'
 checks={}
 for shot in SHOTS:
- before=json.loads((ROOT/'src/.tmp/warrior-aura-v9/final/design'/shot/'capture.json').read_text(encoding='utf8'))
+ before=json.loads((art_work.path('warrior-aura-v9/final/design')/shot/'capture.json').read_text(encoding='utf8'))
  after=read(shot)
  check={'sameGameHash':before['gameHash']==after['gameHash'],'sameCombatEvents':before['events']==after['events'],
   'sameTargets':before['info']['targets']==after['info']['targets'],'sameCamera':before['presentation']['camera']==after['presentation']['camera'],
@@ -105,5 +111,5 @@ report={'base':'User-uploaded v9 comparison image; denser reference side used fo
  'coreTextureAlpha':255,'fixedSceneryIdentical':True,'gif':{'frames':im.n_frames,'milliseconds':milliseconds},
  'annotatedFrame':18,'annotatedObtuseDegrees':abs(math.degrees(delta)),'annotationOriginNativePixels':origin.tolist(),
  'shots':checks,'artAcceptance':'Pending user review','productionIntegration':False}
-(BASE/'comparison-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(ART_OUT/'comparison-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps({'validatedShots':len(checks),'obtuseAngleDegrees':abs(math.degrees(delta)),'gifFrames':im.n_frames}))

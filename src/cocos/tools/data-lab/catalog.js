@@ -1,10 +1,15 @@
 import {decorate,labelArt} from './resources.mjs?v=__REVISION__';
 import {$,button,elem,tableView,format,details,tabs} from './ui.mjs?v=__REVISION__';
 
-export const tableNames={bounty:'悬赏点数',contract:'悬赏规则',chapter:'章节预算',chest:'宝箱基础奖励',quality:'宝箱点数奖励',gem:'宝石等级',synthesis:'合成点数',shop:'商店与配方',forge:'强化消耗',rank:'强化阶数'};
-export const columns={id:'编号',level:'等级',dailyLimit:'每日上限',chapterBonus:'章节加成',criticalMultiplier:'满点倍率',unlock:'开放等级',gold:'金币',iron:'铁料',runes:'符文',cores:'核心',potions:'药水',guildGold:'行会基数',lowGems:'低阶颗数',midGems:'本阶颗数',highGems:'上阶颗数',premium:'高等级进阶颗数',guildIron:'行会废铁',guildRunes:'行会符纹',guildCores:'行会核心',divineGold:'神铸基础金',choice:'选择权',units:'单位数',levels:'提升等级',cappedGems:'超上限时颗数',gemCap:'宝石上限',tier:'箱阶',high:'点数上界',grade:'品质',total:'总预算',ordinaryGold:'普通击杀',one:'Ⅰ 级',two:'Ⅱ 级',three:'Ⅲ 级',four:'Ⅳ 级',five:'Ⅴ 级',socketLevel:'开孔等级',drillCost:'开孔消耗',price:'价格',tradeLevel:'交易等级',chapter:'交易章节',fee:'合成费',endStep:'末步骤',drills:'开孔材料',inputGems:'合成颗数',health:'生命药水',resource:'资源药水'};
+export const tableNames={bounty:'悬赏点数',guild:'悬赏宝箱',contract:'悬赏规则',chapter:'章节预算',chest:'宝箱基础奖励',quality:'宝箱点数奖励',gem:'宝石等级',synthesis:'合成点数',shop:'商店与配方',forge:'强化消耗',rank:'强化阶数'};
+export const columns={id:'编号',stoneCap:'宝石上限',base:'1～10 点颗数',bonus:'11～19 点颗数',perfect:'满点颗数',level:'等级',dailyLimit:'每日上限',chapterBonus:'章节加成',criticalMultiplier:'满点倍率',unlock:'开放等级',gold:'金币',iron:'铁料',runes:'符文',cores:'核心',potions:'药水',guildGold:'行会基数',lowGems:'低阶颗数',midGems:'本阶颗数',highGems:'上阶颗数',premium:'高等级进阶颗数',guildIron:'行会废铁',guildRunes:'行会符纹',guildCores:'行会核心',divineGold:'神铸基础金',choice:'选择权',units:'单位数',levels:'提升等级',cappedGems:'超上限时颗数',gemCap:'宝石上限',tier:'箱阶',high:'点数上界',grade:'品质',total:'总预算',ordinaryGold:'普通击杀',one:'Ⅰ 级',two:'Ⅱ 级',three:'Ⅲ 级',four:'Ⅳ 级',five:'Ⅴ 级',socketLevel:'开孔等级',drillCost:'开孔消耗',price:'价格',tradeLevel:'交易等级',chapter:'交易章节',fee:'合成费',endStep:'末步骤',drills:'开孔材料',inputGems:'合成颗数',health:'生命药水',resource:'资源药水'};
+Object.assign(tableNames,{welcome:'启程赠礼',spirit:'灵兽合成'});
+Object.assign(columns,{stoneBoxes:'灵石宝箱数量',spiritBoxes:'灵宠宝箱数量',fragmentGoal:'每星所需碎片',boxHigh:'碎片数量骰上限',ordinaryHigh:'灵宠交单点数上限',standbyBase:'备战基础加成（万分比）'});
 export const help={
- bounty:'等级是这一行的起始等级。各列填该级宝石能掷到的最高点数，0 表示跳过，最后一档填 20。',
+ welcome:'首次启程时一次发放。1～5 行对应普通、精良、稀有、史诗、神铸，各档分别保存。开箱奖励使用悬赏宝箱表。',
+ spirit:'编号依次对应灵兽、珍兽、玄兽、圣兽、神兽。合成即一星，每次升星与合成消耗相同，从零到五星共需合成用量的 5 倍。',
+ bounty:'普通悬赏、传奇悬赏各一行。Ⅰ～Ⅴ 对应普通至神铸箱的点数上界。0 表示跳过，最高档填 20。',
+ guild:'普通至神铸各一行。灵石按列配置品级上限和颗数。灵宠碎片品质等于宝箱档位，同品质随机，按点数给 1～5 片。灵宝使用宝箱点数表的武器品质。',
  contract:'每日上限控制可交单数。章节加成按超过第 1 章的章数累加，掷出 20 点再乘满点倍率。',
  chapter:'每行对应一章。总预算分配给主线、首领、固定和探索奖励，普通击杀另计。',
  chest:'前四阶按点数加成。地图金币基数乘章节，神铸只将这一项加到专表金币上。行会用独立基数。',

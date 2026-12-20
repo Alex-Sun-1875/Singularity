@@ -4,6 +4,12 @@ from fractions import Fraction
 import argparse, hashlib, json, math, shutil
 import av
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];FPS=30
 STAGES=[(0,'岩尖触地 · 实际首次冲击帧'),(.05,'冲击开始'),(.25,'火浪前锋外扩'),(.65,'立体翻卷'),(1.25,'爆燃后收势'),(1.65,'收势向余火过渡'),(4.60,'退火结束')]
@@ -57,7 +63,7 @@ def verify(report,shot,cache):
  assert report['info']['rangeSessionIsSeparate']
  expected_max=report['info'].get('rangeMaxLevel')
  if expected_max is None:
-  evidence=HERE/f"{report['stage']}{'-empty' if report['emptyGround'] else ''}-r{report['rank']}"/'progression-contract-evidence.json'
+  evidence=ART_OUT/f"{report['stage']}{'-empty' if report['emptyGround'] else ''}-r{report['rank']}"/'progression-contract-evidence.json'
   expected_max=json.loads(evidence.read_text(encoding='utf8'))['sourceMaxLevel']
  assert report['info']['rangeCharacterLevel']==expected_max
  restored=report['journeyRestoration']
@@ -151,13 +157,13 @@ def cooling_stages(shot):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--stage',default='final');p.add_argument('--rank',type=int,default=1);p.add_argument('--empty',action='store_true');p.add_argument('--verify-only',action='store_true');p.add_argument('--local-candidate',action='store_true')
- args=p.parse_args();folder=HERE/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ args=p.parse_args();folder=ART_OUT/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
  report,shot,cache=load(folder);result=verify(report,shot,cache);points,timing=stages(shot);alignment=target_alignment(shot);cooling=cooling_stages(shot)
- baseline=ROOT/f'source-art/skills/fire-reference-alignment-v32/contact-final{"-empty" if args.empty else ""}-r{args.rank}'
+ baseline=art_work.path()/f'source-art/skills/fire-reference-alignment-v32/contact-final{"-empty" if args.empty else ""}-r{args.rank}'
  # Keep the actual v32 normal-entry capture as the immediately preceding baseline.
  old_report,old_shot,old_cache=load(baseline);old=summary(old_shot)
  fields=['casts','releases','hits','damage','positiveHitEvents','misses','criticalHits','maxCooldown']
- comparison={'baselineDirectory':str(baseline.relative_to(ROOT)),'baselineArtStatus':'v32-user-requested-further-seal-shell-density-and-continuity-refinement',
+ comparison={'baselineDirectory':str(art_work.relative(baseline, ROOT)),'baselineArtStatus':'v32-user-requested-further-seal-shell-density-and-continuity-refinement',
              'baselineCompiledSha256':old_report['gameHash'],'sameIndependentSkillSequence':True,
              'numbersEqual':all(abs(old[k]-result[k])<1e-8 for k in fields),'before':{k:old[k] for k in fields},'after':{k:result[k] for k in fields}}
  comparison['beforeCharacterLevel']=old_report['info']['gameplaySnapshot']['progression']['level']
@@ -198,9 +204,9 @@ def main():
  copied_texture=media/'seal-texture-front.png';shutil.copyfile(seal_texture,copied_texture)
  rgba=Image.open(copied_texture).convert('RGBA');dark=Image.new('RGBA',rgba.size,'#27312e');Image.alpha_composite(dark,rgba).convert('RGB').save(media/'seal-texture-front-on-dark.png')
  verification['sealReviewEvidence']={'nativeCropSourceFrame':seal_point['frame'],'actualCastAge':seal_point['castAge'],'nativeCropBounds':seal_crop,
-  'nativeCropAlteration':'Crop only from actual default-camera recording; no colour/effect edits.','frontTextureSource':str(seal_texture.relative_to(ROOT)),
+  'nativeCropAlteration':'Crop only from actual default-camera recording; no colour/effect edits.','frontTextureSource':str(art_work.relative(seal_texture, ROOT)),
   'frontTextureSha256':sha(copied_texture),'frontTextureAlteration':'Exact copied PNG bytes from the served frozen/live build. Dark preview only composites the same RGBA on a fixed background.'}
- r3_folder=HERE/f'after{"-empty" if args.empty else ""}-r{args.rank}'
+ r3_folder=ART_OUT/f'after{"-empty" if args.empty else ""}-r{args.rank}'
  if args.stage!='after' and (r3_folder/'capture.json').exists():
   r3_report,r3_shot,r3_cache=load(r3_folder);r3_points,_=stages(r3_shot);r3_point=next(point for point in r3_points if point['slug']=='cast-0200ms')
   r3_body=next(body for metric in r3_shot['metrics'] for body in metric['meteor']['active'] if body.get('screen'));r3_target=r3_body['screen']['target'];r3_cx=r3_target['x'];r3_cy=1272-r3_target['y']
@@ -215,8 +221,8 @@ def main():
    label(colour_draw,(x+18,16),title,20);scale=370/im.width;im=im.resize((370,round(im.height*scale)),Image.Resampling.LANCZOS);colour.paste(im,(x+75,round(250-(centre_y-bounds[1])*scale)))
   label(colour_draw,(18,408),'圈宽接近原稿 · 保留各自透视 · 仅裁切/等比缩放，未改色或亮度',16,color='#cfc3b5')
   colour.save(media/'seal-colour-three-way.jpg',quality=95,subsampling=0)
-  verification['sealColourThreeWay']={'referenceSource':str(REFERENCE.relative_to(ROOT)),'referenceCropBounds':reference_crop,
-   'oldActualDirectory':str(r3_folder.relative_to(ROOT)),'oldActualCompiledSha256':r3_report['gameHash'],'oldActualFrame':r3_point['frame'],'oldActualCropBounds':r3_crop,
+  verification['sealColourThreeWay']={'referenceSource':str(art_work.relative(REFERENCE, ROOT)),'referenceCropBounds':reference_crop,
+   'oldActualDirectory':str(art_work.relative(r3_folder, ROOT)),'oldActualCompiledSha256':r3_report['gameHash'],'oldActualFrame':r3_point['frame'],'oldActualCropBounds':r3_crop,
    'finalActualFrame':seal_point['frame'],'finalActualCropBounds':seal_crop,'nativeDisplayCropWidth':370,'processing':'Crop and uniform resize only, with each original perspective preserved. No colour, brightness or effect changes.'}
  native=media/'FIR_02-native.mp4';video(native,(raw(i) for i in range(270)),(2560,1272))
  closeup=media/'FIR_02-closeup.mp4';crop_size=(CROP[2]-CROP[0],CROP[3]-CROP[1]);video(closeup,(raw(i).crop(CROP) for i in range(270)),crop_size)

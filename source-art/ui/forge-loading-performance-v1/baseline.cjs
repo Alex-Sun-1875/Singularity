@@ -1,8 +1,10 @@
 // Read-only timing of the real frozen Cocos page. No delay/cache-off/GPU override.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),{chromium}=require(path.join(cocos,'node_modules/playwright'));
 const hardware=process.argv.includes('--hardware'),launchArgs=['--enable-webgl','--mute-audio',...(hardware?['--enable-gpu','--ignore-gpu-blocklist','--use-angle=d3d11']:[])];
-const proof=JSON.parse(fs.readFileSync(path.join(__dirname,'../forge-item-portrait-fit-v2/snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot),out=__dirname;
+const proof=JSON.parse(fs.readFileSync(path.join(artOutput,'../forge-item-portrait-fit-v2/snapshot.json'),'utf8')),build=path.resolve(root,proof.servedSnapshot),out=artOutput;
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');if(sha(path.join(build,proof.mainFile))!==proof.compiledSha256)throw Error('Frozen main mismatch');
 const prep=fs.readFileSync(path.join(cocos,'assets/scripts/app/PreparationResources.ts'),'utf8'),ids=Function('return '+prep.match(/const workshopChrome=([\s\S]*?);\s*const workshopPage/)[1])(),assets=ids.map(id=>{const file=path.join(cocos,'assets/resources/ui/quiet-bronze',id+'.png');return{id,uuid:JSON.parse(fs.readFileSync(file+'.meta')).uuid,sourceBytes:fs.statSync(file).size};});
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.wasm':'application/wasm','.css':'text/css'};

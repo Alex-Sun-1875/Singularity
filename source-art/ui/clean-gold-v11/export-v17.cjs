@@ -1,4 +1,6 @@
 // Deterministic soft UI layers. No change to the accepted v16 frame artwork.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process');
 const root=__dirname,project=path.resolve(root,'../../..'),output=path.join(project,'src/cocos/assets/resources/ui/quiet-bronze');
 const {Resvg}=require(path.join(project,'src/cocos/node_modules/@resvg/resvg-js'));
@@ -46,15 +48,15 @@ out.alpha_composite(original.resize((500,420),Image.Resampling.LANCZOS),(20,412)
 # Visualize the two alpha-only layers on a simple neutral background.
 for x,tex,label in [(20,shadow,'独立暗影 texture · 512透明'),(560,halo,'独立柔光 texture · 512透明')]:
  draw.text((x,855),label,font=small,fill=(210,185,133));comp=Image.new('RGBA',(160,110),(93,91,78,255));composite(comp,tex,80,55,130);out.alpha_composite(comp,(x+5,882))
-out.convert('RGB').save(root/'isolated-preview-v17.png')
+out.convert('RGB').save(Path(sys.argv[3])/'isolated-preview-v17.png')
 measure={}
 for name,tex in [('shadow',shadow),('halo',halo)]:
  a=tex.getchannel('A');edges=[a.crop((0,0,512,1)),a.crop((0,511,512,512)),a.crop((0,0,1,512)),a.crop((511,0,512,512))]
  measure[name]={'maxAlpha':a.getextrema()[1],'edgeMaxAlpha':max(e.getextrema()[1] for e in edges),'alphaAtTopFaceEdge':a.getpixel((256,96 if name=='shadow' else 68)),'alphaAtBottomFaceEdge':a.getpixel((256,416 if name=='shadow' else 444))}
-(root/'alpha-check-v17.json').write_text(json.dumps(measure,indent=2)+'\n',encoding='utf-8')
+(Path(sys.argv[3])/'alpha-check-v17.json').write_text(json.dumps(measure,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(measure))
 `;
-const measure=JSON.parse(cp.execFileSync('python',['-c',previewCode,root,project],{encoding:'utf8'}).trim());
+const measure=JSON.parse(cp.execFileSync('python',['-c',previewCode,root,project,artOutput],{encoding:'utf8'}).trim());
 const provenance={version:'skill-soft-depth-v17',date:'2026-11-08',userDirection:'Add soft shadows or blurred halo layers around skill buttons, with Honor of Kings as visual inspiration.',ownership:'Project-original deterministic SVG radial gradients and Gaussian blur using existing Resvg and Pillow tooling. No new generation, downloads or dependencies.',reference:{acceptedFrame:'unified-gold-skill-v16',previewWorld:'Project runtime screenshots hud-skill-v16-outdoor.png and hud-skill-v16-hidpi.png',previewStatus:'Concept layering comparison only; actual game integration and artistic acceptance remain separate.',officialURL:'https://www.honorofkings.com/de/img/2.jpg',officialNecessaryCrop:'src/cocos/test-results/hok-official-skill-reference-v17.png',visualInterpretation:'Diffuse dark terrain separation with restrained perimeter haze; official artwork is reference-only and is not included in the new textures.'},construction:'Two reusable transparent sprite layers behind each accepted v16 face: broad dark ambient/contact shadow plus subtle neutral-champagne perimeter haze. Soft alpha fades avoid hard circles or panels.',assets:records,sampling:'Use linear/trilinear mipmaps and non-atlased SpriteFrame for clean low-alpha scaling.',layerOrder:['shadow','halo','accepted v16 face','icon and labels'],alphaValidation:measure,artReview:{isolated:'Parent reviewed isolated-preview-v17.png and approved the first-pass strength for runtime integration without brightening. Geometry and alpha frozen.',runtime:'Not integrated by this asset task.',userAcceptance:'Not recorded.'}};
 write(path.join(root,'provenance-v17.json'),JSON.stringify(provenance,null,2)+'\n');
 console.log(JSON.stringify({assets:records.map(({id,bytes,displayDiameterRatio})=>({id,bytes,displayDiameterRatio})),alphaValidation:measure}));

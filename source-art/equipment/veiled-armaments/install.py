@@ -1,7 +1,13 @@
 """Register exported weapons without changing gameplay identifiers or other equipment."""
 from pathlib import Path
 import json,hashlib,uuid,subprocess
-HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];TMP=ROOT/'src/cocos/temp/veiled-armaments'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];TMP=art_work.directory('veiled-armaments')
 R=ROOT/'src/cocos/assets/resources/actors/props-native'
 def load(p):return json.loads(p.read_text(encoding='utf-8-sig'))
 def write(p,d):

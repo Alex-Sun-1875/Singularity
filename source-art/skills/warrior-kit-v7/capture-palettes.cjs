@@ -1,4 +1,6 @@
 // Capture the current Cocos scene with the same actors, simulation and camera in both variants.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -6,9 +8,9 @@ const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '../../..');
 const cocos = path.join(root, 'src/cocos');
-const cache = path.join(root, 'src/.tmp/warrior-kit-v7-palettes');
+const cache = artWork.path('warrior-kit-v7-palettes');
 const liveBuild=path.join(cocos,'build/concept-2d');
-const frozenBuild=path.join(root,'src/.tmp/warrior-cross-v5/frozen-build');
+const frozenBuild=artWork.path('warrior-cross-v5/frozen-build');
 const build=fs.existsSync(path.join(frozenBuild,'index.html'))?frozenBuild:liveBuild;
 const {chromium} = require(path.join(cocos, 'node_modules/playwright'));
 const options = process.argv.slice(2);
@@ -41,7 +43,7 @@ const sameLive=fs.existsSync(liveMain)&&crypto.createHash('sha256').update(fs.re
 const frozenMain=path.join(frozenBuild,'assets/main',mainName);
 fs.mkdirSync(path.dirname(frozenMain),{recursive:true});
 if(!fs.existsSync(frozenMain))fs.writeFileSync(frozenMain,original);
-const sources=path.join(root,'src/.tmp/warrior-cross-v5/sources');
+const sources=artWork.path('warrior-cross-v5/sources');
 for(const relative of ['actors/runtime/MeleeBladeSurfaces','combat/runtime/MeleeSkillEffects','combat/runtime/Effects','combat/runtime/NativeSkillVfx']){
   const target=path.join(sources,relative+'.ts');
   fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -58,7 +60,7 @@ const server = http.createServer((request,response) => {
   const url = decodeURIComponent(new URL(request.url,'http://127.0.0.1').pathname);
   if(url==='/review/blade.png'||url==='/review/guard.png'){response.setHeader('Content-Type','image/png');response.end(fs.readFileSync(path.join(__dirname,url.endsWith('/blade.png')?'blade.png':'guard.png')));return;}
   const paletteMatch=url.match(/^\/review\/([A-D])\/(blade|guard)[.]png$/);
-  if(paletteMatch){response.setHeader('Content-Type','image/png');response.end(fs.readFileSync(path.join(__dirname,'variants',paletteMatch[1],paletteMatch[2]+'.png')));return;}
+  if(paletteMatch){response.setHeader('Content-Type','image/png');response.end(fs.readFileSync(path.join(artOutput,'variants',paletteMatch[1],paletteMatch[2]+'.png')));return;}
   let filename = path.resolve(build, '.'+(url==='/'?'/index.html':url));
   if(filename.startsWith(build+path.sep)&&!fs.existsSync(filename)&&sameLive)filename=path.join(liveBuild,path.relative(build,filename));
   if(filename.startsWith(build+path.sep)&&!fs.existsSync(filename)&&/^\/assets\/[^/]+\/native\/.+\.[0-9a-f]{5}\.[a-z0-9]+$/i.test(url)){

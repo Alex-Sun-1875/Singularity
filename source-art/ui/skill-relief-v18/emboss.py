@@ -3,6 +3,12 @@ from pathlib import Path
 from PIL import Image, ImageFilter, ImageChops, ImageDraw
 import numpy as np
 import json, hashlib
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT=Path(__file__).resolve().parent
 PROJECT=ROOT.parents[2]
@@ -63,6 +69,6 @@ if __name__ == '__main__':
    sheet.alpha_composite(frame.resize((diameter,diameter),Image.Resampling.LANCZOS),(cx-diameter//2,cy-diameter//2))
    d=round(diameter*.56);sheet.alpha_composite(icon.resize((d,d),Image.Resampling.LANCZOS),(cx-d//2,cy-d//2))
   draw.text((cx-28,108),item['id'],fill=(225,205,162))
- sheet.convert('RGB').save(ROOT/'isolated-preview.jpg',quality=94)
+ sheet.convert('RGB').save(ART_OUT/'isolated-preview.jpg',quality=94)
  (ROOT/'provenance.json').write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(f'Exported {len(records["assets"])} beveled combat glyphs and a cast-gold frame.')

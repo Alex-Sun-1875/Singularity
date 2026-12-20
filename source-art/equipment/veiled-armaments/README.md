@@ -1,6 +1,8 @@
 # 王庭法杖、风暴剑与菱形宝石
 
-2026-12-05 更新。游戏当前使用[四张选定原画](../selected-artifacts.md)。[游戏内截图](../selected-in-game/weapons-in-game.jpg)展示了装备图标、手持与背负。下方旧版镶石设计仅作制作记录。
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
+2026-12-05 更新。游戏当前使用[四张选定原画](../selected-artifacts.md)。游戏内截图（已归档）展示了装备图标、手持与背负。下方旧版镶石设计仅作制作记录。
 
 ## 当前版本的导出与试装
 
@@ -8,7 +10,7 @@
 
 王庭的余烬和惊雷的手持握点现位于距杖尾约全长 37% 处，比上一版再向杖首移动约 6 厘米。握持段平滑收细，杖轴移入四指与拇指之间。两支杖按各自原画恢复了扁菱形杖尾、两端宝石切面和束环轮廓。外围火舌与电弧取自选定原画的透明部分，与绕杆流动的特效共用一次绘制。背负挂点和角色动作保持原样。
 
-[手持前后与施法近景](../selected-in-game/staff-refit.jpg) · [两支杖的原画与游戏模型](../selected-in-game/staff-design-match.jpg)。[更早的握点对比](../selected-in-game/staff-grip-in-game.jpg)记录从约 15% 调至 33.2% 的上一轮修改。截图均取自本地 test Web 构建。
+[手持前后与施法近景](../selected-in-game/staff-refit.jpg) · [两支杖的原画与游戏模型](../selected-in-game/staff-design-match.jpg)。更早的握点对比（已归档）记录从约 15% 调至 33.2% 的上一轮修改。截图均取自本地 test Web 构建。
 
 启动 `src/cocos/Run-Concept2D.ps1 -Profile test`。从 `src/cocos` 执行本目录的 `preview-selected.cjs`，在实际游戏角色上核对四件武器的装备卡、手持和背负，额外检查「王庭的黄昏」的模型。运行 `selected-proof.py` 可用截图重新排出对照图。
 
@@ -18,13 +20,13 @@
 
 以用户照片中的蓝剑为准。找回了[同一把剑的高清原画](../field-kit-icons/artifact-refinement.png)，直接取护手中央的蓝石、金属倒角和接缝阴影，用于护手、柄尾、弓把与两支杖首。火杖沿用红色，杖柄、银羽、武器轮廓和元素光雾保留。五档独立宝石以同一块原石的近景为依据，由内置 OpenAI image_gen 绘制。原稿为 square-jewel-source.png，[完整生成简报](square-jewels-brief.txt)记录颜色和镶口。prepare_gems.py 提取五格的透明边缘，compact_settings.py 处理武器局部的配准和材质色。
 
-[镶口与宝石实装图集对照](square-jewel-review.jpg) · [镶孔界面](socket.jpg) · [材料库存](gem-stock.jpg)。844 × 390 横屏 Web test 已复核四件武器的手持和背负、雷杖浮卡、库存与已镶的绿宝石。对照前一轮，武器母图的像素差异限于五个镶口，四件武器的模型轮廓和握点相同，沿用原有网格。尚未进行这版的 TapTap 真机验收。生成输入、输出及文件校验见 square-jewel-sources.json。历史对比图保留为修改记录。
+镶口与宝石实装图集对照 · [镶孔界面](socket.jpg) · [材料库存](gem-stock.jpg)。844 × 390 横屏 Web test 已复核四件武器的手持和背负、雷杖浮卡、库存与已镶的绿宝石。对照前一轮，武器母图的像素差异限于五个镶口，四件武器的模型轮廓和握点相同，沿用原有网格。尚未进行这版的 TapTap 真机验收。生成输入、输出及文件校验见 square-jewel-sources.json。历史对比图保留为修改记录。
 
 ## 上轮设计与制作记录
 
 蓝刃剑护手保留用户标出的成对银羽和弧形嵌蓝。剑柄中央镶石作为杖首宝石的尺寸参照。火杖、雷杖各用一颗小菱形主石、双层刻纹镶座和顺着杆身的羽肩。深红、深蓝两组交叉缠皮与剑柄配套，后半段增加短握区、刻花束环与金属柄尾。最后一轮保留黄金弓的原格像素，五档独立菱形宝石也没有随杖首缩小。
 
-[本轮同尺度镶口与握柄](staff-setting-comparison.jpg) · [五档宝石与武器局部](gem-and-inlay-review.jpg) · [角色背负动图](back-carry.gif) · [运行时物品卡](equipped-card.jpg) · [镶孔界面](socket.jpg)
+本轮同尺度镶口与握柄 · 五档宝石与武器局部 · [角色背负动图](back-carry.gif) · [运行时物品卡](equipped-card.jpg) · [镶孔界面](socket.jpg)
 
 ## 来源与制作
 

@@ -1,5 +1,6 @@
 import type {GameState} from '../../core/GameSession';
-import {JOURNEY_TASKS,journeyBossKey,journeyTaskKey} from '../../data/journey/ChapterJourney';
+import {EGG_DELIVERY} from '../../data/chapters/chapter-01/EggRoad';
+import {campaignStageKey} from '../../data/journey/CampaignStages';
 import {highlandBlueprintCount,trailComplete} from '../../treasure/common/TreasureRules';
 import {TREASURE_TRAILS} from '../../data/treasure/TreasureCatalog';
 import {ACHIEVEMENTS,type AchievementId} from '../../data/achievements/AchievementCatalog';
@@ -12,12 +13,10 @@ export function achievementProgress(state:GameState):AchievementProgress {
  for(const chest of Object.values(state.treasure?.chests??{}))if(chest.opened)chests++;
  for(const key in state.receipts)if(key.startsWith('journey:hunt:'))hunts+=Number(state.receipts[key]);
  const current:Record<AchievementId,number>={
-  FirstJourneyTask:Number(JOURNEY_TASKS.some(task=>state.receipts[journeyTaskKey(task.id)]===true)),
+  FirstJourneyTask:Number(state.receipts[campaignStageKey(EGG_DELIVERY)]===true),
   FirstTreasureChest:chests,
   FiveTreasureChests:chests,
   FieldHunter:hunts,
-  GreyCaptainDefeated:Number(state.receipts[journeyBossKey(1)]===true),
-  BridgeWardenDefeated:Number(state.receipts[journeyBossKey(2)]===true),
   TreasureTrailCompleted:Number(TREASURE_TRAILS.some(trail=>!trail.mainStory&&!trail.blueprint&&
    state.treasure?.chests[trail.chest]?.opened&&trailComplete(state,trail.id))),
   HomewardBlueprintSet:highlandBlueprintCount(state),

@@ -3,8 +3,15 @@ from pathlib import Path
 import json,hashlib,uuid
 import numpy as np
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];DEST=ROOT/'src/cocos/assets/resources/vfx/production'
-(HERE/'media').mkdir(exist_ok=True)
+(art_work.directory(ART_OUT, 'media')).mkdir(exist_ok=True)
 ref=np.load(HERE/'assets/reference-matte.npz');fg=ref['fg'];a=ref['alpha'];prem=ref['premul'];box=ref['box'];original=ref['original'];background=ref['background']
 yy,xx=np.mgrid[:512,:512];nx=(xx-255.5)/231;ny=(yy-255.5)/231
 sx=497.5+nx*55.5-box[0];sy=425.5+ny*26.5-box[1]

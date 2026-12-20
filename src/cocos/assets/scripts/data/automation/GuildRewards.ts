@@ -1,15 +1,16 @@
 import {chestPrize} from '../treasure/ChestRewards';
 import type {ItemDef,EquipmentSlot} from '../equipment/Equipment';
 
-// V5.2. Guild chests carry their matching key. They never spend a world key.
-export type GuildTier=2|3|4|5;
-export const GUILD_TIERS={2:'silver',3:'gold',4:'dragon',5:'divine'} as const;
+import {bountyTier} from './AutomationPolicy';
+import type {ChestTier} from '../treasure/TreasureCatalog';
+
+export type GuildTier=ChestTier;
+export const GUILD_TIERS={1:'bronze',2:'silver',3:'gold',4:'dragon',5:'divine'} as const;
 export const WEEKLY_ORDERS=6;
 export const GUILD_MAP_LEVEL=6;
 export const MAP_ROOMS=['room-S02-0','room-S02-1','room-S04-2','room-S05-0','room-S07-1','room-S11-1','room-S13-1'] as const;
 export const guildTier=(source:'ordinary'|'legend'|'room',score:number):GuildTier|0=>
- source==='ordinary'?score<15?0:score<18?2:score<20?3:4:
- source==='room'&&score<=5?0:score<=12?2:score<=16?3:score<=18?4:5;
+ source!=='room'?bountyTier(source==='legend',score):score<=5?0:score<=12?2:score<=16?3:score<=18?4:5;
 
 const slots:[EquipmentSlot,string,string][]=[
  ['head','先知的凝视','A03'],['chest','不朽王庭','A08'],['hands','巨人之握','A11'],

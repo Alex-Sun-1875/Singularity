@@ -19,6 +19,7 @@ const STATUS_ENGRAVING='hero-status-engraving-v1',statusEngravingSlice=84;
 // Same gold rim as the skill row, with the icon slot removed from both long edges.
 export const GOLD_ROW_FRAME='ui/boss-awareness/row-selected';
 export const HUD_FEEDBACK_PREFIX=ROOT+'hud-feedback/';
+const panelInsets=Array(4).fill(UI_FRAME_LAYOUT.panelSlice);
 const cardSlice=UI_HUD_CARD_FRAME.slice,questSlice=UI_QUEST_ROW_FRAME.slice;
 const INSETS:Record<string,readonly number[]>={
  ...PREPARATION_SKIN_INSETS,
@@ -30,10 +31,9 @@ const INSETS:Record<string,readonly number[]>={
  'loot-drop-panel-v1':[38,38,24,24],
  'rpg-equipment-quality-frame-v5':[21,21,21,21],
  'rpg-tab-selected-v3':[24,24,12,12],'rpg-button-gold-v3':[24,24,12,12],'rpg-button-dark-v3':[24,24,12,12],'rpg-selection-frame-v3':[24,24,18,18],
- 'unified-gold-panel-v13':[24,24,24,24],
  'menu-panel-frame-v5':[40,40,40,40],'menu-panel-inset-v5':[40,40,40,40],
  'menu-pill-frame-v5':[64,64,64,64],'menu-pill-inset-v5':[64,64,64,64],
- 'double-gold-frame-v6':[48,48,48,48],'double-gold-frame-rpg-v4':[48,48,48,48],'double-gold-inset-v6':[48,48,48,48],
+ [UI_FRAME_LAYOUT.panelSkin]:panelInsets,[UI_FRAME_LAYOUT.panelMaterial]:panelInsets,
  'start-menu-primary-v8':[54,54,12,12],'start-menu-secondary-v8':[54,54,12,12],
  'bar-track':[24,24,8,8],'divider-horizontal':[8,8,4,4],'divider-vertical':[4,4,8,8],
 };
@@ -115,7 +115,7 @@ export class UiSkin {
   // Nine-slice caps are drawn at the requested logical scale, independently of the hit target.
   const pixel=pixelScale??(path.startsWith(ROOT)?.5:1);node.addComponent(UITransform).setContentSize(w/pixel,h/pixel);node.setScale(pixel,pixel,1);
   const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.color=tint;
-  const inset=sliced&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
+  const inset=sliced&&path!==ROOT+UI_FRAME_LAYOUT.panelSkin&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
   const pending=this.frame(path,inset,node),ready=this.readyFrame(path,inset,node);
   // Use the original frame size for both cached sprites and first-time loads.
   const assign=(frame:SpriteFrame)=>{
@@ -148,13 +148,8 @@ export class UiSkin {
    const pending=this.frame(path,0,parent);return this.readyFrame(path,0,parent)??pending;
   });
  }
- static panel(parent:Node,w:number,h:number,fill=C.inset,shape:'panel'|'capsule'|'legacy'='panel',crest=false,pixelScale=1,borderSkin?:string,bakedSurface=false):void {
-  if(shape!=='legacy'){
-   this.goldFrame(parent,w,h,{shape,fill,crest,pixelScale,borderSkin,bakedSurface});return;
-  }
-  const body=new Node('PanelBody');body.layer=parent.layer;parent.addChild(body);body.addComponent(UITransform).setContentSize(w,h);
-  const g=body.addComponent(CompactGraphics);g.fillColor=fill;g.roundRect(-w/2,-h/2,w,h,Math.min(UI_FRAME_LAYOUT.cornerRadius,w/2,h/2));g.fill();
-  this.asset(parent,UI_FRAME_LAYOUT.skin,w,h).node.name='SharedGoldFrame';
+ static panel(parent:Node,w:number,h:number,fill=C.inset,shape:'panel'|'capsule'='panel',crest=false,pixelScale=1,borderSkin?:string,bakedSurface=false):void {
+  this.goldFrame(parent,w,h,{shape,fill,crest,pixelScale,borderSkin,bakedSurface});
  }
  static rule(parent:Node,w:number,scale=1):Graphics {
   const g=parent.addComponent(CompactGraphics);g.strokeColor=new Color(UI_FRAME_GOLD.metal.r,UI_FRAME_GOLD.metal.g,UI_FRAME_GOLD.metal.b,140);g.lineWidth=1.2*scale;g.moveTo(-w/2,0);g.lineTo(w/2,0);g.stroke();return g;

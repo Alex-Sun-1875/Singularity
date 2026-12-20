@@ -16,6 +16,8 @@ const {endScenario: budget} = require('../../docs/design/shop-economy-v1.json');
 
 // Keep the historical pursuit scenarios and use the current workshop recipe.
 const {bountyBands,bountyGold,BOUNTY_LEVEL}=data('automation/common/Bounty');
+const {bountyContents}=data('data/treasure/BountyChests');
+const stoneUnlock=data('data/automation/GuildPostings').boardFor('gear').level;
 const sum = values => values.reduce((a,b) => a+b, 0);
 const units = GEM_POLICY.synthesisUnits, recipe = units * GEM_POLICY.inputGems;
 const slots = 1 + budget.otherSlots, target = slots * GEM_OPEN_COST.length;
@@ -28,7 +30,7 @@ const trials = 10000, dayLimit = 240, seed = 20261215;
 
 function bountyFaces(level) {
   if(level<BOUNTY_LEVEL)return undefined;
-  const faces=bountyBands(level).flatMap(({lo,hi,tier})=>Array(hi-lo+1).fill(tier));
+  const faces=bountyBands(false).flatMap(({lo,hi,tier})=>Array(hi-lo+1).fill(tier));
   if (faces.length!==20) throw Error('Invalid D20 reward table');
   return faces;
 }
@@ -70,7 +72,9 @@ function settle(d, key, strategy, ring) {
     if (paid) roll=Math.max(first,throwD20(key,'second',ring));
   }
   const gold = bountyGold(d.chapter,roll);
-  return {tier:d.faces[roll-1], gold:paid ? gold : 0, stat:equipmentRandomWord(key,'attr')%GEM_STATS.length};
+  const {stoneTier,stones}=bountyContents(d.faces[roll-1],throwD20(key,'open',ring),d.level,d.chapter);
+  return {tier:stoneTier,stones:d.level>=stoneUnlock&&equipmentRandomWord(key,'category')%3===0?stones:0,
+    gold:paid ? gold : 0, stat:equipmentRandomWord(key,'attr')%GEM_STATS.length};
 }
 
 function finish(days, run, strategy, unlimited, perDay, equipRing) {
@@ -87,10 +91,10 @@ function finish(days, run, strategy, unlimited, perDay, equipRing) {
       const ring = equipRing && d.level>=18 && orders>=50;
       const reward = settle(d,base+orders++,strategy,ring);
       gold+=reward.gold;
-      bank[reward.tier][reward.stat]+=units;
+      bank[reward.tier][reward.stat]+=units*reward.stones;
     }
     // One visit per active day. Budget socket opening and final inlay first.
-    // The ring affects bounty rolls only. Crafting spends matching materials even on a miss.
+    // The ring applies to turn-in and opening. Crafting spends matching materials even on a miss.
     for (const tier of d.tiers) {
       const input=bank[tier], fee=GEM_SYNTHESIS_FEES[tier];
       while (gold>=fitting+fee) {

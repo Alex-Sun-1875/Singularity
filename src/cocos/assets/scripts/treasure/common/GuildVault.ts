@@ -1,17 +1,23 @@
 import type {GameState} from '../../core/GameSession';
 import {equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
 import {chestRolls as faces,lockChestDraw,chestLoot,choiceCount,validDraw,type ChestDraw} from './ChestDraw';
-import {chestPrize,chestDiceCount} from '../../data/treasure/ChestRewards';
+import {chestPrize,chestDiceCount,duplicateGold} from '../../data/treasure/ChestRewards';
 import {chestById,chestSource} from '../../data/treasure/TreasureCatalog';
-import {hasLuckyRing} from '../../data/equipment/FieldQuestEquipment';
+import {hasLuckyRing,LUCKY_RING,LUCKY_RING_LEVEL} from '../../data/equipment/FieldQuestEquipment';
 import {gemTierForLevel} from '../../data/gems/Gems';
 import {guildTier,guildPrize,MAP_ROOMS,WEEKLY_ORDERS,GUILD_MAP_LEVEL,type GuildTier} from '../../data/automation/GuildRewards';
+import {bountyTier} from '../../data/automation/AutomationPolicy';
 import {legendary} from '../../data/automation/GuildPostings';
-import {guildWeek,type BountyReceipt} from '../../automation/common/Bounty';
+import {bountyChoices,bountyLoot,lockBounty,validBountyDraw} from './BountyLoot';
+import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
+import {DUPLICATE_MATERIAL,type ChestType,type WeaponType} from '../../data/treasure/BountyChests';
+import {giftStacks,welcomeBox,WELCOME_STACKS,type WelcomeStack} from '../../data/treasure/WelcomeChests';
+import type {SpiritEntry} from '../../data/pets/SpiritBestiary';
+import {bountyCategory,guildWeek,type BountyReceipt} from '../../automation/common/Bounty';
 
-export type GuildBox={id:string;tier:GuildTier;level:number;chapter:number};
+export type GuildBox={id:string;category?:ChestType;tier:GuildTier;level:number;chapter:number};
 export type GuildMap={id:string;area:string;bonus:boolean};
-export type GuildDraw=ChestDraw&{paid:boolean;duplicate?:boolean};
+export type GuildDraw=ChestDraw&{spiritRule?:2;first?:number;weapon?:WeaponType;paid:boolean;duplicate?:boolean};
 type Discovery={level:number;rolls:number[];paid:boolean};
 export const TRACKED_MAP='guild-track';
 export const guildSource=(id:string)=>'guild-box:'+id;
@@ -22,8 +28,8 @@ function parse(s:GameState,key:string){const v=s.receipts[key];return v===undefi
 const pick=(seed:number,key:string,n:number)=>Math.floor(equipmentRandomWord(seed,key)*n/4294967296);
 export function bountyBox(b:BountyReceipt){
  if(!b.guild)return;
- const tier=guildTier(legendary(b.kind)?'legend':'ordinary',Math.max(...b.rolls));
- if(tier)return {id:'b'+b.serial,tier,level:Math.min(b.level,b.chapter*10),chapter:b.chapter};
+ const tier=bountyTier(legendary(b.kind),Math.max(...b.rolls),b.spiritRule===2);
+ if(tier)return {id:'b'+b.serial,category:bountyCategory(b),tier,level:Math.min(b.level,b.chapter*10),chapter:b.chapter};
 }
 function roomMap(seed:number,week:number,slot:number):GuildMap{
  const index=(pick(seed,'guild-room:'+week,MAP_ROOMS.length)+slot)%MAP_ROOMS.length;
@@ -75,12 +81,12 @@ export function settleDiscovery(s:GameState,id:string){
  d.paid=true;s.receipts[mapKey(id)]=JSON.stringify(d);return {tier};
 }
 export function prizeFor(box:GuildBox,r:GuildDraw){return guildPrize(box.tier,Math.max(...r.rolls),box.level);}
-export function boxChoices(box:GuildBox,r:GuildDraw){return choiceCount(prizeFor(box,r),r);}
+export function boxChoices(box:GuildBox,r:GuildDraw){return box.category?bountyChoices(box,r):choiceCount(prizeFor(box,r),r);}
 export function reservedChestItems(s:GameState){
  const reserved=new Set<string>();
  for(const other of guildVault(s,-1).boxes){
   const pending=opening(s,other.id);
-  if(pending&&!pending.paid)reserved.add(guildLoot(s,other,pending).item);
+  if(pending&&!pending.paid&&(!other.category||other.category==='weaponBox'))reserved.add(guildLoot(s,other,pending).item);
  }
  for(const [id,r]of Object.entries(s.treasure.chests)){
   if(!r.draw||r.opened)continue;
@@ -89,19 +95,32 @@ export function reservedChestItems(s:GameState){
  }
  return reserved;
 }
-export function openGuildBox(s:GameState,box:GuildBox){
+export function openGuildBox(s:GameState,box:GuildBox,weapon?:WeaponType){
  const existing=opening(s,box.id);if(existing)return existing;
  const key=guildSource(box.id),rolls=faces(s.seed,key,chestDiceCount(box.tier,hasLuckyRing(s.equipment))===2);
- const prize=guildPrize(box.tier,Math.max(...rolls),box.level);
- const r:GuildDraw={...lockChestDraw(s,prize,rolls,reservedChestItems(s)),paid:false};
+ const r:GuildDraw=box.category
+  ?lockBounty(s,box,rolls,weapon?reservedChestItems(s):new Set(),weapon)
+  :{...lockChestDraw(s,guildPrize(box.tier,Math.max(...rolls),box.level),rolls,reservedChestItems(s)),paid:false};
  s.receipts[key]=JSON.stringify(r);return r;
 }
 export function guildLoot(s:GameState,box:GuildBox,r:GuildDraw){
- return chestLoot(s.seed,guildSource(box.id),prizeFor(box,r),r);
+ if(box.category)return bountyLoot(s.seed,guildSource(box.id),box,r);
+ return {...chestLoot(s.seed,guildSource(box.id),prizeFor(box,r),r),spirit:undefined,pieces:0};
+}
+// Preview and settlement must agree even when another claim fills the last weapon slot.
+export function guildPayout(s:GameState,box:GuildBox,r:GuildDraw){
+ const loot=guildLoot(s,box,r);
+ const duplicate=r.paid?!!r.duplicate:!!loot.item&&equipmentDropBlocked(s,loot.item);
+ if(duplicate){
+  if(box.category==='weaponBox')loot[DUPLICATE_MATERIAL[loot.quality]]=1;
+  else loot.gold+=duplicateGold(loot.gold);
+ }
+ return {loot,duplicate};
 }
 // A replay can contain thousands of gem entries. Look up the source directly
 // instead of rebuilding every week's inventory for each awarded stack.
 function boxById(s:GameState,id:string):GuildBox|undefined{
+ if(id.startsWith('w')&&s.opening.chestGift)return welcomeBox(s.opening,id);
  if(id.startsWith('b')){
   const serial=Number(id.slice(1));
   const receipt=s.gems.transactions.find(t=>t.bounty?.serial===serial)?.bounty;
@@ -122,11 +141,58 @@ export function validGuildSource(s:GameState,item:string,key:string){
  const b=boxById(s,id);
  return !!b&&guildLoot(s,b,r).item===item;
 }
+export function creditSpirit(s:GameState,entry:SpiritEntry,pieces:number){
+ const collection=s.spirits??={fragments:{}};
+ collection.fragments[entry.id]=(collection.fragments[entry.id]??0)+pieces;
+}
+
+// Keep the signed level, source and independent dice of each chest. Contract
+// receipts are append-only. Previously opened individual boxes stay separate.
+export function stackedBoxes(s:GameState,stack:WelcomeStack,contracts:GuildBox[]):WelcomeStack{
+ const boxes=s.opening.chestGift?[...giftStacks(s.opening).find(row=>row.id===stack.id)!.boxes]:[];
+ for(const b of contracts){
+  if(b.category!==stack.category||b.tier!==stack.tier)continue;
+  const draw=opening(s,b.id);
+  if(!draw||draw.first!==undefined)boxes.push({...b,category:stack.category});
+ }
+ return {...stack,boxes};
+}
+// Only the last batch may be unsettled. Legacy saves can be wholly unpaid.
+// In a partly settled batch every unpaid entry must require a real choice.
+function validateStacks(s:GameState,contracts:GuildBox[],fail:()=>never){
+ for(const template of WELCOME_STACKS){
+  const stack=stackedBoxes(s,template,contracts);
+  let start=0,count=0,previous:GuildDraw|undefined;
+  let paid=false,unpaid=false,fixedUnpaid=false;
+  for(const [i,box] of stack.boxes.entries()){
+   const draw=opening(s,box.id);
+   if(!draw)continue;
+   if(i!==start+count||!Array.isArray(draw.rolls))fail();
+   if(draw.first===i){
+    if(previous&&(unpaid||count!==1&&count!==10))fail();
+    paid=unpaid=fixedUnpaid=false;
+    start=i;count=0;
+   }else if(!previous||draw.first!==start||draw.rolls.length!==previous.rolls.length||draw.spiritRule!==previous.spiritRule)fail();
+   if(draw.paid)paid=true;
+   else{
+    unpaid=true;
+    if(boxChoices(box,draw)===1)fixedUnpaid=true;
+   }
+   if(paid&&fixedUnpaid)fail();
+   previous=draw;count++;
+  }
+  if(count!==0&&count!==1&&count!==10)fail();
+ }
+}
 export function validateVault(s:GameState){
  const fail=():never=>{throw new Error('Invalid guild vault receipt');};
+ const fragments:Partial<Record<SpiritEntry['id'],number>>={};
  const entries=Object.keys(s.receipts).filter(k=>k.startsWith('guild-map:')||k.startsWith('guild-box:'));
- if(!entries.length&&s.receipts[TRACKED_MAP]===undefined)return;
+ if(!entries.length&&s.receipts[TRACKED_MAP]===undefined)return fragments;
  const vault=guildVault(s,-1),boxes=new Map(vault.boxes.map(b=>[b.id,b]));
+ if(s.opening.chestGift&&entries.some(k=>k.startsWith('guild-box:w'))){
+  for(const stack of giftStacks(s.opening))for(const box of stack.boxes)boxes.set(box.id,box);
+ }
  const gifts=new Map<string,number>();
  for(const t of s.gems.transactions)if(t.kind==='loot'&&t.source?.startsWith('guild-box:'))
   gifts.set(t.source,(gifts.get(t.source)??0)+1);
@@ -145,9 +211,19 @@ export function validateVault(s:GameState){
    continue;
   }
   const b=boxes.get(id)??fail(),draw=r as GuildDraw;
-  if(b.tier===5&&r.rolls.length!==1||!validDraw(prizeFor(b,draw),draw))fail();
+  if(s.opening.spiritGift===2&&b.category==='spiritBox'&&draw.spiritRule!==2)fail();
+  if(draw.first!==undefined&&(!Number.isInteger(draw.first)||!b.category||b.category==='weaponBox'))fail();
+  if(b.category&&draw.rolls.length===2&&(!s.inventory[LUCKY_RING]||s.progression.level<LUCKY_RING_LEVEL))fail();
+  if(b.tier===5&&r.rolls.length!==1||!(b.category?validBountyDraw(b,draw):validDraw(prizeFor(b,draw),draw)))fail();
   const loot=guildLoot(s,b,draw);
   if((gifts.get(key)??0)!==(r.paid&&loot.gems.length?1:0))fail();
-  if(r.paid&&(typeof draw.duplicate!=='boolean'||!draw.duplicate&&s.receipts['grant:'+key+':'+loot.item]!==true))fail();
+  if(!r.paid)continue;
+  if(typeof draw.duplicate!=='boolean'||loot.item&&!draw.duplicate&&s.receipts['grant:'+key+':'+loot.item]!==true)fail();
+  if(loot.spirit){
+   const id=loot.spirit.id;
+   fragments[id]=(fragments[id]??0)+loot.pieces;
+  }
  }
+ validateStacks(s,vault.boxes,fail);
+ return fragments;
 }

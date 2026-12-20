@@ -1,18 +1,16 @@
-import {visitFor} from '../../data/world/VisitCatalog';
+import {playableArea} from '../../data/journey/ChapterJourney';
 import {validOpening,OPENING_SOURCE} from '../../data/chapters/chapter-01/OpeningJourney';
 import {LUCKY_RING,LUCKY_RING_LEVEL} from '../../data/equipment/FieldQuestEquipment';
 import {QUICK_LUCKY_RING_SOURCE} from '../../debug/common/DevelopmentTools';
 import {verification} from '../../debug/common/QuickState';
 import {validateVault,validGuildSource} from '../../treasure/common/GuildVault';
 import {validateTreasure,validTreasureEquipmentSource} from '../../treasure/common/TreasureRules';
-import {dungeonPlan} from '../../data/world/PalaceDungeons';
 import {validateEconomyRewards} from '../../economy/common/EconomyRewards';
 import {validateShopReceipts} from '../../trading/common/Trading';
 import {GOLD_CAPACITY} from '../../data/economy/Economy';
 import {validateGoldWallet} from '../../economy/common/GoldWallet';
 import {validateCampaignStages} from '../../data/journey/CampaignStages';
 import {validateCampaignExperienceReceipts} from '../../data/progression/CampaignExperience';
-import {BUILD_PROFILE} from '../../shared/BuildProfile';
 import {validChapterTaskEquipmentSource,validateChapterTaskEquipment} from '../../equipment/common/BossLoot';
 import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_RULE_RECEIPTS} from '../../data/progression/CampaignProgression';
 import {validatePacingFightProgress} from '../../data/campaign/EarlyChapterContent';
@@ -31,7 +29,7 @@ import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
 import {validatePeacefulBosses} from '../../campaign/common/PeacefulBosses';
 import {GROWING_EQUIPMENT} from '../../data/equipment/GrowingEquipment';
 import {validGrowingSource,validateGrowingProgress} from '../../equipment/common/GrowingEquipmentLoot';
-import {PLAYABLE_CHAPTERS,riverChapterArea} from '../../data/journey/ChapterJourney';
+import {PLAYABLE_CHAPTERS} from '../../data/journey/ChapterJourney';
 import {validateJourneyProgress} from '../../journey/common/ChapterJourney';
 import {validBossEquipmentSource,validMainBossEquipmentSource,validateBossLoot} from '../../equipment/common/BossLoot';
 import {validateEnemyCombat,validateEnemyHazards,validateEnemyProjectile} from '../../combat/common/EnemyCombat';
@@ -46,6 +44,7 @@ import {validateGems,itemGemBonus} from '../../gems/common/GemWorkshop';
 import {validateRedemptions,validRedemptionEquipmentSource} from '../../redemption/common/RedemptionLedger';
 import {validateChapterTwoEncounters} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {validatePets} from '../../pets/common/PetSystem';
+import {validateSpirits} from '../../economy/common/WelcomeDraw';
 import {petMaxHealth} from '../../pets/common/PetBenefits';
 import {validatePetJourneys} from '../../pets/common/PetJourneys';
 import {validatePetAccess} from '../../pets/common/PetAccess';
@@ -56,13 +55,12 @@ const record=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Arr
 const number=(v:unknown,min=0,max=1e10):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v:unknown,min=0,max=1e10)=>number(v,min,max)&&Number.isInteger(v);
 const point=(v:any)=>record(v)&&number(v.x,-5000,5000)&&number(v.z,-5000,5000);
-const area=(id:unknown)=>typeof id==='string'&&(!!visitFor(id)||!!dungeonPlan(id)||/^(S(0[1-9]|1\d|20)|S01-T[1-6]|T[1-6]|H(0[1-9]|1\d|20)|B(0[1-9]|1\d|20)|F(0[1-9]|1\d|20)|U1-(0[1-9]|1[01])|U2-0[1-9])$/.test(id));
+const area=(id:unknown)=>typeof id==='string'&&playableArea(id);
 const strings=(v:unknown,max=20000)=>Array.isArray(v)&&v.length<=max&&v.every(k=>typeof k==='string'&&k.length<200);
 /** Validate only the current save format, including complete gameplay records. */
 export function validateCurrentSnapshot(value:unknown):asserts value is GameState {
  const fail=()=>{throw new Error('无效的四系技能存档');};if(!record(value))return fail();const s=value as unknown as GameState;
- if(BUILD_PROFILE.name==='release'&&(riverChapterArea(s.area)||s.receipts?.['journey:stage:v2:c3-wind']||s.receipts?.['journey:boss:3']))throw new Error('此旅程包含尚未开放的第三章进度');
- const keys=[...('bounty' in s?['bounty']:[]),'version','opening','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters','forging','groundLoot','gems','pets','redemption','treasure','achievements'];
+ const keys=[...('bounty' in s?['bounty']:[]),...('spirits' in s?['spirits']:[]),'version','opening','progression','combat','dice','seed','area','time','sequence','revision','status','player','enemies','encounters','projectiles','fireZones','barrels','flags','enemyHazards','inventory','provenance','pending','equipment','dialogue','action','cooldowns','receipts','merchantStock','discoveredMerchants','checkpoint','dropRolls','movedDistance','effectCounters','forging','groundLoot','gems','pets','redemption','treasure','achievements'];
  if(Object.keys(s).some(k=>!keys.includes(k))||keys.some(k=>!(k in s))||s.version!==3||!integer(s.seed,1,2147483646)||!area(s.area)||!number(s.time)||!integer(s.sequence)||!integer(s.revision)||!['playing','dead','complete'].includes(s.status))return fail();
  if(!validOpening(s.opening,s.seed,s.receipts?.[OPENING_SOURCE]))return fail();
  if(s.opening.step==='guide'&&(s.equipment?.weapon!==s.receipts[OPENING_SOURCE]||s.combat?.family!==s.opening.family))return fail();
@@ -129,8 +127,6 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
   else if(source.startsWith('journey:equipment:'))valid=validChapterTaskEquipmentSource(s,id,source);
  else if(isHighlandForgeSource(source))valid=validHighlandForgeSource(s,id,source);
   else if(source.startsWith('boss:fixed:'))valid=validMainBossEquipmentSource(s,id,source);
- else if(id==='W02')valid=source==='reward_ch01_gate_sword'&&!!s.flags.gate_raised&&!!s.flags.captain_defeated&&!!s.receipts.obj_ch01_04;
- else if(id==='W08')valid=source==='design_reward_ch01_oath_sword'&&!!s.receipts[source];
  else if(source===`design_find_${id.toLowerCase()}`)valid=!!s.receipts[source];
  else if(source.startsWith('trade:')){const m=source.slice(6);valid=!!MERCHANTS[m]?.stock[id]&&s.merchantStock[m]?.[id]===0&&merchantTradeProof(s.receipts,m,id);}
  else if(source.startsWith('campaign:')){const event=CAMPAIGN_EVENTS[source.slice(9)];valid=!!s.receipts[source]&&!!event&&[...event.items??[],...event.choiceItems??[]].includes(id);}
@@ -141,15 +137,15 @@ export function validateCurrentSnapshot(value:unknown):asserts value is GameStat
  const equipped:string[]=[];for(const slot of slots){const id=eq[slot];if(id===null&&slot!=='weapon')continue;const d=typeof id==='string'?EQUIPMENT[id]:null;if(!d||!s.inventory[id!]||equipped.includes(id!)||!(d.slot===slot||d.kind==='ring'&&(slot==='ringLeft'||slot==='ringRight')))return fail();equipped.push(id!);}if(EQUIPMENT[eq.weapon].twoHanded&&eq.offhand)return fail();
  const exclusive=EQUIPMENT[eq.weapon].exclusiveFamily;if(exclusive&&exclusive!==s.combat.family)return fail();
  validateGrowingProgress(s);
- validateEquipmentOwnership(s);validateVault(s);
+ validateEquipmentOwnership(s);
+ const guildFragments=validateVault(s);
+ if('spirits' in s||Object.keys(guildFragments).length)validateSpirits(s,guildFragments);
  if(p.maxFocus!==resourceMaximum(s))return fail();
  validateJourneyProgress(s);validateCampaignStages(s);validateChapterTaskEquipment(s);
  if(CAMPAIGN_RULE_RECEIPTS.some(key=>s.receipts[key]!==true))return fail();
  validatePacingFightProgress(s.receipts);
  validateChapterPatrols(s.receipts);
- if((s.flags.workers_departed||s.flags.workers_returned)&&s.receipts['campaign:c1-exit-test']!==true)return fail();
- const mainProof:Record<string,boolean>={M1_XP_1:!!s.flags.recovered&&!!s.flags.read_letter,M2_XP_1:!!s.flags.workers_departed||!!s.flags.workers_returned,M2_XP_2:!!s.flags.captain_defeated&&!!s.flags.gate_raised,M3_XP_1:!!s.flags.m3_heat_test,M4_XP_1:!!s.flags.m4_bridge_reward,M4_XP_2:!!s.flags.m4_contact,M5_XP_1:!!s.flags.m5_pressure,M5_XP_2:!!s.flags.m5_archive,M6_XP_1:!!s.flags.m6_verified};
- validateCampaignExperienceReceipts(s.progression.xpReceipts,s.receipts,entry=>entry.source in mainProof?mainProof[entry.source]:true);
+ validateCampaignExperienceReceipts(s.progression.xpReceipts,s.receipts);
  const baseHp=equippedMaxHealth(s);
  if(p.maxHp!==petMaxHealth(s,baseHp))return fail();
  if(!strings(s.discoveredMerchants)||s.discoveredMerchants.some(id=>!MERCHANTS[id])||!point(s.checkpoint)||!area(s.checkpoint.area))return fail();

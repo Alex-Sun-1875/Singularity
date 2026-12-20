@@ -11,5 +11,7 @@ report={'vertices':len(body.data.vertices),'bones':len(rig.data.bones),
         'bone_names':[b.name for b in rig.data.bones],
         'groups':[g.name for g in body.vertex_groups],
         'dimensions':list(body.dimensions)}
-(ROOT/'src/.tmp/human-probe.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+probe=ROOT.parent/'Singularity-asset-archive/work/human-probe.json'
+probe.parent.mkdir(parents=True,exist_ok=True)
+probe.write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('[HumanProbe]',report['vertices'],'vertices',report['bones'],'bones',report['dimensions'])

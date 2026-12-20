@@ -4,6 +4,7 @@ Run with the project's Blender 4.5 LTS, e.g. blender --background --python
 tools/model-pipeline/cocos_native_props.py. Outputs are review candidates only.
 Source triangles, UVs, normals, and the author's Bow Draw shape are retained.
 """
+import os
 from pathlib import Path
 import bpy
 import hashlib
@@ -17,8 +18,8 @@ from mathutils.kdtree import KDTree
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / 'src/.tools/research-animation-kaykit/adventurers-free-2.0/KayKit_Adventurers_2.0_FREE'
 LIBRARY = PACKAGE / 'Assets/gltf'
-OUT = ROOT / 'src/.tmp/native-production/props'
-SOURCE = ROOT / 'src/.tmp/native-production/source/props'
+OUT = ROOT.parent / 'Singularity-asset-archive/work/native-production/props'
+SOURCE = ROOT.parent / 'Singularity-asset-archive/work/native-production/source/props'
 ENGINE = Path('C:/ProgramData/cocos/editors/Creator/3.8.8/resources/resources/3d/engine')
 PROFILES = {
     'sword': ('sword_1handed', 1.05, 'Y', 'hand_r'),
@@ -39,7 +40,7 @@ def digest(path):
 
 
 def relative(path):
-    return path.relative_to(ROOT).as_posix()
+    return Path(os.path.relpath(path, ROOT)).as_posix()
 
 
 def bounds(points):

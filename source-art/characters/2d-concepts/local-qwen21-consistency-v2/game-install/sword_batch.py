@@ -7,6 +7,12 @@ and its output transform is an integer translation, never scaling/rotation.
 """
 from pathlib import Path
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode = True
 import importlib.util
 import hashlib
@@ -410,10 +416,10 @@ def validate():
             reports.append(report)
     board=Image.new('RGB',(512,4*86),(245,245,245))
     for index,tile in enumerate(tiles):board.paste(tile,((index%4)*128,(index//4)*86))
-    board.save(HERE/'sword-batch-cap-local-preview.png')
+    board.save(ART_OUT/'sword-batch-cap-local-preview.png')
     result={'scope':'up idle1/walk4/run8 only; validation on original runtime canvases',
         'all_pass':all(x['validation_pass'] for x in reports),'records':reports,
-        'preview':str(HERE/'sword-batch-cap-local-preview.png'),
+        'preview':str(ART_OUT/'sword-batch-cap-local-preview.png'),
         'preview_policy':'13 tiny cap before/after crops only, source point coordinates in each report; no full frame upload',
         'runtime_written':False,'new_dependencies':False,'model_called':False,'cloud_visual_check_used':False}
     (HERE/'sword-batch-validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

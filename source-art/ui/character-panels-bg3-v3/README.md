@@ -1,5 +1,7 @@
 # 已确认界面稿的视觉对齐 v3
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10。用户反馈上一轮运行效果仍与设计稿不同，要求仔细逐项对照。本轮不另出视觉方案，继续以[v1人物／装备／技能稿](../character-panels-bg3-v1/README.md)和[v2随机强化稿](../character-panels-bg3-v2/README.md)作为依据。
 
 ## 核对与修正
@@ -30,14 +32,14 @@
 
 2026-11-10补充：[v4人物面板细节修正](../character-panels-bg3-v4/README.md)按用户六处红框继续对齐导航、细线、加号、战斗属性行、图标边框与底栏；v3截图作为历史记录保留。
 
-![本轮实际运行四屏](review/runtime-panels-v3.jpg)
+本轮实际运行四屏
 
 以下每张均按同一844×390比例依次排列“设计稿、上一轮运行、此次运行”，避免不同缩放掩盖差异：
 
-- [人物对照](review/character-preview-comparison.jpg)
-- [装备对照](review/equipment-comparison.jpg)
-- [技能对照](review/skills-comparison.jpg)
-- [强化对照](review/forge-preview-comparison.jpg)
+- 人物对照
+- 装备对照
+- 技能对照
+- 强化对照
 
 同目录的 `*-overlay.png` 为原稿与运行图各50%的叠图，用于检查位置。生成方式见[prepare-review.py](prepare-review.py)；截图没有修图或用设计稿替换运行像素。
 

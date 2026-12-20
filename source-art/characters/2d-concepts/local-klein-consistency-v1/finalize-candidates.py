@@ -4,6 +4,12 @@ import json
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 CASES = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
@@ -58,7 +64,7 @@ def palette_lock(base, generated, reference, region):
 
 reports=[]
 for case in CASES:
-    name=case['name'];folder=Path(case['directory']);out=ROOT/'results'/name
+    name=case['name'];folder=Path(case['directory']);out=art_work.mirror(ROOT) / 'results'/name
     before=Image.open(folder/'before.png').convert('RGB')
     guide=Image.open(folder/'guide.png').convert('RGB')
     raw=Image.open(out/'raw-model.png').convert('RGB')
@@ -118,7 +124,7 @@ for i,(case,label) in enumerate(zip(CASES,labels)):
     x=32+i*256;p=Path(case['directory'])
     draw.text((x+8,5),label,font=font,fill=(25,25,25))
     board.paste(Image.open(p/'before.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,40))
-    board.paste(Image.open(ROOT/'results'/case['name']/'constrained-candidate.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,455))
+    board.paste(Image.open(art_work.mirror(ROOT) / 'results'/case['name']/'constrained-candidate.png').resize((240,360),Image.Resampling.LANCZOS),(x+8,455))
 draw.text((4,200),'原\n图',font=font,fill=(55,55,55));draw.text((4,580),'小\n样',font=font,fill=(55,55,55))
-board.save(ROOT/'comparison-constrained.jpg',quality=90,optimize=True)
+board.save(ART_OUT/'comparison-constrained.jpg',quality=90,optimize=True)
 print(json.dumps(reports,indent=2))

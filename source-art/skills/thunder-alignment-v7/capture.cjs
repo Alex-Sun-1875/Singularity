@@ -1,4 +1,5 @@
 // Capture the current Cocos scene with the same actors, simulation and camera in both variants.
+const artWork = require('../../../tools/art-work.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -7,7 +8,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../../..');
 const cocos = path.join(root, 'src/cocos');
 const build = path.join(cocos, 'build/concept-2d');
-const cache = path.join(root, 'src/.tmp/thunder-alignment-v7');
+const cache = artWork.path('thunder-alignment-v7');
 const {chromium} = require(path.join(cocos, 'node_modules/playwright'));
 const options = process.argv.slice(2);
 function option(name, fallback) {

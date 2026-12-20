@@ -1,4 +1,5 @@
 import {bayPartitions} from './StonebridgeInteriors';
+import {TOWN_DOOR_WIDTH} from './Travel';
 import type {AreaDef, Building, EnemySpawn, InteractionDef, Obstacle, Point} from '../../core/Contracts';
 
 export const p = (x: number, z: number): Point => ({ x, z });
@@ -53,7 +54,7 @@ export function townRoom(id: string, name: string, subtitle: string, width: numb
     const fixed = (horizontal ? depth : width) / 2 - .3;
     const sign = side === 'south' || side === 'west' ? -1 : 1;
     const add = (along: number, size: number) => walls.push(obstacle('wall',horizontal ? along : fixed*sign,horizontal ? fixed*sign : along,horizontal ? size : .6,horizontal ? .6 : size,id === 'S01-T6' ? .85 : 2.65));
-    if (doors.includes(side[0])) { const doorWidth = 2.6, size = (length-doorWidth)/2; add(-(doorWidth+size)/2,size); add((doorWidth+size)/2,size); }
+    if (doors.includes(side[0])) { const size = (length-TOWN_DOOR_WIDTH)/2; add(-(TOWN_DOOR_WIDTH+size)/2,size); add((TOWN_DOOR_WIDTH+size)/2,size); }
     else add(0,length);
   }
   return area(id,name,subtitle,'interior',palette,width,depth,p(18,40),[],objects,[],[...walls,...bayPartitions(id),...partitions,...furniture],p(0,-depth/2+3.8),id === 'S01-T1');

@@ -3,9 +3,16 @@ from pathlib import Path
 import bpy,json,math,struct,tempfile,numpy as np
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
-ROOT=Path(__file__).resolve().parents[3];OUT=ROOT/'assets/studies/hero-g1-motion-study'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+ROOT=Path(__file__).resolve().parents[3];OUT=art_work.directory('assets/studies/hero-g1-motion-study')
 SOURCE=Path(__file__).resolve().parent
-bpy.ops.wm.open_mainfile(filepath=str(SOURCE/'hero_g1_motion_study.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(ART_OUT/'hero_g1_motion_study.blend'))
 scene=bpy.context.scene;rig=bpy.data.objects['HeroStudy_RIG'];meshes=[o for o in rig.children if o.type=='MESH']
 report={'art_approved':False,'gate':'G1 NOT PASSED','checks':{},'weights':{},'known_scope':'idle only; not walk/attack/complete production rig'}
 report['checks']['actual_mesh_objects']=len(meshes)

@@ -1,7 +1,7 @@
 // Reuses the existing native Cocos/Playwright frame and texture inspection.
 const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'../../../..'),actor=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael'),out=path.join(__dirname,'runtime');fs.mkdirSync(out,{recursive:true});
+const root=path.resolve(__dirname,'../../../..'),actor=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael'),out=path.resolve(root,'../Singularity-asset-archive/work/2d-concepts',path.basename(__dirname),'runtime');fs.mkdirSync(out,{recursive:true});
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const context=await browser.newContext({viewport:{width:1280,height:900}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));

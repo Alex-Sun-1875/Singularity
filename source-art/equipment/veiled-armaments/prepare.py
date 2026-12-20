@@ -6,10 +6,15 @@ from scipy import ndimage as nd
 from PIL import Image, ImageDraw
 from matplotlib.path import Path as PolyPath
 import contourpy
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-TMP=ROOT/'src/cocos/temp/veiled-armaments'
+TMP=art_work.directory('veiled-armaments')
 DEST=ROOT/'src/cocos/assets/resources/actors/props-native/textures'
 SOURCES={'L01':'original-grip-study/sword.png','DG_A03':'starseeker-feather-shoulders/starseeker.png','DG_A04':'court-staff-infill/ember.png','DG_A05':'court-staff-infill/thunder.png'}
 # Artist's outer metal edges in the half-scale reference. The external decorative

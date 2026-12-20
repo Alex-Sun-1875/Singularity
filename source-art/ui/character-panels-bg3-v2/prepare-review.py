@@ -8,6 +8,12 @@ import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +31,7 @@ def sha256(path: Path) -> str:
 
 def prepare() -> None:
     (ROOT / "screens").mkdir(exist_ok=True)
-    (ROOT / "review").mkdir(exist_ok=True)
+    (art_work.directory(ART_OUT, 'review')).mkdir(exist_ok=True)
     records = []
     for name, filename, title in ITEMS:
         source = CLOUD / filename
@@ -52,7 +58,7 @@ def prepare() -> None:
         image = Image.open(ROOT / "screens" / f"{name}.png").convert("RGB")
         board.paste(image.resize((922, 427), Image.Resampling.LANCZOS), (x, 52))
         draw.text((x + 2, 10), title, font=font, fill="#DAAE65")
-    board.save(ROOT / "review/overview.jpg", quality=95, subsampling=0)
+    board.save(art_work.directory(ART_OUT, 'review')/"overview.jpg", quality=95, subsampling=0)
 
     metadata = {
         "date": "2026-11-10",

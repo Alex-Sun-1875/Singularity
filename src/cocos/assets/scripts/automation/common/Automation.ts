@@ -80,6 +80,7 @@ export class Automation {
  private guidance:JourneyGuidance|null=null;
  private objectiveAt=0;
  private interactAt=0;
+ private observationUntil=0;
  private interactionStarted=-1;
  private recovery:NavigationTarget|null=null;
  private recoveryAt=0;
@@ -134,7 +135,7 @@ export class Automation {
  private waypointCheckAt=0;
  private repeatOrder?:{kind:BountyKind;policy:BountyPolicy;day:number;rotate?:boolean};
  private get modeLabel(){return tr(this.mode==='bounty'?'mode.bounty':this.mode==='idle'?'mode.hunt':'mode.task');}
- stop(){this.waypointAttempt='';this.waypointCheckAt=0;this.repeatOrder=undefined;this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
+ stop(){this.observationUntil=0;this.waypointAttempt='';this.waypointCheckAt=0;this.repeatOrder=undefined;this.firingLane=undefined;this.mode='manual';this.destination=null;this.pausedDestination=null;this.pauseReason=null;this.status='';this.resetRoute();this.enemyId='';this.restPoint=null;this.restScanAt=0;this.area='';this.blocked.clear();this.blockedSweepAt=0;this.scanAt=0;this.interactAt=0;this.recoveryAt=0;this.nextSkillAt=0;this.nextUltimateAt=0;this.basicActions=0;this.lastBasicAction='';this.questTaskId=undefined;this.questChapter=undefined;this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.huntArea='';this.evadeGoal=null;this.evadeUntil=0;this.evadeScanAt=0;this.nextSupportAt=0;this.equipmentTarget=null;this.equipmentScanAt=0;this.nextEquipmentAt=0;this.preparationRetryAt=0;this.deferred.clear();this.taskState='running';}
  /** Scene rebuilding invalidates geometry, including same-map fast travel,
   * but retains the selected task, deferred queue, mode and pause ownership. */
  refreshArea(){this.firingLane=undefined;this.area='';this.resetRoute();this.enemyId='';this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.evadeGoal=null;this.evadeUntil=0;this.equipmentTarget=null;this.equipmentScanAt=0;}
@@ -143,7 +144,7 @@ export class Automation {
  deferInteraction(objectId?:string){
   if(this.mode!=='quest')return false;
   const target=this.guidance?.destination;
-  if(target)this.deferred.add(journeyTargetKey(target));
+  if(target&&(!objectId||target.objectId===objectId))this.deferred.add(journeyTargetKey(target));
   if(objectId)this.deferred.add('object:'+objectId);
   this.guidance=null;this.objectiveAt=0;this.interactionStarted=-1;this.enemyId='';this.resetRoute();
   this.resumeAfter('dialogue');this.resumeAfter('menu');return true;
@@ -192,7 +193,16 @@ export class Automation {
   this.resetRoute();this.enemyId='';this.evadeGoal=null;this.evadeUntil=0;
  }
  pauseNavigation(message=tr('navigation.paused')){this.pause('manual',message);}
- resume(){if(!this.paused)return;this.destination=this.pausedDestination;this.pausedDestination=null;this.pauseReason=null;this.objectiveAt=0;this.interactionStarted=-1;this.recovery=null;this.recoveryAt=0;this.preparationRetryAt=0;this.taskState='running';if(this.destination?.bossKey&&this.destination.enemyId)this.blocked.delete(this.destination.enemyId);this.resetRoute();}
+ resume(){
+  if(!this.paused)return;
+  if(this.pauseReason==='blocked'&&this.mode==='quest'){
+   this.deferred.clear();this.blocked.clear();this.scanAt=0;
+  }
+  this.destination=this.pausedDestination;this.pausedDestination=null;this.pauseReason=null;this.objectiveAt=0;
+  this.interactionStarted=-1;this.recovery=null;this.recoveryAt=0;this.preparationRetryAt=0;this.taskState='running';
+  if(this.destination?.bossKey&&this.destination.enemyId)this.blocked.delete(this.destination.enemyId);
+  this.resetRoute();
+ }
  resumeAfter(reason:AutomationPause){if(this.pauseReason===reason)this.resume();}
  setMode(mode:AutomationMode,taskId?:string){this.stop();this.bountyNextAt=0;this.mode=mode;this.questTaskId=taskId;this.questChapter=JOURNEY_TASKS.find(t=>t.id===taskId)?.chapter;this.status=tr(mode==='bounty'?'bounty.search':mode==='idle'?'hunt.search':'task.select');}
  navigate(target:NavigationTarget,preserveQuest=false){
@@ -230,10 +240,8 @@ export class Automation {
  private travel(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep|null {
   const s=game.state,p=s.player,route=s.area!==target.area?availableRoute(game,areas,target.area):null;
   const exit=s.area!==target.area?route?.[0]:target.exitId?areas[s.area]?.exits.find(e=>e.id===target.exitId):undefined;
-  // Keep scripted crossings (e.g. escorting the workers out of the prison) physical.
-  const escort=s.area==='U1-05'&&s.flags.workers_released&&!s.flags.workers_departed;
   if(this.waypointAttempt&&!this.waypointAttempt.startsWith(s.area+'>'))this.waypointAttempt='';
-  if(route?.length&&!escort&&s.time>=this.waypointCheckAt){
+  if(route?.length&&s.time>=this.waypointCheckAt){
    const leg=s.area+'>'+target.area;
    if(this.waypointAttempt!==leg){
     this.waypointCheckAt=s.time+.5;
@@ -279,6 +287,7 @@ export class Automation {
   if(this.destination===target)this.destination=null;
   this.objectiveAt=0;this.interactionStarted=-1;this.enemyId='';this.resetRoute();
   if(access.completed)return {input:still()};
+  if(target.stageId&&object.action==='inspect')this.observationUntil=s.time+1.6;
   this.interactAt=s.time+.5;return {input:still(),interact:object.id,notice:tr('task.interact')};
  }
  private challengeBoss(game:GameSession,world:WorldQuery,areas:Record<string,AreaDef>,target:NavigationTarget,dt:number):AutomationStep {
@@ -516,6 +525,7 @@ export class Automation {
     return {input:still(),notice:this.status,save:true};
    }
   }
+  if(this.mode==='quest'&&s.time<this.observationUntil&&game.canApproachInteraction())return {input:still()};
   if(this.mode==='quest')this.refreshObjective(game,world,areas);
   const guide=this.guidance,target=guide?.destination,local=this.mode==='idle'||target?.area===s.area;
   if(this.mode==='quest'&&(!guide||!target)){
@@ -537,9 +547,12 @@ export class Automation {
   const combat=this.fight(game,world,dt,scope);if(combat){this.interactionStarted=-1;return combat;}
   if(this.mode==='idle')return this.waitForHunt(game,world,areas,dt);
   if(!guide||!target)return this.fail(tr('task.missing'));
+  if(local&&guide.kind==='boss'&&target.enemyId&&s.enemies.some(enemy=>enemy.id===target.enemyId&&enemy.hp>0)
+    &&(this.blocked.get(target.enemyId)??0)>s.time)return this.fail(navigationBlockageText(guide.blockage??pathBlockage(target.label,true)));
   if(!local){this.status=tr('task.travel',{target:target.label});return this.travel(game,world,areas,target,dt)??{input:still()};}
   if(target.exitId){this.status=tr('task.travel',{target:target.label});return this.travel(game,world,areas,target,dt)??{input:still()};}
   if(guide.kind==='hunt'||task?.goal==='hunt')return this.waitForHunt(game,world,areas,dt);
+  if(local&&target.stageId&&target.objectId)return this.questInteraction(game,world,areas,target,dt);
   if(task?.goal==='observe'||target.explorationSource&&target.objectId){
    const object=areas[s.area]?.objects.find(o=>target.explorationSource?o.id===target.objectId:o.action==='journey_task'&&o.eventId===task?.id);
    if(!object)return this.fail(tr('task.failed'));

@@ -6,9 +6,14 @@ from functools import lru_cache
 from PIL import Image,ImageDraw,ImageOps
 import av
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-MEDIA=HERE/'media'
+MEDIA=art_work.directory(ART_OUT, 'media')
 MEDIA.mkdir(exist_ok=True)
 def module(name,path):
  spec=importlib.util.spec_from_file_location(name,path)
@@ -16,8 +21,8 @@ def module(name,path):
 v7=module('fire_v7',HERE.parent/'fire-kit-revision-v7/media.py')
 base=v7.base
 SELECTED=HERE.parent/'fire-selected-reference-v18/user-selected-effect.jpg'
-V5=ROOT/'src/.tmp/fire-spells-design-v5/final/design/FIR_01'
-SHIELD=ROOT/'src/.tmp/fire-kit-showcase-v19/current/FIR_03'
+V5=art_work.path('fire-spells-design-v5/final/design/FIR_01')
+SHIELD=art_work.path('fire-kit-showcase-v19/current/FIR_03')
 ORDER=['FIR_01','FIR_04','FIR_05','FIR_03','FIR_02']
 DATA={
  'FIR_01':dict(name='赤焰枪',role='单体飞行弹',status='设计预览',frames=126,
@@ -128,7 +133,7 @@ def render():
  with av.open(str(MEDIA/'fire-skills-preview.mp4')) as clip:
   stream=clip.streams.video[0];verification['video']={'frames':stream.frames,'fps':float(stream.average_rate),'width':stream.width,'height':stream.height,'durationSeconds':float(clip.duration)/av.time_base}
   assert stream.frames==start and float(stream.average_rate)==30
- (HERE/'verification.json').write_text(json.dumps(verification,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(verification,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(verification,ensure_ascii=False),flush=True)
 
 if __name__=='__main__':contact() if '--contact' in sys.argv else render()

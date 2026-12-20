@@ -1,11 +1,18 @@
 """Summarize source, native runtime, normal-speed media and build evidence."""
 from pathlib import Path
 import json,hashlib,datetime
-BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=BASE/'runtime';MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109')
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=ART_OUT/'runtime';MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109')
 def read(path):return json.loads(path.read_text(encoding='utf-8'))
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 source=read(BASE/'source-verification.json');stride=read(BASE/'stride-adaptation.json');install=read(BASE/'install-record.json');preview=read(OUT/'preview-review.json');live=read(OUT/'live-review.json');video=read(OUT/'video-review.json')
-bows=read(ROOT/'source-art/weapons/3d-design-v1/runtime/all-bows-review.json');inventory=read(ROOT/'source-art/weapons/3d-design-v1/runtime/inventory-review.json')
+bows=read(art_work.path()/'source-art/weapons/3d-design-v1/runtime/all-bows-review.json');inventory=read(art_work.path()/'source-art/weapons/3d-design-v1/runtime/inventory-review.json')
 assert source['meshUVWeightsUnchanged']and source['bindPoseUnchanged']and len(source['unchangedActions'])==12 and source['maxRunArmSpineHelperLocalChannelError']==0
 assert preview['sameGameplayActionEmissionSchedule']and not preview['captureErrors']and preview['actorSamples']==600
 assert not live['errors']and live['pause']['gameSeconds']==0 and live['resumed']['gameSeconds']>.2

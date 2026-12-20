@@ -4,6 +4,8 @@ const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
 const root=path.resolve(__dirname,'../../../..');
+const review=path.resolve(root,'../Singularity-asset-archive/work/2d-concepts/attack-identity-v5');
+fs.mkdirSync(review,{recursive:true});
 const actor=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael');
 const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
 const imageName=name=>name.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\.(png|webp|jpg|jpeg)$/i,'');
@@ -92,7 +94,7 @@ const capturesToMake=[
    // native rectangle preserves lying/death and horizontal sword silhouettes.
    const clip={x:Math.max(0,Math.min(680,Math.round(info.anchor[0]-300))),y:Math.max(0,Math.min(270,Math.round(info.anchor[1]-380))),width:600,height:450};
    const name=`game-${label}-${source.directions[di]}.png`;
-   await page.screenshot({path:path.join(__dirname,name),clip});
+   await page.screenshot({path:path.join(review,name),clip});
    captures.push({name,label,key,phase,direction:source.directions[di],...info,clip});
   }
   const expected={actions:88,phaseSamples:1364,textures:69};

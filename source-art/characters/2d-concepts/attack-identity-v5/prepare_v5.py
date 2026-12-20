@@ -22,6 +22,7 @@ from scipy import ndimage as ndi
 
 
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
 V3 = HERE.parent / "local-qwen21-unified-v3"
 V4 = HERE.parent / "body-scale-v4"
 spec = importlib.util.spec_from_file_location("attack_v5_inventory_tools", V3 / "prepare.py")
@@ -206,7 +207,8 @@ def waist_boards(rows, sheets):
                 if tx <= px < tx+144 and ty <= py < ty+124:
                     color = "#ffca6b" if "hip" in name else "#7bb4ff"
                     draw.ellipse((px-2, py-2, px+2, py+2), fill=color)
-        path = HERE / f"waist-grid-{direction}.jpg"
+        WORK.mkdir(parents=True, exist_ok=True)
+        path = WORK / f"waist-grid-{direction}.jpg"
         page.save(path, quality=88)
         files.append(dict(file=path.name, direction=direction, frames=len(selected), size=list(page.size),
                           frameKeys=[dict(image=r["image"], index=r["index"]) for r in selected]))

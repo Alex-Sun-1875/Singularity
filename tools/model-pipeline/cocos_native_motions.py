@@ -10,7 +10,7 @@ import bpy, json, math, hashlib, sys, argparse
 from mathutils import Vector,Matrix
 
 ROOT=Path(__file__).resolve().parents[2]
-OUT=ROOT/'src/.tmp/native-production/animation'
+OUT=ROOT.parent/'Singularity-asset-archive/work/native-production/animation'
 UAL1=ROOT/'src/.tools/universal-animation-library-standard/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb'
 UAL2=ROOT/'src/.tools/quaternius-ready-kits/universal-animation-library-2-standard/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb'
 KAY=ROOT/'src/.tools/research-animation-kaykit/free-1.1/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb'
@@ -279,7 +279,7 @@ def render_review(blend_path=None,rig_name='Native65_ActionRig',action_override=
     rig=bpy.data.objects[rig_name];scene=bpy.context.scene
     props={}
     for name in ['bow','arrow','sword','staff']:
-        previous=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT/'src/.tmp/native-production/props'/(name+'.fbx')))
+        previous=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT.parent/'Singularity-asset-archive/work/native-production/props'/(name+'.fbx')))
         added=list(set(bpy.data.objects)-previous);meshes=[o for o in added if o.type=='MESH']
         for o in added:o.hide_render=True
         props[name]=meshes
@@ -354,7 +354,7 @@ def bake_bow_contact_for_rig(rig,action,bow_fbx=None,output_name=None):
         left_grip={p.name:p.rotation_quaternion.copy()for p in rig.pose.bones if p.name.endswith('_l')and any(t in p.name for t in ['index_','middle_','ring_','pinky_','thumb_'])}
         bpy.ops.object.mode_set(mode='OBJECT')
     bpy.context.scene.tool_settings.use_keyframe_insert_auto=auto_key
-    bow_fbx=Path(bow_fbx or ROOT/'src/.tmp/native-production/props/bow.fbx')
+    bow_fbx=Path(bow_fbx or ROOT.parent/'Singularity-asset-archive/work/native-production/props/bow.fbx')
     output_name=output_name or action.name
     old=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(bow_fbx))
     added=list(set(bpy.data.objects)-old);bow=next(o for o in added if o.type=='MESH');matrix=bow.matrix_world.copy()
@@ -415,7 +415,7 @@ def finalize_contact():
         loc,rot,scale=values['root'];values['root']=(loc+up,rot,scale)
     action=bake(rig,'attack_bow',samples)
     # Import the actual final FBX; its standard unit/axis conversion is retained.
-    old_objects=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT/'src/.tmp/native-production/props/bow.fbx'))
+    old_objects=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT.parent/'Singularity-asset-archive/work/native-production/props/bow.fbx'))
     prop_objects=list(set(bpy.data.objects)-old_objects);bow=next(o for o in prop_objects if o.type=='MESH');imported_matrix=bow.matrix_world.copy()
     bow.parent=rig;bow.parent_type='BONE';bow.parent_bone='attach_bow_l';bow.matrix_parent_inverse=Matrix.Translation((0,-rig.data.bones['attach_bow_l'].length,0));bow.matrix_basis=Matrix.Rotation(math.pi,4,'Z')@imported_matrix
     basis=bow.data.shape_keys.key_blocks[0];draw=next(k for k in bow.data.shape_keys.key_blocks if k.name!='Basis')

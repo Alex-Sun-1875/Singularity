@@ -2,7 +2,6 @@
 export const GOLD_FRAME_ATLAS_PATHS:Readonly<Record<string,string>>={
  "ui/quiet-bronze/double-gold-inset-v6": "ui/quiet-bronze/gold-frame-panel-atlas-v1",
  "ui/quiet-bronze/double-gold-frame-v6": "ui/quiet-bronze/gold-frame-panel-atlas-v1",
- "ui/quiet-bronze/double-gold-frame-rpg-v4": "ui/quiet-bronze/gold-frame-panel-atlas-v1",
  "ui/quiet-bronze/menu-pill-inset-v5": "ui/quiet-bronze/gold-frame-capsule-atlas-v1",
  "ui/quiet-bronze/menu-pill-frame-v5": "ui/quiet-bronze/gold-frame-capsule-atlas-v1"
 };
@@ -15,12 +14,6 @@ export const GOLD_FRAME_ATLAS_REGIONS:Readonly<Record<string,readonly [number,nu
  ],
  "ui/quiet-bronze/double-gold-frame-v6": [
   518,
-  2,
-  512,
-  512
- ],
- "ui/quiet-bronze/double-gold-frame-rpg-v4": [
-  1034,
   2,
   512,
   512

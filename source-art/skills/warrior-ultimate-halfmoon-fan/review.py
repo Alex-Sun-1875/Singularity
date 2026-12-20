@@ -1,8 +1,15 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json,numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 here=Path(__file__).resolve().parent;root=here.parents[2]
-raw=root/'src/.tmp/halfmoon-fan-range-front';before=root/'src/.tmp/halfmoon-refit-range-front'
+raw=art_work.path('halfmoon-fan-range-front');before=art_work.path('halfmoon-refit-range-front')
 read=lambda p:json.loads(p.read_text(encoding='utf-8-sig'))
 metrics=read(raw/'frames.json'); report=read(here/'training.json')
 im=lambda f:Image.open(f).convert('RGB')
@@ -13,7 +20,7 @@ signal=[round(float(np.median([diff[y,x] for x,y in pts])),1) for pts in groups]
 print('front/middle/rear luma increase',signal)
 assert signal[0]>signal[1]>signal[2] and signal[0]-signal[2]>30,signal
 trio=[w['metres'] for w in report['trioAtFrame94']];print('real far/mid/near width',trio)
-p=im(raw/'094.png').resize((844,390),Image.Resampling.LANCZOS);p.save(here/'three-waves.png')
+p=im(raw/'094.png').resize((844,390),Image.Resampling.LANCZOS);p.save(ART_OUT/'three-waves.png')
 canvas=Image.new('RGB',(1000,319),'#242a28');d=ImageDraw.Draw(canvas)
 font=lambda n:ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',n)
 bold=lambda n:ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',n)
@@ -27,5 +34,5 @@ for i,(frame,title) in enumerate([(before/'094.png','调整前 · 三波等宽')
     d.rectangle((x,73,x+469,290),outline='#46564f')
 d.text((18,294),'同一靶场、同一机位、同一释放帧',font=font(13),fill='#b4bfb8')
 d.text((512,294),f'同帧跨度    近 {trio[2]:.1f} 米    中 {trio[1]:.1f} 米    远 {trio[0]:.1f} 米',font=font(13),fill='#e9e2d3')
-canvas.save(here/'comparison.png')
+canvas.save(ART_OUT/'comparison.png')
 (here/'visual-check.json').write_text(json.dumps({'sampleFrame':72,'baselineFrame':10,'unit':'median 8-bit luma difference from stationary floor at 9 symmetric points per sample','depthAcrossBlade':[.08,.45,.82],'lumaIncrease':signal,'threeWavesAtFrame94':report['trioAtFrame94']},indent=2)+'\n','utf8')

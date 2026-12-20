@@ -5,10 +5,16 @@ from functools import lru_cache
 import argparse,hashlib,json,os
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-whirlwind-v17/final/design/SPIN_WAR'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-whirlwind-v17/final/design/SPIN_WAR')
+OUT=art_work.directory(ART_OUT, 'media')
 CROP=(225,55,740,390)
 def report():return json.loads((CACHE/'capture.json').read_text(encoding='utf8'))
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -82,8 +88,8 @@ def proof():
   gifs.append({'file':path.name,'frames':im.n_frames,'milliseconds':duration})
  data={'status':'Concept rendered and media checked; awaiting user art review','proposedSkill':'旋风斩, replacing the rejected WAR_04 ground-slam direction','productionIntegration':False,'gameplayImplemented':False,
   'source':'Existing native Cocos character, authored attack_sword_2 skeleton poses with design root rotation. Enemy recoil and silver contact flashes are authored concept cues, not gameplay damage events. New native curved crescent mesh; no new image generation.',
-  'checks':check,'video':video,'gifs':gifs,'files':{str(p.relative_to(BASE)):sha(p) for p in BASE.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in str(p)}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps({'checks':check,'video':video,'gifs':gifs},ensure_ascii=False))
+  'checks':check,'video':video,'gifs':gifs,'files':{str(art_work.relative(p, BASE)):sha(p) for folder in (BASE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in str(p)}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps({'checks':check,'video':video,'gifs':gifs},ensure_ascii=False))
 
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('mode',choices=['video','gifs','stills','verify']);mode=p.parse_args().mode;verify()

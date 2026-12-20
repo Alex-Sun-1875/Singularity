@@ -1,16 +1,18 @@
 // Export deterministic review clips. Chrome draws the real 3D mesh at each time.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
 const {launch,link,portable}=require('./render.cjs');
 async function render(){
  portable('dice-review');
  const fps=30,root=fs.mkdtempSync(path.join(os.tmpdir(),'ring-dice-'));
- const movie=path.resolve(__dirname,'dice-motion.mp4'),gif=path.resolve(__dirname,'dice-motion.gif');
+ const movie=path.resolve(artOutput,'dice-motion.mp4'),gif=path.resolve(artOutput,'dice-motion.gif');
  const browser=await launch();
  try{
   const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   page.on('pageerror',e=>{throw e});
-  await page.goto(link.replace('index.html','dice.html')+'?frame');
+  await page.goto(link.replace('preview.html','dice.html')+'?frame');
   await page.evaluate(()=>DiceStage.loaded);
   const file=i=>path.join(root,'f'+String(i).padStart(4,'0')+'.jpg');
   let index=0;
@@ -39,7 +41,7 @@ async function render(){
   const audio='[1:a]asplit='+throws.length+taps+';'+throws.map((ms,i)=>'[s'+i+']adelay='+ms+':all=1[t'+i+']').join(';')+';'+throws.map((_,i)=>'[t'+i+']').join('')+'amix=inputs='+throws.length+':normalize=0,apad=whole_dur='+index/fps+'[sound]';
   run('-framerate',String(fps),'-i',path.join(root,'f%04d.jpg'),'-i',path.resolve(__dirname,'../../../src/cocos/assets/resources/audio/dice.wav'),'-filter_complex',audio,'-map','0:v','-map','[sound]','-c:a','aac','-c:v','libx264','-pix_fmt','yuv420p','-crf','16','-movflags','+faststart',movie);
   const palette='scale=844:390:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle';
-  run('-i',movie,'-filter_complex',"select='"+choices.join('+')+"',setpts=N/FRAME_RATE/TB,"+palette,'-loop','0',path.resolve(__dirname,'dice-choice.gif'));
+  run('-i',movie,'-filter_complex',"select='"+choices.join('+')+"',setpts=N/FRAME_RATE/TB,"+palette,'-loop','0',path.resolve(artOutput,'dice-choice.gif'));
   run('-i',movie,'-filter_complex','fps=20,'+palette,'-loop','0',gif);
  }finally{await browser.close();fs.rmSync(root,{recursive:true,force:true})}
 }

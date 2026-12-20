@@ -1,7 +1,8 @@
 // Actual native model/arrow verification in the existing isolated test profile.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const out=path.join(__dirname,'runtime','aim-verification');fs.mkdirSync(out,{recursive:true});
+const out=path.join(artWork.output(__dirname,'runtime'),'aim-verification');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto((process.env.ARROW_REVIEW_URL??'http://127.0.0.1:7469/')+'?view=2d&player=3d&test=max&revision=weapons-final');await page.waitForFunction(()=>globalThis.System);
@@ -49,5 +50,5 @@ const out=path.join(__dirname,'runtime','aim-verification');fs.mkdirSync(out,{re
   await page.evaluate(()=>{for(let i=0;i<5;i++)step({attack:i===0});});const held=await inspect();assert.equal(held.stowed,false);assert.equal(held.correctParent,true);assert.ok(held.localError<1e-6);
   await page.evaluate(()=>{for(let i=0;i<220;i++)step({attack:false});});const returned=await inspect();assert.equal(returned.stowed,true);assert.equal(returned.correctParent,true);assert.ok(returned.localError<1e-6);controls.push({id,before,held,returned});
  }
- assert.deepEqual(errors,[]);const file=process.env.CARRY_CONTROLS_ONLY?'carry-controls.json':'all-bows-review.json';fs.writeFileSync(path.join(__dirname,'runtime',file),JSON.stringify({results,controls,errors},null,2));console.log(JSON.stringify({bows:results.length,controls:controls.length,errors}));
+ assert.deepEqual(errors,[]);const file=process.env.CARRY_CONTROLS_ONLY?'carry-controls.json':'all-bows-review.json';fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),file),JSON.stringify({results,controls,errors},null,2));console.log(JSON.stringify({bows:results.length,controls:controls.length,errors}));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

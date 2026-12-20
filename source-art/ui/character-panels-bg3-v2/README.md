@@ -1,10 +1,12 @@
 # 随机强化界面设计稿 v2
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 后续用户要求进一步对齐原稿，当前运行界面与逐屏对照见[视觉对齐v3](../character-panels-bg3-v3/README.md)。本页运行截图保留上一轮记录。
 
 2026-11-10。用户已确认按装备品质确定随机强化属性容量，最多三条。本版延续暖金、深棕皮革与旧铜细框，更新同一次强化的预览和完成两个状态。用户已确认按此方向实施。现已接入人物、装备、技能及强化四类Cocos原生面板；最终运行画面仍待用户美术验收。
 
-![强化前后总览](review/overview.jpg)
+强化前后总览
 
 ## 两个状态
 
@@ -41,9 +43,9 @@
 
 [接入与验证记录](../../../docs/design/equipment-random-enhancement-integration-v2.md)说明规则、旧档迁移、已完成检查与平台待验收项。最新运行截图（不是新生成的设计稿）：
 
-![四类面板的实际运行画面](review/runtime-panels-v2.jpg)
+四类面板的实际运行画面
 
-[强化稿与运行画面对照](review/forge-runtime-comparison-v2.jpg)；[截图来源与验收状态](runtime-review.json)。
+强化稿与运行画面对照；[截图来源与验收状态](runtime-review.json)。
 
 | 面板 | 手机运行截图 |
 | --- | --- |

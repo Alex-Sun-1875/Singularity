@@ -1,8 +1,10 @@
 # 陨石落点法阵动画设计
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 当前使用范围按用户最新意见限定为陨石落点，对应技能 FIR_02。其他技能均不使用这套法阵。银金、青绿、蓝紫三套纹样作为设计素材保留。
 
-[陨石法阵动画](media/fire-area-seal-motion.mp4) · [内嵌动画 GIF](media/fire-area-seal-motion.gif) · [陨石法阵静态效果](media/fire-area-seal-effects.jpg) · [四职业修订版预览](media/profession-effects-v3-3d.mp4) · [陨石施放过程](media/meteor-design.mp4)
+陨石法阵动画 · 内嵌动画 GIF · 陨石法阵静态效果 · 四职业修订版预览 · 陨石施放过程
 
 陨石落点使用火系法阵，选用范围按技能 ID 记录在 [usage.json](usage.json)。施放预览根据 FIR_02 选择法阵，不按职业或圆形范围自动套用。
 

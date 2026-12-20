@@ -2,8 +2,14 @@
 from pathlib import Path
 import hashlib,json,zipfile,datetime
 from PIL import Image
+import sys
 
-BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=BASE/'runtime'
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=ART_OUT/'runtime'
 MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109')
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -23,7 +29,7 @@ paths=['src/cocos/assets/scripts/runtime/'+n+'.ts' for n in ['Actors','Character
 paths+=['src/cocos/assets/resources/actors/'+n+'/manifest.json' for n in ['props-native','raphael']]
 paths+=[r['fbx'] for r in install['records']]
 paths+=[(ROOT/'src/cocos/assets/resources/actors/props-native/textures'/p.name).relative_to(ROOT).as_posix() for p in (BASE/'textures').glob('*.png')]
-paths+=[body.relative_to(ROOT).as_posix()]
+paths+=[art_work.relative(body, ROOT).as_posix()]
 inputs=[]
 for name in paths:
     source=ROOT/name;mirror=MIRROR/Path(name).relative_to('src/cocos')

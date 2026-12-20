@@ -5,10 +5,16 @@ from functools import lru_cache
 import json, hashlib
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-hook-drop-v27'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-ultimate-hook-drop-v27')
+OUT=art_work.directory(ART_OUT, 'media')
 SCENES={'training':'当前靶场','field':'游戏地面'}
 @lru_cache(maxsize=12)
 def font(size,bold=False):return ImageFont.truetype('C:/Windows/Fonts/'+('msyhbd.ttc' if bold else 'msyh.ttc'),size)
@@ -112,7 +118,7 @@ def proof(summaries):
   for i in range(im.n_frames):im.seek(i);im.load();ms+=im.info.get('duration',0)
   assert ms==2000
   media['hook-detail-slow.gif']={'frames':im.n_frames,'milliseconds':ms,'crop':[370,0,1000,545],'speed':0.5}
- data={'status':'isolated runtime motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor, three clips, pressure shader and session clock; existing cross meshes plus independently authored cubic hook mesh. ultimateWave and WAR_05 presentation contact-hold patched only inside disposable browser context.','nativeClipTracksModified':False,'presentationContactHold':'disabled for proposal WAR_05 to preserve continuous native motion sampling','damageRulesModified':False,'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'isolated runtime motion proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor, three clips, pressure shader and session clock; existing cross meshes plus independently authored cubic hook mesh. ultimateWave and WAR_05 presentation contact-hold patched only inside disposable browser context.','nativeClipTracksModified':False,'presentationContactHold':'disabled for proposal WAR_05 to preserve continuous native motion sampling','damageRulesModified':False,'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  summaries=verify();movies();gif();detail_gif();stages();proof(summaries)

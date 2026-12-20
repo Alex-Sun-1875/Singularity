@@ -2,7 +2,14 @@
 from pathlib import Path
 import json,subprocess,hashlib,io
 from PIL import Image,ImageDraw,ImageFont
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime'
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',19);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',15)
 records={p:json.loads((OUT/p/'frames.json').read_text())for p in ['before','after']}
 groups={p:{s:[r for r in d['rows']if r['scenario']==s]for s in ['walk','run']}for p,d in records.items()}

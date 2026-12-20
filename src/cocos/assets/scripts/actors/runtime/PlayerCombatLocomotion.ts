@@ -2,6 +2,7 @@ import {AnimationClip,AnimationState,Director,Node,Quat,Vec3,director,instantiat
 import type {ActionState} from '../../core/GameSession';
 import {PlayerStationaryFootwork} from './PlayerStationaryFootwork';
 import {TwoBoneLegIK} from './TwoBoneLegIK';
+import {castingCycle,castingHipYaw,sampleCastingFoot,type CastingFoot} from './PlayerActionPresentation';
 
 type Joint={node:Node;sample:Node;runSample:Node;leftSample:Node;rightSample:Node};
 type Gait='walk'|'run';
@@ -49,7 +50,6 @@ export class PlayerCombatLocomotion {
  private phase=0;
  private heading=0;
  private runWeight=0;
- private travelHeading=0;
  private lastRootYaw=0;
  private frameBlend=0;
  private readonly travel=new Vec3();
@@ -64,6 +64,11 @@ export class PlayerCombatLocomotion {
  private readonly legAxis=new Vec3();
  private readonly strideLegs:StrideLeg[]=[];
  private stanceCenterZ=0;
+ private readonly castStep:CastingFoot={along:0,lift:0,pitch:0,x:0,z:0,plant:0};
+ private castWeight=0;
+ private castYaw=0;
+ private stanceYaw=0;
+ private bow=false;
  private backward=false;
  private gait:Gait='walk';
  private paused=false;
@@ -151,7 +156,7 @@ export class PlayerCombatLocomotion {
    this.poseSaved=true;
   }
  }
- reset(){this.restorePose(true);this.weight=0;this.phase=0;this.heading=0;this.runWeight=0;this.leftWeight=0;this.rightWeight=0;this.smoothSpeed=0;this.backward=false;this.footwork?.reset();this.poseApplied=false;this.braceWeight=0;}
+ reset(){this.restorePose(true);this.weight=0;this.phase=0;this.heading=0;this.runWeight=0;this.leftWeight=0;this.rightWeight=0;this.smoothSpeed=0;this.backward=false;this.footwork?.reset();this.poseApplied=false;this.braceWeight=0;this.castWeight=this.castYaw=this.stanceYaw=0;}
  setStaffHit(active:boolean,dt:number){
   this.braceWeight=active&&this.staffBrace?1:Math.max(0,this.braceWeight-dt/.06);
   if(this.braceWeight>0&&this.staffBrace&&!this.braceSampled){
@@ -176,11 +181,16 @@ export class PlayerCombatLocomotion {
   this.poseSaved=false;
  }
 
- update(dt:number,speed:number,worldHeading:number,gait:Gait,enabled:boolean,blocked:boolean,basePhase?:number,action?:ActionState,baseGait:Gait='walk',facingHeading?:number){
+ update(dt:number,speed:number,worldHeading:number,gait:Gait,enabled:boolean,blocked:boolean,basePhase?:number,action?:ActionState,baseGait:Gait='walk',facingHeading?:number,ranged?:'bow'|'staff',casting=false){
   this.paused=false;this.frameDt=dt;this.frameHeading=worldHeading;this.frameFacing=facingHeading;
   if(blocked){this.reset();return;}
   const travelling=speed>.08,stepping=enabled&&travelling;
-  this.frameBlend=1-Math.exp(-dt*8);
+  // Keep a single support phase across aim, discharge and brief recovery.
+  // When stopping, the normal stride weight already fades to the planted pose.
+  this.bow=ranged==='bow';
+  if(!ranged||this.strideLegs.length!==2)this.castWeight=this.castYaw=this.stanceYaw=0;
+  else if(stepping)this.castWeight=Math.max(0,Math.min(1,this.castWeight+(casting?dt/.12:-dt/.18)));
+  this.frameBlend=1-Math.exp(-dt*15);
   Quat.multiply(this.motionRotation,this.root.worldRotation,this.sampleBasisInverse);
   if(stepping){this.footwork?.update(dt,undefined,true);if(!this.footwork?.active)this.footwork?.reset();}
   else this.footwork?.update(dt,enabled?action:undefined);
@@ -188,32 +198,42 @@ export class PlayerCombatLocomotion {
    if(basePhase!==undefined){this.phase=basePhase%1;this.weight=1;}
    this.runWeight=basePhase===undefined?0:baseGait==='run'?1:0;
    this.rootForward.set(0,0,1);Vec3.transformQuat(this.rootForward,this.rootForward,this.motionRotation);
-   this.lastRootYaw=Math.atan2(this.rootForward.x,this.rootForward.z);this.heading=0;
-   this.travelHeading=basePhase===undefined?worldHeading:this.lastRootYaw;
+   this.lastRootYaw=facingHeading??Math.atan2(this.rootForward.x,this.rootForward.z);
+   this.heading=0;this.smoothSpeed=speed;
+   this.travel.set(Math.sin(worldHeading),0,Math.cos(worldHeading));
   }
-  this.weight=Math.max(0,Math.min(1,this.weight+(stepping?1:-1)*dt/.16));
-  if(this.weight===0){this.leftWeight=0;this.rightWeight=0;return;}
+  const blendTime=action?.kind==='sword'&&action.comboStage===3?.095:.16;
+  this.weight=Math.max(0,Math.min(1,this.weight+(stepping?1:-1)*dt/blendTime));
+  if(this.weight===0){this.leftWeight=0;this.rightWeight=0;this.castWeight=this.castYaw=this.stanceYaw=0;return;}
   if(travelling){
-   this.travelHeading=angle(this.travelHeading+angle(worldHeading-this.travelHeading)*this.frameBlend);
-   this.travel.set(Math.sin(this.travelHeading),0,Math.cos(this.travelHeading));
+   // Dampen a reversal through a short step instead of rotating the gait
+   // through an unrelated sideways direction. Keep the vector's magnitude.
+   const dx=Math.sin(worldHeading)-this.travel.x,dz=Math.cos(worldHeading)-this.travel.z;
+   // At a full stick reversal, let the stance close over several frames.
+   // Only the stride changes direction gradually, never the player's motion.
+   const follow=this.castWeight>0?Math.min(this.frameBlend,dt*9/Math.max(.001,Math.hypot(dx,dz))):this.frameBlend;
+   this.travel.x+=dx*follow;
+   this.travel.z+=dz*follow;
+   if(facingHeading!==undefined)Quat.fromAxisAngle(this.motionRotation,Vec3.UP,facingHeading);
    Quat.invert(this.inverse,this.motionRotation);Vec3.transformQuat(this.localTravel,this.travel,this.inverse);
-   const side=Math.abs(this.localTravel.x),rear=Math.max(0,-this.localTravel.z);
+   const side=Math.abs(this.localTravel.x);
    // Lateral combat steps stay in the authored walk's alternating support;
    // mixing in the forward jog introduces a two-foot flight and wide scissor.
-   const runTarget=gait==='run'?Math.min(1,Math.max(0,(speed-1.5)/1.8))*(1-rear)*(1-side):0;
+   const runTarget=gait==='run'?Math.min(1,Math.max(0,(speed-1.5)/1.8))*Math.max(0,this.localTravel.z)*Math.max(0,1-side):0;
    this.runWeight+=(runTarget-this.runWeight)*(1-Math.exp(-dt*7));
    this.gait=this.runWeight>.5?'run':'walk';this.backward=this.localTravel.z<-.1;
    const walkCycle=this.samples.walk.clip.duration*this.stride.walk,runCycle=this.samples.run.clip.duration*this.stride.run;
-   const cycle=(walkCycle+(runCycle-walkCycle)*this.runWeight)*(1-.25*Math.max(side,rear));
+   const cycle=walkCycle+(runCycle-walkCycle)*this.runWeight;
    this.smoothSpeed+=(speed-this.smoothSpeed)*(1-Math.exp(-dt*8));
    const strafe=this.leftWeight+this.rightWeight;
    // Authored step cycles share one phase. Playback changes smoothly with
    // travel speed, without choosing a new duration for each individual foot.
    // Calibrate one lateral cycle to a longer travel distance, keeping the
    // authored support phases intact while avoiding rapid small steps.
-   const effectiveCycle=cycle+(1.00-cycle)*strafe,effectiveSpeed=speed+(this.smoothSpeed-speed)*strafe;
-   const cadence=Math.min(effectiveSpeed/Math.max(.001,effectiveCycle),(1.65+this.runWeight*.55)*(1-strafe)+2.15*strafe);
-   this.phase=(this.phase+cadence*dt)%1;
+   const effectiveCycle=cycle+(1.20-cycle)*strafe;
+   const cadence=Math.min(this.smoothSpeed/Math.max(.001,effectiveCycle),1.90+.25*this.runWeight);
+   const castingCadence=Math.min(1.45,this.smoothSpeed/castingCycle(this.smoothSpeed,this.bow));
+   this.phase=(this.phase+(cadence+(castingCadence-cadence)*this.castWeight)*dt)%1;
   }
   this.samples.walk.time=this.phase*this.samples.walk.clip.duration;this.samples.walk.sample();
   this.samples.run.time=this.phase*this.samples.run.clip.duration;this.samples.run.sample();
@@ -232,29 +252,42 @@ export class PlayerCombatLocomotion {
   // In the imported Y-up model frame, negative X travels to the clip's left.
   this.leftWeight+=((x<0?amount:0)-this.leftWeight)*ease;
   this.rightWeight+=((x>0?amount:0)-this.rightWeight)*ease;
-  if(this.leftWeight<.002&&x>=0)this.leftWeight=0;if(this.rightWeight<.002&&x<=0)this.rightWeight=0;
+  if(this.leftWeight<.002)this.leftWeight=0;if(this.rightWeight<.002)this.rightWeight=0;
+ }
+
+ // The line between the two hip sockets gives the pelvis yaw in world space
+ // regardless of the imported bone axes and the bow's model correction.
+ private hipYaw(){
+  const left=this.strideLegs[0].ik.thigh.worldPosition,right=this.strideLegs[1].ik.thigh.worldPosition;
+  return Math.atan2(right.z-left.z,left.x-right.x);
  }
 
  private applyStride(){
-  Quat.multiply(this.motionRotation,this.root.worldRotation,this.sampleBasisInverse);Quat.invert(this.inverse,this.motionRotation);
-  Vec3.transformQuat(this.localTravel,this.travel,this.inverse);
-  const side=Math.abs(this.localTravel.x),rear=Math.max(0,-this.localTravel.z),warp=Math.max(side,rear);
-  // Use the actual travel vector in the final model frame. Opposite inputs
-  // crossfade the two matched cycles directly, without turning through a
-  // backwards walk or resetting the planted leg when a new attack starts.
+  Quat.multiply(this.motionRotation,this.root.worldRotation,this.sampleBasisInverse);
+  // The clips share a support phase across aim, release and recovery.
   this.rootForward.set(0,0,1);Vec3.transformQuat(this.rootForward,this.rootForward,this.motionRotation);
   const rootYaw=Math.atan2(this.rootForward.x,this.rootForward.z),facing=this.frameFacing??rootYaw;
-  // Bow aim rotates the imported model to bind the authored upper-body pose.
-  // Select directional steps in the player's facing frame, then compensate
-  // that binding on the lower skeleton so both lateral directions agree.
+  // Measure travel in aim space. The action's side-on stance is applied
+  // separately to both the pelvis and the ankle targets below.
+  Quat.fromAxisAngle(this.motionRotation,Vec3.UP,facing);
+  Quat.invert(this.inverse,this.motionRotation);
+  Vec3.transformQuat(this.localTravel,this.travel,this.inverse);
+  this.rootForward.set(Math.sin(facing),0,Math.cos(facing));
+  const side=Math.abs(this.localTravel.x),rear=Math.max(0,-this.localTravel.z),warp=Math.max(side,rear);
   if(this.frameFacing===undefined)this.updateStrafeWeights(facing);
   const strafe=Math.min(1,this.leftWeight+this.rightWeight),rightMix=strafe>.0001?this.rightWeight/strafe:0;
-  // Compensate a change in the model's bow binding before easing the hips.
-  // The world-space legs then turn continuously when a draw starts or ends.
-  this.heading=angle(this.heading-angle(rootYaw-this.lastRootYaw));this.lastRootYaw=rootYaw;
+  this.heading=angle(this.heading-angle(facing-this.lastRootYaw));this.lastRootYaw=facing;
   // A modest pelvic turn and the feet must agree while the torso keeps aim.
   const targetHeading=Math.asin(Math.max(-1,Math.min(1,this.localTravel.x)))*.16;
   this.heading=Math.max(-.60,Math.min(.60,angle(this.heading+angle(targetHeading-this.heading)*this.frameBlend)));
+  if(this.castWeight>0){
+   const authored=angle(this.hipYaw()-facing);
+   this.castYaw=castingHipYaw(this.castYaw,authored,this.localTravel.x,this.localTravel.z,this.frameDt);
+   // Keep the support frame quieter than the pelvis during a staff swing.
+   const lag=angle(this.stanceYaw-this.castYaw)*Math.exp(-this.frameDt*8);
+   this.stanceYaw=this.castYaw+Math.max(-.20,Math.min(.20,lag));
+  }else this.stanceYaw=this.castYaw=0;
+  const hipTurn=this.heading*(1-strafe);
   this.upperRotation.set(this.spine.worldRotation);
   for(const joint of this.joints){
    Vec3.lerp(this.blendedPosition,joint.sample.position,joint.runSample.position,this.runWeight);
@@ -273,8 +306,8 @@ export class PlayerCombatLocomotion {
    }
    Vec3.lerp(this.blendedPosition,joint.node.position,this.blendedPosition,this.weight);
    Quat.slerp(this.rotation,joint.node.rotation,this.sampleRotation,this.weight);
-   if(joint===this.pelvis||joint===this.joints[0]&&strafe>0){
-    const turn=(joint===this.pelvis?this.heading*(1-strafe):0)+(joint===this.joints[0]?angle(facing-rootYaw)*strafe:0);
+   if(joint===this.pelvis||joint===this.joints[0]&&facing!==rootYaw){
+    const turn=(joint===this.pelvis?hipTurn:0)+(joint===this.joints[0]?angle(facing-rootYaw):0);
     Quat.fromAxisAngle(this.turn,Vec3.UP,turn*this.weight);
     const parent=joint.node.parent!.worldRotation;
     Quat.invert(this.inverse,parent);Quat.multiply(this.turn,this.inverse,this.turn);Quat.multiply(this.turn,this.turn,parent);
@@ -283,9 +316,75 @@ export class PlayerCombatLocomotion {
    if(!Vec3.equals(joint.node.position,this.blendedPosition))joint.node.setPosition(this.blendedPosition);
    if(!Quat.equals(joint.node.rotation,this.rotation))joint.node.setRotation(this.rotation);
   }
-  // Directional clips already contain hips, knee bend, ankle roll and toe-off.
-  // Their authored foot paths must not be warped/clamped a second time.
-  if(strafe>.002){this.spine.setWorldRotation(this.upperRotation);return;}
+  if(this.castWeight>0){
+   // Replace only the gait's yaw. Adding a second pivot on top of a strafe
+   // can point the hips away from the shoulders while the spine keeps aim.
+   const pelvis=this.pelvis.node,delta=angle(facing+this.castYaw-this.hipYaw());
+   Quat.fromAxisAngle(this.turn,Vec3.UP,delta*this.castWeight*this.weight);
+   Quat.multiply(this.rotation,this.turn,pelvis.worldRotation);
+   pelvis.setWorldRotation(this.rotation);
+  }
+  if(this.castWeight<1)this.correctStride(strafe,warp,side);
+  if(this.castWeight>0)this.applyCastingStride();
+ }
+
+ private applyCastingStride(){
+  const weight=this.weight*this.castWeight,cycle=castingCycle(this.smoothSpeed,this.bow);
+  const turn=this.stanceYaw,sx=Math.sin(turn),cz=Math.cos(turn);
+  const across=cz*this.localTravel.x-sx*this.localTravel.z;
+  const forward=sx*this.localTravel.x+cz*this.localTravel.z;
+  const root=this.root.worldPosition,pelvis=this.pelvis.node;
+  // Transfer load towards the supporting leg and flex both knees slightly.
+  // Use one centre for the feet and hips even as the sampled gait changes.
+  const support=Math.cos(2*Math.PI*(this.phase-.19));
+  const sway=support*(.017+.012*Math.abs(across))*Math.min(1,cycle/1.8);
+  const center=this.stanceCenterZ+.05;
+  this.samplePosition.set(cz*sway,0,center-sx*sway);
+  Vec3.transformQuat(this.blendedPosition,this.samplePosition,this.motionRotation);
+  Vec3.add(this.blendedPosition,this.blendedPosition,root);
+  this.blendedPosition.y=pelvis.worldPosition.y;
+  Vec3.lerp(this.blendedPosition,pelvis.worldPosition,this.blendedPosition,weight);
+  pelvis.setWorldPosition(this.blendedPosition);
+  let shift=root.y+(this.bow?.902:.911)-.019*support*support-pelvis.worldPosition.y;
+  Quat.fromAxisAngle(this.turn,Vec3.UP,turn);
+  Quat.multiply(this.turn,this.motionRotation,this.turn);
+  for(const leg of this.strideLegs){
+   sampleCastingFoot(this.castStep,this.phase,cycle,leg.side,this.bow,across,forward);
+   const {x,z,lift,pitch,plant}=this.castStep;
+   this.samplePosition.set(cz*x+sx*z,leg.groundY+lift,center-sx*x+cz*z);
+   Vec3.transformQuat(this.samplePosition,this.samplePosition,this.motionRotation);
+   Vec3.add(this.samplePosition,this.samplePosition,root);
+   // Hold the last world contact through a cast's recoil. Release it on
+   // turns, large displacements and blends from the ordinary gait.
+   if(weight===1&&plant>0){
+    const dx=leg.target.x-this.samplePosition.x,dz=leg.target.z-this.samplePosition.z;
+    const hold=plant*Math.max(0,Math.min(1,(.10-Math.hypot(dx,dz))/.06));
+    this.samplePosition.x+=dx*hold;
+    this.samplePosition.z+=dz*hold;
+   }
+   leg.target.set(this.samplePosition);
+   leg.pole.set(leg.side*(.13+.12*Math.abs(across)),0,1);
+   Vec3.transformQuat(leg.pole,leg.pole,this.turn);
+   Quat.fromAxisAngle(this.footRotation,Vec3.UNIT_X,pitch);
+   Quat.multiply(leg.rotation,this.turn,this.footRotation);
+   Quat.multiply(leg.rotation,leg.rotation,leg.restRotation);
+   const hip=leg.ik.thigh.worldPosition,knee=leg.ik.calf.worldPosition,foot=leg.ik.foot.worldPosition;
+   const reach=Vec3.distance(hip,knee)+Vec3.distance(knee,foot)-.012;
+   const dx=hip.x-leg.target.x,dz=hip.z-leg.target.z;
+   shift=Math.min(shift,leg.target.y+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz))-hip.y);
+  }
+  this.blendedPosition.set(pelvis.worldPosition);
+  this.blendedPosition.y+=Math.max(-.13,shift)*weight;
+  pelvis.setWorldPosition(this.blendedPosition);
+  this.spine.setWorldRotation(this.upperRotation);
+  for(const leg of this.strideLegs)leg.ik.solve(leg.target,leg.rotation,weight,leg.pole);
+ }
+
+ private correctStride(strafe:number,warp:number,side:number){
+  // Let lateral foot paths take over continuously. A threshold at the
+  // very first trace of strafe caused the rear foot to jump a whole step.
+  const correction=this.weight*(1-strafe);
+  if(correction<.002){this.spine.setWorldRotation(this.upperRotation);return;}
   // Forward running already has a complete authored leg pose. In particular,
   // a raised boot's toe can point behind the body without reversing its knee.
   if(warp<.015&&Math.abs(this.heading)<.015){this.spine.setWorldRotation(this.upperRotation);return;}
@@ -296,7 +395,7 @@ export class PlayerCombatLocomotion {
    Vec3.lerp(this.samplePosition,this.samplePosition,this.runPosition,this.runWeight);
    // Preserve the native lane width. Mapping the full forward stride sideways
    // and adding another lane offset pulled both hips into an abducted pose.
-   const along=(this.samplePosition.z-this.stanceCenterZ)*(1-warp*.25)*(1-side*.42);
+   const along=(this.samplePosition.z-this.stanceCenterZ)*(1-side*.51);
    const lane=this.samplePosition.x;
    const footX=lane+this.localTravel.x*along;
    const lateral=leg.side>0?Math.max(.035*side,footX):Math.min(-.035*side,footX);
@@ -317,11 +416,11 @@ export class PlayerCombatLocomotion {
   }
   // Side steps use a grounded walk, with the other knee free to swing.
   // Remove residual two-foot lift from walk/run blending during a direction change.
-  const groundShift=Math.max(0,lowestLift)*side;
+  const groundShift=Math.max(0,lowestLift)*warp;
   for(const leg of this.strideLegs)leg.target.y-=groundShift;
   sink-=groundShift+side*.025;
-  if(sink<0){this.blendedPosition.set(this.pelvis.node.worldPosition);this.blendedPosition.y+=Math.max(-.12,sink)*this.weight;this.pelvis.node.setWorldPosition(this.blendedPosition);}
-  Quat.fromAxisAngle(this.turn,this.rootForward,-this.localTravel.x*side*.045*this.weight);
+  if(sink<0){this.blendedPosition.set(this.pelvis.node.worldPosition);this.blendedPosition.y+=Math.max(-.12,sink)*correction;this.pelvis.node.setWorldPosition(this.blendedPosition);}
+  Quat.fromAxisAngle(this.turn,this.rootForward,-this.localTravel.x*side*.045*correction*(1-this.castWeight));
   Quat.multiply(this.upperRotation,this.turn,this.upperRotation);
   this.spine.setWorldRotation(this.upperRotation);
   Quat.fromAxisAngle(this.turn,Vec3.UP,this.heading*this.weight*(1-strafe));
@@ -329,7 +428,7 @@ export class PlayerCombatLocomotion {
    Quat.multiply(this.footRotation,this.motionRotation,leg.rotation);Quat.multiply(this.footRotation,this.turn,this.footRotation);
    // Carry the authored bend plane into the adjusted step. A toe direction is
    // an ankle pose, and is not a valid knee pole during the run's swing phase.
-   leg.ik.solve(leg.target,this.footRotation,this.weight,leg.pole);
+   leg.ik.solve(leg.target,this.footRotation,correction,leg.pole);
   }
  }
 
@@ -347,6 +446,6 @@ export class PlayerCombatLocomotion {
   for(const pose of this.sourcePose){pose.appliedPosition.set(pose.node.position);pose.appliedRotation.set(pose.node.rotation);}
   this.poseApplied=true;
  }
- inspect(){return {weight:this.weight,gait:this.gait,runWeight:this.runWeight,phase:this.phase,heading:this.heading,backward:this.backward,stationary:this.footwork?.inspect(),authoredStrafe:{left:this.leftWeight,right:this.rightWeight},staffBrace:this.braceWeight};}
+ inspect(){return {weight:this.weight,gait:this.gait,runWeight:this.runWeight,phase:this.phase,heading:this.heading,backward:this.backward,casting:this.castWeight,stationary:this.footwork?.inspect(),authoredStrafe:{left:this.leftWeight,right:this.rightWeight},staffBrace:this.braceWeight};}
  destroy(){director.off(Director.EVENT_BEFORE_UPDATE,this.restorePose,this);director.off(Director.EVENT_AFTER_UPDATE,this.apply,this);for(const state of Object.values(this.samples))state.destroy();this.staffBrace?.destroy();this.braceRoot?.destroy();this.leftStride.destroy();this.rightStride.destroy();this.leftRoot.destroy();this.rightRoot.destroy();this.runRoot.destroy();this.sampleRoot.destroy();}
 }

@@ -39,7 +39,7 @@ def meanq(qs):
   q=q.copy();q.make_compatible(anchor);v+=Vector(q)
  q=Quaternion(v);q.normalize();return q
 before_actions={a.name:ah(a)for a in bpy.data.actions};mesh_hashes={o.name:mh(o)for o in objects};bind=pipeline.skeleton(rig)
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['walk','run']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['walk','run']
 library=dict(zip(['walk','run'],dst.actions))
 source_hash={n:ah(a)for n,a in library.items()}
 samples={};raw={};floors={}

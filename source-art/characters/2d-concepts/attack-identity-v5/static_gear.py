@@ -438,7 +438,9 @@ def main():
     frames = prepare.inventory(manifest)
     old = {(r["image"],r["index"]):r for r in json.loads((helper.V4/"inventory.json").read_text())["frames"]}
     poses = {(r["image"],r["index"]):r for r in json.loads((helper.V4/"pose-landmarks.json").read_text())["frames"]}
-    out = here/"edits/static-gear-validation";out.mkdir(parents=True,exist_ok=True)
+    review = here.parents[4]/'Singularity-asset-archive/work/2d-concepts'/here.name
+    review.mkdir(parents=True, exist_ok=True)
+    out = review/"edits/static-gear-validation";out.mkdir(parents=True,exist_ok=True)
     report=[]
     for full_key in ("W01","W02","L01","W07","W08","L02","W11",
                      "explore-W01","explore-W02","explore-L01","explore-W07","explore-W08","explore-L02","explore-W11"):
@@ -463,7 +465,7 @@ def main():
                 page.paste(thumb,(di*360+off,20),thumb)
             draw.text((di*360+3,2),full_key+" / "+direction+" source | gear",fill="white")
             report.append(dict(weapon=key,exploration=explore,direction=direction,pixels=int(mask.sum())))
-        page.save(out/f"{full_key}-review.jpg",quality=92)
+        page.save(review/f"{full_key}-review.jpg",quality=92)
     (out/"report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(dict(heldWeapons=7,explorationWeapons=7,facings=4,sourceRGBAUnchanged=True,
                          heldNoMaterialFiltering=True,carriedBodyOverlapGuard=True,report=str(out/"report.json"))))

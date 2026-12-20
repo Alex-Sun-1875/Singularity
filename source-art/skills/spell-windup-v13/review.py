@@ -9,11 +9,17 @@ from pathlib import Path
 
 import av
 from PIL import Image, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/spell-windup-v13/final'
-MEDIA=HERE/'media'
+CACHE=art_work.path('spell-windup-v13/final')
+MEDIA=art_work.directory(ART_OUT, 'media')
 CASES={'FIR_01':'赤焰枪','FIR_02':'焚星坠落','THU_01':'贯雷长矛','THU_05':'万钧雷潮','THU_06':'雷光护幕'}
 NAMES={**CASES,'FIR_03':'焰心护盾','FIR_04':'炎墙封路','FIR_05':'焚天火海','THU_02':'连锁雷弧','THU_04':'扇雷横扫'}
 ALL=['FIR_01','FIR_02','FIR_03','FIR_04','FIR_05','THU_01','THU_02','THU_04','THU_05','THU_06']
@@ -132,8 +138,8 @@ def main():
               'validation':{'typecheck':'passed','coreTypecheck':'passed','existingTests':{'passed':155,'failed':0},'webBuild':'test profile passed'},
               'beforeGameHash':read('before','FIR_01')['gameHash'],'afterGameHash':read('after','FIR_01')['gameHash'],'cases':results,
               'runtimeSources':{p:hashlib.sha256((ROOT/'src/cocos/assets/scripts'/p).read_bytes()).hexdigest() for p in runtime},
-              'files':{str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
-    (HERE/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+              'files':{str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='provenance.json' and '__pycache__' not in p.parts}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps(results,ensure_ascii=False))
 
 if __name__=='__main__':main()

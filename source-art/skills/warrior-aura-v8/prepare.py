@@ -3,6 +3,13 @@ from pathlib import Path
 import json
 import numpy as np
 from PIL import Image,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent
 PALETTES={
  'A':{'name':'银白剑气','detail':'浅银白亮芯 / 灰蓝柔边','colours':[(63,81,104),(123,148,169),(183,205,219),(218,234,243),(244,250,253),(255,255,255)]},
@@ -36,7 +43,7 @@ for row,(top,bottom) in enumerate(row_bounds):
   tile=tile.resize((512,512),Image.Resampling.LANCZOS);cells.append(clean(tile,row<2))
  tiles.append(cells)
 for key,palette in PALETTES.items():
- target=BASE/'variants'/key;target.mkdir(parents=True,exist_ok=True)
+ target=ART_OUT/'variants'/key;target.mkdir(parents=True,exist_ok=True)
  blade=Image.new('RGBA',(2048,1536));guard=Image.new('RGBA',(1024,1024))
  for row in range(4):
   for col in range(4):
@@ -48,6 +55,6 @@ for key,palette in PALETTES.items():
 
  blade.save(target/'blade.png');guard.save(target/'guard.png')
  if key=='A':blade.save(BASE/'blade.png');guard.save(BASE/'guard.png')
-(BASE/'palette-candidates.json').write_text(json.dumps({'status':'Pale sword-qi shockwave candidates, user choice pending','opaqueCore':True,'coloursAppliedTo':'3D curled pressure-wave surface and soft outer wake; no metal facets','palettes':PALETTES},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(ART_OUT/'palette-candidates.json').write_text(json.dumps({'status':'Pale sword-qi shockwave candidates, user choice pending','opaqueCore':True,'coloursAppliedTo':'3D curled pressure-wave surface and soft outer wake; no metal facets','palettes':PALETTES},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 (BASE/'processing.json').write_text(json.dumps({'source':'aura-original.png','sourceSize':[w,h],'rowBounds':row_bounds,'operation':'Crop flow detail, soften broad energy stream, use full-opacity flow texture with geometry-controlled core/feathering. Preserve opaque painted impact/barrier cores. Deterministic pale colour mapping.'},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print('Prepared four pale pressure-wave treatments')

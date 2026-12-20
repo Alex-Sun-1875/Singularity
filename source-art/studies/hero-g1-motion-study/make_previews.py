@@ -4,7 +4,13 @@ No image-generation, relighting, retouching, fabricated animation, or model beau
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json,hashlib,subprocess,math
-ROOT=Path(__file__).resolve().parents[3];OUT=ROOT/'assets/studies/hero-g1-motion-study';PRE=OUT/'previews';PRE.mkdir(exist_ok=True)
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
+ROOT=Path(__file__).resolve().parents[3];OUT=art_work.directory('assets/studies/hero-g1-motion-study');PRE=OUT/'previews';PRE.mkdir(exist_ok=True)
 font='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 fontb='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 def F(s,b=False):return ImageFont.truetype(fontb if b else font,s,index=2)
@@ -25,7 +31,7 @@ for x,title,sub in cols:
  d.rounded_rectangle((x,145,x+540,953),radius=14,fill='#343B38');text(d,(x+20,162),title,28,bold=True);text(d,(x+20,207),sub,21,'#CFD4CB')
 ref=Image.open(ROOT/'assets/concepts/character-direction-v1.png').crop((18,30,589,850))
 place(can,ref,(60,250,500,680))
-place(can,trim(ROOT/'assets/studies/player-refined/previews/player_refined_mesh.png'),(650,250,500,680))
+place(can,trim(art_work.path('assets/studies/player-refined/previews/player_refined_mesh.png')),(650,250,500,680))
 place(can,trim(PRE/'hero_study_front.png'),(1240,250,500,680))
 text(d,(48,978),'固定 32° 镜头 · 四向同一缩放 · 约 120 px 高',25,bold=True)
 for i,di in enumerate(['front_right','back_right','back_left','front_left']):

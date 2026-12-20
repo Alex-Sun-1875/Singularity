@@ -1,7 +1,13 @@
 """Blender offline weapon meshes. Grip and bow flex reuse the existing native authoring pipeline."""
 from pathlib import Path
 import bpy, os,json,math,runpy,shutil,hashlib,bmesh
-HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[2];W=ROOT/'source-art/weapons/3d-design-v1';TMP=ROOT/'src/cocos/temp/veiled-armaments'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
+HERE=Path(__file__).resolve().parent; ROOT=HERE.parents[2];W=ROOT/'source-art/weapons/3d-design-v1';TMP=art_work.directory('veiled-armaments')
 OUT=ROOT/'src/cocos/assets/resources/actors/props-native'
 old=runpy.run_path(str(W/'build.py')); fn=old['bow_flex'];fn.__globals__['BASE']=TMP
 (TMP/'models').mkdir(exist_ok=True)

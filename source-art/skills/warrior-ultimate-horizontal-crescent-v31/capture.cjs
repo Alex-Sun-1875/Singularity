@@ -1,7 +1,8 @@
 // Capture current compiled Cocos game plus one explicitly isolated VFX proposal override.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
-const build=path.resolve(root,process.argv[process.argv.indexOf('--build')+1]||'src/.tmp/warrior-ultimate-cross-down-v25-build');
+const build=process.argv.includes('--build') ? path.resolve(root, process.argv[process.argv.indexOf('--build') + 1]) : artWork.path('warrior-ultimate-cross-down-v25-build');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
 const main=path.join(build,'assets/main',fs.readdirSync(path.join(build,'assets/main')).find(n=>/^index\..+\.js$/.test(n)));
 const gameHash=crypto.createHash('sha256').update(fs.readFileSync(main)).digest('hex');
@@ -26,7 +27,7 @@ async function run(){
    for(const variant of (process.argv.includes('--proposal-only')?['proposal']:['current','proposal'])){
     const def={id:'WAR_05',family:'WAR',centre:2.15,height:4.30,targets:[[3.6,.1],[4.1,-.8],[4.3,.9]],seconds:3};
     const info=await page.evaluate(async({def,variant})=>{await motionStudy.select(def);ultimatePreview.enabled=variant==='proposal';ultimatePreview.phase=null;return motionStudy.app.actors.inspect().find(a=>a.id==='player');},{def,variant});
-    const dir=path.join(root,'src/.tmp/warrior-ultimate-horizontal-crescent-v31',scene,variant);fs.mkdirSync(dir,{recursive:true});const metrics=[];
+    const dir=artWork.path('warrior-ultimate-horizontal-crescent-v31',scene,variant);fs.mkdirSync(dir,{recursive:true});const metrics=[];
     for(let frame=0;frame<90;frame++){
      const r=await page.evaluate(()=>{
       const image=motionStudy.next(true),{app,state,cc}=motionStudy,pool=app.effects.warrior,actor=(app.actors.player??app.actors).active.get('player'),clip=actor.clips[actor.state],animation=clip&&actor.animation.getState(clip.name);

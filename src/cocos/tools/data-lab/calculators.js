@@ -11,13 +11,17 @@ import {chestRolls} from '../../assets/scripts/treasure/common/ChestDraw';
 import {chestReward,mapChestRolls,chestScore} from '../../assets/scripts/treasure/common/TreasureRules';
 import {EQUIPMENT} from '../../assets/scripts/data/equipment/Equipment';
 import {GUILD_BOARDS} from '../../assets/scripts/data/automation/GuildPostings';
-import {guildTier} from '../../assets/scripts/data/automation/GuildRewards';
+import {CHEST_GRADES,bountyContents,postingChest} from '../../assets/scripts/data/treasure/BountyChests';
 import {mercenaryText} from '../../assets/scripts/journey/locales/MercenaryText';
 import {bountyGold,bountyBands,bountyRoll,guildTerms,BOUNTY_LEVEL,BOUNTY_LIMIT} from '../../assets/scripts/automation/common/Bounty';
 import {GEM_SYNTHESIS_FEES,GEM_TRADE_CHAPTERS,CHAPTER_ECONOMY} from '../../assets/scripts/data/economy/Economy';
 import {GEM_POLICY,GEM_TIER_LEVELS,GEM_STATS,GEM_STAT_NAMES,gemSocketCapForLevel,gemValueText,gemSynthesisOutcome,gemSynthesisCap,gemTierForLevel} from '../../assets/scripts/data/gems/Gems';
 import {gemSynthesisScore} from '../../assets/scripts/gems/common/GemSynthesis';
 import {equipmentD20,equipmentRandomWord} from '../../assets/scripts/equipment/common/EquipmentRandom';
+import {WELCOME,WELCOME_STACKS} from '../../assets/scripts/data/treasure/WelcomeChests';
+import {SPIRIT_RULES,spiritBoost,spiritCosts} from '../../assets/scripts/data/pets/SpiritBestiary';
+import {spiritLabels} from '../../assets/scripts/pets/locales/SpiritBestiaryText';
+import {spiritTarget} from '../../assets/scripts/economy/common/WelcomeDraw';
 import {forgingPool,forgingRolls,forgingRange,forgingAmount,forgingValue,FORGING_STAT_NAMES,forgingCost,forgingThreshold,FORGING_RANK_LEVELS,forgingAffixCount} from '../../assets/scripts/data/crafting/EquipmentForging';
 import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,PLAYER_MAX_LEVEL,xpToNext,cumulativeXp,attributePointBudget} from '../../assets/scripts/data/progression/CampaignProgression';
 import {huntingExperienceView} from '../../assets/scripts/progression/common/HuntingExperience';
@@ -47,21 +51,20 @@ const gear=Object.values(EQUIPMENT).filter(i=>i.slot&&i.maxEnhance>0).sort((a,b)
 const planners=[];
 const add=(id,name,icon,source,fields,calculate)=>planners.push({id,name,icon,source,fields,calculate});
 
-add('bounty','悬赏收益','dice','automation/common/Bounty',[ch,{...level,min:BOUNTY_LEVEL,value:Math.max(level.value,BOUNTY_LEVEL)},num('orders','每日交单',BOUNTY_LIMIT,1,BOUNTY_LIMIT),num('days','计算天数',7,1,365),ring,choose('board','悬赏榜',[['any','通缉与狩猎'],...GUILD_BOARDS.map(g=>[g.id,(g.legend?'传奇 · ':'')+mercenaryText(g.id)])])],
- ({level,chapter,orders,days,ring,seed,board})=>{
+add('bounty','悬赏收益','dice','automation/common/Bounty',[ch,{...level,min:BOUNTY_LEVEL,value:Math.max(level.value,BOUNTY_LEVEL)},num('orders','每日交单',BOUNTY_LIMIT,1,BOUNTY_LIMIT),num('days','计算天数',7,1,365),ring,toggle('spirit','灵宠悬赏',false),choose('board','悬赏榜',[['any','通缉与狩猎'],...GUILD_BOARDS.map(g=>[g.id,(g.legend?'传奇 · ':'')+mercenaryText(g.id)])])],
+ ({level,chapter,orders,days,ring,seed,board,spirit})=>{
  const group=GUILD_BOARDS.find(g=>g.id===board),legend=!!group?.legend;
  const playerLevel=level;
  if(group)({level,chapter}=guildTerms(Math.max(group.level,level),group.jobs[0]));
  const terms='第 '+chapter+' 章 · '+(playerLevel<level?'未达门槛，按 '+level+' 级预览':playerLevel>level?'按榜单上限 '+level+' 级结算':level+' 级结算');
  if(legend)orders=1;
- const dice=(ring?2:1)+(legend?1:0),names=['—','','白银','黄金','龙纹','神铸'];
- const count=days*orders,bands=bountyBands(level);
+ const dice=spirit&&legend?1:(ring?2:1)+(legend?1:0),names=['',...CHEST_GRADES.map(key=>mercenaryText(key))];
+ const count=days*orders,bands=bountyBands(legend,spirit);
  const top=bands.at(-1).tier;
  const rows=d20.map(face=>{
   const p=(face/20)**dice-((face-1)/20)**dice;
   const tier=bands.find(b=>face<=b.hi).tier;
-  const box=guildTier(legend?'legend':'ordinary',face);
-  return {face,p,tier,box,gold:bountyGold(chapter,face)};
+  return {face,p,tier,gold:bountyGold(chapter,face)};
  });
  const gold=sum(rows.map(r=>r.p*r.gold));
  const rare=sum(rows.filter(r=>r.tier===top).map(r=>r.p));
@@ -72,18 +75,18 @@ add('bounty','悬赏收益','dice','automation/common/Bounty',[ch,{...level,min:
  let sample;
  if(seed!=null){
   const rolls=range(count).map(serial=>{
-   const {first,score,tier,gold}=bountyRoll(seed,{serial,kind:group?.jobs[0],area:'',level,chapter,lucky:ring,policy:'safe'});
+   const {first,score,tier,gold}=bountyRoll(seed,{serial,...(spirit?{spiritRule:2}:{}),...(legend&&spirit?{reward:'spiritBox'}:{}),kind:spirit&&!legend?(group?.jobs.find(j=>postingChest(j)==='spiritBox')??'hunt'):group?.jobs[0],area:'',level,chapter,lucky:ring,policy:'safe'});
    return {first,score,tier,gold};
   });
   sample={rolls,gold:sum(rolls.map(r=>r.gold)),counts:tiers.map(t=>rolls.filter(r=>r.tier===t.tier).length)};
  }
  return {
   legend,dice,tiers,sample,count,terms,chapter,level,averageGold:gold,levelCap:PLAYER_MAX_LEVEL,
-  stats:count===1?[['平均每单金币',gold,'金币'],['每单宝石',1,'颗'],[top+' 级宝石概率',pct(rare)],['开孔材料',1,'份']]:
-   [['预计总收入',gold*count,'金币'],['宝石总数',count,'颗'],['预计 '+top+' 级宝石',rare*count,'颗'],['开孔材料',count,'份']],
-  columns:['点数','命中概率','单次金币','宝石等级','预计次数','预计金币','附加箱'],
-  rows:rows.map(r=>[r.face,pct(r.p),r.gold,r.tier,r.p*count,r.p*r.gold*count,names[r.box]]),
-  note:terms+'，交差 '+dice+' 骰取高。'+(legend?'传奇每日限 1 单。':'不追赏。')+'附加箱需另行开启，箱内奖励可在「宝箱试投」的行会宝箱中查看。'
+  stats:[['预计金币',gold*count,'金币'],['宝箱总数',count,'箱'],['预计'+names[top]+'宝箱',rare*count,'箱'],['开孔材料',count,'份']],
+  columns:['点数','命中概率','单次金币','箱阶','预计次数','预计金币','宝箱品质'],
+  rows:rows.map(r=>[r.face,pct(r.p),r.gold,r.tier,r.p*count,r.p*r.gold*count,names[r.tier]]),
+  chestRules:tiers.map(t=>({grade:names[t.tier],rows:d20.map(face=>bountyContents(t.tier,face,Math.min(level,chapter*10),chapter))})),
+  note:terms+'，交差 '+dice+' 骰取高。'+(spirit?'灵宠单不追赏，每箱对应品阶随机 1～5 片。':legend?'传奇每日限 1 单，自选宝箱类别。':(group?group.jobs:['wanted','hunt']).map(k=>mercenaryText(k)+'领'+mercenaryText(postingChest(k))).join('，')+'。')+'按不追赏测算，开箱另外掷骰。'
  };
 });
 
@@ -121,13 +124,31 @@ add('chest','宝箱试投','box','treasure/common/TreasureRules',[
   stats:site.blueprint?[['铁料',r[5]],['符文',r[6]],['核心',r[7]],['生命药水',r[8]]]:
    [['金币',r[1],'金币'],['获得装备',r[2]],['装备品质',r[3]],['获得宝石',r[4]==='—'?'无':r[4]]],
   columns:['点数','金币','装备','品质','宝石','铁料','符文','核心','药水'],rows,picked,
-  note:site.guild?'行会箱按入箱等级试算，使用首单种子、全装备池，未计职业和已持有装备限制。自选奖励只展示可选类型。':site.blueprint?'图纸箱使用钥匙开启，种子决定额外材料，无需掷骰。':'按发现等级与来源章节上限取低值。试算使用全装备池，未计已持有装备、重复折算与强开折损。'
+  note:site.guild?'这里仅测算藏宝图宝箱。悬赏分类宝箱请查看「悬赏收益」。按入箱等级试算，使用固定种子、全装备池，未计职业和已持有装备限制。自选奖励只展示可选类型。':site.blueprint?'图纸箱使用钥匙开启，种子决定额外材料，无需掷骰。':'按发现等级与来源章节上限取低值。试算使用全装备池，未计已持有装备、重复折算与强开折损。'
  };
 });
 
 const gemTargets=range(GEM_TIER_LEVELS.length-2).map(i=>[i+1,(i+1)+' 级']);
 const releasedCap=gemSynthesisCap(gemTierForLevel(PLAYER_MAX_LEVEL),Math.max(...CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter)));
 const gemResults={failed:'失败',normal:'成功',jump:'满点跳级',capped:'满点触顶'};
+add('welcome','启程赠礼','box','data/treasure/WelcomeChests',[
+ choose('tier','宝箱品质',CHEST_GRADES.map((name,i)=>[i+1,mercenaryText(name)])),{...ring,value:false}
+],({tier,ring})=>{
+ const dice=chestDiceCount(tier,ring),stacks=WELCOME_STACKS.filter(s=>s.tier===tier);
+ const {level,chapter}=stacks[0].boxes[0];
+ const prob=face=>(face/20)**dice-((face-1)/20)**dice;
+ const rows=d20.map(face=>{
+  const r=bountyContents(tier,face,level,chapter);
+  return [face,pct(prob(face)),r.stoneTier,r.stones,r.chooseStat?'自选':'随机',spiritLabels.tiers[r.stars-1],'随机',spiritTarget(r.stars),r.pieces];
+ });
+ const average=sum(rows.map(row=>prob(row[0])*row[8]));
+ let total=0;
+ const contract=spiritCosts(tier).map((cost,i)=>[i+1,cost,total+=cost,spiritBoost(tier,i+1)+'%']);
+ return {dice,contract,rate:SPIRIT_RULES.rate,counts:stacks.map(s=>s.boxes.length),stats:[['灵石宝箱',WELCOME.gems,'个'],['灵宠宝箱',WELCOME.pets,'个'],
+  ['灵兽合成所需',spiritTarget(tier),'片'],['每箱平均碎片',+average.toFixed(2),'片']],
+  columns:['点数','概率','宝石等级','宝石颗数','宝石属性','灵兽品阶','灵兽种类','合成所需碎片','同名碎片数'],rows,
+  note:'新旅程只送灵石和灵宠宝箱，按首次启程等级和章节结算。灵宠箱只出对应品阶碎片，合成即一星，点数只决定同名碎片数量。'};
+});
 add('gems','宝石合成','gem','data/gems/Gems',[
  choose('cap','开放上限',gemTargets,Math.max(2,releasedCap)),choose('tier','常规目标',gemTargets),
  choose('stat','宝石属性',GEM_STATS.map(s=>[s,GEM_STAT_NAMES[s]])),
@@ -246,13 +267,13 @@ add('economy','章节经济','coins','data/economy/Economy',[ch,num('share','探
  note:'按各章完整预算计算，主线、首领、固定奖励计满。普通击杀、重复悬赏和商店支出另计。'};
 });
 
-add('maps','地图资源','map','data/world/WorldData',[choose('area','地点',Object.values(AREAS).map(a=>[a.id,a.name+' / '+a.id]),'S01')],
+add('maps','地图资源','map','data/world/WorldData',[choose('area','地点',Object.values(AREAS).map(a=>[a.id,a.name+' / '+a.id]),'S01-T1')],
  ({area})=>{
  const a=AREAS[area],chests=CHESTS.filter(c=>c.area===area);
  return {areaName:a.name,chestTiers:Object.fromEntries(chests.map(c=>[c.id,c.tier])),stats:[['建筑',a.buildings.length,'处'],['可进入建筑',a.buildings.filter(b=>b.enter).length,'处'],['敌人配置',a.enemies.length,'个'],['宝箱',chests.length,'个']],
  columns:['类型','名称或标识','X','Z','入口或详情','敌人名称'],
  rows:[...a.buildings.map(b=>['建筑',b.name,b.x,b.z,b.enter||'—','—']),...chests.map(c=>['宝箱',chestName(c),c.at.x,c.at.z,c.id,'—']),...a.objects.filter(o=>o.action!=='treasure_chest').map(o=>['交互',o.label,o.x,o.z,o.action,'—']),...a.enemies.map(e=>['敌人',e.id,e.x,e.z,e.level,ENEMY_COMBAT_PROFILES[e.templateId]?.name||ENEMY_COMBAT_PROFILES[e.contentId]?.name||e.id])],
- note:'使用当前测试档的场景定义，含已配置的条件内容。全图共 '+CHESTS.length+' 个宝箱，其中图纸箱 '+CHESTS.filter(c=>c.blueprint).length+' 个。'};
+ note:'使用当前测试档的场景定义，含已配置的条件内容。全图共 '+CHESTS.filter(c=>AREAS[c.area]).length+' 个宝箱，其中图纸箱 '+CHESTS.filter(c=>AREAS[c.area]&&c.blueprint).length+' 个。'};
 });
 
 add('pets','伙伴培养','gem','data/pets/Pets',[
@@ -274,7 +295,7 @@ add('proposal','宝箱收益','box','data/treasure/ChestRewards · V5.2',[
  stats:[['本次金币',r.gold,'金币'],['本次宝石',r.gems,'颗'],['每箱平均宝石',mean.gems,'颗'],['每箱神器概率',pct(mean.q5)]],
  columns:['点数','装备品质','金币','1 级宝石','2 级宝石','3 级宝石','4 级宝石','5 级宝石','铁料','符文','核心','药水'],
  rows:d20.map(p=>{const v=M.reward(tier,p,cfg);return [p,M.grade(v)+(v.gemChoice?' · 自选宝石属性':''),v.gold,v.g1,v.g2,v.g3,v.g4,v.g5,v.iron,v.runes,v.cores,v.potions];}),picked:score-1,
- note:'V5.2 实装奖励。宝石等级受记录等级和章节上限约束。行会不投放青铜箱。'};
+ note:'V5.2 实装奖励。宝石等级受记录等级和章节上限约束。此处的行会宝箱指藏宝图宝箱。'};
 });
 
 add('simulation','百日模拟','trend','data/treasure/ChestRewards · V5.2',[
@@ -284,7 +305,7 @@ add('simulation','百日模拟','trend','data/treasure/ChestRewards · V5.2',[
  const day=n=>n>limit?'超过 '+limit+' 天':n+' 天';
  return {trials:500,limit,stats:[['半数达成用时',day(result.median)],['百日达成率',result.d100+'%'],['一成达成用时',day(result.p10)],['九成达成用时',day(result.p90)]],
  columns:['天数','已达成比例'],rows:[77,90,100,110,120].map(n=>[n,result['d'+n]+'%']),picked:2,
- note:'按八章进度规划和当期藏宝房估算，固定种子模拟 500 次。每日最多交 '+BOUNTY_LIMIT+' 单。'+(params.legend?'第二章通关后，传奇占每日交单中的 1 单。':'')+'凑齐宝石的中位时间为 '+day(result.ready)+'，平均工费 '+result.spent.toLocaleString('zh-CN')+' 金币。'};
+ note:'按八章规划测算 500 次。解锁寻物后按普通悬赏三类均分，传奇全选灵石，藏宝房单独计算。每日最多交 '+BOUNTY_LIMIT+' 单。'+(params.legend?'第二章通关后，传奇占每日交单中的 1 单。':'')+'凑齐宝石的中位时间为 '+day(result.ready)+'，平均工费 '+result.spent.toLocaleString('zh-CN')+' 金币。'};
 });
 // Resolve all input draws once, before playing the animation. Only commit them on reveal.
 export function trialInputs(id,values,seed){
@@ -315,8 +336,7 @@ export function batchSamples(id,values,seed){
   if(id==='bounty'){
    const {first:faces,gold,score,tier}=r.sample.rolls[i],box=r.rows[score-1][6];
    entry={faces,gold,tier,box};
-   add(totals.gems,tier);
-   if(box!=='—'){add(totals.groups,box);totals.boxes++;}
+   add(totals.groups,box);totals.boxes++;
   }else if(id==='gems'){
    const score=r.simulation.scores[i],outcome=r.outcomes[score-1];
    entry={faces:[score],...outcome};

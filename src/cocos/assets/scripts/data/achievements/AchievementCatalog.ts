@@ -5,8 +5,6 @@ export const ACHIEVEMENTS = [
  {id:'FirstTreasureChest',target:1,grade:'common'},
  {id:'FiveTreasureChests',target:5,grade:'rare'},
  {id:'FieldHunter',target:25,grade:'rare'},
- {id:'GreyCaptainDefeated',target:1,grade:'rare'},
- {id:'BridgeWardenDefeated',target:1,grade:'rare'},
  {id:'TreasureTrailCompleted',target:1,grade:'epic'},
  {id:'HomewardBlueprintSet',target:HIGHLAND_BLUEPRINT_PIECES.length,grade:'legendary'},
 ] as const;

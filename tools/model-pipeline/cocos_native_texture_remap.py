@@ -17,7 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT/'src/cocos'
 ACTORS = PROJECT/'assets/resources/actors'
-REPORT = ROOT/'src/.tmp/native-production/source/props'
+REPORT = ROOT.parent/'Singularity-asset-archive/work/native-production/source/props'
 OFFICIAL = 'C:/ProgramData/cocos/editors/Creator/3.8.8/resources/resources/3d/engine/editor/inspector/assets/fbx/material.js'
 
 

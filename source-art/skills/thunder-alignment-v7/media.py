@@ -1,4 +1,12 @@
 """Package actual Cocos captures; never paint lightning into recorded frames."""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 if __name__ == '__main__':
     import runpy
     from pathlib import Path
@@ -17,10 +25,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MEDIA = HERE / 'media'
+MEDIA = art_work.directory(ART_OUT, 'media')
 CACHES = {
-    'previous': ROOT / 'src/.tmp/thunder-alignment-v7/previous-thicker',
-    'revised': ROOT / 'src/.tmp/thunder-alignment-v7/final/refined',
+    'previous': art_work.path('thunder-alignment-v7/previous-thicker'),
+    'revised': art_work.path('thunder-alignment-v7/final/refined'),
 }
 SHOTS = {'THU_01': '贯雷长矛', 'THU_02': '连锁雷弧', 'THU_05': '万钧雷潮'}
 REFERENCE = HERE.parent / 'four-class-vfx-redesign-v1/references/user-selected-first-board-v5.png'
@@ -201,7 +209,7 @@ def width_diagnostics():
 def provenance(validation):
     data = {'stage': 'Design review, awaiting user art approval', 'source': 'Actual current Cocos 3D scene',
             'gameHash': report('revised', 'THU_01')['gameHash'],
-            'reference': str(REFERENCE.relative_to(ROOT)),
+            'reference': str(art_work.relative(REFERENCE, ROOT)),
             'referenceSha256': hashlib.sha256(REFERENCE.read_bytes()).hexdigest(),
             'previousDraft': 'v7 immediately before the user requested a second thickness reduction',
             'scope': 'Lightning presentation only, served by a disposable review recorder',
@@ -222,9 +230,9 @@ def provenance(validation):
         data['shots'].append({'skill': shot, 'frames': r['frames'], 'events': r['events'],
                                'coarseReviewInputs': report('previous', shot)['reviewInputs'],
                                'reviewInputs': r['reviewInputs'], 'camera': r['presentation']['camera']})
-    data['files'] = {str(p.relative_to(HERE)): hashlib.sha256(p.read_bytes()).hexdigest()
-                     for p in HERE.rglob('*') if p.is_file() and p.name != 'provenance.json'}
-    (HERE / 'provenance.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+    data['files'] = {str(art_work.relative(p, HERE)): hashlib.sha256(p.read_bytes()).hexdigest()
+                     for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name != 'provenance.json'}
+    (ART_OUT/'provenance.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
 
 
 if __name__ == '__main__':

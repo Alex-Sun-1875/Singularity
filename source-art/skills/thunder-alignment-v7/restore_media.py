@@ -7,11 +7,17 @@ from pathlib import Path
 
 import av
 from PIL import Image, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CACHE = ROOT / 'src/.tmp/thunder-alignment-v7/previous-thicker'
-MEDIA = HERE / 'media'
+CACHE = art_work.path('thunder-alignment-v7/previous-thicker')
+MEDIA = art_work.directory(ART_OUT, 'media')
 spec = importlib.util.spec_from_file_location('review_packaging', HERE.parent / 'thunder-fidelity-v6/media.py')
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
@@ -45,7 +51,7 @@ def main():
     MEDIA.mkdir(exist_ok=True)
     evidence = {'status': 'Restored at user request',
                 'selection': 'The visible previous version shown on the left side of the comparison',
-                'checkpoint': str(CACHE.relative_to(ROOT)),
+                'checkpoint': str(art_work.relative(CACHE, ROOT)),
                 'deliveryState': 'Design preview only; no production game code was changed',
                 'recording': 'Re-encoded preserved native Cocos checkpoint frames; no new runtime recording claimed',
                 'withdrawnCandidate': 'withdrawn-review', 'shots': []}
@@ -97,7 +103,7 @@ def main():
         assert gif.n_frames == 77 and elapsed == 2570
     evidence['media']['restored-preview.gif'] = {'frames': 77, 'durationMs': 2570, 'sha256': digest(MEDIA / 'restored-preview.gif')}
     (HERE / 'restoration.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-    (HERE / 'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(json.dumps({'restored': True, 'skills': list(review.SHOTS), 'frames': 191, 'restoredInputEquality': True}))
 
 

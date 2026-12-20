@@ -3,6 +3,12 @@ from pathlib import Path
 import json,hashlib,uuid
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 DEST=ROOT/'src/cocos/assets/resources/vfx/production'
@@ -43,8 +49,8 @@ out.paste(crop.resize((400,210),Image.Resampling.NEAREST),(20,100))
 for x,img in [(460,old),(900,seal)]:
  plane=img.resize((400,196),Image.Resampling.LANCZOS);out.paste(plane,(x,108),plane)
  d.text((x,330),'正上方纹样',font=font,fill='#f0c48b');flat=img.resize((220,220),Image.Resampling.LANCZOS);out.paste(flat,(x+70,365),flat)
-out.save(HERE/'media/original-vs-redrawn-vs-restored.jpg',quality=96,subsampling=0)
+out.save(ART_OUT/'media/original-vs-redrawn-vs-restored.jpg',quality=96,subsampling=0)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-record={'method':'deterministic original-pixel colour matte + affine ellipse rectification, no generated or redrawn motif','source':str(source.relative_to(ROOT)),'sourceSha256':sha(source),'ellipse':{'centre':[cx,cy],'radii':[rx,ry]},'textureCoreRadius':231,'output':str((DEST/(name+'.png')).relative_to(ROOT)),'outputSha256':sha(DEST/(name+'.png')),'preserved':'two original rings, original visible inner curves and original small front loop, including their natural irregularities','knownLimit':'Selected final image is a 1280x626 composite. Upright flame covers the rear centre of the seal; these original visible root pixels remain, without inventing hidden strokes. No independent original vector layer exists.','fill':'v24 shader translucent orange-gold inner fill retained','generation':'none in v25','artAcceptance':'native review pending; user acceptance pending'}
+record={'method':'deterministic original-pixel colour matte + affine ellipse rectification, no generated or redrawn motif','source':str(art_work.relative(source, ROOT)),'sourceSha256':sha(source),'ellipse':{'centre':[cx,cy],'radii':[rx,ry]},'textureCoreRadius':231,'output':str((DEST/(name+'.png')).relative_to(ROOT)),'outputSha256':sha(DEST/(name+'.png')),'preserved':'two original rings, original visible inner curves and original small front loop, including their natural irregularities','knownLimit':'Selected final image is a 1280x626 composite. Upright flame covers the rear centre of the seal; these original visible root pixels remain, without inventing hidden strokes. No independent original vector layer exists.','fill':'v24 shader translucent orange-gold inner fill retained','generation':'none in v25','artAcceptance':'native review pending; user acceptance pending'}
 (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps(record,ensure_ascii=False))

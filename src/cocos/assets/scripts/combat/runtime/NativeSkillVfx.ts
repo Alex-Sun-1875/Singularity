@@ -8,7 +8,8 @@ import type {VfxKind,VfxLineStyle,VfxLineTaper} from '../../shared/assets/VfxAss
 import {skillVfxGeometry} from '../../data/combat/SkillVfxGeometry';
 import {drawMeleeSweep,drawMeleeContact} from './MeleeSkillEffects';
 import {WARRIOR_ULTIMATE} from '../../data/combat/WarriorUltimate';
-import {drawLightning,drawArrowWake,drawArrowContact,THUNDER_COLORS,ARROW_COLORS} from './SkillEnergyStrokes';
+import type {BowEffects,ArrowStyle} from './BowEffects';
+import {drawLightning,THUNDER_COLORS} from './SkillEnergyStrokes';
 import {drawThunderCharge,drawThunderFan,drawThunderThirdContact,drawThunderWardContact,drawThunderWardStep,drawThunderWardWrist} from './ThunderSupportEffects';
 
 /** Gameplay geometry and victim identities come from core events. Electrical
@@ -32,7 +33,7 @@ export interface SkillVfxHost {
  detailLine?(points:Vec3[],color:string,width?:number,alpha?:number,style?:VfxLineStyle):void;
  burst(kind:VfxKind,p:Point,height:number,count:number,scale?:number,color?:string,angle?:number):void;
  loop(key:string,kind:VfxKind,p:Point,height:number,scale?:number,color?:string):unknown;
- body(p:ProjectileState):void;
+ body(p:ProjectileState):Vec3|undefined;
  projectileAt?(p:ProjectileState,height:number):Vec3;
  playerHand?():Vec3|undefined;
  playerCastHand?():Vec3|undefined;
@@ -50,10 +51,10 @@ export interface SkillVfxHost {
  thunderField?(key:string,points:readonly Point[],rank:number,alpha:number,pulse:number):void;
 }
 type Cue={event:SkillEvent & {geometry:SkillGeometry};start:number;duration:number;coolingAt?:number;pulseAt?:number;sourceAnchor?:Vec3;kind:'cross'|'cleave'|'drop'|'bolt'|'wall'|'wave'|'enchant'|'mark'|'heal'|'dash'|'metal'|'burn'|'ward'|'meleeSweep'|'blast'|'field'|'storm'|'stormHit'|'thunderThird'|'jetCharge'|'falconHit'|'falconSlow'|'fireSlow'};
-type Trail={castId?:string;points:Point[];time:number;visual?:Vec3[];bow?:{split:boolean;rank:number;color:string;chaining:boolean;falcon:boolean};ended?:boolean};
-type ArrowLeg={points:Point[];visual:Vec3[];time:number;rank:number;color:string};
+type Trail={castId?:string;segment?:number;targetId?:string;points:Point[];time:number;visual?:Vec3[];bow?:ArrowStyle;ended?:boolean};
+type ArrowLeg={visual:Vec3[];time:number};
 type ThunderPattern={castId:string;skillId:string;rank:number;segment:number;start:number;caster?:Point;aim?:Point;angle?:number;depths:Map<string,number>;edges:Map<string,{event:SkillEvent;sourceAnchor?:Vec3}>;nodes:Map<string,Point>;ground:Map<string,{p:Point;time:number}>};
-const SILVER='#e5f2ee',GOLD='#d5b46a',ARROW='#dce5d3',FIRE=FIRE_MAGE_PALETTE.flame,LIGHTNING=THUNDER_COLORS.body,VIOLET=THUNDER_COLORS.halo;
+const SILVER='#e5f2ee',GOLD='#d5b46a',FIRE=FIRE_MAGE_PALETTE.flame,LIGHTNING=THUNDER_COLORS.body,VIOLET=THUNDER_COLORS.halo;
 const TAU=Math.PI*2;
 const mix=(a:Point,b:Point,t:number):Point=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -73,7 +74,7 @@ export class NativeSkillVfx {
  private thunderPatterns=new Map<string,ThunderPattern>();
  private wardStep?:Point & {time:number};
  private now=0;
- constructor(private readonly host:SkillVfxHost){}
+ constructor(private readonly host:SkillVfxHost,private readonly bow:BowEffects){}
  private point(e:SkillEvent){return e.at??e.to??e.from;}
  private thunder(e:SkillEvent,contact=false){
   let pattern=this.thunderPatterns.get(e.castId);
@@ -116,25 +117,37 @@ export class NativeSkillVfx {
  private scratch(p:Point,a:number,count:number,color:string,alpha:number,height=.8){
   for(let i=0;i<count;i++){const c=offset(p,a,(i-(count-1)/2)*.055,0);this.stroke(offset(c,a,0,-.10),offset(c,a,.08,.13),color,.015,alpha,height+(i%2)*.04);}
  }
+ // Finish only a flight the renderer has seen. Resolve the last gap
+ // after the damage event, including a hit between two rendered frames.
+ finishArrow(id:string,p:Point,time:number){
+  const path=this.trails.get(id);
+  if(path?.bow)this.endFlight(path,p,time);
+ }
+ private endFlight(path:Trail,p:Point,time:number){
+  if(distance(path.points[0]??p,p)>.02){
+   path.points.unshift({x:p.x,z:p.z});
+   path.visual?.unshift(this.host.at(p,.87));
+  }
+  path.time=time;path.ended=true;
+ }
  private contact(e:SkillEvent){
   const p=this.point(e),r=tier(e),family=e.skillId.slice(0,3),a=e.angle??heading(e.from,p);
   if(e.skillId==='COM_02'){this.add(e,'heal',.65);this.host.burst('heal',p,.7,3+r,.85);return;}
   if(family==='WAR'){
    this.add(e,'metal',.18);
   }else if(family==='BOW'){
-   // Contacts currently identify the cast; redirects identify the projectile.
-   const path=e.projectileId?this.trails.get(e.projectileId):e.skillId==='BOW_02'?[...this.trails.values()].find(t=>t.castId===e.castId&&t.bow?.chaining):undefined;
-   if(path?.bow){
-    // A true contact can complete the last travelled centimetres. It never
-    // draws the frozen future path before the projectile reaches this point.
-    if(distance(path.points[0]??p,p)>.02){path.points.unshift({...p});path.visual?.unshift(this.host.at(p,1.05));}
-    path.time=this.now;path.ended=true;
+   // A volley shares a cast ID. Only the struck target's arrow ends.
+   if(e.skillId!=='BOW_06')for(const path of this.trails.values()){
+    if(!path.bow||path.castId!==e.castId||path.ended)continue;
+    if(path.bow!=='chain'&&(path.segment!==e.segment||path.targetId&&path.targetId!==e.targetId))continue;
+    this.endFlight(path,p,this.now);break;
    }
+   if(e.skillId==='BOW_06'&&e.segment===0&&Number(e.value)>0)this.bow.impact(this.host.at(p,.87),a,false,this.now);
    if(e.skillId==='BOW_06'&&e.segment===1){
     if(!this.reducedMotion)this.add(e,'falconHit',.17);
     this.host.burst('flash',p,.86,1,this.reducedMotion ? .72 : 1.12,'#fff3cc');
     this.host.burst('spark',p,.86,this.reducedMotion?2:6,.64,'#ffe0a0',-a);
-   }else drawArrowContact(this.host,p,a,r,e.skillId==='BOW_02');
+   }
   }else if(family==='FIR'){
    if(e.skillId==='FIR_01')return; // The resolved projectile impact supplies its own flash.
    if(e.skillId==='FIR_P2'&&e.to){this.add(e,'bolt',.18);this.host.burst('ember',p,.20,3,.43);}
@@ -215,7 +228,7 @@ export class NativeSkillVfx {
      // Replace a completed target-centre sample with the true redirect position.
      if(path.ended){completed.shift();visual.shift();}
      if(!completed.length||distance(completed[0],e.from)>.02){completed.unshift({...e.from});visual.unshift(this.host.at(e.from,1.05));}
-     if(completed.length>1)this.arrowLegs.push({points:completed,visual,time:this.now,rank:path.bow.rank,color:path.bow.color});
+     if(completed.length>1)this.arrowLegs.push({visual,time:this.now});
      if(this.arrowLegs.length>8)this.arrowLegs.shift();
      path.points=[{...e.from}];path.visual=[this.host.at(e.from,1.05)];path.time=this.now;path.ended=false;
     }
@@ -262,26 +275,49 @@ export class NativeSkillVfx {
   * represented by the moving child arrow, never by a pre-drawn future curve. */
  projectile(p:ProjectileState,time:number):boolean{
   const meta=p as ProjectileState&{skillId?:string;rank?:number;segment?:number;child?:boolean;width?:number};
-  if(!meta.skillId||!/^(WAR|BOW|FIR)_/.test(meta.skillId))return false;
-  const r=tier(meta),a=p.angle,family=meta.skillId.slice(0,3),height=.82;
-  if(family==='FIR'){this.host.fireProjectile?.(p,r);return true;}
-  let trail=this.trails.get(p.id);if(!trail){trail={points:[],time,visual:[],castId:p.castId};this.trails.set(p.id,trail);}
-  trail.time=time;if(!trail.points.length||distance(trail.points[0],p)>.035){trail.points.unshift({x:p.x,z:p.z});trail.visual?.unshift(this.host.projectileAt?.(p,family==='BOW'?1.05:height)??this.host.at(p,family==='BOW'?1.05:height));}
-  // A redirect is a new leg of this same physical arrow, never a child fan.
-  const split=false;
-  const falcon=meta.skillId==='BOW_06';
-  const limit=family==='BOW'?(meta.skillId==='BOW_02'||falcon?2.8:1.05):family==='WAR'?1.55:1.05;
-  let length=0;for(let i=1;i<trail.points.length;i++){
+  const arrow=p.kind==='arrow'&&p.owner==='player';
+  if(!arrow&&(!meta.skillId||!/^(WAR|FIR)_/.test(meta.skillId)))return false;
+  const r=tier(meta),a=p.angle;
+  if(meta.skillId?.startsWith('FIR_')){this.host.fireProjectile?.(p,r);return true;}
+  let trail=this.trails.get(p.id);
+  if(!trail){
+   trail={points:[],time,castId:p.castId,segment:p.segment,targetId:p.targetId};
+   if(arrow){
+    trail.bow=p.charged||p.skillId==='BOW_01'?'heavy':p.skillId==='BOW_02'?'chain':
+     p.skillId==='BOW_06'?'falcon':p.skillId==='BOW_05'||p.skillId==='BOW_03'?'volley':'light';
+    trail.visual=[];
+   }
+   this.trails.set(p.id,trail);
+  }
+  trail.time=time;
+  if(!trail.points.length||distance(trail.points[0],p)>.035){
+   trail.points.unshift({x:p.x,z:p.z});
+   trail.visual?.unshift(this.host.projectileAt?.(p,1.05)??this.host.at(p,1.05));
+   if(trail.visual&&trail.points.length===1&&p.age>0&&p.age<=.08&&!p.chainOrigin){
+    const travel=p.age*p.speed;
+    const start=p.from??{x:p.x-Math.sin(a)*travel,z:p.z-Math.cos(a)*travel};
+    trail.points.push(start);
+    trail.visual.push(this.host.projectileAt?.({...p,...start,age:0,remaining:p.remaining+travel},1.05)??this.host.at(start,1.05));
+   }
+  }
+  // Keep the last real sample past the cutoff. The renderer interpolates
+  // the visible tail by distance, including on short or redirected flights.
+  const limit=arrow?2.8:1.55;
+  let length=0;
+  for(let i=1;i<trail.points.length;i++){
    const step=distance(trail.points[i-1],trail.points[i]);
-   if(length+step>limit){trail.points[i]=mix(trail.points[i-1],trail.points[i],(limit-length)/Math.max(.0001,step));trail.points.length=i+1;break;}
+   if(length+step>limit){
+    if(!arrow)trail.points[i]=mix(trail.points[i-1],trail.points[i],(limit-length)/Math.max(.0001,step));
+    trail.points.length=i+1;break;
+   }
    length+=step;
-  }trail.points.length=Math.min(split?56:meta.skillId==='BOW_02'?32:14,trail.points.length);
-  if(trail.visual)trail.visual.length=Math.min(trail.visual.length,trail.points.length);
-  if(family==='BOW'){
-   this.host.body(p);
-   const color=falcon?'#d5fff6':ARROW_COLORS.body;trail.bow={split,rank:r,color,chaining:meta.skillId==='BOW_02',falcon};trail.ended=false;
-   drawArrowWake(this.host,trail.points,color,split,r,trail.visual,1,trail.bow.chaining||falcon);
-  }else if(family==='WAR'){
+  }
+  trail.points.length=Math.min(arrow?32:14,trail.points.length);
+  if(trail.bow&&trail.visual){
+   trail.visual.length=trail.points.length;trail.ended=false;
+   const tip=this.host.body(p);
+   this.bow.flight(trail.visual,trail.bow,1,tip);
+  }else{
    const span=meta.width??values(r,meta.skillId==='WAR_05'?[2.4,2.8,3.2,3.8,4.4]:[.8,1,1.15,1.35,1.6]);
    this.arc(p,a,span,SILVER,240);
    this.host.line(trail.points.map(q=>this.host.at(q,.75)),SILVER,.024,145);
@@ -553,11 +589,11 @@ export class NativeSkillVfx {
    }
   }
   for(const [id,path]of this.trails){
-   const age=this.now-path.time,ttl=path.bow?.falcon ? .11 : path.bow?.chaining ? .38 : .24;
-   if(path.bow&&(path.ended||age>.0001)&&age<ttl){
-    drawArrowWake(this.host,path.points,path.bow.color,path.bow.split,path.bow.rank,path.visual,Math.pow(1-age/ttl,1.5),path.bow.chaining||path.bow.falcon);
+   const age=this.now-path.time,ttl=path.bow==='chain' ? .38 : path.bow ? .12 : .4;
+   if(path.bow&&path.visual&&(path.ended||age>.0001)&&age<ttl){
+    this.bow.flight(path.visual,path.bow,.60*Math.pow(1-age/ttl,1.5));
    }
-   if(age>(path.bow?ttl:.4))this.trails.delete(id);
+   if(age>=ttl)this.trails.delete(id);
   }
   let liveLegs=0;
   for(const leg of this.arrowLegs){
@@ -565,7 +601,7 @@ export class NativeSkillVfx {
    if(age>=.40)continue;
    this.arrowLegs[liveLegs++]=leg;
    const fade=.52*Math.pow(1-age/.40,1.1);
-   drawArrowWake(this.host,leg.points,leg.color,false,leg.rank,leg.visual,fade,true);
+   this.bow.flight(leg.visual,'chain',fade);
   }
   this.arrowLegs.length=liveLegs;
  }

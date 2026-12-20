@@ -21,9 +21,15 @@ import shutil
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
 ROOT = HERE.parents[3]
 DEFAULT_SOURCE = ROOT / 'src/cocos/assets/resources/flat2d/characters/raphael'
 MAX_SIZE = 2048
@@ -273,7 +279,7 @@ def update_manifest(manifest, frames, geometry, edited_images, factors, candidat
             values.append(1.0)
         values[index] = factor
     updated['revision'] = 'concept-image-2d-attack-identity-v5'
-    updated['attackIdentityPacking'] = dict(report=str(HERE / 'pack-report.json'),
+    updated['attackIdentityPacking'] = dict(report=str(ART_OUT / 'pack-report.json'),
         editedPhysicalFrames=len([g for g in geometry.values() if g['edited']]),
         editedAtlases=len(edited_images), uneditedPixelsPreserved=True,
         maximumAtlasSize=MAX_SIZE, artApproval='pending visual review', extraOriginalBackups=False)
@@ -343,7 +349,7 @@ def apply_provenance(manifest, path, report_path):
 def build(args):
     source = args.source.resolve()
     manifest_path = (args.manifest or source / 'manifest.json').resolve()
-    candidate = args.output.resolve()
+    candidate = art_work.path(args.output)
     if candidate.is_relative_to(source) or source.is_relative_to(candidate):
         raise ValueError('Candidate and runtime source must be separate directories')
     manifest = read_json(manifest_path)
@@ -454,22 +460,17 @@ def install(args):
         if row['beforeSHA256'] != row['afterSHA256']:
             paths.append((within(source, row['image']), path))
     paths.append((manifest_path, candidate / 'manifest.json'))
-    # Stage only new bytes beside their target, then replace. No original-file
-    # backups are made, and neither source nor candidate .meta is installed.
-    staged = []
-    try:
-        for dest, src in paths:
-            stage = dest.with_name(dest.name + '.identity-v5-stage')
+    # Prepare every payload before replacing any runtime files.
+    with art_work.staging(__file__) as staging:
+        staged = []
+        for index, (dest, src) in enumerate(paths):
+            stage = staging / str(index)
             stage.write_bytes(src.read_bytes())
             staged.append((dest, stage, digest(src)))
         for dest, stage, expected in staged:
             os.replace(stage, dest)
             if digest(dest) != expected:
                 raise RuntimeError('Installed bytes failed verification: ' + str(dest))
-    finally:
-        for _, stage, _ in staged:
-            if stage.is_file():
-                stage.unlink()
     for row in inv['images']:
         if optional_digest(str(within(source, row['image'])) + '.meta') != row['metaSHA256']:
             raise RuntimeError('Runtime metadata changed during installation')
@@ -485,10 +486,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE)
     parser.add_argument('--manifest', type=Path, default=None)
-    parser.add_argument('--edits', type=Path, default=HERE / 'edits')
-    parser.add_argument('--output', type=Path, default=HERE / 'candidate-runtime')
+    parser.add_argument('--edits', type=Path, default=WORK / 'edits')
+    parser.add_argument('--output', type=lambda value: art_work.path(WORK, value), default=WORK / 'candidate-runtime')
     parser.add_argument('--inventory', type=Path, default=HERE / 'inventory.json')
-    parser.add_argument('--report', type=Path, default=HERE / 'pack-report.json')
+    parser.add_argument('--report', type=lambda value: art_work.path(ART_OUT, value), default=ART_OUT / 'pack-report.json')
     parser.add_argument('--provenance', type=Path, default=HERE / 'provenance.json',
                         help='Optional appearance-authority metadata; cannot change action geometry')
     parser.add_argument('--install', action='store_true', help='Install the existing validated candidate; does not rebuild it')

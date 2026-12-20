@@ -21,7 +21,7 @@ const zh={
  'gearMid':'中期任务装备','gearBoss':'关底首胜装备','gearTask':'完成「{task}」后按当前职业获得。','gearTaskEntry':'查看任务',
  'gearOwned':'已获得：{item}','gearAwaitTask':'尚待完成任务','gearAwaitBoss':'尚待关底首胜','gearBossEntry':'查看关底奖励',
  'unopened':'本章尚未开放，暂无可领取的成长奖励。','noReward':'无额外奖励',
- 'extraRewards':'额外探索奖励：{reward}','stepRewards':'奖励随各步实际完成结算，每个来源仅一次。','bossSeparate':'首领装备另按对应奖池结算，不包含在任务材料内。',
+ 'extraRewards':'额外探索奖励：{reward}','stepRewards':'奖励随各步实际完成结算，每个来源仅一次。','bossSeparate':'首领装备单独结算，不包含在任务材料内。',
 };
 const en:Record<keyof typeof zh,string>={
  'cultivation':'Cultivation: tier {tier} upgrade stones ×{stones}; gems come from shops or redemption codes',

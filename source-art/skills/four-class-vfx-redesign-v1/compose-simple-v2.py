@@ -2,9 +2,16 @@
 from pathlib import Path
 import runpy, math
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
 
-OUT=Path(__file__).resolve().parent
-previous=runpy.run_path(str(OUT/'compose-review.py'))
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+HERE=Path(__file__).resolve().parent
+OUT=ART_OUT
+previous=runpy.run_path(str(HERE/'compose-review.py'))
 base=previous['base']
 ROOT=previous['ROOT']
 controls=previous['controls']

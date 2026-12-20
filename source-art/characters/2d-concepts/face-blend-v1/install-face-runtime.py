@@ -37,7 +37,7 @@ output/recorded hash must match the unchanged source bytes. Missing raw-output
 provenance is reported during dry run; installation requires raw/source/runtime
 byte identity. Installation permits only the exact frozen manifest SHA or an
 exactly verified prior pilot/full install record. All PNGs/manifest are staged
-under src/cocos/temp, then atomically replaced with rollback on failure.
+in the external art workspace, then atomically replaced with rollback on failure.
 
 The existing weapon-carry-v1 read-only alpha/native_geometry/translation helpers
 perform all pixel measurement. This adapter never invokes its action builder.
@@ -73,6 +73,11 @@ import shutil
 import statistics
 import sys
 import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 
 HERE = Path(__file__).resolve().parent
@@ -452,7 +457,7 @@ def install_measured(args, candidate, report, hashes, baseline, sheets, hud,
         raise ValueError("Installation requires raw/source PNG SHA256 equality for every selected image and HUD")
     manifest_output = (json.dumps(candidate, ensure_ascii=False, indent=2) + "\n").encode("utf8")
     output_sha = hashlib.sha256(manifest_output).hexdigest()
-    temp_root = (ROOT / "src/cocos/temp").resolve()
+    temp_root = art_work.directory('face-blend-v1')
     temp_root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix="face-blend-v1-install-", dir=temp_root)).resolve()
     if not staging.is_relative_to(temp_root):
@@ -494,7 +499,7 @@ def install_measured(args, candidate, report, hashes, baseline, sheets, hud,
             current_sha = sha(destination) if destination.is_file() else None
             if current_sha != entry["beforeSHA256"]:
                 raise ValueError(f"Runtime PNG changed during staging: {destination}")
-        backup = HERE / "manifest-before-face-v1.json"
+        backup = ART_OUT/"manifest-before-face-v1.json"
         if not backup.exists():
             with backup.open("xb") as stream:
                 stream.write(manifest_bytes)
@@ -502,7 +507,7 @@ def install_measured(args, candidate, report, hashes, baseline, sheets, hud,
                        "manifestBackupPath": str(backup), "manifestOutputPath": str(args.manifest.resolve()),
                        "manifestOutputSHA256": output_sha, "installationRecordPath": str(record_path),
                        "status": "installed unchanged PNG bytes and frozen-baseline action adaptations",
-                       "installationWritePolicy": "All native PNGs/backups and manifest staged/verified under src/cocos/temp; os.replace commits; failures roll back committed PNGs/owned manifest, preserving concurrent external changes."})
+                       "installationWritePolicy": "All native PNGs/backups and manifest staged/verified in the external art workspace; os.replace commits; failures roll back committed PNGs/owned manifest, preserving concurrent external changes."})
         hashes[str(backup)] = sha(backup)
         hashes[str(args.manifest.resolve())] = output_sha
         for measured in measured_files:
@@ -569,7 +574,7 @@ def main():
     parser.add_argument("--hud-source", type=cli_path, default=HERE / "prototype-hud-v3.png")
     parser.add_argument("--records", type=cli_path, action="append", help="Optional image-keyed registration/provenance JSON (repeatable; fields merge); see input schema above")
     parser.add_argument("--manifest", type=cli_path, default=ACTOR / "manifest.json", help="Runtime manifest destination; frozen baseline is never writable")
-    parser.add_argument("--report", type=cli_path, help="Optional full measurement JSON; permitted in dry run")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), help="Optional full measurement JSON; permitted in dry run")
     parser.add_argument("--install", action="store_true", help="Copy native bytes and install measured metadata only after all selected inputs validate")
     args = parser.parse_args()
     if args.pilot_source and not args.pilot:

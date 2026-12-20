@@ -5,9 +5,16 @@ from pathlib import Path
 import bpy, bmesh, math, random, json, os, numpy as np
 from mathutils import Vector
 from math import sin, cos, pi, exp
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 random.seed(261102)
 ROOT=Path(__file__).resolve().parents[3]
-OUT=ROOT/'assets/studies/hero-g1-motion-study'
+OUT=art_work.directory('assets/studies/hero-g1-motion-study')
 SOURCE=Path(__file__).resolve().parent
 for d in ['previews','frames','models','textures']: (OUT/d).mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
@@ -497,7 +504,7 @@ def camera(az=25,elev=15,target=.935,scale=2.12):
  a=math.radians(az);el=math.radians(elev);cam.location=(5*sin(a),-5*cos(a),target+5*math.tan(el));cam.rotation_euler=(Vector((0,0,target))-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.ortho_scale=scale
 camera();scene.render.resolution_x=900;scene.render.resolution_y=1100;scene.render.filepath=str(OUT/'previews/hero_study_front.png')
 # Save before first render so interruption never loses source work.
-bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'hero_g1_motion_study.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(ART_OUT/'hero_g1_motion_study.blend'))
 bpy.ops.render.render(write_still=True)
 if os.environ.get('HERO_PREVIEW_ONLY')=='1':
  print('PREVIEW_READY');raise SystemExit
@@ -518,13 +525,13 @@ scene.frame_set(1)
 for im in bpy.data.images:
  if im.filepath and im.name!='Render Result':im.filepath='//../../../assets/studies/hero-g1-motion-study/textures/'+Path(im.filepath).name
 scene.render.filepath='//../../../assets/studies/hero-g1-motion-study/frames/'
-bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'hero_g1_motion_study.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(ART_OUT/'hero_g1_motion_study.blend'))
 # Interchange file is a real skinned model; Blender remains surface-authoritative.
 bpy.ops.object.select_all(action='DESELECT');rig.select_set(True)
 for o in parts:o.select_set(True)
 bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.gltf(filepath=str(OUT/'models/hero_g1_motion_study.glb'),export_format='GLB',use_selection=True,export_apply=False,export_animations=True,export_frame_range=True,export_nla_strips=False,export_force_sampling=True)
 tri=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in parts)
-manifest={'id':'hero_g1_motion_study','story_id':'char_player','status':'original procedural sculpt/material/weighted-idle study; NOT accepted final art','final_art_accepted':False,'gameplay_integrated':False,'created_utc':'2026-11-02','triangles':tri,'mesh_objects':len(parts),'deform_bones':len(arm.bones),'materials':len(M),'texture_resolution':1024,'textures':'original generated UV basecolor + height per principal material; packed in blend; not concept projection','animation':{'name':action.name,'duration_seconds':2,'fps':24,'source_frames_inclusive':[1,49],'unique_export_samples':8,'sample_duration_ms':250,'type':'quiet breathing idle only; no walk or attack'},'camera':{'type':'orthographic','elevation_degrees':32,'azimuths_degrees':[45,135,225,315],'ortho_scale':scale,'frame_size':[512,512],'root_anchor':[256,432]},'anatomical_right_hand':'-X in Blender; sword remains right-handed across views','oil_flask_side':'anatomical left +X','armored_shoulder':'anatomical left +X','source':'../../../source-art/studies/hero-g1-motion-study/hero_g1_motion_study.blend','model':'models/hero_g1_motion_study.glb','source_license':'No public license selected. No external meshes, textures, fonts, animation data or downloaded content.','reference_inputs':['../../concepts/character-direction-v1.png','../../concepts/player-four-view-v2.png'],'g1_gate':'NOT PASSED; style review and walk8/sword10 still required; idle is additional pipeline test not substitute','known_limits':['Procedural modeled face/hair not final hand sculpt','No tailored deformation topology/advanced facial rig','Idle only; no gait/contact/attack-window validation','GLB supports basecolor; node height/bump surface is Blender-authoritative','No runtime integration or device performance test']}
+manifest={'id':'hero_g1_motion_study','story_id':'char_player','status':'original procedural sculpt/material/weighted-idle study; NOT accepted final art','final_art_accepted':False,'gameplay_integrated':False,'created_utc':'2026-11-02','triangles':tri,'mesh_objects':len(parts),'deform_bones':len(arm.bones),'materials':len(M),'texture_resolution':1024,'textures':'original generated UV basecolor + height per principal material; packed in blend; not concept projection','animation':{'name':action.name,'duration_seconds':2,'fps':24,'source_frames_inclusive':[1,49],'unique_export_samples':8,'sample_duration_ms':250,'type':'quiet breathing idle only; no walk or attack'},'camera':{'type':'orthographic','elevation_degrees':32,'azimuths_degrees':[45,135,225,315],'ortho_scale':scale,'frame_size':[512,512],'root_anchor':[256,432]},'anatomical_right_hand':'-X in Blender; sword remains right-handed across views','oil_flask_side':'anatomical left +X','armored_shoulder':'anatomical left +X','source':'../../../source-art/studies/hero-g1-motion-study/hero_g1_motion_study.blend','model':'models/hero_g1_motion_study.glb','source_license':'No public license selected. No external meshes, textures, fonts, animation data or downloaded content.','reference_inputs':[art_work.relative(ROOT/'assets/concepts/character-direction-v1.png', OUT).as_posix(),art_work.relative(ROOT/'assets/concepts/player-four-view-v2.png', OUT).as_posix()],'g1_gate':'NOT PASSED; style review and walk8/sword10 still required; idle is additional pipeline test not substitute','known_limits':['Procedural modeled face/hair not final hand sculpt','No tailored deformation topology/advanced facial rig','Idle only; no gait/contact/attack-window validation','GLB supports basecolor; node height/bump surface is Blender-authoritative','No runtime integration or device performance test']}
 (OUT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
 print('HERO_STUDY_COMPLETE',tri,len(parts),len(arm.bones))

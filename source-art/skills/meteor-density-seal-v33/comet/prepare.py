@@ -9,6 +9,12 @@ import json
 import uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -75,12 +81,12 @@ def main():
         for row,colour in enumerate(['#252d2a','#514b43']):
             panel=Image.new('RGBA',CELL,colour);panel.alpha_composite(images[3]);board.paste(panel.convert('RGB'),(index*512,40+row*202))
     draw.text((12,448),'Texture comparison only. Tail first-half RGBA, nose pivot, frame count and motion remain unchanged.',fill='#e3c9a4')
-    board.save(HERE/'material-comparison.png',optimize=True)
+    board.save(ART_OUT/'material-comparison.png',optimize=True)
     movie=[]
     for frame in frames:
         panel=Image.new('RGBA',CELL,'#252d2a');panel.alpha_composite(frame);movie.append(panel.convert('RGB'))
-    movie[0].save(HERE/'material-loop.webp',save_all=True,append_images=movie[1:],duration=62,loop=0,quality=94)
-    provenance={'method':'deterministic optical-density adjustment and grey-scale closing of nearby original hot strands over the core; no generation','source':SOURCE.relative_to(ROOT).as_posix(),'sourceSha256':sha(SOURCE),'originalSourceRecord':'source-art/skills/fire-reference-alignment-v32/meteor-body/provenance.json','output':output.relative_to(ROOT).as_posix(),'sha256':sha(output),'bytes':output.stat().st_size,'cell':CELL,'grid':[4,4],'frames':16,'noseUV':[.9519727106545961,.27757515088207985],'keptRuntime':{'flightVector':[-4.42,-8,3.06],'intrinsicTailAngleCorrectionDegrees':-9.391739408467398,'landingHeight':'.045 above height(target)','contactHoldSeconds':.045,'animation':'same original 16-frame positive transport and native playback clock','drawCalls':'same single comet card; no added shell pass'},'tailPreservation':'left 256 RGBA pixels of every 512px frame are byte-identical; measured tail-centroid angle is unchanged','opticalDensity':{'headExponentMax':2.10,'greyClosingPixels':31,'gapFillWeight':.82,'alphaCap':.96,'externalContour':'bounded original head flame; no radial enlargement or new round silhouette'},'measurements':stats,'review':{'materialSample':'pending visual inspection','nativeCocos':'pending','userArtAcceptance':'pending'}}
+    movie[0].save(ART_OUT/'material-loop.webp',save_all=True,append_images=movie[1:],duration=62,loop=0,quality=94)
+    provenance={'method':'deterministic optical-density adjustment and grey-scale closing of nearby original hot strands over the core; no generation','source':art_work.relative(SOURCE, ROOT).as_posix(),'sourceSha256':sha(SOURCE),'originalSourceRecord':'source-art/skills/fire-reference-alignment-v32/meteor-body/provenance.json','output':art_work.relative(output, ROOT).as_posix(),'sha256':sha(output),'bytes':output.stat().st_size,'cell':CELL,'grid':[4,4],'frames':16,'noseUV':[.9519727106545961,.27757515088207985],'keptRuntime':{'flightVector':[-4.42,-8,3.06],'intrinsicTailAngleCorrectionDegrees':-9.391739408467398,'landingHeight':'.045 above height(target)','contactHoldSeconds':.045,'animation':'same original 16-frame positive transport and native playback clock','drawCalls':'same single comet card; no added shell pass'},'tailPreservation':'left 256 RGBA pixels of every 512px frame are byte-identical; measured tail-centroid angle is unchanged','opticalDensity':{'headExponentMax':2.10,'greyClosingPixels':31,'gapFillWeight':.82,'alphaCap':.96,'externalContour':'bounded original head flame; no radial enlargement or new round silhouette'},'measurements':stats,'review':{'materialSample':'pending visual inspection','nativeCocos':'pending','userArtAcceptance':'pending'}}
     (HERE/'provenance.json').write_text(json.dumps(provenance,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps({'output':str(output),'sha256':sha(output),'bytes':output.stat().st_size,'frame0':stats[0]},ensure_ascii=False))
 

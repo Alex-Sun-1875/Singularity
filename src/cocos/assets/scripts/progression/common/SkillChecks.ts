@@ -19,7 +19,7 @@ export function skillModifiers(skill:SkillId):CheckModifier[]{const s=SKILLS[ski
 export function rollMode(advantage:boolean,disadvantage:boolean):DiceMode{return advantage===disadvantage?'normal':advantage?'advantage':'disadvantage';}
 function validContext(context:CheckContext){return !!context&&['normal','advantage','disadvantage'].includes(context.mode)&&Array.isArray(context.modifiers)&&context.modifiers.length<=8&&context.modifiers.every(m=>typeof m.label==='string'&&m.label.length<80&&Number.isInteger(m.value)&&Math.abs(m.value)<=20)&&typeof context.helpDie==='boolean';}
 export function resolveCheckRoll(faces:number[],dc:number,context:CheckContext,attempt=1,assist=0):DiceRoll{
- if(!validContext(context)||!Number.isInteger(dc)||dc<1||dc>60||!Number.isInteger(attempt)||attempt<1||!Array.isArray(faces)||faces.length!==(context.mode==='normal'?1:2)||faces.some(n=>!Number.isInteger(n)||n<1||n>20)||!Number.isInteger(assist)||(context.helpDie?(assist<1||assist>4):assist!==0))throw new Error('无效的 D20 检定');
+ if(!validContext(context)||!Number.isInteger(dc)||dc<1||dc>60||!Number.isInteger(attempt)||attempt<1||!Array.isArray(faces)||faces.length!==(context.mode==='normal'?1:2)||faces.some(n=>!Number.isInteger(n)||n<1||n>20)||!Number.isInteger(assist)||(context.helpDie?(assist<1||assist>4):assist!==0))throw new Error('无效的调查结果');
  const kept=context.mode==='disadvantage'?Math.min(...faces):Math.max(...faces),keptIndex=faces.indexOf(kept),bonus=context.modifiers.reduce((sum,m)=>sum+m.value,0),total=kept+bonus+assist;
  return {attempt,faces:[...faces],kept,keptIndex,bonus,assist,total,success:kept===20||kept!==1&&total>=dc,critical:kept===20?'success':kept===1?'failure':null};
 }

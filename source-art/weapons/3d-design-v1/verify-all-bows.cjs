@@ -1,7 +1,8 @@
 // Actual native model/arrow verification in the existing isolated test profile.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const out=path.join(__dirname,'runtime','aim-verification');fs.mkdirSync(out,{recursive:true});
+const out=path.join(artWork.output(__dirname,'runtime'),'aim-verification');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto((process.env.WEAPONS_REVIEW_URL??'http://127.0.0.1:7469/')+'?view=2d&player=3d&test=max&revision=weapons-final');await page.waitForFunction(()=>globalThis.System);
@@ -40,5 +41,5 @@ const out=path.join(__dirname,'runtime','aim-verification');fs.mkdirSync(out,{re
   for(let i=1;i<flight.length;i++){const a=flight[i-1],b=flight[i];if(!a||!b||a.id!==b.id)continue;const delta=['x','y','z'].map(k=>b.position[k]-a.position[k]),length=Math.hypot(...delta);if(length<1e-6)continue;const dot=delta.reduce((s,v,j)=>s+v/length*b.forward[['x','y','z'][j]],0);maxFlightError=Math.max(maxFlightError,Math.acos(Math.min(1,Math.max(-1,dot)))*180/Math.PI);samples++;}
   const maxYaw=Math.max(...turns.map(x=>x.yawError));assert.ok(maxYaw<.001);assert.ok(samples>2);assert.ok(maxFlightError<.01);results.push({id,turns:turns.length,maxYawErrorDegrees:maxYaw,flightSamples:samples,maxFlightErrorDegrees:maxFlightError});
  }
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(__dirname,'runtime/all-bows-review.json'),JSON.stringify({results,errors},null,2));console.log(JSON.stringify(results));
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),'all-bows-review.json'),JSON.stringify({results,errors},null,2));console.log(JSON.stringify(results));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

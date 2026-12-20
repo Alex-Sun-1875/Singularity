@@ -13,7 +13,7 @@ selection.json schema (relative input paths: selection directory, then repo):
 Every atlas is native RGBA 1024x1536, 4 columns x 4 directions. Origins are
 ordered A0,A1,A2,A3,B0,B1,B2,B3, may lie outside a crop (flight), and are
 authored from the selected new body rather than transferred old registration.
-Default output is candidate-report.json beside this script. No PNG pixels are
+Default output is candidate-report.json in the external art workspace. No PNG pixels are
 edited. Existing Pillow/NumPy/SciPy and weapon-carry-v1/native_geometry are used.
 """
 
@@ -31,6 +31,11 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 
 HERE = Path(__file__).resolve().parent
@@ -235,7 +240,7 @@ def candidate_manifest(manifest, sheets, selection, design):
 
 def install(candidate, sheets, manifest_bytes, input_hashes, selection_path, selection_sha, runtime_hashes, meta_hashes):
     # Unique transaction directories are never removed: backups remain inspectable.
-    transaction = Path(tempfile.mkdtemp(prefix="install-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-"), dir=HERE))
+    transaction = Path(tempfile.mkdtemp(prefix="install-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-"), dir=ART_OUT))
     backups, staged = transaction / "backups", transaction / "staged"
     backups.mkdir()
     staged.mkdir()
@@ -302,7 +307,7 @@ def install(candidate, sheets, manifest_bytes, input_hashes, selection_path, sel
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selection", type=Path, default=HERE / "selection.json")
-    parser.add_argument("--report", type=Path, default=HERE / "candidate-report.json")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), default=ART_OUT / "candidate-report.json")
     parser.add_argument("--install", action="store_true", help="Stage and replace exactly four native PNGs plus the pinned runtime manifest, retaining rollback backups")
     args = parser.parse_args()
     selection_path, report_path = args.selection.resolve(), args.report.resolve()

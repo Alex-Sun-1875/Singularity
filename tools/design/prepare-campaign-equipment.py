@@ -13,6 +13,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/'source-art/encounters/cloud-world-v2'
@@ -99,7 +104,7 @@ def main()->None:
         icon=Image.new('RGBA',(512,512));icon.alpha_composite(cut,((512-cut.width)//2,(512-cut.height)//2))
         target=OUTPUT/'icons'/f"{record['id'].lower()}.png";icon.save(target)
         alpha=icon.getchannel('A')
-        output.append({**record,'name':definition['name'],'sourceSha256':sha(source),'sourceGeneration':provenance[record['file']]['generation'],'sourceConceptReview':provenance[record['file']]['artReview'],'output':str(target.relative_to(ROOT)).replace('\\','/'),'outputSha256':sha(target),'canvas':[512,512],'alphaExtrema':list(alpha.getextrema()),'alphaBounds':list(alpha.getbbox()),'resource':f"equipment/campaign-v1/icons/{record['id'].lower()}",'processing':'perimeter paper fit; source RGB retained; component mask; aspect-preserving thumbnail; transparent centered canvas','artAcceptance':'pending-output-visual-review'})
+        output.append({**record,'name':definition['name'],'sourceSha256':sha(source),'sourceGeneration':provenance[record['file']]['generation'],'sourceConceptReview':provenance[record['file']]['artReview'],'output':str(art_work.relative(target, ROOT)).replace('\\','/'),'outputSha256':sha(target),'canvas':[512,512],'alphaExtrema':list(alpha.getextrema()),'alphaBounds':list(alpha.getbbox()),'resource':f"equipment/campaign-v1/icons/{record['id'].lower()}",'processing':'perimeter paper fit; source RGB retained; component mask; aspect-preserving thumbnail; transparent centered canvas','artAcceptance':'pending-output-visual-review'})
     manifest={'schemaVersion':1,'generation':'existing OpenAI image_gen plates only; no new generation','processing':'Pillow/numpy/scipy deterministic processing; no model invoked','sample':args.sample,'entries':output}
     (OUTPUT/('sample-manifest.json' if args.sample else 'manifest.json')).write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n','utf-8')
     cols=4 if args.sample else 8;cell=180;rows=(len(output)+cols-1)//cols
@@ -111,7 +116,7 @@ def main()->None:
         with Image.open(ROOT/record['output']) as image:
             image.thumbnail((cell-10,cell-10));tile.alpha_composite(image,((cell-image.width)//2,(cell-image.height)//2))
         contact.paste(tile.convert('RGB'),(x,y));draw.text((x+10,y+cell+5),record['id'],fill=(235,216,172))
-    contact.save(OUTPUT/('sample-review.jpg' if args.sample else 'icons-review.jpg'),quality=94)
+    contact.save(art_work.mirror(OUTPUT)/('sample-review.jpg' if args.sample else 'icons-review.jpg'),quality=94)
     if not args.sample:
         legacy=[record for record in output if record['id'][0]in ['W','A','J']]
         review=Image.new('RGB',(6*180,3*208),(37,37,40));draw=ImageDraw.Draw(review)
@@ -119,7 +124,7 @@ def main()->None:
             x=i%6*180;y=i//6*208
             with Image.open(ROOT/record['output']) as icon:
                 icon.thumbnail((170,170));tile=Image.new('RGBA',(180,180),(43,42,43,255));tile.alpha_composite(icon,((180-icon.width)//2,(180-icon.height)//2));review.paste(tile.convert('RGB'),(x,y));draw.text((x+10,y+185),record['id'],fill=(235,216,172))
-        review.save(OUTPUT/'legacy-icons-review.jpg',quality=94)
+        review.save(art_work.mirror(OUTPUT)/'legacy-icons-review.jpg',quality=94)
     print(f"Prepared {len(output)} mapped icons; output review remains separate")
     if args.install:
         review=json.loads((OUTPUT/'review.json').read_text('utf-8'))
@@ -129,7 +134,7 @@ def main()->None:
         def write_meta(path:Path,kind:str)->None:
             meta=path.with_name(path.name+'.meta')
             if meta.exists():return
-            identifier=str(uuid.uuid5(uuid.NAMESPACE_URL,str(path.relative_to(ROOT)).replace('\\','/')))
+            identifier=str(uuid.uuid5(uuid.NAMESPACE_URL,str(art_work.relative(path, ROOT)).replace('\\','/')))
             if kind=='image':
                 template=json.loads((ROOT/'src/cocos/assets/resources/ui/icons/potion-health.png.meta').read_text('utf-8'))
                 previous=template['uuid'];template=json.loads(json.dumps(template).replace(previous,identifier).replace('potion-health',path.stem))
@@ -142,7 +147,7 @@ def main()->None:
             destination=target/'icons'/Path(record['output']).name;shutil.copy2(ROOT/record['output'],destination);write_meta(destination,'image')
             icons[record['id']]={'resource':record['resource'],'rect':[0,0,512,512],'sha256':record['outputSha256'],'name':record['name']}
         index=target/'index.json';index.write_text(json.dumps({'version':1,'icons':icons},ensure_ascii=False,indent=2)+'\n','utf-8');write_meta(index,'json')
-        installed={'sourceManifest':str((OUTPUT/'manifest.json').relative_to(ROOT)).replace('\\','/'),'review':'review.json','count':len(selected),'runtimeIndex':str(index.relative_to(ROOT)).replace('\\','/'),'generation':'No new generation. Existing cloud source pixels processed deterministically.','acceptedIds':sorted(accepted)}
+        installed={'sourceManifest':str((OUTPUT/'manifest.json').relative_to(ROOT)).replace('\\','/'),'review':'review.json','count':len(selected),'runtimeIndex':str(art_work.relative(index, ROOT)).replace('\\','/'),'generation':'No new generation. Existing cloud source pixels processed deterministically.','acceptedIds':sorted(accepted)}
         (OUTPUT/'runtime-install.json').write_text(json.dumps(installed,ensure_ascii=False,indent=2)+'\n','utf-8')
         print(f'Installed {len(selected)} reviewed icons and independent runtime index')
 

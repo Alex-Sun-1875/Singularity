@@ -120,34 +120,3 @@ export function drawThunderDartContact(thunder:ThunderArcField,key:string,center
   thunder.addBeam('basic-thunder',path,.10*(1-progress*.55),alpha,'accent');
  }
 }
-
-/** Newest first. Clip the actual rendered path, including the interpolated
- * final sample, so curved wakes never extend into an untravelled route. */
-export function drawArrowWake(host:SkillVfxHost,points:readonly Point[],color:string,split:boolean,rank:number,visualPoints?:readonly Vec3[],opacity=1,chaining=false):void {
- if(points.length<2||opacity<=0)return;
- const flown=points.map((p,i)=>visualPoints?.[i]?.clone()??host.at(p,1.05));
- if(split){
-  host.line(flown,color,.026,Math.round(115*opacity),true,'solid');
-  detail(host,flown,ARROW_COLORS.halo,.14,48*opacity,'glow');
- }
- const limit=chaining?2.35:split?1.25:.88,native:Vec3[]=[flown[0]];let travelled=0;
- for(let i=1;i<flown.length;i++){
-  const previous=flown[i-1],next=flown[i],length=Vec3.distance(previous,next);
-  if(length<.00001)continue;
-  if(travelled+length>=limit){native.push(Vec3.lerp(new Vec3(),previous,next,(limit-travelled)/length));break;}
-  native.push(next);travelled+=length;
- }
- if(native.length<2)return;
- const alpha=(chaining?215:split?225:190)*opacity;
- host.line(native,ARROW_COLORS.halo,chaining?.13:.10,Math.round((chaining?42:32)*opacity),true,'glow');
- host.line(native,color,chaining?.052:split?.044:.037,Math.round(alpha),true,'core');
- host.line(native,ARROW_COLORS.core,chaining?.017:split?.018:.014,Math.round(alpha*.82),true,'core');
-}
-
-/** One small physical puncture, called once by the authoritative contact event. */
-export function drawArrowContact(host:SkillVfxHost,point:Point,angle:number,rank:number,chaining=false):void {
- const tier=rankOf(rank);
- host.burst('spark',point,.78,3+Math.floor(tier/2)+(chaining?1:0),(.34+tier*.018)*(chaining?1.12:1),ARROW_COLORS.contact,-angle);
- host.burst('flash',point,.78,1,(.34+tier*.017)*(chaining?1.25:1),ARROW_COLORS.flash);
- host.burst('dust',point,.61,2+Math.floor(tier/3),.25+tier*.008,'#b9ae8e');
-}

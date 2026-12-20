@@ -39,8 +39,14 @@ export class PetCombat {
  }
  view(){
   const s=this.s,profile=petCombatProfile(s);if(!profile||s.status==='dead'||s.player.hp<=0)return null;
-  const p=s.player,point={x:p.x-Math.sin(p.angle+.7)*.95,z:p.z-Math.cos(p.angle+.7)*.95};
-  return {profile,at:this.host.visible(p,point)?point:{x:p.x,z:p.z}};
+  // Leave room for the hero's silhouette in the angled map view. In narrow
+  // passages the companion switches sides without changing combat distances.
+  const p=s.player;
+  for(const side of [-1,1]){
+   const point={x:p.x+side*1.1-Math.sin(p.angle)*.28,z:p.z-side*.55-Math.cos(p.angle)*.28};
+   if(this.host.visible(p,point))return {profile,at:point};
+  }
+  return {profile,at:{x:p.x,z:p.z}};
  }
  clearTransient(){
   clearPetSkillEffects(this.s);this.pending=undefined;this.contacts=[];this.casts.clear();this.markedTarget='';this.markedCount=0;this.markedUntil=0;this.controlAt=0;this.controlUntil=0;this.lastSlowUntil=0;

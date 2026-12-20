@@ -17,7 +17,9 @@ function stance(room:AreaDef,x:number,z:number):Point{
 
 export function installVisits(areas:Record<string,AreaDef>){
  for(const [id,{parent,name,style,notes,resident,landing}] of Object.entries(VISITS)){
-  const field=areas[parent],plan=interiorPlan({site:id,room:style==='bell-hall'||style==='bell-crypt'?[style,name]:[style,name,notes[0],notes[1],notes[2]]});
+  const field=areas[parent];
+  if(!field)continue;
+  const plan=interiorPlan({site:id,room:style==='bell-hall'||style==='bell-crypt'?[style,name]:[style,name,notes[0],notes[1],notes[2]]});
   const room:AreaDef=areas[id]={id,name,subtitle:field.name,kind:'interior',palette:field.palette,atlas:{...field.atlas},
    width:plan.width,depth:plan.depth,spawn:{x:0,z:0},recommendedLevel:field.recommendedLevel,campaignRegion:field.campaignRegion,
    exits:[],objects:[],enemies:[],buildings:[],obstacles:riverObstacles(plan)};

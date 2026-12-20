@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib,json,math
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageChops,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[3]
 REF=ROOT/'source-art/skills/fire-reference-alignment-v32/assets/approved-reference.png'
@@ -91,7 +97,7 @@ reference=Image.open(REF).convert('RGB');preview.paste(reference.crop((224,836,5
 d.text((12,310),'按原稿内卷主形修正过度规则化；只把圆形边界保持严格同心',font=small,fill='#ebc38c')
 preview.paste(flat.resize((628,628)),(646,54));preview.paste(flat.resize((628,402)),(12,375))
 d.text((12,810),'底光轻透、前半盘完整；网格仅验证通透，不进入生产素材',font=small,fill='#ebc38c')
-preview.save(HERE/'seal-reference-original-scroll-colour-r4-final.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'seal-reference-original-scroll-colour-r4-final.jpg',quality=95,subsampling=0)
 record=dict(status='pending root visual review; production not written',reference=str(REF.relative_to(ROOT)),sourcePathRecord='traced-paths.json',
     geometry='R2 visible-reference scrolls and long inner recurves restored; all boundary rings concentric exact circles, band motifs clipped between them. No R3 trefoil symbol.',
     palette=dict(core=[249,174,97],body=[236,148,65],halo=[227,107,31],fillRGBApprox=[255,116,30],haloRadii=[6.5,9]),

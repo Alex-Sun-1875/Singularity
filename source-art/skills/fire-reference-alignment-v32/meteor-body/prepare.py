@@ -6,6 +6,12 @@ import math
 import uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -91,12 +97,12 @@ def main():
         panel=Image.new('RGBA',CELL,bg);panel.alpha_composite(frames[3]);board.paste(panel.convert('RGB'),(i*512,35))
     board.paste(crop.resize((604,366)).crop((0,0,604,183)),(0,247))
     draw=ImageDraw.Draw(board);draw.text((14,10),'v29 comet sheath / tail: original nose pinned, floor and hand excluded',fill='#eed3ab');draw.text((14,422),f'+X nose UV: ({nose[0]/512:.12f}, {nose[1]/192:.12f}); texture sample, not native capture',fill='#eed3ab')
-    board.save(HERE/'material-preview.png',optimize=True)
+    board.save(ART_OUT/'material-preview.png',optimize=True)
     movie=[]
     for frame in frames:
         bg=Image.new('RGBA',CELL,'#252d2a');bg.alpha_composite(frame);movie.append(bg.convert('RGB'))
-    movie[0].save(HERE/'material-loop.webp',save_all=True,append_images=movie[1:],duration=62,loop=0,quality=94)
-    record={'reference':SOURCE.relative_to(ROOT).as_posix(),'referenceSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'method':'deterministic original-fire matte, contour exclusion, coordinate rotation and forward detail transport; no generation','crop':CROP,'sourceNose':NOSE.tolist(),'rotationDegrees':angle,'cell':CELL,'grid':[4,4],'frames':16,'nosePixel':nose.tolist(),'noseUV':(nose/np.array(CELL)).tolist(),'orientation':'+X points from tail toward leading nose','excluded':['ground sigil','caster hand','neutral terrain','most dark rock interior'],'output':output.relative_to(ROOT).as_posix(),'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'bytes':output.stat().st_size,'review':{'materialSample':'pending visual inspection','nativeCocos':'pending','userArtAcceptance':'pending'}}
+    movie[0].save(ART_OUT/'material-loop.webp',save_all=True,append_images=movie[1:],duration=62,loop=0,quality=94)
+    record={'reference':art_work.relative(SOURCE, ROOT).as_posix(),'referenceSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'method':'deterministic original-fire matte, contour exclusion, coordinate rotation and forward detail transport; no generation','crop':CROP,'sourceNose':NOSE.tolist(),'rotationDegrees':angle,'cell':CELL,'grid':[4,4],'frames':16,'nosePixel':nose.tolist(),'noseUV':(nose/np.array(CELL)).tolist(),'orientation':'+X points from tail toward leading nose','excluded':['ground sigil','caster hand','neutral terrain','most dark rock interior'],'output':art_work.relative(output, ROOT).as_posix(),'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'bytes':output.stat().st_size,'review':{'materialSample':'pending visual inspection','nativeCocos':'pending','userArtAcceptance':'pending'}}
     (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print(json.dumps(record,ensure_ascii=False))
 

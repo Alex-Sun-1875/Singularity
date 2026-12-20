@@ -1,5 +1,7 @@
 # 赫拉格换皮设计 v1
 
+> 本页的历史预览或试稿已[移到项目外](../../../../../../docs/assets/README.md)，可按原路径追溯。
+
 以已接入 Cocos 的四足狼底模为尺度依据。皮肤表现一个长期沿磨坊上游活动、被火油烫过的狼王。战斗距离先看灰鬃和黑背，近处再看缺耳、旧灼痕和琥珀色眼睛。
 
 | 部位 | 设计要求 |
@@ -16,8 +18,8 @@
 
 | 文件 | 用途 | 尺寸 | SHA-256 |
 | --- | --- | --- | --- |
-| [skin-design.png](skin-design.png) | 左前、左后俯视和右侧三视角材质稿 | 1536 × 1024 | `bf88142d8560741e87f95d00e9cde228cc943d3130f03ce86c37bf4bb331e0b5` |
-| [battle-comparison.png](battle-comparison.png) | Cocos 原战斗帧与原尺寸换皮示意 | 1266 × 1271 | `25f7dafe1dbfc3e55b5227503feeedcefbf0286b5055ae218560e0e4c1fd0e5c` |
+| skin-design.png（已归档） | 左前、左后俯视和右侧三视角材质稿 | 1536 × 1024 | `bf88142d8560741e87f95d00e9cde228cc943d3130f03ce86c37bf4bb331e0b5` |
+| `battle-comparison.png` | Cocos 原战斗帧与原尺寸换皮示意 | 1266 × 1271 | `25f7dafe1dbfc3e55b5227503feeedcefbf0286b5055ae218560e0e4c1fd0e5c` |
 
 两张生成源图均使用 OpenAI 内置 ImageGen。输入取自 [已接入的 NewDLC CC0 底模](../open-model-v1/README.md)和断轮磨坊的 Cocos 横屏实战截图。主稿取底模局部与战斗视角局部为参考。战斗示意把主稿材质转绘到原帧中的狼，再用本地遮罩合成回原帧。像素比对确认遮罩外差异为零。缩回 844 × 390 战斗视口后，灰鬃和深色腿脚可读，肩伤仍属于近看细节。
 

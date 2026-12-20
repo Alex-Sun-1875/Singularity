@@ -39,15 +39,15 @@ function bounty(r,v){
  const {sample:s,rows}=r;
  const box=i=>{
   const name=rows[i][6];
-  return name==='—'?[]:[text(name+'箱',guildChestArt(name))];
+  return [text(name+'宝箱',guildChestArt(name))];
  };
  return {
   label:'悬赏交差',dice:r.dice,legend:r.legend,ring:v.ring,count:s?.rolls.length||0,
   faces:()=>s.rolls[0].first,
-  cell:i=>({lines:[gold(rows[i][2]),gem(rows[i][3]),...box(i)]}),
+  cell:i=>({lines:[gold(rows[i][2]),...box(i)]}),
   common:[text('每单另得开孔材料 ×1','drill')],
-  result:i=>({name:'交单完成',prize:gold(rows[i][2]),extra:gem(rows[i][3])}),
-  summary:()=>totals('本单附加奖励',[text('开孔材料 ×1','drill'),...box(s.rolls[0].score-1)])
+  result:i=>({name:'交单完成',prize:gold(rows[i][2]),extra:box(i)[0]}),
+  summary:()=>totals('本单另得',[text('开孔材料 ×1','drill')])
  };
 }
 function chest(r,v){

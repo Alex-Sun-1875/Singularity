@@ -13,6 +13,11 @@ import time
 import urllib.error
 import urllib.request
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parent
 COMFY = Path(r"F:\Models\ComfyUI_windows_portable\ComfyUI")
@@ -44,7 +49,7 @@ def local_path(value):
 
 def run(case):
     name = case["name"]
-    out = ROOT / "results" / name
+    out = art_work.mirror(ROOT) / "results" / name
     out.mkdir(parents=True, exist_ok=True)
     if (out / "result.json").exists() or (out / "submission.json").exists():
         raise RuntimeError("Inspect the existing job before reusing this case name: " + name)

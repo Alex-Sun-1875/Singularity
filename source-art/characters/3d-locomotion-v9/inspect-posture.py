@@ -13,7 +13,7 @@ def sample(a,f):
  bpy.context.view_layer.update()
  return {n:rig.matrix_world@rig.pose.bones[n].matrix for n in names}
 neutral=sample(bpy.data.actions['idle'],0)
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Walk_Loop']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Walk_Loop']
 with bpy.data.libraries.load(str(BASE.parent/'3d-locomotion-v8/candidates.blend'))as(src,dst):dst.actions=['CMU__16_36']
 out={}
 for label,a,start,end in [('walk',bpy.data.actions['walk'],0,40),('run',bpy.data.actions['run'],0,20),('rawWalk',bpy.data.actions['UAL1__Walk_Loop'],0,40),('cmuRun',dst.actions[0],2,26)]:

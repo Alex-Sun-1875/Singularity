@@ -7,8 +7,88 @@ import type {Vec3} from 'cc';
 type Clip={frames?:number;frameIndices?:number[];phaseStarts?:number[]};
 export type PlayerActionPhase='prepare'|'raise'|'aim'|'rush'|'release'|'rearm'|'channel'|'recover'|'settle'|'dodge';
 export type PlayerActionSample={phase:PlayerActionPhase;ordinal:number;progress:number;beat:number;beats:number;releaseAt:number;lift:number;settle:boolean;rushRun:boolean};
-export type PlayerPresentation={actionId?:string;phase?:PlayerActionPhase;beat:number;facing:number;hand:Vec3;castHand?:Vec3;castWrist?:Readonly<Vec3>;pose:string;ordinal:number};
+export type PlayerPresentation={actionId?:string;phase?:PlayerActionPhase;beat:number;facing:number;hand:Vec3;castHand?:Vec3;castWrist?:Readonly<Vec3>;bowAxis?:Readonly<Vec3>;pose:string;ordinal:number};
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+const wrapAngle=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+
+/** A new target can be directly behind a running hero. Turn during wind-up,
+ * arriving at the gameplay angle on the release frame even on a quick tap. */
+export function movingAimYaw(current:number,action:ActionState,dt:number):number {
+ const delta=wrapAngle(action.angle-current);
+ const remaining=action.kind==='bowAim'?Infinity:actionReleaseAt(action)-action.elapsed;
+ if(remaining<=1e-6)return action.angle;
+ const step=Math.max(dt*Math.PI*5,Math.abs(delta)*dt/(remaining+dt));
+ return Math.abs(delta)<=step?action.angle:current+Math.sign(delta)*step;
+}
+
+/** Steer a little around the action's own hip line. Forward and reverse
+ * travel share a stance, so the lead leg doesn't swap when backing away. */
+export function castingHipYaw(previous:number,authored:number,x:number,z:number,dt:number):number {
+ const sin=Math.sin(authored),cos=Math.cos(authored);
+ const across=x*cos-z*sin,along=x*sin+z*cos;
+ const steer=.30*across*along;
+ const lag=wrapAngle(previous-authored);
+ const offset=steer+(lag-steer)*Math.exp(-dt*12);
+ return authored+Math.max(-.32,Math.min(.32,offset));
+}
+
+/** Distance travelled between two contacts of the same foot, in metres.
+ * The bow keeps a slightly wider, lower stance while the string is drawn. */
+export function castingCycle(speed:number,bow:boolean):number {
+ // Shorten the reach on a feathered stick so a foot never hangs mid-air.
+ return Math.min(bow?2.42:2.34,1.08+speed*(bow?.43:.39),Math.max(.16,2*speed));
+}
+
+export type CastingStep={along:number;lift:number;pitch:number};
+const swingHeight=(bow:boolean,cycle:number)=>(bow?.134:.157)*clamp(cycle/2.1);
+const supportPhase=(phase:number,side:number)=>(phase+(side>0?.31:.81))%1-.5;
+export function sampleCastingStep(out:CastingStep,phase:number,cycle:number,side:number,bow:boolean){
+ // Align mid-support with the existing walk. During contact the ankle moves
+ // backwards by exactly the distance covered by the root, in any direction.
+ const p=supportPhase(phase,side);
+ const contact=Math.min(.25,.25/cycle);
+ if(Math.abs(p)<=contact){out.along=-p*cycle;out.lift=out.pitch=0;return;}
+ // Hermite swing joins the supports with matching velocity at both ends.
+ const duration=1-2*contact,t=((p<0?p+1:p)-contact)/duration;
+ const arc=Math.sin(Math.PI*t)**2;
+ out.along=cycle*(contact*(2*t*t*(3-2*t)-1)-duration*t*(1-t)*(1-2*t));
+ out.lift=arc*swingHeight(bow,cycle);
+ out.pitch=arc*(.33-.56*t)*clamp(cycle/1.2);
+}
+
+// Preserve contact speed and ease the limit of the reach.
+function limitReach(distance:number,limit:number){
+ const t=Math.abs(distance)/limit;
+ if(t<=.6)return distance;
+ if(t>=1.4)return Math.sign(distance)*limit;
+ return Math.sign(distance)*limit*(1-(1.4-t)**2/1.6);
+}
+
+export type CastingFoot=CastingStep&{x:number;z:number;plant:number};
+/** Ankle positions in the stance frame. The near foot opens the stance and
+ * the far foot follows without stepping through the other leg. */
+export function sampleCastingFoot(out:CastingFoot,phase:number,cycle:number,side:number,bow:boolean,across:number,forward:number){
+ sampleCastingStep(out,phase,cycle,side,bow);
+ const lateral=Math.abs(across),back=Math.max(0,-forward);
+ const p=supportPhase(phase,side),support=Math.abs(p)<=.25;
+ const u=support?p:p-Math.sign(p)*.5;
+ // Both feet travel with the same weight transfer, but only the opening
+ // changes their separation. At contact the two speeds add up to root speed.
+ const opening=limitReach(.60*cycle*u,Math.min(.125,cycle*.105));
+ const fade=clamp((Math.abs(u)-.055)/.195);
+ const transfer=.40*cycle*u*(1-fade*fade)**2;
+ const lane=(bow?.145:.14)+.075*lateral;
+ out.x=side*lane-across*(transfer+(support?opening:-opening));
+ out.z=side*.036*lateral+limitReach(forward*out.along,.335-.046*back);
+ // A back step rolls from the ball of the foot towards the heel. Keep the
+ // recovering boot low on side steps, with its toe clear of the ground.
+ const release=clamp((Math.abs(p)-(.085-.035*lateral))/.07);
+ out.plant=1-release*release*(3-2*release);
+ const arc=out.lift/Math.max(.001,swingHeight(bow,cycle));
+ out.pitch*=forward*(.62+.38*arc);
+ out.lift*=arc*(.5+.5*arc)*(.64-.17*lateral-.11*back);
+ out.lift+=.013*(1-out.plant)*clamp(cycle/1.8);
+}
 
 /** Reach the authored recoil promptly, then play its recovery before returning
  * to the current action clock. This is presentation, not a new rule stun. */
@@ -56,6 +136,43 @@ export function actionReleaseAt(action:ActionState):number {
  if(action.kind==='bow')return action.charged?0:.12;
  if(action.kind==='dash')return .04;
  return .25;
+}
+
+// In the native clip most string travel is in frames 4-10 of a 26-frame draw.
+// Ease into the anchor, then use the remaining frames for the shoulder to settle.
+export function bowDrawProgress(progress:number):number {
+ const t=clamp(progress);
+ return t<.62?t*(10/26)/.62:10/26+(16/26)*(t-.62)/.38;
+}
+
+/** The first third of the authored release relaxes the bow. Re-draw
+ * between volley beats and reserve the full follow-through for the last. */
+export function bowShotProgress(elapsed:number,recovery:number,hold:number,interval?:number):number {
+ const relax=hold+(1-hold)/3;
+ if(interval!==undefined){
+  const t=clamp(elapsed/interval),pull=clamp((t-.30)/.70);
+  return t<.30?hold+(relax-hold)*(1-(1-t/.30)**2):relax-(relax-hold)*pull*pull*(3-2*pull);
+ }
+ const snap=Math.min(.052,recovery/3);
+ if(elapsed<snap)return hold+(relax-hold)*(1-(1-clamp(elapsed/snap))**2);
+ const t=clamp((elapsed-snap)/Math.max(.001,recovery-snap));
+ return relax+(1-relax)*t*t*(3-2*t);
+}
+
+/** The first recoil starts at the actual projectile cue. Keep the casting arm
+ * extended briefly before drawing the hand back for the next basic attack. */
+export function staffAttackProgress(action:ActionState,ready:number):number {
+ const release=actionReleaseAt(action);
+ const ease=(n:number)=>{const t=clamp(n);return t*t*(3-2*t);};
+ if(action.elapsed<release){
+  const t=clamp(action.elapsed/release);
+  return ready*(.25+.75*t*t*(2-t));
+ }
+ const t=clamp((action.elapsed-release)/Math.max(.001,action.duration-release));
+ const recoil=ready+(1-ready)*.19;
+ // Skip the repeated setup at the end of the source shoot segment.
+ if(t<.26)return ready+(recoil-ready)*ease(t/.26);
+ return recoil+(1-recoil)*ease((t-.26)/.74);
 }
 
 /** The quad renderer samples its existing authored key poses on the same

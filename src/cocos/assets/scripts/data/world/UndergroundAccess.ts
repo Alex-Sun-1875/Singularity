@@ -5,9 +5,9 @@ type Site={kind:UndergroundAccessKind;name:string;verb:string;way:string;yaw:0|1
 export const bellSluiceFooting={inner:1.49,outer:2.39,front:.32,back:-1.54};
 export const bellSluiceLamp={x:1.94,z:.36,height:1.01};
 export const UNDERGROUND_ACCESS:Readonly<Partial<Record<string,Site>>>={
- 'E01-S07':{kind:'cellar-door',name:'水轮地窖',verb:'下石阶',way:'水轮东侧的石拱下面，旧石阶通向暗仓货栈。',yaw:0,hintFlag:'early:c1-mill-rescue'},
+ 'E01-S07':{kind:'cellar-door',name:'水轮地窖',verb:'下石阶',way:'水轮东侧的石拱下面，旧石阶通向暗仓货栈。',yaw:0,hintFlag:'egg-road-rope'},
  'E01-U1-01':{kind:'cellar-stair',name:'磨坊回程石阶',verb:'上石阶',way:'沿石阶上行，回到断轮磨坊的水轮边。',yaw:0},
- 'u1-bell-sluice-U1-01':{kind:'cellar-door',name:'沉钟闸门',verb:'下干阶',way:'暗仓南侧的石阶通向沉钟闸室，查过水轮边的钟声后可打开。',yaw:0,art:'bell-sluice'},
+ 'u1-bell-sluice-U1-01':{kind:'cellar-door',name:'沉钟闸门',verb:'下干阶',way:'暗仓南侧的石阶通向沉钟闸室，闸室尽头的水渠通往磨坊。',yaw:0,art:'bell-sluice'},
  'u1-bell-sluice-U1-11':{kind:'cellar-stair',name:'暗仓回程石阶',verb:'返回暗仓',way:'沿来时的干阶上行，回到暗仓货栈，水轮地窖仍可返回磨坊。',yaw:0,art:'bell-sluice'},
  'E02-S13':{kind:'mine-head',name:'吊料平台矿梯',verb:'下矿梯',way:'吊料架下的固定梯通向断链矿廊。',yaw:0},
  'E02-U1-03':{kind:'mine-ladder',name:'石场回程矿梯',verb:'攀梯',way:'抓住木架间的梯档，攀回断镐石场。',yaw:180},

@@ -5,10 +5,16 @@ from functools import lru_cache
 import json, hashlib
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-implementation-v18/final'
-OUT=BASE/'media'; OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-implementation-v18/final')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS={
  'BASIC_WAR':('普攻三连','短月牙随三段挥砍衔接',16),
  'WAR_01':('断空斩','两段定向剑气，向前切入',18),
@@ -84,7 +90,7 @@ def proof(gamehash):
   for i in range(im.n_frames):im.seek(i);im.load();ms+=im.info.get('duration',0)
   assert abs(ms-report('WAR_04')['frames']/rate*1000)<11
   gifs.append({'file':name,'frames':im.n_frames,'milliseconds':ms})
- data={'productionIntegration':True,'visualReview':'Inspected actual compiled-game frames, separate from user art acceptance.','gameHash':gamehash,'video':{'frames':count,'fps':30,'seconds':seconds},'gifs':gifs,'shieldChanged':False,'validation':{'typescript':'passed','rules':'157/157 passed','web':'actual test build, no module/texture/pose overrides','taptapDevice':'not verified'},'shots':{s:{'name':SHOTS[s][0],'frames':report(s)['frames'],'events':report(s)['events'],'clips':report(s)['clips'],'maxLayers':max(len(m['warrior']['active']) for m in report(s)['metrics'])} for s in SHOTS},'files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
+ data={'productionIntegration':True,'visualReview':'Inspected actual compiled-game frames, separate from user art acceptance.','gameHash':gamehash,'video':{'frames':count,'fps':30,'seconds':seconds},'gifs':gifs,'shieldChanged':False,'validation':{'typescript':'passed','rules':'157/157 passed','web':'actual test build, no module/texture/pose overrides','taptapDevice':'not verified'},'shots':{s:{'name':SHOTS[s][0],'frames':report(s)['frames'],'events':report(s)['events'],'clips':report(s)['clips'],'maxLayers':max(len(m['warrior']['active']) for m in report(s)['metrics'])} for s in SHOTS},'files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(data['video']))
 if __name__=='__main__':
  gamehash=verify();video();gif();gif(True);stills();proof(gamehash)

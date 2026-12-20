@@ -1,8 +1,9 @@
 // Actual built Cocos actors, weapons and combat effects; isolated local profile.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
 const label=process.argv.includes('--before')?'before':'after',stills=process.argv.includes('--stills');
-const out=path.join(__dirname,'runtime',label);fs.mkdirSync(out,{recursive:true});
+const out=path.join(artWork.output(__dirname,'runtime'),label);fs.mkdirSync(out,{recursive:true});
 const ids=['W01','W02','L01','W07','W08','L02','W11'];
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -46,7 +47,7 @@ const ids=['W01','W02','L01','W07','W08','L02','W11'];
  const rows=[];
  if(process.argv.includes('--inspect-variants')){
   const variants=await page.evaluate(ids=>ids.map(id=>{prepare(id,0);const p=app().actors.player.active.get('player');return {id,pose:p.state,variants:Object.values(p.weapons).flatMap(n=>n.getComponentsInChildren(cc.MeshRenderer)).filter(r=>r.node.activeInHierarchy).map(r=>({node:r.node.name,mesh:r.mesh?.uuid,vertices:r.mesh?.readAttribute(0,'a_position')?.length/3}))};}),ids);
-  fs.writeFileSync(path.join(__dirname,'runtime','weapon-variants.json'),JSON.stringify(variants,null,2));console.log(JSON.stringify(variants));return;
+  fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),'weapon-variants.json'),JSON.stringify(variants,null,2));console.log(JSON.stringify(variants));return;
  }
  if(process.argv.includes('--calibrate-arrow')){
   await page.evaluate(()=>{prepare('W07',0);for(let i=0;i<65;i++)step(0,true);});await page.waitForTimeout(50);

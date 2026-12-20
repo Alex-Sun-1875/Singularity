@@ -1,5 +1,7 @@
 # 发型重整 v2
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 > 后续四款细修、但丁鬓角减薄见 [v3](../3d-hairstyles-v3/README.md)。本目录保留上一轮模型和实际对照，作为细修前的参照。
 
 针对用户指出的“与 2D 不一致、侧脑不好看”，以[已定稿的银白卷发四视图](../2d-concepts/identity-reference-v1/head-identity-master.png)为卷发权威，重新适配四款头发的表面、纹理分区与耳侧、后脑收尾。脸、身体、服装、武器、骨骼和原有 14 组动作共用；这是可切换的 3D 网格，不是替换人物的概念图。
@@ -12,7 +14,7 @@
 
 可编辑源文件：[raphael.blend](raphael.blend)；游戏文件：[raphael-polish.glb](raphael-polish.glb)、[manifest.json](manifest.json)；重建入口：[reproject-rebuild.py](reproject-rebuild.py)。复用项目现有 Blender、Pillow、SciPy 与 Cocos 渲染流程，无新增依赖、测试框架或运行时发型库。
 
-实际渲染：[额前/侧面/后颈](runtime/hairstyles-all-views.jpg)、[后颈四款](runtime/hairstyles-back.jpg)、[同镜头前后对比](runtime/hairstyles-before-after.jpg)、[八方向转动](runtime/hairstyles-turntable.gif)。游戏里按 **B → 发型** 切换，可拖动或用转向按钮查看头部。此前选择记忆、头罩遮挡恢复和移动端入口继续共用。
+实际渲染：额前/侧面/后颈、后颈四款、同镜头前后对比、八方向转动。游戏里按 **B → 发型** 切换，可拖动或用转向按钮查看头部。此前选择记忆、头罩遮挡恢复和移动端入口继续共用。
 
 核验记录：[保存后源文件检查](source-verification.json)、[选择与头罩操作](runtime/selection/report.json)、[美术观察记录](art-review.json)、[接入记录](install-record.json)。工程检查与用户美术认可分开；当前呈现为本轮修改候选，不标记为用户已经验收。
 

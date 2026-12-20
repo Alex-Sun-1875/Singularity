@@ -6,10 +6,16 @@ from itertools import chain
 import json, hashlib, re, shutil
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-integration-v39'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-ultimate-integration-v39')
+OUT=art_work.directory(ART_OUT, 'media')
 CASES=[('training',rank) for rank in range(1,6)]+[('field',5)]
 BANDS={1:'技能1级',2:'技能2–3级',3:'技能4–5级'}
 FPS=30;FRAMES=108
@@ -162,7 +168,7 @@ def proof(summaries,game_hash):
    assert abs(ms-source_frames/rate*1000)<11
    media[name]={'frames':im.n_frames,'milliseconds':ms}
  sources=['capture.cjs','review-fixture.js','media.py']
- data={'status':'production integration captured; visual review pending','productionIntegration':True,'generatedFrames':False,'gameHash':game_hash,'build':'src/cocos/build/concept-2d','profile':'normal test','captureBasis':'Only latest production bundle, its native WarriorSkillEffects and real combat clock. Disposable in-memory level-80 actor; no production dev bypass or persistent user context.','injectedScripts':['review-fixture.js'],'previewInjected':False,'customEffectsInjected':False,'rankWaveCounts':[1,2,2,3,3],'fiveActualRanksCovered':[1,2,3,4,5],'representativeMediaRanks':[1,3,5],'visualWavesAddDamage':False,'damageExplanation':'Additional waves are presentation only; actual skill hits remain the three authored action segments. PureCombat/PureSkills gameplay rules were not changed by this integration.','primaryMedia':'media/three-wave-detail-slow.gif','validation':summaries,'lifecycleLimitation':'Field uses the real pause/close menu. Training uses its real training-range paused branch. The fixture-only forced open(pause) call bypassed the normal training settings route and returned Unknown or unbuilt area: TRAINING; it does not establish a normal training UI or VFX failure.','hudImages':{'training':'src/.tmp/warrior-ultimate-integration-v39/training/rank5/normal-hud.jpg','field':'src/.tmp/warrior-ultimate-integration-v39/field/rank5/normal-hud.jpg'},'priorValidationLogs':['src/.tmp/warrior-v38-integration-tests.log','src/cocos/temp/build-concept-2d-out.log'],'taptapDevice':'not verified','media':media,'sourceFiles':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in sources},'files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'production integration captured; visual review pending','productionIntegration':True,'generatedFrames':False,'gameHash':game_hash,'build':'src/cocos/build/concept-2d','profile':'normal test','captureBasis':'Only latest production bundle, its native WarriorSkillEffects and real combat clock. Disposable in-memory level-80 actor; no production dev bypass or persistent user context.','injectedScripts':['review-fixture.js'],'previewInjected':False,'customEffectsInjected':False,'rankWaveCounts':[1,2,2,3,3],'fiveActualRanksCovered':[1,2,3,4,5],'representativeMediaRanks':[1,3,5],'visualWavesAddDamage':False,'damageExplanation':'Additional waves are presentation only; actual skill hits remain the three authored action segments. PureCombat/PureSkills gameplay rules were not changed by this integration.','primaryMedia':'media/three-wave-detail-slow.gif','validation':summaries,'lifecycleLimitation':'Field uses the real pause/close menu. Training uses its real training-range paused branch. The fixture-only forced open(pause) call bypassed the normal training settings route and returned Unknown or unbuilt area: TRAINING; it does not establish a normal training UI or VFX failure.','hudImages':{'training':'../Singularity-asset-archive/work/warrior-ultimate-integration-v39/training/rank5/normal-hud.jpg','field':'../Singularity-asset-archive/work/warrior-ultimate-integration-v39/field/rank5/normal-hud.jpg'},'priorValidationLogs':['../Singularity-asset-archive/work/warrior-v38-integration-tests.log','src/cocos/temp/build-concept-2d-out.log'],'taptapDevice':'not verified','media':media,'sourceFiles':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in sources},'files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  summaries,game_hash=verify();gifs();single_detail_gif();movies();stages();proof(summaries,game_hash)

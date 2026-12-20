@@ -3,12 +3,18 @@ from pathlib import Path
 import json,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
 ROOT=BASE.parents[2]
-BEFORE=ROOT/'src/.tmp/warrior-silver-cross-v12/final/design'
-AFTER=ROOT/'src/.tmp/warrior-snowblade-v13/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+BEFORE=art_work.path('warrior-silver-cross-v12/final/design')
+AFTER=art_work.path('warrior-snowblade-v13/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
 SHOTS=['BASIC_WAR','WAR_01','WAR_02','WAR_03','WAR_04','WAR_05','WAR_P1','WAR_P2']
 
@@ -82,5 +88,5 @@ assert milliseconds==4800
 report={'method':'Same frozen native Cocos scene, deterministic reset, same skill events, targets, actors, camera and frame times; only design renderer and colour texture changed.',
  'comparison':{'before':'warrior-silver-cross-v12','after':'warrior-snowblade-v13','halfSpeed':True,'frames':im.n_frames,'milliseconds':milliseconds},
  'backgroundChecks':background,'shots':checks,'artAcceptance':'Pending user review','productionIntegration':False}
-(BASE/'comparison-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(ART_OUT/'comparison-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps({'validatedShots':len(checks),'frames':im.n_frames,'milliseconds':milliseconds}))

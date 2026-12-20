@@ -12,12 +12,13 @@ import {UiChrome,UI_PANEL_HEADER as H} from './UiChrome';
 import {GoldPanelHeader} from './GoldPanelHeader';
 import {PreparationSkin as P} from './PreparationSkin';
 import {DoubleGoldFrame} from './DoubleGoldFrame';
+import {backpackTabNotices} from '../../treasure/common/BackpackChests';
 import {PREPARATION_DESIGN as D,servicePanelSize} from './PreparationTheme';
 import {ButtonSurface} from './ButtonSurface';
-export type RpgTab='character'|'appearance'|'equipment'|'packSupplies'|'packMaterials'|'catalog'|'profession'|'allocation'|'skills'|'forge'|'gems'|'achievements';
+export type RpgTab='character'|'appearance'|'equipment'|'packSupplies'|'packMaterials'|'packChests'|'packMaps'|'catalog'|'profession'|'allocation'|'skills'|'forge'|'gems'|'achievements';
 type NavigationTab=[RpgTab,string,string];
 const TABS:NavigationTab[]=[['character','人物','attributes'],['profession','职业','profession'],['allocation','加点','allocation:attributes'],['skills','技能','checks'],['achievements','成就','achievements'],['appearance','外观','appearance']];
-const BAG_TABS:NavigationTab[]=[['equipment','装备','inventory'],['packSupplies','补给','inventory-supplies'],['packMaterials','材料','inventory-materials']];
+const BAG_TABS:NavigationTab[]=[['equipment','装备','inventory'],['packSupplies','补给','inventory-supplies'],['packMaterials','材料','inventory-materials'],['packChests','宝箱','inventory-chests'],['packMaps','藏宝图','inventory-maps']];
 export interface RpgFooterAction {label:string;action:string;enabled?:boolean;primary?:boolean;run?:()=>void;back?:boolean}
 let scrollbarFrame:SpriteFrame|undefined;
 const currentTouch=new Vec2(),initialTouch=new Vec2();
@@ -41,7 +42,7 @@ export class RpgPanel {
  private readonly header:GoldPanelHeader;
  readonly headerY:number;readonly referenceLayout:boolean;readonly wornSocketRise:number;readonly logicalPixel:number;
  readonly panel:Node;readonly width:number;readonly height:number;readonly hit:number;readonly gap:number;readonly font:number;readonly minFont:number;readonly margin:number;readonly bodyTop:number;readonly bodyBottom:number;readonly footerY:number;readonly scale:number;readonly mobile=sys.isMobile;
- constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false,title?:string,hasFooter=true,dismissOnBackdrop=true){
+ constructor(readonly hud:Hud,readonly game:GameSession,active:RpgTab,name:string,readonly expanded=false,title?:string,hasFooter=true,dismissOnBackdrop=true,returnAction?:string){
   hud.clearModal();const backdrop=hud.node('RpgBackdrop',hud.modal,0,0,hud.width,hud.height);backdrop.addComponent(BlockInputEvents);const dark=backdrop.addComponent(CompactGraphics);dark.fillColor=new Color(C.background.r,C.background.g,C.background.b,D.shell.backdropAlpha);dark.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);dark.fill();
   if(dismissOnBackdrop){const dismiss=backdrop.addComponent(Button);dismiss.transition=Button.Transition.NONE;backdrop.on(Button.EventType.CLICK,()=>hud.actions.click('close'));}
   const safe=sys.getSafeAreaRect(false),left=-hud.width/2+safe.x,right=left+safe.width,bottom=-hud.height/2+safe.y,top=bottom+safe.height;
@@ -64,8 +65,7 @@ export class RpgPanel {
   this.hit=D.interaction.hitLogical*ratio;this.gap=D.interaction.gapLogical*ratio;this.minFont=D.typography.minimumLogical*ratio;this.font=Math.max(D.typography.body*this.scale,this.minFont);this.margin=D.shell.margin*this.scale;
   const centerX=compact?Math.max(left+edge+this.width/2,Math.min(0,right-edge-this.width/2)):(left+right)/2;
   const shell=hud.node('RpgDialog',hud.modal,centerX,(top+bottom)/2,this.width,this.height);shell.addComponent(BlockInputEvents);
-  // The quest tracker and this dialog share the same rounded, two-lip metal component.
-  const skinScale=D.frame.pixelScaleLogical*ratio;UiSkin.panel(shell,this.width,this.height,C.background,'panel',false,skinScale,D.frame.asset);
+  const skinScale=D.frame.pixelScaleLogical*ratio;UiSkin.panel(shell,this.width,this.height,C.background,'panel',false,skinScale);
   this.panel=hud.node(name,shell,0,0,this.width,this.height);this.panel.addComponent(BlockInputEvents);
   const mask=this.panel.addComponent(Mask);mask.type=Mask.Type.GRAPHICS_STENCIL;const clip=mask.subComp as Graphics,inset=D.frame.clipInsetSource*skinScale;
   clip.clear();clip.roundRect(-this.width/2+inset,-this.height/2+inset,this.width-2*inset,this.height-2*inset,D.frame.clipRadiusSource*skinScale);clip.fill();
@@ -85,14 +85,14 @@ export class RpgPanel {
   // Keep header content clear of the host menu even when the dismiss control moved left.
   const rightLimit=GoldPanelHeader.contentRight(hud,shell.position,headerY,this.hit,this.gap);
   this.navigation(active,headerY+this.wornSocketRise,faceY,ratio,rightLimit,title);
-  this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,glyphOffsetY:faceY-headerY,viewport:hud,action:'close'},()=>hud.actions.click('close'));
+  this.header=GoldPanelHeader.attach(this.panel,{width:this.width,unit:ratio,hit:this.hit,centerY:headerY,glyphOffsetY:faceY-headerY,viewport:hud,action:returnAction??'close',dismissSide:returnAction?'left':'auto'},()=>hud.actions.click(returnAction??'close'));
   this.footerY=-this.height/2+this.gap+this.hit/2;this.bodyTop=Math.min(headerBottom,headerY-this.hit/2)-this.gap;this.bodyBottom=hasFooter?this.footerY+this.hit/2+this.gap:-this.height/2+this.gap;
   this.divider(this.panel,headerBottom);if(hasFooter)this.divider(this.panel,this.bodyBottom-this.gap/2);
  }
  private navigation(active:RpgTab,hitY:number,y:number,ratio:number,rightLimit:number,title?:string):void {
   const {header,typography,colorRoles}=D,u=this.scale;
   const bag=BAG_TABS.some(([id])=>id===active),workshop=active==='forge'||active==='gems';
-  const tabs=bag?BAG_TABS:this.hud.trainingRange?TABS.filter(([id])=>id!=='achievements'):TABS;
+  const tabs=bag?this.hud.trainingRange?BAG_TABS.slice(0,3):BAG_TABS:this.hud.trainingRange?TABS.filter(([id])=>id!=='achievements'):TABS;
   if(workshop||active==='catalog'){
    const edge=this.hit+this.gap+H.inset*ratio,left=-this.width/2+edge,right=Math.min(this.width/2-edge,rightLimit);
    const goldW=Math.min(125*u,(right-left)*.28),textW=Math.max(1,workshop?this.x(260)-left:right-left-goldW-this.gap);
@@ -155,6 +155,7 @@ export class RpgPanel {
    scroll.scrollToOffset(new Vec2(Math.min(span-available,Math.max(0,(index+.5)*(w+gap)-available/2)),0),0);
    parent=content;firstX=w/2;tabY=0;
   }
+  const badges=bag&&!this.hud.trainingRange?backpackTabNotices(this.game.state):undefined;
   tabs.forEach(([id,title,action],index)=>{
    const button=this.tab(parent,title,firstX+index*(w+gap),tabY,w,action,false,y-hitY);
    const label=button.getComponentInChildren(Label)!;
@@ -162,6 +163,8 @@ export class RpgPanel {
    label.lineHeight=label.fontSize*typography.lineHeight;
    label.color=id===active?F.color(this.expanded?colorRoles.selected:'state.running'):this.expanded?F.color(colorRoles.ink):C.ink;
    if(this.referenceLayout)button.getComponent(UITransform)!.height=header.referenceHitHeight*u;
+   if((id==='packChests'||id==='packMaps')&&badges?.[id])
+    this.hud.chestNotice(button,Math.min(w/2-3*ratio,title.length*label.fontSize/2+7*ratio),y-hitY+8*ratio,ratio);
    if(id!==active)return;
    const underlineY=y-hitY-(this.referenceLayout?header.underlineOffset*u:12*ratio);
    const ruleWidth=Math.min(header.underlineWidth,(w+gap/2)/u);

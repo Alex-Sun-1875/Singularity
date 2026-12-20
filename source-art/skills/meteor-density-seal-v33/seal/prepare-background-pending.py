@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -45,7 +51,7 @@ d.text((12,310),'原稿圈内暖橙褐反光；本版仅新增光学底色，不
 preview.paste(composite.resize((628,628)),(646,54))
 preview.paste(composite.resize((628,402)),(12,375))
 d.text((12,810),'纹理正视仍为严格正圆；下左仅示正常相机投影，网格不进生产素材',font=small,fill='#eec98f')
-preview.save(HERE/'seal-background-proposal-r1.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'seal-background-proposal-r1.jpg',quality=95,subsampling=0)
 old=np.asarray(ink,dtype=np.int16);new=np.asarray(filled,dtype=np.int16);core=old[...,3]>.95*255
 max_core_rgb_delta=int(np.abs(new[...,:3][core]-old[...,:3][core]).max())
 record=dict(status='pending root confirmation after active build finishes; production untouched',

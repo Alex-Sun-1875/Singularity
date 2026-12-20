@@ -57,7 +57,7 @@
 - `npm run check`、`npm run check:core`通过；复用的111项现有测试全部通过。
 - 临时规则审阅覆盖106件装备的容量与上限、＋6开第三条、战斗暴击与属性实效、生命不免费恢复、传承不刷新、v1免费迁移、篡改拒绝和保存失败重试。结果：[rules-review.json](../../src/cocos/test-results/random-forging-v2/rules-review.json)。
 - Cocos Creator 3.8.8构建完成。浏览器实际点击检查覆盖强化扣费／重复点击、人物加点预览与应用、技能升阶与换槽、存档重载；独立浏览器上下文使用合法任务／掉落取得装备并配置审阅等级、资源，不修改用户存档。结果：[browser-review.json](../../src/cocos/test-results/random-forging-v2/browser-review.json)。
-- 默认本地试玩入口已同步为 [7469端口](http://127.0.0.1:7469/?view=2d&player=3d&progression=natural)，同步前保留旧入口文件；未清除用户存档。四屏对照见[实际运行总览](../../source-art/ui/character-panels-bg3-v2/review/runtime-panels-v2.jpg)。运行截图位于[审阅目录](../../src/cocos/test-results/random-forging-v2/)，与位图概念稿分开保存。截图中的属性和装备来自审阅存档，不是写死在界面里的设计示例。
+- 默认本地试玩入口已同步为 [7469端口](http://127.0.0.1:7469/?view=2d&player=3d&progression=natural)，同步前保留旧入口文件；未清除用户存档。四屏对照见实际运行总览。运行截图位于[审阅目录](../../src/cocos/test-results/random-forging-v2/)，与位图概念稿分开保存。截图中的属性和装备来自审阅存档，不是写死在界面里的设计示例。
 - Web预览可验证布局及本地交互；真实TapTap AppID下的入口、胶囊安全区、触控、前后台恢复、存档、分包及真机性能仍待平台验收。本轮没有上传或发布平台版本。
 
 后续单条重铸、适用抗性、装备比较的更完整差值展示，以及更细的全身培养平衡，继续作为后续任务；本次不以概念文案冒充已实现功能。

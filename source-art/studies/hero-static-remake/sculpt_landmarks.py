@@ -6,6 +6,13 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import RBFInterpolator, PchipInterpolator
 from scipy.spatial import Delaunay
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 P=Path(__file__).parent
 # z, half width, side depth, center-to-side frontal depth landmarks
 rows=[
@@ -112,5 +119,5 @@ for r0,r1 in zip(rows_i,rows_i[1:]):
  for a,b,c,d in zip(r0[:-1],r0[1:],r1[1:],r1[:-1]):faces.extend([(a,c,b),(a,d,c)])
 verts=np.array(verts);faces=np.array(faces,dtype=np.int32)
 # Physical scale: 21 cm head, natural adult proportions. Tilt/pose set in Blender.
-np.savez(P/'face_landmark_surface.npz',vertices=verts,faces=faces,control_points=ctrl,control_depth=vals)
+np.savez(ART_OUT/'face_landmark_surface.npz',vertices=verts,faces=faces,control_points=ctrl,control_depth=vals)
 print('Landmark facial surface:',verts.shape,faces.shape,'RBF controls:',len(ctrl))

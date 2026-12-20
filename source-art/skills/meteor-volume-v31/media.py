@@ -4,6 +4,12 @@ from fractions import Fraction
 import argparse, hashlib, json, math
 import av
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];FPS=30
 STAGES=[(.05,'冲击开始'),(.25,'火浪前锋外扩'),(.65,'立体翻卷'),(1.25,'爆燃后收势'),(1.65,'收势向余火过渡'),(4.60,'退火结束')]
@@ -85,15 +91,15 @@ def stages(shot):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--stage',default='after');p.add_argument('--baseline-stage',default='before');p.add_argument('--visual-baseline-stage',default='before');p.add_argument('--rank',type=int,default=1);p.add_argument('--empty',action='store_true');p.add_argument('--verify-only',action='store_true');p.add_argument('--local-candidate',action='store_true')
- args=p.parse_args();folder=HERE/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ args=p.parse_args();folder=ART_OUT/f'{args.stage}{"-empty" if args.empty else ""}-r{args.rank}'
  report,shot,cache=load(folder);result=verify(report,shot,cache);points=stages(shot)
- comparison=None;before=HERE/f'{args.baseline_stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ comparison=None;before=ART_OUT/f'{args.baseline_stage}{"-empty" if args.empty else ""}-r{args.rank}'
  if args.stage!='before' and (before/'capture.json').exists():
   old_report,old_shot,old_cache=load(before);old=verify(old_report,old_shot,old_cache)
   fields=['casts','releases','hits','damage','positiveHitEvents','misses','criticalHits','maxCooldown']
   comparison={'baselineStage':args.baseline_stage,'sameIndependentSkillSequence':True,'numbersEqual':all(abs(old[k]-result[k])<1e-8 for k in fields),
               'beforeCompiledSha256':old_report['gameHash'],'before':{k:old[k] for k in fields},'after':{k:result[k] for k in fields}}
- history=None;visual_before=HERE/f'{args.visual_baseline_stage}{"-empty" if args.empty else ""}-r{args.rank}'
+ history=None;visual_before=ART_OUT/f'{args.visual_baseline_stage}{"-empty" if args.empty else ""}-r{args.rank}'
  if args.stage!='before' and (visual_before/'capture.json').exists():
   visual_report,visual_shot,visual_cache=load(visual_before);visual_result=verify(visual_report,visual_shot,visual_cache)
   history={'stage':args.visual_baseline_stage,'compiledSha256':visual_report['gameHash'],'actualResults':visual_result,

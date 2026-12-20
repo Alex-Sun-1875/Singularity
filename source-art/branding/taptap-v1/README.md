@@ -1,5 +1,7 @@
 # 剑与火：破晓之战 · 图标与封面 v1
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10，为 TapTap 小游戏制作。视觉主题是**燃焰长剑、青灰群山与破晓金光**：银蓝剑刃、黄铜护手与剑首、金红火焰，配合游戏现有的山谷、石桥、旧镇与暖金界面。采用器物与环境构图，不改动已确认的主角外貌。
 
 ## 交付文件
@@ -25,7 +27,7 @@
 - 原始输出：[`icon-generated.png`](icon-generated.png) 为 1254×1254，[`cover-generated.png`](cover-generated.png) 为 1672×941。保留原件，最终规格经本地 Lanczos 缩放/裁切；两个封面包含适量上采样，不能表述为模型原生 1920/1440 输出。
 - 最终提示词原文与生成状态见 [`prompts.json`](prompts.json)。生成成功与美术检查分开记录，文件尺寸、SHA-256、字体来源及验收结论见 [`manifest.json`](manifest.json)。
 - 本地处理：[`export.py`](export.py) 使用已有 Pillow 完成可重复的中文排版、金属字面、尺寸导出和压缩；未使用生成模型修字。标题使用系统已安装的 Noto Serif SC 可变字体，主标题900、次标题650字重；仅输出位图，没有分发字体文件。字体为 [SIL OFL 1.1](https://github.com/notofonts/noto-cjk/blob/main/Serif/LICENSE)。
-- 无损排版母版保留为 `title-logo.png`、`cover-landscape-master.png`、`cover-square-master.png`；缩略检查见 [`preview.jpg`](preview.jpg)。
+- 无损排版母版保留为 `title-logo.png`、`cover-landscape-master.png`、`cover-square-master.png`；缩略检查见 `preview.jpg`。
 - 助手已视觉复核中文文字、构图、整剑边缘、图标48/64像素辨识度及两种封面；格式、尺寸、非透明图标及两张封面小于2MB通过文件检查。用户于2026-11-10明确选择沿用本第一版（燃焰长剑与破晓群山）；平台审核未进行。
 
 在仓库根运行 `python source-art/branding/taptap-v1/export.py` 可重新排版导出，需本机已有 `C:/Windows/Fonts/NotoSerifSC-VF.ttf`；更换字体后应重新复核字形和版式。重新导出会将美术验收状态重置为待检查。

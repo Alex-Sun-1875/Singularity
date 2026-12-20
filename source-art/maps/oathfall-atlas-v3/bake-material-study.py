@@ -7,6 +7,11 @@ import json, math, random, sys, uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
 from seamless_tiles import join_edges, periodic_resize
 from districts import districts,coasts,inlets,frontages
 from river_rooms import rooms
@@ -20,7 +25,7 @@ river_art = current/'riverbend'
 root = source.parents[2]
 resources = root/'src/cocos/assets/resources'
 art = resources/'flat2d/terrain-v1'
-output = root/'src/.tmp/expedition-material-study'
+output = art_work.path('expedition-material-study')
 output.mkdir(exist_ok=True,parents=True)
 regions = json.loads((source/'regions.js').read_text(encoding='utf8').split('const regions = ')[1].strip().rstrip(';'))
 regions['82'] = dict(title='葬日龙狱', img='../oathfall-atlas-v2/08-sunshackle.png', start='1',
@@ -632,13 +637,13 @@ def bake(key):
     lamps=[]
     for (i,(x,y)),code in (zip(sites.items(),symbols.split()) if coast else []):
         # Character-scale frontage, following AreaDefinitions' tower/house/gate sizes.
-        size={'C0':13.4,'C1':7.8,'W6':6.2,'W14':2.2,'G3':5.8,'S0':3.3,'S1':7.2,
+        size={'C0':13.4,'C1':7.8,'W6':6.2,'W14':2.2,'S0':3.3,'S1':7.2,
               'S2':5.9,'S3':6.3,'H0':8.5,'H1':5.8,'H6':8.4,'H8':6.7,'B0':5.8,'B1':1.16,'E4':3.2,'E5':3.6,'T8':4.5}.get(code,
                11.8 if code[0] in 'CGV' else 9.6 if code[0] in 'HRS' else 5.2)
         if code[0]=='Q':size=[8.75,5.45,9.75,8.9,8.05,8.5,7.4,8.9,3.9][int(code[1:])]
         entry=i in rooms[key]
         size={'N1':2.65,'N2':1.78,'N3':7.4,'N4':8.5,'N5':3.9,'N6':6.4,'N7':3.1,'N8':1.7,
-                  'W0':5.5,'W1':5,'Q8':3.4,'W6':5.6,'T3':3.7,'S7':4.7,'S0':2.1,'S4':2.3,'G3':4.8}.get(code,size)
+                  'W0':5.5,'W1':5,'Q8':3.4,'W6':5.6,'T3':3.7,'S7':4.7,'S0':2.1,'S4':2.3}.get(code,size)
         if entry:
             size={'D0':7.2,'D1':8.2,'D2':6,'D3':7.3,'D4':8.9,'V1':6.1,'Q1':5.3}.get(code,min(size,7.7))
         options=[]
@@ -832,7 +837,7 @@ if __name__=='__main__':
         publish_surfaces(night_tiles)
     if any(k in frontages for k in keys):
         river_codes=sorted(set(' '.join(frontages.values()).split())|set(
-            'S2 H8 W14 R2 R3 T3 T8 W0 S7 S0 T1 T2 P7 H1 W1 W2 V1 S1 P5 W10 W8 P4 P11 E2 E3 E4 E5 B0 B1 B2 T0 T4 T5 T6 T7 T10 T11 N0 N1 N2 N3 N4 N5 N6 N7 N8 C6 Q3 R6 H7 G3 G8 S6 S5 W6 P11 R1 R7 S4 W10 S0 R4 G4'.split()))
+            'S2 H8 W14 R2 R3 T3 T8 W0 S7 S0 T1 T2 P7 H1 W1 W2 V1 S1 P5 W10 W8 P4 P11 E2 E3 E4 E5 B0 B1 B2 T0 T4 T5 T6 T7 T10 T11 N0 N1 N2 N3 N4 N5 N6 N7 N8 C6 Q3 R6 H7 G8 S6 S5 W6 P11 R1 R7 S4 W10 S0 R4 G4'.split()))
         river_uv=river_assets(river_codes)
         bank_uv=bank_assets()
         # A single changed prop can repack the common sheet. Preserve the UVs

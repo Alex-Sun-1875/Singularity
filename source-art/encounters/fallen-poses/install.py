@@ -4,6 +4,13 @@ import json
 import uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 from reference import GROUPS, HERE, RES, directory, reference
 
 # Durations, contact time (normalized), angle before impact, vertical compression.
@@ -89,4 +96,4 @@ if __name__ == '__main__':
             x,y=150*i,(n-1)*92
             proof.paste(sprite,(x+(150-sprite.width)//2,y+65-sprite.height),sprite)
             draw.text((x+5,y+69),key,fill=(251,248,231))
-    proof.save(HERE/'contact.jpg',quality=91)
+    proof.save(ART_OUT/'contact.jpg',quality=91)

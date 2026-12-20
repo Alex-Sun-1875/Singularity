@@ -1,0 +1,223 @@
+{
+  "url": "http://127.0.0.1:7469/?view=2d&player=3d",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "asset": {
+    "name": "161878f0-bbbe-4402-ab66-e3ceaf967a08.81d6a.mp3",
+    "bytes": 1537138,
+    "sha256": "b678f8a02c602d21dfbec935f05be9cb72a765c31d4608720174cde0e13f241f"
+  },
+  "steps": [
+    {
+      "label": "first touch",
+      "area": "S01-T1",
+      "menu": "opening",
+      "time": 0.418,
+      "volume": 0.07778399999986091,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "cinematic",
+      "area": "S01-T1",
+      "menu": "",
+      "time": 0.701,
+      "volume": 0.13,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "inn",
+      "area": "S01-T1",
+      "menu": "",
+      "time": 1.886,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "area rebuild",
+      "area": "S31",
+      "menu": "",
+      "time": 3.187,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "area rebuild",
+      "area": "S32",
+      "menu": "",
+      "time": 4.053,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "menu",
+      "area": "S32",
+      "menu": "pause",
+      "time": 4.868,
+      "volume": 0.13,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "music off",
+      "area": "S32",
+      "menu": "pause",
+      "time": 4.869,
+      "volume": 0,
+      "playing": false,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "music on",
+      "area": "S32",
+      "menu": "pause",
+      "time": 5.564,
+      "volume": 0.13,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "before suspend",
+      "area": "S32",
+      "menu": "",
+      "time": 6.381,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "background hook",
+      "area": "S32",
+      "menu": "",
+      "time": 6.382,
+      "volume": 0,
+      "playing": false,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "foreground hook",
+      "area": "S32",
+      "menu": "",
+      "time": 7.901,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "range",
+      "area": "TRAINING",
+      "menu": "",
+      "time": 10.401,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 0,
+      "dropped": 0
+    },
+    {
+      "label": "attacks",
+      "area": "TRAINING",
+      "menu": "",
+      "time": 11.102,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 2,
+      "dropped": 0
+    },
+    {
+      "label": "out of range",
+      "area": "S32",
+      "menu": "",
+      "time": 12.051,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 2,
+      "dropped": 0
+    },
+    {
+      "label": "loop end",
+      "area": "S32",
+      "menu": "",
+      "time": 75.352,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 2,
+      "dropped": 0
+    },
+    {
+      "label": "loop return",
+      "area": "S32",
+      "menu": "",
+      "time": 0.002,
+      "volume": 0.28,
+      "playing": true,
+      "sources": 1,
+      "played": 2,
+      "dropped": 0
+    }
+  ],
+  "retry": {
+    "abortedRequests": 4,
+    "failed": {
+      "path": "audio/music/first-light-road",
+      "enabled": true,
+      "failed": true,
+      "loaded": false,
+      "loading": false,
+      "requested": true,
+      "suspended": false,
+      "playing": false,
+      "volume": 0,
+      "currentTime": 0,
+      "duration": 0,
+      "loop": true
+    },
+    "recovered": {
+      "path": "audio/music/first-light-road",
+      "enabled": true,
+      "failed": false,
+      "loaded": true,
+      "loading": false,
+      "requested": true,
+      "suspended": false,
+      "playing": true,
+      "volume": 0.05911733333319426,
+      "currentTime": 0.3175000000000008,
+      "duration": 76.826122,
+      "loop": true
+    }
+  },
+  "errors": [],
+  "passed": true
+}

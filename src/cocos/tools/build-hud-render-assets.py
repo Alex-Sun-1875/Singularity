@@ -185,7 +185,6 @@ def panel_atlas():
     # CLAMP_TO_EDGE behavior. The other rectangles have padding on all sides.
     regions = {
         'leather-inset-v8': (2, 2, 256, 256),
-        'unified-gold-panel-v13': (2, 262, 256, 128),
         'bar-track': (0, 394, 512, 32),
         'bar-health-fill': (2, 430, 488, 12),
         'bar-focus-fill': (2, 446, 488, 12),
@@ -251,7 +250,7 @@ def frame_pair_atlases():
     """Shared frame pairs at original RGBA size, retaining native nine-slicing."""
     paths, regions = {}, {}
     for shape, height, names in [
-        ('panel', 512, ['double-gold-inset-v6', 'double-gold-frame-v6', 'double-gold-frame-rpg-v4']),
+        ('panel', 512, ['double-gold-inset-v6', 'double-gold-frame-v6']),
         ('capsule', 128, ['menu-pill-inset-v5', 'menu-pill-frame-v5']),
     ]:
         atlas = Image.new('RGBA', (516 * len(names), height + 4))

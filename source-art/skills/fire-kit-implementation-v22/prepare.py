@@ -3,9 +3,16 @@ from pathlib import Path
 import json,uuid,hashlib
 from PIL import Image,ImageFilter,ImageDraw
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 DEST=ROOT/'src/cocos/assets/resources/vfx/production'
-(HERE/'assets').mkdir(parents=True,exist_ok=True);(HERE/'media').mkdir(exist_ok=True)
+(HERE/'assets').mkdir(parents=True,exist_ok=True);(art_work.directory(ART_OUT, 'media')).mkdir(exist_ok=True)
 reference=Image.open(HERE.parent/'fire-selected-reference-v18/user-selected-effect.jpg').convert('RGB')
 def isolate(box,ellipse=False):
  im=reference.crop(box);p=np.asarray(im,dtype=np.float32)/255
@@ -56,7 +63,7 @@ for name in ['fire-pyro-v7','fire-low-rolls-v7','fire-bolt-v9']:
 plume.save(HERE/'assets/selected-plume-extracted.png')
 sheet=Image.new('RGB',(768,512),'#6d665e')
 sheet.paste(plume,(50,70),plume);seal=assets['fire-jet-seal-v22'].resize((350,170));sheet.paste(seal,(375,265),seal)
-sheet.save(HERE/'media/extraction-check.jpg',quality=93)
+sheet.save(ART_OUT/'media/extraction-check.jpg',quality=93)
 record={'source':'../fire-selected-reference-v18/user-selected-effect.jpg','method':'Warm emissive alpha extraction with neutral-background chroma removal; preserve selected plume shape. Sixteen small periodic warps animate the plume. Small arrays rebuild the selected simple double ring and three broad curls as deterministic paths, with no JPEG flame contamination on the ground. Existing v5 lifecycle/bolt assets reused. No new generative model.','jetCrop':[447,260,548,405],'generatedImages':False,'assets':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (HERE/'assets').glob('*.png')}}
 (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps(record,ensure_ascii=False),flush=True)

@@ -27,7 +27,7 @@ UAL={'idle':('Idle_Loop',True),'walk':('Walk_Loop',True),'run':('Jog_Fwd_Loop',T
 
 def prepare_library(identity,production=False):
     """Use the maintained retarget operator, then adapt timing and floor only."""
-    path=SOURCE/(identity+'.blend') if production else ROOT/'src/.tmp/character-fidelity'/('draft-'+identity+'.blend')
+    path=SOURCE/(identity+'.blend') if production else ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('draft-'+identity+'.blend')
     bpy.ops.wm.open_mainfile(filepath=str(path));scene=bpy.context.scene;scene.render.fps=30
     rig=next(o for o in bpy.data.objects if o.type=='ARMATURE')
     rig.animation_data.action=bpy.data.actions['idle'];scene.frame_set(1)
@@ -139,7 +139,7 @@ def register():
 
 
 def retarget(identity,clip,file):
-    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'src/.tmp/character-fidelity'/('draft-'+identity+'.blend')))
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('draft-'+identity+'.blend')))
     register()
     scene=bpy.context.scene;scene.render.fps=30
     rig=next(o for o in bpy.data.objects if o.type=='ARMATURE')
@@ -151,11 +151,11 @@ def retarget(identity,clip,file):
     action.name='CMU_'+file;action.use_fake_user=True
     print('[MOCAP_RAW]',clip,file,action.name,list(action.frame_range),flush=True)
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'src/.tmp/character-fidelity'/('mocap-'+file+'.blend')),relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('mocap-'+file+'.blend')),relative_remap=False)
 
 
 def prepare(identity,draft=True):
-    destination=ROOT/'src/.tmp/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend')
+    destination=ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend')
     bpy.ops.wm.open_mainfile(filepath=str(destination))
     scene=bpy.context.scene;scene.render.fps=30
     rig=next(o for o in bpy.data.objects if o.type=='ARMATURE')
@@ -163,7 +163,7 @@ def prepare(identity,draft=True):
     grip={pb.name:pb.rotation_quaternion.copy() for pb in rig.pose.bones if any(n in pb.name for n in ['index_','middle_','ring_','pinky_','thumb_'])}
     sources={}
     for clip,(file,start,end,duration,loop) in SELECTIONS.items():
-        rawpath=ROOT/'src/.tmp/character-fidelity'/('mocap-'+file+'.blend')
+        rawpath=ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('mocap-'+file+'.blend')
         with bpy.data.libraries.load(str(rawpath)) as (available,loaded):loaded.actions=['CMU_'+file]
         sources[clip]=loaded.actions[0]
     reports={}

@@ -4,9 +4,16 @@ from shutil import copy2
 import math
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
 
-OUT = Path(__file__).resolve().parent
-ROOT = OUT.parents[2]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+OUT = ART_OUT
 RAW = Path(r'C:\Users\Alexa\.codex\generated_images\01a1e07a-ae0c-79f3-83e9-6d9363988a5b')
 FONT = r'C:\Windows\Fonts\msyh.ttc'
 BOLD = r'C:\Windows\Fonts\msyhbd.ttc'
@@ -16,7 +23,7 @@ copy2(RAW / 'exec-72e45fa5-dc9c-4829-ae32-b65174ae12b1.png', OUT / '01-four-clas
 
 # Extract only the orange/ivory linework from the generated pattern study.
 # This derivative is for static mockup composition, not an approved runtime texture.
-sheet = Image.open(OUT / '02-patterns-and-states.png').convert('RGB')
+sheet = Image.open(HERE / '02-patterns-and-states.png').convert('RGB')
 crop = sheet.crop((81, 137, 501, 557))
 pattern = Image.new('RGBA', crop.size)
 pixels = []
@@ -121,7 +128,7 @@ overview = Image.new('RGB',(1600,740),'#211a15')
 od = ImageDraw.Draw(overview)
 od.text((28,18),'剑与火｜四职业特效与技能范围圈 · 首版提案',font=ImageFont.truetype(BOLD,30),fill=gold)
 for name,box in [('01-four-class-direction.png',(24,83,796,598)),('02-patterns-and-states.png',(804,83,1576,598))]:
-    im=Image.open(OUT/name).convert('RGB').resize((772,515),RESAMPLE)
+    im=Image.open((HERE if name == '02-patterns-and-states.png' else OUT)/name).convert('RGB').resize((772,515),RESAMPLE)
     overview.paste(im,(box[0],box[1]))
 od.text((28,626),'01 四职业特效方向    02 范围圈纹样与状态    03 现有HUD内的陨石终极合成稿',font=ImageFont.truetype(FONT,25),fill=cream)
 od.text((28,678),'2026-11-16 · 静态设计候选 · 待用户审阅 · 未改游戏代码或资源',font=ImageFont.truetype(FONT,21),fill=cream)

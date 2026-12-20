@@ -4,9 +4,16 @@ from fractions import Fraction
 import hashlib,json,os
 import av,numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-aura-v9'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-aura-v9')
+OUT=art_work.directory(ART_OUT, 'media')
 BEFORE=CACHE/'opacity-before/WAR_01';AFTER=CACHE/'final/design/WAR_01'
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
 def font(size,bold=False):return ImageFont.truetype(str(FONT/('msyhbd.ttc' if bold else 'msyh.ttc')),size)

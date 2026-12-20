@@ -7,6 +7,12 @@ from pathlib import Path
 import hashlib, json, uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -122,11 +128,11 @@ board=Image.new('RGB',(1080,660),'#272e2b')
 board.paste(im.resize((1040,513)),(20,12))
 preview=base.resize((1040,520));board=Image.new('RGB',(1080,1080),'#272e2b')
 board.paste(im.resize((1040,513)),(20,12));board.paste(preview,(20,550),preview)
-board.save(HERE/'burst-extraction-review.jpg',quality=95)
+board.save(ART_OUT/'burst-extraction-review.jpg',quality=95)
 meta={'source':'approved-reference.png','sourceSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'crop':BOX,'anchorSourcePx':ANCHOR,
  'anchorUV':[(ANCHOR[0]-BOX[0])/(BOX[2]-BOX[0]),(ANCHOR[1]-BOX[1])/(BOX[3]-BOX[1])],
  'method':'Neutral-floor channel regression with full broad fire body; masks protect actors/text, small stone occlusions interpolated from immediate neighbours, 5px closing rejects baked dark tile joints; 16 forward-flow frames with pinned nucleus. Deterministic Pillow/NumPy, no new generation.',
- 'asset':str(target.relative_to(ROOT)),'size':atlas.size,'cell':[W,H],'frames':16,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
+ 'asset':str(art_work.relative(target, ROOT)),'size':atlas.size,'cell':[W,H],'frames':16,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
  'review':{'extraction':'pending visual review','native':'pending','userAcceptance':'pending'}}
 (HERE/'burst-provenance.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
 print(json.dumps(meta,ensure_ascii=False))

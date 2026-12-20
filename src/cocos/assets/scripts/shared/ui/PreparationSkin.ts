@@ -2,6 +2,7 @@ import {Graphics,Label,Node} from 'cc';
 import {CompactMask as Mask} from './CompactMask';
 import type {RpgPanel} from './RpgPanel';
 import {UiSkin} from './UiSkin';
+import {HAIRSTYLE_ICONS} from '../../actors/runtime/Hairstyles';
 import {PREPARATION_DESIGN as D,preparationSkinAsset} from './PreparationTheme';
 import {UI_COLORS as C} from './UiTheme';
 import {FeedbackView as F} from './FeedbackView';
@@ -13,7 +14,7 @@ export class PreparationSkin {
   const s=D.dressingRoom;
   return Math.min(w*.92,(h*(1-s.headroom)-roomH*s.platformFromBottom)*s.figureAspect);
  }
- static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number,minFeet=0,hair?:string){
+ static characterStage(ui:RpgPanel,parent:Node,x:number,y:number,w:number,h:number,minFeet=0){
   const u=ui.scale,s=D.dressingRoom,stage=ui.hud.node('RaphaelDressingRoom',parent,x,y,w*u,h*u);
   const mask=stage.addComponent(Mask);mask.type=Mask.Type.GRAPHICS_STENCIL;
   const g=mask.subComp as Graphics;g.clear();g.roundRect(-w*u/2,-h*u/2,w*u,h*u,4*u);g.fill();
@@ -21,6 +22,8 @@ export class PreparationSkin {
   this.art(ui,stage,'dressing-room',0,(roomH-h)*u/2,roomH*s.roomAspect,roomH);
   const feet=roomH*s.platformFromBottom,figureH=this.characterFigureWidth(w,h,roomH)/s.figureAspect;
   const floor=(-h/2+feet)*u;
+  const selected=ui.hud.hairstyles.find(style=>style.selected);
+  const hair=selected&&HAIRSTYLE_ICONS[selected.id];
   if(hair){
    // Match the opening screen's 300-unit figure and hair anchors.
    const k=figureH*u/300;

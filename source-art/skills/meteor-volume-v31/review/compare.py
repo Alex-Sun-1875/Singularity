@@ -3,12 +3,18 @@ from pathlib import Path
 import json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
 RES=ROOT/'src/cocos/assets/resources/vfx/production'
 reference=Image.open(ROOT/'source-art/skills/fire-distinct-shapes-design-v29/fire-distinct-shapes-v29.png').convert('RGB')
-native=Image.open(ROOT/'src/.tmp/fire-distinct-runtime-v30/meteor-final-empty-r1/FIR_02/075.jpg').convert('RGB')
+native=Image.open(art_work.path('fire-distinct-runtime-v30/meteor-final-empty-r1/FIR_02/075.jpg')).convert('RGB')
 
 def metrics(im,centre,radii):
     p=np.asarray(im,dtype=float)/255;y,x=np.mgrid[:im.height,:im.width]
@@ -44,6 +50,6 @@ canvas.paste(reference.crop((930,735,1330,985)).resize((600,375)),(8,61))
 canvas.paste(native.crop((35,460,1095,1120)).resize((600,375)),(612,61))
 d.text((12,39),'原稿：中心外爆、厚火体、亮金褶线、互连翻卷',font=small,fill='#edc282')
 d.text((616,39),'实景：贴地淡面 + 七条窄火丝，中心缺体积',font=small,fill='#edc282')
-canvas.save(HERE/'v29-v30-comparison.jpg',quality=95,subsampling=0)
-(HERE/'metrics.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+canvas.save(ART_OUT/'v29-v30-comparison.jpg',quality=95,subsampling=0)
+(ART_OUT/'metrics.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps(results,ensure_ascii=False))

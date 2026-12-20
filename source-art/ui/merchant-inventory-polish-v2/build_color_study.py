@@ -2,6 +2,12 @@ from pathlib import Path
 import json, uuid
 import numpy as np
 from PIL import Image, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 here = Path(__file__).resolve().parent
 root = here.parents[2]
@@ -31,5 +37,5 @@ target.with_name(target.name+'.meta').write_text(json.dumps(folder,indent=2)+'\n
 preview=Image.new('RGB',(640,128),(18,15,12))
 for i,name in enumerate(palette):
     icon=Image.open(target/(name+'.png')).resize((110,110),Image.Resampling.LANCZOS);preview.paste(icon,(128*i+9,9),icon)
-preview.save(here/'gem-icons-preview.jpg',quality=94)
+preview.save(ART_OUT/'gem-icons-preview.jpg',quality=94)
 print(json.dumps({'icons':5,'sourceAlphaExtrema':base.getchannel('A').getextrema(),'runtimeBytes':sum(p.stat().st_size for p in target.glob('*.png'))}))

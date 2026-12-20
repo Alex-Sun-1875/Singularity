@@ -1,11 +1,12 @@
 // Export the actual inventory RenderTexture at a straight orthographic angle.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:7469/?view=2d&player=3d&test=max&revision=carry-final');await page.waitForFunction(()=>globalThis.System);
  await page.evaluate(async()=>{globalThis.cc=await System.import('cc');globalThis.app=()=>cc.director.getScene()?.getChildByName('ChapterGame')?.getComponent('ChapterGame');});await page.waitForFunction(()=>app()?.actors&&!app().loading,undefined,{timeout:90000});
- const out=path.join(__dirname,'runtime/comparison');fs.mkdirSync(out,{recursive:true});const rows=[];
+ const out=path.join(artWork.output(__dirname,'runtime'),'comparison');fs.mkdirSync(out,{recursive:true});const rows=[];
  for(const id of ['W01','W02','L01']){
   await page.evaluate(id=>{const a=app();a.enabled=false;a.menu='';a.session.cancelInput();for(let i=0;i<150;i++){a.session.advance(1/30,{x:0,z:0,aim:0});a.actors.update(a.session,1/30,false);}a.session.state.inventory[id]=1;if(!a.session.equip(id))throw Error('equip '+id);a.actors.update(a.session,1/30,false);a.menu='inventory';a.modalKey='';a.renderModal();},id);
   await page.waitForTimeout(80);

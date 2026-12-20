@@ -1,4 +1,5 @@
 // Observe the normal ChapterGame/Cocos frame loop, without manual pose sampling.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
@@ -9,5 +10,5 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   a.enabled=true;a.keys.add(cc.KeyCode.KEY_D);const run=await observe(.7);a.keys.add(cc.KeyCode.SHIFT_LEFT);const walk=await observe(.7);a.keys.delete(cc.KeyCode.SHIFT_LEFT);a.menu='pause';const pause=await observe(.18);a.menu='';const resumed=await observe(.3);a.keys.clear();a.heldAttack=true;const sword=await observe(.65);a.heldAttack=false;a.keys.clear();return {run,walk,pause,resumed,sword,stride:p.stride};
  });
  const running=result.run.rows.filter(r=>r.state==='run'&&r.speed>5.1);assert.ok(running.length>=3);assert.ok(running.every(r=>Math.abs(r.rate-r.speed/result.stride.run)<.005));const walking=result.walk.rows.filter(r=>r.state==='walk'&&r.speed>1.5);assert.ok(walking.length>=3);assert.ok(walking.every(r=>r.speed<1.7&&r.rate>1.75&&r.rate<1.82));assert.equal(result.pause.gameSeconds,0);assert.ok(result.resumed.gameSeconds>.2);assert.ok(result.sword.rows.some(r=>r.state==='attack_sword'&&r.elapsed>.2&&r.clipTime>.28));assert.ok(result.run.gameSeconds/result.run.wallSeconds>.8&&result.run.gameSeconds/result.run.wallSeconds<1.2);assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(__dirname,'runtime/live-review.json'),JSON.stringify({...result,errors},null,2));console.log(JSON.stringify({runSamples:running.length,rate:running[0].rate,walkRate:walking[0].rate,gameToWallRatio:result.run.gameSeconds/result.run.wallSeconds,pauseGameSeconds:result.pause.gameSeconds,resumedGameSeconds:result.resumed.gameSeconds,swordSamples:result.sword.rows.length,errors}));
+ fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),'live-review.json'),JSON.stringify({...result,errors},null,2));console.log(JSON.stringify({runSamples:running.length,rate:running[0].rate,walkRate:walking[0].rate,gameToWallRatio:result.run.gameSeconds/result.run.wallSeconds,pauseGameSeconds:result.pause.gameSeconds,resumedGameSeconds:result.resumed.gameSeconds,swordSamples:result.sword.rows.length,errors}));
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

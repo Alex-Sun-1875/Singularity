@@ -9,6 +9,12 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 PANEL_SIZE = (512, 768)
@@ -55,7 +61,7 @@ def main():
     groups = {group["name"]: group for group in manifest["groups"]}
     rows, missing, snapshots = [], [], {}
     for name in NAMES:
-        raw_path = HERE / "results" / name / "raw-model.png"
+        raw_path = art_work.mirror(HERE) / "results" / name / "raw-model.png"
         if not raw_path.is_file():
             missing.append(str(raw_path))
             continue
@@ -112,7 +118,7 @@ def main():
             thumbnail = panel.convert("RGB").resize(THUMB_SIZE, Image.Resampling.LANCZOS)
             comparison.paste(thumbnail, (x, y + label_height))
     assert comparison.width <= 1000 and comparison.height <= 1000
-    output = HERE / "comparison-raw.jpg"
+    output = ART_OUT/"comparison-raw.jpg"
     comparison.save(output, quality=88, optimize=True)
     metrics = {
         "status": "raw-output diagnostic only; no artistic acceptance implied",

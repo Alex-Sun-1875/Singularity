@@ -10,4 +10,4 @@
 
 实现入口为 `AdventureJournalPanel.ts`、`MapPanel.ts` 与共用 `GoldPanelHeader.ts` 的可选左返参数；没有新增运行依赖、测试框架或平台接口。正常test网页导出不升版，也未制作或发布小游戏包。
 
-本轮检查、两尺寸浏览器触控、截图与边界见[验收记录](../../src/cocos/release/adventure-journal-v6-validation.json)；[实际运行预览](../../source-art/ui/adventure-journal-v6/runtime-preview.jpg)使用普通新旅程截图，夹具状态另行登记。
+本轮检查、两尺寸浏览器触控、截图与边界见[验收记录](../../src/cocos/release/adventure-journal-v6-validation.json)；实际运行预览使用普通新旅程截图，夹具状态另行登记。

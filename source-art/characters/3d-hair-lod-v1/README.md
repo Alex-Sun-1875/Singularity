@@ -1,5 +1,7 @@
 # 可选发型游戏级减面
 
+> 本页是旧版减面测试记录，对照图已移到项目外。当前造型见[银发红围巾版](../hero-refinement-v1/README.md)。
+
 2026-11-14，按用户“头发能不能搞简单一点”及“其他的也一样”的要求，在原设计上简化四款可选发型。
 
 - `hair-*-high.glb`：完整原模型，SHA-256 见各几何报告，不进入 Cocos 资源包。
@@ -29,8 +31,8 @@ foreach ($styleId in @('dante','nero','vergil')) {
 
 几何处理使用 [Blender Decimate Collapse](https://docs.blender.org/manual/en/5.0/modeling/modifiers/generate/decimate.html)，沿用项目 `cocos_optimize_exports.py` 的 Collapse/Triangulate 方案。适配脚本仅重打包减面几何，避免 Blender 重导出改变共享骨骼的关节编号。
 
-Creator 3.8.8 新 Web 构建已完成。Android 模拟器 3 个游戏姿势、4 个头像方向检查通过，见 [视觉检查](art-review.json)、[近景对比](head-comparison.jpg) 与 [游戏对比](game-comparison.jpg)。近景诊断将两版头像点光源光通量同时降为 2%，用来避免原预览过曝遮住细节；游戏灯光配置未改。
+Creator 3.8.8 新 Web 构建已完成。Android 模拟器 3 个游戏姿势、4 个头像方向检查通过，见 [视觉检查](art-review.json)。近景和游戏对比图已归档。近景诊断将两版头像点光源光通量同时降为 2%，用来避免原预览过曝遮住细节；游戏灯光配置未改。
 
-其余三款在新构建 `perf-render-all-hair-lod-v2-20261114` 同样通过各 3 个游戏姿势、4 个头像方向与切换检查，见 [其他发型检查](other-art-review.json)、[Dante](head-dante-comparison.jpg)、[Nero](head-nero-comparison.jpg)、[Vergil](head-vergil-comparison.jpg) 和 [游戏对比](other-game-comparison.jpg)。同时修复原有的发型销毁顺序：禁用后交给 Cocos 原生 renderer.destroy() 清理，避免先清空骨骼再重建材质引发空引用。首轮失败及修复后的 27 张游戏截图／24 张头像截图保留在 `test-results/performance/all-hair-lod-neutral-qa-v{1,2}/`。
+其余三款在新构建 `perf-render-all-hair-lod-v2-20261114` 同样通过各 3 个游戏姿势、4 个头像方向与切换检查，见 [其他发型检查](other-art-review.json)。三款发型的游戏对比图已归档。同时修复原有的发型销毁顺序：禁用后交给 Cocos 原生 renderer.destroy() 清理，避免先清空骨骼再重建材质引发空引用。首轮失败及修复后的 27 张游戏截图／24 张头像截图保留在 `test-results/performance/all-hair-lod-neutral-qa-v{1,2}/`。
 
 原版／简化版同进程性能对照记录于 `test-results/performance/hair-lod-moving-abba-v{1,2}/`：V1 两版均低帧率、V2 与其他 Creator 构建重叠，均不批准整体 CPU/GPU 收益。最终结果见 `docs/performance/continuous-spawn-cpu-20261114.md`。Web 模拟器结果不代表 TapTap 真机验收，未制作或上传新 TapTap 包。

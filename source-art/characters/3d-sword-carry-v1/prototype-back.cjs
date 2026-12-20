@@ -1,7 +1,9 @@
 // Calibrate a native spine socket using the existing hero and actual sword meshes.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
-const out=path.join(__dirname,'prototype');fs.mkdirSync(out,{recursive:true});
+const out=path.join(artOutput,'prototype');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  await page.goto('http://127.0.0.1:7469/?view=2d&player=3d&test=max&revision=back-socket');await page.waitForFunction(()=>globalThis.System);

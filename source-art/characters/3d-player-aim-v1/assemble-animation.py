@@ -2,8 +2,14 @@
 import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+import sys
 
-base=Path(__file__).resolve().parent/'runtime'
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+base=ART_OUT/'runtime'
 source=base/'animation'
 record=json.loads((source/'frames.json').read_text())
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',20)

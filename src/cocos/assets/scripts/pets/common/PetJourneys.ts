@@ -12,7 +12,7 @@ interface Escort {v:1;x:number;z:number;next:number;metres:number;start:number}
 interface Wave {v:2;level:number;at:number}
 interface Host {state():GameState;world():WorldQuery;safe():boolean;spawn(enemies:EnemySpawn[]):boolean;changed():void;emit(type:string,text?:string,extra?:Record<string,unknown>):void;reward(source:string):void}
 export interface PetJourneyStepView {id:string;objectId:string;species:PetSpeciesId;kind:PetJourneyStep['kind'];label:string;description:string;area:string;point:Point;completed:boolean;active:boolean;phase:PetJourneyStep['phase'];manuals:PetSkillId[];trial?:PetTrialKind}
-export interface PetJourneyView {species:PetSpeciesId;title:string;complete:boolean;owned:boolean;steps:PetJourneyStepView[];current?:PetJourneyStepView}
+export interface PetJourneyView {species:PetSpeciesId;title:string;complete:boolean;owned:boolean;steps:PetJourneyStepView[];current?:PetJourneyStepView;blocked?:string}
 const doneKey=(step:PetJourneyStep)=>'petj:done:'+step.species+':'+step.index;
 const mechanismKey=(step:PetJourneyStep)=>'petj:mechanism:'+step.species+':'+step.index;
 const changedFlag=(step:PetJourneyStep)=>'petj:changed:'+step.species+':'+step.index;
@@ -64,22 +64,43 @@ export class PetJourneys {
  private get s(){return this.host.state();}
  private notify(text:string){this.host.emit('pet_journey',text);}
  private current(species:string){return petJourney(species)?.steps.find(step=>!completed(this.s,step));}
+ private requirement(step:PetJourneyStep){
+  const pets=this.s.pets;
+  if(this.s.opening.chestGift&&step.phase==='acquisition')return 'fragments';
+  if(step.phase==='training'){
+   if(!pets.roster[step.species])return 'owned';
+   if(pets.active!==step.species)return 'deploy';
+  }
+  if(petSpecies(step.species)?.nativeQuality!=='普通'&&!Object.keys(pets.roster).length)return 'first';
+  return undefined;
+ }
  private point(step:PetJourneyStep):{point:Point;objectId:string}{
   if(step.kind==='mechanism'){const progress=this.s.receipts[mechanismKey(step)];if(typeof progress==='number'&&progress<3)return {point:step.switches[progress]??step.point,objectId:step.id+':switch:'+progress};}
   if(step.kind==='escort'){const e=parse<Escort>(this.s.receipts[escortKey(step)]);if(e&&e.next<3)return {point:{x:e.x,z:e.z},objectId:step.id};}
   return {point:{...step.point},objectId:step.id};
  }
- private stepView(step:PetJourneyStep):PetJourneyStepView{return {id:step.id,species:step.species,kind:step.kind,label:step.label,description:step.description,area:step.area,...this.point(step),completed:completed(this.s,step),active:this.current(step.species)?.id===step.id,phase:step.phase,manuals:[...step.manuals],...(step.trial?{trial:step.trial}:{})};}
+ private stepView(step:PetJourneyStep,current:PetJourneyStep|undefined):PetJourneyStepView{return {id:step.id,species:step.species,kind:step.kind,label:step.label,description:step.description,area:step.area,...this.point(step),completed:completed(this.s,step),active:current===step,phase:step.phase,manuals:[...step.manuals],...(step.trial?{trial:step.trial}:{})};}
  view():PetJourneyView[];
  view(species:string):PetJourneyView|undefined;
  view(species?:string):PetJourneyView[]|PetJourneyView|undefined {
   if(!petAvailable(this.s))return species?undefined:[];
-  const all=PET_JOURNEYS.map(def=>({species:def.species,title:def.title,complete:acquisitionDone(this.s,def.species),owned:!!this.s.pets.roster[def.species],steps:def.steps.map(step=>this.stepView(step)),current:this.current(def.species)?this.stepView(this.current(def.species)!):undefined}));return species?all.find(def=>def.species===species):all;
+  const all=PET_JOURNEYS.filter(def=>!species||def.species===species).map(def=>{
+   const next=this.current(def.species),requirement=next&&this.requirement(next);
+   const steps=def.steps.map(step=>this.stepView(step,requirement?undefined:next));
+   return {species:def.species,title:def.title,complete:acquisitionDone(this.s,def.species),owned:!!this.s.pets.roster[def.species],
+    steps,current:steps.find(step=>step.active),blocked:requirement?t(requirement):undefined};
+  });
+  return species?all[0]:all;
  }
- manualTarget(skill:string):PetJourneyStepView|null {if(!petAvailable(this.s)||petManualUnlocked(this.s,skill))return null;const target=PET_JOURNEY_STEPS.find(step=>step.manuals.some(id=>id===skill));if(!target)return null;return this.stepView(this.current(target.species)??target);}
+ manualTarget(skill:string):PetJourneyStepView|null {
+  if(!petAvailable(this.s)||petManualUnlocked(this.s,skill))return null;
+  const target=PET_JOURNEY_STEPS.find(step=>step.manuals.some(id=>id===skill));
+  return target?this.view(target.species)?.current??null:null;
+ }
  visibility(objectId:string):boolean {
   if(!petAvailable(this.s))return false;const found=petJourneyObject(objectId);if(!found||this.current(found.step.species)?.id!==found.step.id)return false;
-  const step=found.step;if(step.phase==='training'&&(!this.s.pets.roster[step.species]||this.s.pets.active!==step.species))return false;
+  const step=found.step;
+  if(this.requirement(step))return false;
   if(step.kind==='mechanism'){const progress=this.s.receipts[mechanismKey(step)];return found.part<0?progress===undefined:progress!==undefined&&Number(progress)<3;}
   return found.part<0;
  }
@@ -87,9 +108,7 @@ export class PetJourneys {
   const no=(key:Parameters<typeof t>[0],done=false)=>({available:false,completed:done,reason:t(key)}),found=petJourneyObject(objectId),s=this.s;
   if(!petAvailable(s))return {available:false,completed:false,reason:petAccess(s).reason};if(!found)return no('previous');const step=found.step;
   if(completed(s,step))return no('done',true);if(!beforeDone(s,step))return no('previous');
-  if(step.phase==='training'&&!s.pets.roster[step.species])return no('owned');
-  if(step.phase==='training'&&s.pets.active!==step.species)return no('deploy');
-  if(petSpecies(step.species)?.nativeQuality!=='普通'&&!Object.keys(s.pets.roster).length)return no('first');
+  const requirement=this.requirement(step);if(requirement)return no(requirement);
   if(s.status==='dead'||s.player.hp<=0||s.dialogue||s.dice.active)return no('safe');
   const point=found.part<0?step.point:step.switches[found.part];if(!point||s.area!==step.area||distance(s.player,point)>1.36||!this.host.world().visible(s.player,point))return no('near');
   if(step.kind==='combat'&&s.receipts[waveKey(step)]&&!trialDone(s,step)){
@@ -130,9 +149,9 @@ export class PetJourneys {
   }
  }
  step(dt:number){
-  if(!petAvailable(this.s)||!Number.isFinite(dt)||dt<=0)return;const s=this.s;if(s.status==='dead'||s.player.hp<=0||s.dialogue||s.dice.active||!this.host.safe())return;
-  for(const step of PET_JOURNEY_STEPS){if(step.kind!=='escort'||step.area!==s.area||completed(s,step)||!beforeDone(s,step)||step.phase==='training'&&s.pets.active!==step.species)continue;
-   const e=parse<Escort>(s.receipts[escortKey(step)]);if(!e||e.next>=3||distance(s.player,e)>5)continue;const target=step.route[e.next];if(!target)continue;
+  if(!petAvailable(this.s)||!Number.isFinite(dt)||dt<=0)return;const s=this.s;if(s.status==='dead'||s.player.hp<=0||s.dialogue||s.dice.active)return;
+  for(const step of PET_JOURNEY_STEPS){if(step.kind!=='escort'||step.area!==s.area||!s.receipts[escortKey(step)]||completed(s,step)||!beforeDone(s,step)||step.phase==='training'&&s.pets.active!==step.species)continue;
+   const e=parse<Escort>(s.receipts[escortKey(step)]);if(!e||e.next>=3||distance(s.player,e)>5||!this.host.safe())continue;const target=step.route[e.next];if(!target)continue;
    if(s.enemies.some(enemy=>enemy.hp>0&&distance(enemy,e)<6&&this.host.world().visible(e,enemy)))continue;
    const world=this.host.world(),path=world.path?.(e,target),next=path?.find(point=>distance(e,point)>.35)??target,d=distance(e,next);if(d>.01){const travel=Math.min(d,Math.min(dt,.1)*1.65),moved=world.move({x:e.x,z:e.z},{x:(next.x-e.x)/d*travel,z:(next.z-e.z)/d*travel},.3);e.metres+=distance(e,moved);e.x=moved.x;e.z=moved.z;}
    if(distance(e,target)<.55)e.next++;s.receipts[escortKey(step)]=JSON.stringify(e);this.escortWrite+=dt;if(this.escortWrite>=.1){this.escortWrite=0;this.host.changed();}
@@ -141,7 +160,10 @@ export class PetJourneys {
  }
  escortView():{species:PetSpeciesId;at:Point;walking:boolean}|null {
   if(!petAvailable(this.s)||this.s.status==='dead')return null;
-  for(const step of PET_JOURNEY_STEPS){if(step.area!==this.s.area||completed(this.s,step)||!beforeDone(this.s,step))continue;const e=step.kind==='escort'?parse<Escort>(this.s.receipts[escortKey(step)]):null;if(e&&e.next<3)return {species:step.species,at:{x:e.x,z:e.z},walking:this.host.safe()&&distance(e,this.s.player)<=5};
+  for(const step of PET_JOURNEY_STEPS){if(step.area!==this.s.area||!(step.kind==='invite'||step.kind==='escort'))continue;
+   if(step.kind==='escort'&&!this.s.receipts[escortKey(step)]||step.phase==='training'&&this.s.pets.active!==step.species)continue;
+   if(completed(this.s,step)||!beforeDone(this.s,step))continue;
+   const e=step.kind==='escort'?parse<Escort>(this.s.receipts[escortKey(step)]):null;if(e&&e.next<3)return {species:step.species,at:{x:e.x,z:e.z},walking:this.host.safe()&&distance(e,this.s.player)<=5};
    if(step.kind==='invite'&&step.phase==='acquisition'&&distance(this.s.player,step.point)<24)return {species:step.species,at:{...step.point},walking:false};
   }return null;
  }

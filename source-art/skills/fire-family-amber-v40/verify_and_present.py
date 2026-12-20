@@ -4,21 +4,27 @@ import hashlib
 import json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CACHE = ROOT / 'src/.tmp/fire-family-amber-v40'
+CACHE = art_work.path('fire-family-amber-v40')
 PRODUCTION = ROOT / 'src/cocos/assets/resources/vfx/production'
 load = lambda p: json.loads(p.read_text(encoding='utf-8-sig'))
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-reports = {s: load(HERE/s/'capture.json') for s in ['before', 'after']}
+reports = {s: load(ART_OUT/s/'capture.json') for s in ['before', 'after']}
 if not all(r['stableBuild'] and r['journeyPreserved'] and not r['errors'] for r in reports.values()):
     raise RuntimeError('Unstable or failed native recording')
 checks = []
 skills = ['FIR_01', 'FIR_04', 'FIR_03', 'FIR_05', 'FIR_02']
 for mode in ['empty', 'targets']:
     for skill in skills:
-        a, b = [load(HERE/s/(mode+'-'+skill+'.json')) for s in ['before', 'after']]
+        a, b = [load(ART_OUT/s/(mode+'-'+skill+'.json')) for s in ['before', 'after']]
         events_equal = a['events'] == b['events']
         geometry_equal = all((x['fire'], x['ground'], x['shield']) == (y['fire'], y['ground'], y['shield'])
                              for x, y in zip(a['metrics'], b['metrics']))
@@ -49,7 +55,7 @@ for entry in provenance['textures']:
     if not matches or not all(np.array_equal(production, np.asarray(Image.open(p))) for p in matches):
         raise RuntimeError('Actual exported texture does not match: '+name)
     bindings.append({'name': name, 'alphaExactlyEqual': True, 'sizeExactlyEqual': True,
-                     'sourceSha256': sha(PRODUCTION/name), 'exportedFiles': [str(p.relative_to(ROOT)).replace('\\','/') for p in matches], 'exportedPixelsMatch': True})
+                     'sourceSha256': sha(PRODUCTION/name), 'exportedFiles': [str(art_work.relative(p, ROOT)).replace('\\','/') for p in matches], 'exportedPixelsMatch': True})
 
 SAMPLES = [
     ('FIR_02', '陨星天坠', 54, (20,190,655,640)),
@@ -84,7 +90,7 @@ for i,sample in enumerate(SAMPLES[2:]):
     contain(kit,crop('after',sample),(26+i*416,702,400,310))
     d.text((32+i*416,1023),sample[1],font=titlefont(25),fill='#E8DCC3')
 d.text((32,1074),'实际游戏录制画面 · 正常 test · 仅裁切排版',font=font(18),fill='#AAB5A7')
-kit.save(HERE/'native-C-kit.png', optimize=True)
+kit.save(ART_OUT/'native-C-kit.png', optimize=True)
 
 comparison = Image.new('RGB',(1260,1500),'#161E1C')
 d = ImageDraw.Draw(comparison)
@@ -96,7 +102,7 @@ for i,sample in enumerate(SAMPLES):
     d.text((24,y+12),sample[1],font=titlefont(24),fill='#E8DCC3')
     for j,stage in enumerate(['before','after']):
         contain(comparison,crop(stage,sample),(198+j*522,y,506,245))
-comparison.save(HERE/'native-before-after.png', optimize=True)
+comparison.save(ART_OUT/'native-before-after.png', optimize=True)
 
 result = {'selection': 'C', 'profileId': 'amber-gold-v40', 'nativeComparisons': checks, 'textures': bindings,
           'typecheck': 'passed', 'existingTests': {'passed':181,'failed':0}, 'webBuild':'normal test',
@@ -104,5 +110,5 @@ result = {'selection': 'C', 'profileId': 'amber-gold-v40', 'nativeComparisons': 
           'media': {'processing':'crop, rescale, label and arrange actual canvas pixels only; no recolouring', 'samples':[{'skill':s[0],'frame':s[2],'crop':s[3]} for s in SAMPLES]},
           'designSelection':'user selected C', 'nativeArtEngineeringReview':'recorded separately from user acceptance',
           'taptapDevice':'not verified'}
-(HERE/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print(json.dumps({'selection':'C','nativeComparisons':len(checks),'allNativeStatesAndEventsEqual':True,'exportedTexturesMatched':len(bindings),'kit':str(HERE/'native-C-kit.png')},ensure_ascii=False))
+(ART_OUT/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+print(json.dumps({'selection':'C','nativeComparisons':len(checks),'allNativeStatesAndEventsEqual':True,'exportedTexturesMatched':len(bindings),'kit':str(ART_OUT/'native-C-kit.png')},ensure_ascii=False))

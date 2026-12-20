@@ -8,6 +8,12 @@ import hashlib
 import json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
@@ -204,7 +210,7 @@ for e in inputs:
     overlay.line((ax-4,ay,ax+4,ay),fill=(215,55,60),width=1)
     overlay.line((ax,ay-4,ax,ay+4),fill=(215,55,60),width=1)
     overview.paste(tile,(x,y+26))
-overview.save(HERE/'overview.jpg',quality=79,optimize=True)
+overview.save(ART_OUT/'overview.jpg',quality=79,optimize=True)
 overview_p2=Image.new('RGB',(thumb[0]*6,thumb[1]+26),(244,244,244))
 draw_p2=ImageDraw.Draw(overview_p2)
 for e in [entry for entry in inputs if entry['phase']==2]:
@@ -213,7 +219,7 @@ for e in [entry for entry in inputs if entry['phase']==2]:
     draw_p2.text((x+4,3),f"{e['family']} run {e['direction']} p2",font=font,fill=(30,30,30))
     tile=Image.open(e['inputPath']).resize(thumb,Image.Resampling.LANCZOS)
     overview_p2.paste(tile,(x,26))
-overview_p2.save(HERE/'overview-run-p2.jpg',quality=79,optimize=True)
+overview_p2.save(ART_OUT/'overview-run-p2.jpg',quality=79,optimize=True)
 
 report={"status":"read-only audit and local model input preparation; no generated outputs or production edits",
         "runtimeManifestPath":str(MANIFEST),"runtimeManifestSHA256":snapshot[str(MANIFEST)],
@@ -227,8 +233,8 @@ report={"status":"read-only audit and local model input preparation; no generate
                             "Chest median uses cool neutral pixels in a central normalized chest ROI; shadows, leather occlusion and pose affect it; no automatic artistic acceptance implied."],
         "sources":source_records,"inputs":inputs,"directionSummaries":summary,"allFrameMeasurements":all_metrics,
         "sourceSnapshotsUnchangedAfterPreparation":all(sha(p)==s for p,s in snapshot.items()),
-        "sourceSHA256s":snapshot,"overviewPath":str(HERE/'overview.jpg'),"phase2OverviewPath":str(HERE/'overview-run-p2.jpg')}
+        "sourceSHA256s":snapshot,"overviewPath":str(ART_OUT/'overview.jpg'),"phase2OverviewPath":str(ART_OUT/'overview-run-p2.jpg')}
 (HERE/'inputs.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps({"manifestSHA256":report['runtimeManifestSHA256'],"inputCount":len(inputs),"frameCount":len(all_metrics),
-                  "overviewBytes":(HERE/'overview.jpg').stat().st_size,"sourceSnapshotsUnchanged":report['sourceSnapshotsUnchangedAfterPreparation'],
+                  "overviewBytes":(ART_OUT/'overview.jpg').stat().st_size,"sourceSnapshotsUnchanged":report['sourceSnapshotsUnchangedAfterPreparation'],
                   "directionSummaries":summary},ensure_ascii=False,indent=2))

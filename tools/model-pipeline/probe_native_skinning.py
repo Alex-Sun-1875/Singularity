@@ -2,7 +2,7 @@
 from pathlib import Path
 from native_export import write_model,write_animation
 
-root=Path(__file__).resolve().parents[2]/'src/.tmp/skin-probe'
+root=Path(__file__).resolve().parents[2].parent/'Singularity-asset-archive/work/skin-probe'
 (root/'assets').mkdir(parents=True,exist_ok=True)
 (root/'scripts').mkdir(exist_ok=True)
 identity=[1,0,0,0,0,1,0,0,0,0,1,0]

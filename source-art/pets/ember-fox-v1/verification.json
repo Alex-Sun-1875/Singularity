@@ -1,0 +1,57 @@
+{
+  "blender": "5.3.1",
+  "mesh": "EmberFox",
+  "material": "EmberCoat",
+  "vertices": 3089,
+  "triangles": 5622,
+  "joints": 28,
+  "seconds": {
+    "idle": 3,
+    "pounce": 0.6667,
+    "run": 0.5,
+    "trot": 0.6667
+  },
+  "bytes": 741508,
+  "sha256": "30724aa367076422ce80a724836fef8159832b3811939d92f876376856beaf12",
+  "shell": {
+    "vertices": 2579,
+    "seamGroups": 124,
+    "maxGap": 0.0,
+    "furCards": 19,
+    "poseSamples": 120
+  },
+  "contact": {
+    "idle": {
+      "minZ": 0.002,
+      "plantSamples": 292,
+      "plantHeightError": 0.0,
+      "jointGap": 0.0
+    },
+    "pounce": {
+      "minZ": 0.002,
+      "plantSamples": 36,
+      "plantHeightError": 0.0,
+      "jointGap": 0.0
+    },
+    "run": {
+      "minZ": 0.002,
+      "plantSamples": 14,
+      "plantHeightError": 0.0,
+      "jointGap": 0.0,
+      "nominalSlip": 0.00068
+    },
+    "trot": {
+      "minZ": 0.002,
+      "plantSamples": 30,
+      "plantHeightError": 0.0,
+      "jointGap": 0.0,
+      "nominalSlip": 0.000452
+    }
+  },
+  "alphaMode": "MASK",
+  "cutoff": 0.43,
+  "texture": [
+    512,
+    512
+  ]
+}

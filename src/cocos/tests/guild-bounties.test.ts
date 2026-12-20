@@ -1,3 +1,4 @@
+import {backpackChests,backpackMaps,backpackNotice,backpackTabNotices} from '../assets/scripts/treasure/common/BackpackChests';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ import {riverDistrict,riverObstacles} from '../assets/scripts/data/chapters/chap
 import {navigationGuidance} from '../assets/scripts/journey/common/JourneyGuide';
 import {Automation} from '../assets/scripts/automation/common/Automation';
 import {availableRoutes} from '../assets/scripts/automation/common/AutomationRoute';
-import {bountyBox,discovery,opening,guildVault,guildLoot,validateVault,guildSource,openGuildBox} from '../assets/scripts/treasure/common/GuildVault';
+import {bountyBox,boxChoices,discovery,opening,guildVault,guildLoot,validateVault,guildSource,openGuildBox} from '../assets/scripts/treasure/common/GuildVault';
 import {equipmentD20} from '../assets/scripts/equipment/common/EquipmentRandom';
 import {startCheckpoint} from '../assets/scripts/debug/common/QuickJourney';
 import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
@@ -34,6 +35,7 @@ function siteNavigation(id:string){
 }
 function session(level=30,seed=73013,clock=()=>monday,complete=true){
  const g=new GameSession(seed,world,clock),s=g.state;
+ g.enter(inn,mira);g.interact(mira);g.choose('accept');s.flags['egg-road-cart']=true;
  awardXp(s.progression,'fixture',cumulativeXp(level));
  if(level>=11){s.progression.secondChapter=true;s.progression.level=level;s.flags.m4_bridge_open=true;}
  if(complete&&level>=20){s.receipts['journey:stage:v2:c2-contact']=true;s.receipts['journey:boss:2']=true;}
@@ -154,7 +156,7 @@ test('chapter gates, slot ten warning, and legend-first rotation through normal 
  assert.equal(h.bountyLedger().records.length,10);assert(h.bountyLedger().legendUsed);
 });
 test('V5.2 bands, locked score, divine single die and choices, bow exclusions',()=>{
- assert.deepEqual(Array.from({length:20},(_,i)=>guildTier('ordinary',i+1)),[...Array(14).fill(0),2,2,2,3,3,4]);
+ assert.deepEqual(Array.from({length:20},(_,i)=>guildTier('ordinary',i+1)),[...Array(14).fill(1),2,2,2,3,3,4]);
  assert.deepEqual(Array.from({length:20},(_,i)=>guildTier('legend',i+1)),[...Array(12).fill(2),3,3,3,3,4,4,5,5]);
  for(const tier of [2,3,4,5] as const)for(let face=1;face<=20;face++)for(const level of [6,20,32,48,64,70,80]){
   const prize=guildPrize(tier,face,level);
@@ -179,7 +181,7 @@ test('weekly sixth ordinary map is unique, room and paid chest survive restore, 
   accept(g,'seal');complete(g);
   assert.equal(view().maps.length,i<5?2:3);
  }
- const m=view().maps[2];visit(g);g.choose('track:'+m.id);
+ const m=view().maps[2];g.backpackAction('track:'+m.id);
  assert.equal(g.mercenaries.mapTarget()?.area,m.area);
  g.enter(AREAS[m.area],AREAS[m.area].spawn);
  g.interactDock(g.dockAction()!.id);
@@ -187,12 +189,14 @@ test('weekly sixth ordinary map is unique, room and paid chest survive restore, 
  g.choose('leave');assert.equal(view().maps.length,2);
  assert(view().boxes.length);
  for(const box of view().boxes){
-  visit(g);g.choose('open:'+box.id);
-  const before=opening(g.state,box.id)!;assert(!before.paid);
+  g.backpackAction('open:'+box.id);
+  if(box.category==='weaponBox')g.choose('weapon:'+box.id+':sword');
+  const before=opening(g.state,box.id)!;assert.equal(before.paid,boxChoices(box,before)===1);
   g=GameSession.restore(g.snapshot(),world,()=>now);g.enter(inn,board);
-  if(!g.state.dialogue){visit(g);g.choose('open:'+box.id);}else g.choose('view:'+box.id);
+  if(!g.state.dialogue){g.backpackAction('open:'+box.id);}else g.choose('view:'+box.id);
   const loot=guildLoot(g.state,box,before);
-  g.choose('pay:'+box.id);assert.ok(opening(g.state,box.id)?.paid);
+  if(!before.paid)g.choose('pay:'+box.id);
+  assert.ok(opening(g.state,box.id)?.paid);
   assert(g.state.inventory[loot.item]);validateVault(g.state);
   const paid=g.snapshot();g.choose('pay:'+box.id);assert.deepEqual(g.snapshot(),paid);
   g.choose('leave');g=GameSession.restore(g.snapshot(),world,()=>now);
@@ -285,7 +289,7 @@ test('one real chapter-three save keeps all 90 receipts, letters, opened boxes a
  const boxes=view().boxes;
  assert(boxes.length>=18);
  for(const box of boxes){
-  visit(g);g.choose('open:'+box.id);
+  g.backpackAction('open:'+box.id);
   const draw=opening(g.state,box.id)!;
   assert.equal(draw.rolls.length,box.tier===5?1:2);
   g.choose('view:'+box.id);
@@ -304,7 +308,7 @@ test('a validated legend, forced single die and capacity failure keep one select
  const g=checkpoint();
  accept(g,'kiln');const r=complete(g);
  const b=bountyBox(r)!;assert.equal(b.tier,5);
- visit(g);g.choose('open:'+b.id);g.choose('view:'+b.id);
+ g.backpackAction('open:'+b.id);g.choose('view:'+b.id);
  const d=opening(g.state,b.id)!;assert.equal(d.rolls.length,1);
  g.choose('next:'+b.id);
  const held=opening(g.state,b.id)!;
@@ -313,7 +317,7 @@ test('a validated legend, forced single die and capacity failure keep one select
  g.choose('pay:'+b.id);
  assert.equal(g.state.gems.transactions.length,ledger);
  assert.deepEqual(opening(g.state,b.id),held);
- g.state.player.iron=iron;visit(g);g.choose('open:'+b.id);
+ g.state.player.iron=iron;g.backpackAction('open:'+b.id);
  g.choose('pay:'+b.id);
  assert(g.state.inventory[guildLoot(g.state,b,held).item]);
  assert.equal(g.state.gems.transactions.length,ledger+1);
@@ -325,12 +329,12 @@ test('weekly room can award a divine chest and one chosen usable artifact, indep
  while(equipmentD20(seed,'guild-map:'+id)<19||equipmentD20(seed,guildSource(id))!==20)seed++;
  for(const choice of [0,6]){
   const g=session(6,1),s=g.state;s.seed=seed;
-  visit(g);g.choose('track:'+id);
+  g.backpackAction('track:'+id);
   const target=g.mercenaries.mapTarget()!;g.enter(AREAS[target.area],target.point);
   const fixed=structuredClone(s.treasure);
   g.interactDock(g.dockAction()!.id);g.choose('find:'+id);g.choose('leave');
   const box=guildVault(s,week).boxes[0];assert.equal(box.tier,5);
-  visit(g);g.choose('open:'+id);g.choose('view:'+id);
+  g.backpackAction('open:'+id);g.choose('view:'+id);
   for(let i=0;i<choice;i++)g.choose('next:'+id);
   const draw=opening(s,id)!;assert.deepEqual(draw.rolls,[20]);
   const loot=guildLoot(s,box,draw);assert.equal(loot.quality,'神器');
@@ -341,4 +345,37 @@ test('weekly room can award a divine chest and one chosen usable artifact, indep
   assert.equal(loaded.state.inventory[loot.item],1);
   assert(opening(loaded.state,id)?.paid);
  }
+});
+
+test('backpack maps work away from the board and only discovered rewards light the badge',()=>{
+ let now=monday;
+ const g=session(6,73013,()=>now),map=guildVault(g.state,g.bountyLedger().week).maps[0];
+ visit(g);g.choose('track:'+map.id);assert(!g.mercenaries.mapTarget());g.choose('leave');
+ g.enter(inn,mira);
+ assert(!backpackNotice(g));
+ assert.deepEqual(backpackTabNotices(g.state),{packChests:false,packMaps:false});
+ g.backpackAction('find:'+map.id);assert(!discovery(g.state,map.id));
+ g.backpackAction('track:'+map.id);assert.equal(g.mercenaries.mapTarget()?.area,map.area);
+ g.enter(AREAS[map.area],AREAS[map.area].spawn);
+ g.interactDock(g.dockAction()!.id);
+ assert(backpackNotice(g));assert(discovery(g.state,map.id));
+ assert.deepEqual(backpackTabNotices(g.state),{packChests:false,packMaps:true});
+ now+=7*day;
+ const restored=GameSession.restore(g.snapshot(),world,()=>now);
+ const bag=()=>backpackMaps(restored.state,restored.bountyLedger().week);
+ const chests=backpackChests(restored.state,restored.bountyLedger().week);
+ assert.equal(chests.pending+chests.remaining,0);
+ assert.deepEqual(backpackTabNotices(restored.state),{packChests:false,packMaps:true});
+ assert.equal(bag().pending,1);assert.equal(bag().maps.length,3);
+ if(restored.state.dialogue)restored.choose('find:'+map.id);
+ else restored.backpackAction('find:'+map.id);
+ restored.choose('leave');assert.equal(bag().maps.length,2);
+ if(bag().mapBoxes.length){
+  assert(backpackNotice(restored));
+  restored.backpackAction('open:'+map.id);restored.choose('view:'+map.id);restored.choose('pay:'+map.id);restored.choose('leave');
+ }
+ assert(!backpackNotice(restored));
+ assert.equal(bag().pending+bag().remaining,0);
+ assert.deepEqual(backpackTabNotices(restored.state),{packChests:false,packMaps:false});
+ validateVault(restored.state);
 });

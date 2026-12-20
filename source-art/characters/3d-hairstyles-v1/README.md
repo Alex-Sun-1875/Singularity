@@ -1,5 +1,7 @@
 # 可切换发型 v1
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 > 历史版本：用户随后指出侧面造型及与 2D 稿的差距，后续修改见 [发型重整 v2](../3d-hairstyles-v2/README.md)。下述检查是 v1 当时的工程与渲染记录，不代表用户已认可其美术造型。
 
 保留拉斐尔已接入的银白卷发，新增三款《鬼泣5》角色风格的银白发型：但丁的中长分帘、尼禄的短碎剪裁、维吉尔的整齐后梳。仅更换头发，脸、服装、武器与原有 14 组动作继续共用。
@@ -20,6 +22,6 @@
 
 保存后结构检查：[source-verification.json](source-verification.json)。实际游戏选择、记忆选择、头罩遮挡及移动端横屏操作记录：[selection/report.json](runtime/selection/report.json)。近景和全身多角度记录在 runtime/after 下。最终图片与界面须以本轮实际 Cocos 渲染为准，源图生成完成不代表模型通过美术检查。
 
-实际对比：[四款发型](runtime/hairstyles-comparison.jpg)、[收窄前后](runtime/hairstyles-width-comparison.jpg)、[八方向预览](runtime/hairstyles-eight-views.gif)。[本地游戏](http://127.0.0.1:7469/?view=2d&player=3d&revision=hairstyles-v1)。
+实际对比：四款发型、收窄前后、八方向预览。[本地游戏](http://127.0.0.1:7469/?view=2d&player=3d&revision=hairstyles-v1)。
 
 本轮已完成实际渲染检查并更新本地入口：[美术记录](art-review.json)、[入口复核](runtime/canonical-smoke.json)、[安装记录](install-record.json)。四款在本地入口均只显示一个发型，2048 纹理的 12 级 mip 与线性过滤已生效。

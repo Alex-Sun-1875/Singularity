@@ -1,7 +1,8 @@
 // Actual native model/arrow verification in the existing isolated test profile.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const out=path.join(__dirname,'runtime','verification');fs.mkdirSync(out,{recursive:true});
+const out=path.join(artWork.output(__dirname,'runtime'),'verification');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:7469/?view=2d&player=3d&test=max&revision=player3d-v1');await page.waitForFunction(()=>globalThis.System);

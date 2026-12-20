@@ -1,8 +1,10 @@
 // Normal training-range update, normal HUD/camera, real skill input. No VFX overrides.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
-const output=path.join(root,'src/.tmp/fire-reference-wisps-v27');fs.mkdirSync(output,{recursive:true});
+const output=artWork.path('fire-reference-wisps-v27');fs.mkdirSync(output,{recursive:true});
 const mainDir=path.join(build,'assets/main'),main=fs.readdirSync(mainDir).find(n=>/^index\..+\.js$/.test(n)),gameHash=crypto.createHash('sha256').update(fs.readFileSync(path.join(mainDir,main))).digest('hex');
 const mime={'.js':'text/javascript','.json':'application/json','.html':'text/html','.png':'image/png','.jpg':'image/jpeg','.css':'text/css','.bin':'application/octet-stream','.wasm':'application/wasm'};
 const server=http.createServer((req,res)=>{const url=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname),file=path.resolve(build,'.'+(url==='/'?'/index.html':url));if(!file.startsWith(build+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);});
@@ -42,7 +44,7 @@ async function run(){
   }
   const events=await page.evaluate(()=>rangeReview.events);
   const lifecycle=await page.evaluate(()=>{const r=rangeReview,a=r.app,s=a.session.state;function tick(n){for(let i=0;i<n;i++)r.tick();}a.resetTrainingRange();a.menu='';a.hud.clearModal();r.cast();tick(65);const before=JSON.stringify(s.combat.casts),time=s.time;a.effects.clear(true);a.effects.update(a.session);const pauseRestored=a.effects.fireGround.inspect();const unchanged=before===JSON.stringify(s.combat.casts)&&time===s.time;a.effects.reducedMotion=true;tick(12);const first=a.effects.fireGround.inspect();tick(12);const second=a.effects.fireGround.inspect();a.effects.clear();return{unchanged,pauseRestored,reducedMotionFirst:first,reducedMotionSecond:second,cleared:a.effects.fireGround.inspect()};});
-  fs.writeFileSync(path.join(__dirname,'capture.json'),JSON.stringify({gameHash,info,errors,consoleErrors,events,metrics,lifecycle},null,2));
+  fs.writeFileSync(path.join(artOutput,'capture.json'),JSON.stringify({gameHash,info,errors,consoleErrors,events,metrics,lifecycle},null,2));
   if(errors.length||consoleErrors.length)throw Error(JSON.stringify({errors,consoleErrors}));
   console.log('Recorded normal range',JSON.stringify({frames:metrics.length,hits:metrics.at(-1).hits,damage:metrics.at(-1).damage,cameraBound:info.cameraBound}));
  }finally{await browser.close();}

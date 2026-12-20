@@ -1,14 +1,16 @@
 # 火系技能完整接入 v22
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 **烈焰喷流造型已被用户指出与选定参考不符，并由 [v23](../fire-jet-reference-fidelity-v23/README.md) 纠正。此处 v22 视频与图像保留为历史记录，当前喷焰以 v23 的原图对照与游戏实录为准。**
 
 本轮把已确认的火系方案接入当前 Cocos 游戏。展示视频直接录制新编译的实际游戏，使用现有场景、原生 3D 主角、施法动作和真实技能事件；没有在录制后叠加技能画面。
 
-- [完整实景动画](media/fire-kit-runtime.mp4)
-- [五技能总览](media/fire-kit-runtime-overview.jpg)
-- [一列地面喷焰](media/ground-flame-row.mp4)
-- [终极陨石](media/meteor-ultimate.mp4)
-- [合并火域](media/burning-field.mp4)
+- 完整实景动画
+- 五技能总览
+- 一列地面喷焰
+- 终极陨石
+- 合并火域
 
 ## 技能与规则
 

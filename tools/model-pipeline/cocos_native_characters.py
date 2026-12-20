@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Vector,Matrix
 
 ROOT=Path(__file__).resolve().parents[2]
-STAGE=ROOT/'src/.tmp/native-production'
+STAGE=ROOT.parent/'Singularity-asset-archive/work/native-production'
 OUT=Path(os.environ.get('SINGULARITY_NATIVE_ASSETS',STAGE/'actors'))
 SOURCE=Path(os.environ.get('SINGULARITY_NATIVE_SOURCE',STAGE/'source'))
 ANIMATION=STAGE/'animation'
@@ -32,7 +32,7 @@ CONFIG={
  'raider-archer':dict(sex='Male',outfit='Ranger',hair='Hair_SimpleParted',hood=True,variant=1,dye=(.13,.16,.085),haircolor=(.08,.035,.014)),
 }
 
-def relative(p):return str(Path(p).relative_to(ROOT)).replace('\\','/')
+def relative(p):return os.path.relpath(p,ROOT).replace('\\','/')
 def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def tris(o):return sum(len(p.vertices)-2 for p in o.data.polygons)
 def assign(rig,action):

@@ -1,9 +1,16 @@
 from pathlib import Path
 import json,hashlib,shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109')
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-source=read(BASE/'source-verification.json');ui=read(BASE/'runtime/selection/report.json');art=read(BASE/'art-review.json')
+source=read(BASE/'source-verification.json');ui=read(ART_OUT/'runtime/selection/report.json');art=read(BASE/'art-review.json')
 assert source['faceBodyGeometryUVWeightsPreserved']and source['allFaceAndClothingMaterialRecordsPreserved']and source['all14MotionCurvesPreserved']
 assert source['runtimeGLBSHA256']==sha(BASE/'raphael-polish.glb')and source['rejectedPrototypeMaterialsAbsent']
 assert art['actualEngineViewsReviewed']and art['status']=='installed-candidate-awaiting-user-art-feedback'
@@ -15,7 +22,7 @@ assert all(r['actual']==next(s['nodes']for s in definitions if s['id']==r['id'])
 # final edge-lock adjustment; reuse that completed interaction review.
 views=[]
 for sid in ['curly','dante','nero','vergil']:
- p=BASE/'runtime/redesigned'/sid/'report.json';r=read(p)
+ p=ART_OUT/'runtime/redesigned'/sid/'report.json';r=read(p)
  assert r['info']['revision']=='hairstyles-v2-redesigned'and r['info']['validMeshes']==16 and len(r['info']['activeHairs'])==1 and not r['errors']and len(r['info']['clips'])==14
  assert p.stat().st_mtime>=(BASE/'raphael-polish.glb').stat().st_mtime
  views.append({'id':sid,'views':len(r['records'])})

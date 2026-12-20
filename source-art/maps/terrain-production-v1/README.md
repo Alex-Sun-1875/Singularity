@@ -1,5 +1,7 @@
 # 手绘地图材质与环境变化接入
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-08。按照[已采用的地图画风](../../../docs/maps/map-art-style-v1.md)，将静态方向板转化为可重复使用的地面与环境切片。运行资源在[terrain-v1](../../../src/cocos/assets/resources/flat2d/terrain-v1/)，区域选择由[MapArt.ts](../../../src/cocos/assets/scripts/data/world/MapArt.ts)定义。
 
 ## 生成素材
@@ -29,8 +31,8 @@
 - [新切片与透明通道处理记录](processed-props.json)
 - [树木选择性调色及像素保护记录](processed-trees.json)
 - [九种运行材质预览](terrain-materials-preview.jpg)
-- [原图缩小与边缘修复后的平铺对照](terrain-tiling-review.jpg)
-- [树木调色对照](tree-foliage-review.jpg)
+- 原图缩小与边缘修复后的平铺对照
+- 树木调色对照
 
 ## 运行表现
 
@@ -48,7 +50,7 @@ FlatWorldLayers按区域选择地面与道路，按原米制UV换算材质尺度
 
 - [最终运行验收与证据索引](runtime-review.json)
 - [九类地形游戏内画面总览](runtime-style-review.jpg)与[原截图索引](runtime-style-review-sources.json)
-- [八处干地形复核](runtime-dry-landforms-review.jpg)与[原截图索引](runtime-dry-landforms-review.sources.json)
+- 八处干地形复核与[原截图索引](runtime-dry-landforms-review.sources.json)
 - [最终包构建与一致性校验](map-art-release3-build.json)
 
 峡谷覆盖层直接复用实际Ground网格，连续接到桥下，由桥面深度遮挡，已消除独立重采样的浅色条带与桥沿三角缺口。大面积地表仍可见平铺节奏，建筑与家具复用兼容切片；本轮完成统一材质和环境表现的第一轮整理，后续可按地点继续丰富构图和独有地标。

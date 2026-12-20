@@ -5,11 +5,17 @@ from functools import lru_cache
 import argparse,hashlib,json,os
 import av,numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-kit-v7-palettes'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
-PALETTES=json.loads((BASE/'palette-candidates.json').read_text(encoding='utf8'))['palettes']
+CACHE=art_work.path('warrior-kit-v7-palettes')
+OUT=art_work.directory(ART_OUT, 'media')
+PALETTES=json.loads((ART_OUT/'palette-candidates.json').read_text(encoding='utf8'))['palettes']
 SHOTS={'WAR_01':('断空斩',72,22),'WAR_03':('铁誓壁垒',108,16)}
 ACCENTS={'A':'#c4d9e7','B':'#ed9179','C':'#dcc28b','D':'#c9aceb'}
 CROP=(245,25,740,405)
@@ -90,8 +96,8 @@ def proof():
   'verified':'Same native skeleton, actor pose, targets and camera. Untouched background pixels match exactly between all four PNG peak captures.',
   'gameHash':report('WAR_01')['gameHash'],'palettes':PALETTES,'shots':{s:{'frames':report(s)['frames'],'overlapFrames':report(s)['overlapFrames'],'events':report(s)['events']} for s in SHOTS},
   'media':media,'productionIntegration':False,'artReview':'Pending user selection'}
- data['files']={str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in BASE.rglob('*') if p.is_file() and p.name!='palette-provenance.json' and '__pycache__' not in str(p)}
- (BASE/'palette-provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ data['files']={str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (BASE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='palette-provenance.json' and '__pycache__' not in str(p)}
+ (ART_OUT/'palette-provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(media,ensure_ascii=False))
 
 if __name__=='__main__':

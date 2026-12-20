@@ -1,6 +1,6 @@
 import {petText} from '../../pets/locales';
 /** Content release switch: saves, URLs and build profiles cannot enable pets. */
-export const PET_POLICY=Object.freeze({enabled:false,unlockChapter:3,capacity:12,maxBond:100,maxEssence:999999,maxTransactions:20000,maxSources:2048});
+export const PET_POLICY=Object.freeze({enabled:true,unlockChapter:1,capacity:12,maxBond:100,maxEssence:999999,maxTransactions:20000,maxSources:2048});
 export type PetSpeciesId='ember_fox'|'stone_turtle'|'dew_sprite'|'tabby_cat'|'hunting_dog'|'grey_wolf'|'mountain_tiger'|'hunting_hawk'|'spotted_deer'|'griffin'|'white_tiger'|'dragon';
 export type PetRole='attack'|'guard'|'heal';
 export type PetSkillId='ferocity'|'haste'|'devotion'|'thick_hide'|'moisture'|'headwind'|'daybreak'|'keen_edge';

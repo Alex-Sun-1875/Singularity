@@ -1,5 +1,7 @@
 # 传送入口符文与定位
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 当前运行采用[古代符文传送阵版](../waypoints-runes-v8/README.md)，下面保留第一版制作与交互验收记录。
 
 2026-11-08。依据用户要求，参考《博德之门3》古代符文环的地标识别方式，把当前换图出口改为青紫色符文阵，并同步改善目的地与地图定位。
@@ -18,7 +20,7 @@
 
 - [云端生成及来源](generation.json)、[完整提示词](prompt.txt)
 - [原始RGBA](raw/ancient-sigil.png)、[处理记录](processing.json)
-- [灰底透明小样](sigil-gray-preview.jpg)
+- 灰底透明小样
 - [第一版纹理（保留）](../../../src/cocos/assets/resources/flat2d/waypoints-v1/ancient-sigil.png)
 - [历史简化加粗纹理](../../../src/cocos/assets/resources/flat2d/waypoints-v1/ancient-sigil-balanced-v3.png)
 - [准备脚本](../../../tools/model-pipeline/prepare_waypoint_sigil.py)
@@ -34,7 +36,7 @@
 原E03近入口镜头已复核：安静安全靠近时人物和阵法完整入镜；真实攻击时镜头扩大，松开恢复。构建中发现的Set展开兼容问题也已修复，保留现有真实敌人素材与身份映射。
 
 - [最终运行与美术验收](runtime-review.json)
-- [游戏内画面对照](runtime-portal-review.jpg)与[原截图索引](runtime-portal-review.sources.json)
+- 游戏内画面对照与[原截图索引](runtime-portal-review.sources.json)
 - [最终构建和一致性校验](portal-sigil-v3-build.json)
 - [地图标记与原图来源](map-marker-review.json)
 

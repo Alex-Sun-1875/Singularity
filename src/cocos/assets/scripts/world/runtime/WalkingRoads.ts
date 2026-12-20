@@ -121,9 +121,6 @@ export function* roadSamples(route:readonly Point[],first:number,spacing:number)
 
 // These interactions happen at fixed work or evacuation sites; the other
 // evidence markers keep only an approach clear of incidental clutter.
-const STORY_WORKSTATIONS=new Set(['u104-finish','event-c1-table-truth','event-c1-exit-anchor','event-c1-exit-test',
- 'event-h08-lower-bridge','event-m4-bridge-reward','event-c2-harbor-orders']);
-
 // A character-sized route can graze a house corner. Reserve the entire
 // painted parcel and a shoulder while laying streets, without enlarging the
 // colliders used by actors. Keep open aisles inside the two accessible halls.
@@ -220,7 +217,7 @@ function layStreets(area:AreaDef,terrain:TerrainDef,nav:Navigation,mainWidth:num
   }
   for(const o of area.objects){
    if(o.action==='meeting')connect({x:o.x,z:o.z-1.95},1.4);
-   else if(o.actor||o.merchant||o.action==='checkpoint'||o.action==='journey_board'||STORY_WORKSTATIONS.has(o.id))connect(o,1.4);
+   else if(o.actor||o.merchant||o.action==='checkpoint'||o.action==='journey_board')connect(o,1.4);
    else access.push(nav.path(origin,o));
   }
  return {roads,access};

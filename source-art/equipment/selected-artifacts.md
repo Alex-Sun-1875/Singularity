@@ -9,6 +9,6 @@
 | 王庭的余烬 | 补齐杖身和杖首火舌 | [打开原画](court-staff-infill/ember.png) |
 | 王庭的惊雷 | 补齐杖身和杖首电弧 | [打开原画](court-staff-infill/thunder.png) |
 
-[四件武器的游戏内对照图](selected-in-game/weapons-in-game.jpg)取自同一 test Web 构建。手持和背负使用游戏里的角色和动画，使用近景镜头便于看清握点与收起位置。图标取自游戏物品卡实际加载的图集格。已验证本地试装页四件武器的三种查看方式。TapTap 手机端尚未验收。
+四件武器的游戏内对照图（已归档）取自同一 test Web 构建。手持和背负使用游戏里的角色和动画，使用近景镜头便于看清握点与收起位置。图标取自游戏物品卡实际加载的图集格。已验证本地试装页四件武器的三种查看方式。TapTap 手机端尚未验收。
 
 两支法杖另有[手持前后与施法近景](selected-in-game/staff-refit.jpg)和[原画与实装轮廓对照](selected-in-game/staff-design-match.jpg)。本轮只调整了双杖的模型、握持与元素外观，保留了四张选定原画。

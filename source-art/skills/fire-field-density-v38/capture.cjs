@@ -1,9 +1,10 @@
 // Reuses the native training range and the v30 recorder's fixed-step canvas capture.
 // Fresh browser storage; no campaign progression, camera, damage or VFX overrides.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=process.argv[3]?path.resolve(root,process.argv[3]):path.join(cocos,'build/concept-2d');
 const stage=process.argv[2]||'before';if(!/^[a-z0-9-]+$/i.test(stage))throw Error('Invalid stage');
-const out=path.join(root,'src/.tmp/fire-field-density-v38',stage),reportDir=path.join(__dirname,stage);
+const out=artWork.path('fire-field-density-v38',stage),reportDir=artWork.output(__dirname, stage);
 fs.mkdirSync(out,{recursive:true});fs.mkdirSync(reportDir,{recursive:true});
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

@@ -5,6 +5,11 @@ import json
 import shutil
 from PIL import Image, ImageFilter, ImageOps
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'source-art/maps/waypoints-symmetric-v5'
@@ -47,7 +52,7 @@ def main():
     sheet.paste(core,(0,0),core)
     small=core.resize((128,192),Image.Resampling.LANCZOS)
     sheet.paste(small,(576,280),small)
-    sheet.save(ART/'decal-review.jpg',quality=94)
+    sheet.save(art_work.mirror(ART)/'decal-review.jpg',quality=94)
     outputs=[]
     for name in ['rune','glow','floor']:
         path=RUNTIME/('waystone-'+name+'-symmetric-v5.png')
@@ -55,7 +60,7 @@ def main():
         pixels=np.asarray(image,dtype=np.int16)
         error=int(np.abs(pixels-pixels[:,::-1]).max())
         assert error==0
-        outputs.append({'path':path.relative_to(ROOT).as_posix(),'size':list(image.size),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'rgbaMirrorMaxError':error,'alphaAbove128Fraction':float((pixels[:,:,3]>128).mean())})
+        outputs.append({'path':art_work.relative(path, ROOT).as_posix(),'size':list(image.size),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'rgbaMirrorMaxError':error,'alphaAbove128Fraction':float((pixels[:,:,3]>128).mean())})
     (ART/'generation.json').write_text(json.dumps({'tool':'OpenAI image_gen built-in cloud','mode':'reference-guided edit of our original v4 decal','userCorrection':'Make the portal symmetrical','prompt':'prompt.txt','reference':'src/cocos/assets/resources/flat2d/waypoints-v1/waystone-rune-v4.png','originalSource':str(SOURCE),'originalSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'generationStatus':'succeeded','processing':'Pillow mirror of the left half about the canvas vertical axis, after each resize; original cloud edit retained unmodified. Floor crop and alpha glow derived locally.','artAcceptance':'decal visual review pending runtime','outputs':outputs},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 if __name__=='__main__':

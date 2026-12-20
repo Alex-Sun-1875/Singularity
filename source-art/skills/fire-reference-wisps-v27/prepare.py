@@ -3,6 +3,12 @@ from pathlib import Path
 import json,hashlib,uuid,sys
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw,ImageFont
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];DEST=ROOT/'src/cocos/assets/resources/vfx/production'
 PREVIEW='--preview-only' in sys.argv
 for p in ['assets','media']:(HERE/p).mkdir(parents=True,exist_ok=True)
@@ -83,7 +89,7 @@ for i,index in enumerate([0,5,10,16,21,26]):
  im=np.asarray(frames[index],dtype=float)/255;a=im[:,:,3,None]
  lit=im[:,:,:3]*a*1.10+np.array([40,49,44])/255*(1-a*.90)
  preview.paste(Image.fromarray(np.uint8(np.clip(lit,0,1)*255)),(x+60,y+32))
-preview.save(HERE/'media/wisp-sequence-preview.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'media/wisp-sequence-preview.jpg',quality=95,subsampling=0)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-record={'reference':str(reference.relative_to(ROOT)),'referenceSha256':sha(reference),'method':'Deterministic original-reference light matte and upward texture transport; no generated flame asset or local model','flameSource':'../fire-reference-colour-v26/assets/reference-matte.npz','sourceRegion':{'centreX':497.5,'top':TOP,'groundAnchorY':SOURCE_FOOT,'flameOnlyLastRow':393},'rootProcessing':'Flame-only crop ends above the source seal; no stretched root or upright ring is baked in. Neighbouring original wisps replace the long saturated centre, retaining continuous translucent volume rather than erasing a vertical stripe.','animation':'32 phases, two strictly upward moving source samples with complementary smooth fades, root pinned; no serpentine UV warp or central bright-core enhancement','compositing':'Premultiplied translucent flame with gentle light lift (1.10 colour / 0.90 opacity); circle retains normal-equivalent premultiplied compositing','cell':[W,H],'grid':[8,4],'footPixel':[95.5,FOOT],'seal':'Original ring, side curves and front motif retained; source upright-flame contamination inside the rear ring reduced. Warmer low-alpha glow and measured low/mid orange-gold fill cover the complete inner disk.','textures':{n:sha(HERE/'assets'/(n+'.png')) for n in [name,sealName]},'productionUpdated':not PREVIEW,'artAcceptance':'local sequence preview only; native and user acceptance pending','taptapDevice':'pending'}
+record={'reference':str(art_work.relative(reference, ROOT)),'referenceSha256':sha(reference),'method':'Deterministic original-reference light matte and upward texture transport; no generated flame asset or local model','flameSource':'../fire-reference-colour-v26/assets/reference-matte.npz','sourceRegion':{'centreX':497.5,'top':TOP,'groundAnchorY':SOURCE_FOOT,'flameOnlyLastRow':393},'rootProcessing':'Flame-only crop ends above the source seal; no stretched root or upright ring is baked in. Neighbouring original wisps replace the long saturated centre, retaining continuous translucent volume rather than erasing a vertical stripe.','animation':'32 phases, two strictly upward moving source samples with complementary smooth fades, root pinned; no serpentine UV warp or central bright-core enhancement','compositing':'Premultiplied translucent flame with gentle light lift (1.10 colour / 0.90 opacity); circle retains normal-equivalent premultiplied compositing','cell':[W,H],'grid':[8,4],'footPixel':[95.5,FOOT],'seal':'Original ring, side curves and front motif retained; source upright-flame contamination inside the rear ring reduced. Warmer low-alpha glow and measured low/mid orange-gold fill cover the complete inner disk.','textures':{n:sha(HERE/'assets'/(n+'.png')) for n in [name,sealName]},'productionUpdated':not PREVIEW,'artAcceptance':'local sequence preview only; native and user acceptance pending','taptapDevice':'pending'}
 (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(record,ensure_ascii=False))

@@ -6,6 +6,12 @@ from uuid import NAMESPACE_URL, uuid5
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, label
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 from boss_palette import match_palette
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -208,7 +214,7 @@ def main():
         encoding='utf-8',
     )
 
-    review_dir = ROOT / 'src/cocos/temp'
+    review_dir = art_work.directory('bridge-warden')
     review_dir.mkdir(exist_ok=True)
     review = Image.new('RGB', (120 * len(DIRECTIONS), 495), (38, 42, 48))
     draw = ImageDraw.Draw(review)

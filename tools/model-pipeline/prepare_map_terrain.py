@@ -22,6 +22,10 @@ import uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, __version__ as PILLOW_VERSION
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 ROOT = Path(__file__).resolve().parents[2]
 
 sys.path.insert(0, str(ROOT / 'src/cocos/tools'))
@@ -39,6 +43,8 @@ SPRITES = ['rocks-a', 'rocks-b', 'rocks-c', 'rocks-d', 'rocks-e', 'rocks-f',
 
 
 def relative(path: Path) -> str:
+    if path.is_relative_to(art_work.WORK):
+        return art_work.relative(path).as_posix()
     return source_label(path)
 
 
@@ -163,7 +169,7 @@ def material_preview() -> None:
         y = header + index//3*(tile+label+gap)
         board.paste(image, (x, y))
         draw.text((x+4, y+tile+5), key, font=font(20), fill='#e6e2d6')
-    board.save(SOURCE / 'terrain-materials-preview.jpg', quality=93, subsampling=0)
+    board.save(art_work.mirror(SOURCE)/'terrain-materials-preview.jpg', quality=93, subsampling=0)
 
 
 def tiling_preview() -> None:
@@ -184,7 +190,7 @@ def tiling_preview() -> None:
                 for ty in range(2):
                     board.paste(tile, (x+tx*single, y+ty*single))
             draw.text((x+4, y+panel+4), key+' / '+role, font=font(18), fill='#e6e2d6')
-    board.save(SOURCE / 'terrain-tiling-review.jpg', quality=94, subsampling=0)
+    board.save(art_work.mirror(SOURCE)/'terrain-tiling-review.jpg', quality=94, subsampling=0)
 
 
 def export_textures() -> dict:
@@ -224,7 +230,7 @@ def export_textures() -> dict:
         'metadataContract': 'tools/materials/export_pbr_runtime_v3.py texture_meta; same namespace UUID5 scheme.',
         'processing': 'Resize RGB to 512 square; opposing mirrored-edge mix confined to outer 6 pixels when needed.',
         'textures': records,
-        'previews': [image_record(SOURCE/'terrain-materials-preview.jpg'), image_record(SOURCE/'terrain-tiling-review.jpg')],
+        'previews': [image_record(art_work.mirror(SOURCE)/'terrain-materials-preview.jpg'), image_record(art_work.mirror(SOURCE)/'terrain-tiling-review.jpg')],
         'runtimeValidated': False,
     }
     write_json(SOURCE / 'processed-textures.json', record)
@@ -338,7 +344,7 @@ def export_muted_trees() -> dict:
             px, py = 30+col*480, 62+row*230
             board.paste(tile, (px+(420-tile.width)//2, py), tile)
             draw.text((px, py+207), key+' / '+('existing' if col==0 else 'muted'), font=font(17), fill='#e6e2d6')
-    board.save(SOURCE / 'tree-foliage-review.jpg', quality=93, subsampling=0)
+    board.save(art_work.mirror(SOURCE)/'tree-foliage-review.jpg', quality=93, subsampling=0)
     return result
 
 

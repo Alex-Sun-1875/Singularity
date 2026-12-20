@@ -1,5 +1,7 @@
 # 3D 前摆抬腿 v6
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 用户随后要求身体按 2D 跑步设计整体前倾，当前 [v7](../3d-locomotion-v7/README.md) 保留本版抬腿、位移和步频，继续调整了胸肩与头部朝向。
 
 2026-11-10。用户反馈 v5 的腿仍像平着迈步。本版在已直立的 v5 跑姿上，直接调整大腿前摆旋转，并延长抬膝阶段。
@@ -12,6 +14,6 @@
 
 [源适配](raise-knees.py)、[可编辑文件](raphael.blend)、[完整曲线保护记录](source-verification.json)、[保存后真实抬腿角度检查](saved-source-review.json)、[逐帧位置](run-samples.json)。重新打开保存文件后，双侧抬腿均达到约 88°，超过 70° 的时段约 27.5%，不是仅依据导出前的参数判断。
 
-实际 Cocos 画面：[半速前后对照](runtime/knee-lift-comparison-slow.gif)、[关键帧](runtime/knee-lift-keyframes.jpg)、[正常速度背面](runtime/back-walk-run.gif)、[正常速度侧面](runtime/side-walk-run.gif)。半速仅用于看清动作，游戏仍按原速度运行。工程与代理画面检查分开记录于 [art-review.json](art-review.json)，用户美术验收不提前声称通过。
+实际 Cocos 画面：半速前后对照、关键帧、正常速度背面、正常速度侧面。半速仅用于看清动作，游戏仍按原速度运行。工程与代理画面检查分开记录于 [art-review.json](art-review.json)，用户美术验收不提前声称通过。
 
 [本地 3D 游戏](http://127.0.0.1:7469/?view=2d&player=3d&revision=locomotion-v6)。

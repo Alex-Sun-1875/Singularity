@@ -6,7 +6,7 @@ import {bossCombatPhase,EnemyCombat,enemyActiveGeometry,enemyCompletedBossStep,e
 import {BOSS_SINGLE_BEAT_RECOVERY} from '../assets/scripts/data/combat/BossEncounterRules';
 import {enemyDefense} from '../assets/scripts/data/combat/EnemyBalance';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
-import {EARLY_CONTENT_PACKS} from '../assets/scripts/data/campaign/EarlyChapterContent';
+import {combatFields} from './combat-fields';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout,COMBAT_LOADOUTS,prepareCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 import {mainStoryBoss,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/data/chapters/MainStoryBosses';
@@ -26,11 +26,6 @@ function preparePlayerLevel(game:GameSession,level:number){
  activateCombatLoadout(combat,progression);
 }
 
-function unlockStoryBoss(game:GameSession,area:string,id:string){
- const pack=EARLY_CONTENT_PACKS.find(pack=>pack.area===area&&pack.enemies.some(enemy=>enemy.bossId===id));
- for(const flag of pack?.requires??[])game.state.flags[flag]=true;
-}
-
 const bossCases = [
  ['S10','BOSS_R1',MORDRAN_CLEAVE,2,1.18,3.25,MORDRAN_SWEEP,2,.68,2.4],
  ['H08','BOSS_R2','bridge-quake',2,8.4,3.3,'shield-return',2,4.7*.88,2.2],
@@ -41,7 +36,7 @@ const bossCases = [
  ['B10','BOSS_R3','retreating-flame',2,8.2,2.4,'double-fire-seal',2,5.8,7],
  ['F13','BOSS_R4','take-the-line',3,7.8,2.4,'double-slash',2,4.8*.88,2.4],
 ] as const;
-const authoredBosses=Object.values(AREAS).flatMap(area=>area.enemies
+const fixtureBosses=Object.values(combatFields).flatMap(area=>area.enemies
  .filter(spawn=>spawn.bossId&&!spawn.respawnSeconds)
  .map(spawn=>[area.id,spawn.bossId!] as const));
 
@@ -51,7 +46,7 @@ test('Gareth’s first spear flies straight, hits once and has no damaging retur
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),height:()=>0,
    visible:(a:Point,b:Point)=>!wall||!((a.z<6&&b.z>=6)||(b.z<6&&a.z>=6))};
   const game=new GameSession(41,world),state=game.state;
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'gareth-action-test',bossId:GARETH_ID,kind:'captain',x:0,z:0,level:10,hp:850});
   state.enemies=[boss];
   Object.assign(state.player,{x:0,z:10,shield:0});
@@ -105,7 +100,7 @@ test('Gareth aims consecutive throws independently and ends the chain when the t
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),height:()=>0,
    visible:(a:Point,b:Point)=>!wall||!((a.z<6&&b.z>=6)||(b.z<6&&a.z>=6))};
   const game=new GameSession(41,world),state=game.state;
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'gareth-javelin-chain-test',bossId:GARETH_ID,kind:'captain',x:0,z:0,level:10,hp:850});
   boss.hp=Math.round(boss.maxHp*scenario.health);
   state.enemies=[boss];
@@ -151,7 +146,7 @@ test('Gareth charges along the locked line, hits once at the horse chest and bra
    visible:()=>true,height:()=>0,
   };
   const game=new GameSession(41,world),state=game.state;
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'gareth-charge-test',bossId:GARETH_ID,kind:'captain',x:0,z:0,level:10,hp:850});
   state.enemies=[boss];
   const target={x:1.2,z:6},length=Math.hypot(target.x,target.z);
@@ -196,7 +191,7 @@ test('Gareth can repeatedly charge at body contact and a sidestep breaks the fol
  for(const evade of [false,true]){
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
   const game=new GameSession(41,world),state=game.state;
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'gareth-short-charge-test',bossId:GARETH_ID,kind:'captain',x:0,z:0,level:10,hp:850});
   preparePlayerLevel(game,20);
   game.allocateAttribute('vitality',state.progression.unspentPoints);
@@ -230,7 +225,7 @@ test('Gareth’s returning sabre hits once per wave and a flank breaks the secon
  for(const defense of ['stand','flank'] as const){
   const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
   const game=new GameSession(41,world),state=game.state;
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'gareth-sabre-test',bossId:GARETH_ID,kind:'captain',x:0,z:0,level:10,hp:850});
   state.enemies=[boss];
   Object.assign(state.player,{x:0,z:3.1,shield:0});
@@ -267,8 +262,7 @@ test('Gareth’s returning sabre hits once per wave and a flank breaks the secon
 function encounter(area:string,id:string,move:string,range:number,lowHealth=false,runSpeed=3.6){
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  const game=new GameSession(381,world);
- unlockStoryBoss(game,area,id);
- game.enter(AREAS[area]);
+ game.enter(combatFields[area]);
  const state=game.state,boss=state.enemies.find(e=>e.bossId===id)!;
  assert.ok(boss);
  state.enemies=[boss];
@@ -379,8 +373,7 @@ test('Hrag fireballs graze toward a moving player, but can be outrun sideways or
   game.enter(AREAS.S01);
   preparePlayerLevel(game,14);
   const state=game.state;
-  unlockStoryBoss(game,MAIN_STORY_BOSSES.hrag.area,HRAG_ID);
-  game.enter(AREAS[MAIN_STORY_BOSSES.hrag.area]);
+  game.enter(combatFields[MAIN_STORY_BOSSES.hrag.area]);
   const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
   state.enemies=[boss];
   state.combat.activeSlots=['WAR_03',null,null,null];
@@ -597,8 +590,7 @@ test('Hrag can land both claws without bypassing a roll, shield or unrelated hit
   let stop:Point|undefined;
   const world={move:(p:Point,d:Point)=>p===stop?{x:p.x,z:p.z}:{x:p.x+d.x,z:p.z+d.z},visible:()=>true,height:()=>0};
   const game=new GameSession(2,world),state=game.state;
-  unlockStoryBoss(game,MAIN_STORY_BOSSES.hrag.area,HRAG_ID);
-  game.enter(AREAS[MAIN_STORY_BOSSES.hrag.area]);
+  game.enter(combatFields[MAIN_STORY_BOSSES.hrag.area]);
   const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
   const player=state.player;
   const move=mode==='pounce'?HRAG_MOVES.hunt:HRAG_MOVES.claw;
@@ -649,12 +641,11 @@ test('Hrag can land both claws without bypassing a roll, shield or unrelated hit
 test('starter gear can damage through both story boss phase thresholds and finish the kill',()=>{
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const story of Object.values(MAIN_STORY_BOSSES)){
-  const arena=AREAS[story.area],spawn=arena.enemies.find(enemy=>enemy.id===story.spawn)!;
+  const arena=combatFields[story.area],spawn=arena.enemies.find(enemy=>enemy.id===story.spawn)!;
   const game=new GameSession(410,world),s=game.state;
   game.enter({...AREAS.S01,enemies:[],objects:[],spawn:{x:0,z:0}});
   preparePlayerLevel(game,story.level);
   assert.equal(s.equipment.weapon,'W01');
-  unlockStoryBoss(game,story.area,story.id);
   game.enter({...arena,enemies:[{...spawn,x:0,z:1.7}]},{x:0,z:0});
   const boss=s.enemies.find(enemy=>enemy.id===story.spawn)!;
   for(const fraction of [.5,.25,0]){
@@ -769,7 +760,7 @@ test('Mordran axes return to the corresponding hand as soon as flight ends',()=>
   const game=new GameSession(62,world),state=game.state;
   game.enter(AREAS.S01);
   preparePlayerLevel(game,10);
-  game.enter(AREAS.S10);
+  game.enter(combatFields.S10);
   const boss=freshEnemyState({id:'mordran-axe-test',bossId:'BOSS_R1',kind:'captain',x:0,z:0,level:10,hp:850});
   boss.hp=Math.floor(boss.maxHp*(defense==='double'?.22:.46));
   state.enemies=[boss];Object.assign(state.player,{x:0,z:defense==='double'?11.1:9,shield:0,hp:2000,maxHp:2000});
@@ -912,7 +903,7 @@ test('the Bridge Warden uses five moves and rejects retired casts and projectile
 });
 
 test('each authored boss has exactly five selectable moves across rotations, phase openers and ranged attacks',()=>{
- for(const [area,id] of authoredBosses){
+ for(const [area,id] of fixtureBosses){
   const {profile}=encounter(area,id,'',2.15);
   const tactics=profile.bossTactics!,boss=profile.bossEncounter;
   const configured=new Set([
@@ -930,7 +921,7 @@ test('each authored boss has exactly five selectable moves across rotations, pha
 });
 
 test('every authored boss advances through both health thresholds and keeps its stage after healing',()=>{
- for(const [area,id] of authoredBosses){
+ for(const [area,id] of fixtureBosses){
   const fight=encounter(area,id,'',2.15),{boss,combat,events}=fight;
   boss.hp=boss.maxHp;combat.halfTriggered=false;delete combat.finalTriggered;delete combat.bossPendingPhase;
   assert.equal(bossCombatPhase(boss),0,id);
@@ -947,7 +938,7 @@ test('every authored boss advances through both health thresholds and keeps its 
 });
 
 test('bosses leave time to counter after close combos and keep final-phase pressure bounded',()=>{
- for(const [area,id] of authoredBosses){
+ for(const [area,id] of fixtureBosses){
   const beats=[];
   const story=mainStoryBoss(id)!==undefined;
   for(const phase of [0,1,2] as const){
@@ -1027,7 +1018,7 @@ test('story bosses hold their landing and facing for at least 1.2 seconds when t
 test('quest automation makes one evade decision per boss attack beat',()=>{
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  const story=MAIN_STORY_BOSSES.mordran;
- const spawn=AREAS[story.area].enemies.find(e=>e.id===story.spawn)!;
+ const spawn=combatFields[story.area].enemies.find(e=>e.id===story.spawn)!;
  const geometry:EnemyResolvedGeometry={kind:'circle',origin:'caster',x:0,z:-1,angle:0,radius:1.4,innerRadius:0,
   angleDegrees:360,gapAngle:0,gapDirection:0,width:0,length:0};
  let reactions=0;
@@ -1101,11 +1092,10 @@ test('story bosses cap opening cadence at 24 per minute at both distances and th
  arenas.push(['H05','SIDE_C2_FORGE']);
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const [areaId,id] of arenas)for(const [phase,fraction] of [.82,.46,.22].entries()){
-  const area=AREAS[areaId],spawn=area.enemies.find(e=>e.bossId===id)!;
+  const area=combatFields[areaId],spawn=area.enemies.find(e=>e.bossId===id)!;
   const story=id!=='SIDE_C2_FORGE';
   const counts=[2,7].map(range=>{
    const game=new GameSession(381,world),s=game.state;
-   unlockStoryBoss(game,areaId,id);
    // Isolate continuous in-range combat from walls and the arena's return trigger.
    game.enter({...area,width:10000,depth:10000,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
    const boss=s.enemies.find(e=>e.id===spawn.id)!;
@@ -1141,7 +1131,7 @@ test('story bosses cap opening cadence at 24 per minute at both distances and th
 test('story rematches share the first life health and opening cadence cap in every phase',()=>{
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const story of Object.values(MAIN_STORY_BOSSES)){
-  const area=AREAS[story.area],spawn=area.enemies.find(e=>e.bossId===story.id)!;
+  const area=combatFields[story.area],spawn=area.enemies.find(e=>e.bossId===story.id)!;
   const rematchSpawn={...spawn,respawnCount:1},first=freshEnemyState(spawn),retry=freshEnemyState(rematchSpawn);
   assert.equal(first.maxHp,story.maxHp,story.id);
   assert.equal(retry.maxHp,story.maxHp,story.id);
@@ -1153,7 +1143,6 @@ test('story rematches share the first life health and opening cadence cap in eve
   assert.deepEqual(enemyDefense(retry,true),{...rematchDefense,armor:swordArmor},story.id);
   for(const phase of [0,1,2] as const)for(const range of [2,7])for(const hz of [30,60,120]){
    const game=new GameSession(381,world),s=game.state;
-   unlockStoryBoss(game,story.area,story.id);
    game.enter({...area,width:10000,depth:10000,enemies:[rematchSpawn]},{x:spawn.x,z:spawn.z-range});
    const boss=s.enemies.find(e=>e.id===spawn.id)!;
    assert.equal(boss.maxHp,retry.maxHp,story.id);
@@ -1180,7 +1169,7 @@ test('story rematches share the first life health and opening cadence cap in eve
 });
 
 test('every authored boss answers a distant player with a telegraphed ranged attack in each phase',()=>{
- for(const [area,id] of authoredBosses)for(const phase of [0,1,2]){
+ for(const [area,id] of fixtureBosses)for(const phase of [0,1,2]){
   const fight=encounter(area,id,'',11.2);
   const {boss,combat,profile,events,state}=fight;
   boss.hp=Math.floor(boss.maxHp*[.82,.46,.2][phase]);
@@ -1237,8 +1226,7 @@ test('the four story bosses select a pursuit move against a player running strai
 test('all four story bosses release a telegraphed attack before a sprinting bow user reaches the arena boundary',()=>{
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  for(const story of Object.values(MAIN_STORY_BOSSES))for(const fraction of [.82,.46,.22])for(const range of [7.3,9.2]){
-  const game=new GameSession(381,world),state=game.state,area=AREAS[story.area];
-  unlockStoryBoss(game,story.area,story.id);
+  const game=new GameSession(381,world),state=game.state,area=combatFields[story.area];
   state.equipment.weapon=COMBAT_LOADOUTS.BOW.weapon;
   prepareCombatLoadout(state.combat,state.equipment.weapon,state.progression,'BOW');
   const spawn=area.enemies.find(e=>e.id===story.spawn)!;
@@ -1283,7 +1271,7 @@ test('Gareth and Nailos continue a failed close conversion with a freshly aimed 
 });
 
 test('distant boss rotations add locked, independently telegraphed pressure beats',()=>{
- for(const [area,id] of authoredBosses)for(const phase of [0,1,2]){
+ for(const [area,id] of fixtureBosses)for(const phase of [0,1,2]){
   const fight=encounter(area,id,'',11.2);
   const {boss,combat,profile,events,state}=fight;
   boss.hp=Math.floor(boss.maxHp*[.82,.46,.2][phase]);

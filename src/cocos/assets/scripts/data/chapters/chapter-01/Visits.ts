@@ -11,7 +11,7 @@ export const visits1:Record<string,Visit>={
  'room-S07-1':{parent:'S07',name:'旧驿房',style:'house',landing:[43.2,38.85],notes:['','','旧毯子底下是一张被面粉糊住的收条。'],resident:{label:'驿娘·希尔达',model:'npc-ida',response:'赶车人睡在厩里，床给了两个抱麦袋的孩子。你若去磨坊，替我留心旧秤。',reply:'那是孩子们还房钱的收条。两个小家伙攒了整整一袋麦子，我只收了一捧。'}},
  'room-S07-2':{parent:'S07',name:'空置村舍',style:'derelict',landing:[-30.7,-23.95],notes:['门上留了把钥匙，屋主人没打算走太久。']},
  'room-S08-1':{parent:'S08',name:'高道警戒残屋',style:'derelict',landing:[35.91,37.4],notes:['碎窗下的布条由近及远，一直朝着谷底的旧路。']},
- 'room-S09-0':{parent:'S09',name:'灰披军需仓',style:'store',landing:[-31.24,39.1],notes:['','','破洞补过两回，针脚都出自同一个人。'],resident:{label:'军需员·韦兹',model:'npc-workshop-porter',response:'斗篷写的是损耗，领走它们的却是山下的流民。我没改那一笔。',reply:'这针脚我认得。她缝完一针就要打一个结，哪怕扯断了线，也只松一扣。'}},
+ 'room-S09-0':{parent:'S09',name:'驯兽营库房',style:'store',landing:[-31.24,39.1],notes:['','','破洞补过两回，针脚都出自同一个人。'],resident:{label:'军需员·韦兹',model:'npc-workshop-porter',response:'斗篷写的是损耗，领走它们的却是山下的流民。我没改那一笔。',reply:'这针脚我认得。她缝完一针就要打一个结，哪怕扯断了线，也只松一扣。'}},
  'room-S10-2':{parent:'S10',name:'扣货值房',style:'archive',landing:[-27.13,-25.25],notes:['','过关页夹着一片车轮上掉下来的木刺。'],resident:{label:'换班吏·卡默',model:'npc-tarek',response:'今晚过关的人不问去处，只记车轮压得有多深。',reply:'缺了一角的车轮，每走一圈就磕一声。那晚黄昏响过，天亮又响了一回。'}},
  'room-S11-1':{parent:'S11',name:'塔旁守夜屋',style:'house',landing:[-41.46,39.45],notes:['跳动的火光照出一面磨花的小铜镜。'],resident:{label:'夜哨·岚德',model:'npc-mill-watchman',response:'半夜松林里那三下亮光，是断桥那头的人在报平安。',reply:'对着它能看见屋后的旧路。怕晃着来人，我拿河沙慢慢磨了一个冬天。'}},
  'room-S12-1':{parent:'S12',name:'誓院记录侧室',style:'archive',landing:[36.79,37.35],notes:['一笔银粉描出了誓文下面原有的姓名。'],resident:{label:'校勘人·奥芙琳',model:'npc-linna',response:'那些名字本该刻在礼堂正中。檐下还留着他们亲手做的印。',reply:'那是铸印人的名字。湿林庄园的账房还收着他的蜂印，记住缺的是左翼。'}},

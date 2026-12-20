@@ -14,7 +14,7 @@ import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {startMenuText as text} from '../locales/StartMenuText';
 import {htmlDataLab,htmlPhonePreview} from '../../platform/html/HtmlPreview';
 
-export interface JourneyStartState {canContinue:boolean;recoveryRequired:boolean;fromTitle?:boolean;restartError?:string;legacy?:boolean;}
+export interface JourneyStartState {canContinue:boolean;recoveryRequired:boolean;fromTitle?:boolean;restartError?:string;}
 
 const {ccclass}=_decorator;
 
@@ -34,7 +34,7 @@ export class JourneyStartScreen extends ModalHudCover {
   const shade=this.node.addComponent(CompactGraphics);shade.fillColor=new Color(C.background.r,C.background.g,C.background.b,108);shade.rect(-hud.width/2,-hud.height/2,hud.width,hud.height);shade.fill();
   const main:GoldMenuAction[]=[
    {action:'begin',primary:true,label:failure?text('reload'):state.canContinue?text('continue'):state.recoveryRequired?text('unavailable'):text('start'),disabled:!state.canContinue&&state.recoveryRequired},
-   state.legacy?{action:'quick-legacy',label:'复制旧旅程'}:{action:'saves',label:text('saves')},
+   {action:'saves',label:text('saves')},
    ...(state.canContinue||state.recoveryRequired?[{action:'new',label:text('restart')}]:[]),
    {action:'settings',label:text('settings')},
   ];

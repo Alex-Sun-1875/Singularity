@@ -1,4 +1,5 @@
 import {gearReward,materials,showRewardPanel} from '../../shared/ui/RewardPanel';
+import {rewardBandChance} from '../../shared/ui/RewardLayout';
 import {REWARD_RIM} from '../../shared/ui/RewardAtlas';
 import {rewardText as R} from '../../shared/i18n/RewardText';
 import {BlockInputEvents,Color,isValid,Label,type Node,Size,SpriteFrame,UITransform,sys} from 'cc';
@@ -118,16 +119,16 @@ function showRollOffer(hud:Hud,view:BossDiceView){
  const contentW=rightW-28*u,figureColumnW=Math.min(168*u,contentW*.36),gutter=12*u;
  const tableW=contentW-figureColumnW-gutter,tableX=(figureColumnW+gutter)/2;
  const table=hud.node('BossLootRewardColumns',body,tableX,0,tableW,bodyH);
- const top=bodyH/2,pointsW=52*u,columnGap=52*u;
- const pointsX=(pointsW-tableW)/2,rewardW=tableW-pointsW-columnGap,rewardX=(pointsW+columnGap)/2;
- text(table,'BossLootPointsHeading',tr('loot.points'),pointsX,top-9*u,pointsW,12,C.muted);
+ const top=bodyH/2,rateW=65*u,columnGap=39*u;
+ const rateX=(rateW-tableW)/2,rewardW=tableW-rateW-columnGap,rewardX=(rateW+columnGap)/2;
+ text(table,'BossLootRateHeading',tr('loot.rate'),rateX,top-9*u,rateW,12,C.muted);
  text(table,'BossLootRewardHeading',tr('loot.rewards'),rewardX,top-9*u,rewardW,12,C.muted);
  shell.divider(table,'title',top-19*u,tableW);
  const rows=[
-  ['1–6',tr('loot.gold',{count:12}),C.ink],['7–12',tr('loot.iron',{count:3}),C.ink],
-  [view.main?'13–17':'13–18',tr('loot.drills',{count:2}),C.ink],
-  [view.main?'18–19':'19',tr('loot.epicGear'),F.color('quality.epic')],
-  ['20',tr(!view.main?'loot.eliteTop':view.chapter<=2?'loot.earlyTop':'loot.mainTop'),C.goldLight],
+  [6,tr('loot.gold',{count:12}),C.ink],[12,tr('loot.iron',{count:3}),C.ink],
+  [view.main?17:18,tr('loot.drills',{count:2}),C.ink],
+  [19,tr('loot.epicGear'),F.color('quality.epic')],
+  [20,tr(!view.main?'loot.eliteTop':view.chapter<=2?'loot.earlyTop':'loot.mainTop'),C.goldLight],
  ] as const;
  const pitch=Math.min(27*u,(bodyH-42*u)/rows.length);
  const rowCenter=(index:number)=>top-20*u-(index+.5)*pitch;
@@ -151,9 +152,10 @@ function showRollOffer(hud:Hud,view:BossDiceView){
   const preview=new FlatCharacterPreview(figure,frame,figureW,figureH);
   hud.modalDisposers.add(()=>{preview.destroy();frame.destroy();texture.decRef();});
  }).catch(error=>console.warn('[Boss loot] Standing art unavailable for '+view.bossId,error));
- rows.forEach(([range,reward,tone],index)=>{
+ rows.forEach(([high,reward,tone],index)=>{
+  const rate=rewardBandChance(index?rows[index-1][0]+1:1,high);
   const y=rowCenter(index);
-  text(table,'BossLootPointBand',range,pointsX,y,pointsW,15,tone);
+  text(table,'BossLootRate',rate,rateX,y,rateW,15,tone);
   text(table,'BossLootRewardBand',reward,rewardX,y,rewardW,14,tone);
   if(index<rows.length-1)shell.divider(table,'row',y-pitch/2,tableW);
  });
@@ -167,9 +169,6 @@ function showRollOffer(hud:Hud,view:BossDiceView){
 type RewardPanel=ReturnType<typeof rewardPanel>;
 type DetailRow={label:string;value:string};
 
-function lootOrigin(view:BossDiceView){
- return bossDiceName(view)+' · '+tr('loot.result',{score:view.score});
-}
 
 function resultFooter(footer:RewardPanel['footer'],view:BossDiceView,equipment:boolean){
  if(view.claimed)footer(tr('loot.continue'),DISMISS,undefined,tr(equipment?'loot.stored':'loot.collected'));
@@ -199,7 +198,7 @@ function showEquipmentLoot(hud:Hud,game:GameSession,view:BossDiceView,item:ItemD
  const s=game.state,display=game.itemView(item.id);
  mountEquipmentArt(hud,ui,item);
  const originW=Math.min(237*u,w*.35),originRight=w/2-pad-hit;
- text(panel,'BossLootSource',lootOrigin(view),originRight-originW/2,h/2-shell.metrics.titleY,originW,13,P.source,Label.HorizontalAlign.RIGHT);
+ text(panel,'BossLootSource',bossDiceName(view),originRight-originW/2,h/2-shell.metrics.titleY,originW,13,P.source,Label.HorizontalAlign.RIGHT);
 
  text(panel,'BossLootItemName',display.name,bodyX,bodyTop-16*u,rightW,29,P.name);
  const pity=view.pity?tr(view.pity==='epic'?'loot.epicMarker':'loot.legendMarker'):'';
@@ -317,6 +316,6 @@ export function showBossDice(hud:Hud,game:GameSession,d20:D20RollPanel,view:Boss
  const note=[heldGold?R.wallet:'',view.pity&&tr(view.pity==='epic'?'loot.epicMarker':'loot.legendMarker'),view.duplicate&&tr('loot.exhausted'),!view.claimed&&tr('loot.capacity')].filter(Boolean).join(' · ');
  const actions=view.claimed?[{label:tr('loot.continue'),action:DISMISS}]:
   [{label:tr('loot.claim'),action:'boss-dice:claim'},{label:tr('loot.later'),action:DISMISS}];
- showRewardPanel(hud,{title:R.boss,source:bossDiceName(view),rolls:view.rolls,score:view.score,items,note,
+ showRewardPanel(hud,{title:R.boss,source:bossDiceName(view),items,note,
   heading:view.claimed?R.received:R.pending,actions:item?[...actions,{label:R.details,action:'reward-details',onClick:()=>showEquipmentLoot(hud,game,view,item)}]:actions});
 }

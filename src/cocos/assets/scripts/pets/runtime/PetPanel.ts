@@ -6,6 +6,7 @@ import type {PetAction} from '../common/PetSystem';
 import {PET_SKILLS,PET_SPECIES,PET_PROMOTIONS} from '../../data/pets/Pets';
 import {getArea} from '../../data/world/WorldData';
 import {petUiText as t} from '../locales/PetUiText';
+import {renderSpiritBestiary,spiritGuideRow} from './SpiritBestiaryPanel';
 
 export const isPetMenu=(menu:string)=>menu==='pets'||menu.startsWith('pets:');
 const encode=(value:unknown)=>encodeURIComponent(JSON.stringify(value));
@@ -24,7 +25,6 @@ function readAction(encoded:string):PetAction|undefined {
  try{
   const a:unknown=JSON.parse(decodeURIComponent(encoded));if(!a||typeof a!=='object'||Array.isArray(a))return;
   const v=a as Record<string,unknown>,keys=Object.keys(v).sort().join(','),pet=typeof v.pet==='string'&&PET_SPECIES.some(d=>d.id===v.pet),skill=PET_SKILLS.some(d=>d.id===v.skill),branch=v.branch==='A'||v.branch==='B';
-  if(v.kind==='adopt'&&keys==='kind,species'&&PET_SPECIES.some(d=>d.id===v.species))return v as unknown as PetAction;
   if(v.kind==='research'&&keys==='kind,skill'&&skill)return v as unknown as PetAction;
   if(v.kind==='assign'&&keys==='kind,pet,skill,slot'&&pet&&(v.slot===0||v.slot===1)&&(v.skill===null||skill))return v as unknown as PetAction;
   if(v.kind==='study'&&pet&&(keys==='kind,pet'||keys==='branch,kind,pet'&&branch))return v as unknown as PetAction;
@@ -37,7 +37,7 @@ export function petCommitRequest(command:string):{action:PetAction;token:string}
  const action=readAction(parts[0]);if(!action)return;try{return {action,token:decodeURIComponent(parts[1])};}catch{return;}
 }
 export function petActionReturnMenu(action:PetAction):string {
- if(action.kind==='adopt')return 'pets:catalog:'+action.species;
+ if(action.kind==='adopt')return 'spirit-bestiary';
  if(action.kind==='research')return 'pets:research:'+action.skill;
  if(action.kind==='assign')return traitMenu(action.pet);
  if(action.kind==='study'||action.kind==='branch')return signatureMenu(action.pet);
@@ -46,8 +46,10 @@ export function petActionReturnMenu(action:PetAction):string {
 /** All displayed choices come from durable state and quoted operations. */
 export function renderPetPanel(hud:Hud,game:GameSession,menu:string):boolean {
  if(!isPetMenu(menu))return false;const v=game.pets.view();if(!v.enabled){hud.clearModal();return true;}
+ // Retain management for previously deployed companions. All new unlocks go through the bestiary.
+ if(!v.roster.length){renderSpiritBestiary(hud,game);return true;}
  const journeys=game.petJourneys.view(),back:MenuChoice={back:true,label:t('action.back'),action:'pets'};
- const show=(title:string,body:string,rows:MenuRow[],footer:MenuChoice[]=[back])=>hud.showList(title,body,rows,footer,hud.touchTargetSize,{placement:'center',dismissOnBackdrop:false});
+ const show=(title:string,body:string,rows:MenuRow[],footer:MenuChoice[]=[back])=>hud.showList(title,body,rows,footer,hud.touchTargetSize,{placement:'center',management:true,dismissOnBackdrop:false});
  const quoteRow=(action:PetAction,description:string,label=actionName(action)):MenuRow=>{const q=game.pets.quote(action);return {label,detail:description+'\n'+cost(q)+(q.allowed?'':'\n'+q.reason),action:previewMenu(action),disabled:!q.allowed};};
  const speciesView=(id:string)=>v.species.find(species=>species.id===id),journeyFor=(id:string)=>journeys.find(journey=>journey.species===id);
  const go=(id:string,label=t('step.go')):MenuChoice=>{const journey=journeyFor(id);return {label,action:'pet-go:'+id,disabled:!journey?.current||journey.complete&&!journey.owned};};
@@ -55,19 +57,7 @@ export function renderPetPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const action=readAction(menu.slice(11));if(!action)return renderPetPanel(hud,game,'pets');
   const q=game.pets.quote(action),name=action.kind==='adopt'?speciesView(action.species)?.name:action.kind==='research'?v.research.find(r=>r.id===action.skill)?.name:v.roster.find(p=>p.id===action.pet)?.name;
   if(!name)return renderPetPanel(hud,game,'pets');const returnMenu=petActionReturnMenu(action),backLabel=action.kind==='adopt'?'action.backCatalog':action.kind==='research'?'action.backResearch':action.kind==='assign'?'action.backTraits':action.kind==='study'||action.kind==='branch'?'action.backSignature':'action.backPet';
-  hud.show(t('preview.title',{action:actionName(action),name}),t('preview.description',{description:q.description,cost:cost(q)})+(q.allowed?'':'\n\n'+q.reason),[{back:true,label:t(backLabel),action:returnMenu},{label:actionName(action),action:'pet-commit:'+encode(action)+':'+encodeURIComponent(q.token),primary:true,disabled:!q.allowed}],false,{placement:'center',dismissOnBackdrop:false});return true;
- }
- if(menu==='pets:catalog'||menu==='pets:first'){
-  const first=menu==='pets:first',species=v.species.filter(d=>!first||d.nativeQuality==='普通');
-  show(t(first?'first.title':'catalog.title'),first?t('catalog.first'):t('index.catalogDetail'),species.map(d=>{const steps=journeyFor(d.id)?.steps.filter(step=>step.phase==='acquisition')??[],done=steps.filter(step=>step.completed).length,total=steps.length;return {label:d.name+' · '+d.nativeQuality,tone:petQualityTone(d.nativeQuality),detail:d.description+'\n'+(d.owned?t('catalog.owned'):t('catalog.progress',{done,total})),action:'pets:catalog:'+d.id};}));return true;
- }
- if(menu.startsWith('pets:catalog:')){
-  const id=menu.slice(13),d=speciesView(id),j=journeyFor(id);if(!d||!j)return renderPetPanel(hud,game,'pets:catalog');
-  const steps=j.steps.filter(step=>d.owned||step.phase==='acquisition'),acquisition=j.steps.filter(step=>step.phase==='acquisition');
-  const rows:MenuRow[]=steps.map(step=>({label:(step.completed?t('step.done'):step.active?t('step.current'):t('step.wait'))+' · '+step.label,detail:t('step.location',{area:getArea(step.area).name,description:step.description}),action:'pet-go:'+id,disabled:!step.active}));
-  if(d.owned)rows.unshift({label:t('catalog.owned'),detail:d.signature.name+' · '+d.signature.description,action:petMenu(id)});
-  else rows.push(quoteRow({kind:'adopt',species:d.id},d.acquirable?t('catalog.ready'):t('catalog.progress',{done:acquisition.filter(step=>step.completed).length,total:acquisition.length})));
-  show(d.name,t('catalog.summary',{quality:d.nativeQuality,role:t(('role.'+d.role) as Parameters<typeof t>[0]),description:d.description}),rows,[{back:true,label:t('action.backCatalog'),action:'pets:catalog'},go(id)]);return true;
+  hud.show(t('preview.title',{action:actionName(action),name}),t('preview.description',{description:q.description,cost:cost(q)})+(q.allowed?'':'\n\n'+q.reason),[{back:true,label:t(backLabel),action:returnMenu},{label:actionName(action),action:'pet-commit:'+encode(action)+':'+encodeURIComponent(q.token),primary:true,disabled:!q.allowed}],false,{placement:'center',management:true,dismissOnBackdrop:false});return true;
  }
  if(menu==='pets:research'||menu.startsWith('pets:research:')){
   const id=menu.slice(14),research=v.research.find(r=>r.id===id);
@@ -128,7 +118,7 @@ export function renderPetPanel(hud:Hud,game:GameSession,menu:string):boolean {
   show(pet.name+' · '+t(('role.'+pet.role) as Parameters<typeof t>[0]),t('detail.summary',{quality:pet.quality,level:pet.level,xp:pet.xp,nextXp:pet.nextXp,bond:pet.bond,essence:v.essence})+(pet.level<pet.catchupLevel?'\n'+t('catchup',{level:pet.catchupLevel}):'')+(v.available?'':'\n'+v.reason),rows);return true;
  }
  const active=v.roster.find(pet=>pet.id===v.active),rows:MenuRow[]=v.roster.map(pet=>({label:pet.name+(pet.id===v.active?' · '+t('detail.active'):''),detail:t('index.level',{quality:pet.quality,level:pet.level,role:t(('role.'+pet.role) as Parameters<typeof t>[0]),bond:pet.bond}),action:petMenu(pet.id),tone:petQualityTone(pet.quality)}));
- if(!v.roster.length)rows.push({label:t('index.first'),detail:t('index.firstDetail'),action:'pets:first'});
- rows.push({label:t('index.catalog'),detail:t('index.catalogDetail'),action:'pets:catalog'},{label:t('research.title'),detail:t('research.description'),action:'pets:research'},{label:t('journal.title'),detail:t('journal.description'),action:'pets:journal'});
+ rows.unshift(spiritGuideRow(game.state.spirits));
+ rows.push({label:t('research.title'),detail:t('research.description'),action:'pets:research'},{label:t('journal.title'),detail:t('journal.description'),action:'pets:journal'});
  show(t('title'),t('index.summary',{active:active?.name??t('index.none'),essence:v.essence,gold:game.state.player.gold})+'\n'+t('index.description'),rows,[{back:true,label:t('action.backJourney'),action:'pause'}]);return true;
 }

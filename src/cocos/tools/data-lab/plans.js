@@ -2,6 +2,7 @@ import {picture as resource,decorate,labelArt,chestArt,guildChestArt,equipmentAr
 import {$,elem,format as f,art,button,details,tableView,tabs} from './ui.mjs?v=__REVISION__';
 
 export const descriptions={
+ welcome:'查看首次启程赠送的五档灵石、灵宠宝箱，以及各档开箱收益。',
  bounty:'查看悬赏交单奖励，或按天统计多笔交单的收益。',
  chest:'地图和行会宝箱共用装备、宝石与自选规则，金币与材料按来源结算。',
  forge:'从未强化开始，分别查看升到目标阶的总花费和最后一阶的花费。',
@@ -17,6 +18,7 @@ export const descriptions={
  editor:'修改只对本次调试生效，刷新页面后还原。不会写入游戏或存档。'
 };
 const lookup={
+ welcome:'每箱的点数与收益',
  bounty:'各点数的交单奖励',chest:'各点数的开箱奖励',forge:'各阶材料与解锁条件',combat:'不同防御值的伤害',
  skills:'各阶技能参数',growth:'各等级的成长数据',economy:'各章节收入',pets:'各阶研究花费',proposal:'各点数的宝箱奖励'
 };
@@ -80,9 +82,9 @@ function comparisonTable(id,r){
  if(!lookup[id]||r.passive||r.site?.blueprint)return;
  const {columns,rows,picked}=r;
  if(id==='bounty'){
-  return tableView(['点数','命中概率','金币','宝石','附加箱'],rows.map(([face,chance,gold,tier,,,box])=>[
-   face,chance,gold,decorate(elem('span',tier+' 级'),'tier-'+tier),
-   box==='—'?'—':decorate(elem('span',box+'箱'),guildChestArt(box))
+  return tableView(['点数','命中概率','金币','开孔材料','宝箱'],rows.map(([face,chance,gold,tier,,,box])=>[
+   face,chance,gold,decorate(elem('span','×1'),'drill'),
+   decorate(elem('span',box+'宝箱'),guildChestArt(box))
   ]));
  }
  // Random item names are only shown once the chest has been opened.
@@ -114,11 +116,26 @@ export function renderPlan(id,v,r,summary,set,open,startRoll,icon){
  };
  const outside=level=>level>r.levelCap?' · 超出当前 '+r.levelCap+' 级上限，仅供规划':'';
  switch(id){
+  case 'welcome':{
+   title(chestArt(v.tier),'本档灵石宝箱 ×'+r.counts[0]+' · 灵宠宝箱 ×'+r.counts[1],v.tier===5?'神铸固定单骰。':r.dice===2?'开箱时戴戒双骰取高。':'每箱独立掷一枚二十面骰。');
+   section('灵兽碎片',note('每箱随机获得 1～5 片对应品阶的灵兽碎片，未合成也能同品阶 '+r.rate+' 换 1。'));
+   section('契约培养',tableView(['契约星','本次同名碎片','累计碎片','备战加成'],r.contract));
+   break;
+  }
   case 'bounty':{
-   title('rpg-coin-v2','交付一单悬赏', r.terms+' · '+(r.legend?'传奇悬赏 · ':'')+(r.dice>1?'掷 '+r.dice+' 枚骰子取最高点':'掷一枚 20 面骰')+'，每单获得宝石和开孔材料'+outside(r.level)+'。');
+   title('rpg-coin-v2','交付一单悬赏', r.terms+' · '+(r.legend?'传奇悬赏 · ':'')+(r.dice>1?'掷 '+r.dice+' 枚骰子取最高点':'掷一枚 20 面骰')+'，每单获得一只宝箱和开孔材料'+outside(r.level)+'。');
    action(r.sample?'再交一单':'掷骰交单',startRoll);
-   section('各等级宝石的概率',bars(r.tiers.map(t=>({label:t.tier+' 级宝石',picture:'tier-'+t.tier,amount:t.probability*100,unit:'%',
+   section('宝箱品质概率',bars(r.tiers.map(t=>({label:r.rows[t.hi-1][6]+'宝箱',picture:chestArt(t.tier),amount:t.probability*100,unit:'%',
      hint:points(t.lo,t.hi)})),100));
+   for(const {grade,rows} of r.chestRules){
+    const bands=[];
+    rows.forEach(({stoneTier,stones,quality,stars,chooseStat,chooseWeapon,pieces},i)=>{
+     const cells=[stoneTier+' 级 ×'+stones+(chooseStat?' 自选':''),quality+(chooseWeapon?' 自选':''),stars+' 星 ×'+pieces+' 随机'];
+     if(bands.at(-1)?.cells.join()===cells.join())bands.at(-1).hi=i+1;
+     else bands.push({lo:i+1,hi:i+1,cells});
+    });
+    section(grade+'宝箱 · 开箱另掷',tableView(['点数','灵石','灵宝','灵宠'],bands.map(b=>[points(b.lo,b.hi),...b.cells])));
+   }
    break;
   }
   case 'chest':{

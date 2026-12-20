@@ -11,6 +11,11 @@ import json
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parent
 CASE_ROOT = ROOT.parent.parent
@@ -177,7 +182,7 @@ def main():
     inputs = {
         'before': CASE_ROOT / 'guides/sword-back/before.png',
         'guide': CASE_ROOT / 'guides/sword-back/guide.png',
-        'v1_candidate': CASE_ROOT / 'results/sword-back/constrained-candidate.png',
+        'v1_candidate': art_work.mirror(CASE_ROOT) / 'results/sword-back/constrained-candidate.png',
     }
     before = Image.open(inputs['before']).convert('RGB')
     layers, metrics = make_layers(before)

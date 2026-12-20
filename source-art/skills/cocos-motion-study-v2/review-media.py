@@ -9,10 +9,16 @@ from functools import lru_cache
 from fractions import Fraction
 
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
-CACHE = HERE.parents[2] / "src/.tmp/cocos-motion-study-v2"
-MEDIA = HERE / "media"
+CACHE = art_work.path("cocos-motion-study-v2")
+MEDIA = art_work.directory(ART_OUT, 'media')
 BASE = CACHE / "native"
 FPS = 30
 FONTS = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
@@ -217,7 +223,7 @@ def provenance():
           "visualReview":"Representative decoded frames and illustrated range indicators inspected; awaiting user art direction",
           "deliveryState":"Review-only recording. Candidate modules and dimension changes are limited to the recorder session.",
           "meteorProjectedTravelToCardAxisCosine":round(alignment,4),"sourceSHA256":hashes(inputs),"mediaSHA256":hashes(paths),"shots":shots}
-    (HERE/"provenance.json").write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    (ART_OUT/"provenance.json").write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
 
 
 if __name__=="__main__":

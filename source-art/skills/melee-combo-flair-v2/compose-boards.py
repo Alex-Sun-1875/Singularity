@@ -1,6 +1,12 @@
 """Chinese labels and an honest scaled comparison, leaving generated pixels intact."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT=Path(__file__).resolve().parent
 BG,INK,GOLD,MUTED='#24180f','#eee5d0','#f0cd86','#c6ad8a'
@@ -9,9 +15,9 @@ def font(size,bold=False):
 def text(draw,value,x,y,size=26,color=INK,bold=False):
     draw.text((x,y),value,font=font(size,bold),fill=color,spacing=13)
 def save(im,name):
-    im.save(ROOT/name)
+    im.save(ART_OUT/name)
     im.thumbnail((1400,1160))
-    im.save(ROOT/name.replace('.png','-preview.jpg'),quality=90)
+    im.save(ART_OUT/name.replace('.png','-preview.jpg'),quality=90)
 
 art=Image.open(ROOT/'contact-peaks-raw-v2.png').convert('RGB')
 canvas=Image.new('RGB',(art.width,art.height+268),BG)

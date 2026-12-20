@@ -12,6 +12,12 @@ import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -80,7 +86,7 @@ def save(name, pixels):
     meta['userData']['redirect'] = identity + '@6c48a'
     meta['userData']['hasAlpha'] = True
     path.with_suffix('.png.meta').write_text(json.dumps(meta, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    return {'path': str(path.relative_to(ROOT)).replace('\\', '/'), 'sha256': sha(path),
+    return {'path': str(art_work.relative(path, ROOT)).replace('\\', '/'), 'sha256': sha(path),
             'size': list(Image.open(path).size), 'bytes': path.stat().st_size}
 
 
@@ -121,8 +127,8 @@ def main():
     draw = ImageDraw.Draw(board)
     draw.text((12, 18), 'Approved v29 impact / connected radial flow / curved filament matte', fill='#efd6b3')
     draw.text((12, 360), 'Texture extraction only. Runtime geometry, flow and fading require actual Cocos capture.', fill='#d2c5b0')
-    board.save(HERE / 'texture-sample.png', optimize=True)
-    provenance = {'source': str(SOURCE.relative_to(ROOT)).replace('\\', '/'), 'sourceSha256': sha(SOURCE),
+    board.save(ART_OUT/'texture-sample.png', optimize=True)
+    provenance = {'source': str(art_work.relative(SOURCE, ROOT)).replace('\\', '/'), 'sourceSha256': sha(SOURCE),
                   'method': 'deterministic neutral-channel floor regression, positive small-scale filament ridges, 2.5% low-frequency body, feather and ellipse-to-circle resampling; no image generation',
                   'crops': {'flow': flow_crop, 'wisp': wisp_crop},
                   'textureConvention': 'straight RGBA, display colour; shader outputs premultiplied RGBA',

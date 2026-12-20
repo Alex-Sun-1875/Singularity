@@ -2,10 +2,17 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import hashlib, json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 OUT=ROOT/'src/cocos/assets/resources/ui/quiet-bronze'
-source=HERE/'03-profession-preview-generated.png'
+source=ART_OUT/'03-profession-preview-generated.png'
 image=Image.open(source).convert('RGBA')
 boxes={'war':(490,164,828,278),'bow':(870,164,1211,277),'fir':(490,422,828,558),'thu':(870,420,1211,558)}
 exports=[]
@@ -23,5 +30,5 @@ review=Image.new('RGB',(720,310),'#19130e')
 for i,row in enumerate(exports):
     art=Image.open(OUT/row['file']);art.thumbnail((340,140))
     review.paste(art,(10+(i%2)*360,10+(i//2)*155),art)
-review.save(HERE/'profession-art-review.jpg',quality=95)
+review.save(ART_OUT/'profession-art-review.jpg',quality=95)
 print('Exported four profession illustrations from the approved concept.')

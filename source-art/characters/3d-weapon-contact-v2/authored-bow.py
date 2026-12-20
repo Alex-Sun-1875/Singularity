@@ -6,7 +6,7 @@ import bpy,json,math,sys
 from mathutils import Vector,Matrix
 
 ROOT=Path(__file__).resolve().parents[3];OUT=Path(__file__).resolve().parent
-bpy.ops.wm.open_mainfile(filepath=str(ROOT/'src/.tmp/native-production/source/raphael.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(ROOT.parent/'Singularity-asset-archive/work/native-production/source/raphael.blend'))
 scene=bpy.context.scene;scene.render.fps=30;rig=bpy.data.objects['raphael_Native65']
 def assign(a):
     rig.animation_data_create();rig.animation_data.action=a
@@ -23,7 +23,7 @@ for f in range(50):assign(original);time(f);canonical.append(pose())
 # attachment contract. This is a prop axis, never a wrist rotation.
 assign(original);time(40)
 arrow_axis=(rig.matrix_world@rig.pose.bones['attach_arrow_r'].matrix).to_3x3().inverted()@(wp('attach_bow_l')-wp('attach_arrow_r')).normalized()
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'),link=False) as (src,dst):
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'),link=False) as (src,dst):
     dst.actions=['RETARGET__Ranged_Bow_Draw','RETARGET__Ranged_Bow_Release']
 draw_action,release_action=dst.actions
 boots=[o for o in bpy.data.objects if o.type=='MESH' and '_native_feet_' in o.name]
@@ -60,7 +60,7 @@ for curve in a.fcurves:
     for key in curve.keyframe_points:key.interpolation='LINEAR'
 for old in [original,draw_action,release_action]:bpy.data.actions.remove(old)
 # Inspect the actual bow shape against the untouched authored hand positions.
-prior=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT/'src/.tmp/native-production/props/bow.fbx'))
+prior=set(bpy.data.objects);bpy.ops.import_scene.fbx(filepath=str(ROOT.parent/'Singularity-asset-archive/work/native-production/props/bow.fbx'))
 added=list(set(bpy.data.objects)-prior);bow=next(o for o in added if o.type=='MESH');m=bow.matrix_world.copy()
 bow.parent=rig;bow.parent_type='BONE';bow.parent_bone='attach_bow_l';bow.matrix_parent_inverse=Matrix.Translation((0,-rig.data.bones['attach_bow_l'].length,0));bow.matrix_basis=Matrix.Rotation(math.pi,4,'Z')@m
 basis=bow.data.shape_keys.key_blocks[0];draw=next(k for k in bow.data.shape_keys.key_blocks if k.name!='Basis');delta=[(x.co-y.co).length for x,y in zip(draw.data,basis.data)];indices=[i for i,v in enumerate(delta) if v>=max(delta)*.999]
@@ -108,7 +108,7 @@ for obj in added:bpy.data.objects.remove(obj,do_unlink=True)
 
 # Reuse the author's upright torch arm for a held staff. Mirror the complete
 # left clavicle-to-fingers pose with Blender's own pose operation; no wrist IK.
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'),link=False) as (src,dst):dst.actions=['UAL1__Idle_Torch_Loop']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'),link=False) as (src,dst):dst.actions=['UAL1__Idle_Torch_Loop']
 torch=dst.actions[0];assign(torch);time(0);assign(None)
 bpy.context.view_layer.objects.active=rig;bpy.ops.object.select_all(action='DESELECT');rig.select_set(True)
 bpy.ops.object.mode_set(mode='POSE');bpy.ops.pose.select_all(action='DESELECT')

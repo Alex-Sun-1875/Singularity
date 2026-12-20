@@ -164,7 +164,7 @@ def upgrade(identity, draft=False):
         pb=rig.pose.bones[bone];inverse=(pb.matrix@pb.bone.matrix_local.inverted()).inverted();palm=pb.head.copy()
         for obj in list(rig.children_recursive):
             if obj.name.startswith('Equipped_') and obj.name.endswith('_'+side):bpy.data.objects.remove(obj,do_unlink=True)
-        library=ROOT/'src/.tmp/character-fidelity/weapons/weapons.blend'
+        library=ROOT.parent/'Singularity-asset-archive/work/character-fidelity/weapons/weapons.blend'
         with bpy.data.libraries.load(str(library)) as (available,loaded):loaded.objects=['Library_'+kind]
         gear=loaded.objects[0];bpy.context.collection.objects.link(gear)
         bind(gear,rig,'Equipped_'+family+'_'+side)
@@ -174,7 +174,7 @@ def upgrade(identity, draft=False):
         for node in material.node_tree.nodes:
             if node.type=='TEX_IMAGE' and node.image:
                 dest=SOURCE/'textures'/identity/('gear-'+kind+'.png')
-                shutil.copy2(ROOT/'src/.tmp/character-fidelity/weapons/textures'/('library-'+kind+'.png'),dest)
+                shutil.copy2(ROOT.parent/'Singularity-asset-archive/work/character-fidelity/weapons/textures'/('library-'+kind+'.png'),dest)
                 node.image=bpy.data.images.load(str(dest));node.image.filepath='//'+os.path.relpath(dest,SOURCE).replace('\\','/')
         gear.data.materials.clear();gear.data.materials.append(material);keep.add(gear);equipped.append(kind)
         rig.data.pose_position='REST'
@@ -186,7 +186,7 @@ def upgrade(identity, draft=False):
     manifest['materials']=[{'name':m.name,'roughness':m.get('roughness',.8),'metallic':m.get('metallic',0)} for m in sorted({m for o in rig.children_recursive if o.type=='MESH' for m in o.data.materials if m},key=lambda m:m.name)]
     for texture in ['boots']+(['cowl'] if garment else []):
         if 'textures/'+texture+'.png' not in manifest['textures']:manifest['textures'].append('textures/'+texture+'.png')
-    destination=ROOT/'src/.tmp/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend')
+    destination=ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend')
     if not draft:(OUT/identity/'manifest.json').write_text(json.dumps(manifest,indent=2))
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(destination),relative_remap=False)

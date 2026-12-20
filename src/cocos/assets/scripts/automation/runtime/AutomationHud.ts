@@ -30,13 +30,16 @@ export class AutomationHud {
  private readonly visualHeight:number;
  private readonly trayHeight:number;
  private readonly trayY:number;
- constructor(private readonly hud:Hud,private readonly scale:number,top:number,availableWidth:number){
+ private readonly trayWidth:number;
+ constructor(private readonly hud:Hud,private readonly scale:number,top:number,left:number,right:number){
   this.hit=UI_FRAME_LAYOUT.hit*scale;this.gap=UI_FRAME_LAYOUT.gap*scale;
-  this.width=Math.min(availableWidth,144*scale);this.visualHeight=26*scale;this.trayHeight=56*scale;
+  this.trayWidth=Math.max(3*this.hit+2*this.gap,Math.min(right-left,188*scale));
+  this.width=144*scale;this.visualHeight=26*scale;this.trayHeight=56*scale;
   // Visible chrome is compact; the 48px header and mode targets still have
   // an 8px gap. Frame padding never substitutes for touch clearance.
   this.trayY=-this.hit-this.gap;
-  this.root=hud.node('AutomationHud',hud.root,0,top-this.hit/2,this.width,this.hit);this.root.active=false;
+  const half=this.trayWidth/2,x=Math.min(right-half,Math.max(0,left+half));
+  this.root=hud.node('AutomationHud',hud.root,x,top-this.hit/2,this.width,this.hit);this.root.active=false;
  }
  get expanded(){return this.opened;}
  get visible(){return this.root.activeInHierarchy;}
@@ -95,7 +98,7 @@ export class AutomationHud {
   const arrow=this.hud.node('AutomationChevron',main,this.width/2-10*this.scale,0,8*this.scale,6*this.scale).addComponent(CompactGraphics);arrow.strokeColor=UI_FRAME_GOLD.light;arrow.lineWidth=this.scale;
   const sign=this.opened?-1:1;arrow.moveTo(-3*this.scale,1.5*this.scale*sign);arrow.lineTo(0,-1.5*this.scale*sign);arrow.lineTo(3*this.scale,1.5*this.scale*sign);arrow.stroke();
   if(this.opened){
-   const trayWidth=s.bossChallenge?this.width:188*this.scale;
+   const trayWidth=s.bossChallenge?this.width:this.trayWidth;
    const tray=this.hud.node('AutomationModes',this.root,0,this.trayY,trayWidth,this.trayHeight);UiSkin.panel(tray,trayWidth,this.trayHeight,C.inset,'panel',false,this.scale/4);
    tray.addComponent(BlockInputEvents);this.targets.push(tray);
    const choices=s.bossChallenge?[
@@ -106,7 +109,7 @@ export class AutomationHud {
     {label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'},
     {label:tr('mode.bounty'),action:'auto:bounty',icon:'rpg-coin-v2',selected:s.mode==='bounty'},
    ];
-   const width=(trayWidth-16*this.scale-(choices.length-1)*this.gap)/choices.length,step=width+this.gap;
+   const width=Math.max(this.hit,(trayWidth-16*this.scale-(choices.length-1)*this.gap)/choices.length),step=width+this.gap;
    choices.forEach((choice,i)=>this.modeButton(tray,choice,(i-(choices.length-1)/2)*step,width));
   }
   this.updateStatus();

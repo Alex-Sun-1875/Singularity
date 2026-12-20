@@ -2,6 +2,12 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import hashlib, json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 QA=ROOT/'src/cocos/test-results/rpg-floating-v3'
@@ -18,7 +24,7 @@ for i,(title,name) in enumerate(pages):
  text(x,y,title,22,'#DAAE65');im=Image.open(QA/(name+'.png')).convert('RGB').resize((COL,433),Image.Resampling.LANCZOS);board.paste(im,(x,y+36))
 text(PAD,116+4*ROW+8,'画面来自独立验证存档；文字、选择、滚动、费用与保存均为实际 Cocos 界面。',19,'#B8AF9B')
 text(PAD,116+4*ROW+40,'手机、安全区与桌面分别验证；TapTap 平台和真机验收仍需单独进行。',19,'#B8AF9B')
-board.save(HERE/'runtime-overview.jpg',quality=94)
+board.save(ART_OUT/'runtime-overview.jpg',quality=94)
 runtime=json.loads((QA/'runtime-review.json').read_text('utf-8'));regression=json.loads((QA/'regression/browser-review.json').read_text('utf-8'));profiles=json.loads((QA/'profiles/profiles.json').read_text('utf-8'));default=json.loads((QA/'default-preview.json').read_text('utf-8'));copied=json.loads((QA/'build-copy-review.json').read_text('utf-8'))
 for report in [runtime,regression]:
  assert not report['errors'] and not report['failed']
@@ -27,7 +33,7 @@ assert not default['errors'] and not copied['mismatches']
 files=['shared/ui/RpgPanel.ts','features/equipment/runtime/EquipmentPanels.ts','features/progression/runtime/PreparationPanels.ts','features/progression/runtime/SkillBook.ts','features/crafting/runtime/ForgeWorkshop.ts','features/crafting/runtime/ForgingPanel.ts','app/ChapterGame.ts']
 hashes=[]
 for name in files:
- p=ROOT/'src/cocos/assets/scripts'/name;sha=hashlib.sha256(p.read_bytes()).hexdigest();assert sha==hashlib.sha256((MIRROR/'assets/scripts'/name).read_bytes()).hexdigest(),name;hashes.append({'file':str(p.relative_to(ROOT)).replace('\\','/'),'sha256':sha})
+ p=ROOT/'src/cocos/assets/scripts'/name;sha=hashlib.sha256(p.read_bytes()).hexdigest();assert sha==hashlib.sha256((MIRROR/'assets/scripts'/name).read_bytes()).hexdigest(),name;hashes.append({'file':str(art_work.relative(p, ROOT)).replace('\\','/'),'sha256':sha})
 asset=ROOT/'src/cocos/assets/resources/ui/quiet-bronze/prep-skill-selected-v2.png';assert asset.read_bytes()==(MIRROR/'assets/resources/ui/quiet-bronze'/asset.name).read_bytes()
 evidence={
  'date':'2026-11-12','status':'implemented_and_reviewed_in_native_Cocos_browser_output; user_acceptance_pending',
@@ -41,6 +47,6 @@ evidence={
  'remaining':['TapTap real AppID and physical-device acceptance; Web checks are not platform acceptance.'],
  'sourceHashes':hashes
 }
-(HERE/'implementation-result.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8');(QA/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
+(HERE/'implementation-result.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8');(ART_OUT/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
 p=ROOT/'source-art/ui/equipment-profession-points-v1/design-spec.json';spec=json.loads(p.read_text('utf-8'));spec['latestAlignmentReview']='../rpg-floating-v3/implementation-result.json';p.write_text(json.dumps(spec,ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps(evidence['validation'],ensure_ascii=False))

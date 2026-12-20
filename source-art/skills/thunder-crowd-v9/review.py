@@ -9,11 +9,17 @@ from pathlib import Path
 import av
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CACHE = ROOT / 'src/.tmp/thunder-crowd-v9/final/refined'
-MEDIA = HERE / 'media'
+CACHE = art_work.path('thunder-crowd-v9/final/refined')
+MEDIA = art_work.directory(ART_OUT, 'media')
 CASES = {'NETWORK_R1': '12 只怪物 · 雷网 1 级', 'NETWORK_R5': '12 只怪物 · 雷网 5 级', 'CHAIN_R5': '12 只怪物 · 连锁 5 级'}
 
 
@@ -231,8 +237,8 @@ def main():
     evidence = {'scope': 'Crowd preview and audit of existing connection behavior; no rule changes',
                 'renderSource': 'Native Cocos session, real casts, damage and graph events',
                 'productionState': 'No production code changed', 'cases': results,
-                'files': {str(p.relative_to(HERE)): hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name != 'provenance.json'}}
-    (HERE / 'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+                'files': {str(art_work.relative(p, HERE)): hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name != 'provenance.json'}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(json.dumps({k: {'selected': len(v['selected']), 'damaged': len(v['damaged']), 'missed': len(v['missed']), 'damageEdges': len(v['firstBeatDamageEdges']), 'visualLoops': len(v['firstBeatVisualLoopEdges']), 'crossings': len(v['firstBeatCrossings']), 'missRelays': v['missedRelayNodes'], 'violations': len(v['connectionViolations'])} for k, v in results.items()}, ensure_ascii=False))
 
 

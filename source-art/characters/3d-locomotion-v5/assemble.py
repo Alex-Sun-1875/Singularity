@@ -2,7 +2,14 @@
 from pathlib import Path
 import json,io,subprocess,hashlib
 from PIL import Image,ImageDraw,ImageFont
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';SOURCE=OUT/'after-motion'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';SOURCE=OUT/'after-motion'
 record=json.loads((SOURCE/'report.json').read_text(encoding='utf-8'));assert len(record['records'])==240 and not record['errors']
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',20)
 def board(frame,angle):

@@ -1,6 +1,6 @@
 ---
 name: singularity-development
-description: 开发、修复、验证或打包剑与火的 Cocos 主工程，涵盖 TapTap、微信小游戏和 HTML 预览。
+description: 开发、修复、验证或打包剑与火的 Cocos 主工程。用于 Blender 地图制作与地面重贴、RGB 地表混合、模型与动画、宠物造型与毛发烘焙、战斗低模、素材库复用、画质与性能对照，以及 TapTap、微信小游戏和 HTML 预览。
 ---
 
 # 剑与火开发与交付
@@ -23,6 +23,18 @@ description: 开发、修复、验证或打包剑与火的 Cocos 主工程，涵
 | 渠道能力 | 按[平台差异表](../../../docs/development/platform-adapters.md)验证正确宿主、失败恢复和存储隔离。模拟与平台实测分列。 |
 | 进入版本的变化 | 在[变更记录](../../../src/cocos/release/changes.json)写入实际玩家效果。纯协作指令或历史文档调整无需生成游戏更新条目。 |
 
+## Blender 制作与性能
+
+角色、宠物、怪物、武器和场景 3D 资产优先使用 Blender。制作前读 [Blender 资产工作流](references/blender.md)，先查项目素材库，再按任务选用 `using-blender` 的建模与检查方法。
+
+扩建地图、复用旧地形或重贴地面时，按[地图地表与场景布置](references/map-ground.md)处理。石板、泥土与草甸交界处优先用可编辑的 RGB 遮罩，分别控制石路、草地和砖缝草。在全图和角色视角核对入口、猎群和传送落点。
+
+设计新宠物或修改毛发、四足绑定、战斗低模时，参照[赤狐制作案例](references/pet-fur.md)，按物种重定比例和毛流。用同机位的高模、上版和候选版检查局部与战斗尺度的差异。收到“像贴上去的”、露缝或穿插反馈时，先复现截图机位，再按[毛层贴合检查](references/pet-fur.md#毛层贴合检查)复查正脸、另一侧和回导后的连续动作。
+
+遵循 [Blender 资产审图规范](../../../docs/design/standards/presentation.md#blender-资产审图)。保留可编辑源文件，在游戏工程外导出和回导候选版。交付预览后等待用户明确确认接入该版，再执行游戏导入和实景验证。
+
+画面和性能一起验收。先记录目标镜头、动作关键帧与开销，优化后同机同场景复测。保留轮廓、材质层次、动作节奏和玩法反馈，检查帧耗、绘制、内存、加载与包体。按[真机性能技能](../taptap-device-performance/SKILL.md)区分 Web 预览和 Android 实测。缺少设备时明确未验范围。
+
 ## 构建交付
 
 用户要求打包时，按[档位与验收标准](../../../docs/development/build-profiles.md)选择[渠道入口](../../../src/cocos/release/README.md)。默认 `npm run pack:taptap`，正常登录的 `test` 包。微信用 `npm run pack:wechat`。只有明确要求正式发布包才选 `release`，游客包也需明确指定。
@@ -33,6 +45,6 @@ description: 开发、修复、验证或打包剑与火的 Cocos 主工程，涵
 
 ## 素材与 Git
 
-保留定稿、原始参考、生产源文件、许可、必要的来源与验收记录及 Cocos `.meta`。候选稿和临时对照放在 `src/.tmp/`，清理本次可重建的中间产物前核对引用。安装包、原始采样、登录凭据和上传会话信息留在提交之外。
+保留定稿、原始参考、生产源文件、许可、必要的来源与验收记录及 Cocos `.meta`。按[美术文件存放与清理](../../../docs/assets/image-processing.md#美术文件存放与清理)将草稿、候选和中间产物直接写入仓库外的 `../Singularity-asset-archive/work/<任务>/`，清理前核对引用。安装包、原始采样、登录凭据和上传会话信息留在提交之外。
 
 要求提交时，核对工作区和暂存区，隔离本次路径，保留其他暂存内容。按 `.gitattributes` 处理 LFS，检查待提交差异与 `git diff --cached --check`。只要求本地提交时交付提交哈希。要求推送时核对指定分支或当前上游，保留 hooks 和双方历史，推送后验证远端包含目标提交。

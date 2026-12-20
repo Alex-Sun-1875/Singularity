@@ -1,10 +1,11 @@
+import {ESCORT_PAY,EGG_ORDER,EGG_DELIVERY} from '../../data/chapters/chapter-01/EggRoad';
 import {specialTreasureQuests,treasureJournal} from '../../treasure/common/TreasureJournal';
 import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone,campaignStageExperience,campaignChapterReady,campaignStageKey,nextCampaignStage,type CampaignStage} from '../../data/journey/CampaignStages';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
 import {GUILD,guildDestination,guildName,guildGoal,contractDestination} from './MercenaryContracts';
 import {isGuildJob,GUILD_POSTINGS} from '../../data/automation/GuildPostings';
 import {guildSteps} from '../locales/MercenaryText';
-import {bountyReady,bountyWanted} from '../../automation/common/Bounty';
+import {bountyCategory,bountyReady,bountyWanted} from '../../automation/common/Bounty';
 import {mercenaryText as merc} from '../locales/MercenaryText';
 import {highlandErrandText} from '../../chapters/chapter-02/locales/HighlandErrandText';
 import type {AreaDef,Point} from '../../core/Contracts';
@@ -35,7 +36,7 @@ export interface JournalEntry {
  id:string;kind:JournalEntryKind;chapter:number;title:string;status:JournalStatus;statusText:string;summary:string;
  sections:JournalSection[];updates:JournalUpdate[];targets:JournalTarget[];actions:JournalAction[];
  parentId?:string;waypoint?:boolean;
- commission?:{art:string;category:string;place:string;goal:string;amount?:string;payment?:string;bountyRewards?:{gem:string;drill:string;gold:string}};
+ commission?:{art:string;category:string;place:string;goal:string;amount?:string;payment?:string;bountyRewards?:{box:string;drill:string;gold:string}};
  artifactSearch?:{area:string;hint:string;found:number;total:number};
 }
 type Context={game:GameSession;known:Set<string>;routes:ReturnType<typeof availableRoutes>};
@@ -166,8 +167,8 @@ function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
  const result=entry('stage:'+stage.id,'main',stage.chapter,stage.name,done?'completed':current&&unlocked?'active':'locked',stage.story);
  const actions=campaignStageActions(s,stage),next=actions.find(value=>!campaignStageActionDone(s,value));
  result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text(stage.chapter===3?'gate.river':'gate.chapter'):current?stage.story:text('gate.previous')));
- const experience=done?(creditedXp(s.progression,campaignStageKey(stage.id))??0):Math.min(remainingPlayerXp(s.progression),campaignStageExperience(stage));
- result.sections.push(section('reward','section.reward',text('reward.stage',{experience,tier:stage.chapter})+'\n'+text('reward.once')));
+ const gold=stage.id===EGG_ORDER?ESCORT_PAY.advance:stage.id===EGG_DELIVERY?ESCORT_PAY.balance:0;
+ if(gold)result.sections.push(section('reward','section.reward',gold+' 枚金币'));
  for(let i=0;i<actions.length;i++){
   const action=actions[i],completed=campaignStageActionDone(s,action),active=current&&next===action,area=AREAS[action.area];
   const event=action.eventId?CAMPAIGN_EVENTS[action.eventId]:undefined,task=action.taskId?JOURNEY_TASKS.find(task=>task.id===action.taskId):undefined;
@@ -191,16 +192,15 @@ function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
  mapAction(result);return result;
 }
 function chapterEntry(context:Context,chapter:typeof JOURNEY_CHAPTERS[number],children:JournalEntry[]):JournalEntry {
- const display=journeyChapterDisplay(chapter),unlocked=chapterUnlocked(context.game,chapter.id),won=!!context.game.state.receipts[journeyBossKey(chapter.id)],stages=CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter.id),done=stages.filter(stage=>campaignStageDone(context.game.state,stage)).length,status:JournalStatus=!chapter.available?'upcoming':won&&done===stages.length?'completed':unlocked?'active':'locked';
+ const display=journeyChapterDisplay(chapter),unlocked=chapterUnlocked(context.game,chapter.id),stages=CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter.id),done=stages.filter(stage=>campaignStageDone(context.game.state,stage)).length,status:JournalStatus=!chapter.available?'upcoming':done===stages.length?'completed':unlocked?'active':'locked';
  const result=entry(`chapter:${chapter.id}`,'chapter',chapter.id,display.title,status,display.story);if(!chapter.available)return result;
  const current=children.find(child=>child.chapter===chapter.id&&child.kind==='main'&&child.status==='active');
- result.sections.push(section('progress','section.progress',text('progress.chapter',{done,total:stages.length,boss:text(won?'boss.complete':'boss.pending')})+'\n'+text('boss.rule')));
- result.sections.push(section('current','section.current',!unlocked?text(chapter.id===3?'gate.river':'gate.chapter'):current?.title??text('empty.current')));
- result.sections.push(section('reward','section.reward',pacingText('gearSummary')));
+ result.sections.push(section('progress','section.progress',`护送进度 ${done} / ${stages.length}`));
+ result.sections.push(section('current','section.current',current?.title??'护送完成 · 可沿原路返回'));
+ result.sections.push(section('reward','section.reward',`订金 ${ESCORT_PAY.advance} 枚金币，交差后再付 ${ESCORT_PAY.balance} 枚。`));
  for(const stage of stages){const child=children.find(child=>child.id==='stage:'+stage.id)!;result.updates.push({id:child.id,title:child.title,text:child.statusText,status:child.status==='completed'?'completed':child.status==='active'?'current':'locked',targetIds:child.targets.map(target=>target.id)});}
  const relevant=children.filter(child=>child.chapter===chapter.id&&(child.kind==='main'||child.kind==='side'));relevant.sort((a,b)=>Number(b.status==='active')-Number(a.status==='active'));for(const child of relevant)for(const site of child.targets)addTarget(result,site);
  if(current)result.actions.push(...current.actions.filter(action=>action.primary));
- result.actions.push({id:result.id+':growth',label:pacingText('entry'),action:`journey-growth:${chapter.id}`},{id:result.id+':main-rewards',label:text('action.mainRewards'),action:`journey-main-boss-rewards:${chapter.id}`},{id:result.id+':loot-sources',label:text('action.lootSources'),action:`journey-loot:${chapter.id}`});
  mapAction(result);return result;
 }
 
@@ -236,7 +236,7 @@ export function boardEntries(game:GameSession):JournalEntry[]{
  * progress writes live here; explicit action strings use existing controllers. */
 export function journalEntries(game:GameSession):JournalEntry[] {
  const c=context(game),stories:JournalEntry[]=CAMPAIGN_STAGES.filter(stage=>liveChapter(stage.chapter)).map(stage=>stageEntry(c,stage));
- for(const quest of SIDE_QUESTS){if(!liveChapter(quest.chapter))continue;const item=sideEntry(c,quest);if(item)stories.push(item);}
+ for(const quest of SIDE_QUESTS){if(!liveChapter(quest.chapter)||!quest.steps.every(id=>SIDE_EVENTS.some(event=>event.id===id&&playableArea(event.area)&&AREAS[event.area]?.objects.some(o=>o.eventId===id))))continue;const item=sideEntry(c,quest);if(item)stories.push(item);}
  // The board owns unsigned postings. The journal only sees signed receipts.
  const signed=game.mercenaries.entries().map(contract=>({item:commissionEntry(contract,true),ready:contract.ready,dest:contractDestination(game.state,contract)}));
  const order=game.state.bounty;
@@ -247,7 +247,7 @@ export function journalEntries(game:GameSession):JournalEntry[] {
   const item=entry(GUILD,'mercenary',chapterForArea(order.area),guildName(order),'active',summary);
   item.statusText=merc(ready?'ready':'taken');
   const goal=guildGoal(order)+(job&&!ready?'\n'+guildSteps(job,order.variant!).join(' → '):'');
-  const bountyRewards={gem:merc('orderGem'),drill:merc('orderDrill'),gold:merc('orderGold')};
+  const bountyRewards={box:merc(bountyCategory(order))+'×1',drill:merc('orderDrill'),gold:merc('orderGold')};
   item.commission={art:job?GUILD_POSTINGS[job].art:wanted?'contract-sweep-v1':'contract-trail-v1',category:job?merc(`${job}Type`):merc(wanted?'wanted':'hunt'),place,goal,bountyRewards};
   item.sections.push(section('current','section.current',goal),section('reward','section.reward',Object.values(bountyRewards).join(' · ')));
   signed.unshift({item,ready,dest:guildDestination(game.state)});
@@ -295,7 +295,7 @@ export function journalEntries(game:GameSession):JournalEntry[] {
  for(const scene of CAMPAIGN_SCENES){
   if(!liveChapter(scene.chapter)||game.state.receipts[`campaign:seen:${scene.id}`]!==true)continue;
   const item=entry(`replay:${scene.id}`,'replay',scene.chapter,cinematicText(scene.title,{},'zh-CN'),'completed',AREAS[scene.area]?.name??'');
-  const lines=scene.beats.map(beat=>`${cinematicText(beat.speaker,{},'zh-CN')}：${cinematicText(beat.text,{},'zh-CN')}`);
+  const lines=scene.beats.map(beat=>`${game.heroText(cinematicText(beat.speaker,{},'zh-CN'))}：${game.heroText(cinematicText(beat.text,{},'zh-CN'))}`);
   item.sections.push(section('replay','section.replay',lines.join('\n\n')));
   addTarget(item,target(c,item,item.id+':site',scene.area,AREAS[scene.area]?.name??item.title,scene.at??AREAS[scene.area]?.spawn));stories.push(item);
  }
@@ -318,7 +318,7 @@ function areaPreview(game:GameSession,id:string,entries:JournalEntry[]):JournalE
  * previews never join the ordinary directory and never unlock a waypoint. */
 export function journalAreaPreview(game:GameSession,id:string):JournalEntry|null {return areaPreview(game,id,journalEntries(game));}
 export function journalEntry(game:GameSession,id:string):JournalEntry|null {
- const entries=journalEntries(game),legacy=id.startsWith('main:')?CAMPAIGN_STAGES.find(stage=>stage.actions.some(action=>action.taskId===id.slice(5))):undefined;return entries.find(entry=>entry.id===(legacy?'stage:'+legacy.id:id))??(id.startsWith('area:')?areaPreview(game,id.slice(5),entries):null);
+ return journalEntries(game).find(entry=>entry.id===id)??(id.startsWith('area:')?areaPreview(game,id.slice(5),journalEntries(game)):null);
 }
 export function defaultJournalEntry(game:GameSession):string {
  const current=nextCampaignStage(game.state);return current&&campaignChapterReady(game.state,current.chapter)?'stage:'+current.id:'chapter:'+chapterForArea(game.state.area);

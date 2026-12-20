@@ -1,7 +1,14 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json
-BASE=Path(__file__).resolve().parent;OUT=BASE/'runtime';OLD=BASE.parent/'3d-locomotion-v6/runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',20)
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'runtime';OLD=ART_OUT.parent/'3d-locomotion-v6/runtime';font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',20)
 frames=[]
 for i in range(60):
  im=Image.new('RGB',(640,520),'#20272a');d=ImageDraw.Draw(im)

@@ -20,7 +20,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[2]
 COMMUNITY = ROOT / 'src/.tools/makehuman-community'
 SYSTEM = ROOT / 'src/.tools/makehuman-assets'
-PROBES = ROOT / 'src/.tmp/character-redesign-v6/face-probes'
+PROBES = ROOT.parent / 'Singularity-asset-archive/work/character-redesign-v6/face-probes'
 IDS = ['raphael', 'mira', 'lorn', 'nightqi', 'kael', 'evelyn',
        'captain', 'raider', 'raider-shield', 'raider-archer']
 
@@ -731,7 +731,7 @@ def main():
     summary = PROBES / 'probe-summary.json'
     records = json.loads(summary.read_text(encoding='utf8')) if summary.exists() else {}
     for identity in identities:
-        source = ROOT / 'src/.tmp/native-production/source' / (identity + '.blend')
+        source = ROOT.parent / 'Singularity-asset-archive/work/native-production/source' / (identity + '.blend')
         before = _sha(source)
         bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False, use_scripts=False)
         rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')

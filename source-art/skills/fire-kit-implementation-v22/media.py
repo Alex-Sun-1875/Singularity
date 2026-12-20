@@ -5,8 +5,15 @@ from fractions import Fraction
 import importlib.util,json,hashlib
 from PIL import Image,ImageDraw
 import av
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/fire-kit-implementation-v22/final';MEDIA=HERE/'media'
+CACHE=art_work.path('fire-kit-implementation-v22/final');MEDIA=art_work.directory(ART_OUT, 'media')
 spec=importlib.util.spec_from_file_location('fire_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 ORDER=['FIR_01','FIR_04','FIR_05','FIR_03','FIR_02']
@@ -62,7 +69,7 @@ def verify():
  assert not any(e.get('target')=='study-target-3' for e in field['events'] if e['type']=='skill_hit')
  meteor=report('FIR_02');release=next(e['time'] for e in meteor['events'] if e['type']=='skill_release')
  last=max(m['frame']/30 for m in meteor['metrics'] if m['fire']['active']);assert last-release>4.3
- lifecycle=json.loads((HERE/'runtime-lifecycle.json').read_text(encoding='utf8'));assert all(r['coreUnchanged'] for r in lifecycle)
+ lifecycle=json.loads((ART_OUT/'runtime-lifecycle.json').read_text(encoding='utf8'));assert all(r['coreUnchanged'] for r in lifecycle)
  textures={};production=ROOT/'src/cocos/assets/resources/vfx/production';build=ROOT/'src/cocos/build/concept-2d/assets'
  for name in ['fire-ground-jets-v22','fire-jet-seal-v22','fire-meteor-seal-v22','fire-pyro-v7','fire-low-rolls-v7','fire-bolt-v9']:
   source=production/(name+'.png');uuid=json.loads((production/(name+'.png.meta')).read_text(encoding='utf8'))['uuid']
@@ -81,5 +88,5 @@ def main():
   base.video(MEDIA/(name+'.mp4'),(framed(s,i) for i in range(report(s)['frames'])),(960,630))
  with av.open(str(MEDIA/'fire-kit-runtime.mp4')) as movie:
   v=movie.streams.video[0];assert v.frames==start and float(v.average_rate)==30;checks['video']={'frames':v.frames,'fps':30,'seconds':float(movie.duration)/av.time_base}
- (HERE/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(checks,ensure_ascii=False),flush=True)
+ (ART_OUT/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(checks,ensure_ascii=False),flush=True)
 if __name__=='__main__':main()

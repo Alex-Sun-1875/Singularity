@@ -1,6 +1,12 @@
 """Inventory current player action artwork and prepare bounded local references."""
 from pathlib import Path
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode = True
 import hashlib
 import json
@@ -86,7 +92,7 @@ def main():
             board.paste(thumb,(col*112,row*205+30),thumb)
             d.text((col*112+2,row*205+3),action.replace('_W01','').replace('explore_','e_')[:15],fill='white')
             d.text((col*112+2,row*205+17),direction,fill='white')
-    board.save(HERE/'current-action-review-small.jpg',quality=90)
+    board.save(ART_OUT/'current-action-review-small.jpg',quality=90)
     for direction in DIRECTIONS:
         for role,action,phase in [('identity','explore_idle_W01',0),('clothing','attack_sword_W01',1)]:
             canvas(find(frames,action,direction,phase),sheets).save(references/f'{role}-{direction}.png')

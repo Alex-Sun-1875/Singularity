@@ -6,15 +6,18 @@ $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $workspace=[IO.Path]::GetFullPath((Join-Path $project '../..'))
 $workspacePrefix=$workspace.TrimEnd([IO.Path]::DirectorySeparatorChar)+[IO.Path]::DirectorySeparatorChar
+. (Join-Path $workspace 'tools/art-work.ps1')
+$stage=Get-ArtWorkPath 'character-redesign-v6'
+$stagePrefix=$stage+[IO.Path]::DirectorySeparatorChar
 function Safe-Path([string]$Path){
  $absolute=[IO.Path]::GetFullPath($Path)
+ if($absolute.StartsWith($stagePrefix,[StringComparison]::OrdinalIgnoreCase)){return (Get-ArtWorkPath $absolute)}
  if(!$absolute.StartsWith($workspacePrefix,[StringComparison]::OrdinalIgnoreCase)){throw ('Path escaped the intended workspace: '+$absolute)}
  return $absolute
 }
 function Hash([string]$Path){return (Get-FileHash -LiteralPath (Safe-Path $Path) -Algorithm SHA256).Hash.ToLowerInvariant()}
 function Read-Json([string]$Path){return Get-Content -LiteralPath (Safe-Path $Path) -Raw -Encoding utf8|ConvertFrom-Json}
 function Same-Hash([string]$Path,[string]$Expected){if($Expected -notmatch '^[a-fA-F0-9]{64}$' -or (Hash $Path) -ne $Expected.ToLowerInvariant()){throw ('Candidate hash mismatch: '+$Path)}}
-$stage=Safe-Path(Join-Path $workspace 'src/.tmp/character-redesign-v6')
 $props=Safe-Path(Join-Path $stage 'props')
 $candidateActors=Safe-Path(Join-Path $stage 'actors')
 $production=Safe-Path(Join-Path $project 'assets/resources/actors')
@@ -72,11 +75,11 @@ from pathlib import Path
 root=Path(sys.argv[1]);spec=importlib.util.spec_from_file_location('existing_fbx_reader',root/'tools/model-pipeline/cocos_test_assets.py');reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
 report=[]
 for identity in sys.argv[2].split(','):
- path=root/'src/.tmp/character-redesign-v6/actors'/identity/(identity+'.fbx');nodes=reader.fbx_nodes(path.read_bytes());objects=next(n for n in nodes if n['name']=='Objects')['children'];bones=[n for n in objects if n['name']=='Model' and n['properties'][2]=='LimbNode'];clips={n['properties'][1].split(chr(0))[0].split('|')[-1]for n in objects if n['name']=='AnimationStack'}
+ path=Path(sys.argv[3])/identity/(identity+'.fbx');nodes=reader.fbx_nodes(path.read_bytes());objects=next(n for n in nodes if n['name']=='Objects')['children'];bones=[n for n in objects if n['name']=='Model' and n['properties'][2]=='LimbNode'];clips={n['properties'][1].split(chr(0))[0].split('|')[-1]for n in objects if n['name']=='AnimationStack'}
  assert len(bones)==67,(identity,len(bones));assert clips==reader.CLIPS,(identity,clips);report.append({'id':identity,'actualBones':len(bones),'actualClips':len(clips)})
 print(json.dumps(report))
 '@
-  $checkOutput=$actualFbxCheck|& python - $workspace ($Actors -join ',')
+  $checkOutput=$actualFbxCheck|& python -B - $workspace ($Actors -join ',') $candidateActors
   if($LASTEXITCODE -ne 0){throw 'Actual candidate actor FBX skeleton/clip verification failed.'}
   Write-Output $checkOutput
  }
@@ -108,8 +111,6 @@ if(!$PropsOnly){
   $meta.subMetas=@{};$meta.userData=@{fbx=@{smartMaterialEnabled=$true}}
   $meta|ConvertTo-Json -Depth 20|Set-Content -LiteralPath $metaPath -Encoding utf8
   if((Read-Json $metaPath).uuid -ne $originalUuid){throw ('Actor root UUID changed: '+$id)}
-  $inspection=Safe-Path(Join-Path $candidate 'inspection.json')
-  if(Test-Path -LiteralPath $inspection){Copy-Item -LiteralPath $inspection -Destination (Safe-Path(Join-Path $target 'inspection.json')) -Force}
  }
  if($Actors.Count){
   $incoming=Safe-Path(Join-Path $candidateActors 'native-shared/textures');$shared=Safe-Path(Join-Path $production 'native-shared/textures')

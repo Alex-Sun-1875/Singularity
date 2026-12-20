@@ -1,13 +1,15 @@
 import {Node,MeshRenderer} from 'cc';
 import type {GameSession} from '../../core/GameSession';
+import {EmberFoxView} from './EmberFoxView';
 import type {Point} from '../../core/Contracts';
 import type {SceneBuilder} from '../../world/runtime/SceneBuilder';
 
 interface Motion {node:Node;kind:'leg'|'tail'|'wing';x:number;y:number;z:number;side:number}
-/** Small native animal forms share scene meshes/materials. Final creature art
- * is reviewed separately. Closed content allocates no animal nodes. */
+/** The escort and deployed fox use the same rig. Other companions share scene primitives. */
 export class PetCompanion {
  private root:Node|undefined;
+ private fox?:EmberFoxView;
+ onFoxHit(time:number){this.fox?.pounce(time);}
  private species='';
  private motion:Motion[]=[];
  private escort:PetCompanion|undefined;
@@ -21,15 +23,16 @@ export class PetCompanion {
  private feet(x:number,y:number,z:number,width:number,height:number,color:string){for(const side of [-1,1])for(const front of [-1,1])this.animate(this.part('leg','sphere',[side*x,y,front*z],[width,height,width*1.35],color),'leg',[0,0,0],side*front);}
  private canid(style:'fox'|'dog'|'wolf'){
   const fox=style==='fox',dog=style==='dog',fur=fox?'#bd7144':dog?'#9c8465':'#8a918a',light=fox?'#e4d3ad':dog?'#d4c6a5':'#c4c8b9';
-  this.part('canine-body','sphere',[0,.45,-.03],[fox?.48:.57,fox?.46:.55,fox?.77:.9],fur);this.feet(.19,.2,.27,.13,.39,'#645f53');
-  this.part('head','sphere',[0,.77,.36],[.43,.39,.42],fur);this.part('muzzle','cone',[0,.66,.59],[.25,.34,.22],light,[-85,0,0]);this.part('nose','sphere',[0,.68,.76],[.11,.07,.07],'#353c3b');
+  this.part('canine-body','sphere',[0,.45,-.03],[fox?.5:.57,fox?.49:.55,fox?.84:.9],fur);this.feet(fox?.14:.16,.22,.215,.15,.45,'#514133');
+  this.part('chest','sphere',[0,.54,.22],[.39,.47,.38],light);
+  this.part('head','sphere',[0,.77,.36],[.43,.39,.42],fur);this.part('muzzle','cone',[0,.66,.59],[.25,.34,.22],light,[85,0,0]);this.part('nose','sphere',[0,.68,.76],[.11,.07,.07],'#353c3b');
   for(const side of [-1,1]){
    if(dog)this.part('floppy-ear','sphere',[side*.22,.76,.28],[.15,.4,.19],'#635e4f',[0,0,side*15]);
-   else{this.part('pointed-ear','cone',[side*.15,1.01,.29],[.18,.32,.17],'#555d54');this.part('ear-inner','cone',[side*.15,1.01,.315],[.1,.19,.065],light);}
+   else{this.part('pointed-ear','cone',[side*.13,.98,.31],[.2,.34,.18],fox?'#663929':'#555d54');this.part('ear-inner','cone',[side*.13,.98,.36],[.1,.19,.065],light);}
    if(!fox&&!dog)this.part('neck-ruff','cone',[side*.22,.59,.17],[.23,.4,.28],light,[0,0,side*-23]);
   }
-  this.eyes(.13,.8,.52);
-  const rotation=dog?[-28,0,0]:[-59,0,0],tail=this.part('bushy-tail','cone',[0,.51,-.59],[fox?.36:.25,fox?.81:.7,fox?.35:.24],fur,rotation);this.animate(tail,'tail',rotation);if(fox)this.part('pale-tail-tip','sphere',[0,.73,-.88],[.22,.24,.24],light);
+  this.eyes(.122,.8,.53,.054);
+  const rotation=dog?[-28,0,0]:[-59,0,0],tail=this.part('bushy-tail',fox?'sphere':'cone',[0,.51,-.54],[fox?.31:.25,fox?.77:.7,fox?.32:.24],fur,rotation);this.animate(tail,'tail',rotation);if(fox)this.part('pale-tail-tip','sphere',[0,.68,-.82],[.23,.32,.23],light,rotation);
   if(fox)this.root!.setScale(.98,.98,.98);
  }
  private turtle(){
@@ -82,22 +85,30 @@ export class PetCompanion {
   for(let i=0;i<4;i++){this.part('tapered-tail','sphere',[0,.38-i*.055,-.58-i*.19],[.36-i*.065,.3-i*.045,.4],'#6c8374');this.part('back-spine','cone',[0,.89-i*.09,-.2-i*.24],[.13,.21,.16],'#9d9c7c');}
   this.root!.setScale(.78,.78,.78);
  }
+ private releaseModel(){
+  this.fox?.destroy();this.fox=undefined;
+  this.root?.destroy();this.root=undefined;this.motion=[];this.species='';
+ }
  private build(species:string){
-  this.root?.destroy();this.motion=[];this.species=species;this.root=new Node((this.questOnly?'QuestCompanion:':'PetCompanion:')+species);this.world.root.addChild(this.root);
-  switch(species){case'ember_fox':this.canid('fox');break;case'stone_turtle':this.turtle();break;case'dew_sprite':this.rabbit();break;case'tabby_cat':this.feline('cat');break;case'hunting_dog':this.canid('dog');break;case'grey_wolf':this.canid('wolf');break;case'mountain_tiger':this.feline('tiger');break;case'hunting_hawk':this.hawk();break;case'spotted_deer':this.deer(false);break;case'griffin':this.phoenix();break;case'white_tiger':this.feline('white');break;case'dragon':this.dragon();break;default:this.root.destroy();this.root=undefined;}
+  this.releaseModel();this.species=species;this.root=new Node((this.questOnly?'QuestCompanion:':'PetCompanion:')+species);this.world.root.addChild(this.root);
+  switch(species){case'ember_fox':this.fox=new EmberFoxView(this.root,()=>this.canid('fox'));break;case'stone_turtle':this.turtle();break;case'dew_sprite':this.rabbit();break;case'tabby_cat':this.feline('cat');break;case'hunting_dog':this.canid('dog');break;case'grey_wolf':this.canid('wolf');break;case'mountain_tiger':this.feline('tiger');break;case'hunting_hawk':this.hawk();break;case'spotted_deer':this.deer(false);break;case'griffin':this.phoenix();break;case'white_tiger':this.feline('white');break;case'dragon':this.dragon();break;default:this.root.destroy();this.root=undefined;}
  }
  private present(species:string,at:Point,time:number,angle:number,moving=true){
   if(!this.root||this.species!==species)this.build(species);if(!this.root)return;
-  this.root.active=true;const flying=species==='hunting_hawk'||species==='griffin',bob=flying?.1+Math.sin(time*2.6)*.025:Math.sin(time*4)*.006;
+  this.root.active=true;const flying=species==='hunting_hawk'||species==='griffin',bob=this.fox?0:flying?.1+Math.sin(time*2.6)*.025:Math.sin(time*4)*.006;
   this.root.setPosition(at.x,this.world.height(at)+bob,at.z);this.root.setRotationFromEuler(0,angle*180/Math.PI,0);
+  this.fox?.update(at,time,moving);
   for(const m of this.motion){const phase=Math.sin(time*(m.kind==='wing'?4:3))*m.side;m.node.setRotationFromEuler(m.x+(m.kind==='leg'&&moving?phase*7:0),m.y+(m.kind==='tail'?phase*7:0),m.z+(m.kind==='wing'?phase*8:0));}
  }
  update(game:GameSession,visible=true){
   if(!this.questOnly&&game.petJourneys)for(const [id,node]of this.world.propNodes)if(id.startsWith('petj:'))node.active=visible&&game.petJourneys.visibility(id);
   const s=game.state,quest=game.petJourneys?.escortView();
-  if(!this.questOnly&&quest&&visible){if(!this.escort)this.escort=new PetCompanion(this.world,true);this.escort.present(quest.species,quest.at,s.time,s.player.angle,quest.walking);}else if(this.escort?.root)this.escort.root.active=false;
+  if(!this.questOnly&&quest&&visible){if(!this.escort)this.escort=new PetCompanion(this.world,true);this.escort.present(quest.species,quest.at,s.time,s.player.angle,quest.walking);}
+  else if(!quest&&this.escort){this.escort.destroy();this.escort=undefined;}
+  else if(this.escort?.root)this.escort.root.active=false;
+  if(this.fox&&s.pets?.active!=='ember_fox')this.releaseModel();
   const view=game.petCombatView();if(!view||!visible||quest?.species===view.profile.species){if(this.root)this.root.active=false;return;}
   this.present(view.profile.species,view.at,s.time,s.player.angle,!!s.player.movingTime);
  }
- destroy(){this.root?.destroy();this.root=undefined;this.motion=[];this.escort?.destroy();this.escort=undefined;}
+ destroy(){this.releaseModel();this.escort?.destroy();this.escort=undefined;}
 }

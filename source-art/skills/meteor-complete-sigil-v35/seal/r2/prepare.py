@@ -7,6 +7,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;BASE=HERE.parent
 ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
@@ -142,7 +148,7 @@ for label,data,px in [('当前v35：原亮度',before,18),('v35r2：局部圆环
     im=Image.fromarray(np.uint8(np.clip(data,0,1)*255+.5),'RGB')
     canvas.paste(im.resize((720,720),Image.Resampling.LANCZOS),(px,78))
     canvas.paste(im.resize((720,219),Image.Resampling.LANCZOS),(px,812))
-preview=HERE/'seal-v35r2-concentric-midtone-final.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v35r2-concentric-midtone-final.jpg';canvas.save(preview,quality=96,subsampling=0)
 
 # Measure the encoded corrected hot ridges rather than only claiming that the
 # mapping knots are circles. Keep no-source-color user acceptance separate.

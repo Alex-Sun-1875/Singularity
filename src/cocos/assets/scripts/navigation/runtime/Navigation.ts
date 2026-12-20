@@ -77,13 +77,28 @@ export class Navigation {
   const accelerated=Navigation.backend?.visibleMany?.(this,a,targets,r);if(accelerated)return accelerated;
   return Uint8Array.from(targets,p=>Number(this.visible(a,p,r)));
  }
+ /** Bullet returns float32 positions. At a wall, rounding can put a legal
+  * contact microscopically inside the navigation footprint. Restore only
+  * millimetre-scale contact error; an actual overlap remains blocked. */
+ contactPosition(point:Point,radius=.32):Point {
+  const tolerance=.001;
+  if(radius<=tolerance||!this.blocked(point,radius)||this.blocked(point,radius-tolerance))return point;
+  for(const [dx,dz] of NEIGHBOURS){
+   const candidate={x:point.x+dx*tolerance,z:point.z+dz*tolerance};
+   if(!this.blocked(candidate,radius))return candidate;
+  }
+  return point;
+ }
  path(a:Point,b:Point):Point[]{
   if(this.visible(a,b,.32))return [{...a},{...b}];
-  const normal=this.gridPath(a,b,1,.42);if(normal.length)return normal;
+  const start=this.contactPosition(a);
+  if(start!==a&&this.visible(start,b,.32))return [{...a},start,{...b}];
+  const normal=this.gridPath(start,b,1,.42);
   // The character radius is .32m. A coarse 1m grid with .42m padding can
   // reject real door/corner clearances. Retry the same A* only on failure,
   // retaining the physical collider radius and caching its edges separately.
-  return this.gridPath(a,b,.5,.32);
+  const route=normal.length?normal:this.gridPath(start,b,.5,.32);
+  return start!==a&&route.length?[{...a},...route]:route;
  }
  private gridPath(a:Point,b:Point,step:number,radius:number):Point[]{
   const connector=(p:Point):Point|undefined=>{const accelerated=step===1?Navigation.backend?.connector?.(this,p):undefined;if(accelerated!==undefined&&accelerated!==null)return accelerated[0];const candidates:Point[]=[];for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)candidates.push({x:(Math.round(p.x/step)+x)*step,z:(Math.round(p.z/step)+z)*step});return candidates.sort((u,v)=>Math.hypot(u.x-p.x,u.z-p.z)-Math.hypot(v.x-p.x,v.z-p.z)).find(v=>!this.blocked(v,radius)&&this.visible(p,v,.32));};

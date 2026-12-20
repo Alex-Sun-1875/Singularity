@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib,json,math
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -92,7 +98,7 @@ d.text((12,310),'原稿色彩与刻纹质感参考；纹理几何按最新要求
 preview.paste(flat.resize((628,628)),(646,54))
 preview.paste(flat.resize((628,242)),(12,374))
 d.text((12,650),'正视所有环严格同心正圆；地面仍使用真实圆的正常相机投影',font=small,fill='#eec98f')
-preview.save(HERE/'seal-reference-vs-regular-r3-colour.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'seal-reference-vs-regular-r3-colour.jpg',quality=95,subsampling=0)
 y,x=np.mgrid[:N,:N];rad=np.hypot((x-C)/R,(y-C)/R)
 record=dict(version='v33-r3-original-colour',reference=str(REF.relative_to(ROOT)),referenceSha256=sha(REF),
     instruction='Latest user requires unquestionably regular circular geometry and original warm glowing-engraving quality; replaces R2 irregular hand curves.',

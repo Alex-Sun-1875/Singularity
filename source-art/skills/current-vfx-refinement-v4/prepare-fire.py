@@ -4,6 +4,11 @@ import json
 import hashlib
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -74,7 +79,7 @@ def main():
     plate=Image.new('RGB',(1152,384),(120,111,93))
     plate.paste(before,(0,0),before)
     plate.paste(after,(576,0),after)
-    plate.save(ASSETS/'fire-extraction-comparison.jpg',quality=94)
+    plate.save(art_work.mirror(ASSETS)/'fire-extraction-comparison.jpg',quality=94)
     data={
         'method':'Deterministic processing of the existing production image and its original source',
         'newGeneration':False,

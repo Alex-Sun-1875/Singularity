@@ -21,7 +21,7 @@ import {PREPARATION_DESIGN as D} from './PreparationTheme';
 import {ButtonSurface} from './ButtonSurface';
 
 export interface MenuChoice {label:string;action:string;primary?:boolean;disabled?:boolean;/** Parent navigation, rendered by the shared adaptive header. */back?:boolean}
-export interface MenuRow extends MenuChoice {detail:string;icon?:string;skin?:string;/** A transfer row represents the destination, not its source. */equipmentId?:string;/** Full local resource path; retain the illustrated item's original colors. */image?:string;selected?:boolean;disabled?:boolean;value?:string;toggle?:boolean;/** Optional semantic tone for non-equipment content. */tone?:FeedbackRole}
+export interface MenuRow extends MenuChoice {detail:string;icon?:string;skin?:string;/** A transfer row represents the destination, not its source. */equipmentId?:string;/** Full local resource path; retain the illustrated item's original colors. */image?:string;portrait?:(parent:Node,size:number)=>Node;selected?:boolean;disabled?:boolean;value?:string;toggle?:boolean;/** Optional semantic tone for non-equipment content. */tone?:FeedbackRole}
 export interface MenuPresentation {
  placement?:'left'|'right'|'center';
  /** Width in the established 720-high Cocos design space. */
@@ -150,7 +150,7 @@ export class MenuPanel {
   return Math.max(this.hit,labelH+(detailH?detailH+M.space.related*this.logicalPixel:0)+20);
  }
  private settingsLabelX(row:MenuRow){
-  return (row.skin||row.image||row.icon?R.labelX:R.iconX-R.iconSize/2)*this.referenceScale;
+  return (row.skin||row.image||row.icon||row.portrait?R.labelX:R.iconX-R.iconSize/2)*this.referenceScale;
  }
  private rowTextWidth(row:MenuRow):number {
   if(this.referenceScale){
@@ -161,7 +161,7 @@ export class MenuPanel {
   return Math.max(40,this.width-2*this.pad-2*CONTENT.textInset*this.scale-m.iconSpace-m.accessoryWidth-CONTENT.accessoryGap*this.scale);
  }
  private rowMetrics(row:MenuRow){
-  const id=row.equipmentId??row.action.split(':')[1],item=row.image?undefined:EQUIPMENT[id],icon=row.image??row.skin??row.icon??(item?equipmentIcon(item):undefined),iconSize=row.image?40*this.scale:row.skin?21*this.scale:this.mobile?38:28;
+  const id=row.equipmentId??row.action.split(':')[1],item=row.image||row.portrait?undefined:EQUIPMENT[id],icon=row.portrait??row.image??row.skin??row.icon??(item?equipmentIcon(item):undefined),iconSize=row.image||row.portrait?40*this.scale:row.skin?21*this.scale:this.mobile?38:28;
   return {item,icon,iconSize,iconSpace:icon?iconSize+CONTENT.iconGap*this.scale:0,accessoryWidth:row.toggle?52*this.scale:row.value?(this.mobile?70:48):row.selected?(this.mobile?102:74):20};
  }
  private row(parent:Node,row:MenuRow,y:number,height:number,visualOffset=0,referenceSwitch=false){
@@ -175,7 +175,7 @@ export class MenuPanel {
   if(row.detail)this.text(n,row.detail,textX,-total/2+detailH/2,textWidth,detailH,detailSize,F.color(row.disabled?'text.disabled':'text.secondary')).node.name='MenuRowDetail';
   if(icon){
    const size=r?R.iconSize*r:iconSize;
-   const art=row.image?UiSkin.sprite(n,row.image,size,size).node:row.skin?UiSkin.asset(n,row.skin,size,size,false).node:
+   const art=row.portrait?row.portrait(n,size):row.image?UiSkin.sprite(n,row.image,size,size).node:row.skin?UiSkin.asset(n,row.skin,size,size,false).node:
     item&&!row.icon&&EquipmentArt.hasEvernightIcon(item)?EquipmentArt.rawIcon(n,item,size,size):
     UiSkin.sprite(n,'ui/icons/'+icon,size,size,row.disabled?F.color('text.disabled'):item?F.color(qualityFeedbackRole(item.quality)):C.gold).node;
    art.setPosition(r?-this.width/2+R.iconX*r:-width/2+CONTENT.textInset*this.scale+size/2,0);

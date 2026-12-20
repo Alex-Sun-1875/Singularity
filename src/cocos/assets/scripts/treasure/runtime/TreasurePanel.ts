@@ -1,3 +1,4 @@
+import {rewardBandChance} from '../../shared/ui/RewardLayout';
 import {BlockInputEvents,Color,Label,Node,sys,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
@@ -97,10 +98,9 @@ export class TreasurePanel {
   let from=1;
   bands.forEach((band,index)=>{
    const frame=this.tile(parent,'TreasureQualityBand',0,top-21*u-(index+.5)*rowH,w,rowH-5*u,new Color(47,34,25),C.line);
-   const range=from===band.high?T('faceSingle',{score:from}):T('faceRange',{from,to:band.high}),probability=(view.pair?(band.high**2-(from-1)**2)/4:(band.high-from+1)*5)+'%';
-   this.label(frame,'TreasureScoreRange',range,-w*.34,0,w*.23,25*u,15,C.goldLight);
-   this.label(frame,'TreasureQuality',band.quality,w*.03,0,w*.40,22*u,15,F.color(qualityFeedbackRole(band.quality)));
-   this.label(frame,'TreasureChance',probability,w*.39,0,w*.19,22*u,13,C.muted,true);from=band.high+1;
+   const probability=rewardBandChance(from,band.high,view.pair?2:1);
+   this.label(frame,'TreasureQuality',band.quality,-w*.20,0,w*.52,22*u,15,F.color(qualityFeedbackRole(band.quality)));
+   this.label(frame,'TreasureChance',probability,w*.25,0,w*.35,22*u,13,C.muted,true);from=band.high+1;
   });
   const extra=top-28*u-bands.length*rowH;
   this.label(parent,'TreasureIncludedTitle',T('included'),0,extra,w,16*u,11,C.goldLight);
@@ -116,7 +116,7 @@ export class TreasurePanel {
   if(view.blueprintText)items.unshift({label:view.blueprintText,icon:rewardArt('blueprint')});
   const choice=reward.chooseGem?T('chooseStat')+' · '+GEM_STAT_NAMES[GEM_STATS[view.choiceIndex]]:T('chooseGear');
   const note=[view.heldGold?R.wallet:'',view.duplicate&&T('duplicateAward'),Object.values(view.left).some(n=>n>0)&&T('pending'),view.pendingGems&&T('gemPending')].filter(Boolean).join(' ');
-  showRewardPanel(this.hud,{scene:'vault',title:R.box,source:view.title,items,rolls:view.rolls,score:view.score??undefined,
+  showRewardPanel(this.hud,{scene:'vault',title:R.box,source:view.title,items,
    heading:choosing?R.preview:R.received,note:choosing?choice:note,
    actions:view.options.map(o=>({action:'choice:'+o.id,label:o.label}))});
  }

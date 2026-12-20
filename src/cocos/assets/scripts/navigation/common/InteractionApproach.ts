@@ -1,4 +1,17 @@
-import type {InteractionDef,Point,WorldQuery} from '../../core/Contracts';
+import type {ExitDef,InteractionDef,Point,WorldQuery} from '../../core/Contracts';
+import {PLAYER_RADIUS} from '../../data/world/Travel';
+
+// The street's solid building core stops a capsule .63 m past the trigger.
+// Cover that entire pocket on a long frame or when resuming an old save.
+export const TOWN_THRESHOLD_DEPTH=.65;
+
+/** Town walls admit the whole opening minus the capsule on either side.
+ * Allow a millimetre of contact rounding, just as Navigation.contactPosition does. */
+export function withinDoorOpening(door:NonNullable<ExitDef['doorway']>,point:Point){
+ const {threshold:t,direction:n,width}=door;
+ const across=Math.abs((point.x-t.x)*n.z-(point.z-t.z)*n.x);
+ return width===undefined?across<.93:across<=width/2-PLAYER_RADIUS+.001;
+}
 
 /** Use the same physical reach for manual interaction, guidance and automation. */
 export const interactionRange=(object:InteractionDef)=>Math.min(1.35,object.radius??1.35);

@@ -4,6 +4,12 @@ import hashlib
 import json
 import shutil
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 PREVIOUS = HERE.parent / "local-klein-consistency-v1"
@@ -186,6 +192,6 @@ for col, label in enumerate(("standing-front", "run-front", "standing-back", "ru
     draw.text((col * thumb[0] + 6,8), label + " ORIGINAL", font=font, fill=(32,32,32))
     anchor_y = 42 + round(712 * thumb[1] / 768)
     draw.line((col * thumb[0],anchor_y,(col+1)*thumb[0]-1,anchor_y), fill=(180,180,180))
-preview.save(HERE / "original-input-preview.jpg", quality=82, optimize=True)
-print(json.dumps({"manifest": str(HERE / "input-manifest.json"), "preview": str(HERE / "original-input-preview.jpg"),
+preview.save(ART_OUT/"original-input-preview.jpg", quality=82, optimize=True)
+print(json.dumps({"manifest": str(HERE / "input-manifest.json"), "preview": str(ART_OUT/"original-input-preview.jpg"),
                   "preview_size": list(preview.size), "original_count": len(originals), "verification": manifest["verification"]}, indent=2))

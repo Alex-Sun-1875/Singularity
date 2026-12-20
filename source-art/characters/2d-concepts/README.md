@@ -1,5 +1,7 @@
 # 由已设计人物图派生的2D素材
 
+> 此目录保留早期 2D 素材和动作制作输入。当前主角外观请查阅[银发红围巾版](../hero-refinement-v1/README.md)。
+
 工具：内置 `image_gen.imagegen`，未调用CLI/API后备路径。日期：2026-11-06。
 
 输入为本项目既有主角、探索者、对手及劫匪/队长设计图。当前运行资源位于 `src/cocos/assets/resources/flat2d/`，不再使用早期 `src/prototype-2d/assets/characters/` 的3D烘焙人物。所有10个已放置角色均有独立身份资源，没有概念图互借回退。

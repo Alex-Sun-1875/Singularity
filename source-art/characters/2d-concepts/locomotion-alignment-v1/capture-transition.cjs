@@ -1,9 +1,10 @@
 // Focused manual-visual capture using the project's existing Playwright runtime.
 // This is not a test suite. Uses normal GameSession movement/attack commands and
 // real FlatActors routing; no source PNG editing or pose substitution.
+const artWork = require('../../../../tools/art-work.cjs');
 const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path');
-const label=process.argv[2]||'after',out=path.join(__dirname,label);
+const label=process.argv[2]||'after',out=artWork.output(__dirname, label);
 fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
 let context;try{

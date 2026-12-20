@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -21,9 +27,9 @@ for index, (name, label) in enumerate([
     x, y = index % 2 * 844, index // 2 * 424
     ImageDraw.Draw(board).text((x + 14, y + 4), label, font=FONT, fill='#d6bd85')
     board.paste(im.resize((844, 390), Image.Resampling.LANCZOS), (x, y + 34))
-    records.append({'file': source.relative_to(ROOT).as_posix(), 'size': list(im.size),
+    records.append({'file': art_work.relative(source, ROOT).as_posix(), 'size': list(im.size),
                     'sha256': hashlib.sha256(source.read_bytes()).hexdigest()})
-board.save(HERE / 'review/runtime-panels-v2.jpg', quality=95)
+board.save(art_work.directory(ART_OUT, 'review')/'runtime-panels-v2.jpg', quality=95)
 comparison = Image.new('RGB', (844, 848), '#15100b')
 for y, source, label in [
     (0, HERE / 'screens/01-preview.png', '已确认方向的设计稿 · 示例数值'),
@@ -32,8 +38,8 @@ for y, source, label in [
     ImageDraw.Draw(comparison).text((14, y + 4), label, font=FONT, fill='#d6bd85')
     im = Image.open(source).convert('RGB')
     comparison.paste(im.resize((844, 390), Image.Resampling.LANCZOS), (0, y + 34))
-comparison.save(HERE / 'review/forge-runtime-comparison-v2.jpg', quality=95)
-(HERE / 'runtime-review.json').write_text(json.dumps({
+comparison.save(art_work.directory(ART_OUT, 'review')/'forge-runtime-comparison-v2.jpg', quality=95)
+(ART_OUT/'runtime-review.json').write_text(json.dumps({
     'method': 'Pillow resize and contact-sheet layout of unmodified browser captures',
     'generation_status': 'not generated; captured from the Cocos preview',
     'assistant_review': 'Checked full-body identity, shared materials, native values, no obvious overlap or missing icons; mobile geometry checked separately by browser review',

@@ -1,4 +1,5 @@
 import type {EnemyState,GameState} from '../../core/GameSession';
+import {standbyBonus} from './SpiritContract';
 import {petBonuses} from './PetSystem';
 import {petAvailable} from './PetAccess';
 import {petEffectPercent} from './PetSkillEffects';
@@ -6,11 +7,11 @@ import {petEffectPercent} from './PetSkillEffects';
 /** Apply after the ordinary hit calculation so a small percentage remains a
  * real benefit at low character levels instead of rounding away every hit. */
 export function petOutgoingDamage(s:GameState,base:number,target?:EnemyState):number {
- return base*(1+(petBonuses(s,target).damagePercent+petEffectPercent(s,'damage',target))/100);
+ return base*(1+(petBonuses(s,target).damagePercent+standbyBonus(s.spirits,'attack')+petEffectPercent(s,'damage',target))/100);
 }
 /** Separate from the equipment reduction cap: armored builds still benefit. */
 export function petIncomingDamage(s:GameState,base:number):number {
- return Math.max(1,base*(1-petBonuses(s).damageReductionPercent/100)*(1-petEffectPercent(s,'reduction')/100));
+ return Math.max(1,base*(1-petBonuses(s).damageReductionPercent/100)*(1-standbyBonus(s.spirits,'guard')/100)*(1-petEffectPercent(s,'reduction')/100));
 }
 export function petMaxHealth(s:GameState,base:number):number {
  return Math.round(base*(1+petBonuses(s).maxHpPercent/100));

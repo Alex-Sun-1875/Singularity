@@ -3,6 +3,8 @@ const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
 const root=path.resolve(__dirname,'../../../..'),actor=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael');
+const captureDir=path.resolve(root,'../Singularity-asset-archive/work/2d-concepts',path.basename(__dirname),'runtime');
+fs.mkdirSync(captureDir,{recursive:true});
 const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -56,7 +58,7 @@ const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
    await page.waitForTimeout(80);
    const clip={x:Math.max(0,Math.min(880,Math.round(info.anchor[0]-200))),y:Math.max(0,Math.min(310,Math.round(info.anchor[1]-350))),width:400,height:410};
    const name=`game-${label}-${source.directions[di]}.png`;
-   await page.screenshot({path:path.join(__dirname,name),clip});captures.push({name,label,direction:source.directions[di],...info,clip});
+   await page.screenshot({path:path.join(captureDir,name),clip});captures.push({name,label,direction:source.directions[di],...info,clip});
   }
   const report={revision:live.manifest.bodyScaleCalibration,manifestMatches,textures,poses,captures,errors};
   fs.writeFileSync(path.join(__dirname,'runtime-audit.json'),JSON.stringify(report,null,2));

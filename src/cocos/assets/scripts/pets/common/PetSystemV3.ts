@@ -119,6 +119,7 @@ function cost(s:GameState,g:PetState,action:PetAction,historical?:{level:number;
  const pet='pet' in action?g.roster[action.pet]:undefined;if('pet' in action&&!pet)reject('尚未与这位伙伴结伴。');
  const level=historical?.level??(pet?petLevel(pet):1),bond=historical?.bond??pet?.bond??0,name=pet?petSpecies(pet.species)!.name:'',q:Cost={gold:0,essence:0,xp:0,level,bond,description:''};
  if(action.kind==='adopt'){
+  if(!historical&&s.opening.chestGift)reject('请在灵兽宝鉴中用同种碎片合成灵兽。');
   if(g.roster[action.species])reject('已经与这类伙伴结伴。');if(Object.keys(g.roster).length>=PET_POLICY.capacity)reject('伙伴册已包含全部伙伴。');if(!petAcquisitionReady(s,action.species))reject('请先完成这位伙伴的相遇故事。');
   q.catchupLevel=historical?.catchupLevel??Math.max(1,...Object.values(g.roster).map(petLevel));q.description=`与${petSpecies(action.species)!.name}结伴，加入时1级；追赶基准为${q.catchupLevel}级。`;
  }else if(action.kind==='research'){

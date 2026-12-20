@@ -22,8 +22,6 @@ const icons:Record<AchievementId,string>={
  FirstTreasureChest:chest,
  FiveTreasureChests:chest,
  FieldHunter:'ui/quiet-bronze/prep-stat-target-v5',
- GreyCaptainDefeated:'ui/quiet-bronze/prep-stat-weapon-v5',
- BridgeWardenDefeated:'ui/quiet-bronze/prep-crest-sword-v5',
  TreasureTrailCompleted:'ui/quiet-bronze/prep-stat-source-v5',
  HomewardBlueprintSet:'ui/quiet-bronze/prep-item-ring-v2',
 };

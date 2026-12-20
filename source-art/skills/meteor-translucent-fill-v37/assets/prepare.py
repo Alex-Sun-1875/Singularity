@@ -6,6 +6,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
 BASE=ROOT/'source-art/skills/meteor-flame-colour-v36/assets'
@@ -77,7 +83,7 @@ for title,data,at in [
  ('当前v36：同一原生纯火焰 +650ms',before_fire,(16,740)),('v37：同一原生纯火焰 +650ms',after_fire,(894,740))]:
     d.text((at[0],at[1]-26),title,font=small,fill='#e8c099')
     im=Image.fromarray(np.uint8(data*255+.5),'RGB').resize((850,585),Image.Resampling.LANCZOS);canvas.paste(im,at)
-preview=HERE/'seal-v37-translucent-fill-final.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v37-translucent-fill-final.jpg';canvas.save(preview,quality=96,subsampling=0)
 central=radius<INNER_RADIUS-30
 record={'revision':'v37-translucent-orange-inner-fill','generation':'None. Deterministic processing only; original cloud source and v36 colour mapping unchanged.',
  'sources':{str(p.relative_to(ROOT)):sha(p) for p in [BASE/'fire-meteor-seal-colour-v36.png',BASE/'fire-meteor-seal-light-v36.png',atlas_path,PURE,BACKGROUND]},

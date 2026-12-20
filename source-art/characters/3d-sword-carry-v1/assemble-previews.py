@@ -2,10 +2,16 @@
 import json
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT=Path(__file__).resolve().parents[3]
 BASE=Path(__file__).resolve().parent
-OUT=BASE/'runtime'
+OUT=ART_OUT/'runtime'
 IDS=['W01','W02','L01']
 catalog=(ROOT/'src/cocos/assets/scripts/data/equipment/EquipmentCatalog.ts').read_text(encoding='utf-8')
 NAMES={row['id']:row['name'] for row in json.loads(catalog[catalog.index('= [')+2:catalog.rindex(']')+1])}

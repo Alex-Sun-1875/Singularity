@@ -10,13 +10,14 @@ from PIL import Image,ImageDraw
 
 sys.dont_write_bytecode=True
 HERE=Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 ROOT=HERE.parent
 sys.path.insert(0,str(ROOT/'local-qwen21-unified-v3'))
 import prepare
 spec=importlib.util.spec_from_file_location('existing_packer',ROOT/'attack-identity-v5/pack.py')
 packer=importlib.util.module_from_spec(spec);sys.modules[spec.name]=packer;spec.loader.exec_module(packer)
 ACTOR=prepare.ACTOR
-STAGE=HERE/'rear-run-candidate'
+STAGE=WORK / 'rear-run-candidate'
 PHASES=[2,3,6,7]
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

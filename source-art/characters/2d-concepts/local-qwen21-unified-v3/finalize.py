@@ -1,6 +1,11 @@
 """Bound actual local-Qwen RGB to the reviewed guides; preserve source alpha."""
 from pathlib import Path
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import json
@@ -25,8 +30,8 @@ def compose(guide,raw,mask,strength=1):
 
 def main():
     approved=HERE/'approved';approved.mkdir(exist_ok=True)
-    standing=Image.open(HERE/'results/v3-standing-four-directions/raw-model.png').convert('RGBA')
-    attack=Image.open(HERE/'results/v3-attack-four-directions/raw-model.png').convert('RGBA')
+    standing=Image.open(art_work.mirror(HERE) / 'results/v3-standing-four-directions/raw-model.png').convert('RGBA')
+    attack=Image.open(art_work.mirror(HERE) / 'results/v3-attack-four-directions/raw-model.png').convert('RGBA')
     attack_mask=Image.open(HERE/'qwen-inputs/attack-edit-mask.png').convert('L')
     head_reports=json.loads((HERE/'attack-head-guide-report.json').read_text())
     reports=[]

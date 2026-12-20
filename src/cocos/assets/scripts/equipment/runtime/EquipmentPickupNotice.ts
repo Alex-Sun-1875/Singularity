@@ -121,7 +121,7 @@ export class EquipmentPickupNotice {
   if(notice.receipt){
    const v=notice.receipt;
    const hint=v.items.some(item=>item.group===R.pending)?R.pending:v.letter?R.inbox:'';
-   const title=this.hud.text(root,[v.title,v.source,v.rolls?.length?Math.max(...v.rolls)+' 点':'',hint].filter(Boolean).join(' · '),0,17*s,w-29*s,13*s,C.goldLight,20*s);
+   const title=this.hud.text(root,[v.title,v.source,hint].filter(Boolean).join(' · '),0,17*s,w-29*s,13*s,C.goldLight,20*s);
    applyRpgFont(title);title.enableWrapText=false;title.horizontalAlign=Label.HorizontalAlign.CENTER;
    const step=Math.min(76*s,(w-24*s)/v.items.length);
    v.items.forEach((entry,i)=>{

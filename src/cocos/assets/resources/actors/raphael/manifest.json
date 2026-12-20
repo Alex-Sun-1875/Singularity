@@ -5,7 +5,7 @@
   "pendingClips": [],
   "resource": "actors/raphael/raphael/raphael",
   "fbx": "../../../../../../source-art/performance/runtime-actor-v2/legacy/raphael.fbx",
-  "source": "source-art/characters/3d-locomotion-v9/raphael.blend",
+  "source": "source-art/characters/hero-refinement-v1/raphael.blend",
   "axis": {
     "forward": "Z",
     "up": "Y",
@@ -83,7 +83,7 @@
     "ball_r",
     "ball_leaf_r"
   ],
-  "triangles": 31578,
+  "triangles": 34116,
   "maxInfluences": 4,
   "profile": {
     "base": "raphael",
@@ -12825,17 +12825,17 @@
   ],
   "weaponDesignReview": "source-art/weapons/3d-design-v1/README.md",
   "motionTempoReview": "source-art/characters/3d-motion-tempo-v1/README.md",
-  "appearanceRevision": "hairstyles-v3-refined",
+  "appearanceRevision": "mantle-v1",
   "prefabRoot": "raphael-polish",
-  "appearanceReview": "source-art/characters/3d-hairstyles-v3/README.md",
+  "appearanceReview": "source-art/characters/hero-refinement-v1/README.md",
   "hairstyle": {
     "asset": "Four interchangeable silver hairstyles",
-    "default": "curly",
+    "default": "dante",
     "source": "Project curly reference and custom DMC5-inspired Dante/Nero/Vergil hair",
     "binding": "Shared original Head bone; one visible hairstyle at a time",
     "generation": "Reused project-approved curly reference and the three existing cloud-generated v1 sheets; no library hair meshes in the final actor",
     "method": "Refitted native surfaces, coherent four-sector reference projection, separate tapered temple/nape locks and alpha strand edges",
-    "reference": "source-art/characters/2d-concepts/identity-reference-v1/head-identity-master.png"
+    "reference": "source-art/characters/hero-refinement-v1/README.md"
   },
   "hairstyles": [
     {
@@ -12845,7 +12845,7 @@
       "nodes": [
         "raphael_native_hair_Curly_Redesigned"
       ],
-      "triangles": 18366,
+      "triangles": 4500,
       "edgeLocks": 26,
       "geometryRoot": "hair-curly",
       "sourceTriangles": 48576
@@ -12857,7 +12857,7 @@
       "nodes": [
         "raphael_native_hair_Dante_Redesigned"
       ],
-      "triangles": 10796,
+      "triangles": 2700,
       "edgeLocks": 22,
       "geometryRoot": "hair-dante",
       "sourceTriangles": 19872
@@ -12869,7 +12869,7 @@
       "nodes": [
         "raphael_native_hair_Nero_Redesigned"
       ],
-      "triangles": 6452,
+      "triangles": 1600,
       "edgeLocks": 12,
       "geometryRoot": "hair-nero",
       "sourceTriangles": 14112
@@ -12881,13 +12881,13 @@
       "nodes": [
         "raphael_native_hair_Vergil_Redesigned"
       ],
-      "triangles": 8434,
+      "triangles": 2100,
       "edgeLocks": 11,
       "geometryRoot": "hair-vergil",
       "sourceTriangles": 17934
     }
   ],
-  "defaultHairstyle": "curly",
+  "defaultHairstyle": "dante",
   "bowCarryRevision": "bow-hand-carry-v4",
   "bowCarryReview": "source-art/weapons/3d-bow-carry-v2/README.md",
   "locomotionRevision": "locomotion-v9",
@@ -12895,11 +12895,16 @@
   "swordCarryRevision": "sword-back-contact-v2",
   "swordCarryReview": "source-art/weapons/3d-sword-carry-v2/README.md",
   "runtimeGeometry": {
-    "revision": "runtime-actor-v2",
-    "baseTriangles": 31578,
+    "revision": "mantle-v1",
+    "baseTriangles": 34116,
     "selectedHairstyleOnly": true,
     "sourceTriangles": 132072
   },
   "staffCarryRevision": "staff-back-contact-v1",
-  "staffCarryReview": "source-art/weapons/3d-staff-carry-v1/README.md"
+  "staffCarryReview": "source-art/weapons/3d-staff-carry-v1/README.md",
+  "fieldAlbedoScale": {
+    "skin": 1.68,
+    "cloth": 2.1,
+    "hair": 1.88
+  }
 }

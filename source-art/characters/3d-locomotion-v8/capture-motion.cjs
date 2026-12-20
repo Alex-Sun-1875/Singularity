@@ -1,7 +1,8 @@
 // Reuse native Cocos sockets, PBR and RenderTexture; isolated browser profile.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const phase=process.argv[2]??'before';const out=path.join(__dirname,'runtime',phase+'-motion');fs.mkdirSync(out,{recursive:true});if(process.argv[3])process.env.MOTION_REVIEW_URL=process.argv[3];
+const phase=process.argv[2]??'before';const out=path.join(artWork.output(__dirname,'runtime'),phase+'-motion');fs.mkdirSync(out,{recursive:true});if(process.argv[3])process.env.MOTION_REVIEW_URL=process.argv[3];
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE_ERROR',e.message)});page.on('requestfailed',r=>console.log('REQUEST_FAILED',r.url(),r.failure()?.errorText));page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text().slice(0,300));});
  await page.goto((process.env.MOTION_REVIEW_URL??'http://127.0.0.1:7469/')+'?view=2d&player=3d&test=max&hair=curly');await page.waitForFunction(()=>globalThis.System);await page.evaluate(async()=>{globalThis.cc=await System.import('cc');globalThis.app=()=>cc.director.getScene()?.getChildByName('ChapterGame')?.getComponent('ChapterGame');});await page.waitForFunction(()=>app()?.actors&&!app().loading||app()?.failure,undefined,{timeout:300000});assert.equal(await page.evaluate(()=>app().failure),'');console.log('GAME_READY',phase);

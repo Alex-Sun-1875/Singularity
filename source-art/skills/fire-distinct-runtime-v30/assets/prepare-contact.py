@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib, json, uuid
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -74,8 +80,8 @@ for i,(bg,gain) in enumerate([([40,49,44],1),([86,80,70],1)]):
     preview.paste(Image.fromarray(np.uint8(np.clip(out,0,1)*255)),(i*512,52))
 draw.text((12,267),f'anchorUV=({anchor[0]:.9f}, {anchor[1]:.9f}) / 核心固定，火丝向 +X 展开',font=font,fill='#eac187')
 preview.paste(source.resize((500,202)),(12,305))
-preview.save(HERE/'contact-material-preview.jpg',quality=95,subsampling=0)
-record=dict(reference=str(REF.relative_to(ROOT)),referenceSha256=hashlib.sha256(REF.read_bytes()).hexdigest(),sourceRegion=BOX,
+preview.save(ART_OUT/'contact-material-preview.jpg',quality=95,subsampling=0)
+record=dict(reference=str(art_work.relative(REF, ROOT)),referenceSha256=hashlib.sha256(REF.read_bytes()).hexdigest(),sourceRegion=BOX,
     method='Deterministic 7px warm-signal white top-hat preserves short bright filaments, a source-aligned <=13px star nucleus is retained, and geometric/body masks reject the left armour and lower soldier. No generated image or local inference.',
     layout=dict(name=name,size=[512,192],singleTexture=True,straightRGBA=True,headAnchorUV=anchor,sourceNucleusCentre=[cx+BOX[0],cy+BOX[1]],direction='+X fan; short star nucleus near the left',
         rendererPlacement='For UV-v down card with centred quad, position=(-[anchorU-.5]*width, [anchorV-.5]*height). Preserve nucleus at hit anchor; curve the positive-X fan only.'),

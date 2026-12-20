@@ -2,13 +2,13 @@ import type {GameSession} from '../../core/GameSession';
 import {AREAS} from '../../data/world/WorldData';
 import {GEM_STAT_NAMES,GEM_STATS,gemName} from '../../data/gems/Gems';
 import {GUILD_TIERS} from '../../data/automation/GuildRewards';
-import {duplicateGold} from '../../data/treasure/ChestRewards';
 import {EQUIPMENT} from '../../data/equipment/Equipment';
 import {GOLD_PENDING_LIMIT} from '../../data/economy/Economy';
 import {pendingGold,creditGold} from '../../economy/common/GoldWallet';
-import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
-import {TRACKED_MAP,guildVault,guildSource,trackedMap,discovery,discover,settleDiscovery,opening,openGuildBox,boxChoices,guildLoot,type GuildBox,type GuildDraw} from './GuildVault';
-import {mercenaryText as T} from '../../journey/locales/MercenaryText';
+import {creditSpirit,TRACKED_MAP,guildVault,guildSource,trackedMap,discovery,discover,settleDiscovery,opening,openGuildBox,boxChoices,guildPayout,type GuildBox,type GuildDraw} from './GuildVault';
+import {WEAPON_TYPES} from '../../data/treasure/BountyChests';
+import {spiritNotes} from '../../pets/locales/SpiritBestiaryText';
+import {chestLabel,spiritPieceLabel,mercenaryText as T} from '../../journey/locales/MercenaryText';
 
 // Presentation data belongs to the live dialogue, never to save files or the award ledger.
 export const vaultReceipts=new WeakMap<object,{id:string;box?:GuildBox}>();
@@ -30,24 +30,24 @@ export function guildMapTarget(game:GameSession){
 export function searchGuildMap(h:Host,id:string){
  const s=h.game.state,m=trackedMap(s,h.game.bountyLedger().week);
  if(m?.id!==id||!discover(s,m))return;
- h.show(VAULT_ROLL,T('rollMap'),'',[['find:'+id,T('claimBox')]]);
+ h.show(VAULT_ROLL,T('rollMap'),'',[['find:'+id,T('viewLoot')]]);
 }
 function showLoot(h:Host,b:GuildBox,r:GuildDraw){
- const reward=guildLoot(h.game.state,b,r),n=boxChoices(b,r);
- const summary=[T('rollResult',{n:Math.max(...r.rolls)}),reward.quality+' · '+EQUIPMENT[reward.item].name,
-  T('extraGold',{n:reward.gold}),reward.iron?T('scrap',{n:reward.iron}):'',reward.runes?T('rune',{n:reward.runes}):'',reward.cores?T('core',{n:reward.cores}):''].filter(Boolean);
+ const {loot:reward,duplicate}=guildPayout(h.game.state,b,r),n=boxChoices(b,r);
+ const summary=[duplicate?T('converted',{item:EQUIPMENT[reward.item].name}):reward.item?reward.quality+' · '+EQUIPMENT[reward.item].name:'',
+  reward.spirit?spiritPieceLabel(reward.spirit.stars,spiritNotes[reward.spirit.id].name)+' ×'+reward.pieces:'',
+  reward.gold?T('extraGold',{n:reward.gold}):'',reward.iron?T('scrap',{n:reward.iron}):'',reward.runes?T('rune',{n:reward.runes}):'',reward.cores?T('core',{n:reward.cores}):''].filter(Boolean);
  const lines=Array.from(new Set(reward.gems)).map(t=>gemName(t)+' ×'+reward.gems.filter(v=>v===t).length);
  if(reward.chooseGem)lines.push(T('chosen')+' · '+GEM_STAT_NAMES[GEM_STATS[r.index]]);
- const choices:[string,string][]=[['pay:'+b.id,T('claimBox')]];
- if(n>1)choices.push(['next:'+b.id,T('chosen')+' '+(r.index+1)+'/'+n+' ›']);
- choices.push(['leave',T('leave')]);
- h.show(VAULT_LOOT,T(GUILD_TIERS[b.tier]),summary.join(' · ')+'\n'+lines.join(' · '),choices);
+ const choices:[string,string][]=[];
+ if(!r.paid&&n>1)choices.push(['pay:'+b.id,T('confirmChoice')],['next:'+b.id,T('chosen')+' '+(r.index+1)+'/'+n+' ›']);
+ choices.push(['leave',T(r.paid?'done':'leave')]);
+ h.show(VAULT_LOOT,chestLabel(b.tier,b.category),summary.join(' · ')+'\n'+lines.join(' · '),choices);
  if(h.game.state.dialogue)vaultReceipts.set(h.game.state.dialogue,{id:b.id,box:b});
 }
 function release(h:Host,b:GuildBox,r:GuildDraw){
- const s=h.game.state,p=s.player,key=guildSource(b.id),loot=guildLoot(s,b,r);
- const duplicate=equipmentDropBlocked(s,loot.item);
- const gold=loot.gold+(duplicate?duplicateGold(loot.gold):0),iron=loot.iron;
+ const s=h.game.state,p=s.player,key=guildSource(b.id);
+ const {loot,duplicate}=guildPayout(s,b,r),{gold,iron}=loot;
  if(gold>GOLD_PENDING_LIMIT-pendingGold(s)||p.iron+iron>9999||p.runes+loot.runes>9999||p.cores+loot.cores>9999)return false;
  // Gem replay checks the committed entitlement. Roll it back if the ledger is full.
  s.receipts[key]=JSON.stringify({...r,paid:true,duplicate});
@@ -55,14 +55,12 @@ function release(h:Host,b:GuildBox,r:GuildDraw){
   s.receipts[key]=JSON.stringify(r);return false;
  }
  creditGold(s,gold);p.iron+=iron;p.runes+=loot.runes;p.cores+=loot.cores;
- if(!duplicate)h.grant(loot.item,key);
- const gems=Object.entries(loot.bank).map(([k,v])=>{const [stat,tier]=k.split(':');return tier+'级'+GEM_STAT_NAMES[stat as keyof typeof GEM_STAT_NAMES]+' ×'+v/5;});
- const text=[duplicate?T('converted',{item:EQUIPMENT[loot.item].name}):EQUIPMENT[loot.item].name,T('extraGold',{n:gold}),iron?T('scrap',{n:iron}):'',loot.runes?T('rune',{n:loot.runes}):'',loot.cores?T('core',{n:loot.cores}):'',...gems].filter(Boolean).join(' · ');
- h.show(VAULT_LOOT,T('claimBox'),text,[['leave',T('done')]]);
- if(s.dialogue)vaultReceipts.set(s.dialogue,{id:b.id,box:b});return true;
+ if(loot.spirit)creditSpirit(s,loot.spirit,loot.pieces);
+ if(loot.item&&!duplicate)h.grant(loot.item,key);
+ return true;
 }
-export function vaultAction(h:Host,action:string,atBoard:boolean){
- const [cmd,id]=action.split(':'),s=h.game.state;
+export function vaultAction(h:Host,action:string){
+ const [cmd,id,choice]=action.split(':'),s=h.game.state;
  const week=h.game.bountyLedger().week;
  if(cmd==='find'){
   const found=settleDiscovery(s,id);
@@ -70,7 +68,6 @@ export function vaultAction(h:Host,action:string,atBoard:boolean){
   h.show(VAULT_LOOT,T('rollMap'),found.tier?T('extra',{box:T(GUILD_TIERS[found.tier])}):T('scrap',{n:1}),[['leave',T('done')]]);
   if(s.dialogue)vaultReceipts.set(s.dialogue,{id});return;
  }
- if(!atBoard)return;
  const vault=guildVault(s,week);
  if(cmd==='track'){
   const m=vault.maps.find(m=>m.id===id);if(!m||discovery(s,id))return;
@@ -79,15 +76,29 @@ export function vaultAction(h:Host,action:string,atBoard:boolean){
  }
  const box=vault.boxes.find(b=>b.id===id);if(!box)return;
  const r=opening(s,id);
- if(r?.paid)return;
- if(!r){
-  if(cmd!=='open')return;
-  openGuildBox(s,box);
-  h.show(VAULT_ROLL,T(GUILD_TIERS[box.tier]),'',[['view:'+id,T('claimBox')]]);return;
- }
- if(cmd==='pay'){
-  if(!release(h,box,r))h.emit('notice',T('fullBag'));
+ if(r?.first!==undefined)return;
+ if(r?.paid){
+  // Only the dice screen can reveal an already settled box. Never grant again.
+  if(cmd==='view')showLoot(h,box,r);
   return;
+ }
+ if(!r){
+  const title=chestLabel(box.tier,box.category);
+  if(cmd==='open'&&box.category==='weaponBox'){
+   const choices:[string,string][]=WEAPON_TYPES.map(kind=>['weapon:'+id+':'+kind,T(kind)]);
+   h.show(VAULT_LOOT,title,T('pickWeapon'),[...choices,['leave',T('leave')]]);return;
+  }
+  const weapon=WEAPON_TYPES.find(type=>type===choice);
+  if(box.category==='weaponBox'?cmd!=='weapon'||!weapon:cmd!=='open')return;
+  const draw=openGuildBox(s,box,weapon);
+  if(boxChoices(box,draw)===1)release(h,box,draw);
+  h.show(VAULT_ROLL,title,'',[['view:'+id,T('viewLoot')]]);return;
+ }
+ // A reveal is read-only. Retry a blocked or legacy award only on reopening.
+ if(cmd==='pay'||cmd==='open'&&boxChoices(box,r)===1){
+  const paid=release(h,box,r);
+  if(!paid&&cmd==='pay')h.emit('notice',T('fullBag'));
+  showLoot(h,box,paid?opening(s,id)!:r);return;
  }
  if(cmd==='next'){
   r.index=(r.index+1)%boxChoices(box,r);s.receipts[guildSource(id)]=JSON.stringify(r);

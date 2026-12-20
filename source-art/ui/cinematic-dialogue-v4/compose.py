@@ -3,6 +3,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 import hashlib
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -92,19 +98,19 @@ measurements['arrow'] = {'inkBoundsPx': arrow_box, 'drawnGeometry': True, 'cente
 
 final = HERE / 'cinematic-dialogue-proposal-v4.png'
 canvas.convert('RGB').save(final)
-preview = HERE / 'preview.jpg'
+preview = ART_OUT/'preview.jpg'
 canvas.convert('RGB').resize((1266, 585), Image.Resampling.LANCZOS).save(preview, quality=92)
 detail_box = (left - 36, text_y - 35, arrow_box[2] + 36, text_box[3] + 35)
 detail = canvas.convert('RGB').crop(detail_box).resize(((detail_box[2] - detail_box[0]) * 3, (detail_box[3] - detail_box[1]) * 3), Image.Resampling.NEAREST)
-detail.save(HERE / 'continue-detail.png')
+detail.save(ART_OUT/'continue-detail.png')
 
 report = {
     'date': '2026-11-15',
     'status': 'revised_design_proposal_not_integrated',
     'userCorrection': 'Restore original font sizes and centered layout; correct continue/arrow alignment.',
     'method': 'Local deterministic Pillow pixel patches and bundled-font typography; no new cloud generation.',
-    'source': str(SOURCE.relative_to(ROOT)).replace('\\', '/'),
-    'font': str(FONT.relative_to(ROOT)).replace('\\', '/'),
+    'source': str(art_work.relative(SOURCE, ROOT)).replace('\\', '/'),
+    'font': str(art_work.relative(FONT, ROOT)).replace('\\', '/'),
     'layoutReference': 'src/cocos/assets/scripts/features/cinematics/common/CinematicLayout.ts',
     'size': [WIDTH, HEIGHT],
     'logicalReference': [844, 390],

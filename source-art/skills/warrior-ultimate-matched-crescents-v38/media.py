@@ -6,10 +6,16 @@ from itertools import chain
 import json, hashlib, re
 import av
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-ultimate-matched-crescents-v38'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-ultimate-matched-crescents-v38')
+OUT=art_work.directory(ART_OUT, 'media')
 CASES=[('training',1),('training',2),('training',3),('field',3)]
 BANDS={1:'技能1级',2:'技能2–3级',3:'技能4–5级'}
 FPS=30;FRAMES=108
@@ -173,7 +179,7 @@ def proof(profile,summaries):
    assert abs(ms-source_frames/rate*1000)<11
    media[name]={'frames':im.n_frames,'milliseconds':ms}
  assets=['swoosh-profile.json','swoosh.frag','build-flow.py','swoosh-flow.png','swoosh-flow.rgba']
- data={'status':'isolated matched red-outline crescent proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor chain and gameplay clock. Separately rendered real-rank cases are arranged in three columns; each case has its own same-rank current control.','revisionScope':'one fixed user-traced red-outline crescent template shared by all pulses; no ordinal scaling, age-driven reshaping or terrain-following height changes; rank mapping, release rhythm and forward trajectories retained','rankWaveCounts':profile['rankWaveCounts'],'representativeCases':[{k:r[k] for k in ['scene','waveCount','skillRank']} for r in summaries.values()],'releaseIntervalSeconds':profile['pulseInterval'],'individualWaveLifeSeconds':profile['waveLife'],'visualWindowSeconds':profile['visualDuration'],'geometryAndMaterial':'higher front tip and deeper return matching the reference; fixed geometry and world height for every pulse; v35 flow texture with isolated v38 material','sameShapeAndHeightValidation':'all 18 sampled local outline points and the local height range match across every active age and ordinal in all cases; scale and formation equal 1; tip and tail world heights are constant within each scene case','primaryMedia':'media/three-wave-detail-slow.gif','currentControls':{'recordingSource':'all eight current/proposal recordings freshly captured for v38','reason':'new shared camera centre=3.6 height=5.9; no old capture reuse; each current/proposal pair uses the same compiled game, viewport, real skill rank and deterministic clock','sameCompiledGameAndRankVerified':True},'nativeClipTracksModified':False,'damageRulesModified':False,'extraVisualWavesAddDamage':False,'sourceAssets':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in assets},'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(p.relative_to(BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
- (BASE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
+ data={'status':'isolated matched red-outline crescent proposal; not integrated; user art acceptance pending','productionIntegration':False,'generatedFrames':False,'basis':'Current compiled game native actor chain and gameplay clock. Separately rendered real-rank cases are arranged in three columns; each case has its own same-rank current control.','revisionScope':'one fixed user-traced red-outline crescent template shared by all pulses; no ordinal scaling, age-driven reshaping or terrain-following height changes; rank mapping, release rhythm and forward trajectories retained','rankWaveCounts':profile['rankWaveCounts'],'representativeCases':[{k:r[k] for k in ['scene','waveCount','skillRank']} for r in summaries.values()],'releaseIntervalSeconds':profile['pulseInterval'],'individualWaveLifeSeconds':profile['waveLife'],'visualWindowSeconds':profile['visualDuration'],'geometryAndMaterial':'higher front tip and deeper return matching the reference; fixed geometry and world height for every pulse; v35 flow texture with isolated v38 material','sameShapeAndHeightValidation':'all 18 sampled local outline points and the local height range match across every active age and ordinal in all cases; scale and formation equal 1; tip and tail world heights are constant within each scene case','primaryMedia':'media/three-wave-detail-slow.gif','currentControls':{'recordingSource':'all eight current/proposal recordings freshly captured for v38','reason':'new shared camera centre=3.6 height=5.9; no old capture reuse; each current/proposal pair uses the same compiled game, viewport, real skill rank and deterministic clock','sameCompiledGameAndRankVerified':True},'nativeClipTracksModified':False,'damageRulesModified':False,'extraVisualWavesAddDamage':False,'sourceAssets':{n:hashlib.sha256((BASE/n).read_bytes()).hexdigest() for n in assets},'validation':summaries,'media':media,'taptapDevice':'not verified','files':{str(art_work.relative(p, BASE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.glob('*') if p.is_file()}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(media,ensure_ascii=False))
 if __name__=='__main__':
  profile,summaries=verify();gifs();single_detail_gif();movies();stages();proof(profile,summaries)

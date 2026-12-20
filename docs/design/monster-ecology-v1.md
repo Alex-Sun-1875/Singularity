@@ -26,7 +26,7 @@
 
 磨坊、工匠院和三誓部分增援采用新的野兽混编，沿用已确定的每阵总生命、经验和原有两个掉落来源。已经生成的旧增援保留原身份，旧填充怪仍按其既有“无额外经验／掉落”规则结算，不因更换模板而重新获得奖励。
 
-原始图、提示词、透明通道处理和静态审阅分别见[生产记录](../../source-art/encounters/monster-variety-v2/production.json)、[代表姿态](../../source-art/encounters/monster-variety-v2/art-review.jpg)。四方向、两步态和三段攻击姿态是当前素材能力边界，未新增骨骼或补间动画。生成成功、静态审阅、运行验证及用户美术验收分别登记。验证记录位于 `src/cocos/test-results/monster-variety-v2/`，平台真机性能与手感另行验收。
+原始图、提示词、透明通道处理和静态审阅分别见[生产记录](../../source-art/encounters/monster-variety-v2/production.json)、代表姿态。四方向、两步态和三段攻击姿态是当前素材能力边界，未新增骨骼或补间动画。生成成功、静态审阅、运行验证及用户美术验收分别登记。验证记录位于 `src/cocos/test-results/monster-variety-v2/`，平台真机性能与手感另行验收。
 
 ## 原野兽与巨兽首领
 

@@ -1,4 +1,5 @@
 import type {AreaDef,ExitDef,Point} from '../../core/Contracts';
+import {withinDoorOpening} from '../../navigation/common/InteractionApproach';
 
 export const TOWN_FLOOR_RISE=.22;
 export function doorOpening(area:string,exit:string){
@@ -74,6 +75,6 @@ export function crossedDoor(exits:readonly ExitDef[],fromX:number,fromZ:number,a
   const {threshold:t,direction:n}=door,advance=dx*n.x+dz*n.z;
   const beyond=(after.x-t.x)*n.x+(after.z-t.z)*n.z;
   if(advance<=0||beyond<0||beyond>advance+.045)continue;
-  if(Math.abs((after.x-t.x)*n.z-(after.z-t.z)*n.x)<.93)return exit;
+  if(withinDoorOpening(door,after))return exit;
  }
 }

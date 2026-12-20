@@ -1,5 +1,7 @@
 # 背剑贴合与斜背方向修正
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10。用户指出侧面背剑与身体分离，背面斜向也不自然。本轮修正当前 3D 主角的九把剑，已接入[默认本地试玩](http://127.0.0.1:7469/?view=2d&player=3d&revision=sword-back-contact-v2)。
 
 复用当前人物、武器、剑鞘和 Cocos 原生骨骼挂点。握柄中心从 `[-.145,1.63,-.29]` 收到 `[-.14,1.60,-.222]`，模型空间斜角约 28.8°，剑柄在右肩上方，剑鞘横过背部至左胯；增加约 4° 的前倾，使剑鞘沿衣服背面靠近腰部。原先 W02 使用另一斜角，本轮九把剑统一为同一挂载方向，仍保留各自模型尺寸。配置见 [calibration.json](calibration.json)。
@@ -8,8 +10,8 @@
 
 实际画面与校验分别记录：
 
-- [侧背前后对照](runtime/sword-before-after.jpg)：真实 Cocos RenderTexture 裁切排版。
-- [场景背面](runtime/scene-back.png)、[场景侧面](runtime/scene-side.png)、[外观面板](runtime/appearance-back.png)。
+- 侧背前后对照：真实 Cocos RenderTexture 裁切排版。
+- 场景背面、场景侧面、外观面板。
 - [153 个视图记录](runtime/after/report.json)：九把剑八向背负、三把代表剑走跑／闪避、九把剑持握与返回。校验正确父挂点、位置／旋转、单组可见武器和身体蒙皮部件；页面异常为零。由原背弓采集脚本适配，不新增测试依赖。
 - [真实攻击后收剑](runtime/natural-transitions.json)：九把剑均由 GameSession 实际攻击、原脱战计时返回背部。
 - [外观预览与其他装备](runtime/current-preview-review.json)、[2D 入口](runtime/flat-entry.json)。当前行囊为装备面板，3D 人物预览位于“外观”面板。

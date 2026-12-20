@@ -2,11 +2,17 @@
 from pathlib import Path
 import argparse,json,math,gc
 from PIL import Image,ImageDraw,ImageFont,ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-TEMP=ROOT/'src/.tmp/dynamic-design-3d'
-MEDIA=HERE/'media';MEDIA.mkdir(exist_ok=True)
+TEMP=art_work.path('dynamic-design-3d')
+MEDIA=art_work.directory(ART_OUT, 'media')
 FONT=r'C:\Windows\Fonts\msyh.ttc'
 BOLD=r'C:\Windows\Fonts\msyhbd.ttc'
 NAMES={'WAR':'战士','BOW':'弓系','FIR':'火系','THU':'雷系','COM':'通用'}

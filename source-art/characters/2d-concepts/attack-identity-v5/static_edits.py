@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 HERE=Path(__file__).resolve().parent
+REVIEW=HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
+REVIEW.mkdir(parents=True,exist_ok=True)
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(HERE.parent/'local-qwen21-unified-v3'))
 import prepare, appearance
@@ -107,7 +109,7 @@ def masters():
         t=c.resize((250,375),Image.Resampling.LANCZOS);board.paste(t,(di*250,0),t)
         t=ref.resize((250,375),Image.Resampling.LANCZOS);board.paste(t,(di*250,390),t)
         report.append(dict(direction=d,cloudHairCenter=ci['center'],acceptedHairCenter=ri['center'],cloudRegistration={'sx':sx,'sy':sy,'dx':dx},headSource='exact attack phase0 pixels',lowerBodySource='exact attack phase0 pixels below y438',waistSource='exact visible attack phase0 belt/pouch pixels; left occluded cloth remains arm-down repair'))
-    board.save(HERE/'master-review.jpg',quality=92)
+    board.save(REVIEW/'master-review.jpg',quality=92)
     (HERE/'master-report.json').write_text(json.dumps(report,indent=2))
     return out
 
@@ -240,7 +242,7 @@ def main():
         draw.text((col*400+4,y+2),f'{action} / {r["direction"]}',fill='white')
     (out/'static.json').write_text(json.dumps(edits,indent=2))
     (HERE/'static-report.json').write_text(json.dumps({'status':'candidate; visual review required','frames':report},indent=2))
-    board.save(HERE/('static-pilot-review.jpg' if args.pilot else 'all-static-review.jpg'),quality=92)
+    board.save(REVIEW/('static-pilot-review.jpg' if args.pilot else 'all-static-review.jpg'),quality=92)
     print({'staticFrames':len(edits),'columns':len(columns),'pilot':args.pilot})
 
 if __name__=='__main__':main()

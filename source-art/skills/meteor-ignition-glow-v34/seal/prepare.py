@@ -7,6 +7,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[3]
 HERE.mkdir(parents=True,exist_ok=True)
@@ -74,13 +80,13 @@ d.text((12,310),'原稿橙金参考；右/下按新shader、稳定预警fade=.90
 preview.paste(visible.resize((628,628)),(646,54));preview.paste(visible.resize((628,402)),(12,375))
 d.text((12,810),'单1024 RGBA是数据mask，不是颜色图：R刻线/G亮芯/B辉光/A整盘底光',font=small,fill='#edc38c')
 d.text((12,839),'地面吸收约2%，主要增加暖橙金光能；高coverage线芯处抑光，避免剪红推黄',font=small,fill='#edc38c')
-preview.save(HERE/'seal-v34-shader-material-preview.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'seal-v34-shader-material-preview.jpg',quality=95,subsampling=0)
 
 flat=np.full((N,N,3),[40,49,44],dtype=float)/255
 shown,_,outA=material(flat);quiet=(r<.85)&(ia<.005)
 line=ia>.95
-record=dict(version='v34-coverage-and-light-separated',reference=str(REF.relative_to(ROOT)),referenceSha256=sha(REF),
-    geometry=dict(source=str(SOURCE.relative_to(ROOT)),sourceSha256=sha(SOURCE),prefixSha256=hashlib.sha256(prefix.encode()).hexdigest(),unchanged='Exact R4 construction prefix reused read-only; same concentric rings, band scrolls, inner long recurves, width, centre, 460/512 footprint and UV. No R3 trefoil.'),
+record=dict(version='v34-coverage-and-light-separated',reference=str(art_work.relative(REF, ROOT)),referenceSha256=sha(REF),
+    geometry=dict(source=str(art_work.relative(SOURCE, ROOT)),sourceSha256=sha(SOURCE),prefixSha256=hashlib.sha256(prefix.encode()).hexdigest(),unchanged='Exact R4 construction prefix reused read-only; same concentric rings, band scrolls, inner long recurves, width, centre, 460/512 footprint and UV. No R3 trefoil.'),
     asset=dict(name=NAME,size=[N,N],dataMask=True,channels=dict(R='engraved-line coverage',G='warm bright-core coverage',B='6/16/34px stroke-local halo energy weight',A='complete circular disk light weight; NOT final output opacity'),sha256=sha(HERE/(NAME+'.png')),pngBytes=(HERE/(NAME+'.png')).stat().st_size,rgbaMemoryBytes=N*N*4),
     material=dict(blend='ONE / ONE_MINUS_SRC_ALPHA',body=BODY.tolist(),core=CORE.tolist(),discRadiance=DISC.tolist(),haloRadiance=HALO.tolist(),glyphCoverageBoost=1.06,maxGlyphCoverage=.98,maxDiscAbsorption=.025,
         formula='glyph=min(.98,R*fade*1.06); colour=mix(body,core,clamp(G/max(R,.0001))); light=(discRadiance*A+haloRadiance*B)*fade*(1-glyph); outputRGB=colour*glyph+light; outputAlpha=glyph+A*fade*.025*(1-glyph).',

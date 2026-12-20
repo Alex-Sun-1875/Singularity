@@ -1,8 +1,15 @@
 """Read-only scene inspection; writes validation only, does not alter model/render."""
 from pathlib import Path
 import bpy,json,hashlib
-P=Path(__file__).parent;OUT=P.parents[2]/'assets/studies/hero-static-remake'
-bpy.ops.wm.open_mainfile(filepath=str(P/'hero_static_bust_feasibility.blend'))
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+P=Path(__file__).parent;OUT=art_work.directory('assets/studies/hero-static-remake')
+bpy.ops.wm.open_mainfile(filepath=str(ART_OUT/'hero_static_bust_feasibility.blend'))
 s=bpy.context.scene
 head=bpy.data.objects.get('CONTINUOUS LANDMARK FACE / real eye apertures')
 r={
@@ -22,7 +29,7 @@ r={
  'stopped_before':['Full body','Rigging','Animation','Game integration','External upload'],
  'next_requirement':'A capable targeted manual anatomical/garment sculpting and hair-grooming workflow, or separately authorized and license-reviewed high-quality base geometry. Current code-only procedural reconstruction has not crossed the quality gap.'
 }
-for p in [P/'hero_static_bust_feasibility.blend',OUT/'previews/static_bust_feasibility_v1.png']:
+for p in [ART_OUT/'hero_static_bust_feasibility.blend',OUT/'previews/static_bust_feasibility_v1.png']:
  r[p.name]={'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
 (OUT/'technical-facts.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
 print(json.dumps(r,ensure_ascii=False,indent=2))

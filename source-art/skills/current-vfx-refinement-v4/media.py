@@ -9,10 +9,16 @@ from pathlib import Path
 
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/current-vfx-refinement-v4/final'
-MEDIA=HERE/'media'
+CACHE=art_work.path('current-vfx-refinement-v4/final')
+MEDIA=art_work.directory(ART_OUT, 'media')
 FPS=30
 SHOTS={
  'BASIC_WAR':('战士','普攻三连','刀面纵深','沿用现有扇刃网格，刀面向挥砍中心加深，侧弧收窄。'),
@@ -148,8 +154,8 @@ def provenance():
   sample=report('refined',shot)
   data['shots'].append({'skill':shot,'frames':sample['frames'],'seconds':sample['frames']/30,'geometry':sample['info'].get('skillGeometry',sample['info']['geometry']),
                         'hitEvents':[event for event in sample['events'] if event['type']=='hit'],'clips':sample['clips'],'reviewInputs':sample.get('reviewInputs',{})})
- data['files']={str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.suffix in {'.py','.ts','.cjs','.md','.png','.jpg','.gif','.mp4'}}
- (HERE/'provenance.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
+ data['files']={str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.suffix in {'.py','.ts','.cjs','.md','.png','.jpg','.gif','.mp4'}}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
 
 
 if __name__=='__main__':

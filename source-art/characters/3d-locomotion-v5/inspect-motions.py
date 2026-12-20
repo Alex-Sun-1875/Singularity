@@ -3,7 +3,7 @@ import bpy,json,math
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2]
 bpy.ops.wm.open_mainfile(filepath=str(BASE.parent/'3d-locomotion-v4/raphael.blend'))
 r=bpy.data.objects['raphael_Native65'];r.animation_data.action=None
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Sprint_Loop','UAL1__Jog_Fwd_Loop']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Sprint_Loop','UAL1__Jog_Fwd_Loop']
 actions=[bpy.data.actions['idle'],bpy.data.actions['run']]+dst.actions
 out={}
 for a in actions:

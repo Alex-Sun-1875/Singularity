@@ -1,8 +1,9 @@
 // Isolated manual recording through the real Cocos game/renderer.
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const ids=JSON.parse(fs.readFileSync(path.join(__dirname,'designs.json'),'utf8')).map(r=>r.id);
-const out=path.join(__dirname,'runtime');fs.mkdirSync(out,{recursive:true});
+const out=artWork.output(__dirname,'runtime');fs.mkdirSync(out,{recursive:true});
 const selected=process.argv.includes('--ids')?process.argv[process.argv.indexOf('--ids')+1].split(','):ids;
 
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{

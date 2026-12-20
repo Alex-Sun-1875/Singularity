@@ -1,6 +1,12 @@
 """Add Chinese labels outside untouched image_gen concept panels."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 BG, INK, GOLD, MUTED = '#24180f', '#eee5d0', '#f0cd86', '#c6ad8a'
@@ -28,7 +34,7 @@ def board(raw, output, title, subtitle, columns, rows, footer):
         draw.line((0,y,left,y),fill='#6e5130',width=1)
     label(draw,footer,28,top+art.height+18,23,MUTED)
     canvas.save(ROOT/output)
-    preview=canvas.copy();preview.thumbnail((1392,1130));preview.save(ROOT/output.replace('.png','-preview.jpg'),quality=89)
+    preview=canvas.copy();preview.thumbnail((1392,1130));preview.save(ART_OUT/output.replace('.png','-preview.jpg'),quality=89)
 
 board('fire-direction-raw-v1.png','fire-direction-v1.png',
       '火系技能｜明亮火芯、厚实橙焰、暗红外缘',

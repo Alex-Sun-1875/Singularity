@@ -2,10 +2,17 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import json,hashlib
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 ROOT=Path(__file__).resolve().parent
 PROJECT=ROOT.parents[2]
 RUNTIME=PROJECT/'src/cocos/test-results/ui-polish-v9'
-OUT=ROOT/'review';OUT.mkdir(parents=True,exist_ok=True)
+OUT=art_work.directory(ART_OUT, 'review');OUT.mkdir(parents=True,exist_ok=True)
 font=ImageFont.truetype('C:/Windows/Fonts/NotoSerifSC-VF.ttf',20)
 inputs=[]
 def sheet(name,panels):

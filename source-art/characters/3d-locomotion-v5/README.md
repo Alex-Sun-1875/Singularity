@@ -1,5 +1,7 @@
 # 3D 抬头挺胸跑姿 v5
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 用户反馈本版抬腿仍不明显。当前 [v6](../3d-locomotion-v6/README.md) 保留本版上身姿势，直接加大并延长大腿前摆抬膝阶段。
 
 2026-11-10。用户指出 v4 跑步仍缩成一团、低头、抬腿不明显。本版替换 3D 主角的 run / run_staff，2D 仅作为动作设计参考，2D 贴图没有修改。
@@ -16,6 +18,6 @@
 
 来源与许可：[项目原包校验](../library-kits/sources.json)、[Quaternius 官方 CC0 动作库](https://quaternius.com/packs/universalanimationlibrary.html)。沿用现有 Blender 4.5.15 / Cocos 3.8.8 管线，没有新下载、依赖或生成式图片。
 
-实际游戏预览：[侧面新旧跑姿](runtime/upright-run-before-after.gif)、[背面走跑](runtime/back-walk-run.gif)、[侧面走跑](runtime/side-walk-run.gif)。工程与画面检查分别记录于 [art-review.json](art-review.json)，用户美术验收不预先声称通过。
+实际游戏预览：侧面新旧跑姿、背面走跑、侧面走跑。工程与画面检查分别记录于 [art-review.json](art-review.json)，用户美术验收不预先声称通过。
 
 [本地 3D 游戏](http://127.0.0.1:7469/?view=2d&player=3d&revision=locomotion-v5)。

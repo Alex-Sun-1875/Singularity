@@ -2,6 +2,13 @@
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 root=Path(__file__).resolve().parent; game=root.parents[2]/'src/cocos';res=game/'assets/resources/equipment'
 ref=Image.open(root.parent/'field-kit-icons/artifact-refinement.png').convert('RGBA')
 art=Image.open(root/'fitted-weapons.png').convert('RGBA')
@@ -33,4 +40,4 @@ for i,key in enumerate(['传奇/weapon/L01','神器/weapon/DG_A03','神器/weapo
     n=lookup[key];x=(n%4)*256;y=(n//4)*256;l=233+i*224
     icon=icons.crop((x,y,x+256,y+256)).resize((48,48),Image.Resampling.LANCZOS)
     d.rounded_rectangle((l,529,l+51,580),radius=4,fill='#151417',outline='#615b53');place(icon,(l+2,531))
-sheet.save(root/'square-jewel-review.jpg',quality=94,subsampling=0,optimize=True)
+sheet.save(ART_OUT/'square-jewel-review.jpg',quality=94,subsampling=0,optimize=True)

@@ -5,6 +5,12 @@ touch the explicitly saved seam mask; final hand/cap locks run afterwards.
 """
 from pathlib import Path
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode = True
 import importlib.util
 import hashlib
@@ -244,8 +250,8 @@ def finalize(raw_path, output_path=None):
     assert np.array_equal(candidate[outside], guide[outside])
     assert np.array_equal(candidate[...,3], guide[...,3])
     assert np.array_equal(candidate[layers['cap_core']], layers['cap'][layers['cap_core']])
-    destination = HERE/'candidate-rgba.png' if output_path is None else Path(output_path).resolve()
-    if HERE not in destination.parents:
+    destination = art_work.path(ART_OUT, output_path or 'candidate-rgba.png')
+    if ART_OUT not in destination.parents:
         raise ValueError('Output must remain inside the assigned sword directory.')
     Image.fromarray(candidate).save(destination)
     report.update({'status':'Qwen local seam-composite single-frame candidate; artistic acceptance pending',

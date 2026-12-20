@@ -10,6 +10,12 @@ import hashlib
 import json
 import numpy as np
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 
@@ -19,8 +25,8 @@ def composite_local_raw(direction,raw_path,output_path=None):
  if direction not in ('front','back'):raise ValueError('direction must be front or back')
  folder=HERE/direction
  raw_path=Path(raw_path).resolve()
- output=Path(output_path).resolve() if output_path else folder/'candidate-rgba.png'
- if not output.is_relative_to(HERE):raise ValueError('All composite outputs must stay inside body/')
+ output=art_work.path(ART_OUT, output_path) if output_path else art_work.mirror(folder)/'candidate-rgba.png'
+ if not output.is_relative_to(ART_OUT):raise ValueError('All composite outputs must stay inside body/')
  if output==raw_path:raise ValueError('The actual raw output must never be overwritten')
  for reserved in ['guide-rgba.png','original-rgba.png','reference-standing-rgba.png','edit-mask.png','all-protection-mask.png']:
   if output==(folder/reserved).resolve():raise ValueError('Do not overwrite prepared inputs')

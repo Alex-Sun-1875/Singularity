@@ -8,6 +8,12 @@ import importlib.util
 import json
 import numpy as np
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 
@@ -49,7 +55,7 @@ def main():
     output_dir.mkdir(exist_ok=True)
     reports = {}
     for name, guide, raw, mask, direction, reference, protect in plans:
-        candidate, report = compose(ROOT / guide, ROOT / raw, ROOT / mask)
+        candidate, report = compose(ROOT / guide, ART_OUT / raw, ROOT / mask)
         candidate.save(output_dir / (name + "-before-palette.png"))
         if direction:
             candidate, palette_report = palette.apply_palette(candidate, ROOT / reference, direction,

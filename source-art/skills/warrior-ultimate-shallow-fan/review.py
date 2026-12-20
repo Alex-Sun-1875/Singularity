@@ -3,7 +3,13 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 import numpy as np,json
 from scipy.ndimage import label
-out=Path(__file__).resolve().parent;root=out.parents[2];tmp=root/'src/.tmp'
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
+out=Path(__file__).resolve().parent;root=out.parents[2];tmp=art_work.path()
 old=tmp/'halfmoon-training-20261205-front';new=tmp/'halfmoon-shallow-fan-range-front'
 read=lambda p:Image.open(p).convert('RGB')
 box=(530,323,940,445)

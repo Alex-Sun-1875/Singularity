@@ -1,19 +1,21 @@
 # 战士最终技 v38：生产接入验收 v39
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 直接从最新 `src/cocos/build/concept-2d` 正常 test 构建录制，使用生产 `NativeSkillVfx → WarriorSkillEffects.ultimate` 路径及资源。没有注入旧预览、轮廓 profile、自制 effect 或渲染替换。角色、三段动作与命中均来自真实游戏时钟；录制环境是一次性浏览器上下文，仅在内存设置 80 级训练角色，不修改正式档位门控或用户存档。
 
 已接入的等级表现：1 级 1 道，2–3 级 2 道，4–5 级 3 道。五个实际等级全部分别录制，展示对照取 1、3、5 级。**增道属于表现层，未给每道刀气增加伤害**；真实命中仍由原有三段动作事件处理，未修改 PureCombat／PureSkills 的伤害规则。
 
 ## 实装展示
 
-- **[三道同形同高慢放](media/three-wave-detail-slow.gif)**
-- [等级 1／3／5 原速对照 GIF](media/wave-count-comparison.gif) / [视频](media/wave-count-comparison.mp4)
-- [1 道原速](media/wave-count-1.mp4) / [2 道原速](media/wave-count-2.mp4) / [3 道原速](media/wave-count-3.mp4)
-- [普通地面 3 道实装](media/three-waves-field.mp4)
-- [单道近景](media/single-wave-crescent.gif) / [三道慢放视频](media/three-waves-slow.mp4)
-- [阶段图](media/three-wave-stages.jpg) / [三档概览](media/wave-count-overview.jpg)
+- **三道同形同高慢放**
+- 等级 1／3／5 原速对照 GIF / 视频
+- 1 道原速 / 2 道原速 / 3 道原速
+- 普通地面 3 道实装
+- 单道近景 / 三道慢放视频
+- 阶段图 / 三档概览
 
-每段原速 3.6 秒、30 fps。画面使用固定裁切，不复制单波进行叠加。正常游戏机位并保留 HUD 的截图：[靶场](media/normal-hud-training.jpg) / [普通地面](media/normal-hud-field.jpg)。正常机位下后期远行波尖端可能移出画面，近景录制保留完整轮廓用于验收。
+每段原速 3.6 秒、30 fps。画面使用固定裁切，不复制单波进行叠加。正常游戏机位并保留 HUD 的截图：靶场 / 普通地面。正常机位下后期远行波尖端可能移出画面，近景录制保留完整轮廓用于验收。
 
 ## 验证范围
 

@@ -3,9 +3,15 @@ import json
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
 root=Path(__file__).resolve().parents[3]
-tmp=root/'src/cocos/temp/court-four-live'
-dest=root/'source-art/equipment/selected-in-game'
+tmp=art_work.directory('court-four-live')
+dest=art_work.directory('source-art/equipment/selected-in-game')
 dest.mkdir(parents=True,exist_ok=True)
 report=json.loads((tmp/'runtime.json').read_text())
 atlas=Image.open(root/'src/cocos/assets/resources/equipment/v3/field-kit-icons.png').convert('RGBA')

@@ -4,6 +4,8 @@ const {chromium}=require('../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
 const root=path.resolve(__dirname,'../../../..');
+const captureDir=path.resolve(root,'../Singularity-asset-archive/work/2d-concepts',path.basename(__dirname),'runtime');
+fs.mkdirSync(captureDir,{recursive:true});
 const actor=path.join(root,'src/cocos/assets/resources/flat2d/characters/raphael');
 const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{
@@ -48,7 +50,7 @@ const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
   });
   for(const [name,key,phase] of [['standing','explore_idle_W01',0],['attack','attack_sword_W01',1],['run','explore_run_W01',4],['spell','spell',0]]){
    await page.evaluate(({key,phase})=>{__appearanceSample(key,1,phase);const a=__appearanceApp();a.positionCamera(1);a.flatWorld?.update(a.camera);},{key,phase});
-   await page.waitForTimeout(120);await page.screenshot({path:path.join(__dirname,'game-'+name+'.png')});
+   await page.waitForTimeout(120);await page.screenshot({path:path.join(captureDir,'game-'+name+'.png')});
   }
   const report={manifestMatches,textures,poses,errors,revision:live.manifest.localQwenInstall};
   fs.writeFileSync(path.join(__dirname,'runtime-audit.json'),JSON.stringify(report,null,2));

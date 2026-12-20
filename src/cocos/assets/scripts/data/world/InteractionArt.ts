@@ -1,5 +1,8 @@
 import type {InteractionDef} from '../../core/Contracts';
 
+// The hooves stand inside the rail. Keep the quest marker above the antlers.
+export const WHITE_STAG={site:'egg-road-bridge',dx:-.32,dz:-.28,markerHeight:3.1} as const;
+
 // Metres at the walking camera. The cutout already includes its perspective.
 // Small, upright pieces of the surroundings. The actual findings are read
 // when inspecting the site, so no footprint or tyre mark is painted over it.
@@ -9,6 +12,7 @@ const trailSizes={
 } as const;
 const sizes={
  ...trailSizes,
+ 'white-stag':[2.05,1.85,1.25],
  board:[2.26,2.17,1.04], direction:[1.46,1.56,.82], lectern:[1.56,1.5,1.09], chart:[2.02,1.58,1.49],
  stele:[1.81,1.84,1.14], cairn:[1.16,.95,.87], parcel:[1.94,1.53,1.35], mail:[1.17,1.24,.84],
  bell:[1.78,1.92,1.02], valve:[1.26,1.19,.85], drum:[1.76,1.55,1.28], scales:[1.68,1.5,1.17],
@@ -57,8 +61,9 @@ const actions:Readonly<Record<string,Prop>>={
 // Content IDs stay stable when the player switches languages. Match individual
 // sites before event families, e.g. a bell's counterweight is part of its frame.
 const sites:Readonly<Record<string,Prop>>={
+ [WHITE_STAG.site]:'white-stag','egg-road-tracks':'branch','egg-road-rope':'drum','egg-road-gate':'orders',
  's06-cook':'cook','u101-living':'cook','u104-bread':'bread','dg-clock-axis':'gear',
- 'border-traces':'snag','river-wind':'rail','side-valley-tracks':'snag','field-hunt-tracks':'branch',
+ 'side-valley-tracks':'snag','field-hunt-tracks':'branch',
  'river-reeds':'rushes','investigate-B13':'rushes',
  's01-streets':'direction','s01-memorial':'stele','s01-riverwall':'stele',
  's02-manifest':'lectern','s02-rope':'mooring','s02-slope':'wreck','c1-warning':'direction',

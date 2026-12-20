@@ -2,6 +2,12 @@ from pathlib import Path
 import importlib.util,json,hashlib
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('fire_media',HERE.parent/'fire-spells-design-v5/media.py')
@@ -9,7 +15,7 @@ base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 
 def main():
  raw=HERE/'raw/light-interior-jets.png'
- reference=HERE.parent/'fire-full-disk-jets-v13/media/full-disk-jets-scene.png'
+ reference=ART_OUT.parent/'fire-full-disk-jets-v13/media/full-disk-jets-scene.png'
  source=Image.open(reference).convert('RGB')
  edited=Image.open(raw).convert('RGB').resize(source.size,Image.Resampling.LANCZOS)
  spatial=Image.new('L',source.size);d=ImageDraw.Draw(spatial)
@@ -29,15 +35,15 @@ def main():
  selected=weight>.4
  before=original[selected].mean(axis=0);after=np.asarray(scene,dtype=np.float32)[selected].mean(axis=0)
  assert after[1]>before[1]+2 and after[2]>before[2]+2,(before.tolist(),after.tolist())
- scene.save(HERE/'media/light-interior-jets-scene.png')
+ scene.save(ART_OUT/'media/light-interior-jets-scene.png')
  crop=scene.crop((480,360,1060,840)).resize((1160,960),Image.Resampling.LANCZOS)
  out=Image.new('RGB',(1160,1070),'#1d1916');d=ImageDraw.Draw(out)
  base.text(d,(24,32),'内层提亮 · 柔和金橙',29,'#ffbe79',True)
  out.paste(crop,(0,65))
  base.text(d,(24,1047),'减淡内层深橙 / 形状、高度和全圆覆盖保留 / 概念造型，未实现',18,'#b6a99b')
- out.save(HERE/'media/light-interior-jets-closeup.jpg',quality=96,subsampling=0)
- data={'backend':'OpenAI image_gen built-in cloud editing tool','editTarget':'../fire-full-disk-jets-v13/media/full-disk-jets-scene.png','prompt':'prompt.txt','raw':'raw/light-interior-jets.png','processing':'Use cloud edit as a color guide only, with positive-light blending selectively on the existing saturated orange interior. No geometry replacement. Pale edges, sigils and unrelated source pixels remain unchanged. Local resizing/cropping/captions only; no local generative model.','generationStatus':'success','artAcceptance':'Pending user review','productIntegration':False,'outsideSelectiveMaskPixelsIdentical':True,'interiorMeanRGB':{'before':before.tolist(),'after':after.tolist()},'sha256':{str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [raw,HERE/'prompt.txt']},'sourceSHA256':hashlib.sha256(reference.read_bytes()).hexdigest()}
- (HERE/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ out.save(ART_OUT/'media/light-interior-jets-closeup.jpg',quality=96,subsampling=0)
+ data={'backend':'OpenAI image_gen built-in cloud editing tool','editTarget':'../fire-full-disk-jets-v13/media/full-disk-jets-scene.png','prompt':'prompt.txt','raw':'raw/light-interior-jets.png','processing':'Use cloud edit as a color guide only, with positive-light blending selectively on the existing saturated orange interior. No geometry replacement. Pale edges, sigils and unrelated source pixels remain unchanged. Local resizing/cropping/captions only; no local generative model.','generationStatus':'success','artAcceptance':'Pending user review','productIntegration':False,'outsideSelectiveMaskPixelsIdentical':True,'interiorMeanRGB':{'before':before.tolist(),'after':after.tolist()},'sha256':{str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [raw,HERE/'prompt.txt']},'sourceSHA256':hashlib.sha256(reference.read_bytes()).hexdigest()}
+ (ART_OUT/'provenance.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps({'scene':scene.size,'interiorRGBBefore':before.tolist(),'interiorRGBAfter':after.tolist(),'outsideSelectedInteriorUnchanged':True}),flush=True)
 
 if __name__=='__main__':main()

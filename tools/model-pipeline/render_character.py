@@ -1,6 +1,11 @@
 from pathlib import Path
 import bpy,math,sys
 from mathutils import Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 ROOT=Path(__file__).resolve().parents[2]
 rig=next(o for o in bpy.data.objects if o.type=='ARMATURE')
 rig.animation_data.action=bpy.data.actions.get('idle')
@@ -17,7 +22,7 @@ for pos,energy,size in [((2,-3,4),450,3),((-3,-2,2.5),250,3),((1,2,3),450,2)]:
  light=bpy.context.object; light.data.energy=energy; light.data.shape='DISK'; light.data.size=size; aim(light,(0,0,1))
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.02))
 floor=bpy.context.object; mat=bpy.data.materials.new('StudioGround'); mat.diffuse_color=(.1,.12,.11,1); floor.data.materials.append(mat)
-output=ROOT/'src/screenshots/raphael-local.png'; output.parent.mkdir(parents=True,exist_ok=True)
+output=art_work.directory('screenshots')/'raphael-local.png'; output.parent.mkdir(parents=True,exist_ok=True)
 scene.render.filepath=str(output)
 bpy.ops.render.render(write_still=True)
 print('[CharacterRender]',output)

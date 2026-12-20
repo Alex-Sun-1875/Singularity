@@ -8,12 +8,18 @@ from functools import lru_cache
 import av
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from extract import FAMILIES,mapping
 
 HERE=Path(__file__).resolve().parent
-MEDIA=HERE/'media'
-CACHE=HERE.parents[2]/'src/.tmp/reference-seals-v3'
+MEDIA=art_work.directory(ART_OUT, 'media')
+CACHE=art_work.path('reference-seals-v3')
 FPS=30
 INK='#f1d7aa'
 MUTED='#b1a28c'

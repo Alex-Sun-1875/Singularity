@@ -1,5 +1,7 @@
 # 已确认火系造型稿的 Cocos 接入 v30
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 依据用户已批准的 [v29 造型区分稿](../fire-distinct-shapes-design-v29/fire-distinct-shapes-v29.png)，在当前三维战斗表现上接入三种独立轮廓。v28 将火苗分堆复制的方向已被否定，不能作为最终交付。
 
 - 赤焰枪：从批准稿提取集中穿刺的火矛，尖端固定于真实弹体；尾长受已飞距离和施法手锚点约束。真实命中在目标胸口产生短促定向散焰。
@@ -26,8 +28,8 @@ after-r1、final-single-r1、final2-single-r1、shape-probe-empty-r1 是中间�
 
 ## 最终实录与结果
 
-- [三招完整命中实录合集](delivery/fire-three-skills-native.mp4)
-- [三招空地轮廓实录局部](delivery/fire-three-skills-empty.mp4)
+- 三招完整命中实录合集
+- 三招空地轮廓实录局部
 - [原序列数值及生命周期回归](final-r1/verification.json)
 - [短命中单靶检查](final4-single-r1/verification.json)
 - [最终陨石正常靶阵](meteor-final-r1/verification.json) / [空地](meteor-final-empty-r1/verification.json)

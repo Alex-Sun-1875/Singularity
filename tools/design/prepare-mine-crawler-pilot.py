@@ -5,6 +5,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 from enemy_atlas_runtime import install_runtime
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -74,7 +80,7 @@ def prepare():
     atlas.save(OUTPUT/'atlas.png')
     ordered=[records[(pose,direction)] for direction in range(4) for pose in range(4)]
     origins=[record['origin']for record in ordered];bounds=[record['alphaBounds']for record in ordered]
-    manifest=dict(revision='mine-crawler-pilot-v1-ground-anchors',sourceDesign=str(source.relative_to(ROOT)).replace('\\','/'),loaded3DModel=False,image='atlas.png',columns=4,frameWidth=CELL,frameHeight=CELL,directions=DIRECTIONS,origin=origins[0],perFrameOrigins=origins,alphaBounds=bounds,alphaThreshold=.025,frameScaleFactors={'atlas':[1]*16},camera={'worldUnitsPerPixel':UPP},actions={
+    manifest=dict(revision='mine-crawler-pilot-v1-ground-anchors',sourceDesign=str(art_work.relative(source, ROOT)).replace('\\','/'),loaded3DModel=False,image='atlas.png',columns=4,frameWidth=CELL,frameHeight=CELL,directions=DIRECTIONS,origin=origins[0],perFrameOrigins=origins,alphaBounds=bounds,alphaThreshold=.025,frameScaleFactors={'atlas':[1]*16},camera={'worldUnitsPerPixel':UPP},actions={
         'idle':dict(image='atlas.png',frames=1,frameIndices=[0],fps=1,loop=True),
         'walk':dict(image='atlas.png',frames=2,frameIndices=[1,2],fps=5,loop=True,nominalSpeedMetresPerSecond=1.35),
         'attack_sword':dict(image='atlas.png',frames=3,frameIndices=[0,3,0],phaseStarts=[0,.28,.6],fps=5,loop=False),
@@ -87,14 +93,14 @@ def prepare():
             x=pose*CELL;y=direction*(CELL+30);frame=frames[(pose,direction)];origin=records[(pose,direction)]['origin'];at=(round(x+CELL/2-origin[0]),round(y+CELL-52-origin[1]));contact.alpha_composite(frame,at)
             draw.line((x+8,y+CELL-52,x+CELL-8,y+CELL-52),fill=(170,126,64,255),width=1);draw.line((x+CELL/2,y+CELL-65,x+CELL/2,y+CELL-39),fill=(215,180,100,255),width=1)
             draw.text((x+10,y+CELL+5),DIRECTIONS[direction]+' / '+['idle','walk-a','walk-b','attack'][pose],fill=(235,216,174,255))
-    contact.convert('RGB').save(OUTPUT/'anchor-contact.jpg',quality=92)
+    contact.convert('RGB').save(art_work.mirror(OUTPUT)/'anchor-contact.jpg',quality=92)
     loop=[]
     for pose in [1,2]:
         preview=Image.new('RGBA',(CELL*2,CELL*2),(47,47,50,255));draw=ImageDraw.Draw(preview)
         for direction in range(4):
             x=direction%2*CELL;y=direction//2*CELL;origin=records[(pose,direction)]['origin'];preview.alpha_composite(frames[(pose,direction)],(round(x+CELL/2-origin[0]),round(y+CELL-52-origin[1])));draw.line((x+8,y+CELL-52,x+CELL-8,y+CELL-52),fill=(170,126,64,255));draw.text((x+8,y+8),DIRECTIONS[direction],fill='white')
         loop.append(preview.convert('RGB'))
-    loop[0].save(OUTPUT/'walk-loop.gif',save_all=True,append_images=loop[1:],duration=200,loop=0)
+    loop[0].save(art_work.mirror(OUTPUT)/'walk-loop.gif',save_all=True,append_images=loop[1:],duration=200,loop=0)
     report=dict(status='static-output-prepared-awaiting-separate-review',sourceSha256=sha(source),atlasSha256=sha(OUTPUT/'atlas.png'),sourceSize=[1254,1254],sourceDirectionsActuallyObserved=DIRECTIONS,alphaCleanup={'threshold':3,'affectedPixels':cleared,'higherAlphaRgbaUnchanged':True},repacking={'frames':16,'cell':[CELL,CELL],'sourcePixelsRetainedExactlyOnce':True,'mirrored':False,'perFrameRescale':False},downWalkingCoreHeightDriftPixels=[records[(pose,0)]['coreHeightDeltaFromIdlePixels'] for pose in [1,2]],worldUnitsPerPixel=UPP,frames=ordered,runtimeInstalled=False)
     write(OUTPUT/'processing.json',report)
     return manifest,report
@@ -108,7 +114,7 @@ def install(manifest,report):
     for path,kind in [(target,'directory'),(target/'atlas.png','image'),(target/'manifest.json','json')]:
         meta=path.with_name(path.name+'.meta')
         if meta.exists():continue
-        identifier=str(uuid.uuid5(uuid.NAMESPACE_URL,str(path.relative_to(ROOT)).replace('\\','/')))
+        identifier=str(uuid.uuid5(uuid.NAMESPACE_URL,str(art_work.relative(path, ROOT)).replace('\\','/')))
         if kind=='image':
             data=json.loads((ROOT/'src/cocos/assets/resources/ui/icons/potion-health.png.meta').read_text('utf-8'));data=json.loads(json.dumps(data).replace(data['uuid'],identifier).replace('potion-health','atlas'));data['subMetas']['6c48a']['userData']['wrapModeS']='clamp-to-edge';data['subMetas']['6c48a']['userData']['wrapModeT']='clamp-to-edge'
         else:data={'ver':'1.2.0'if kind=='directory'else'2.0.1','importer':kind,'imported':True,'uuid':identifier,'files':[]if kind=='directory'else['.json'],'subMetas':{},'userData':{}}
@@ -117,7 +123,7 @@ def install(manifest,report):
     # Keep the reviewed exact-pixel1536 source pack; install a uniformly
     # resampled1024 production copy with inverse world-unit conversion.
     install_runtime(OUTPUT,'mine-crawler')
-    write(OUTPUT/'runtime-install.json',{'conceptId':'mine-crawler','onlyTemplate':'R2-3','runtimeDirectory':str(target.relative_to(ROOT)).replace('\\','/'),'atlasSha256':sha(target/'atlas.png'),'manifestSha256':sha(target/'manifest.json'),'native3DInstalled':False})
+    write(OUTPUT/'runtime-install.json',{'conceptId':'mine-crawler','onlyTemplate':'R2-3','runtimeDirectory':str(art_work.relative(target, ROOT)).replace('\\','/'),'atlasSha256':sha(target/'atlas.png'),'manifestSha256':sha(target/'manifest.json'),'native3DInstalled':False})
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--install',action='store_true');args=parser.parse_args();manifest,report=prepare()

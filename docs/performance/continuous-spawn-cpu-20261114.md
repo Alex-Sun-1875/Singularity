@@ -155,7 +155,7 @@ CPU 观测差约 -0.55%、主线程约 -0.88%，小于原版两段之间的漂�
 
 最终独立画面检查 `hair-lod-neutral-qa-v1/` 完成 3 个真实游戏姿势×原／简化／恢复共 9 张，以及原生烘焙动画头像 4 个方向×两种网格共 8 张，零脚本／图形错误。头像原灯光会过曝，诊断中只将两版头像各点光源设为相同的 2% 光通量来显露网格细节，没有改游戏源码／实际灯光配置。已实际查看多方向近景与游戏裁切图：发际线、鬓角、后脑整体卷发轮廓保留，细纹有简化，近看少量棱角可接受，未见明显破洞或穿头。三种游戏姿势恢复原网格的头部 ROI 均逐像素一致，每次简化均少 27,732 三角形、draw 数不变。
 
-**保留这版默认卷发减面，几何与本地视觉检查通过；整体 CPU/GPU 性能收益仍未批准。** 完整记录分别见 [几何报告](../../source-art/characters/3d-hair-lod-v1/geometry-report.json)、[视觉检查](../../source-art/characters/3d-hair-lod-v1/art-review.json)、[近景对比](../../source-art/characters/3d-hair-lod-v1/head-comparison.jpg) 与 [游戏姿势对比](../../source-art/characters/3d-hair-lod-v1/game-comparison.jpg)。当前未打新 TapTap 包，平台与手机表现待后续验证；CPU/GPU 排查目标继续保持未完成。
+**保留这版默认卷发减面，几何与本地视觉检查通过；整体 CPU/GPU 性能收益仍未批准。** 完整记录分别见 [几何报告](../../source-art/characters/3d-hair-lod-v1/geometry-report.json)、[视觉检查](../../source-art/characters/3d-hair-lod-v1/art-review.json)、近景对比 与 游戏姿势对比。当前未打新 TapTap 包，平台与手机表现待后续验证；CPU/GPU 排查目标继续保持未完成。
 
 ## 其余三款可选发型
 
@@ -173,7 +173,7 @@ CPU 观测差约 -0.55%、主线程约 -0.88%，小于原版两段之间的漂�
 
 修复后 Creator 构建 `perf-render-all-hair-lod-v2-20261114` Finished、退出码 36，补跑既有品牌图标复制。`all-hair-lod-neutral-qa-v2/` 实际通过三款切换、每款 3 个游戏姿势×原／简化／恢复共 27 张、每款 4 个烘焙动画头像方向×原／简化共 24 张；零脚本／图形错误。实际查看三款四方向近景与游戏裁切图：保留刘海、发际线、鬓角与后脑轮廓，细节略减、近看少量棱角可接受，未见明显破洞、穿头或脱离。9 组恢复原网格的头部 ROI 都逐像素一致；Dante／Nero／Vergil 含阴影分别少绘制 16,192／9,704／12,668 三角形，draw 数不变。
 
-**三款减面与本地视觉检查通过并保留。** [检查记录](../../source-art/characters/3d-hair-lod-v1/other-art-review.json) 与 [游戏对比](../../source-art/characters/3d-hair-lod-v1/other-game-comparison.jpg) 分开保存几何生成与视觉验收结论。四款源 GLB 合计 44,048→10,900 三角形，2,417,720→715,804 字节；这是资源合计，运行时只选一款，不等于每帧同时减少此数。此轮只验收模型、动画显示与切换，没有新增整体 CPU/GPU 降幅结论，也未制作或上传新 TapTap 包。
+**三款减面与本地视觉检查通过并保留。** [检查记录](../../source-art/characters/3d-hair-lod-v1/other-art-review.json) 与 游戏对比 分开保存几何生成与视觉验收结论。四款源 GLB 合计 44,048→10,900 三角形，2,417,720→715,804 字节；这是资源合计，运行时只选一款，不等于每帧同时减少此数。此轮只验收模型、动画显示与切换，没有新增整体 CPU/GPU 降幅结论，也未制作或上传新 TapTap 包。
 
 ## HUD 原生分层合批与禁用圆片
 

@@ -7,6 +7,11 @@ import json
 import numpy as np
 from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageFont
 from scipy import ndimage as ndi
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
 
 OUT = Path(__file__).resolve().parent
 ROOT = OUT.parents[1]
@@ -217,7 +222,7 @@ def main():
         draw.text((column*176+8,25),stage,font=font,fill=(30,30,30))
     row=0
     for case in CASES:
-        paths={stage: ROOT/('guides' if stage in ('before','guide') else 'results')/case/(stage+'.png') for stage in STAGES}
+        paths={stage: (ROOT/'guides' if stage in ('before','guide') else art_work.mirror(ROOT)/'results')/case/(stage+'.png') for stage in STAGES}
         images={stage:Image.open(path).convert('RGB') for stage,path in paths.items()}
         before=images['before'];current=images['constrained-candidate']
         base,reproduction,protect,active,palette_details=reproduce_intermediate(case,images,ns)

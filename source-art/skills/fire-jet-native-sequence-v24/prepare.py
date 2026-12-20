@@ -3,8 +3,15 @@ from pathlib import Path
 import json,hashlib,uuid
 from PIL import Image,ImageFilter
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2];DEST=ROOT/'src/cocos/assets/resources/vfx/production'
-(HERE/'assets').mkdir(exist_ok=True);(HERE/'media').mkdir(exist_ok=True)
+(HERE/'assets').mkdir(exist_ok=True);(art_work.directory(ART_OUT, 'media')).mkdir(exist_ok=True)
 raw=Image.open(HERE/'reference-flame-layer-01.png').convert('RGBA');p=np.array(raw);a=p[:,:,3]
 ys,xs=np.where(a>64);box=(xs.min(),ys.min(),xs.max()+1,ys.max()+1);im=raw.crop(box)
 scale=min(216/im.width,330/im.height);im=im.resize((round(im.width*scale),round(im.height*scale)),Image.Resampling.LANCZOS)
@@ -58,6 +65,6 @@ qa=Image.new('RGB',(900,580),'#283231')
 for i in range(3):
  fire=Image.open(HERE/'assets'/f'frame-{i*5:02}.png');qa.paste(fire,(i*300+22,60),fire)
  footprint=seal.resize((250,128));qa.paste(footprint,(i*300+25,354),footprint)
-qa.save(HERE/'media/reference-layers-preview.jpg',quality=95)
+qa.save(ART_OUT/'media/reference-layers-preview.jpg',quality=95)
 record={'backend':'built-in cloud image_gen extraction + deterministic Pillow/NumPy','reference':'../fire-selected-reference-v18/user-selected-effect.jpg','generationStatus':'layers extracted','artAcceptance':'original design selected; extraction and native implementation not yet accepted','unusedCandidate':'generated-sheet-01.png and prepare-candidate.py are not used by the production renderer','flameLayer':'reference-flame-layer-01.png','sigilLayer':'reference-seal-layer-01.png','frameProcessing':'16 continuous periodic flow-field samples from the same approved flame layer, fixed root and outline, premultiplied resampling. Native shader blends neighbouring frames and advects flame details upward. No JPEG chroma matte, gamma bake or opacity powers.','sealProcessing':'Luminous reference strokes include their near-white cores; original round curls and teardrop preserved, no diamonds or redrawn petals. Native shader adds a soft orange-gold translucent disk inside the outer ring, requested by the user, animated with the same flow clock.','cell':[256,384],'grid':[4,4],'footPixel':[128,352],'sourceCrop':[int(n) for n in box],'sourceHashes':{n:hashlib.sha256((HERE/n).read_bytes()).hexdigest() for n in ['reference-flame-layer-01.png','reference-seal-layer-01.png']},'assets':{n:hashlib.sha256((DEST/(n+'.png')).read_bytes()).hexdigest() for n in ['fire-ground-jets-v24','fire-jet-seal-v24','fire-flow-noise-v24']}}
 (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps({'flameCrop':record['sourceCrop'],'sealBounds':bbox,'scale':scale}))

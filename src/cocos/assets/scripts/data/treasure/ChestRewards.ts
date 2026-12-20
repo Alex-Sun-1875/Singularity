@@ -24,7 +24,7 @@ export const chestDiceCount=(tier:ChestTier,ring:boolean)=>ring&&tier!==5?2:1;
 /** V5.2. Map level is capped by the source chapter. Guild levels are locked on deposit. */
 export function chestPrize(tier:ChestTier,score:number,level:number,mapChapter?:number){
  const base=CHEST_ROWS[tier-1],row=bands[tier].find(r=>score<=r.high);
- if(!row||!Number.isInteger(score)||score<1)throw Error('Invalid chest roll');
+ if(!row||!Number.isInteger(score)||score<1)throw Error('Invalid chest result');
  const full=score===20,fixed=mapChapter!==undefined;
  const goldBase=fixed?base.gold*mapChapter:base.guildGold;
  const gold=tier===5?row.divineGold+goldBase:Math.round(goldBase*(50+score*4+(full?40:0))/100);

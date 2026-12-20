@@ -7,6 +7,11 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parent
 MODELS = Path(r"F:\Models")
@@ -32,7 +37,7 @@ def main():
     parser.add_argument("--reference-image", default="standing-right-input.png")
     parser.add_argument("--prompt-file", default="pilot-prompt.txt")
     args = parser.parse_args()
-    destination = ROOT / "results" / args.name
+    destination = art_work.mirror(ROOT) / "results" / args.name
     destination.mkdir(parents=True, exist_ok=True)
     input_directory = COMFY / "input" / "local-klein-pilot"
     input_directory.mkdir(parents=True, exist_ok=True)

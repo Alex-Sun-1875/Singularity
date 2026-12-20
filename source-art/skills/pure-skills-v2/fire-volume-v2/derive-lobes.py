@@ -10,6 +10,12 @@ import hashlib
 import json
 import math
 import uuid
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -88,7 +94,7 @@ for lobe, (name, region) in enumerate(REGIONS):
             sub['userData']['wrapModeS'] = sub['userData']['wrapModeT'] = 'clamp-to-edge'
             meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
         frames.append({'lobe': lobe, 'name': name, 'phase': phase,
-                       'source': str(source_path.relative_to(ROOT)).replace('\\', '/'),
+                       'source': str(art_work.relative(source_path, ROOT)).replace('\\', '/'),
                        'sourceSha256': sha(source_path), 'sourceCrop': box,
                        'canvas': [cw, ch], 'footAnchor': [cw/2, ch-4],
                        'sha256': sha(target)})
@@ -96,7 +102,7 @@ for lobe, (name, region) in enumerate(REGIONS):
         thumb.thumbnail((280, 225), Image.Resampling.LANCZOS)
         preview.paste(thumb, (phase*300+(300-thumb.width)//2, lobe*260+22), thumb)
         draw.text((phase*300+8, lobe*260+6), f'{name} / phase {phase}', fill=(235, 222, 195))
-preview.save(HERE/'lobe-source-review.jpg', quality=90)
+preview.save(ART_OUT/'lobe-source-review.jpg', quality=90)
 record = {
     'date': '2026-11-08', 'operation': 'Pillow deterministic regional crops and alpha feather only',
     'provider': 'Derived from preserved OpenAI image_gen fire-volume-v2 output; no new generation',
@@ -112,4 +118,4 @@ if record_path.exists():
     if 'runtimeReviews' in previous:
         record['runtimeReviews'] = previous['runtimeReviews']
 record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-print(json.dumps({'frames': len(frames), 'canvases': sorted({tuple(f['canvas']) for f in frames}), 'preview': str(HERE/'lobe-source-review.jpg')}))
+print(json.dumps({'frames': len(frames), 'canvases': sorted({tuple(f['canvas']) for f in frames}), 'preview': str(ART_OUT/'lobe-source-review.jpg')}))

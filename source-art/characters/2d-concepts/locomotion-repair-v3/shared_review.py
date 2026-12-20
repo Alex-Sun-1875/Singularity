@@ -8,12 +8,13 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 
 HERE=Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(HERE.parent/'local-qwen21-unified-v3'))
 import prepare
 import appearance
 
-M=json.loads((HERE/'shared-candidate/manifest.json').read_text('utf-8'))
+M=json.loads((WORK / 'shared-candidate/manifest.json').read_text('utf-8'))
 F=prepare.inventory(M)
 SHEETS={}
 FONT=ImageFont.truetype('C:/Windows/Fonts/arial.ttf',14)
@@ -21,7 +22,7 @@ FONT=ImageFont.truetype('C:/Windows/Fonts/arial.ttf',14)
 
 def body(action,direction,phase):
     r=prepare.find(F,action,direction,phase)
-    path=HERE/'shared-candidate'/r['image']
+    path=WORK / 'shared-candidate'/r['image']
     if not path.exists():path=prepare.ACTOR/r['image']
     if str(path) not in SHEETS:SHEETS[str(path)]=Image.open(path).convert('RGBA')
     return prepare.canvas(r,{r['image']:SHEETS[str(path)]}),r
@@ -33,7 +34,7 @@ def combined(action,direction,phase,weapon):
     g=M['movementEquipment']['weapons'][weapon][carry]
     index=g['directionFrameIndices'][M['directions'].index(direction)]
     rect=g['perFrameRects'][index];origin=g['perFrameOrigins'][index]
-    path=HERE/'shared-candidate'/g['image']
+    path=WORK / 'shared-candidate'/g['image']
     if str(path) not in SHEETS:SHEETS[str(path)]=Image.open(path).convert('RGBA')
     x,y,w,h=rect;crop=SHEETS[str(path)].crop((x,y,x+w,y+h))
     theta=math.radians(anchor['angle']);c,s=math.cos(theta),math.sin(theta)
@@ -74,7 +75,7 @@ def main():
                     im=combined(action,direction,0,weapon).resize((180,270),Image.Resampling.LANCZOS)
                     board.paste(im,(wi*180,di*292+22),im)
                     draw.text((wi*180+2,di*292+1),f'{weapon} {carry} {direction}',font=FONT,fill='white')
-            board.save(HERE/f'shared-{state}-{carry}-preview.jpg',quality=94)
+            board.save(WORK/f'shared-{state}-{carry}-preview.jpg',quality=94)
     for state,count in [('walk',4),('run',8)]:
         for di,direction in enumerate(M['directions']):
             action='explore_'+state+'_W01';heads=[]

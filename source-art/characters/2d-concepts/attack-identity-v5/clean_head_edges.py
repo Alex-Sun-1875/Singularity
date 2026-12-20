@@ -15,11 +15,16 @@ import math
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+
+sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
 V3 = HERE.parent / 'local-qwen21-unified-v3'
 V4 = HERE.parent / 'body-scale-v4'
 spec = importlib.util.spec_from_file_location('head_edge_inventory', V3 / 'prepare.py')
@@ -332,7 +337,7 @@ def main():
         key = row['image'], row['index']
         if key in old:
             historical[key] = dict(hair=row['hair'], oldScale=old[key]['scale'])
-    output = (args.output or HERE / ('head-edge-cleaned' if args.all else 'head-edge-pilot')).resolve()
+    output = art_work.path(args.output or WORK / ('head-edge-cleaned' if args.all else 'head-edge-pilot'))
     (output / 'frames').mkdir(parents=True, exist_ok=True)
     keys = list(frames) if args.all else pilot_keys(frames)
     sheets, reports, edits, boards = {}, [], [], []

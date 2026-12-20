@@ -1,10 +1,10 @@
-import {bountyRoll,type BountyReceipt} from '../common/Bounty';
-import {GEM_STAT_NAMES} from '../../data/gems/Gems';
+import {bountyCategory,bountyRoll,type BountyReceipt} from '../common/Bounty';
+import {chestLabel} from '../../journey/locales/MercenaryText';
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
  'mode.character':'人物',
  'mode.bounty':'悬赏',
- 'bounty.board':'请到第三杯旅店公告板接取悬赏。',
+ 'bounty.board':'请到后半场酒吧公告板接取悬赏。',
  'bounty.locked':'角色达到 {level} 级后开放悬赏。',
  'bounty.done':'今日 10 单已完成，可在暂停菜单查看悬赏战报。',
  'bounty.unavailable':'暂时无法到达悬赏目标，请换个位置再试。',
@@ -13,13 +13,13 @@ const zh={
  'bounty.wanted':'第 {n} 单 · 通缉　前往{area}追查逃犯',
  'bounty.intercept':'发现逃犯，制伏后靠近拘捕。',
  'bounty.found':'巢穴已发现，击败悬赏猎物。',
- 'bounty.chase':'首掷 {roll} 点 · 追赏，60 秒内击败接应目标。',
- 'bounty.full':'无法交差，订单已保留。请检查宝石仓库。',
+ 'bounty.chase':'追赏开始，60 秒内击败接应目标。',
+ 'bounty.full':'无法交差，订单已保留。请检查开孔材料和钱包容量。',
  'bounty.settled':'悬赏 {count}/10 · {reward}',
- 'bounty.reward':'{roll} 点 · {tier}级{stat}宝石 · 开孔材料 ×1 · {gold} 金',
+ 'bounty.reward':'{box} ×1 · 开孔材料 ×1 · {gold} 金',
  'bounty.report':'悬赏战报',
- 'bounty.summary':'今日 {n}/10 单 · 宝石 {n} 颗 · 开孔材料 {n} 份 · {gold} 金',
- 'bounty.rules':'连续接单按所选策略追赏，失败保留宝石和开孔材料。每日零点刷新。',
+ 'bounty.summary':'今日 {n}/10 单 · 宝箱 {n} 个 · 开孔材料 {n} 份 · {gold} 金',
+ 'bounty.rules':'连续接单按所选策略追赏，失败保留宝箱和开孔材料。每日零点刷新。',
  'bounty.order':'第 {n} 单 · {type} · {area}',
  'bounty.typeHunt':'狩猎',
  'bounty.typeWanted':'通缉',
@@ -32,7 +32,6 @@ const zh={
  'bounty.claim':'交差',
  'bounty.progress':'{n}/10 {phase}',
  'bounty.lost':'追赏失败',
- 'bounty.kept':'（取{n}）',
  'pause.ad-time':'自动操作时长已用完 · 点击任一模式解锁',
  'growth.allocate':'自动 · 分配当前职业技能点',
  'mode.task':'自动','mode.hunt':'挂机','mode.operations':'自动操作','action.resume':'继续','action.stop':'停止','action.navigate':'寻路',
@@ -42,7 +41,7 @@ const zh={
  'task.waitMain':'已达等级上限，当前主线已完成。新主线开放后将继续。',
  'task.waiting':'等待新主线','task.cancelWait':'取消等待',
  'task.newMain':'新主线已开放，可重新开启自动任务继续。',
- 'task.completed':'已发现的可玩任务已全部完成。','task.remaining':'本轮暂无可达目标，仍有 {count} 项已知任务或探索待处理；请检查前置或重新开启以处理暂缓目标。',
+ 'task.completed':'已发现的可玩任务已全部完成。','task.remaining':'自动任务已暂停，仍有 {count} 项已知任务或探索待处理；请检查前置，点击继续可重新检查暂缓目标。',
  'hunt.search':'挂机 · 寻找猎物','hunt.fight':'挂机 · 正在战斗','hunt.wait':'挂机 · 等待猎物刷新','hunt.empty':'本场景没有循环猎物','hunt.unreachable':'挂机 · 寻找可达猎物','hunt.capped':'经验已满 · 材料掉率提高，仍可继续任务与拾取',
  'loot.collect':'{mode} · 拾取掉落','loot.approach':'{mode} · 前往拾取','target.blocked':'{mode} · 暂时跳过受阻目标',
  'pause.manual':'已手动接管 · 点击继续','pause.menu':'自动操作暂挂 · 菜单关闭后继续','pause.story':'自动操作暂挂 · 剧情结束后继续','pause.dialogue':'自动操作暂挂 · 完成交互后继续','pause.dice':'自动操作暂挂 · 调查后继续',
@@ -68,13 +67,13 @@ const en:Record<keyof typeof zh,string>={
  'bounty.wanted':'Warrant {n} · Investigate {area}',
  'bounty.intercept':'Fugitive found. Subdue and capture.',
  'bounty.found':'Lair found. Defeat the bounty target.',
- 'bounty.chase':'Rolled {roll} · Defeat the next target in 60s.',
- 'bounty.full':'Claim failed. Order kept. Check gem storage.',
+ 'bounty.chase':'Pursuit · Defeat the next target in 60s.',
+ 'bounty.full':'Claim failed. Order kept. Check drill and gold capacity.',
  'bounty.settled':'Bounty {count}/10 · {reward}',
- 'bounty.reward':'Rolled {roll} · T{tier} {stat} gem · 1 drill · {gold} gold',
+ 'bounty.reward':'{box} ×1 · 1 drill · {gold} gold',
  'bounty.report':'Bounty report',
- 'bounty.summary':'Today {n}/10 · {n} gems · {n} drills · {gold} gold',
- 'bounty.rules':'Low rolls trigger a pursuit. Gems and drills are guaranteed. Resets at midnight.',
+ 'bounty.summary':'Today {n}/10 · {n} chests · {n} drills · {gold} gold',
+ 'bounty.rules':'Pursuit follows your selected policy. Chests and drills are guaranteed. Resets at midnight.',
  'bounty.order':'Order {n} · {type} · {area}',
  'bounty.typeHunt':'Hunt',
  'bounty.typeWanted':'Warrant',
@@ -87,7 +86,6 @@ const en:Record<keyof typeof zh,string>={
  'bounty.claim':'Claim',
  'bounty.progress':'{n}/10 {phase}',
  'bounty.lost':'Pursuit failed',
- 'bounty.kept':' (kept {n})',
  'pause.ad-time':'Automation time expired · Tap a mode to unlock',
  'growth.allocate':'Auto · Allocating profession skill points',
  'mode.task':'Auto','mode.hunt':'Hunt','mode.operations':'Automation','action.resume':'Resume','action.stop':'Stop','action.navigate':'Travel',
@@ -97,7 +95,7 @@ const en:Record<keyof typeof zh,string>={
  'task.waitMain':'Level cap reached and the current story is complete. Auto quests will continue when the story opens.',
  'task.waiting':'Awaiting story','task.cancelWait':'Cancel wait',
  'task.newMain':'New story available. Start auto quests to continue.',
- 'task.completed':'All discovered playable tasks are complete.','task.remaining':'No reachable objective this run. {count} known tasks or discoveries remain; check prerequisites or restart to include postponed objectives.',
+ 'task.completed':'All discovered playable tasks are complete.','task.remaining':'Auto quests paused. {count} known tasks or discoveries remain. Check prerequisites, or resume to reconsider postponed objectives.',
  'hunt.search':'Hunt · Finding prey','hunt.fight':'Hunt · Fighting','hunt.wait':'Hunt · Awaiting respawn','hunt.empty':'No repeatable enemies here','hunt.unreachable':'Hunt · Finding reachable prey','hunt.capped':'XP capped · Material drops improved; quests and loot remain available',
  'loot.collect':'{mode} · Collecting loot','loot.approach':'{mode} · Approaching loot','target.blocked':'{mode} · Skipping blocked target',
  'pause.manual':'Manual control · Tap resume','pause.menu':'Paused · Resumes after menu','pause.story':'Paused · Resumes after story','pause.dialogue':'Paused · Resumes after dialogue','pause.dice':'Paused · Resumes after investigation',
@@ -115,8 +113,6 @@ const translate=registerMessages('automation',zh,en);
 // The existing language preference still covers story only.
 export const automationText=(key:keyof typeof zh,values:Record<string,string|number>={})=>translate(key,values,'zh-CN');
 export function bountyRewardText(seed:number,b:BountyReceipt){
- const {first,second,score,tier,stat,gold}=bountyRoll(seed,b,b.outcome);
- const rounds=[first.join('/'),...(second.length?[second.join('/')]:[])].join(' → ');
- const roll=rounds+(b.rolls.length>1?automationText('bounty.kept',{n:score}):'');
- return automationText('bounty.reward',{roll,tier,stat:GEM_STAT_NAMES[stat],gold})+(b.outcome==='lost'?' · '+automationText('bounty.lost'):'');
+ const {tier,gold}=bountyRoll(seed,b,b.outcome);
+ return automationText('bounty.reward',{box:chestLabel(tier,bountyCategory(b)),gold})+(b.outcome==='lost'?' · '+automationText('bounty.lost'):'');
 }

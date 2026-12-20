@@ -13,6 +13,7 @@ from scipy.spatial import Delaunay
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from collections import defaultdict
 HERE=Path(__file__).resolve().parent
+WORK = HERE.parents[4]/'Singularity-asset-archive/work/2d-concepts'/HERE.name
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(HERE.parent/'local-qwen21-unified-v3'))
 import prepare
@@ -546,7 +547,7 @@ def infer_missing_poses():
     separate review sheet; an image match is not independent anatomical truth.
     """
     missing=[r for r in FRAMES.values() if not POSE.get((r['image'],r['index']),{}).get('landmarks')]
-    folder=HERE/'legs-pilot';folder.mkdir(exist_ok=True);results=[]
+    folder=WORK/'legs-pilot';folder.mkdir(parents=True,exist_ok=True);results=[]
     board=Image.new('RGB',(1000,((len(missing)+4)//5)*230),'#34383b');draw=ImageDraw.Draw(board)
     anchor=np.array([512.,800.]);size=(1024,900);quarter=(256,225)
     def alpha_view(r):
@@ -658,7 +659,7 @@ def smooth_parameters(records):
     return summaries
 
 def batch(records,args,merge=False):
-    out=HERE/'edits/legs';out.mkdir(parents=True,exist_ok=True);(out/'frames').mkdir(exist_ok=True)
+    out=WORK/'edits/legs';out.mkdir(parents=True,exist_ok=True);(out/'frames').mkdir(exist_ok=True)
     summaries=smooth_parameters(records);reports=[];edits=[]
     inventory_order={key:i for i,key in enumerate(FRAMES)}
     def work(pair):
@@ -705,7 +706,7 @@ def batch(records,args,merge=False):
     print({'frames':len(records),'inputCostumeFrames':report['inputCostumeFrames'],'manualReview':len(manual),'noPose':sum(r['status']=='preserved-no-pose' for r in reports)},flush=True)
 
 def reviews():
-    report=json.loads((HERE/'legs-report.json').read_text());folder=HERE/'legs-pilot/outliers';folder.mkdir(exist_ok=True)
+    report=json.loads((HERE/'legs-report.json').read_text());folder=WORK/'legs-pilot/outliers';folder.mkdir(parents=True,exist_ok=True)
     rows=report['frames'];criteria={};ranking=[]
     for row in rows:
         errors=[abs(v.get('actualNewPhysicalErrorRatio',0)) for v in row.get('lengthCalibration',[]) if v.get('reliable')]
@@ -730,7 +731,7 @@ def reviews():
         board=Image.new('RGB',(1120,1500),'#34383b');draw=ImageDraw.Draw(board)
         for cell,row in enumerate(order[page*12:(page+1)*12]):
             r=FRAMES[(row['image'],row['index'])];before=Image.open(row['inputCropPath']).convert('RGBA') if row.get('inputCropPath') else original(r)
-            origin=row.get('inputOrigin',r['origin']);scale=row.get('inputScale',r['scale']);after=Image.open(HERE/'edits/legs'/row['output']).convert('RGBA')
+            origin=row.get('inputOrigin',r['origin']);scale=row.get('inputScale',r['scale']);after=Image.open(WORK/'edits/legs'/row['output']).convert('RGBA')
             x=(cell%2)*560;y=(cell//2)*250
             for off,im,o in [(0,before,origin),(280,after,row.get('origin',origin))]:
                 # One fixed 400px/world canvas, no per-pose bbox fitting. This
@@ -754,7 +755,7 @@ def main():
         if args.update_only:rows=[r for r in rows if '_inputEdit' in r]
         if args.refresh_held or args.refresh_profile or args.refresh_special:rows=[r for r in rows if r.get('_staticMaster') or (args.refresh_profile and r['direction'] in ('left','right')) or (args.refresh_held and any(not v['action'].startswith('explore_') and v['action'].split('_')[0] in ('idle','walk','run') for v in r['refs'])) or (args.refresh_special and any(any(word in v['action'] for word in ('death','hit','dodge')) for v in r['refs']))]
         return batch(rows,args,merge=args.update_only or args.refresh_held or args.refresh_profile or args.refresh_special)
-    out=HERE/'legs-pilot';out.mkdir(exist_ok=True);(out/'frames').mkdir(exist_ok=True)
+    out=WORK/'legs-pilot';out.mkdir(parents=True,exist_ok=True);(out/'frames').mkdir(exist_ok=True)
     choices=[('explore_idle_W01',0),('walk_W01',1),('explore_run_W01',4),('spell',0),('dodge',1)]
     board=Image.new('RGB',(1000,4*230),'#34383b');draw=ImageDraw.Draw(board);reports=[]
     for col,(action,phase) in enumerate(choices):

@@ -21,7 +21,7 @@ import {WeaponMaterials,playerWeaponResource,WEAPON_VARIANT_PREFIX,selectEquipme
 import {EnvironmentAssets} from '../../world/runtime/EnvironmentAssets';
 import {readHairstyle,rememberHairstyle,headgearVisible,type HairstyleDefinition,type HairstyleOption} from './Hairstyles';
 import {HairstyleGeometry} from './HairstyleGeometry';
-import {actionReleaseAt,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
+import {actionReleaseAt,bowDrawProgress,bowShotProgress,movingAimYaw,staffAttackProgress,samplePlayerAction,playerHurtProgress,updateWeaponReadiness,type PlayerActionSample,type PlayerPresentation,type WeaponReadiness} from './PlayerActionPresentation';
 import {bossActionFraction,bossActionPose,sampleBossAction} from './BossActionPresentation';
 import {PlayerCombatLocomotion} from './PlayerCombatLocomotion';
 import {whirlwindPose} from '../../combat/common/WhirlwindSkill';
@@ -46,9 +46,9 @@ const BOW_TRAVEL=Quat.fromEuler(new Quat(),7,-153,-12);
 type SwordBackPlacement={position:number[];blade:number[];normal:number[];sheathLength?:number};
 type SwordBackTransform={position:Vec3;rotation:Quat;length:number};
 type SwordCarryGrip={node:Node;handParent:Node;handPosition:Vec3;handRotation:Quat;backParent:Node;backPosition:Vec3;backRotation:Quat;items:Record<string,SwordBackTransform>;heldModels:Node;backModels:Node;sheath?:Node;bands:Node[];stowed:boolean;item?:string};
-type ActorMetadata=NativeActorMaterialManifest&{appearanceRevision?:string;hairstyles?:HairstyleDefinition[];cocosBinding?:{bowEuler:number[];arrowEuler:number[];arrowPosition:number[];bowAimYawCorrectionDegrees?:number;bowDrawWeightByItem?:Record<string,{scale:number;offset:number}>;swordBackCarry?:{bone:string;bowBone?:string;placements:Record<string,SwordBackPlacement>;items?:Record<string,SwordBackPlacement>;hiltScale?:number;embeddedCases?:boolean;quiver?:{resource:string;placement:SwordBackPlacement;scale:number[]}}};skinJointCount?:number;skeletonJointCount?:number;modelYaw?:number;libraryMotion?:{clips?:Record<string,Motion>};parts?:Record<string,{nodes:string[];defaultVisible:boolean}>;profile?:{weapon?:string}};
+type ActorMetadata=NativeActorMaterialManifest&{appearanceRevision?:string;fieldAlbedoScale?:{cloth:number;skin:number;hair:number};hairstyles?:HairstyleDefinition[];cocosBinding?:{bowEuler:number[];arrowEuler:number[];arrowPosition:number[];bowAimYawCorrectionDegrees?:number;bowDrawWeightByItem?:Record<string,{scale:number;offset:number}>;swordBackCarry?:{bone:string;bowBone?:string;placements:Record<string,SwordBackPlacement>;items?:Record<string,SwordBackPlacement>;hiltScale?:number;embeddedCases?:boolean;quiver?:{resource:string;placement:SwordBackPlacement;scale:number[]}}};skinJointCount?:number;skeletonJointCount?:number;modelYaw?:number;libraryMotion?:{clips?:Record<string,Motion>};parts?:Record<string,{nodes:string[];defaultVisible:boolean}>;profile?:{weapon?:string}};
 const MELEE_TRANSITION_SECONDS=.06;
-type Actor={castWrist?:Node;meleeBeat?:number;paused?:boolean;weaponStowed?:boolean;bowPose?:string;bowRenderers?:MeshRenderer[];root:Node;model:Node;animation:SkeletalAnimation|null;clips:Record<string,AnimationClip>;state:string;clock:number;id:string;actionId?:string;rangedAimUntil?:number;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;weapons:Record<string,Node>;metadata:ActorMetadata;yaw?:number;speed?:number;hood?:boolean;bowHeldDraw?:number;stride:{walk:number;run:number};motion?:PlayerActionSample;swordCarry?:{socket:Node;grips:Record<string,SwordCarryGrip>;quiver?:Node}};
+type Actor={castWrist?:Node;meleeBeat?:number;linkCut?:boolean;paused?:boolean;weaponStowed?:boolean;bowPose?:string;bowRenderers?:MeshRenderer[];root:Node;model:Node;animation:SkeletalAnimation|null;clips:Record<string,AnimationClip>;state:string;clock:number;id:string;actionId?:string;rangedAimUntil?:number;renderedWeaponId?:string;phase?:string;phaseDuration?:number;enemyPose?:string;weapons:Record<string,Node>;metadata:ActorMetadata;yaw?:number;speed?:number;hood?:boolean;bowHeldDraw?:number;stride:{walk:number;run:number};motion?:PlayerActionSample;swordCarry?:{socket:Node;grips:Record<string,SwordCarryGrip>;quiver?:Node}};
 type NativeBossActor={headHeight:number;travel:number;motion?:ReturnType<NonNullable<(typeof BOSS_MODEL_MOTIONS)[string]>>;
  appearance?:Awaited<ReturnType<NonNullable<(typeof BOSS_MODEL_APPEARANCES)[string]>>>};
 type NativeTint={material:Material;base:Color;flash:Color;emission?:Color|Vec4;emissionFlash:Color;flashing:boolean};
@@ -153,7 +153,7 @@ export class Actors {
  adoptWorld(world:SceneBuilder){
   this.world=world;this.contactHoldUntil=0;this.nextContactHold=0;this.heldClip='';this.heldPose=undefined;this.carryReadiness={ready:false,until:-Infinity};this.animationMode.realtime=false;
   const actor=this.active.get('player');if(!actor?.root.isValid)throw new Error('Cannot transfer an unavailable player');
-  actor.root.setParent(world.root);actor.state='';actor.actionId=undefined;actor.rangedAimUntil=undefined;actor.motion=undefined;actor.yaw=undefined;actor.speed=0;actor.bowHeldDraw=0;actor.renderedWeaponId=undefined;actor.weaponStowed=undefined;
+  actor.root.setParent(world.root);actor.state='';actor.actionId=undefined;actor.rangedAimUntil=undefined;actor.linkCut=false;actor.motion=undefined;actor.yaw=undefined;actor.speed=0;actor.bowHeldDraw=0;actor.renderedWeaponId=undefined;actor.weaponStowed=undefined;
  }
  async preparePlayer(game:GameSession){
   const actor=this.active.get('player');if(!actor?.root.isValid)throw new Error('Cannot prepare an unavailable player');
@@ -208,11 +208,14 @@ export class Actors {
     else native.appearance=appearance;
    }catch(error){console.warn('Could not load boss appearance '+modelId,error);}
   }
-  if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1'){this.bodyBatches=new HeroBodyBatches();this.bodyBatches.prepare(model,clothingShadow);}
+  if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1'){
+   this.bodyBatches=new HeroBodyBatches();this.bodyBatches.prepare(model,clothingShadow);
+   this.applyFieldAlbedo(model,metadata,false);
+  }
   if(id==='player'&&animation&&metadata.runtimeProfile==='native-kit-v1')this.combatLocomotion=PlayerCombatLocomotion.create(animation,clips,actor.stride);
   return actor;
  }
- async build(game:GameSession,onProgress?:(completed:number,total:number)=>void){this.setStartingWeapon(game.state.equipment.weapon);const s=game.state,requests=[this.create('player','raphael',s.player.x,s.player.z)];for(const object of this.world.area.objects){if(!object.actor)continue;const id=object.actor.toLowerCase();if((['mira','lorn','nightqi','kael','evelyn'].includes(id)||id.startsWith('field-npc-')||id.startsWith('early-npc-')||id.startsWith('shop-npc-'))&&!this.active.has(id))requests.push(this.create(id,object.actorModel?(object.actorModel==='npc-tarek'?'raider-shield':'raider'):id,object.staffPosition?.x??(object.x+(object.action==='meeting'?2.3:0)),object.staffPosition?.z??object.z).then(actor=>{if(actor&&id.startsWith('early-npc-'))actor.root.active=earlyNpcVisible(id,s);return actor;}));}
+ async build(game:GameSession,onProgress?:(completed:number,total:number)=>void){this.setStartingWeapon(game.state.equipment.weapon);const s=game.state,requests=[this.create('player','raphael',s.player.x,s.player.z)];for(const object of this.world.area.objects){if(!object.actor)continue;const id=object.actor.toLowerCase();if((['mira','hesha','lorn','nightqi','kael','evelyn'].includes(id)||id.startsWith('field-npc-')||id.startsWith('early-npc-')||id.startsWith('shop-npc-'))&&!this.active.has(id))requests.push(this.create(id,object.actorModel?(object.actorModel==='npc-tarek'?'raider-shield':'raider'):id,object.staffPosition?.x??(object.x+(object.action==='meeting'?2.3:0)),object.staffPosition?.z??object.z).then(actor=>{if(actor&&id.startsWith('early-npc-'))actor.root.active=earlyNpcVisible(id,s);return actor;}));}
   if(this.world.area.id==='U1-04')for(const [id,x,z] of [['mira',-3,3],['kael',3,3]] as const)if(!this.world.area.objects.some(o=>o.actor===id))requests.push(this.create(id,id,x,z));
   for(const e of s.enemies)requests.push(this.create(e.id,skeletalEnemyAsset(e),e.x,e.z));
   let completed=0;await Promise.all(requests.map(request=>request.then(result=>{onProgress?.(++completed,requests.length);return result;})));
@@ -248,6 +251,21 @@ export class Actors {
  refreshPlayerHeadgear(head:string|null){const actor=this.active.get('player');if(actor)this.applyParts(actor,headgearVisible(head),true);}
  setPlayerHairstyle(id:string):Promise<boolean>{return this.loadPlayerHairstyle(id,true);}
  private releaseHair(owner:NativeActorMaterials|undefined){if(!owner)return;this.hairGeometry.get(owner)?.destroy();this.hairGeometry.delete(owner);owner.destroy();}
+ // World instances get the overhead lighting correction. Portraits instantiate the
+ // shared materials and have their own key and fill. Include the unbatched fallback.
+ private applyFieldAlbedo(root:Node,metadata:ActorMetadata,hairOnly:boolean){
+  const scale=metadata.fieldAlbedoScale;
+  if(!this.silverPlayer||!scale)return;
+  for(const renderer of root.getComponentsInChildren(SkinnedMeshRenderer)){
+   const name=renderer.node.name;
+   if(!hairOnly&&(name.startsWith('raphael_native_hair_')||(!name.startsWith('raphael_native_')&&name!=='HeroClothingBatch')))continue;
+   renderer.sharedMaterials.forEach((material,slot)=>{
+    if(material?.effectName!=='builtin-standard')return;
+    const gain=hairOnly?scale.hair:/_head_|_eyes_|_brows_|Regular_Male/.test(material.name)?scale.skin:scale.cloth;
+    renderer.getMaterialInstance(slot)?.setProperty('albedoScale',new Vec3(gain,gain,gain));
+   });
+  }
+ }
  private async loadPlayerHairstyle(id:string,persist:boolean):Promise<boolean>{
   const actor=this.active.get('player'),style=actor?.metadata.hairstyles?.find(s=>s.id===id)??(!persist?actor?.metadata.hairstyles?.[0]:undefined);
   if(this.disposed||!actor||!style)return false;
@@ -267,6 +285,7 @@ export class Actors {
    }
    await Promise.all(roots.map(root=>owner.apply(root,actor.metadata,undefined,{current})));
    if(!current()){this.releaseHair(owner);return false;}
+   for(const root of roots)this.applyFieldAlbedo(root,actor.metadata,true);
    const previous=this.hairMaterials;this.hairMaterials=owner;this.loadedHair=style.id;this.hairstyleId=style.id;this.applyParts(actor,actor.hood,true);
    geometry?.show();
    for(const [renderer,sources]of this.hairSources)if(renderer.isValid&&!style.nodes.includes(renderer.node.name))renderer.sharedMaterials=sources;
@@ -467,9 +486,9 @@ export class Actors {
    }
   }
   if(state==='attack_staff'&&action.kind==='staff'){
-   const release=actionReleaseAt(action);if(action.elapsed<=release)return this.sampleFraction(actor,state,progress);
-   const cue=this.sampleFraction(actor,state,release/action.duration);
-   return cue+(1-cue)*Math.min(1,(action.elapsed-release)/Math.min(.30,Math.max(.001,action.duration-release)));
+   const source=actor.metadata.libraryMotion?.clips?.attack_staff;
+   const ready=(source?.nativeShootStartsAtSeconds??.533333)/actor.clips[state].duration;
+   return staffAttackProgress(action,ready);
   }
   return this.sampleFraction(actor,state,progress);
  }
@@ -494,7 +513,17 @@ export class Actors {
    }
   }
   const pose=actor.renderedWeaponId+':'+actor.weaponStowed+':'+weight.toFixed(5)+':'+arrowVisible;if(actor.bowPose===pose)return;actor.bowPose=pose;
-  const calibration=actor.metadata.cocosBinding?.bowDrawWeightByItem?.[actor.renderedWeaponId??''],mapped=calibration&&actor.state==='attack_bow'?weight*calibration.scale+calibration.offset*(arrowVisible?1:Math.min(1,Math.max(0,weight))):weight,minWeight=calibration?Math.min(0,calibration.offset):0,bow=actor.weapons.bow,maxWeight=Math.max(1,...(actor.metadata.libraryMotion?.clips?.attack_bow?.drawWeights??[]).map(w=>calibration?w*calibration.scale+calibration.offset:w));if(bow)for(const renderer of actor.bowRenderers??=bow.getComponentsInChildren(MeshRenderer)){if(!renderer.node.activeInHierarchy)continue;const morph=renderer.mesh?.struct.morph,shape=morph?.targetNames?.indexOf('Draw')??-1;if(shape<0||!morph)continue;for(let sub=0;sub<morph.subMeshMorphs.length;sub++)if(morph.subMeshMorphs[sub])renderer.setWeight(Math.max(minWeight,Math.min(maxWeight,mapped)),sub,shape);}
+  const id=actor.renderedWeaponId??'',calibrations=actor.metadata.cocosBinding?.bowDrawWeightByItem;
+  const calibration=calibrations?.[id]??calibrations?.[EQUIPMENT[id]?.artSource??id];
+  const mapped=calibration&&actor.state==='attack_bow'?weight*calibration.scale+calibration.offset*(arrowVisible?1:Math.min(1,Math.max(0,weight))):weight;
+  const minWeight=calibration?Math.min(0,calibration.offset):0,bow=actor.weapons.bow;
+  const maxWeight=Math.max(1,...(actor.metadata.libraryMotion?.clips?.attack_bow?.drawWeights??[]).map(w=>calibration?w*calibration.scale+calibration.offset:w));
+  if(bow)for(const renderer of actor.bowRenderers??=bow.getComponentsInChildren(MeshRenderer)){
+   if(!renderer.node.activeInHierarchy)continue;
+   const morph=renderer.mesh?.struct.morph,shape=morph?.targetNames?.indexOf('Draw')??-1;
+   if(shape<0||!morph)continue;
+   for(let sub=0;sub<morph.subMeshMorphs.length;sub++)if(morph.subMeshMorphs[sub])renderer.setWeight(Math.max(minWeight,Math.min(maxWeight,mapped)),sub,shape);
+  }
   if(actor.weapons.arrow)actor.weapons.arrow.active=arrowVisible;
  }
  private setAnimationMode(actor:Actor,baked:boolean){
@@ -539,28 +568,58 @@ export class Actors {
  }
  update(game:GameSession,dt:number,moving:boolean,paused=false,moveAmount=1,story?:CinematicPose){const retiredBosses=peacefulBossRetirements(game.state);if(paused)this.resetEnemyContacts();for(const actor of this.active.values()){if(chapterTwoEnemyRetired(game.state,actor.id)||retiredBosses?.has(actor.id))actor.root.active=false;else if(actor.id.startsWith('field-npc-'))actor.root.active=fieldNpcVisible(actor.id,game.state.flags);else if(actor.id.startsWith('side-npc-'))actor.root.active=chapterTwoSideQuestNpcVisible(actor.id,game.state);else if(actor.id.startsWith('early-npc-'))actor.root.active=earlyNpcVisible(actor.id,game.state);}this.combatLocomotion?.setPaused(paused);if(!paused)updateWeaponReadiness(this.carryReadiness,game,this.world);if(paused){this.contactHoldUntil=0;this.heldPose=undefined;const player=this.active.get('player'),id=game.state.equipment.weapon;if(player&&player.renderedWeaponId!==id){this.combatLocomotion?.reset();this.syncPlayerWeapon(player,id,!this.carryReadiness.ready&&game.state.player.hp>0);this.applyParts(player,headgearVisible(game.state.equipment.head));const idle=weaponFamily(id)==='staff'&&this.carryReadiness.ready&&player.clips.idle_staff?'idle_staff':'idle';this.play(player,idle,true);const clip=player.clips[idle],animation=clip&&player.animation?.getState(clip.name);if(animation){animation.time=0;animation.sample();}player.actionId=undefined;this.drawBow(player,0,false);}if(player&&story)this.storyPose(player,game,story);
   for(const actor of this.active.values())if(!actor.paused&&(!story||actor!==player)){actor.animation?.pause();actor.paused=true;}
-  return;}const p=game.state.player,a=game.state.action;const player=this.active.get('player');if(player){const dx=p.x-player.root.position.x,dz=p.z-player.root.position.z,speed=Math.min(8,Math.hypot(dx,dz)/Math.max(.001,dt)),travelling=speed>.08,heading=a?a.angle:travelling&&weaponFamily(game.state.equipment.weapon)==='sword'?Math.atan2(dx,dz):p.angle;player.speed=speed;const y=this.world.playerHeight(p);if(player.root.position.x!==p.x||player.root.position.y!==y||player.root.position.z!==p.z)player.root.setPosition(p.x,y,p.z);const angleDelta=Math.atan2(Math.sin(heading-(player.yaw??heading)),Math.cos(heading-(player.yaw??heading)));player.yaw=travelling&&!a?(player.yaw??heading)+angleDelta*(1-Math.exp(-dt*16)):heading;if(player.root.eulerAngles.y!==player.yaw*180/Math.PI)player.root.setRotationFromEuler(0,player.yaw*180/Math.PI,0);const hurtProgress=playerHurtProgress(p.hurtTime);let state=p.hp<=0?'death':hurtProgress!==undefined?'hit':a?.kind==='dash'?'dodge':a?.kind==='bowAim'?'attack_bow':a?(pureActionPose(a)??(a.kind.includes('spell')?'spell':a.kind.includes('bow')?'attack_bow':a.kind.includes('staff')?'attack_staff':a.kind==='push'?'interact':a.kind==='skill'?'attack_'+weaponFamily(game.state.equipment.weapon):'attack_sword')):travelling?(speed>(player.state.startsWith('run')?2:2.3)?'run':'walk'):'idle';if(weaponFamily(game.state.equipment.weapon)==='staff'&&player.clips.idle_staff){if(['idle','walk','run'].includes(state)&&this.carryReadiness.ready)state+='_staff';else if(state==='spell')state='attack_staff';}// Reuse the authored stride while an action moves the hero. The layer
+  return;}const p=game.state.player,a=game.state.action;const player=this.active.get('player');if(player){const dx=p.x-player.root.position.x,dz=p.z-player.root.position.z,speed=Math.min(8,Math.hypot(dx,dz)/Math.max(.001,dt)),travelling=speed>.08;
+   const family=weaponFamily(game.state.equipment.weapon);
+   // The first two cuts finish just before basic attack cooldown. Stay in the
+   // follow-through during this gap, keeping aim and the current support foot.
+   const linkCut=!a&&player.linkCut&&family==='sword'&&player.state.startsWith('attack_sword')
+    &&player.renderedWeaponId===game.state.equipment.weapon&&(game.state.cooldowns.basicAttack??0)>1e-8&&p.hp>0&&p.hurtTime<=0;
+   player.linkCut=a?.kind==='sword'?(a.comboStage??1)<3:!!linkCut;
+   player.speed=speed;
+   const y=this.world.playerHeight(p);
+   if(player.root.position.x!==p.x||player.root.position.y!==y||player.root.position.z!==p.z)player.root.setPosition(p.x,y,p.z);
+   const hurtProgress=playerHurtProgress(p.hurtTime);
+   let state=linkCut?player.state:p.hp<=0?'death':hurtProgress!==undefined?'hit':a?.kind==='dash'?'dodge':a?.kind==='bowAim'?'attack_bow':a?(pureActionPose(a)??(a.kind.includes('spell')?'spell':a.kind.includes('bow')?'attack_bow':a.kind.includes('staff')?'attack_staff':a.kind==='push'?'interact':a.kind==='skill'?'attack_'+family:'attack_sword')):travelling?(speed>(player.state.startsWith('run')?2:2.3)?'run':'walk'):'idle';
+   if(family==='staff'&&player.clips.idle_staff){if(['idle','walk','run'].includes(state)&&this.carryReadiness.ready)state+='_staff';else if(state==='spell')state='attack_staff';}
+   const ranged=family==='bow'||family==='staff'?family:undefined;
+   const casting=!!ranged&&!!a&&(state==='attack_bow'||state==='attack_staff'||state==='spell');
+   // Between shots the simulation can already face in the direction of travel.
+   // Keep the last aim and support step together through that short recovery.
+   if(casting)player.rangedAimUntil=game.state.time+.34;
+   else if(a||!ranged||!this.carryReadiness.ready||p.hp<=0||hurtProgress!==undefined||player.renderedWeaponId!==game.state.equipment.weapon)player.rangedAimUntil=undefined;
+   const aiming=game.state.time<(player.rangedAimUntil??0);
+   const heading=a?.angle??(linkCut||aiming?player.yaw??p.angle:travelling&&family==='sword'?Math.atan2(dx,dz):p.angle);
+   const current=player.yaw??heading,angleDelta=Math.atan2(Math.sin(heading-current),Math.cos(heading-current));
+   player.yaw=travelling&&casting&&a?movingAimYaw(current,a,dt):travelling&&!a?current+angleDelta*(1-Math.exp(-dt*16)):heading;
+   if(player.root.eulerAngles.y!==player.yaw*180/Math.PI)player.root.setRotationFromEuler(0,player.yaw*180/Math.PI,0);
+   // Reuse the authored stride while an action moves the hero. The layer
    // survives action/beat changes, so consecutive attacks never reset the feet.
-   const combatTravel=travelling&&!['death','hit','dodge'].includes(state)&&this.carryReadiness.ready&&weaponFamily(game.state.equipment.weapon)!=='sword';
-   const retreating=combatTravel&&Math.cos(Math.atan2(dx,dz)-p.angle)<-.5;
-   if(!a&&retreating)state=weaponFamily(game.state.equipment.weapon)==='staff'&&player.clips.walk_staff?'walk_staff':'walk';
-   if((state==='walk'||state==='run')&&weaponFamily(game.state.equipment.weapon)==='bow')state+='_bow';
-   if(state==='attack_bow')player.rangedAimUntil=game.state.time+.28;
-   const bowFacing=state==='attack_bow'||weaponFamily(game.state.equipment.weapon)==='bow'&&(this.carryReadiness.ready&&!travelling||game.state.time<(player.rangedAimUntil??0));
+   const combatTravel=travelling&&!['death','hit','dodge'].includes(state)&&this.carryReadiness.ready&&family!=='sword';
+   const moveHeading=Math.atan2(dx,dz);
+   const retreating=combatTravel&&Math.cos(moveHeading-player.yaw)<-.5;
+   if(!a&&retreating)state=family==='staff'&&player.clips.walk_staff?'walk_staff':'walk';
+   if((state==='walk'||state==='run')&&family==='bow')state+='_bow';
+   const bowFacing=state==='attack_bow'||family==='bow'&&(this.carryReadiness.ready&&!travelling||aiming);
    const locomotion=this.combatLocomotion,previousState=player.state,previousClip=player.clips[previousState],previousAnim=previousClip&&player.animation?.getState(previousClip.name);
    const basePhase=(previousState.startsWith('walk')||previousState.startsWith('run'))&&previousAnim?previousAnim.time/previousClip.duration:undefined;
    const gait=moving?(moveAmount>.7?'run':'walk'):(speed>2.3?'run':'walk');
-   // Melee clips already author the hips, torso and planted feet together.
-   // Keep that full-body motion instead of replacing its legs with a stride/IK.
-   const authoredMelee=weaponFamily(game.state.equipment.weapon)==='sword'||!!a?.skillId&&COMBAT_SKILLS[a.skillId]?.style==='WAR';
-   const actionStride=!authoredMelee&&(combatTravel||!!a&&(state.startsWith('attack')||state==='spell'||state==='interact'));
-   locomotion?.update(dt,speed,Math.atan2(dx,dz),gait,actionStride,authoredMelee||['death','hit','dodge'].includes(state),basePhase,a??undefined,previousState.startsWith('run')?'run':'walk',player.yaw);
-   locomotion?.setStaffHit(state==='hit'&&weaponFamily(game.state.equipment.weapon)==='staff',dt);
+   // Keep planted melee, the leaping finisher and warrior skills full-body.
+   // Only layer travel under moving basic cuts and their short recovery.
+   const warriorSkill=!!a?.skillId&&COMBAT_SKILLS[a.skillId]?.style==='WAR';
+   const actionStride=family==='sword'?travelling&&player.linkCut:
+    combatTravel||!!a&&(state.startsWith('attack')||state==='spell'||state==='interact');
+   // Let a moving cut fade into the finisher during takeoff. Resetting the
+   // stride here would instantly drop the pelvis to the last crouched pose.
+   // Manual aim can outlast the recovery. Use the requested facing here so
+   // an ordinary run turning a corner doesn't start a combat side step.
+   const directionalStep=aiming||combatTravel&&!a&&Math.cos(moveHeading-p.angle)<.65;
+   locomotion?.update(dt,speed,moveHeading,gait,actionStride,warriorSkill||['death','hit','dodge'].includes(state),basePhase,a??undefined,previousState.startsWith('run')?'run':'walk',player.yaw,ranged,directionalStep);
+   locomotion?.setStaffHit(state==='hit'&&family==='staff',dt);
    // Action footwork and its short exit blend use real-time joints; ranged
    // exploration retains baked skinning. Other actors keep their old path.
    // Recreating every clip evaluator during each small gap between moving
    // ranged attacks allocated repeatedly and caused avoidable long frames.
-   const baked=useBakedAnimation(this.animationMode,weaponFamily(game.state.equipment.weapon)==='sword'||!!locomotion?.active,this.carryReadiness.ready);
+   const baked=useBakedAnimation(this.animationMode,family==='sword'||!!locomotion?.active,this.carryReadiness.ready);
    // Restore registered sockets before baking so Cocos keeps their target
    // transforms enabled while it suspends the skeleton's node transforms.
    if(baked)locomotion?.setManualSockets(false);this.setAnimationMode(player,baked);
@@ -573,38 +632,44 @@ export class Actors {
    if(a?.skillId==='WAR_04'&&state==='attack_sword_2')player.root.setRotationFromEuler(0,(a.angle+whirlwindPose(a.elapsed,actionReleaseAt(a)).turn)*180/Math.PI,0);
    const previousModelYaw=player.model.eulerAngles.y;
    this.play(player,state,!!a&&player.actionId!==a.id);player.actionId=a?.id;player.motion=a?samplePlayerAction(a,state,{frames:4},game.state.combat.casts.find(c=>c.id===a.id),game.state.equipment.hands==='A10'?.72:.8):undefined;
-   if(weaponFamily(game.state.equipment.weapon)==='bow'&&!['death','hit','dodge'].includes(state)){
+   if(family==='bow'&&!['death','hit','dodge'].includes(state)){
     const targetYaw=(player.metadata.modelYaw??0)+(bowFacing?player.metadata.cocosBinding?.bowAimYawCorrectionDegrees??0:0);
     const turn=Math.atan2(Math.sin((targetYaw-previousModelYaw)*Math.PI/180),Math.cos((targetYaw-previousModelYaw)*Math.PI/180))*180/Math.PI;
-    const modelYaw=player.weaponStowed&&!travelling?targetYaw:previousModelYaw+turn*(1-Math.exp(-dt*16));
+    // Finish the binding by the release cue, including quick taps.
+    const binding=a&&state==='attack_bow'&&a.kind!=='bowAim'?actionReleaseAt(a)-a.elapsed:Infinity;
+    const blend=binding<=dt?1:Math.max(1-Math.exp(-dt*16),dt/binding);
+    const modelYaw=player.weaponStowed&&!travelling?targetYaw:previousModelYaw+turn*blend;
     player.model.setRotationFromEuler(0,modelYaw,0);
    }
    const chargeTime=game.state.equipment.hands==='A10'?.72:.8,drawTime=chargeTime*.525;
    // The pose reaches aim promptly; the rules still determine full-charge damage.
-   if(a?.kind==='bowAim')player.bowHeldDraw=Math.min(1,a.elapsed/drawTime);
+   if(a?.kind==='bowAim')player.bowHeldDraw=bowDrawProgress(a.elapsed/drawTime);
    const clip=player.clips[state],anim=clip&&player.animation?.getState(clip.name);
    if(anim){
-    if(state==='hit'&&hurtProgress!==undefined){anim.speed=0;anim.time=hurtProgress*clip.duration;anim.sample();}
-    else if(a&&(a.skillId||a.kind.startsWith('pure:'))&&state==='attack_bow'){
-     const hold=player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65,release=Math.max(.0001,a.releaseAt??a.duration*.5),fraction=!a.emitted||a.elapsed<release?hold*Math.min(1,a.elapsed/release):hold+(1-hold)*Math.max(0,Math.min(1,(a.elapsed-release)/Math.max(.001,a.duration-release)));
+    if(linkCut){anim.speed=0;}
+    else if(state==='hit'&&hurtProgress!==undefined){anim.speed=0;anim.time=hurtProgress*clip.duration;anim.sample();}
+    else if(a&&a.kind!=='bowAim'&&state==='attack_bow'&&player.motion){
+     const hold=player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65;
+     const {beat,beats,releaseAt}=player.motion;
+     const interval=beats>1?combatSegmentInterval(a.skillId!,COMBAT_SKILLS[a.skillId!]?.ranks[(a.rank??1)-1]):0;
+     const since=a.elapsed-releaseAt-beat*interval;
+     const lift=Math.min(1,a.elapsed/Math.max(.001,releaseAt)),draw=player.bowHeldDraw??0;
+     const recovery=Math.max(.001,a.duration-releaseAt-beat*interval);
+     const fraction=!a.emitted||since< -1e-8
+      ?hold*(a.kind==='bow'?draw+(1-draw)*lift:bowDrawProgress(lift))
+      :bowShotProgress(since,a.kind==='bow'?Math.min(.23,recovery):recovery,hold,beat<beats-1?interval:undefined);
      anim.speed=0;anim.time=fraction*clip.duration;anim.sample();
-    }else if(a?.kind==='bow'&&state==='attack_bow'){
-     const hold=player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65;anim.speed=0;
-     const delay=a.charged?0:.12,draw=player.bowHeldDraw??0,fraction=delay>0&&a.elapsed<delay?hold*(draw+(1-draw)*a.elapsed/delay):hold+(1-hold)*Math.min(1,(a.elapsed-delay)/Math.min(.16,Math.max(.001,a.duration-delay)));
-     anim.time=fraction*clip.duration;anim.sample();
-    }else if(a?.kind==='skill'&&state==='attack_bow'){
-     const hold=player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65;anim.speed=0;anim.time=(a.elapsed<.25?hold*a.elapsed/.25:hold+(1-hold)*Math.min(1,(a.elapsed-.25)/Math.max(.001,a.duration-.25)))*clip.duration;anim.sample();
     }else if(a&&a.kind!=='bowAim'&&state!=='hit'&&state!=='death'){
      const sampling=player.metadata.libraryMotion?.clips?.[state]?.phaseSampling;
      if(sampling||state.startsWith('attack_sword')){anim.speed=0;anim.time=this.samplePlayerFraction(player,state,a)*clip.duration;if(player.animation?.useBakedAnimation)anim.sample();}
      else anim.speed=clip.duration/a.duration;
     }else if(a?.kind==='bowAim'&&state==='attack_bow'){
-     anim.speed=0;anim.time=Math.min(1,a.elapsed/drawTime)*(player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65)*clip.duration;anim.sample();
+     anim.speed=0;anim.time=(player.bowHeldDraw??0)*(player.metadata.libraryMotion?.clips?.attack_bow?.holdFraction??.65)*clip.duration;anim.sample();
     }else anim.speed=state.startsWith('walk')?Math.max(.1,Math.min(2.5,speed/player.stride.walk)):state.startsWith('run')?Math.max(.1,Math.min(1.8,speed/player.stride.run)):state==='hit'?1.25:1;
    }
    if(anim&&!a&&locomotion?.active&&(state.startsWith('walk')||state.startsWith('run'))){anim.speed=0;anim.time=locomotion.stridePhase*clip.duration;anim.sample();}
    if(a?.skillId==='WAR_05')this.heldPose=undefined;else this.contactPose(player,game.state.time);
-   const id=game.state.equipment.weapon,kind=this.syncPlayerWeapon(player,id,!this.carryReadiness.ready&&game.state.player.hp>0);this.applyParts(player,headgearVisible(game.state.equipment.head));this.drawBow(player,this.bowWeight(player),kind==='bow'&&(a?.kind==='bowAim'||!!a&&state==='attack_bow'&&!a.emitted),dt);
+   const id=game.state.equipment.weapon,kind=this.syncPlayerWeapon(player,id,!this.carryReadiness.ready&&game.state.player.hp>0);this.applyParts(player,headgearVisible(game.state.equipment.head));this.drawBow(player,this.bowWeight(player),kind==='bow'&&(a?.kind==='bowAim'||!!a&&state==='attack_bow'&&(!a.emitted||player.motion?.phase==='rearm')),dt);
   }
   for(const e of game.state.enemies){
    const actor=this.active.get(e.id);if(!actor){if(!this.silverPlayer&&!this.arriving.has(e.id)&&!this.arrivalFailure.has(e.id)){this.arriving.add(e.id);void this.create(e.id,skeletalEnemyAsset(e),e.x,e.z).catch(error=>{this.arrivalFailure.add(e.id);console.error('[Campaign] Reinforcement could not load',error);}).finally(()=>this.arriving.delete(e.id));}continue;}const distance=Math.hypot(e.x-actor.root.position.x,e.z-actor.root.position.z),speed=Math.min(6,distance/Math.max(.001,dt));actor.speed=speed;actor.root.setPosition(e.x,this.world.height(e),e.z);const locked=['windup','active','recovery'].includes(e.phase),turn=Math.atan2(Math.sin(e.angle-(actor.yaw??e.angle)),Math.cos(e.angle-(actor.yaw??e.angle)));actor.yaw=locked?e.angle:(actor.yaw??e.angle)+turn*(1-Math.exp(-dt*12));actor.root.setRotationFromEuler(0,actor.yaw*180/Math.PI,0);
@@ -660,7 +725,7 @@ export class Actors {
   // Spell_Simple uses the open left palm; the staff remains in the right
   // grip. Reuse the registered left socket even when the bow is hidden.
   const left=actor.swordCarry?.grips.bow,castHand=left?Vec3.transformMat4(new Vec3(),left.handPosition,left.handParent.worldMatrix):undefined;
-  return {actionId:actor.actionId,phase:actor.motion?.phase,beat:actor.motion?.beat??0,facing:(actor.yaw??0),hand,castHand,castWrist:actor.castWrist?.worldPosition,pose:actor.state,ordinal:actor.motion?.ordinal??0};
+  return {actionId:actor.actionId,phase:actor.motion?.phase,beat:actor.motion?.beat??0,facing:(actor.yaw??0),hand,castHand,castWrist:actor.castWrist?.worldPosition,bowAxis:actor.state==='attack_bow'?actor.weapons.bow?.up:undefined,pose:actor.state,ordinal:actor.motion?.ordinal??0};
  }
  playerModel():Node|null{return this.active.get('player')?.model??null;}
  inspect(){return Array.from(this.active.values()).map(a=>({id:a.id,profile:a.metadata.runtimeProfile??'legacy',expectedSkinJoints:a.metadata.skinJointCount??53,expectedSkeletonSizes:[a.metadata.skinJointCount??53,a.metadata.skeletonJointCount??a.metadata.skinJointCount??53],clips:Object.keys(a.clips),state:a.state,speed:a.speed??0,position:{x:a.root.position.x,y:a.root.position.y,z:a.root.position.z},weaponCarry:a.id==='player'?(a.swordCarry?.grips[weaponAttachmentKind(a.renderedWeaponId??'W01')]?.stowed?'stowed':'ready'):undefined,combatReady:a.id==='player'?this.carryReadiness.ready:undefined,combatLocomotion:a.id==='player'?this.combatLocomotion?.inspect():undefined,skeletons:a.model.getComponentsInChildren(SkinnedMeshRenderer).map(s=>s.skeleton?.joints.length||0)}));}

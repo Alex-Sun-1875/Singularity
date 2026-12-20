@@ -8,6 +8,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
@@ -140,7 +146,7 @@ for col in range(0,1024,64):ground[:,col:col+1]=np.array([49,55,51])/255
 flat_a=Image.fromarray(np.uint8(np.clip(reconstruction,0,1)*255+.5),'RGB').resize((552,552),Image.Resampling.LANCZOS)
 flat_b=Image.fromarray(np.uint8(np.clip(premul+ground*(1-alpha[...,None]),0,1)*255+.5),'RGB').resize((552,552),Image.Resampling.LANCZOS)
 canvas.paste(flat_a,(92,456));canvas.paste(flat_b,(844,456))
-preview=HERE/'seal-v34r2-reference-reprojection-cleared-final.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v34r2-reference-reprojection-cleared-final.jpg';canvas.save(preview,quality=96,subsampling=0)
 Image.fromarray(np.uint8(np.clip(background,0,1)*255+.5),'RGB').save(HERE/'estimated-source-stone.png')
 
 sha=lambda q:hashlib.sha256(q.read_bytes()).hexdigest()

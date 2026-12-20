@@ -52,7 +52,7 @@ export function renderJourney(hud:Hud,game:GameSession,menu:string){
  }
  if(parts[0]==='journey-loot-style'){
   const chapter=Number(parts[1]),current=game.bossLoot.view().style;
-  hud.showList(tr('life.preference',{style:styleName(current)}),tr('life.preferenceHint'),['WAR','BOW','FIR','THU'].map(style=>({label:styleName(style),detail:current===style?tr('life.selected'):'',action:`journey-loot-set:${style}:${chapter}`})),[{back:true,label:'返回奖池',action:`journey-loot:${chapter}`}]);return;
+  hud.showList(tr('life.preference',{style:styleName(current)}),tr('life.preferenceHint'),['WAR','BOW','FIR','THU'].map(style=>({label:styleName(style),detail:current===style?tr('life.selected'):'',action:`journey-loot-set:${style}:${chapter}`})),[{back:true,label:'返回掉落预览',action:`journey-loot:${chapter}`}]);return;
  }
  const navigation=(id?:string)=>{
   const a=hud.automationView,same=!!id&&a.taskId===id;

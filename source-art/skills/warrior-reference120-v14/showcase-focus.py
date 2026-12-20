@@ -2,9 +2,16 @@
 from pathlib import Path
 import hashlib,json,os
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent
-CACHE=BASE.parents[2]/'src/.tmp/warrior-reference120-v14/final/design'
-OUT=BASE/'media'
+CACHE=art_work.path('warrior-reference120-v14/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 FONT=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
 def font(size,bold=False):return ImageFont.truetype(str(FONT/('msyhbd.ttc' if bold else 'msyh.ttc')),size)
 specs={
@@ -38,8 +45,8 @@ for skill,spec in specs.items():
  gif=Image.open(path);milliseconds=0
  for i in range(gif.n_frames):gif.seek(i);gif.load();milliseconds+=gif.info.get('duration',0)
  assert gif.n_frames==len(frames) and abs(milliseconds-len(frames)/15*1000)<11
- records[skill]={'file':str(path.relative_to(BASE)),'triggerEvent':event,'sourceFrameRange':[start,end],'loopStartSourceFrame':start+poster,'crop':spec['crop'],'frames':gif.n_frames,'milliseconds':milliseconds,
+ records[skill]={'file':str(art_work.relative(path, BASE)),'triggerEvent':event,'sourceFrameRange':[start,end],'loopStartSourceFrame':start+poster,'crop':spec['crop'],'frames':gif.n_frames,'milliseconds':milliseconds,
   'operation':'Crop and enlarge existing native frames; label actual passive event time. No changes to effects, poses, gameplay or simulation.',
   'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
-(BASE/'showcase-focus.json').write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+(ART_OUT/'showcase-focus.json').write_text(json.dumps(records,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps({skill:{'frames':r['frames'],'milliseconds':r['milliseconds']} for skill,r in records.items()}))

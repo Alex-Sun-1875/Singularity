@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
-import {OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,type OpeningJourney} from '../assets/scripts/data/chapters/chapter-01/OpeningJourney';
+import {GUIDE_TOPICS,OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,type OpeningJourney} from '../assets/scripts/data/chapters/chapter-01/OpeningJourney';
 import {openingArtwork,openingArtPath,openingWeaponArt} from '../assets/scripts/progression/runtime/OpeningArtwork';
 import {PREPARATION_SKINS} from '../assets/scripts/shared/ui/PreparationTheme';
 
 test('the first opening screen prepares every portrait without requesting later pages',()=>{
  const paths=new Set(openingArtwork({step:'appearance',hair:'nero'}));
- for(const name of ['opening-hall','opening-attire','opening-collar',...OPENING_HAIR.map(h=>'appearance-hair-'+h)]){
+ for(const name of ['opening-hall','opening-attire',...OPENING_HAIR.map(h=>'appearance-hair-'+h),...OPENING_HAIR.map(h=>'appearance-hair-card-'+h)]){
   assert.ok(paths.has(openingArtPath(name)),name);
  }
+ assert.ok(!paths.has(openingArtPath('opening-collar')));
  assert.ok(![...paths].some(p=>/opening-(card|story|hunt|gate)|combat-relief|dressing-room/.test(p)));
  assert.deepEqual(openingArtwork({step:'complete',hair:'nero'}),[]);
 });
@@ -31,7 +32,7 @@ test('opening, resumed guide and character selection use shipped artwork',()=>{
    const result={...base,step:'result',score} as const;
    const art=openingArtPath(openingWeaponArt(result));
    assert.ok(include(result).includes(art));
-   for(const topic of ['story','treasure','combat','hunt','growth','dice','navigation'] as const){
+   for(const topic of [undefined,...GUIDE_TOPICS]){
     const paths=include({...result,step:'guide',topic});
     assert.equal(paths.includes(art),topic==='growth');
     assert.ok(!paths.includes(openingArtPath('opening-hall')));
@@ -84,13 +85,16 @@ with tempfile.TemporaryDirectory() as output:
         assert 'terrain-v1/crown-buildings"' in routes
         assert ('terrain-v1/vault-streets"' in routes) == (mode == 'test')
         assert {'atlas', 'expedition'} <= set(profile['excludedResourceTrees'])
+        assert not {'atlas-highlands','atlas-riverbend','atlas-necropolis','boss-hrag','boss-grey-captain','boss-tide-gargoyle','boss-sunken-harbor-knight','boss-broken-sails-mother','boss-ash-tide-commander'} & packs.keys()
+        assert not any(name.startswith('egg-road-') for name in packs)
         assert 'map-atlas' not in packs and 'indoor-scenes' not in packs
         groups = {g['name']:g for g in profile['selectivePacks']}
         # UI UUID routing must not create reverse dependencies on the residual panel bundle.
         ui_exclusions=set(r.pack_exclusions(packs['panel-art']))
         for bundle,marker in [
             ('ui-common','prep-skill-selected-v5.png'), ('ui-opening','opening-hall.jpg'),
-            ('ui-appearance','appearance-hair-nero.png'), ('ui-guide','opening-story.jpg'),
+            ('ui-appearance','appearance-hair-nero.png'), ('ui-appearance','appearance-hair-card-nero.png'),
+            ('ui-guide','opening-story.jpg'),
             ('ui-character','prep-dressing-hero-v2.png'), ('ui-inventory','prep-item-bow-v2.png'),
             ('ui-journal','guild-hunt-v1.png'), ('ui-profession','rpg-profession-war-v1.png'),
             ('ui-workshop','rpg-forge-approved-room-v7.png')]:
@@ -99,11 +103,12 @@ with tempfile.TemporaryDirectory() as output:
             assert {f.name for f in group_files} <= ui_exclusions, bundle
             for f in group_files:
                 assert 'ui/quiet-bronze/'+f.stem+'/texture' in routes, f
-        assert {'unified-gold-panel-v13.png','leather-inset-v8.png','rpg-forge-header-rule-v7.png'} <= {
-            f.name for f in r.selective_sources(groups['boot-ui'])}
+        boot_ui = {f.name for f in r.selective_sources(groups['boot-ui'])}
+        assert {'double-gold-frame-v6.png','gold-frame-panel-atlas-v1.png','leather-inset-v8.png','rpg-forge-header-rule-v7.png'} <= boot_ui
+        assert not {'double-gold-frame-rpg-v4.png','unified-gold-panel-v13.png'} & boot_ui
         for folder, prefix, shared, third in [
             ('expedition/interiors', 'indoor', 'house store archive crypt derelict herbs gears gilded', 'lamp bell-hall bell-crypt'),
-            ('atlas', 'atlas', 'world stonebridge highlands undercity', 'riverbend necropolis'),
+            ('atlas', 'atlas', 'world stonebridge undercity', ''),
         ]:
             for style in (shared+' '+third).split():
                 key = folder+'/'+style+'/texture'

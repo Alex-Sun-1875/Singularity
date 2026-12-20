@@ -27,6 +27,11 @@ from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "head-scale-v2"
 ROOT = HERE.parents[3]
@@ -57,7 +62,7 @@ def path(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selection", type=path, default=DATA / "selection-head.json")
-    parser.add_argument("--report", type=path, default=DATA / "measurement-report.json")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), default=art_work.mirror(DATA) / "measurement-report.json")
     parser.add_argument("--install", action="store_true")
     args = parser.parse_args()
     # Import the standard-library-only common profile first; helper imports are

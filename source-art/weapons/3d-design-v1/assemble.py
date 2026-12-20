@@ -3,7 +3,13 @@ from pathlib import Path
 import json,sys,zipfile,hashlib
 from PIL import Image,ImageDraw,ImageFont
 import numpy as np
-BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=BASE/'runtime';GAL=OUT/'gallery'
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=ART_OUT/'runtime';GAL=OUT/'gallery'
 items=json.loads((BASE/'designs.json').read_text(encoding='utf-8'));ids=[x['id']for x in items];names={x['id']:x['name']for x in items}
 FONT=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',18);SMALL=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',14);TITLE=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',28)
 COLOR='#ded2b8';BG='#2c3437'
@@ -79,5 +85,5 @@ with zipfile.ZipFile(zip_path,'w',compression=zipfile.ZIP_DEFLATED,compresslevel
     archive.writestr('README.txt',package_note);archive.writestr('models.json',json.dumps(model_index,ensure_ascii=False,indent=2));archive.writestr('bow-draw-calibrations.json',json.dumps({item['id']:json.loads((BASE/'models'/(item['id']+'-draw-calibration.json')).read_text(encoding='utf-8'))for item in items if item['kind']=='bow'},indent=2))
     license=ROOT/'src/.tools/research-animation-kaykit/adventurers-free-2.0/KayKit_Adventurers_2.0_FREE/License.txt'
     archive.write(license,'licenses/KayKit-CC0.txt')
-(OUT/'previews.json').write_text(json.dumps({'outputs':outputs,'frontViews':fronts,'package':str(zip_path.relative_to(ROOT)).replace('\\','/'),'models':len(model_index),'source':'Actual Cocos renders; Pillow crop, scale, alpha composition, captions and fixed-palette GIF encoding only'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+(OUT/'previews.json').write_text(json.dumps({'outputs':outputs,'frontViews':fronts,'package':str(art_work.relative(zip_path, ROOT)).replace('\\','/'),'models':len(model_index),'source':'Actual Cocos renders; Pillow crop, scale, alpha composition, captions and fixed-palette GIF encoding only'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(outputs),flush=True)

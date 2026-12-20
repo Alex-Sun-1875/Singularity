@@ -3,6 +3,12 @@ from pathlib import Path
 import json
 import numpy as np
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 
 def ring_colors(path,cx,cy,rx,ry):
@@ -20,7 +26,7 @@ def ring_colors(path,cx,cy,rx,ry):
 
 if __name__=='__main__':
  ref=ring_colors(ROOT/'source-art/skills/fire-selected-reference-v18/user-selected-effect.jpg',497.5,425.5,55.5,26.5)
- before=ring_colors(ROOT/'src/.tmp/fire-seal-original-pixels-v25/036.jpg',554.6,1139,89,53)
- after=ring_colors(ROOT/'src/.tmp/fire-reference-colour-v26/036.jpg',554.6,1139,89,53)
+ before=ring_colors(art_work.path('fire-seal-original-pixels-v25/036.jpg'),554.6,1139,89,53)
+ after=ring_colors(art_work.path('fire-reference-colour-v26/036.jpg'),554.6,1139,89,53)
  out={'method':'ten front outer-ring directions, local core peak sampled from original/native unedited RGB screenshots; original and native keep their own ground projection','reference':ref,'previousNative':before,'currentNative':after,'previousMedianAbsoluteChannelDifference':float(np.abs(np.asarray(ref['medianRGB'])-before['medianRGB']).mean()),'currentMedianAbsoluteChannelDifference':float(np.abs(np.asarray(ref['medianRGB'])-after['medianRGB']).mean()),'limits':'Core sampling only, not a claim that different ground colours or every moving flame pixel are identical.'}
  (HERE/'colour-review.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf8');print(json.dumps(out))

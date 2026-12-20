@@ -20,8 +20,7 @@ import {verification,recoverNode,ORIGIN,type Locator} from '../debug/common/Quic
 import type {SaveCatalog,SaveEntry} from '../persistence/common/SaveStore';
 import {BOSS_RESPAWN_SECONDS} from '../data/equipment/EquipmentLifecycle';
 
-const chapters=['','第一章 · 兽潮之夜','第二章 · 群山战火','第三章 · 沉钟回响'];
-const art='ui/boss-awareness/verify-';
+const chapters=['','第一章 · 护蛋之路'];
 const duration=(seconds:number)=>!seconds?'立即':seconds%60===0?seconds/60+' 分钟':seconds+' 秒';
 const place=(id:string)=>AREAS[id]?.name??id;
 const families:CombatFamily[]=['WAR','BOW','FIR','THU'];
@@ -48,12 +47,12 @@ function date(entry?:SaveEntry){
 
 export class QuickPanel {
  returnTitle=false;tab=0;picker='';notice='';digits='';confirm='';
- family:CombatFamily;node=CHECKPOINTS.find(n=>n.id==='boss_defeated:BEAST_HRAG@20')??CHECKPOINTS[0];
- readonly bosses=targets();boss=this.bosses.find(b=>b.id==='BEAST_HRAG')??this.bosses[0];
+ family:CombatFamily;node=CHECKPOINTS[0];
+ readonly bosses=targets();boss=this.bosses[0];
  apply=false;seconds:number|'default'|'clear'='default';selected=0;
  readonly active:boolean;readonly options:{kind:string;entry?:SaveEntry;label:string}[]=[];
  private tick?:()=>void;
- constructor(readonly game:GameSession,readonly from:string,readonly canCopy:boolean,public catalog:SaveCatalog,readonly legacy:SaveCatalog|undefined,public info?:Locator){
+ constructor(readonly game:GameSession,readonly from:string,readonly canCopy:boolean,public catalog:SaveCatalog,public info?:Locator){
   this.active=verification(game.state);
   this.family=game.state.combat.family??'WAR';
   const origin=this.active?game.state.receipts[ORIGIN]:info?.origin;
@@ -64,8 +63,7 @@ export class QuickPanel {
   this.seconds=this.game.bossLoot.timing(this.boss.id).next;
   for(const entry of catalog.entries)if(entry.detail)this.options.push({kind:entry.current?'continue':'backup',entry,label:entry.current?'最近验证进度':'上次验证备份'});
   if(catalog.recovery&&info)this.options.push({kind:'recover',label:'按最近安全节点重建'});
-  for(const entry of legacy?.entries??[])if(entry.detail)this.options.push({kind:'legacy',entry,label:entry.current?'复制旧旅程':'复制旧备份'});
-  if(!this.options.length)this.options.push({kind:'none',label:catalog.recovery?'存档无法校验':'暂无旧档'});
+  if(!this.options.length)this.options.push({kind:'none',label:catalog.recovery?'存档无法校验':'暂无验证档'});
  }
  get choice(){return this.options[this.selected];}
  get current(){return this.catalog.entries.find(e=>e.current&&e.detail);}
@@ -91,7 +89,7 @@ export class QuickPanel {
   if(cmd==='toggle'){this.apply=!this.apply;return '';}
   if(cmd==='level'){
    const level=Number(value);
-   this.node=CHECKPOINTS.find(n=>n.level===level&&n.id.startsWith('boss_defeated:'))??CHECKPOINTS.find(n=>n.level===level)??this.node;
+   this.node=CHECKPOINTS.find(n=>n.level===level)??this.node;
   }else if(cmd==='node')this.node=CHECKPOINTS[Number(value)]??this.node;
   else if(cmd==='family')this.family=families[Number(value)]??this.family;
   else if(cmd==='boss'){
@@ -105,7 +103,7 @@ export class QuickPanel {
   }else{
    const action=cmd==='restore'?this.choice.kind:cmd;
    if(action==='continue'&&this.catalog.recovery){this.confirm='continue';return '';}
-   if(['start','retry','copy','legacy','backup','recover'].includes(action)&&(this.catalog.entries.length||action==='legacy'||action==='recover')){
+   if(['start','retry','copy','backup','recover'].includes(action)&&(this.catalog.entries.length||action==='recover')){
     this.confirm=action;return '';
    }
    return action;
@@ -119,7 +117,7 @@ export class QuickPanel {
   switch(this.picker){
    case 'level':title='角色等级';rows=Array.from({length:PLAYER_MAX_LEVEL},(_,i)=>{
     const nodes=CHECKPOINTS.filter(n=>n.level===i+1);
-    return row((i+1)+' 级',(nodes.find(n=>n.id.startsWith('boss_defeated:'))??nodes[0])?.name??'暂无可用节点','level/'+(i+1),i+1===level,!nodes.length);
+    return row((i+1)+' 级',(nodes[0])?.name??'暂无可用节点','level/'+(i+1),i+1===level,!nodes.length);
    });break;
    case 'chapter':title='选择章节';rows=chapters.slice(1).map((name,i)=>row(name,'选择主线节点并同步等级','pick/chapter'+(i+1),this.node.chapter===i+1));break;
    case 'family':title='选择职业';rows=families.map((id,i)=>row(COMBAT_LOADOUTS[id].name,'随进度分配技能与属性','family/'+i,id===this.family));break;
@@ -143,10 +141,10 @@ export class QuickPanel {
  render(hud:Hud){
   this.tick=undefined;
   if(this.confirm){
-   const importing=this.confirm==='legacy',rebuild=this.confirm==='recover';
-   const label=importing?'复制旧旅程':rebuild?'重建验证进度':this.confirm==='continue'?'使用有效槽恢复':this.confirm==='copy'?'复制当前旅程':this.confirm==='backup'?'恢复验证备份':'切换验证进度';
-   const target=this.confirm==='start'?this.node.name:this.confirm==='retry'?this.retry?.name:rebuild?this.recovery?.name:importing||this.confirm==='backup'||this.confirm==='continue'?summary(this.choice.entry):place(this.game.state.area);
-   hud.show(label,(target??'')+'\n'+(importing?'复制到 TEST 普通旅程，原存档保持不变。':rebuild?'将备份原始数据。手动配装、支线和后续操作可能丢失。':this.confirm==='continue'?'保留异常原文，再从最近的完整存档恢复。最新操作可能丢失。':'先备份当前验证进度，再替换验证档。仅保留最近一次备份，普通旅程不变。'),[{label:'取消',action:'quick:back'},{label:'确认',action:'quick:accept',primary:true}]);return;
+   const rebuild=this.confirm==='recover';
+   const label=rebuild?'重建验证进度':this.confirm==='continue'?'使用有效槽恢复':this.confirm==='copy'?'复制当前旅程':this.confirm==='backup'?'恢复验证备份':'切换验证进度';
+   const target=this.confirm==='start'?this.node.name:this.confirm==='retry'?this.retry?.name:rebuild?this.recovery?.name:this.confirm==='backup'||this.confirm==='continue'?summary(this.choice.entry):place(this.game.state.area);
+   hud.show(label,(target??'')+'\n'+(rebuild?'将备份原始数据。手动配装、支线和后续操作可能丢失。':this.confirm==='continue'?'保留异常原文，再从最近的完整存档恢复。最新操作可能丢失。':'先备份当前验证进度，再替换验证档。仅保留最近一次备份，普通旅程不变。'),[{label:'取消',action:'quick:back'},{label:'确认',action:'quick:accept',primary:true}]);return;
   }
   if(this.picker&&this.picker!=='number'){this.list(hud);return;}
   hud.clearModal();hud.modal.setSiblingIndex(hud.root.children.length-1);
@@ -184,15 +182,16 @@ export class QuickPanel {
    text(this.notice||'可输入 0 到 86400 秒',-320,-64,270,15,C.muted);
    ['1','2','3','4','5','6','7','8','9','del','0','ok'].forEach((v,i)=>button(v==='ok'?'确定':v==='del'?'退格':v,v==='ok'?'delay/custom':'digit/'+v,32+i%3*116,83-Math.floor(i/3)*62,102,v==='ok'));return;
   }
-  ['进度定位','Boss 再战','旧档恢复'].forEach((label,i)=>{
-   const x=(i-1)*242;
+  const tabs=this.bosses.length>1?[0,1,2]:[0,2];
+  tabs.forEach((i,index)=>{
+   const label=['进度定位','Boss 再战','验证存档'][i];
+   const x=(index-(tabs.length-1)/2)*242;
    text(label,x,94,216,18,this.tab===i?FeedbackView.color('state.selected'):C.ink,true);click('tab/'+i,x,92,228);
    if(this.tab===i)skin('prep-active-v5',x,76,100,6);
   });
   skin('prep-shell-rule-v5',0,66,734,8);
   skin('prep-skill-row-v5',155,-29,402,178,true);
   const left=-357,x=-212,w=290;
-  const map=(chapter:number)=>UiSkin.sprite(panel,art+'map'+chapter,276*u,118*u).node.setPosition(210*u,-4*u);
   let hint='';
   if(this.tab===0){
    const n=this.node,level=n.level;
@@ -205,7 +204,6 @@ export class QuickPanel {
    }
    text('主线节点 · 可跨级选择',left,-46,w,15,C.gold);
    select(level+' 级 · '+n.name,'chapter',x,-86,w);
-   map(n.chapter);
    text(chapters[n.chapter],-27,33,193,14,C.muted);
    text(place(n.area),-27,6,218,21,C.gold);
    if(n.level>1)select(COMBAT_LOADOUTS[this.family].name,'family',271,20,140);
@@ -213,7 +211,7 @@ export class QuickPanel {
    text('进度',-27,-37,46,14,C.muted);text(n.before,28,-37,312,14);
    text('下一步',-27,-64,49,14,C.muted);text(n.goal,28,-64,312,14);
    text('已分配   属性点 '+attributePointBudget(level)+'    技能点 '+(skillPointBudget(level,level>=11)-n.skills),-27,-92,365,14,C.muted);
-   hint=this.active?'验证中 · 普通旅程不变':this.catalog.recovery?'发现异常验证档 · 可前往旧档恢复':this.current?summary(this.current):'独立验证档 · 普通旅程不变';
+   hint=this.active?'验证中 · 普通旅程不变':this.catalog.recovery?'发现异常验证档 · 可前往验证存档':this.current?summary(this.current):'独立验证档 · 普通旅程不变';
    if(this.active)button(this.returnTitle?'返回主菜单':'返回原旅程','return',40,-146,138);
    else if(this.catalog.recovery)button('检查存档','tab/2',40,-146,138);
    else if(this.current)button('继续上次','continue',40,-146,138);
@@ -230,8 +228,6 @@ export class QuickPanel {
    hud.node('ApplyCurrent',toggle,114*u,0,60*u,28*u).addComponent(GoldPanelToggle).configure({width:60*u,height:28*u,on:this.apply,unit:u,variant:'settings'});
    const canClear=all?Object.keys(this.game.state.receipts).some(k=>k.startsWith('boss:v3:ready:')&&this.game.bossLoot.timing(k.slice(14)).remaining>0):timing.remaining>0;
    button('只清除本轮等待','clear',x,-100,w,false,!this.active||!canClear);
-   map(b.chapter);
-   if(b.image)UiSkin.sprite(panel,art+b.image,134*u,105*u).node.setPosition(255*u,0);
    text(b.name,-27,32,208,18,C.gold);
    const sub=text('',-27,8,222,14,C.muted),clock=text('',-27,-32,220,20,C.gold);
    const fill=node('Wait',155,-62,362,7).addComponent(CompactGraphics);
@@ -252,19 +248,19 @@ export class QuickPanel {
    hint=this.active?'到时可主动挑战 · 首胜奖励只结算一次':'请先进入验证旅程，普通档不受影响';
    button(this.active?'应用间隔':'选择验证进度',this.active?'apply':'tab/0',248,-146,202,true);
   }else{
-   const {entry,kind,label}=this.choice,legacy=kind==='legacy',recover=kind==='recover',empty=kind==='none';
+   const {entry,kind,label}=this.choice,recover=kind==='recover',empty=kind==='none';
    text('可用存档',left,34,w,15,C.gold);select(label,'source',x,-3,w);
    text('上次保存',left,-54,w,15,C.gold);
    text(recover&&this.info?this.info.level+' 级 · '+place(this.info.area):summary(entry),left,-79,w,14);
    text(date(entry),left,-101,w,12,C.muted);
    text('建议恢复方式',-27,25,353,14,C.muted);
-   text(empty?'重新选择进度':legacy?'复制到普通旅程':recover?'确认后重建':kind==='backup'?'恢复验证备份':'直接续接',-27,-1,354,21,C.gold);
+   text(empty?'重新选择进度':recover?'确认后重建':kind==='backup'?'恢复验证备份':'直接续接',-27,-1,354,21,C.gold);
    skin('prep-rule-v5',155,-23,366,5);
    text('恢复到',-27,-48,49,14,C.muted);
    text(empty?'选择等级与主线节点':recover?this.recovery?.name??'无匹配的安全节点':summary(entry),28,-48,314,14);
    text('影响',-27,-79,49,14,C.muted);
-   text(empty?'原有数据保留':legacy?'保留原档和探索数据':recover?'手动配装和后续操作可能丢失':'保留已验证的进度和配装',28,-79,314,14);
-   hint=this.catalog.recovery?'存档异常 · 保留原文，暂停覆盖':legacy?'原键仅供读取 · 不覆盖旧档':'仅影响验证旅程 · 保留普通档';
+   text(empty?'原有数据保留':recover?'手动配装和后续操作可能丢失':'保留已验证的进度和配装',28,-79,314,14);
+   hint=this.catalog.recovery?'存档异常 · 保留原文，暂停覆盖':'仅影响验证旅程 · 保留普通档';
    button(empty?'选择验证进度':label,empty?'tab/0':'restore',248,-146,202,true,recover&&!this.recovery);
   }
   skin('prep-shell-rule-v5',0,-121,734,7);

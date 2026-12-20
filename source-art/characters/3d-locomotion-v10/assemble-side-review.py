@@ -2,7 +2,14 @@
 from pathlib import Path
 import json
 from PIL import Image,ImageDraw,ImageFont
-BASE=Path(__file__).resolve().parent;OUT=BASE/'preview';ROOT=BASE.parents[2]
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;OUT=ART_OUT/'preview';ROOT=BASE.parents[2]
 flat=ROOT/'src/cocos/assets/resources/flat2d/characters/raphael';m=json.loads((flat/'manifest.json').read_text(encoding='utf-8'));a=m['actions']['run']
 f=3;file=a['frameImages'][f];key=str(Path(file).with_suffix('')).replace('\\','/');x,y,w,h=a['frameRectsByImage'][key][12+a['frameIndices'][f]]
 part=Image.open(flat/file).convert('RGBA').crop((x,y,x+w,y+h));origin=a['perFrameOrigins']['left'][f]

@@ -8,6 +8,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
@@ -94,7 +100,7 @@ d.text((852,758),'同一纹理的地面透视示意',font=small,fill='#e3b98e')
 canvas.paste(im.resize((620,226),Image.Resampling.LANCZOS),(850,790))
 d.text((20,955),'原始内部纹样/明暗仅随全局圆形校准变换；无手绘补纹、无换色、无全局亮度增益。',font=small,fill='#d4b193')
 d.text((20,984),'圆心/范围/地面UV不变；低吸收透明光场可与其他特效叠加，实际遮挡与重叠仍待Cocos实录。',font=small,fill='#d4b193')
-preview=HERE/'seal-v35-cloud-material-final.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v35-cloud-material-final.jpg';canvas.save(preview,quality=96,subsampling=0)
 Image.fromarray(np.uint8(flat*255+.5),'RGB').save(HERE/'seal-v35-cloud-material-front.png')
 generation=json.loads((HERE/'cloud-generation.json').read_text(encoding='utf8'))
 core=(line_weight>.80)&(e[...,0]>.20)

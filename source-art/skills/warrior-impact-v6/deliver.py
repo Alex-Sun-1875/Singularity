@@ -4,10 +4,16 @@ from fractions import Fraction
 import hashlib,json,os
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/warrior-impact-v6/final/design/WAR_01'
-OUT=HERE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-impact-v6/final/design/WAR_01')
+OUT=art_work.directory(ART_OUT, 'media')
 data=json.loads((CACHE/'capture.json').read_text(encoding='utf8'))
 assert not data['errors'] and data['info']['player']['skeletons']
 assert data['stats']['maxBlades']>=3 and len(data['overlapFrames'])>=2
@@ -59,6 +65,6 @@ record={'status':'New design candidate, awaiting user art review','priorDirectio
  'skill':'WAR_01','fps':30,'frames':count,'seconds':count/30,'decodedFrames':decoded,'gifMilliseconds':duration,'overlapFrames':data['overlapFrames'],
  'gameHash':data['gameHash'],'graphicsRequested':data.get('graphics'),'events':data['events'],'clips':data['clips'],'reviewInputs':data['reviewInputs'],
  'implementationState':'Design preview only; no production game integration','limitations':'Concept keyframe is a visual target; native preview remains a candidate. TapTap device performance not assessed.'}
-record['files']={str(p.relative_to(HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name!='provenance.json'}
-(HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+record['files']={str(art_work.relative(p, HERE)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name!='provenance.json'}
+(ART_OUT/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 print(json.dumps({'frames':decoded,'fps':30,'seconds':count/30,'overlapFrames':len(data['overlapFrames']),'output':str(movie)},ensure_ascii=False))

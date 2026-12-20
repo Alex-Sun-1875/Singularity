@@ -3,6 +3,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 import importlib.util, json, hashlib, uuid, sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 ROOT=Path(__file__).resolve().parent
 PROJECT=ROOT.parents[2]
 OUTPUT=PROJECT/'src/cocos/assets/resources/ui/combat-relief'
@@ -36,12 +41,13 @@ for i,item in enumerate(assets):
   sheet.alpha_composite(frame.resize((diameter,diameter),Image.Resampling.LANCZOS),(cx-diameter//2,cy-diameter//2))
   d=round(diameter*.56);sheet.alpha_composite(icon.resize((d,d),Image.Resampling.LANCZOS),(cx-d//2,cy-d//2))
  draw.text((cx-22,top+145),item['id'],fill=(225,205,162))
-sheet.convert('RGB').save(ROOT/('pilot-preview.jpg' if pilot else 'isolated-preview.jpg'),quality=94)
+sheet.convert('RGB').save(ART_OUT/('pilot-preview.jpg' if pilot else 'isolated-preview.jpg'),quality=94)
 record['artReview']['export']='Complete: deterministic SVG rasterization and existing Pillow/NumPy metal relief; 128px runtime textures.' if not pilot else 'Representative four-glyph pilot exported; full export pending.'
 (ROOT/'sources.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
 if not pilot:
  credits=OUTPUT/'CREDITS.txt';text=credits.read_text(encoding='utf8')
  attribution='\nPer-skill silhouettes (skill-*.png): Lorc and Delapouite, Game-icons.net, CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/). Pinned upstream sources, authors and SHA-256: source-art/ui/skill-icons-v1/sources.json. Metal-relief adaptation by this project.\n'
  if 'Per-skill silhouettes' not in text:
-  temp=credits.with_suffix('.txt.tmp');temp.write_text(text+attribution,encoding='utf8',newline='\n');temp.replace(credits)
+  with art_work.staging(__file__) as staging:
+   temp=staging/credits.name;temp.write_text(text+attribution,encoding='utf8',newline='\n');temp.replace(credits)
 print(f'Exported {len(assets)} distinct skill glyphs; {sum(a["bytes"] for a in assets):,} PNG bytes.')

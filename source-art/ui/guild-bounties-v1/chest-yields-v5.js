@@ -139,12 +139,22 @@ function createChestYields(game) {
   const bountyGold=game?.bountyGold ?? ((chapter,d)=>(d+3*(chapter-1))*(d===20?2:1));
   function settlement(kind,cfg,means) {
     const base=blank(),loot=blank(),{level,chapter,ring}=cfg;
-    const thresholds=bountyFaces[Math.floor(level/10)],ranges=game?.bountyBands?.(level);
+    const thresholds=bountyFaces[Math.floor(level/10)];
     const rolls=rollsFor(kind,ring);
     for(const {score,p} of dice(rolls)){
       const tier=tierFor(kind,score);
       if(kind==='ordinary'||kind==='legend'){
-        const gem=ranges?ranges.find(b=>score<=b.hi).tier:1+thresholds.findIndex(h=>score<=h);
+        if(game?.bountyContents){
+          add(base,{gold:bountyGold(chapter,score),drills:1},p);
+          add(loot,{boxes:1,['b'+tier]:1},p);
+          const share=kind==='legend'?1:level>=game.stoneUnlock?1/3:0;
+          for(const d of dice(rollCount(tier,ring))){
+            const r=game.bountyContents(tier,d.score,level,chapter);
+            add(loot,{gems:r.stones,['g'+r.stoneTier]:r.stones},share*p*d.p);
+          }
+          continue;
+        }
+        const gem=1+thresholds.findIndex(h=>score<=h);
         add(base,{gold:bountyGold(chapter,score),drills:1,gems:1,['g'+gem]:1},p);
       }else if(!tier&&kind==='room')base.iron+=p;
       if(tier)add(loot,means[tier-1],p);

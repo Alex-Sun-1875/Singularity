@@ -1,11 +1,17 @@
 from pathlib import Path
 import json,hashlib,sys,shutil
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];MIRROR=Path('C:/Users/Alexa/AppData/Local/Temp/Singularity-weapons-final-20261109');sys.path.insert(0,str(ROOT/'tools/model-pipeline'))
 from weapon_carry_calibration import apply_bow_carry_calibration
 def read(p):return json.loads(p.read_text(encoding='utf-8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def write(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
-proof=read(BASE/'preservation.json');views=read(BASE/'runtime/after/report.json');shots=read(BASE/'runtime/all-bows-review.json');controls=read(BASE/'runtime/carry-controls.json');art=read(BASE/'art-review.json');data=read(BASE/'calibration.json')
+proof=read(BASE/'preservation.json');views=read(ART_OUT/'runtime/after/report.json');shots=read(ART_OUT/'runtime/all-bows-review.json');controls=read(ART_OUT/'runtime/carry-controls.json');art=read(BASE/'art-review.json');data=read(BASE/'calibration.json')
 assert len(views['ids'])==7 and len(views['records'])==78 and not views['errors']
 assert all(r['correctParent']and r['backBone']=='spine_02'and r['separateBackSocket']and r['localError']<1e-6 and r['skins']==16 for r in views['records'])
 for r in views['records']:

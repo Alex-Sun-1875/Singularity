@@ -1,6 +1,8 @@
 # 黑冠城的夜色与街道 · 2026-12-16
 
-[八处夜间实景](streets.jpg) · [同机位街景对比](comparison.jpg) · [第三章河湾对比](river-comparison.jpg) · [黑冠城夜景原画](night-city.png)
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
+[八处夜间实景](streets.jpg) · 同机位街景对比 · 第三章河湾对比 · [黑冠城夜景原画](night-city.png)
 
 ## 区域和实景
 

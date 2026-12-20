@@ -38,7 +38,7 @@ test('XP spends new skill points in combat without changing the accepted cast or
  const action=s.action,cast=s.combat.casts[0];assert.equal(cast?.rank.rank,1);
  assert.equal(g.allocationAvailability().available,false);
  s.combat.cooldowns.COM_01=2.25;
- assert.ok(g.awardExperience('M1_XP_1'));assert.ok(p.learned.WAR_01>1);
+ assert.ok(g['gainExperience']('fixture:in-combat',cumulativeXp(3)-p.totalXp));assert.ok(p.learned.WAR_01>1);
  assert.equal(g.automaticSkillUpgradeTime('WAR_01'),s.time);
  assert.equal(s.action,action);assert.equal(s.combat.casts[0],cast);assert.equal(s.combat.cooldowns.COM_01,2.25);
  const events=tick(g,.6);
@@ -55,7 +55,7 @@ test('combat blocks allocation at a checkpoint and both point plans can be chang
  const baseline=Object.fromEntries(Object.entries(p.learned).map(([id,r])=>[id,r?1:0])),attributes={...p.attributes,strength:11};
  g.enter(area([{id:'danger',kind:'raider',x:0,z:6,hp:1000}]));
  assert.equal(g.applySkillPlan(baseline),false);assert.equal(g.applyAttributePlan(attributes,g.attributePlanToken()),false);
- g.enter({...area(),id:'S03',checkpoint:false},{x:12,z:12});
+ g.enter({...area(),id:'S19',checkpoint:false},{x:12,z:12});
  assert.equal(g.forgingAvailability().available,false);
  assert.ok(g.applySkillPlan(baseline));assert.ok(g.applyAttributePlan(attributes,g.attributePlanToken()));assert.ok(g.respecAttributes());
  assert.equal(p.skillPoints,12);assert.equal(p.unspentPoints,attributePointBudget(p.level));assert.equal(g.state.player.hp,50);assert.equal(g.state.player.gold,123);assert.ok(Object.values(p.learned).every(r=>r===1));
@@ -76,9 +76,9 @@ test('intrinsic and unspent points, active-class vitality and diminishing return
 test('allocated ranks and exact point balance survive verified save and load; forged budget is rejected',()=>{
  const g=fresh(),p=g.state.progression;assert.ok(g.applySkillPlan({...p.learned,THU_02:5,THU_P2:2}));assert.ok(g.allocateAttribute('vitality',5));
  const m=new Memory(),store=new SaveStore(m);assert.ok(store.write(g).ok);const restored=new SaveStore(m).load(world).session!;assert.deepEqual(restored.state.progression,p);assert.equal(restored.state.progression.skillPoints,1);
- const field={...area(),id:'S03',checkpoint:false};restored.enter(field,{x:12,z:12});
+ const field={...area(),id:'S19',checkpoint:false};restored.enter(field,{x:12,z:12});
  const auto=new Automation();auto.setMode('quest');
- assert.deepEqual(auto.update(restored,world,{S03:field},.02),{input:{x:0,z:0},prepare:true});
+ assert.deepEqual(auto.update(restored,world,{S19:field},.02),{input:{x:0,z:0},prepare:true});
  assert.ok(restored.allocateAutomaticProgression().some(event=>event.type==='auto_allocate'));
  assert.equal(restored.state.progression.skillPoints,0);
  assert.deepEqual(restored.state.progression.attributes,{strength:10,dexterity:10,intellect:10,vitality:15});
@@ -307,7 +307,7 @@ test('journey pays the same quoted reward shown in its preview exactly once and 
 test('eighty levels preserve authored early XP and use bounded combat and point growth',()=>{
  assert.equal(CAMPAIGN_MAX_LEVEL,80);assert.equal(CAMPAIGN_TOTAL_EXPERIENCE,939730);
  assert.deepEqual(CAMPAIGN_PHASES.map(p=>[p.level,p.endLevel]),[[1,10],[11,20],[21,30],[31,40],[41,50],[51,60],[61,70],[71,80]]);
- assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),BUILD_PROFILE.name==='release'?[1,2]:[1,2,3]);
+ assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),[1]);
  for(let i=1;i<=20;i++)assert.equal(xpToNext(i),100+55*(i-1)+25*(i-1)**2);
  assert.equal(xpToNext(21)-xpToNext(20),150);assert.equal(xpToNext(79)-xpToNext(78),150);assert.equal(xpToNext(80),0);
  assert.deepEqual([20,30,40,50,60,70,80].map(combatBudgetLevel),[20,24,28,32,35,38,40]);
@@ -331,10 +331,10 @@ test('normal rewards stop at the released level cap and a partially credited tas
  assert.equal(creditedXp(p,key),3);assert.equal(g.huntingExperience().remaining,0);
  assert.ok(g.state.player.gold>0);assert.equal(g.journey.complete(task.id),false);
  const earned=tick(g,.02).filter(event=>event.type==='experience');assert.deepEqual(earned.map(event=>event.value),[3]);
- const scene={...area([{id:'cap-guard',kind:'raider',x:0,z:1,hp:1}]),id:'S03'};
+ const scene={...area([{id:'cap-guard',kind:'raider',x:0,z:1,hp:1}]),id:'S19'};
  g.enter(scene);const enemy=g.state.enemies[0];enemy.hp=0;
  const events=tick(g,.02);assert.equal(events.some(event=>event.type==='experience'),false);
- assert.equal(g.state.receipts['kill:S03:cap-guard'],true);assert.equal(p.totalXp,cap);
+ assert.equal(g.state.receipts['kill:S19:cap-guard'],true);assert.equal(p.totalXp,cap);
  const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.progression.level,limit);
  assert.equal(restored.journey.rewardView(task).experience,3);assert.equal(restored.state.receipts[key],true);
 });

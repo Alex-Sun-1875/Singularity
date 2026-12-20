@@ -2,6 +2,12 @@
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
 PROFILE=json.loads((BASE/'shape-profile.json').read_text(encoding='utf8'))
@@ -43,7 +49,7 @@ def main():
     d.line([screen(upright(p)) for p in back],fill='#f4cd77',width=2)
     label(d,(692,864),'仅校对外形；不是最终气浪材质或动画帧',19,fill='#aab9c4')
     label(d,(22,897),'青线：内侧刃线     金线：外侧刀背     保持长窄刀身、下部宽腹和回弯刀尖',20)
-    canvas.save(BASE/'reference-shape-check.jpg',quality=95,subsampling=0)
+    canvas.save(ART_OUT/'reference-shape-check.jpg',quality=95,subsampling=0)
     print('Saved reference-shape-check.jpg')
 
 if __name__=='__main__':main()

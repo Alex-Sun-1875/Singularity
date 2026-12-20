@@ -97,6 +97,8 @@ QuestTracker与AutomationHud先前各自调用batchHudFrameBase追加底色，�
 
 进一步核对后，准备界面的D.frame.asset还使用512×512的double-gold-frame-rpg-v4边框，且原预热层始终加载它。因此矩形图集纳入底纹、标准边框、RPG边框三张图，尺寸1548×516；胶囊图集纳入底纹、边框两张图，尺寸1032×132。两者保留全部原始RGBA像素和两像素复制边缘，无缩放／旋转／生成式编辑／mip。原图区和全部边缘逐像素等于原图及其clamp边缘扩展，九宫格参数、originalSize与节点缩放保持原样。
 
+2026-12-21 更新：以上三张图的布局为当时的测量条件。现行矩形图集仅包含底纹和通用金框，尺寸为 1032×516。小面板也使用通用金框，HUD 图集不再保留旧框。资源生成与校验见[暗金面板公共组件](../design/gold-panel-components.md)。
+
 UiSkin沿用已存在的原生SpriteFrame区域路径，仅在dynamicAtlasManager.enabled=false时选择静态图集；默认Web策略继续读取原图。新增GoldFrameAtlas.ts由原有Pillow工具生成，纹理、来源、哈希与布局均有provenance。没有自定义材质、运行时拼图或渲染器私有访问。
 
 首次图集构建发现PreparationResources直接加载原图，导致原图与图集重复常驻。现由UiSkin.texturePath统一解析绘制和纯纹理预热的路径，预热先去重再加载实际纹理，仍不租用可绘制SpriteFrame。新图集不引入额外永久框架租约；维持既有PreparationResources整场景预热生命周期。初始四图方案不是最终版本，相关报告另存acceptance-review，未覆盖原始数据。

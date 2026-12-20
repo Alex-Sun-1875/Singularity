@@ -3,6 +3,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance, ImageChops
 import numpy as np
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 OUT=Path(__file__).resolve().parent
 ROOT=OUT.parents[2]
@@ -113,7 +119,7 @@ equipment.alpha_composite(chosen,(638,232))
 equipment.alpha_composite(tile(91,91,False),(84,487))
 region=equipment.crop((1066,65,1545,230))
 equipment.paste(muted_smoke(region),(1066,65))
-equipment.convert('RGB').save(OUT/'equipment-context-revised.png',optimize=True)
+equipment.convert('RGB').save(ART_OUT/'equipment-context-revised.png',optimize=True)
 
 # The list keeps its existing row centres and five visible rows.
 skills=clean[1].convert('RGBA')
@@ -140,7 +146,7 @@ for index,(name,role,level) in enumerate(zip(names,roles,levels)):
     d.text((100,57),role,font=role_font,fill='#B4A083',anchor='lm')
     d.text((552,37),level,font=f(25),fill='#D1BE98' if index<3 else '#AD9774',anchor='rm')
     skills.alpha_composite(row,(381,107+84*index))
-skills.convert('RGB').save(OUT/'skills-context-revised.png',optimize=True)
+skills.convert('RGB').save(ART_OUT/'skills-context-revised.png',optimize=True)
 
 # Review is tied to actual screenshots, with equal crop scales in both columns.
 board=Image.new('RGB',(1600,1070),'#100D0A')
@@ -162,11 +168,11 @@ sk_after=skills.crop(skillbox).convert('RGB').resize((714,302),Image.Resampling.
 board.paste(sk_before,(58,621));board.paste(sk_after,(826,621))
 d.text((58,979),'细铜边与原材质保留；选中只增加青灰内衬和柔和压边。',font=f(22),fill='#B9AA8D')
 d.text((1542,1030),'候选设计 · 尚未接入游戏',font=f(18),fill='#9D8C73',anchor='rm')
-board.save(OUT/'selection-before-after.png',optimize=True)
+board.save(ART_OUT/'selection-before-after.png',optimize=True)
 
 combined=Image.new('RGB',(1562,1460),'#100D0A')
 combined.paste(equipment.convert('RGB'),(0,0));combined.paste(skills.convert('RGB'),(0,738))
-combined.save(OUT/'revised-context-panels.png',optimize=True)
+combined.save(ART_OUT/'revised-context-panels.png',optimize=True)
 
 review_path=OUT/'review.json'
 review=json.loads(review_path.read_text(encoding='utf-8'))
@@ -177,4 +183,4 @@ review['composition']['annotationCleanup']='Pillow/NumPy local neighbor fill rem
 review['composition']['font']='Existing bundled rpg-serif-v2.ttf, with original compact list centres and no new runtime rules.'
 review['composition']['fontFallback']='The bundled subset lacks 辅; that role label uses the existing Windows SimSun font in this static composition only.'
 review_path.write_text(json.dumps(review,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print(json.dumps({'comparison':str(OUT/'selection-before-after.png'),'context':str(OUT/'revised-context-panels.png')},ensure_ascii=False))
+print(json.dumps({'comparison':str(ART_OUT/'selection-before-after.png'),'context':str(ART_OUT/'revised-context-panels.png')},ensure_ascii=False))

@@ -9,7 +9,7 @@ SOURCE=Path(os.environ.get('SINGULARITY_CHARACTER_SOURCE',ROOT/'source-art/chara
 def aim(obj,target):obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
 
 def render(identity,draft=False):
-    path=Path(sys.argv[sys.argv.index('--input')+1]) if '--input' in sys.argv else (ROOT/'src/.tmp/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend'))
+    path=Path(sys.argv[sys.argv.index('--input')+1]) if '--input' in sys.argv else (ROOT.parent/'Singularity-asset-archive/work/character-fidelity'/('draft-'+identity+'.blend') if draft else SOURCE/(identity+'.blend'))
     bpy.ops.wm.open_mainfile(filepath=str(path))
     for im in bpy.data.images:
         if not im.filepath or im.filepath.startswith('<'):continue
@@ -41,7 +41,7 @@ def render(identity,draft=False):
         bpy.ops.object.light_add(type='AREA',location=pos);light=bpy.context.object;light.data.energy=energy;light.data.shape='DISK';light.data.size=size;aim(light,(0,0,1))
     bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.008));floor=bpy.context.object
     material=bpy.data.materials.new('ProofGround');material.diffuse_color=(.18,.17,.15,1);floor.data.materials.append(material)
-    folder=ROOT/'src/.tmp/character-fidelity/proofs' if draft else SOURCE/'previews/library-fidelity'
+    folder=ROOT.parent/'Singularity-asset-archive/work/character-fidelity/proofs' if draft else ROOT.parent/'Singularity-asset-archive/work/characters/previews/library-fidelity'
     folder.mkdir(parents=True,exist_ok=True)
     if '--actions' in sys.argv:
         camera.location=(-2.5,-5,1.3);aim(camera,(0,0,.95));camera.data.ortho_scale=2.3

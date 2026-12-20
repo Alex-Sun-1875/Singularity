@@ -18,6 +18,7 @@ from scipy import ndimage as ndi
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
+WORK = HERE.parents[4] / 'Singularity-asset-archive/work/2d-concepts' / HERE.name
 ROOT = HERE.parents[3]
 ACTOR = ROOT / 'src/cocos/assets/resources/flat2d/characters/raphael'
 sys.path.insert(0, str(HERE.parent / 'local-qwen21-unified-v3'))
@@ -161,6 +162,7 @@ def corrected(action, direction, phase):
 
 
 def pilot():
+    WORK.mkdir(parents=True, exist_ok=True)
     items = [('explore_run_W07', 'right', 8), ('explore_walk_W01', 'up', 4)]
     board = Image.new('RGB', (8 * 180, 4 * 292), '#22211f')
     draw = ImageDraw.Draw(board)
@@ -177,9 +179,9 @@ def pilot():
                 board.paste(thumb, (phase * 180, y + 22), thumb)
                 draw.text((phase * 180 + 3, y), f'{"BEFORE" if i == 0 else "CANDIDATE"} {direction} {phase}', font=font, fill='white')
             if action == 'explore_walk_W01':
-                after.save(HERE / f'back-walk-candidate-{phase}.png')
-    board.save(HERE / 'pilot.jpg', quality=94)
-    (HERE / 'pilot-grading.json').write_text(json.dumps(reports, indent=2), encoding='utf-8')
+                after.save(WORK / f'back-walk-candidate-{phase}.png')
+    board.save(WORK / 'pilot.jpg', quality=94)
+    (WORK / 'pilot-grading.json').write_text(json.dumps(reports, indent=2), encoding='utf-8')
 
 
 def digest(path):
@@ -196,7 +198,7 @@ def movement(name):
 
 
 def prepare_candidate():
-    candidate = HERE / 'candidate-runtime'
+    candidate = WORK / 'candidate-runtime'
     if (HERE / 'prepare-report.json').is_file():
         previous = json.loads((HERE / 'prepare-report.json').read_text('utf-8'))
         if previous['sourceManifestSHA256'] != digest(ACTOR / 'manifest.json'):
@@ -360,11 +362,11 @@ def install():
     for image, expected in report['sourcePNGs'].items():
         if digest(ACTOR/image) != expected or digest(str(ACTOR/image)+'.meta') != report['metadataSHA256s'][image]:
             raise ValueError('Source or metadata changed: ' + image)
-        if digest(HERE/'candidate-runtime'/image) != report['candidatePNGs'][image]:
+        if digest(WORK / 'candidate-runtime'/image) != report['candidatePNGs'][image]:
             raise ValueError('Candidate changed since preparation: ' + image)
     for image in report['candidatePNGs']:
-        (ACTOR/image).write_bytes((HERE/'candidate-runtime'/image).read_bytes())
-    (ACTOR/'manifest.json').write_bytes((HERE/'candidate-runtime/manifest.json').read_bytes())
+        (ACTOR/image).write_bytes((WORK / 'candidate-runtime'/image).read_bytes())
+    (ACTOR/'manifest.json').write_bytes((WORK / 'candidate-runtime/manifest.json').read_bytes())
     write_json(HERE/'install-report.json', dict(status='installed; runtime verification pending',
         manifestSHA256=digest(ACTOR/'manifest.json'), pngCount=len(report['candidatePNGs']), metadataPreserved=True))
     print('Installed reviewed locomotion frames; all existing metadata/UUIDs retained.', flush=True)

@@ -1,5 +1,7 @@
 # 人物、装备、技能与工坊整体整理 v9
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-11，复查四个主面板、锻造配方、强化传承、外观和装备锻印。沿用已确认的背景、人物、插画、圆角装备框和神器四角纹饰，本轮没有新生图、下载或新增依赖。
 
 修正内容：
@@ -10,7 +12,7 @@
 - 外观页统一使用已接入的衬线字体，重排筛选、物品格和底部操作的触控间距。移除与装备页重复且会压到发型、旋转按钮的穿戴槽，人物预览保留发型和左右旋转；装备主面板的主副手仍并排位于人物脚下。
 - 装备锻印统一字体、公共状态颜色、金色主要按钮与深色次要按钮；武器奖励复用装备页插画，正文不小于 12 逻辑像素。「已获得」标签与图标分开，长装备说明可滚动查看，底部按钮间距至少 8 逻辑像素。
 
-[四个主面板](review/overview.jpg) · [外观、锻印与传承](review/secondary.jpg)。验证使用隔离浏览器存档与现有规则接口构造审阅状态，不覆盖用户存档；截图直接来自 Cocos 运行画面，只进行缩放、裁切和排版。四个主面板与次级界面的视口、字体、滚动条、触控尺寸和间隔检查见 [运行记录](../../../src/cocos/test-results/ui-polish-v9/runtime-review.json)。[锻印滚动、摇骰与领取](../../../src/cocos/test-results/ui-polish-v9/dice-review.json)、[1级新档换装](../../../src/cocos/test-results/ui-polish-v9/fresh-review.json)分别记录。代码检查、构建与源码镜像一致性见 [构建记录](build-source-review.json)，现有规则测试 111 项通过。
+四个主面板 · 外观、锻印与传承。验证使用隔离浏览器存档与现有规则接口构造审阅状态，不覆盖用户存档；截图直接来自 Cocos 运行画面，只进行缩放、裁切和排版。四个主面板与次级界面的视口、字体、滚动条、触控尺寸和间隔检查见 [运行记录](../../../src/cocos/test-results/ui-polish-v9/runtime-review.json)。[锻印滚动、摇骰与领取](../../../src/cocos/test-results/ui-polish-v9/dice-review.json)、[1级新档换装](../../../src/cocos/test-results/ui-polish-v9/fresh-review.json)分别记录。代码检查、构建与源码镜像一致性见 [构建记录](build-source-review.json)，现有规则测试 111 项通过。
 
 [打开本地试玩](http://127.0.0.1:7469/?view=2d&player=3d&progression=natural&preview=ui-polish-v9-20261111)，[同步记录](../../../src/cocos/test-results/ui-polish-v9/default-preview.json)。
 

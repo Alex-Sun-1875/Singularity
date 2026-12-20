@@ -8,6 +8,12 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=next(p for p in HERE.parents if (p/'src/cocos').is_dir())
@@ -220,7 +226,7 @@ d.text((762,419),'后侧放大：双圈、圈间曲纹、内环与三回旋根�
 im=Image.fromarray(np.uint8(np.clip(flat,0,1)*255+.5),'RGB')
 canvas.paste(im.resize((580,580),Image.Resampling.LANCZOS),(80,450))
 canvas.paste(im.crop((285,30,780,525)).resize((580,580),Image.Resampling.LANCZOS),(832,450))
-preview=HERE/'seal-v35-complete-reference-and-front-coherent.jpg';canvas.save(preview,quality=96,subsampling=0)
+preview=ART_OUT/'seal-v35-complete-reference-and-front-coherent.jpg';canvas.save(preview,quality=96,subsampling=0)
 Image.fromarray(np.uint8(np.clip(flat,0,1)*255+.5),'RGB').save(HERE/'seal-v35-material-front.png')
 Image.fromarray(np.uint8(missing*255+.5),'L').save(HERE/'repair-only-mask.png')
 sha=lambda q:hashlib.sha256(q.read_bytes()).hexdigest()

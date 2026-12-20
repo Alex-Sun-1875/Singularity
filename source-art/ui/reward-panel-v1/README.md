@@ -11,7 +11,7 @@
 
 ## 结算金边
 
-[设计稿、旧版和新版对照](frame-comparison.png) · [三件与六件奖励的左上角放大对照](frame-detail.png)
+设计稿、旧版和新版对照（已归档） · [三件与六件奖励的左上角放大对照](frame-detail.png)
 
 从三项稿的 (491, 45) 取 864 × 734 的外框，沿内缘和卷叶轮廓保留金属部分。四角各保留原始 64 × 64 像素，只沿直边长度方向缩短采样，输出 384 × 320 的透明九宫格。要复现切图，在已安装 Cocos 项目依赖和 Chrome 的环境中，从仓库根目录运行 `node source-art/ui/reward-panel-v1/export-frame.cjs`。
 

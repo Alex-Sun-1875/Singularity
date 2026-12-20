@@ -5,11 +5,17 @@ import importlib.util,json
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 import av
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
-CACHE=HERE.parents[2]/'src/.tmp/fire-ground-vents-v9/final'
-PREVIOUS_CACHE=HERE.parents[2]/'src/.tmp/fire-kit-revision-v7/final'
-MEDIA=HERE/'media';FPS=30
+CACHE=art_work.path('fire-ground-vents-v9/final')
+PREVIOUS_CACHE=art_work.path('fire-kit-revision-v7/final')
+MEDIA=art_work.directory(ART_OUT, 'media');FPS=30
 spec=importlib.util.spec_from_file_location('fire_v5_media',HERE.parent/'fire-spells-design-v5/media.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 ORDER=['FIR_04','FIR_05','FIR_02']
@@ -98,7 +104,7 @@ def verify():
  active=[a['key'] for m in jet['metrics'] for a in m['active']]
  assert all(any(':lowfire:'+str(i)+':' in k for k in active) for i in range(5))
  results['productIntegration']=False
- (HERE/'verification.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(results,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(results,ensure_ascii=False),flush=True)
 
 def main():
@@ -135,7 +141,7 @@ def main():
    stream=container.streams.video[0];count=sum(1 for _ in container.decode(video=0))
    assert count>0 and float(stream.average_rate)==30
    results[file.name]={'frames':count,'fps':30,'dimensions':[stream.width,stream.height]}
- (HERE/'media-validation.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'media-validation.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
  print(json.dumps(results),flush=True)
 
 if __name__=='__main__':main()

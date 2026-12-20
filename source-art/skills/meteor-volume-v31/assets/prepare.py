@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib,json,uuid
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -85,8 +91,8 @@ dark=composite([40,49,44]);mid=composite([86,80,70])
 preview.paste(dark.resize((1060,530)),(30,42))
 d.text((12,585),'重复接缝检视（两次连续U，缩略） / 用材质opacity控制叠层通透，未掏空body',font=small,fill='#eac187')
 for i in range(2):preview.paste(mid.resize((540,270)),(20+i*540,610))
-preview.save(HERE/'material-preview.jpg',quality=95,subsampling=0)
-image.getchannel('A').save(HERE/'alpha-preview.png')
+preview.save(ART_OUT/'material-preview.jpg',quality=95,subsampling=0)
+image.getchannel('A').save(ART_OUT/'alpha-preview.png')
 record=dict(generation=dict(tool='OpenAI image_gen built-in cloud tool',status='completed',localModelInference=False,prompt='prompt.txt',original=SOURCE.name,originalSize=original.size,originalSha256=sha(SOURCE)),
     processing='Deterministic Pillow/NumPy engineering only. Preserve full orange-gold body and broad folds; smooth alpha remap of original body to .79..88; premultiplied aspect-preserving resize, 128px same-source U overlap, soft upper/lower fringe and exact matching U edge pixels.',
     output=dict(name=NAME,path=str((RES/(NAME+'.png')).relative_to(ROOT)),size=[W,H],singleTexture=True,straightRGBA=True,sha256=sha(RES/(NAME+'.png')),pngBytes=(RES/(NAME+'.png')).stat().st_size,rgbaMemoryBytes=W*H*4),

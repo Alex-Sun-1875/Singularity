@@ -1,6 +1,12 @@
 """Pose-specific cap-safe back-run adapter; local pixels, no model/network."""
 from pathlib import Path
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode = True
 import importlib.util
 import json
@@ -199,10 +205,10 @@ def finalize_back_run(raw_path,body_candidate_path=None):
     assert np.array_equal(result[outside],a[outside])
     assert np.array_equal(result[:,:,3],a[:,:,3])
     assert np.array_equal(result[layers['cap_mask']==255],layers['cap'][layers['cap_mask']==255])
-    Image.fromarray(result).save(HERE/'candidate-rgba.png')
+    Image.fromarray(result).save(ART_OUT/'candidate-rgba.png')
     report.update({'raw_path':str(Path(raw_path).resolve()),'raw_sha256':TOOLS.sha(raw_path),
         'base_guide_path':str(HERE/'merged-guide-rgba.png'),
-        'candidate_path':str(HERE/'candidate-rgba.png'),'candidate_sha256':TOOLS.sha(HERE/'candidate-rgba.png'),
+        'candidate_path':str(ART_OUT/'candidate-rgba.png'),'candidate_sha256':TOOLS.sha(ART_OUT/'candidate-rgba.png'),
         'merged_model_pixels_used':int((effective>0).sum()),'model_alpha_discarded':True,
         'final_cap_core_original_rgba_exact':True,'final_hand_core_original_rgba_exact':True,
         'model_changed_pixels_outside_merged_edit_mask':0,

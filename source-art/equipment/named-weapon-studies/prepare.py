@@ -6,6 +6,11 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage as nd
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
 
 def largest(m):
     labels,n=nd.label(m)
@@ -48,7 +53,7 @@ def staff_mesh(staff,dest):
                 a=(j-1)*N+s;b=(j-1)*N+(s+1)%N;indices.extend([a,b,a+N,b,b+N,a+N])
     (dest/'staff-mesh.json').write_text(json.dumps(dict(positions=verts,normals=normals,uvs=uv,indices=indices),separators=(',',':')))
 if __name__=='__main__':
-    ap=argparse.ArgumentParser();ap.add_argument('output',type=Path);dest=ap.parse_args().output;dest.mkdir(parents=True,exist_ok=True)
+    ap=argparse.ArgumentParser();ap.add_argument('output',type=Path,nargs='?',default='named-weapon-review');dest=art_work.path(ap.parse_args().output);dest.mkdir(parents=True,exist_ok=True)
     root=Path(__file__).resolve().parent;im=Image.open(root/'concepts.png').convert('RGB');w,h=im.size
     for i,name in enumerate(['sword','bow','staff']):
         art=cut(im.crop((i*w//3,0,(i+1)*w//3,h)))

@@ -4,6 +4,11 @@ import importlib.util
 import json
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'source-art/maps/waypoints-balanced-v3'
@@ -61,7 +66,7 @@ def main():
         draw = ImageDraw.Draw(preview)
         draw.text((18, 526), 'PREVIOUS', fill='white')
         draw.text((530, 526), 'BALANCED: SAME SYMBOLS, BOLDER STROKES', fill='white')
-        preview.save(SOURCE / ('comparison-' + name + '.jpg'), quality=92)
+        preview.save(art_work.mirror(SOURCE) / ('comparison-' + name + '.jpg'), quality=92)
     print(json.dumps(record, ensure_ascii=False))
 
 

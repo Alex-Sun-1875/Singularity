@@ -1,8 +1,10 @@
 # 当前技能特效局部优化审稿
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 这轮使用当前 Cocos 实现的动作、模型、弹道和材质入口，录制当前版与局部优化版。两个版本使用同一个 Web 导出和斜向机位，便于观察技能沿攻击方向的纵深。新增审稿文件位于本目录，候选模块只在录制器的响应中替换。
 
-[原速动态对照](media/current-vs-refined.mp4) · [优化版单画面](media/refined-full-size.mp4) · [雷系动图](media/thunder-comparison.gif) · [火系动图](media/fire-comparison.gif)
+原速动态对照 · 优化版单画面 · 雷系动图 · 火系动图
 
 ## 本轮调整
 

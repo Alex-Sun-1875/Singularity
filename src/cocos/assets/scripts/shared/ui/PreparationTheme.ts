@@ -2,6 +2,8 @@ import {UI_METRICS as M} from './UiMetrics';
 import type {FeedbackRole} from './FeedbackPalette';
 
 export const PANEL_CORNERS={logical:M.radius.card,skillSource:48,skillSlice:56,rowSource:32} as const;
+// Both hairstyle pickers use painted busts with a collar, separate from the full figure's head overlay.
+export const hairstyleCardArt=(id:string)=>'appearance-hair-card-'+id;
 type Insets=readonly [number,number,number,number];
 type SkinDefinition={readonly asset:string;readonly insets?:Insets};
 const skin=(name:string,version:'v2'|'v5'|'v6'|'v7'|'v8'='v2',insets?:Insets):SkinDefinition=>({asset:`prep-${name}-${version}`,insets});
@@ -58,7 +60,7 @@ export const PREPARATION_DESIGN={
  /** Per-side spacing inside local cards and columns; dividers extend beyond text. */
  contentInsets:{text:M.space.panel,rule:M.space.control},
  shell:{safeHeightFraction:354/390,safeWidthFraction:.96,minUsableHeightLogical:320,referenceMinWidthLogical:1000,backdropAlpha:112,margin:18,contentTop:32,contentBottom:342},
- frame:{asset:'double-gold-frame-rpg-v4',pixelScaleLogical:.5,clipInsetSource:14,clipRadiusSource:12},
+ frame:{pixelScaleLogical:.5,clipInsetSource:14,clipRadiusSource:12},
  header:{visibleHeightLogical:40,referenceCenterY:16,referenceHitHeight:28,visualOffsetLogical:10,tabWidth:72,tabMinimumGap:8,trailingGapLogical:18,decorationGapLogical:2,underlineOffset:13,underlineWidth:82,underlineHeight:7,logoX:82,logoWidth:70,logoHeight:19,compactLogoWidth:66,compactLogoHeight:22,leftSeparatorX:128,rightSeparatorX:782,separatorHeight:12,closeFont:21,coinX:712,coinSize:16,goldX:754,goldWidth:57,goldFont:16},
  footer:{buttonWidth:144,rightInset:12,buttonHeight:34,fire:{x:34,width:30,height:31},statusX:54,statusMinFont:12,statusMaxFont:14,returnArrowSize:16,returnArrowInset:20,returnTextOffset:11},
  artwork:{coin:'rpg-coin-v2',campfire:'rpg-campfire-v2',footerRule:'rpg-footer-rule-v4',offhand:'rpg-painted-offhand-v5',familyPaintings:{WAR:'rpg-profession-war-v1',BOW:'rpg-profession-bow-v1',FIR:'rpg-profession-fir-v1',THU:'rpg-profession-thu-v1'},mainWeaponIcons:{WAR:'rpg-family-war-v3',BOW:'prep-weapon-bow-v5',FIR:'rpg-family-fir-v3',THU:'rpg-family-thu-v3'}},

@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -46,6 +52,6 @@ for row, (name, cols, rows, frame) in enumerate(specs):
         dst[y:y+cell.height, left:left+cell.width] = q[:, :, :3]*alpha*lift + dst[y:y+cell.height, left:left+cell.width]*(1-alpha*absorption)
         sheet.paste(Image.fromarray(np.uint8(np.clip(dst, 0, 1)*255)), (290+col*270, top+35))
         d.text((305+col*270, top+7), f'opacity × {gain:.2f}', fill='#c7bd9c', font=small)
-sheet.save(HERE/'texture-compositing-review.jpg', quality=94, subsampling=0)
-(HERE/'metrics.json').write_text(json.dumps({'type':'Read-only texture metrics; not native visual validation', 'textures': metrics}, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
+sheet.save(ART_OUT/'texture-compositing-review.jpg', quality=94, subsampling=0)
+(ART_OUT/'metrics.json').write_text(json.dumps({'type':'Read-only texture metrics; not native visual validation', 'textures': metrics}, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
 print(json.dumps(metrics, ensure_ascii=False))

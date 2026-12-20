@@ -5,6 +5,11 @@ import json
 import shutil
 from PIL import Image, ImageFilter
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / 'source-art/maps/waypoints-stone-v4'
@@ -37,12 +42,12 @@ def main():
     sheet.paste(core, (0, 0), core)
     small = core.resize((128, 192), Image.Resampling.LANCZOS)
     sheet.paste(small, (576, 280), small)
-    sheet.save(ART / 'decal-review.jpg', quality=92)
+    sheet.save(art_work.mirror(ART)/'decal-review.jpg', quality=92)
     outputs = []
     for path in [ART/'waystone-rune-generated.png',RUNTIME/'waystone-rune-v4.png',RUNTIME/'waystone-glow-v4.png',RUNTIME/'waystone-floor-v4.png']:
         i=Image.open(path)
         a=np.asarray(i.getchannel('A'))
-        outputs.append({'path':path.relative_to(ROOT).as_posix(),'size':list(i.size),'mode':i.mode,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'alphaAbove128Fraction':float((a>128).mean())})
+        outputs.append({'path':art_work.relative(path, ROOT).as_posix(),'size':list(i.size),'mode':i.mode,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'alphaAbove128Fraction':float((a>128).mean())})
     (ART/'generation.json').write_text(json.dumps({'tool':'OpenAI image_gen built-in cloud','intent':'original reference-guided generation','reference':'https://bg3.wiki/wiki/File:Underdark_Beach_Rune_Circle.png','referenceRole':'hierarchy and environment attachment research, no original game pixels installed','prompt':'prompt.txt','source':str(SOURCE),'generationStatus':'succeeded','artAcceptance':'decal reviewed; runtime pending','processing':'Pillow resize preserving source alpha; separate local alpha blur glow, no generated stone/background','outputs':outputs},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 if __name__ == '__main__':

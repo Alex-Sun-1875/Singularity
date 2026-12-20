@@ -1,7 +1,8 @@
+const artWork = require('../../../tools/art-work.cjs');
 const projectRequire=require('node:module').createRequire(require('node:path').resolve('package.json'));
 const {chromium,devices}=projectRequire('playwright'),fs=require('fs'),path=require('path'),driver=projectRequire('./tools/performance/page-driver.cjs');
 (async()=>{
-const dir=path.resolve('temp/named-weapon-review'), browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});
+const dir=artWork.directory('named-weapon-review'), browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:3,isMobile:true,hasTouch:true,userAgent:devices['iPhone 14'].userAgent});
  page.on('pageerror',e=>console.error('PAGE',String(e)));await page.goto('http://127.0.0.1:7469/?view=2d&player=3d&progression=natural');

@@ -6,7 +6,7 @@ import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {GoldPanelToggle} from '../../shared/ui/GoldPanelToggle';
 import {PreparationControls} from '../../shared/ui/PreparationControls';
-import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
+import {hairstyleCardArt,PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {UI_SETTINGS_REFERENCE as R} from '../../shared/ui/UiChrome';
 import {PreparationSkin} from '../../shared/ui/PreparationSkin';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
@@ -20,8 +20,10 @@ export function renderAppearancePanel(hud:Hud,game:GameSession){
  const stageW=width*.49,stageX=(stageW-width)/2;
  const optionsW=width-stageW-2*gap,optionsX=(stageW+2*gap)/2;
  const styles=hud.hairstyles,selected=styles.find(style=>style.selected);
- PreparationSkin.characterStage(ui,ui.panel,stageX,ui.bodyY,stageW/u,height/u,0,selected&&HAIRSTYLE_ICONS[selected.id]);
+ PreparationSkin.characterStage(ui,ui.panel,stageX,ui.bodyY,stageW/u,height/u);
 
+ const nameWidth=Math.min(stageW,230*unit);
+ ui.button(ui.panel,game.heroName+'  ·  '+pt('name.edit'),stageX,ui.bodyY-(height-ui.hit)/2,nameWidth,'name:edit',true,false,ui.hit);
  const options=hud.node('AppearanceOptions',ui.panel,optionsX,ui.bodyY,optionsW,height);
  const headerH=36*unit,titleY=(height-headerH)/2;
  const title=ui.text(options,pt('appearance.hair'),0,titleY,100*unit,headerH,C.ink,20*unit);
@@ -40,11 +42,9 @@ export function renderAppearancePanel(hud:Hud,game:GameSession){
    const x=(index%columns-(columns-1)/2)*(cardW+gap),y=-cardH/2-Math.floor(index/columns)*(cardH+gap);
    const button=ui.button(list,'',x,y,cardW,'hairstyle:'+style.id,true,false,cardH,undefined,'catalog');
    PreparationControls.skillRowBackground(ui,button,cardW/u,cardH/u,style.selected);
-   const image=HAIRSTYLE_ICONS[style.id];
-   if(image){
+   if(HAIRSTYLE_ICONS[style.id]){
     const k=iconSize/70,left=-cardW/2+4*unit,top=cardH/2-3*unit;
-    UiSkin.asset(button,'opening-collar',70*k,68*k,false).node.setPosition(left+35*k,-top+34*k);
-    UiSkin.sprite(button,image,57.3*k,57.3*k).node.setPosition(left+34.15*k,-top+38.35*k);
+    UiSkin.asset(button,hairstyleCardArt(style.id),70*k,68*k,false).node.setPosition(left+35*k,-top+34*k);
    }
    const name=ui.text(button,style.label.replace(/^银白/,''),iconSize/2,0,cardW-iconSize-12*unit,28*unit,style.selected?F.color('state.selected'):C.ink,D.typography.rowTitle*unit);
    name.horizontalAlign=Label.HorizontalAlign.CENTER;name.enableWrapText=false;name.overflow=Label.Overflow.SHRINK;
@@ -58,7 +58,7 @@ export function renderAppearancePanel(hud:Hud,game:GameSession){
 
  const scale=R.mobileWidth/R.width*unit,toggleW=R.toggleWidth*scale,toggleH=R.toggleHeight*scale;
  const headgearW=6*D.typography.footer*unit+2*gap+toggleW,right=ui.width/2-D.footer.rightInset*u;
- const status=selected?[selected.label,selected.description].filter(Boolean).join(' · '):pt('hero',{level:game.state.progression.level});
+ const status=selected?[selected.label,selected.description].filter(Boolean).join(' · '):pt('hero',{name:game.heroName,level:game.state.progression.level});
  ui.footer(status,[],undefined,{center:{left:right-headgearW-gap,right}});
  const headgear=ui.button(ui.panel,'',right-headgearW/2,ui.footerY,headgearW,'appearance:headgear-toggle',true,false,ui.hit,undefined,'catalog');
  const label=ui.text(headgear,pt('appearance.headgear'),-(gap+toggleW)/2,0,headgearW-toggleW-gap,ui.hit,C.ink,D.typography.footer*unit);

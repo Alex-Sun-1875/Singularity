@@ -1,5 +1,7 @@
 // Render the actual UiChrome paths with lightweight Graphics capture, using the
 // existing TypeScript transpiler + Resvg. No game/runtime behavior is changed.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=__dirname,project=path.resolve(root,'../../..');
 const ts=require(path.join(project,'src/cocos/node_modules/typescript'));
@@ -31,6 +33,6 @@ body+=circle('unified-gold-medallion-v13',740,100,60)+circle('unified-gold-skill
 for(let i=0;i<3;i++)body+=circle('unified-gold-medallion-v13',85+i*80,365,60);
 for(let i=0;i<3;i++)body+=circle('unified-gold-skill-v13',724+i*105,390,i===2?86:64);
 const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="560" viewBox="0 0 1024 560">${body}</svg>`;
-fs.writeFileSync(path.join(root,'isolated-preview-v13.svg'),svg);
-fs.writeFileSync(path.join(root,'isolated-preview-v13.png'),new Resvg(svg).render().asPng());
+fs.writeFileSync(path.join(artOutput,'isolated-preview-v13.svg'),svg);
+fs.writeFileSync(path.join(artOutput,'isolated-preview-v13.png'),new Resvg(svg).render().asPng());
 console.log('Rendered actual UiChrome v13 engraving paths with the exported SVG family.');

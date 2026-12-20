@@ -8,6 +8,12 @@ import json
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageCms, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 SRGB = ImageCms.createProfile("sRGB")
@@ -180,16 +186,16 @@ def audit_main():
     for direction, case, original_name in mapping:
         ref_name = f"explore-idle-{direction}-p0"
         reference = Image.open(inputs[ref_name]["inputPath"]).convert("RGB")
-        current_path = root / "results" / case / "constrained-candidate.png"
+        current_path = art_work.mirror(root) / "results" / case / "constrained-candidate.png"
         current = Image.open(current_path).convert("RGB")
         ref_mask = build_pants_mask(reference, direction, reference=True)
-        ref_mask.save(HERE / f"standing-{direction}-pants-mask.png")
+        ref_mask.save(ART_OUT/f"standing-{direction}-pants-mask.png")
         for name, path, image, mask in [
             (ref_name, Path(inputs[ref_name]["inputPath"]), reference, ref_mask),
             (case, current_path, current, build_pants_mask(current, direction))]:
             records.append({"name": name, "path": str(path), "stats": stats(image, mask)})
         result, report = match_pants(current, reference, direction, mask_output=HERE / f"{case}-pants-mask.png")
-        result.save(HERE / f"{case}-pants-candidate.png")
+        result.save(ART_OUT/f"{case}-pants-candidate.png")
         report["input_source_geometry"] = {
             key: inputs[original_name][key] for key in
             ["canvasSize", "canvasAnchorXY", "nativeToCanvasAffine", "inputSHA256"]

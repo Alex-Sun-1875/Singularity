@@ -2,6 +2,12 @@ from pathlib import Path
 import json, uuid
 import numpy as np
 from PIL import Image, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 here=Path(__file__).resolve().parent
 root=here.parents[2]
@@ -42,7 +48,7 @@ board=Image.new('RGB',(640,182),(24,20,17))
 for i,name in enumerate(colors):
     im=Image.open(target/(name+'.png'));large=im.resize((110,110),Image.Resampling.LANCZOS);small=im.resize((48,48),Image.Resampling.LANCZOS)
     board.paste(large,(i*128+9,3),large);board.paste(small,(i*128+40,126),small)
-board.save(here/'preview.jpg',quality=94)
+board.save(ART_OUT/'preview.jpg',quality=94)
 Image.fromarray(np.round(mask[:,:,0]*255).astype('uint8')).save(here/'interior-color-mask.png')
-(here/'processing.json').write_text(json.dumps({'colors':colors,'output':str(target.relative_to(root)).replace('\\','/'),'files':report,'maskedOnly':True,'unchangedExteriorPixels':int((mask[:,:,0]==0).sum()),'sameAlphaAllColors':True},indent=2)+'\n',encoding='utf-8')
+(here/'processing.json').write_text(json.dumps({'colors':colors,'output':str(art_work.relative(target, root)).replace('\\','/'),'files':report,'maskedOnly':True,'unchangedExteriorPixels':int((mask[:,:,0]==0).sum()),'sameAlphaAllColors':True},indent=2)+'\n',encoding='utf-8')
 print(json.dumps({'icons':len(report),'runtimeBytes':sum(r['bytes'] for r in report),'metalOutsideMaskUnchanged':True}))

@@ -9,11 +9,17 @@ from pathlib import Path
 import av
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-CACHE = ROOT / 'src/.tmp/thunder-noncrossing-v10/validated/refined'
-MEDIA = HERE / 'media'
+CACHE = art_work.path('thunder-noncrossing-v10/validated/refined')
+MEDIA = art_work.directory(ART_OUT, 'media')
 CASES = {'NETWORK_R1': '12 只怪物 · 连锁规则 1 级', 'NETWORK_R5': '12 只怪物 · 连锁规则 5 级', 'CHAIN_R5': '12 只怪物 · 连锁闪电 5 级'}
 
 
@@ -244,7 +250,7 @@ def frame(case, index, result, numbered=False):
 
 
 def comparison_image():
-    before = ROOT / 'src/.tmp/thunder-crowd-v9/probe/refined/NETWORK_R5/022.jpg'
+    before = art_work.path('thunder-crowd-v9/probe/refined/NETWORK_R5/022.jpg')
     after = CACHE / 'NETWORK_R5/022.jpg'
     out = Image.new('RGB', (1920, 610), '#171c24')
     d = ImageDraw.Draw(out)
@@ -314,8 +320,8 @@ def main():
                 'artAcceptance':'Pending user review', 'platformValidation':'Local Cocos Web rendering only; no TapTap device claim',
                 'nativeFrameCounts':dict(zip(CASES,counts)), 'cases': results,
                 'captureLogs':{case:hashlib.sha256((CACHE/case/'capture.json').read_bytes()).hexdigest() for case in CASES},
-                'files': {str(p.relative_to(HERE)): hashlib.sha256(p.read_bytes()).hexdigest() for p in HERE.rglob('*') if p.is_file() and p.name != 'provenance.json' and '__pycache__' not in p.parts}}
-    (HERE / 'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+                'files': {str(art_work.relative(p, HERE)): hashlib.sha256(p.read_bytes()).hexdigest() for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name != 'provenance.json' and '__pycache__' not in p.parts}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(json.dumps({k: {'selected': len(v['selected']), 'damaged': len(v['damaged']), 'missed': len(v['missed']), 'damageEdges': len(v['firstBeatDamageEdges']), 'visualLoops': len(v['firstBeatVisualLoopEdges']), 'crossings': len(v['firstBeatCrossings']), 'missRelays': v['missedRelayNodes'], 'violations': len(v['connectionViolations'])} for k, v in results.items()}, ensure_ascii=False))
 
 

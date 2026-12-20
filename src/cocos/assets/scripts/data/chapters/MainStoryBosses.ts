@@ -1,10 +1,3 @@
-import type {EnemySpawn} from '../../core/Contracts';
-
-export const NAILOS_TRAIL_OPEN='border:nailos-trail';
-export const MILL_LIGHTS='border:mill-lights';
-export const HARBOR_ORDERS='highland:harbor-orders';
-export const HRAG_HUNT_OPEN='highland:hrag-hunt-open';
-
 export const MAIN_STORY_CASTS_PER_MINUTE=24;
 const storyStartInterval=60/MAIN_STORY_CASTS_PER_MINUTE;
 export const MAIN_STORY_BOSS_START_INTERVALS=[storyStartInterval,storyStartInterval,storyStartInterval] as const;
@@ -36,21 +29,6 @@ export const MAIN_STORY_BOSSES={
   maxHp:31200,firstChallengeImpact:.25,rematchImpact:.62,
   damage:1.08,phaseDamage:{opening:1.04,second:1.26,final:1.46}},
 } as const;
-
-// B10 retains its authored three guards. Its bridge gates the whole encounter.
-export const MAIN_STORY_BOSS_PACKS=[
- storyPack(MAIN_STORY_BOSSES.nailos,[NAILOS_TRAIL_OPEN],0,15),
- storyPack(MAIN_STORY_BOSSES.mordran,[MILL_LIGHTS,'workers_departed'],0,5),
- storyPack(MAIN_STORY_BOSSES.gareth,[HARBOR_ORDERS],0,15),
- storyPack(MAIN_STORY_BOSSES.hrag,['m4_bridge_reward',HRAG_HUNT_OPEN],0,15),
- // The northeast channel of the streamed sanctuary, away from the stair guards.
- storyPack(MAIN_STORY_BOSSES.sails,['m5_archive','core_plans_known'],94,-42),
-];
-
-function storyPack(boss:{id:string;area:string;spawn:string;level:number},requires:string[],x:number,z:number){
- const enemy:EnemySpawn={id:boss.spawn,kind:'captain',bossId:boss.id,templateId:boss.id,contentId:boss.id,level:boss.level,x,z};
- return {area:boss.area,requires,enemies:[enemy]};
-}
 
 export const mainStoryBoss=(id:string|undefined)=>Object.values(MAIN_STORY_BOSSES).find(boss=>boss.id===id);
 export const isMainStoryBossRematch=(enemy:{bossId?:string;respawnCount?:number})=>(enemy.respawnCount??0)>0&&mainStoryBoss(enemy.bossId)!==undefined;

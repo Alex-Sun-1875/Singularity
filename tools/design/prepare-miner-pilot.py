@@ -9,6 +9,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
 from enemy_atlas_runtime import prepare_runtime,install_runtime
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -96,7 +102,7 @@ def composite():
             assert np.array_equal(original[top:bottom,left:right],result[top:bottom,left:right]);other_cells+=1
     target=SOURCE/'r2-1-sheet-v2-composite.png';Image.fromarray(result).save(target)
     for row,label in enumerate(['original side walk B','registered cloud lower-leg source','conservative lower-body composite']):draw.text((8,row*384+8),label,fill='white')
-    pair_review.convert('RGB').save(OUTPUT/'side-composite-review.jpg',quality=95)
+    pair_review.convert('RGB').save(art_work.mirror(OUTPUT)/'side-composite-review.jpg',quality=95)
     report=dict(originalSha256=sha(raw),generatedSha256=sha(generated_path),compositeSha256=sha(target),cloudGeneration='completed separately: r2-1-side-passing-generation.json',registrationMethod='scipy differential_evolution fitting upper-body premultiplied luminance/alpha, similarity scale+translation only; Pillow deterministic resampling',protectedUneditedCellsExact=other_cells,allPixelsOutsideLowerLegMasksExact=True,wholeOriginalSheetPreserved=True,mirrored=False,originalBodyRescaled=False,records=records,artReview='prepared; pending separate static review',runtimeInstalled=False)
     write(OUTPUT/'composite-processing.json',report)
     return target,report
@@ -139,7 +145,7 @@ def pack(source):
         x1,y1,x2,y2=record['alphaBounds'];assert min(x1,y1)>=16 and max(x2,y2)<=CELL-16
     assert sum(record['retainedPixels']for record in records.values())==int(np.count_nonzero(pixels[:,:,3]))
     atlas.save(OUTPUT/'atlas.png');ordered=[records[(pose,direction)]for direction in range(4)for pose in range(4)]
-    manifest=dict(revision='miner-pilot-v2-protected-passing-legs-ground-anchors',sourceDesign=str(source.relative_to(ROOT)).replace('\\','/'),loaded3DModel=False,image='atlas.png',columns=4,frameWidth=CELL,frameHeight=CELL,directions=DIRECTIONS,origin=ordered[0]['origin'],perFrameOrigins=[r['origin']for r in ordered],alphaBounds=[r['alphaBounds']for r in ordered],alphaThreshold=.025,frameScaleFactors={'atlas':[1]*16},camera={'worldUnitsPerPixel':UPP},actions={
+    manifest=dict(revision='miner-pilot-v2-protected-passing-legs-ground-anchors',sourceDesign=str(art_work.relative(source, ROOT)).replace('\\','/'),loaded3DModel=False,image='atlas.png',columns=4,frameWidth=CELL,frameHeight=CELL,directions=DIRECTIONS,origin=ordered[0]['origin'],perFrameOrigins=[r['origin']for r in ordered],alphaBounds=[r['alphaBounds']for r in ordered],alphaThreshold=.025,frameScaleFactors={'atlas':[1]*16},camera={'worldUnitsPerPixel':UPP},actions={
         'idle':dict(image='atlas.png',frames=1,frameIndices=[0],fps=1,loop=True),
         'walk':dict(image='atlas.png',frames=2,frameIndices=[1,2],fps=3.5,loop=True,nominalSpeedMetresPerSecond=1.7),
         'attack_sword':dict(image='atlas.png',frames=3,frameIndices=[0,3,0],phaseStarts=[0,.28,.6],fps=5,loop=False),
@@ -150,14 +156,14 @@ def pack(source):
         for pose in range(4):
             x=pose*CELL;y=direction*(CELL+30);origin=records[(pose,direction)]['origin'];contact.alpha_composite(frames[(pose,direction)],(round(x+CELL/2-origin[0]),round(y+CELL-46-origin[1])))
             draw.line((x+6,y+CELL-46,x+CELL-6,y+CELL-46),fill=(180,135,70,255));draw.text((x+8,y+CELL+5),DIRECTIONS[direction]+' / '+['idle','walk-a','walk-b','attack'][pose],fill='white')
-    contact.convert('RGB').save(OUTPUT/'anchor-contact.jpg',quality=94)
+    contact.convert('RGB').save(art_work.mirror(OUTPUT)/'anchor-contact.jpg',quality=94)
     loop=[]
     for pose in [1,2]:
         preview=Image.new('RGBA',(CELL*2,CELL*2),(52,52,56,255));draw=ImageDraw.Draw(preview)
         for direction in range(4):
             x=direction%2*CELL;y=direction//2*CELL;origin=records[(pose,direction)]['origin'];preview.alpha_composite(frames[(pose,direction)],(round(x+CELL/2-origin[0]),round(y+CELL-46-origin[1])));draw.line((x+8,y+CELL-46,x+CELL-8,y+CELL-46),fill=(180,135,70,255));draw.text((x+8,y+8),DIRECTIONS[direction],fill='white')
         loop.append(preview.convert('RGB'))
-    loop[0].save(OUTPUT/'walk-loop.gif',save_all=True,append_images=loop[1:],duration=286,loop=0)
+    loop[0].save(art_work.mirror(OUTPUT)/'walk-loop.gif',save_all=True,append_images=loop[1:],duration=286,loop=0)
     write(OUTPUT/'packing-processing.json',dict(status='source-only-awaiting-static-review',sourceSha256=sha(source),atlasSha256=sha(OUTPUT/'atlas.png'),allAlphaAbove3PixelsRetainedExactlyOnce=True,alphaCleanupThreshold=3,perFrameRescale=False,mirrored=False,directions=DIRECTIONS,worldUnitsPerPixel=UPP,scaleBasis='One global1.9m-class adult human helmet-to-ground scale, not per-frame fitting',frames=ordered,runtimeInstalled=False,runtimePlayReview='pending'))
     prepare_runtime(OUTPUT)
     return manifest

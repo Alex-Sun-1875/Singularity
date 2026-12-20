@@ -4,6 +4,13 @@ No full screenshot is used as an interactive screen; all changing text remains n
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageOps
 import json, hashlib
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 SOURCE=ROOT/'source-art/ui/equipment-profession-points-v1'
@@ -105,5 +112,5 @@ crop('smoke',3,(875,111,1090,141),6)
 thumbs=Image.new('RGB',(1100,((len(records)+4)//5)*155),'#0c0907');d=ImageDraw.Draw(thumbs)
 for i,row in enumerate(records):
  im=Image.open(OUT/row['file']);im.thumbnail((206,120));x=(i%5)*220;y=(i//5)*155;thumbs.paste(im,(x+(210-im.width)//2,y),im);d.text((x+4,y+125),row['file'].replace('prep-','').replace('-v2.png',''),fill='#EDE4CB')
-thumbs.save(HERE/'02-extracted-skins.jpg',quality=95)
+thumbs.save(ART_OUT/'02-extracted-skins.jpg',quality=95)
 print(f'Exported {len(records)} original-design components; native text interiors cleared.')

@@ -2,7 +2,13 @@
 from pathlib import Path
 import bpy,math,json,sys,hashlib
 from mathutils import Vector
-BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=BASE/'preview';OUT.mkdir(exist_ok=True)
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+BASE=Path(__file__).resolve().parent;ROOT=BASE.parents[2];OUT=ART_OUT/'preview';OUT.mkdir(exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(BASE/'raphael.blend'))
 rig=bpy.data.objects['raphael_Native65'];rig.animation_data.action=None
 with bpy.data.libraries.load(str(BASE.parent/'3d-locomotion-v9/raphael.blend'))as(src,dst):dst.actions=['run']

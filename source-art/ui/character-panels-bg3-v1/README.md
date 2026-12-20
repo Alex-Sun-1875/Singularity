@@ -1,10 +1,12 @@
 # 人物与养成面板 · 暖金奇幻 UI 设计稿 v1
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-10。按用户要求先制作视觉设计稿，供查看效果；用户随后确认按此方向实施；现已接入Cocos，见[接入记录](../../../docs/design/equipment-random-enhancement-integration-v2.md)。此目录保留原始设计稿供对照。
 
 强化规则后续已按用户确认改为[品质决定容量、最多三条随机属性](../../../docs/design/equipment-random-enhancement-v2.md)，对应[新版强化前后稿](../character-panels-bg3-v2/README.md)。此处保留四屏初稿；其中“强化威力”的固定数值展示已被新设计替代。
 
-![四屏总览](review/overview.jpg)
+四屏总览
 
 ## 四个面板
 
@@ -28,7 +30,7 @@
 - 方法：云端 OpenAI 内置 `image_gen`，四屏分别生成；角色参考仅包含必要的头像和服装全身图。
 - 原始尺寸：每屏 **1844 × 853**，按 844 × 390 横屏比例构思；不是 2532 × 1170 原生渲染。
 - 生成状态：完成。四份完整提示词保存在 [prompts](prompts/)，输入和文件校验信息见 [provenance.json](provenance.json)。
-- 设计检查：已检查四屏风格、主要分区和关键槽位；技能稿中生成文字“破誓壁垒”的首字已用 Pillow 排字更正为“铁”，未修改其他区域。原始技能生成图保存在 [review/03-skills-generated.png](review/03-skills-generated.png)。
+- 设计检查：已检查四屏风格、主要分区和关键槽位；技能稿中生成文字“破誓壁垒”的首字已用 Pillow 排字更正为“铁”，未修改其他区域。原始技能生成图保存在 `review/03-skills-generated.png`。
 - 方向确认：用户已授权按此方向实施。最终运行画面的美术验收单独进行，不能由生成完成或功能检查替代。
 - 实现状态：四类面板已接入，使用原生动态文字、实际存档和独立资源；见[运行记录](../character-panels-bg3-v2/README.md)。手机触控与Web布局已检查；TapTap平台胶囊及真机验收待完成。原稿数值仍是示例。
 

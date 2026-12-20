@@ -1,5 +1,9 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 const zh={
+ 'sheet.title':'战斗概览','sheet.details':'明细 ›','sheet.breakdown':'加成明细','sheet.core':'核心属性','sheet.primary':'主','sheet.unspent':'余点 {points}',
+ 'sheet.damage':'常驻增伤','sheet.armor':'护甲','sheet.penetration':'防御穿透','sheet.critDamage':'暴击伤害','sheet.accuracy':'命中','sheet.evasion':'闪避','sheet.speed':'移动速度',
+ 'sheet.weaponEffect':'武器效果','sheet.steady':'稳攻 · 直接伤害 +{amount}%','sheet.recovery':'破阵 · 恢复或失衡时 +{amount}%',
+ 'sheet.self':'自身','sheet.gear':'装备','sheet.spirit':'灵兽','sheet.note':'增伤按倍率相乘，减伤按剩余伤害逐项计算。',
  'appearance.hair':'发型','appearance.noStyles':'当前角色没有可更换的发型。','appearance.headgear':'显示头部装备',
  'appearance.hiddenSaved':'已隐藏头部装备外观','appearance.visibleSaved':'已显示头部装备外观','appearance.saveFailed':'外观偏好保存失败，请重试。',
  'automatic.allocated':'Lv{level} · 自动分配技能点 +{skills}',
@@ -18,7 +22,9 @@ const zh={
  'attribute.primary':'主属性','profession.primary':'主属性 {name}',
  'attribute.strength':'力量','attribute.dexterity':'敏捷','attribute.intellect':'智力','attribute.vitality':'体质',
  'current':'当前','preview':'预览','common':'通用','foreign':'其他职业','currentProfession':'当前职业：{name}',
- 'hero':'拉斐尔 · Lv{level}','previewOnly':'浏览职业不会立即切换。','profession.weapon':'主武器：{name}',
+ 'hero':'{name} · Lv{level}','name.length':'1–{limit} 字','name.edit':'改名','name.title':'角色名称','name.hint':'1–{limit} 个汉字、字母或数字，名字中间可用「·」。',
+ 'name.empty':'请输入角色名称。','name.invalid':'名称格式有误，请检查长度和字符。','name.save':'保存名称','name.failure':'名称未保存，请检查存档后重试。',
+ 'previewOnly':'浏览职业不会立即切换。','profession.weapon':'主武器：{name}',
  'profession.useWeapon':'将穿戴：{name}','profession.offhand':'副手将卸回背包：{name}',
  'profession.preserve':'属性加点与技能投资保留，恢复本职业技能配置。','profession.cancel':'取消预览','profession.apply':'切换为{name}',
  'profession.saved':'职业已切换，配置已保存。','profession.loading':'正在准备职业武器…','profession.failed':'武器准备失败，请重试；原配置已保留。',
@@ -45,6 +51,10 @@ const zh={
  'return':'返回旅途','back':'返回','cancel':'取消','safe':'安全检查点 · 可整备',
 } as const;
 const en:Record<keyof typeof zh,string>={
+ 'sheet.title':'Combat','sheet.details':'Details ›','sheet.breakdown':'Bonus details','sheet.core':'Attributes','sheet.primary':'P','sheet.unspent':'Points {points}',
+ 'sheet.damage':'Damage bonus','sheet.armor':'Armor','sheet.penetration':'Penetration','sheet.critDamage':'Critical damage','sheet.accuracy':'Accuracy','sheet.evasion':'Evasion','sheet.speed':'Movement speed',
+ 'sheet.weaponEffect':'Weapon effect','sheet.steady':'Steady strike · Direct damage +{amount}%','sheet.recovery':'Break · +{amount}% vs. recovering or staggered targets',
+ 'sheet.self':'Base','sheet.gear':'Gear','sheet.spirit':'Spirits','sheet.note':'Damage multipliers stack. Each reduction applies to the remaining damage.',
  'appearance.hair':'Hairstyle','appearance.noStyles':'This character has no alternate hairstyles.','appearance.headgear':'Show headgear',
  'appearance.hiddenSaved':'Headgear appearance hidden.','appearance.visibleSaved':'Headgear appearance shown.','appearance.saveFailed':'Could not save the appearance preference. Please retry.',
  'automatic.allocated':'Lv{level} · Automatically spent {skills} skill points',
@@ -63,7 +73,9 @@ const en:Record<keyof typeof zh,string>={
  'attribute.primary':'Primary','profession.primary':'Primary attribute {name}',
  'attribute.strength':'Strength','attribute.dexterity':'Dexterity','attribute.intellect':'Intellect','attribute.vitality':'Vitality',
  'current':'Current','preview':'Preview','common':'Shared','foreign':'Other profession','currentProfession':'Current: {name}',
- 'hero':'Raphael · Lv{level}','previewOnly':'Browsing does not switch profession.','profession.weapon':'Weapon: {name}',
+ 'hero':'{name} · Lv{level}','name.length':'1–{limit} chars','name.edit':'Rename','name.title':'Character name','name.hint':'1–{limit} Chinese characters, letters or digits. Use · between words.',
+ 'name.empty':'Enter a name.','name.invalid':'Check the name length and characters.','name.save':'Save name','name.failure':'Could not save the name. Please retry.',
+ 'previewOnly':'Browsing does not switch profession.','profession.weapon':'Weapon: {name}',
  'profession.useWeapon':'Will equip: {name}','profession.offhand':'Return offhand to inventory: {name}',
  'profession.preserve':'Keep invested points and restore this profession’s skill slots.','profession.cancel':'Cancel preview','profession.apply':'Use {name}',
  'profession.saved':'Profession changed and saved.','profession.loading':'Preparing weapon…','profession.failed':'Could not prepare weapon. Your configuration is unchanged.',

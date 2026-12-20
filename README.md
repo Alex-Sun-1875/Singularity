@@ -40,9 +40,11 @@ BOW_02“分裂箭”主箭有效命中后，从首击点分出1/2/3/4/5支子�
 
 2026-11-08 六区97处地点、12场首领、24种普通敌、74件装备（含32件新增掉落）已接入运行规则；首章保留正常指令通关验证，后章另有任务门槛、奖励与受控战斗验证，尚未逐关完成自然实战和美术终验。[设计总入口](docs/design/encounters-and-loot-v2.md)包含[新命名与剧情](docs/design/campaign-v6.md)、[逐关表](docs/design/world-levels-v2.md)、[丰厚奖励与掉落规则](docs/design/loot-catalog-v2.md)。当前接入范围与证据以[运行记录](docs/design/ranged-combat-integration-v2.md)为准。
 
-2026-11-06 当前方向：保留原Cocos暖金任务、小地图、血条、技能栏、行囊及全部规则，只替换地图与人物为2D。人物依据既有v5设定图，未使用旧3D模型预渲染。根目录 `npm start`（或 `npm run start:2d`）进入 http://127.0.0.1:7469/?view=2d ，`npm run build` 重建2D。原3D对比入口为 `npm run start:3d`（7458），早期Phaser原型仅作历史记录。当前范围与验证见[2D版本记录](docs/assets/concept-2d-preview.md)。
+当前主角以[选人和装备页立绘及 Blender 工程](source-art/characters/hero-concept-v2/README.md)为准。草稿、临时预览和过期设计遵循[美术文件存放与清理](docs/assets/image-processing.md#美术文件存放与清理)。
 
-当前角色外观基线为 **face-v3**：主角采用阿斯代伦、盖尔与杰洛特气质的原创融合脸，保留银白半束发、酒红深蓝衣装和原身体标尺；68张动作图及独立头像统一，88个动作完整保留，探索背负与战斗持握继续生效。95项既有规则、同一构建的合法首章通关、1,364个原生姿态样本、七武器携行及桌面/手机横屏输入与存档重载通过。[2026-11-06试玩归档](src/cocos/artifacts/first-chapter-playable-concept-2d-face-v3-2026-11-06.zip)与[验收记录](src/cocos/test-results/face-blend-v3/final-audit.json)已保存；历史源图和阶段验收记录保留，旧试玩ZIP已按下方清单移入回收站。远景脸受屏幕像素限制，近景和行囊可看更多细节。
+2026-11-06 的 2D 版本记录如下。保留原Cocos暖金任务、小地图、血条、技能栏、行囊及全部规则，只替换地图与人物为2D。人物依据既有v5设定图，未使用旧3D模型预渲染。根目录 `npm start`（或 `npm run start:2d`）进入 http://127.0.0.1:7469/?view=2d ，`npm run build` 重建2D。原3D对比入口为 `npm run start:3d`（7458），早期Phaser原型仅作历史记录。当前范围与验证见[2D版本记录](docs/assets/concept-2d-preview.md)。
+
+当时的 2D 外观基线为 **face-v3**：主角采用阿斯代伦、盖尔与杰洛特气质的原创融合脸，保留银白半束发、酒红深蓝衣装和原身体标尺；68张动作图及独立头像统一，88个动作完整保留，探索背负与战斗持握继续生效。95项既有规则、同一构建的合法首章通关、1,364个原生姿态样本、七武器携行及桌面/手机横屏输入与存档重载通过。[2026-11-06试玩归档](src/cocos/artifacts/first-chapter-playable-concept-2d-face-v3-2026-11-06.zip)与[验收记录](src/cocos/test-results/face-blend-v3/final-audit.json)已保存；历史源图和阶段验收记录保留，旧试玩ZIP已按下方清单移入回收站。远景脸受屏幕像素限制，近景和行囊可看更多细节。
 
 正式开发工程已迁移至 **Cocos Creator 3.8.8 / TypeScript**：[`src/cocos`](src/cocos/README.md)。当前交付目标是保留原界面、可保存和通关的 2D 第一章“阵亡者的晚饭”，Android 横屏优先，同时支持桌面键鼠。
 

@@ -1,6 +1,8 @@
 # 街巷、工房与水岸 · 2026-12-16
 
-[同机位前后对比](market-comparison.jpg) · [八处实景近景与全景](streets-in-game.jpg) · [石桥镇实景底图](town-survey.jpg)
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
+同机位前后对比 · 八处实景近景与全景（已归档） · [石桥镇实景底图](town-survey.jpg)
 
 ## 近景为什么需要调整
 

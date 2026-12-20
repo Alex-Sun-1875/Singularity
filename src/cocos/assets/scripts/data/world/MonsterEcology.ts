@@ -163,16 +163,17 @@ function variedHuntMember(area:string,level:number,pack:number,slot:number,origi
  if(slot===3)return pack%2===0?'BEAST_CAVE_SPIDER':level>=3?'BEAST_BRAMBLE_BOAR':'BEAST_CAVE_SPIDER';
  return level>=3?(pack%2===0?'BEAST_BRAMBLE_BOAR':'BEAST_CAVE_SPIDER'):original;
 }
-export function locationEntryLevel(id:string){return id==='S10'?10:(id==='H08'||id==='H19')?20:id.startsWith('H')?11:id.startsWith('B')?20:id.startsWith('F')?31:/^U1-(06|07|08|09|10)$/.test(id)?11:/^U2-0[1-9]/.test(id)?20:1;}
-function installHuntingGrounds(areas:Record<string,AreaDef>){
+export function locationEntryLevel(id:string){return (id==='H08'||id==='H19')?20:id.startsWith('H')?11:id.startsWith('B')?20:id.startsWith('F')?31:/^U1-(06|07|08|09|10)$/.test(id)?11:/^U2-0[1-9]/.test(id)?20:1;}
+function installHuntingGrounds(areas:Record<string,AreaDef>,skip?:Set<string>){
  for(const [id,ground]of Object.entries(HUNTING_GROUNDS)){
+  if(!areas[id]||skip?.has(id))continue;
   const area=areas[id],placed:EnemySpawn[]=[];
   if(area.enemies.length+ground.packs.flat().length>HUNT_SCENE_BUDGET)throw new Error(`Hunting budget exceeded: ${id}`);
   // Assign an entire pack to an approach. Never distribute its members among
   // unrelated gates or leave all ranged support at the scene centre.
   // Keep pack anchors across both released chapters independent of boss gates.
   // Preserve earlier hunt slots and keep the new river packs off water and chasms.
-  const barriers=RIVER_HUNTING_GROUNDS[id]?[...area.obstacles,...getTerrain(area).barriers]:area.obstacles;
+  const barriers=[...area.obstacles,...getTerrain(area).barriers];
   const gates=area.exits.filter(e=>RIVER_HUNTING_GROUNDS[id]?/^(B|U2)/.test(e.to):locationEntryLevel(e.to)<=20&&!/^(B|F|U2)/.test(e.to));
   // Give each member 20% more room while retaining the same pack shape.
   const formation=[{x:0,z:-2.52},{x:-1.8,z:-1.56},{x:1.8,z:-1.56},{x:-2.52,z:.24},{x:0,z:-.36},{x:2.52,z:.24},{x:-1.2,z:1.68},{x:1.2,z:1.68}];
@@ -191,6 +192,7 @@ function installHuntingGrounds(areas:Record<string,AreaDef>){
   }
   HUNT_ENCOUNTERS[id]=placed;area.enemies.push(...placed);
  }
+ if(skip)return;
  // Story actions still operate their original mechanisms, while walking routes use levels.
  for(const area of Object.values(areas))for(const exit of area.exits){
   exit.requiredLevel=locationEntryLevel(exit.to);
@@ -202,4 +204,23 @@ export function installMonsterEcology(areas:Record<string,AreaDef>){
  areas.H17.objects.push({id:'beast-h17-warning',action:'inspect',label:'兽穴警示 · 裂岳獠王',evidence:'ridgebreaker-tracks',x:-6,z:25,radius:2.5,description:'北侧废窑传来刨地声。獠王冲撞前会压低獠牙，最后一步锁定方向；向侧面让开，趁它收势、肩甲张开时反击。半血后会前扑追击再重踏，两段分别预警。狩猎可获540经验、120金币、铁4与一份高地装备；可以沿两侧道路绕行。'});
  if(CHAPTER_THREE_OPEN)installRiverEncounters(areas);
  installHuntingGrounds(areas);
+}
+
+/** Escort encounters use their surveyed positions instead of a random formation. */
+export function installRoadHunts(areas:Record<string,AreaDef>,route:readonly Pick<import('../chapters/chapter-01/EggRoad').RoadStop,'id'|'level'|'packs'>[]){
+ const dedicated=new Set(route.map(stop=>stop.id));
+ installHuntingGrounds(areas,dedicated);
+ for(const {id,level,packs} of route){
+  if(!packs.length){delete HUNTING_GROUNDS[id];continue;}
+  const members:EnemySpawn[]=[];
+  HUNTING_GROUNDS[id]={level,packs:packs.map(pack=>pack.map(([template])=>template))};
+  packs.forEach((pack,i)=>pack.forEach(([template,x,z],j)=>{
+   if(!MONSTER_TEMPLATES[template])throw Error('未知猎群成员 '+template);
+   const packId='hunt-'+id+'-'+i;
+   members.push({...spawn(packId+'-'+j,template,x,z,level),kind:template.includes('SPITTER')?'archer':'raider',
+    packId,respawnSeconds:HUNT_RESPAWN_SECONDS});
+  }));
+  HUNT_ENCOUNTERS[id]=members;
+  areas[id].enemies.push(...members);
+ }
 }

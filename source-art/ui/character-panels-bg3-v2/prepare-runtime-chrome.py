@@ -4,6 +4,12 @@ import hashlib
 import json
 import uuid
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT=Path(__file__).resolve().parent
 ASSETS=ROOT.parents[2]/'src/cocos/assets/resources/ui/quiet-bronze'
@@ -69,5 +75,5 @@ for key,rect in {'strength':(696,202,785,280),'dexterity':(697,316,785,395),'int
             r,g,b,_=icon.getpixel((x,y));icon.putpixel((x,y),(r,g,b,max(0,min(255,(max(r,g,b)-48)*5))))
     records.append(save(icon,'rpg-attribute-'+key))
 (ROOT/'runtime-chrome.json').write_text(json.dumps({'source':'screens/01-preview.png; ../character-panels-bg3-v1/screens/01-character.png; ../character-panels-bg3-v1/screens/02-equipment.png','method':'Pillow crop, per-row median to remove button lettering, border alpha extraction and alpha-keyed static icons. Empty room generated separately; see room-background-provenance.json. Dynamic values remain native labels.','assets':records},ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-preview=Image.new('RGBA',(1200,430),'#100C08');preview.alpha_composite(room.resize((680,360)),(0,0));preview.alpha_composite(Image.open(ASSETS/'rpg-button-gold-v2.png'),(700,10));preview.alpha_composite(Image.open(ASSETS/'rpg-button-dark-v2.png'),(700,100));preview.convert('RGB').save(ROOT/'review/runtime-chrome.jpg',quality=94)
+preview=Image.new('RGBA',(1200,430),'#100C08');preview.alpha_composite(room.resize((680,360)),(0,0));preview.alpha_composite(Image.open(ASSETS/'rpg-button-gold-v2.png'),(700,10));preview.alpha_composite(Image.open(ASSETS/'rpg-button-dark-v2.png'),(700,100));preview.convert('RGB').save(art_work.directory(ART_OUT, 'review')/'runtime-chrome.jpg',quality=94)
 print('Extracted approved chrome and room background without baking gameplay values.')

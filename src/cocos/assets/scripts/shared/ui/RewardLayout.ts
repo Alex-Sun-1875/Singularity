@@ -43,3 +43,17 @@ export function rewardFooter(width:number,hit:number,actions:number,paged:boolea
  const actionWidth=Math.min(actions===1?310:192,(available-gap*(actions-1))/actions);
  return {side,actionWidth,step:actionWidth+gap};
 }
+
+/** Independent rolls and selectable alternatives keep one slot per entry.
+ * On a short screen use the receipt pager instead of shrinking the touch targets. */
+export function rewardTileLayout(count:number,maxWidth:number,bodyHeight:number){
+ const columns=Math.max(1,Math.min(5,count,Math.floor((maxWidth-32)/96)));
+ const rows=count>columns&&bodyHeight>=256?2:1;
+ return {columns,rows,capacity:columns*rows,width:Math.min(maxWidth,Math.max(320,columns*116+32)),height:rows===2?310:222};
+}
+
+/** Probability of the best of several independent results landing in this band. */
+export function rewardBandChance(low:number,high:number,attempts=1){
+ const chance=(high/20)**attempts-((low-1)/20)**attempts;
+ return Number((chance*100).toFixed(4))+'%';
+}

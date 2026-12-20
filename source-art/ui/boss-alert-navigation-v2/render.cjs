@@ -1,4 +1,6 @@
 // Reproducible design render and local interaction verification.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert');
 (async()=>{
@@ -8,7 +10,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&!r.url().includes('favicon'))errors.push(`${r.status()}: ${r.url()}`);});
     await page.goto('http://127.0.0.1:8846/source-art/ui/boss-alert-navigation-v2/');await page.evaluate(()=>document.fonts.ready);
     await page.addStyleTag({content:'.stage-wrap{width:844px!important}.stage{transform:none!important}'});
-    const shot=async name=>{const b=await page.locator('#stage').boundingBox();await page.screenshot({path:path.join(__dirname,name+'.png'),clip:{x:b.x,y:b.y,width:844,height:390}});};
+    const shot=async name=>{const b=await page.locator('#stage').boundingBox();await page.screenshot({path:path.join(artOutput,name+'.png'),clip:{x:b.x,y:b.y,width:844,height:390}});};
     const mode=()=>page.locator('#stage').getAttribute('data-mode');
     const filtered=[];
     for(const [level,expected] of [['4',['overseer']],['10',['overseer']],['13',['warden','huntmaster','oath','overseer']],['18',['warden','huntmaster','oath']],['25',[]]]){
@@ -48,7 +50,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
     assert.equal(tools.length,4);for(const t of tools){assert.equal(t.width,48);assert.equal(t.height,48);assert.equal(t.visible,28);assert(t.hitShape.startsWith('circle('));}
     const toolGaps=[];for(let i=0;i<tools.length;i++)for(let j=i+1;j<tools.length;j++){const gap=Math.hypot(tools[i].x-tools[j].x,tools[i].y-tools[j].y)-48;assert(gap>=8);toolGaps.push({a:tools[i].id,b:tools[j].id,gap});}
     await page.evaluate(()=>{const p=window.bossPreviewV2;Object.assign(p.targets.find(t=>t.id==='huntmaster'),{refreshedAt:1,time:0});p.set('list');});const freshOrder=await page.locator('.encounter').evaluateAll(a=>a.map(n=>n.dataset.id));assert.deepEqual(freshOrder,['warden','huntmaster','oath']);await shot('12-sorted-new-refresh');assert.equal(errors.length,0);assert(await page.locator('img').evaluateAll(a=>a.every(i=>i.complete&&i.naturalWidth>0)));
-    fs.writeFileSync(path.join(__dirname,'validation.json'),JSON.stringify({date:'2026-11-15',scope:'UI design prototype only',errors,checks:['only previously defeated targets appear; never reveal first encounters','boss before elite, newer refresh before older, level descending','inclusive level +/-5 boundaries and cross-chapter selection','empty state does not widen filter','HUD level matches preview','chapter tabs removed','explicit minimap rim button opens list','selection does not start navigation','follow and travel restored','navigation start stop resume','menu closes into paused navigation','notice restored directly below automatic','notice starts its own 10s lifetime, remains at 9s and closes without clicking','ordinary messages refill after automatic dismissal','four shared 28px minimap housings, 48px circular hit regions and minimum 8px separation','per-character face portraits use existing identity sprites'],filtered,stack,noticeTiming,entry,tools,toolGaps,dimensions,userApproved:true,platformValidated:false},null,2)+'\n');
+    fs.writeFileSync(path.join(artOutput,'validation.json'),JSON.stringify({date:'2026-11-15',scope:'UI design prototype only',errors,checks:['only previously defeated targets appear; never reveal first encounters','boss before elite, newer refresh before older, level descending','inclusive level +/-5 boundaries and cross-chapter selection','empty state does not widen filter','HUD level matches preview','chapter tabs removed','explicit minimap rim button opens list','selection does not start navigation','follow and travel restored','navigation start stop resume','menu closes into paused navigation','notice restored directly below automatic','notice starts its own 10s lifetime, remains at 9s and closes without clicking','ordinary messages refill after automatic dismissal','four shared 28px minimap housings, 48px circular hit regions and minimum 8px separation','per-character face portraits use existing identity sprites'],filtered,stack,noticeTiming,entry,tools,toolGaps,dimensions,userApproved:true,platformValidated:false},null,2)+'\n');
     console.log('10s automatic dismissal, shared small tools, filtering and navigation verified.');
   }finally{await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,3000))]);}
 })().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1);});

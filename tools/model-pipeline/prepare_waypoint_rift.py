@@ -3,6 +3,11 @@ from pathlib import Path
 import hashlib,json,shutil,uuid
 import numpy as np
 from PIL import Image,ImageFilter,ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'source-art/maps/waypoints-rift-v7'
@@ -55,7 +60,7 @@ def main():
     for stem in ['rift-edge-v7','rift-glow-v7','rift-nebula-v7']:
         path=OUT/(stem+'.png');im=Image.open(path);pixels=np.asarray(im,dtype=np.int16)
         error=int(np.abs(pixels-pixels[:,::-1]).max());assert error==0
-        outputs.append({'path':path.relative_to(ROOT).as_posix(),'size':list(im.size),'mode':im.mode,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'horizontalMirrorMaxError':error})
+        outputs.append({'path':art_work.relative(path, ROOT).as_posix(),'size':list(im.size),'mode':im.mode,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'horizontalMirrorMaxError':error})
         meta=path.with_suffix('.png.meta')
         if not meta.exists():
             old=template['uuid'];new=str(uuid.uuid5(uuid.NAMESPACE_URL,'singularity/rift-v7/'+stem))
@@ -66,7 +71,7 @@ def main():
                     sub['userData']['wrapModeS']='repeat';sub['userData']['wrapModeT']='repeat'
             meta.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     review=Image.new('RGB',(512,768),'#32343d');review.paste(image.resize((512,768)),(0,0),image.resize((512,768)))
-    review.save(ART/'rift-review.jpg',quality=94)
+    review.save(art_work.mirror(ART)/'rift-review.jpg',quality=94)
     (ART/'generation.json').write_text(json.dumps({'tool':'OpenAI image_gen built-in cloud','mode':'new original transparent VFX generation','userDirection':'blue-violet spatial rift, retaining bilateral symmetry','prompt':'prompt.txt','originalSource':str(SOURCE),'originalSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'generationStatus':'succeeded','artAcceptance':'source sample reviewed; runtime pending','processing':'Pillow mirror, emission-lip alpha selection, soft glow, seamless nebula patch and per-row native lens profile','runtimeAnimation':'native mesh UV flow plus mirrored travelling highlights, not generated animation frames','outputs':outputs,'profileHalfWidths':widths},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 if __name__=='__main__':main()

@@ -8,8 +8,8 @@
 
 右侧无武器制作母版`attack-identity-v5/masters/neutral-right.png`同步衣领区域，保留其他区域原像素，避免后续附件制作继续引用重复衣领。制作、生成、美术与实机验收分开记录，见[prepare.json](prepare.json)、[review.json](review.json)、[preservation.json](preservation.json)及[install.json](install.json)。当前生产状态以本目录为准，旧衣领制作记录保留为历史来源。
 
-默认本地构建成功。[inspect-runtime.cjs](inspect-runtime.cjs)在独立测试档逐一核对22张编译PNG与源SHA、44个真实姿势的帧/方向/材质；全部通过，无页面错误，见[runtime/report.json](runtime/report.json)和[实机接触表](runtime/contact.jpg)。既有`browser-motion.cjs`剑/弓/杖/施法/闪避/跑动检查通过。普通试玩亦已刷新并现场观察单层衣领，见`runtime-after-live.png`。
+默认本地构建成功。[inspect-runtime.cjs](inspect-runtime.cjs)在独立测试档逐一核对22张编译PNG与源SHA、44个真实姿势的帧/方向/材质；全部通过，无页面错误，见[runtime/report.json](runtime/report.json)和实机接触表（已归档）。既有`browser-motion.cjs`剑/弓/杖/施法/闪避/跑动检查通过。普通试玩亦已刷新并现场观察单层衣领，见`runtime-after-live.png`。
 
 本轮未改玩法代码、存档规则或相机规则；没有新增单元测试、依赖或运行图集。最终状态见[verification.json](verification.json)。
 
-![实际Cocos待机领口](runtime/40-explore_idle_W07-0.jpg)
+实际Cocos待机领口（已归档）

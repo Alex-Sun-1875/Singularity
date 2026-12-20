@@ -8,6 +8,7 @@
   "scripts": {
     "postinstall": "node tools/patch-fairygui.cjs",
     "test": "tsx --test tests/*.test.ts",
+    "test:auto-mainline": "tsx tools/automation-mainline-audit.ts",
     "check:core": "tsc -p tsconfig.core.json --noEmit",
     "check": "tsc --noEmit"
   },

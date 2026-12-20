@@ -2,12 +2,18 @@
 from pathlib import Path
 import hashlib,json,math,os
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 BASE=Path(__file__).resolve().parent
 ROOT=BASE.parents[2]
-CACHE=ROOT/'src/.tmp/warrior-distinct-kit-v15/final/design'
-OLD=ROOT/'src/.tmp/warrior-reference120-v14/final/design'
-OUT=BASE/'media';OUT.mkdir(exist_ok=True)
+CACHE=art_work.path('warrior-distinct-kit-v15/final/design')
+OLD=art_work.path('warrior-reference120-v14/final/design')
+OUT=art_work.directory(ART_OUT, 'media')
 SHOTS=['BASIC_WAR','WAR_01','WAR_02','WAR_03','WAR_04','WAR_05','WAR_P1','WAR_P2']
 def read(folder,shot):return json.loads((folder/shot/'capture.json').read_text(encoding='utf8'))
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

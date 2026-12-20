@@ -2,6 +2,13 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import hashlib, json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 PROJECT=ROOT/'src/cocos'
@@ -46,7 +53,7 @@ evidence={
  'remaining':['TapTap real AppID platform and physical-device acceptance; not substituted by this Web build.'],
 }
 (HERE/'implementation-result.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
-(QA/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
+(ART_OUT/'source-review.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
 spec=json.loads((HERE/'design-spec.json').read_text('utf-8'))
 spec['status'].update({'userApproval':'2026-11-11 用户确认按本方案实现','pixelSpecification':'已按逻辑触控尺寸及安全区细化；浏览器检查见 implementation-result.json','cocosImplementation':'已实现并通过本地浏览器验证','tests':'TypeScript、60项既有规则检查、16个浏览器界面状态通过；TapTap真机待验'})
 spec['implementationRecord']='implementation-result.json'
@@ -66,6 +73,6 @@ for i,(title,name) in enumerate(screens):
 x=PAD+COL+GAP;y=128+2*ROW
 for i,line in enumerate(['已验证','当前职业 / 全部装备切换','四职业预览、确认与武器准备','属性点 / 技能点独立，先预览再应用','免费重配、离开保护与存档重载','48 逻辑像素触控区，8 像素间距','更大视口与安全区压力检查','TypeScript + 60 项既有规则检查','TapTap 真机验收待进行']):
  d.text((x,y+i*43),line,font=ImageFont.truetype(font,24 if i==0 else 21),fill='#DAAE65' if i==0 else '#B8AF9B')
-(HERE/'review').mkdir(exist_ok=True)
-board.save(HERE/'review/runtime-overview.jpg',quality=94)
-print(json.dumps({'verifiedSourceFiles':len(files),'allScriptsMatched':len(all_scripts),'browserStates':len(report['reports']),'overview':str(HERE/'review/runtime-overview.jpg')},ensure_ascii=False))
+(art_work.directory(ART_OUT, 'review')).mkdir(exist_ok=True)
+board.save(art_work.directory(ART_OUT, 'review')/'runtime-overview.jpg',quality=94)
+print(json.dumps({'verifiedSourceFiles':len(files),'allScriptsMatched':len(all_scripts),'browserStates':len(report['reports']),'overview':str(art_work.directory(ART_OUT, 'review')/'runtime-overview.jpg')},ensure_ascii=False))

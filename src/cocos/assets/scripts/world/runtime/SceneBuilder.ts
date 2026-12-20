@@ -36,7 +36,7 @@ import {LocalMapCapture} from '../../navigation/runtime/LocalMapCapture';
 import {RoofOcclusion} from './RoofOcclusion';
 import {getMapArt} from '../../data/world/MapArt';
 import {courtOffsetZ,stonebridgeOutbuildings,streetHouses,marketStalls,type StreetHouse} from '../../data/world/StonebridgeTown';
-import {interactionArt} from '../../data/world/InteractionArt';
+import {interactionArt,WHITE_STAG} from '../../data/world/InteractionArt';
 import {highlandProp,highlandSites} from '../../data/world/HighlandSites';
 import {regionalFacades} from '../../data/world/RegionalArchitecture';
 import {mineTracks} from './HighlandWorks';
@@ -423,7 +423,8 @@ export class SceneBuilder implements WorldQuery {
   // Painted source surfaces can render briefly during async preparation. They
   // need neither lighting nor instancing of their unique procedural meshes.
   let m:Material;
-  if(this.painted){m=new Material();m.name=name;m.initialize({effectName:'builtin-unlit',technique:blended?1:0,defines:{USE_VERTEX_COLOR:blended||ground&&this.area.kind!=='interior'},states});m.setProperty('mainColor',tint);m.setProperty('tilingOffset',new Vec4(1,1,0,0));}
+  // Companions stay three-dimensional on painted maps and share the actor lighting.
+  if(this.painted&&name!=='PetAnimal'){m=new Material();m.name=name;m.initialize({effectName:'builtin-unlit',technique:blended?1:0,defines:{USE_VERTEX_COLOR:blended||ground&&this.area.kind!=='interior'},states});m.setProperty('mainColor',tint);m.setProperty('tilingOffset',new Vec4(1,1,0,0));}
   else{m=SurfaceMaterials.create(name,surface,tint,1,undefined,false,states,cover||name==='RoomFoundationStone');if(ground)m.setProperty('normalStrength',this.area.kind==='interior'?.45:.35);}
   this.materials.set(key,m);return m;
  }
@@ -1135,6 +1136,7 @@ export class SceneBuilder implements WorldQuery {
  fixturePosition(o:InteractionDef,trail=false):Point{
   if(this.area.kind==='interior')return o;
   let x=o.x,z=o.z;
+  if(o.id===WHITE_STAG.site)return {x:x+WHITE_STAG.dx,z:z+WHITE_STAG.dz};
   if(o.id==='s07-latch'){x-=.88;z+=.18;}
   // At the fork, the freight survey table already occupies the west bank.
   else if(o.id==='s02-slope'){x+=.98;z-=.79;}
@@ -1166,11 +1168,26 @@ export class SceneBuilder implements WorldQuery {
     ||Math.abs(this.height(site)-this.height(o))>.26)return o;
   return site;
  }
+ private brokenCart(n:Node){
+    // The broken cart keeps its original gameplay footprint; scanned parcels replace cubes.
+    this.box('CartBed',0,.75,2.7,1.7,.16,2.7,colors.wood,n);
+    for(const side of [-1,1]){this.box('CartSide',side*.85,1.12,2.7,.1,.65,2.7,colors.wood,n);this.box('CartShaft',side*.58,.8,.3,.1,.12,2.6,colors.timber,n);for(const zz of [1.8,3.6])this.shape('CartWheel','cylinder',new Vec3(side*1.02,.48,zz),new Vec3(.95,.12,.95),colors.timber,n,new Vec3(0,0,90));}
+    this.asset('barrel',-.36,.85,2.3,{height:.9,width:.65,depth:.65,yaw:15},n);this.asset('crate',.35,.85,3.1,{width:.85,height:.6,depth:1.05,yaw:-8},n);
+    this.box('BrokenAxle',-.4,.16,4.2,2.5,.18,.18,colors.timber,n);
+ }
  private prop(o:InteractionDef){
-  const n=new Node(o.id);this.root.addChild(n);n.setPosition(o.x,this.height(o),o.z);this.propNodes.set(o.id,n);if(o.actor&&o.action!=='meeting')return;
+  const n=new Node(o.id);this.root.addChild(n);n.setPosition(o.x,this.height(o),o.z);this.propNodes.set(o.id,n);
+  if(o.id==='egg-road-cart'){
+   // Keep the grain cart clear of the bridge and of Hesha's approach on the west side.
+   const wagon=new Node('GrainCart');n.addChild(wagon);wagon.setPosition(2.35,0,-1.15);
+   if(this.painted)this.flatMapObjects.push({node:wagon,key:'wagon',kind:'structure',dimensions:new Vec3(2.8,1.9,4.4)});
+   else this.brokenCart(wagon);
+   return;
+  }
+  if(o.actor&&o.action!=='meeting')return;
   // Reversible workstation props are supplied by their saved-state presenter,
   // so they do not inherit the generic paper-on-stool placeholder underneath.
-  if(this.area.id.startsWith('room-')||o.action.startsWith('treasure_')||o.action==='highland_patrol_cache')return;
+  if(this.area.id.startsWith('room-')||o.action.startsWith('treasure_')||o.action==='highland_patrol_cache'||o.id==='egg-road-order')return;
   if(o.action==='campaign_event'&&isEarlyStateProp(o.eventId))return;
   // Returning a quest to a standing NPC needs no second prop at their feet.
   if(o.action==='campaign_event'&&this.area.objects.some(a=>a.actor&&a.x===o.x&&a.z===o.z))return;
@@ -1226,11 +1243,7 @@ export class SceneBuilder implements WorldQuery {
    if(o.action==='recover')this.flatMapObjects.push({node:n,key:'wagon',kind:'structure',dimensions:new Vec3(2.8,1.9,4.4)});
    this.asset('chest',0,0,0,{width:1.05,height:.68,depth:.72},n);
    if(o.action==='recover'){
-    // The broken cart keeps its original gameplay footprint; scanned parcels replace cubes.
-    this.box('CartBed',0,.75,2.7,1.7,.16,2.7,colors.wood,n);
-    for(const side of [-1,1]){this.box('CartSide',side*.85,1.12,2.7,.1,.65,2.7,colors.wood,n);this.box('CartShaft',side*.58,.8,.3,.1,.12,2.6,colors.timber,n);for(const zz of [1.8,3.6])this.shape('CartWheel','cylinder',new Vec3(side*1.02,.48,zz),new Vec3(.95,.12,.95),colors.timber,n,new Vec3(0,0,90));}
-    this.asset('barrel',-.36,.85,2.3,{height:.9,width:.65,depth:.65,yaw:15},n);this.asset('crate',.35,.85,3.1,{width:.85,height:.6,depth:1.05,yaw:-8},n);
-    this.box('BrokenAxle',-.4,.16,4.2,2.5,.18,.18,colors.timber,n);
+    this.brokenCart(n);
    }return;
   }
   if(o.action==='captain_gate'){this.flatMapObjects.push({node:n,key:'gate',kind:'structure',dimensions:new Vec3(3.7,2.5,.6)});this.box('GateBar',0,1.15,0,3.7,.2,.22,colors.wood,n);for(const x of [-1.6,1.6])this.box('GatePost',x,1.25,0,.25,2.5,.3,colors.timber,n);return;}
@@ -1397,11 +1410,6 @@ export class SceneBuilder implements WorldQuery {
    this.flatMapObjects.push({node,key,kind:'structure',dimensions:new Vec3(w,h,d),decorative:true,terrainRole:'verge'});
   };
   if(facades){
-   // The memorial rises from the existing cemetery wall behind the graves.
-   if(id==='S03'){
-    const wall=this.area.obstacles.find(o=>o.kind==='wall'&&o.x>0);
-    if(wall)display('gothic-angel',wall.x-wall.width/2+2.75,wall.z,3.75,5.1,1.8,this.height(wall)+1.6);
-   }
    // Berths are inside the water barrier, clear of the walkable bridge.
    const water=this.terrain.waters[0],deck=this.terrain.bridges[0];
    if(water&&deck&&['S02','B03','B06','B10','B11'].includes(id)){

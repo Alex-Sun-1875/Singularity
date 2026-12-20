@@ -7,12 +7,18 @@ from pathlib import Path
 import av
 import numpy as np
 from PIL import Image, ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-MEDIA = HERE / 'media'
-PREVIOUS = ROOT / 'src/.tmp/thunder-alignment-v7/previous-thicker'
-CURRENT = ROOT / 'src/.tmp/thunder-chain-v8/final/refined'
+MEDIA = art_work.directory(ART_OUT, 'media')
+PREVIOUS = art_work.path('thunder-alignment-v7/previous-thicker')
+CURRENT = art_work.path('thunder-chain-v8/final/refined')
 SCENES = {'THU_02': '连锁雷弧', 'THU_05': '万钧雷潮'}
 ALL = ['THU_01', *SCENES]
 spec = importlib.util.spec_from_file_location('review_media', HERE.parent / 'thunder-fidelity-v6/media.py')
@@ -32,7 +38,7 @@ def sha(file):
 
 
 def validate_captures():
-    data = {'baseline': str(PREVIOUS.relative_to(ROOT)), 'shots': {}}
+    data = {'baseline': str(art_work.relative(PREVIOUS, ROOT)), 'shots': {}}
     for shot in ALL:
         a, b = report(PREVIOUS, shot), report(CURRENT, shot)
         for key in ['gameHash', 'frames', 'events', 'presentation']:
@@ -158,8 +164,8 @@ def main():
                 'productionState': 'No production game code changed', 'nativeCaptureValidation': checks,
                 'artwork': 'Same approved atlas as the restored version; chain arcs now select its launch-style band at smaller width',
                 'validationScope': 'Local Cocos Web capture; no TapTap device performance claim',
-                'files': {str(p.relative_to(HERE)): sha(p) for p in HERE.rglob('*') if p.is_file() and p.name != 'provenance.json'}}
-    (HERE / 'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+                'files': {str(art_work.relative(p, HERE)): sha(p) for folder in (HERE, ART_OUT) for p in folder.rglob('*') if p.is_file() and p.name != 'provenance.json'}}
+    (ART_OUT/'provenance.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(json.dumps(checks, ensure_ascii=False))
 
 

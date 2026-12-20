@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -279,7 +285,7 @@ if __name__ == '__main__':
     (HERE / 'design.json').write_text(json.dumps(spec, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     thumb = Image.open(HERE / '00-navigation-proposal.png')
     thumb.thumbnail((1800, 1448))
-    thumb.save(HERE / 'review-preview.jpg', quality=93)
+    thumb.save(ART_OUT/'review-preview.jpg', quality=93)
     print(json.dumps({'outputs': ['00-navigation-proposal.png', '01-fullscreen-back.png', '02-floating-close.png',
                                  '03-header-back-detail.png', '04-header-close-detail.png', 'design.json', 'back.svg', 'close.svg'],
                       'canvas': [2400, 1930], 'runtimeChanges': False}, ensure_ascii=False))

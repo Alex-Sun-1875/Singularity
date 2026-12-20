@@ -1,5 +1,7 @@
 # 蛋形护盾 v25 · 技能配色
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 [四系护盾和实际技能对照](shield-skill-colour-comparison.jpg) · [火盾、雷盾在浅石地上的大图](shield-on-pale-stone.jpg)
 
 沿用 v20 的椭圆投影轮廓和 v21 的脚底包覆思路。去掉四系原有的罩面纹样。正面薄膜的设计不透明度约为 1%，职业色在两侧与脚边的窄反光中呈现。材质着色使用技能的同系色阶，在这张维持状态的设计稿中压低高光。
@@ -8,8 +10,8 @@
 | --- | --- | --- |
 | 战士 | [战士月牙斩击实录](../warrior-crescent-ground-clearance-v43/floor-clearance-comparison.jpg)及运行银色刃光 | `#A0ADB5` / `#CAD4DB` / `#E5F2EE` |
 | 弓系 | [青绿箭矢实录与配色](../archer-teal-v6/README.md) | `#89C9AC` / `#A9D7AD` / `#F1EFDF` |
-| 火系 | [琥珀金焰色阶](../fire-family-amber-v40/palette.json)和[陨星实录](../fire-family-amber-v40/native-C-kit.png) | `#F98A0B` / `#FFC544` / `#FFF7A1` |
-| 雷系 | [连锁雷弧实录](../thunder-natural-arcs-v13/media/repeated-casts.jpg)和 `THUNDER_COLORS` | `#4D6DFF` / `#AABAFD` / `#E8EDFF` |
+| 火系 | [琥珀金焰色阶](../fire-family-amber-v40/palette.json)和陨星实录 | `#F98A0B` / `#FFC544` / `#FFF7A1` |
+| 雷系 | 连锁雷弧实录和 `THUNDER_COLORS` | `#4D6DFF` / `#AABAFD` / `#E8EDFF` |
 
 护盾样图使用 Pillow 和 NumPy 投影、着色与排版。四系战斗底图来自 `src/.tmp/unified-shields-v21-feet/final/` 各职业的 `000.jpg`。右侧实拍只裁切与缩放，弓系局部源为 `src/.tmp/archer-teal-v6/probe/integrated/CHARGED_BOW/045.jpg`。浅石地大图沿用 [v23 截图和既有局部清理稿](../unified-shields-v23-scene/README.md)。本轮无新增生成式编辑。
 

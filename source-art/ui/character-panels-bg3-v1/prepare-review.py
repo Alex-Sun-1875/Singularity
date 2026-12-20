@@ -8,6 +8,12 @@ import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -27,7 +33,7 @@ def sha256(path: Path) -> str:
 def correct_skill_label() -> None:
     """Replace only the generated first glyph 破 with the actual skill's 铁."""
     original = Image.open(CLOUD / GENERATIONS[2][1]).convert("RGB")
-    shutil.copyfile(CLOUD / GENERATIONS[2][1], ROOT / "review/03-skills-generated.png")
+    shutil.copyfile(CLOUD / GENERATIONS[2][1], art_work.directory(ART_OUT, 'review')/"03-skills-generated.png")
     result = original.copy()
     left, top, right, bottom = 836, 232, 870, 267
     # Interpolate the nearby dark background, keeping the rest of the art exact.
@@ -47,7 +53,7 @@ def correct_skill_label() -> None:
     glyph = glyph.resize((36, 38), Image.Resampling.LANCZOS)
     result.paste(glyph, (836, 232), glyph)
     result.save(ROOT / "screens/03-skills.png")
-    result.crop((825, 225, 975, 278)).resize((750, 265)).save(ROOT / "review/skill-label-final.png")
+    result.crop((825, 225, 975, 278)).resize((750, 265)).save(art_work.directory(ART_OUT, 'review')/"skill-label-final.png")
 
 
 def make_overview() -> None:
@@ -59,7 +65,7 @@ def make_overview() -> None:
         screen = Image.open(ROOT / "screens" / f"{name}.png").convert("RGB")
         board.paste(screen.resize((922, 427), Image.Resampling.LANCZOS), (x, y))
         draw.text((x + 2, y - 42), f"{index + 1:02} {title}", font=font, fill="#DAAE65")
-    board.save(ROOT / "review/overview.jpg", quality=95, subsampling=0)
+    board.save(art_work.directory(ART_OUT, 'review')/"overview.jpg", quality=95, subsampling=0)
 
 
 def write_provenance() -> None:
@@ -69,7 +75,7 @@ def write_provenance() -> None:
         final = ROOT / "screens" / f"{name}.png"
         records.append({
             "screen": title,
-            "file": final.relative_to(ROOT).as_posix(),
+            "file": art_work.relative(final, ROOT).as_posix(),
             "prompt": f"prompts/{name}.txt",
             "original_cloud_file": str(source),
             "original_sha256": sha256(source),

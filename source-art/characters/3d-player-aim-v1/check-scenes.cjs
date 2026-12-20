@@ -1,3 +1,4 @@
+const artWork = require('../../../tools/art-work.cjs');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});try{
@@ -21,5 +22,5 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   return {temporaryMax:a.temporaryMax,rows};
  });
  assert.equal(result.temporaryMax,false);assert.ok(result.rows.every(r=>r.run>0&&r.walk>0&&!r.wrongGait.length&&r.savedLevel===40&&r.savedWeapon==='W07'&&r.skinRenderers===13));assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(__dirname,'runtime/scenes.json'),JSON.stringify({...result,errors},null,2));console.log(JSON.stringify({scenes:result.rows.map(r=>({id:r.id,run:r.run,walk:r.walk,wrong:r.wrongGait.length,savedLevel:r.savedLevel,weapon:r.savedWeapon})),errors}));
+ fs.writeFileSync(path.join(artWork.output(__dirname,'runtime'),'scenes.json'),JSON.stringify({...result,errors},null,2));console.log(JSON.stringify({scenes:result.rows.map(r=>({id:r.id,run:r.run,walk:r.walk,wrong:r.wrongGait.length,savedLevel:r.savedLevel,weapon:r.savedWeapon})),errors}));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -12,6 +12,11 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parent
 COMFY = Path(r"F:\Models\ComfyUI_windows_portable\ComfyUI")
@@ -45,7 +50,7 @@ def run(case_name, seed):
     case = next(item for item in manifest["groups"] if item["name"] == base_name)
     target_dir = COMFY / "input" / "qwen21-trial" / base_name
     target_dir.mkdir(parents=True, exist_ok=True)
-    output = ROOT / "results" / case_name
+    output = art_work.mirror(ROOT) / "results" / case_name
     output.mkdir(parents=True, exist_ok=True)
     if (output / "result.json").exists():
         raise RuntimeError("A result already exists; choose a new version instead of overwriting it")

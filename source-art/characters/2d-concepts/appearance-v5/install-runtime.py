@@ -7,6 +7,12 @@ import hashlib
 import json
 from pathlib import Path
 from PIL import Image
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -27,7 +33,7 @@ def sha(path):
 
 
 def main():
-    before = HERE / 'manifest-before-appearance-v5.json'
+    before = ART_OUT/'manifest-before-appearance-v5.json'
     if not before.exists():
         write(before, read(TARGET))
     manifest = read(before)

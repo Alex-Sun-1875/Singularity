@@ -1,3 +1,5 @@
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const path=require('node:path'),fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('../../../src/cocos/node_modules/playwright');
@@ -13,7 +15,7 @@ async function main(){
     await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href+'?view='+view);
     await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(160);
     const name=view+'-'+viewport.width*3+'x'+viewport.height*3+'.png';
-    await page.screenshot({path:path.join(__dirname,name)});
+    await page.screenshot({path:path.join(artOutput,name)});
     const layout=await page.evaluate(()=>{
      const visible=element=>{const b=element.getBoundingClientRect(),s=getComputedStyle(element);return b.width>0&&b.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&b.bottom>0&&b.top<innerHeight&&b.right>0&&b.left<innerWidth};
      const buttons=[...document.querySelectorAll('.top button,.page.active button')].filter(visible).map(element=>{const b=element.getBoundingClientRect();return {text:element.textContent.trim()||element.getAttribute('aria-label'),width:b.width,height:b.height};});
@@ -26,7 +28,7 @@ async function main(){
    await context.close();
   }
  }finally{await browser.close();}
- fs.writeFileSync(path.join(__dirname,'design-review.json'),JSON.stringify(report,null,2)+'\n');
+ fs.writeFileSync(path.join(artOutput,'design-review.json'),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report.viewports.map(v=>({viewport:v.viewport,view:v.view,minWidth:v.layout.minimumButtonWidth,minHeight:v.layout.minimumButtonHeight,errors:v.errors.length}))));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

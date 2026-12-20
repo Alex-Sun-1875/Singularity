@@ -21,7 +21,7 @@ for(const item of FIELD_QUEST_ITEMS)item.source=item.quality==='传奇'?equipmen
 FIELD_QUEST_ITEMS.push({
  id:LUCKY_RING,name:'幸运之戒',kind:'ring',slot:'ringLeft',level:1,requiredLevel:LUCKY_RING_LEVEL,chapter:1,quality:'神器',
  growthMode:'fixed',maxHp:36,armor:3,source:'第一章隐藏任务「命运之轮」',
- description:'暴击时，结算后的伤害再翻一倍。首领战利品、悬赏等收益掷骰时额外投出一枚银骰，取最高点数。神铸宝箱始终使用单骰。',
+ description:'暴击时，结算后的伤害再翻一倍。有机会提升首领战利品、悬赏和开箱奖励。神铸宝箱不受影响。',
 });
 FIELD_QUEST_ITEMS.push(
  {id:STAR_BRACERS,name:'陨星护臂',kind:'armor',slot:'hands',artSource:'A12',level:2,requiredLevel:18,chapter:2,quality:'传奇',growthMode:'fixed',maxHp:36,armor:4,

@@ -52,11 +52,11 @@ for name, size, radius in [('menu-panel-inset-v5', (512, 512), 36), ('menu-pill-
     image.save(RUNTIME / (name + '.png'))
 
 # Keep existing UUIDs stable when regenerating. Creator owns subsequent import data.
-template = (RUNTIME / 'unified-gold-panel-v13.png.meta').read_text(encoding='utf-8')
+template = (RUNTIME / 'leather-inset-v8.png.meta').read_text(encoding='utf-8')
 for source in HERE.glob('*.png'):
     destination = RUNTIME / source.name
     if not destination.exists():
         continue
     meta = destination.with_suffix('.png.meta')
     if not meta.exists():
-        meta.write_text(template.replace('7c24294c-9712-4a7e-bdf4-833e199b18b9', str(uuid.uuid4())).replace('unified-gold-panel-v13', source.stem), encoding='utf-8')
+        meta.write_text(template.replace(json.loads(template)['uuid'], str(uuid.uuid4())).replace('leather-inset-v8', source.stem), encoding='utf-8')

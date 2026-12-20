@@ -1,7 +1,7 @@
 """Repair the isolated pasted-head/neck seam using original local pixels.
 
 Frozen guides, actual Qwen raw files and root final/ are read-only. All repair
-layers, masks and previews are written beside this module under neck-repair/.
+layers, masks and previews are written under neck-repair/ in the external art workspace.
 Import apply_neck_repair(image, direction): image is a PIL Image or local path;
 returns (repaired PIL RGBA image, report) without writing or mutating the input.
 """
@@ -12,6 +12,12 @@ import json
 import numpy as np
 from scipy import ndimage
 from PIL import Image,ImageDraw
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 
@@ -36,7 +42,7 @@ def polygon(points,size=(512,768)):
 
 def prepare_repair(direction):
  if direction not in SPECS:raise ValueError('direction must be front or back')
- spec=SPECS[direction];folder=HERE/direction;out=HERE/'neck-repair'/direction
+ spec=SPECS[direction];folder=HERE/direction;out=ART_OUT/'neck-repair'/direction
  out.mkdir(parents=True,exist_ok=True)
  original=Image.open(folder/'original-rgba.png').convert('RGBA')
  guide=Image.open(folder/'guide-rgba.png').convert('RGBA')
@@ -97,7 +103,7 @@ def prepare_repair(direction):
 
 def apply_neck_repair(image,direction):
  """Return (repaired RGBA PIL Image, report); never mutate/write the input."""
- folder=HERE/'neck-repair'/direction
+ folder=ART_OUT/'neck-repair'/direction
  if not (folder/'repair-layer-rgba.png').exists():prepare_repair(direction)
  before=Image.open(image).convert('RGBA') if isinstance(image,(str,Path)) else image.convert('RGBA').copy()
  if before.size!=(512,768):raise ValueError('Expected exact512x768 candidate; no resize')

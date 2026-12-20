@@ -6,12 +6,9 @@ const messages = {
     "冒险日志",
     "Adventure journal"
   ],
-  "ui.riverTitle": ["第三章 · 沉钟回响完成","Chapter 3 · Echoes of the Sunken Bell Complete"],
-  "ui.riverFinish": ["归帆镇收回了名册。你可以继续调查河湾、挑战首领或完成支线。第四章敬请期待。","The roll is back in town. Explore the bay, revisit bosses or finish side quests. Chapter 4 is coming soon."],
-  "ui.finishDescription": [
-    "兽潮之夜与群山战火的共同关底均已击败。可在任务面板继续未完成的主线与支线，也可继续Boss再战、狩猎与收集装备。支线在第二章中途即可完成，不以关底胜利为前提。\n\n目前开放第一、第二章，第3—8章尚未开放。",
-    "The common bosses of chapters one and two are defeated. Continue unfinished main and side quests in Quests, or rematch bosses, hunt and collect equipment. Chapter-two side quests can be completed before the boss.\n\nChapters one and two are available. Chapters three through eight remain unavailable."
-  ],
+  "ui.riverTitle": ["护送完成","Escort completed"],
+  "ui.riverFinish": ["弥菈已经抵达关外驯兽营。","Mira has arrived at the camp."],
+  "ui.finishDescription": ["护送委托已结清，可以沿原路返回。","The escort is complete. You can retrace your steps."],
   "ui.tab.main": [
     "主线",
     "Main"
@@ -582,20 +579,20 @@ const messages = {
   ],
   "boss.fixedRules": [
     "击败本章关底时，首胜掉落固定装备。首胜和再战都参加主线首领的随机掉落，固定装备只结算一次。",
-    "The chapter finale drops fixed equipment on the first win. Every victory also rolls on the main-boss pool. Fixed equipment is awarded once."
+    "The chapter finale drops fixed equipment on the first win. Every victory grants random boss loot. Fixed equipment is awarded once."
   ],
   "boss.fixedShort": [
-    "关底首胜遗物 · 另掷战利品骰",
-    "First-win relic · Separate loot roll"
+    "关底首胜遗物 · 额外战利品",
+    "First-win relic · Bonus loot"
   ],
   "boss.unseen": ["尚未揭晓的遗物","An unrevealed relic"],
-  "boss.earlyDice": ["主线首领首胜和再战均有 {artifact}% 概率掉落神器。18～19 点得史诗，20 点得史诗或神器，另得开孔材料 ×2。每 {epic} 次至少一件史诗或以上，前两章无随机传奇和传奇保底。","Main bosses have a {artifact}% artifact chance on every win. 18–19 gives Epic gear. 20 gives Epic or Artifact gear and 2 drills. Epic or better within {epic} rolls. No random Legendaries or Legendary pity in Chapters 1–2."],
+  "boss.earlyDice": ["主线首领首胜和再战均有 {artifact}% 概率掉落神器。获得史诗或神器时，有机会额外获得开孔材料 ×2。每 {epic} 次至少一件史诗或以上，前两章无随机传奇和传奇保底。","Main bosses have a {artifact}% artifact chance on every win. Epic or Artifact drops may include 2 bonus drills. Epic or better within {epic} victories. No random Legendaries or Legendary pity in Chapters 1–2."],
   "boss.randomTitle": [
     "主线首领随机装备",
     "Random main-boss equipment"
   ],
   "boss.randomRules": [
-    "同章两位主线首领共享随机奖池，首杀和再战均可掉落传奇与神器。",
+    "同章两位主线首领的掉落范围相同，首杀和再战均可掉落传奇与神器。",
     "Both main bosses in a chapter share a pool. First wins and rematches can drop legendary gear and artifacts."
   ],
   "boss.randomRates": [
@@ -604,15 +601,15 @@ const messages = {
   ],
   "boss.randomPity": [
     "史诗及以上最迟第 {epic} 次、传奇及以上最迟第 {legendary} 次；神器无保底。",
-    "Epic or better by draw {epic}; Legendary or better by draw {legendary}."
+    "Epic or better within {epic} wins, Legendary or better within {legendary} wins."
   ],
   "boss.randomShort": [
-    "主线首领 · 战利品掷骰",
-    "Main boss · Loot roll"
+    "主线首领 · 随机掉落",
+    "Main boss · Random loot"
   ],
   "boss.eliteTitle": ["精英装备", "Elite equipment"],
   "boss.eliteShort": ["精英 · 最高史诗", "Elite · Epic gear at most"],
-  "boss.eliteRules": ["固定精英的随机装备最高为史诗。史诗基础概率 {epic}%，第 {pity} 次未出史诗时保底。第三章起主线首领才累计传奇保底。", "Fixed elites can drop epic gear at most. The base epic rate is {epic}%, guaranteed by draw {pity}. Only main-boss rolls from Chapter 3 onward advance legendary pity."],
+  "boss.eliteRules": ["固定精英的随机装备最高为史诗。史诗基础概率 {epic}%，第 {pity} 次未出史诗时保底。第三章起主线首领才累计传奇保底。", "Fixed elites can drop epic gear at most. The base epic rate is {epic}%, guaranteed within {pity} victories. Only main-boss victories from Chapter 3 onward advance legendary pity."],
   "boss.highlandArtifact": ["第二章关底首胜按击败时的职业发放一件专属神器，不受武器掉落偏好影响。","The chapter 2 finale grants one artifact for your profession at first victory, regardless of loot preference."],
   "boss.previewStyle": [
     "尚未掉落的装备按{style}预览；已结算装备保持原结果。",
@@ -683,12 +680,12 @@ const messages = {
     "World boss"
   ],
   "boss.sourcesTitle": [
-    "第{chapter}章 · 固定装备与随机奖池",
+    "第{chapter}章 · 固定装备与随机掉落",
     "Chapter {chapter} · Fixed gear and random pool"
   ],
   "boss.mainCompletion": [
-    "关底首胜获得固定装备，首胜与再战另掷一次战利品骰",
-    "Fixed gear on the first clear. Every victory grants a separate loot roll."
+    "关底首胜获得固定装备，首胜与再战均有额外战利品",
+    "Fixed gear on the first clear. Every victory grants bonus loot."
   ],
   "boss.state": [
     "首领状态",

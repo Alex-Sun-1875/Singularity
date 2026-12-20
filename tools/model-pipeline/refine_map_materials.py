@@ -13,6 +13,11 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / 'source-art/maps/material-refinement-v2'
@@ -160,10 +165,10 @@ def main():
         for z in range(3):
             for col in range(3):
                 tiled.paste(image, (col * 512, z * 512))
-        tiling_dir = ART / 'tiling'
+        tiling_dir = art_work.mirror(ART) / 'tiling'
         tiling_dir.mkdir(exist_ok=True)
         tiled.resize((900, 900), Image.Resampling.LANCZOS).save(tiling_dir / (key + '.jpg'), quality=90)
-    board.save(ART / 'materials-preview.jpg', quality=92)
+    board.save(art_work.mirror(ART)/'materials-preview.jpg', quality=92)
     print(json.dumps({'materials': len(records), 'runtimeBytes': sum(r['runtime']['bytes'] for r in records)}, indent=2))
 
 

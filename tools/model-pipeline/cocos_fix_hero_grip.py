@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cocos_mocap_retarget import register
 
 SOURCE = ROOT / 'source-art/characters/cocos'
-STAGE = ROOT / 'src/.tmp/actor-hand-review'
+STAGE = ROOT.parent / 'Singularity-asset-archive/work/actor-hand-review'
 LIBRARY = ROOT / 'src/.tools/universal-animation-library-standard/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb'
 FINGERS = ('index_', 'middle_', 'ring_', 'pinky_', 'thumb_')
 

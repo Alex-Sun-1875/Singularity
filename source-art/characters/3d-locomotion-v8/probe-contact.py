@@ -46,7 +46,7 @@ old_rows=[]
 for i in range(57):
  sample(bpy.data.actions['run'],i*.5);old_rows.append({n:wm(n).translation.copy()for n in ['pelvis','Head','calf_l','calf_r']})
 staff_samples=[sample(bpy.data.actions['run_staff'],i*.5*28/20)for i in range(41)]
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Sprint_Loop']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Sprint_Loop']
 source=dst.actions[0];source_hash=ah(source);frames=[i*.5 for i in range(41)];raw=[];world=[];raw_floor=[]
 for f in frames:
  raw.append(sample(source,f));world.append({n:wm(n).copy()for n in ['pelvis','spine_03','neck_01','Head','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r']});raw_floor.append(floors())

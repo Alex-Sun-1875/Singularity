@@ -77,11 +77,10 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
   if(stableBank(received)!==stableBank(record.received)||stableBank(overflow)!==stableBank(record.pending))throw new Error('reason.invalid');
  }else if(t.kind==='bounty'){
   const b=t.bounty;
-  if(!b||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls',...(b.kind?['kind','policy']:[]),...(isGuildJob(b.kind)?['variant']:[]),...(b.guild===1?['guild']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
+  if(!b||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls',...(b.kind?['kind','policy']:[]),...(isGuildJob(b.kind)?['variant']:[]),...(b.guild===1?['guild']:[]),...(b.reward?['reward']:[]),...(b.spiritRule?['spiritRule']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
   const draw=bountyRoll(s.seed,b,b.outcome);
   if(draw.pursue!==(b.outcome!=='paid')||JSON.stringify(b.rolls)!==JSON.stringify([...draw.first,...draw.second]))throw new Error('reason.invalid');
   charge(g,'drills',-1);
-  returnGem(g,{stat:draw.stat,tier:draw.tier,units:GEM_POLICY.exchangeUnits},t.request);
   gold=-draw.gold;
  }else if(t.kind==='loot'){
   const gift=typeof t.source==='string'?(t.source.startsWith('guild-box:')?guildGift(s,t.source):treasureGemGift(s,t.source)):null;
@@ -145,6 +144,16 @@ function validGrant(s:GemHostState,r:GemGrant){
  const m=bossSource(r.source);if(!m||!playableArea(m[1]))return false;const e=enemyIn(s,m[1],m[2]),cycle=Number(m[3]),chapter=cycle>0?(e?.lootChapter??chapterForArea(m[1])):chapterForArea(m[1]);return !!e?.bossId&&!e.trainingEnemy&&integer(cycle,1e7)&&s.receipts[`kill:${m[1]}:${m[2]}`]===true&&Number(s.receipts[`boss:v3:${m[1]}:${m[2]}:life`]??-1)>=cycle&&PLAYABLE_CHAPTERS.some(c=>c.id===chapter)&&r.shards===0&&r.drills===2*chapter;
 }
 export const gemSignature=(t:GemTransaction)=>JSON.stringify(t);
+
+/** Append to an isolated state. The caller installs the entire claim or discards it. */
+export function grantTreasureGems(s:GemHostState,source:string){
+ const g=s.gems,gift=source.startsWith('guild-box:')?guildGift(s,source):treasureGemGift(s,source);
+ if(!gift||!Object.keys(gift.bank).length||g.transactions.length>=GEM_POLICY.ledgerLimit||g.transactions.some(t=>t.kind==='loot'&&t.source===source))return false;
+ const t:GemTransaction={request:'gem-loot:'+(s.sequence+1),kind:'loot',stage:gift.stage,level:gift.level,chapter:shopChapter(s),gold:0,rules:5,source,bank:gift.bank};
+ try{if(apply(g,t,s)!==0)return false;}catch{return false;}
+ s.sequence++;g.transactions.push(t);g.revision++;s.receipts[t.request]=gemSignature(t);
+ return true;
+}
 
 /** One whole gift is prepared on a disposable session snapshot before atomic install. */
 export function grantRedemptionGems(s:GemHostState,record:RedemptionRecord):boolean {
@@ -222,7 +231,7 @@ export class GemWorkshop {
   const {serial,area,level,chapter,lucky,phase:outcome}=b,draw=bountyRoll(s.seed,b,outcome);
   const dock=isGuildJob(b.kind)?b.kind:undefined;
   if(dock&&b.variant!==guildVariant(ledger.completed[dock]))return;
-  const bounty:BountyReceipt={guild:1,serial,area,level,chapter,lucky,...(b.kind?{kind:b.kind,policy:b.policy}:{}),...(dock?{variant:b.variant}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
+  const bounty:BountyReceipt={guild:1,...(b.spiritRule?{spiritRule:b.spiritRule}:{}),serial,area,level,chapter,lucky,...(b.reward?{reward:b.reward}:{}),...(b.kind?{kind:b.kind,policy:b.policy}:{}),...(dock?{variant:b.variant}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
   const t:GemTransaction={request:`gem-bounty:${s.sequence+1}`,kind:'bounty',stage:gemTierForLevel(level),level,chapter,gold:-draw.gold,rules:5,bounty};
   const next=copy(this.g);
   try{
@@ -235,9 +244,9 @@ export class GemWorkshop {
  }
  /** Only existing, verified free journey/Boss receipts are accepted; never a payment callback. */
  treasureReward(source:string):boolean {
-  const s=this.s,gift=source.startsWith('guild-box:')?guildGift(s,source):treasureGemGift(s,source);if(!gift||!Object.keys(gift.bank).length||this.g.transactions.length>=GEM_POLICY.ledgerLimit||this.g.transactions.some(t=>t.kind==='loot'&&t.source===source))return false;
-  const t:GemTransaction={request:`gem-loot:${s.sequence+1}`,kind:'loot',stage:gift.stage,level:gift.level,chapter:shopChapter(s),gold:0,rules:5,source,bank:gift.bank},next=copy(this.g);
-  try{if(apply(next,t,s)!==0)return false;t.request=this.host.id('gem-loot');next.transactions.push(t);next.revision++;s.gems=next;s.receipts[t.request]=gemSignature(t);this.host.changed();return true;}catch{return false;}
+  const s=this.s,next={...s,gems:copy(s.gems)};
+  if(!grantTreasureGems(next,source))return false;
+  s.sequence=next.sequence;s.gems=next.gems;this.host.changed();return true;
  }
  reward(source:string,shards:number,drills:number){const s=this.s,r={source,shards:0,drills};if(!validGrant(s,r)||huntSource(source))return false;const g=this.g;if(g.grants.some(x=>x.source===source)||g.grants.length>=GEM_POLICY.ledgerLimit||g.drills+drills>GEM_POLICY.capacity)return false;g.grants.push(r);g.drills+=drills;g.revision++;this.host.changed();this.host.emit('gems',gemText('event.reward',{shards:0,drills}));return true;}
 }

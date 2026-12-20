@@ -7,6 +7,12 @@ import hashlib
 import json
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -94,8 +100,8 @@ clean.paste(SOURCE.crop((170, 12, 721, 205)), (170, 12))
 collapsed, expanded = clean.copy(), clean.copy()
 quest(collapsed, False)
 quest(expanded, True)
-collapsed.convert('RGB').save(HERE / 'collapsed-game-v8.png')
-expanded.convert('RGB').save(HERE / 'expanded-game-v8.png')
+collapsed.convert('RGB').save(ART_OUT/'collapsed-game-v8.png')
+expanded.convert('RGB').save(ART_OUT/'expanded-game-v8.png')
 
 board = Image.new('RGBA', (1600, 1030), (22, 22, 20, 255))
 d = ImageDraw.Draw(board)
@@ -114,7 +120,7 @@ d.line((75, 807, 1525, 807), fill=(185, 148, 86, 105), width=1)
 label(d, 800, 860, '点击任务区展开  /  再次点击收起', 29, INK, 'mm')
 label(d, 800, 914, '出发、停止、继续保持独立；切换显示不启动寻路', 24, MUTED, 'mm')
 label(d, 800, 990, 'UI设计稿 · 展开高度约72px降至56px · 原版材质与双层框', 22, (216, 195, 145, 255), 'mm')
-output = HERE / 'design-review-v8.png'
+output = ART_OUT/'design-review-v8.png'
 board.convert('RGB').save(output)
 
 manifest = {
@@ -147,5 +153,5 @@ manifest = {
     'platformValidated': False,
     'sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
 }
-(HERE / 'provenance-v8.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+(ART_OUT/'provenance-v8.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 print(output)

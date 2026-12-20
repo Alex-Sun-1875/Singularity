@@ -2,6 +2,12 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 import json
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 OUT=Path(__file__).resolve().parent
 SOURCE=OUT.parent/'selection-redesign-v2'/'compose-review.py'
@@ -72,11 +78,11 @@ current=skill_row(palettes[4],True)
 board.paste(current,(288,809),current)
 d.text((58,934),'已穿戴标签、装备品质色与技能图标原色在各方案中保持一致。',font=font(22),fill='#B9AA8D')
 d.text((1542,991),'配色候选 · 尚未接入游戏',font=font(18),fill='#9D8C73',anchor='rm')
-board.save(OUT/'selection-color-comparison.png',optimize=True)
+board.save(ART_OUT/'selection-color-comparison.png',optimize=True)
 
 spec={'date':'2026-11-17','status':'candidate_pending_user_review','method':'Deterministic Pillow palette variants of the existing v2 material study. No new generation.',
       'source':'source-art/ui/selection-redesign-v2/','changed':'Selected surface and inner bevel hues only.',
       'preserved':['Geometry','Material grain','Antique bronze outer frame','Illustration colors','Equipped badge','Item quality colors','Skill labels and levels'],
       'palettes':palettes,'runtimeIntegration':'not_started'}
 (OUT/'palettes.json').write_text(json.dumps(spec,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print(OUT/'selection-color-comparison.png')
+print(ART_OUT/'selection-color-comparison.png')

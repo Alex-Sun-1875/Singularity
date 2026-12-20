@@ -34,6 +34,11 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage, signal
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -476,7 +481,7 @@ def main():
                         help="neutral-dodge prefers independent idle, otherwise reviewed neutral dodge col0; separate requires independent idle")
     parser.add_argument("--require-all", action="store_true", help="Fail unless each selected weapon has idle/walk/run A+B/dodge")
     parser.add_argument("--require-interact", action="store_true")
-    parser.add_argument("--report", type=Path, help="Write full JSON measurements/actions; no PNG/manifest mutation")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), help="Write full JSON measurements/actions; no PNG/manifest mutation")
     parser.add_argument("--install", action="store_true", help="Copy unchanged PNG bytes and append exploration keys to manifest")
     args = parser.parse_args()
     manifest_bytes = args.manifest.read_bytes()
@@ -572,7 +577,7 @@ def main():
         else:
             if args.manifest.read_bytes() != manifest_bytes:
                 raise ValueError("Manifest changed during measurement; rerun before installing")
-            backup = HERE / "manifest-before-carry-v1.json"
+            backup = ART_OUT/"manifest-before-carry-v1.json"
             if not backup.exists():
                 backup.write_bytes(manifest_bytes)
             else:

@@ -21,7 +21,7 @@ async function compile(dest){
  const compiled=await build({
   stdin:{resolveDir:__dirname,contents:`
     const calc=require('./calculators.js');
-    const catalog={ 'campaign/StoryRevisions':{STORY_REVISIONS:require('../../assets/scripts/data/campaign/StoryRevisions.json')},${modules.map(f=>JSON.stringify(f)+':require('+JSON.stringify('../../assets/scripts/data/'+f)+')').join(',\n')}};
+    const catalog={ ${modules.map(f=>JSON.stringify(f)+':require('+JSON.stringify('../../assets/scripts/data/'+f)+')').join(',\n')}};
     module.exports={...calc,catalog,schema:require('../game-data/schema.json'),validate:require('../game-data/validate.cjs')};
   `},
   target:'es2020',platform:'browser',format:'iife',bundle:true,write:false,globalName:'rules',minify:true,

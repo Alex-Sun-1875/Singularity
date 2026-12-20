@@ -1,5 +1,7 @@
 # 左手持弓与斜背箭筒
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 [握点和箭筒前后对比](../3d-bows-v2/grip-carry.jpg) · [箭筒三视角对比](../3d-bows-v2/quiver.jpg) · [三款握点近景](../3d-bows-v2/grip.jpg) · [侧后方全身](../3d-bows-v2/proportion.jpg) · [九款弓背面](../3d-bows-v2/back.jpg) · [动作对照](../3d-bows-v2/movement.jpg) · [视频](../3d-bows-v2/carry.mp4) · [石桥镇](../3d-bows-v2/town.jpg)
 
 2026-12-12，玩家左手持弓，背后只挂箭筒。所有弓共用 [spine_02 挂点和姿态](calibration.json)，由[导出适配器](../../../tools/model-pipeline/weapon_carry_calibration.py)写入[角色清单](../../../src/cocos/assets/resources/actors/raphael/manifest.json)。旧背弓坐标仅留作记录，换弓时只切换手中模型。
@@ -31,7 +33,7 @@
 主挂点继续用于剑、双手剑及法杖；各武器绑定保存自己的背部父节点。两个背部挂点的参考矩阵在同一待机姿态下固定，避免异步加载附件期间参考姿势漂移。动作结束仍走原有脱战计时并收回背部。
 
 - 数据依据：[背部表面](back-surface.json)、[不同骨骼的步行/跑动贴合测量](anchor-measurements.json)、[校准文件](calibration.json)。
-- 实际画面：[前后对比](runtime/bow-carry-before-after.jpg)、[七把弓背面与侧面](runtime/all-bows-back-carry.jpg)、[步行、跑动、拉弓、收回](runtime/carry-motion-check.jpg)。均为实际 Cocos 网格与材质，没有重绘角色或替换截图里的武器位置。
+- 实际画面：前后对比、七把弓背面与侧面、步行、跑动、拉弓、收回。均为实际 Cocos 网格与材质，没有重绘角色或替换截图里的武器位置。
 - 验证：[78 个挂载/姿势视图](runtime/after/report.json)、[七把弓八向搭箭及七次放箭](runtime/all-bows-review.json)、[剑/双手剑/法杖收持回归](runtime/carry-controls.json)、[本地入口与行囊](runtime/canonical-smoke.json)。类型检查和 web-mobile 构建通过。
 
 模型/纹理没有重建；人物、四款发型和原 14 组动作由原 GLB 字节哈希核对保留，见 [保护记录](preservation.json)。本轮没有新增依赖、图片生成或资源下载。校准通过 [数据适配器](../../../tools/model-pipeline/weapon_carry_calibration.py) 接入当前发型和武器导出流程，后续重导出沿用相同位置。

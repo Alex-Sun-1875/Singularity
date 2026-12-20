@@ -1,7 +1,9 @@
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const req=require('node:module').createRequire(require('node:path').resolve('package.json'));
 const {chromium,devices}=req('playwright'),fs=require('fs'),path=require('path'),driver=req('./tools/performance/page-driver.cjs'),assert=require('assert/strict');
 (async()=>{
- const dir=path.resolve('temp/veiled-armaments'),out=path.resolve('../../source-art/equipment/veiled-armaments'),errors=[];
+ const dir=artWork.directory('veiled-armaments'),out=artOutput,errors=[];
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-unsafe-swiftshader']});
  try{
  const page=await browser.newPage({viewport:{width:844,height:390},screen:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true,userAgent:devices['iPhone 14'].userAgent});

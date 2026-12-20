@@ -3,6 +3,12 @@ from pathlib import Path
 import hashlib,json,math,uuid
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter,ImageFont,ImageChops
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
@@ -154,7 +160,7 @@ d.text((12,305),'原稿：后上方部分被陨石遮挡；重绘以可见曲线
 preview.paste(flat.resize((628,628)),(646,54))
 preview.paste(flat.resize((628,242)),(12,374))
 d.text((12,650),'保留真实圆形/radius；纹理对比不拉伸实际技能判定',font=small,fill='#eec98f')
-preview.save(HERE/'seal-reference-vs-trace-r2.jpg',quality=95,subsampling=0)
+preview.save(ART_OUT/'seal-reference-vs-trace-r2.jpg',quality=95,subsampling=0)
 y,x=np.mgrid[:N,:N];r=np.hypot((x-C)/R,(y-C)/R)
 metric=dict(innerMedianAlpha=float(np.median(q[...,3][r<.65])),innerMeanAlpha=float(q[...,3][r<.65].mean()),fractionInnerAlphaBelow002=float((q[...,3][r<.65]<.02).mean()))
 record=dict(reference=str(REF.relative_to(ROOT)),referenceSha256=sha(REF),referenceRegion=[224,836,583,974],

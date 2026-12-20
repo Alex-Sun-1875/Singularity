@@ -13,6 +13,6 @@
 
 [生成简报与采用范围](prompts.json)和[图集生成脚本](build.py)随源图保存。脚本从仓库根运行，复用 Pillow、Node 和 Cocos 项目中的 tsx。输出包含一张 1024 × 1280 的透明装备图集及五张 256 × 256 的宝石图。装备图集按物品和原画复用关系切片，不增加物品 ID。不烘焙外发光，界面不叠加光圈。装备格底纹使用同一张轻纹理。
 
-[完整装备图集](equipment-overview.jpg) · [传奇、神器与宝石并排对照](weapons-and-gems.jpg) · [手机横屏游戏实景](game-landscape.jpg)
+[完整装备图集](equipment-overview.jpg) · [传奇、神器与宝石并排对照](weapons-and-gems.jpg) · 手机横屏游戏实景（已归档）
 
 美术以实际生成图、图集裁切和游戏预览分别检查。对照图使用实装 PNG，非游戏截图；游戏实景取自本地 Cocos Web 预览。真机色彩、亮度及 TapTap 压缩效果仍需上机复核。

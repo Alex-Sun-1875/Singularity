@@ -16,7 +16,7 @@ sprites = {}
 images = {}
 
 
-def sheet(name, columns=3):
+def sheet(name, columns=3, rows=3):
     path = here / (name + '.png')
     hashes[path.name] = sha256(path.read_bytes()).hexdigest()
     image = Image.open(path).convert('RGBA')
@@ -31,7 +31,7 @@ def sheet(name, columns=3):
             continue
         y, x = box
         col = int((x.start+x.stop)*columns/(2*image.width))
-        row = int((y.start+y.stop)*3/(2*image.height))
+        row = int((y.start+y.stop)*rows/(2*image.height))
         index = row*columns+col
         assert index not in pieces, (path, index)
         rect = (x.start-2, y.start-2, x.stop+2, y.stop+2)
@@ -41,8 +41,8 @@ def sheet(name, columns=3):
         mask = ndimage.binary_dilation(labels[local] == label, iterations=2)
         part.putalpha(Image.fromarray(np.where(mask & (alpha[local] >= 16), alpha[local], 0).astype('uint8')))
         pieces[index] = (rect, part)
-    assert len(pieces) == columns*3, (path, len(pieces), count)
-    return [pieces[i] for i in range(columns*3)]
+    assert len(pieces) == columns*rows, (path, len(pieces), count)
+    return [pieces[i] for i in range(columns*rows)]
 
 
 def write_if_changed(path, data):
@@ -64,8 +64,12 @@ def atlas(name, prefix, keys, cells, rows):
     y = 0
     slots = []
     for columns, height in rows:
-        width = output.width//columns
-        slots.extend((i*width, y, width, height) for i in range(columns))
+        widths = [output.width//columns]*columns if isinstance(columns, int) else columns
+        assert sum(widths) <= output.width
+        x = 0
+        for width in widths:
+            slots.append((x, y, width, height))
+            x += width
         y += height
     for key, (_, body), (left, top, w, h) in zip(keys.split(), cells, slots, strict=True):
         body = body.crop(body.getbbox())
@@ -80,12 +84,16 @@ def atlas(name, prefix, keys, cells, rows):
 
 field = [piece for k in 'abcd' for piece in sheet('field-'+k)]
 vault = [piece for k in 'abc' for piece in sheet('vault-'+k)]
+# Reclaim the unused margins beside the mailbox, banner and key. Preserve
+# the original pixel size of each cutout and the gutter around every cell.
+field[15:15] = sheet('white-stag', 1, 1)
+stag_row = [242, 341, 280, 224, 277, 341, 341]
 atlas('wayside-v1', 'wayside-', '''
     valve direction bell board chart lectern parcel bolt mooring
-    stele cairn mail dial banner key tools cook bread
+    stele cairn mail dial banner key white-stag tools cook bread
     seat scope samples orders pennant wheel gear verge wreck
     branch snag ledge haul rushes rail drum scales lamp''', field,
-    [(5, 408)] + [(6, 328)]*4 + [(7, 328)])
+    [(5, 408), (6, 328), (stag_row, 328), (6, 328), (6, 328), (7, 328)])
 atlas('worksite-slate-v1', 'slate-', '''
     board direction chart lectern stele cairn bell bolt gear
     tools banner lamp dial mooring orders parcel drum key

@@ -1,7 +1,9 @@
 // One native production timing recording. No preview, effect, profile or damage overrides.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),build=path.join(root,'src/cocos/build/concept-2d');
-const out=path.join(root,'src/.tmp/warrior-ultimate-speed-v42/training/rank5');fs.mkdirSync(out,{recursive:true});
+const out=artWork.path('warrior-ultimate-speed-v42/training/rank5');fs.mkdirSync(out,{recursive:true});
 const {chromium}=require(path.join(root,'src/cocos/node_modules/playwright'));
 const main=path.join(build,'assets/main',fs.readdirSync(path.join(build,'assets/main')).find(n=>/^index\..+\.js$/.test(n))),gameHash=crypto.createHash('sha256').update(fs.readFileSync(main)).digest('hex');
 const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(build,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(build+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();const mime={'.js':'text/javascript','.json':'application/json','.html':'text/html','.wasm':'application/wasm','.css':'text/css','.png':'image/png','.jpg':'image/jpeg'}[path.extname(file)];if(mime)res.setHeader('Content-Type',mime);fs.createReadStream(file).pipe(res);});
@@ -44,10 +46,10 @@ async function run(){
   const hits=report.events.filter(e=>e.type==='skill_hit'&&e.phase==='warriorWave'),keys=hits.map(e=>e.waveIndex+':'+e.target);
   if(hits.length!==6||new Set(keys).size!==6||errors.length)throw Error('Unexpected native hits/errors');
   const representative=metrics.find(m=>m.frame===54&&m.waves.length===3)??metrics.find(m=>m.waves.length===3);
-  fs.copyFileSync(path.join(out,String(representative.frame).padStart(3,'0')+'.jpg'),path.join(__dirname,'representative.jpg'));
+  fs.copyFileSync(path.join(out,String(representative.frame).padStart(3,'0')+'.jpg'),path.join(artOutput,'representative.jpg'));
   const result={travelCheck,gameHash,build:path.relative(root,build),productionOnly:true,previewInjected:false,skillRank:5,parameters,info,...report,errors,metrics,firstAppearances:firsts,estimatedLaunchIntervals:intervals,hitCount:hits.length,representativeFrame:representative.frame};
   fs.writeFileSync(path.join(out,'capture.json'),JSON.stringify(result,null,2));
-  fs.writeFileSync(path.join(__dirname,'provenance.json'),JSON.stringify({status:'production constant-speed flight verified; root visual review pending',travelCheck,gameHash,productionOnly:true,parameters,frames:84,fps:30,firstAppearances:firsts,estimatedLaunchIntervals:intervals,realWaveHitCount:hits.length,realHits:hits,representativeFrame:representative.frame,errors,scope:'single training rank5 timing check only; v40 geometry/damage/lifecycle validation not repeated'},null,2));
+  fs.writeFileSync(path.join(artOutput,'provenance.json'),JSON.stringify({status:'production constant-speed flight verified; root visual review pending',travelCheck,gameHash,productionOnly:true,parameters,frames:84,fps:30,firstAppearances:firsts,estimatedLaunchIntervals:intervals,realWaveHitCount:hits.length,realHits:hits,representativeFrame:representative.frame,errors,scope:'single training rank5 timing check only; v40 geometry/damage/lifecycle validation not repeated'},null,2));
   console.log(JSON.stringify({gameHash,parameters,travelCheck,firstAppearances:firsts.map(w=>({waveIndex:w.waveIndex,frame:w.frame,time:w.time,estimatedLaunch:w.estimatedLaunch})),estimatedLaunchIntervals:intervals,realWaveHitCount:hits.length,representativeFrame:representative.frame}));
  }finally{await browser.close();server.close();}
 }

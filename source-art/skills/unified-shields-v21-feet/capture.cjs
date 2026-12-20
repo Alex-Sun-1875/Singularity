@@ -1,4 +1,6 @@
 // Inspect the actual compiled Cocos implementation. No response/module/art overrides.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -39,7 +41,7 @@ async function run(){
   await page.addScriptTag({content:fixture});await page.evaluate(()=>installMotionStudy('current'));
   console.log('Ready native unified shield',gameHash.slice(0,12));
   for(const scenario of scenarios){
-   const directory=path.join(root,'src/.tmp/unified-shields-v21-feet',probe?'probe':'final',scenario.label);fs.mkdirSync(directory,{recursive:true});
+   const directory=artWork.path('unified-shields-v21-feet',probe?'probe':'final',scenario.label);fs.mkdirSync(directory,{recursive:true});
    const def={...scenario,centre:1.1,height:2.35,targets:[[5.8,.03]],seconds:5.5,start:scenario.id==='STATE_ONLY'?999:.30};
    const info=await page.evaluate(def=>motionStudy.select(def),def),metrics=[];
    for(let frame=0;frame<165;frame++){
@@ -91,11 +93,11 @@ async function run(){
     return{first,resumed,moved,cleared,movedFrame,pausedStartUnchanged:first.start===resumed.start,followedMovement:Math.abs(moved.position.x-start.x-.6)<.001&&Math.abs(moved.position.z-start.z-.3)<.001,orientation};
    });
    if(!lifecycle.pausedStartUnchanged||!lifecycle.followedMovement||lifecycle.cleared.visible)throw Error('Lifecycle regression');
-   fs.writeFileSync(path.join(__dirname,'media/runtime-movement.jpg'),Buffer.from(lifecycle.movedFrame,'base64'));delete lifecycle.movedFrame;
-   fs.writeFileSync(path.join(__dirname,'runtime-lifecycle.json'),JSON.stringify(lifecycle,null,2));
+   fs.writeFileSync(path.join(artWork.output(__dirname, 'media'),'runtime-movement.jpg'),Buffer.from(lifecycle.movedFrame,'base64'));delete lifecycle.movedFrame;
+   fs.writeFileSync(path.join(artOutput,'runtime-lifecycle.json'),JSON.stringify(lifecycle,null,2));
   }
   const fatal=consoleErrors.filter(m=>/shader|compile|GL_INVALID|uniform|Effect.*(error|fail)|Error \d+/i.test(m));
-  fs.writeFileSync(path.join(__dirname,probe?'runtime-probe-log.json':'runtime-log.json'),JSON.stringify({gameHash,errors,consoleErrors,fatal},null,2));
+  fs.writeFileSync(path.join(artOutput,probe?'runtime-probe-log.json':'runtime-log.json'),JSON.stringify({gameHash,errors,consoleErrors,fatal},null,2));
   if(errors.length||fatal.length)throw Error(JSON.stringify({errors,fatal}));
  }finally{await browser.close();}
 }

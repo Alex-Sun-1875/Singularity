@@ -1,12 +1,14 @@
 # 低焰圆形地火造型 v9
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 用户指出前版火柱过高，并要求地面有圆圈。本轮把新技能重定为沿前方排列的五个圆形地火喷口：火焰约 0.4–0.6 米高，圆内铺少量粗而连续的热纹，喷发、回落、余烬渐退。陨石扩围与合并火域的提案保持原样。
 
 ## 最终评审素材
 
-- [近景造型稿](media/ground-vent-lookdev-closeup.jpg)
-- [当前场景中的整列效果概念稿](media/ground-vent-lookdev-scene.jpg)
-- [近景动效示意 MP4](media/ground-vent-lookdev-motion.mp4) / [GIF](media/ground-vent-lookdev-motion.gif)
+- 近景造型稿
+- 当前场景中的整列效果概念稿
+- 近景动效示意 MP4 / GIF
 
 造型稿由云端 OpenAI image_gen 基于当前场景截图编辑，保留现有场景、摄像机和角色外观为参考，只修订火圈与低焰。橙红材质和内纹以用户先前选定的火系阵纹为参考，缩减成小喷发口，避免把小技能画成终极大法阵。完整提示词与来源见 [provenance.json](provenance.json)。
 

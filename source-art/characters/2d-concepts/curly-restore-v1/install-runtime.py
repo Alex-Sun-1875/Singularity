@@ -63,6 +63,11 @@ from types import SimpleNamespace
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ART = HERE.parent / "appearance-v5"
@@ -299,7 +304,7 @@ def main():
     parser.add_argument("--print-config", action="store_true")
     parser.add_argument("--pilot", action="store_true", help="Only W01 carry dodge plus old curly HUD; independent idle is a separate full-profile image")
     parser.add_argument("--pilot-source", type=path)
-    parser.add_argument("--report", type=path)
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value))
     parser.add_argument("--install", action="store_true")
     args = parser.parse_args()
     baseline_bytes = BASELINE.read_bytes()
@@ -409,9 +414,9 @@ def main():
               "limitations": ["Boot registration cannot validate hair, chin, leg ratio, or the approved eight-phase running pose.",
                               "Complete alpha16 coverage is required; touching legacy bodies need independently reviewed semantic crop records.",
                               "Only this adapter is new; old measure/transfer/transaction code and all old artifacts remain unchanged."]}
-    if args.report and (args.report.suffix.lower() != ".json" or not args.report.is_relative_to(HERE)
+    if args.report and (args.report.suffix.lower() != ".json" or not args.report.is_relative_to(ART_OUT)
                         or args.report in (BASELINE, REFERENCE) or str(args.report) in hashes):
-        raise ValueError("Report must be a new JSON path inside this profile directory, separate from inputs")
+        raise ValueError("Report must be a new JSON path inside the external profile directory, separate from inputs")
     if args.install:
         if errors or issues or missing or len(sheets) != len(selected) or not hud:
             errors.append("Installation refused: missing sources/measurement errors/unreviewed proportions or run poses")

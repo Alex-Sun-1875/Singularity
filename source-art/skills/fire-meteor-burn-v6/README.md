@@ -1,5 +1,7 @@
 # 陨石爆燃节奏修订 v6
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 用户要求延长陨石命中后的爆燃时间。本轮只调整动态设计预览，未写入正式实现。
 
 - 保留快速命中的速度：约 0.18 秒展开主焰。
@@ -16,6 +18,6 @@ node source-art/skills/fire-meteor-burn-v6/capture.cjs
 F:/Models/ComfyUI_windows_portable/python_embeded/python.exe -X utf8 source-art/skills/fire-meteor-burn-v6/media.py
 ```
 
-[延长爆燃动画](media/meteor-long-burn-motion.mp4) · [GIF](media/meteor-long-burn-motion.gif) · [新旧对比](media/meteor-burn-before-after.mp4) · [阶段稿](media/meteor-long-burn-stages.jpg)
+延长爆燃动画 · GIF · 新旧对比 · 阶段稿
 
 美术状态：候选，待用户评审。未进行正式游戏接入或 TapTap 真机性能验收。

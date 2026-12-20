@@ -13,6 +13,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
@@ -239,7 +244,7 @@ def audit():
     sheet = Image.new("RGB", (896, (len(thumbs)+3)//4*184), "#252525")
     for i,thumb in enumerate(thumbs):
         sheet.paste(thumb, ((i%4)*224,(i//4)*184))
-    sheet.save(HERE / "palette-cycle-audit-small.jpg",quality=90)
+    sheet.save(ART_OUT/"palette-cycle-audit-small.jpg",quality=90)
     (HERE / "palette-cycle-audit.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"frames":len(rows),"output":str(HERE / "palette-cycle-audit.json")},ensure_ascii=False))
 

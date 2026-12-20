@@ -5,8 +5,15 @@ from pathlib import Path
 import bpy,bmesh,numpy as np,math,random,json,os
 from mathutils import Vector
 from math import sin,cos,pi,exp,sqrt
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 random.seed(11602)
-P=Path(__file__).parent;ROOT=P.parents[2];OUT=ROOT/'assets/studies/hero-static-remake';OUT.mkdir(parents=True,exist_ok=True)
+P=Path(__file__).parent;ROOT=P.parents[2];OUT=art_work.directory('assets/studies/hero-static-remake');OUT.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 sc=bpy.context.scene
 mats={}
@@ -40,7 +47,8 @@ def mesh(name,v,f,ma,sub=0,solid=0):
 HEADZ=1.615;S=.075
 ang=.13
 H=lambda p:(S*(p[0]*cos(ang)-p[1]*sin(ang)),S*(p[0]*sin(ang)+p[1]*cos(ang)),HEADZ+S*p[2])
-data=np.load(P/'face_landmark_surface.npz');verts=data['vertices'];face=mesh('CONTINUOUS LANDMARK FACE / real eye apertures',list(map(H,verts)),data['faces'],'skin')
+landmarks=ART_OUT/'face_landmark_surface.npz'
+data=np.load(landmarks if landmarks.exists() else P/'face_landmark_surface.npz');verts=data['vertices'];face=mesh('CONTINUOUS LANDMARK FACE / real eye apertures',list(map(H,verts)),data['faces'],'skin')
 # Correct coherent normals rather than leaving grid winding dependent.
 bm=bmesh.new();bm.from_mesh(face.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(face.data);bm.free()
 col=face.data.color_attributes.new(name='Complexion',type='FLOAT_COLOR',domain='POINT')
@@ -261,9 +269,9 @@ sc.render.engine='CYCLES';sc.cycles.samples=40;sc.cycles.use_denoising=False;sc.
 sc.render.resolution_x=820;sc.render.resolution_y=1000;sc.render.resolution_percentage=100
 sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.film_transparent=False
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=.25
-sc.render.filepath=str(OUT/'previews/static_bust_feasibility_v1.png')
+sc.render.filepath=str(art_work.directory(OUT,'previews')/'static_bust_feasibility_v1.png')
 # Preserve all true source curves, landmark mesh and procedural materials in .blend.
-bpy.ops.wm.save_as_mainfile(filepath=str(P/'hero_static_bust_feasibility.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(ART_OUT/'hero_static_bust_feasibility.blend'))
 bpy.ops.render.render(write_still=True)
 report={'status':'FEASIBILITY REVIEW ONLY / NOT APPROVED','method':'Independent anatomical landmark-interpolated skin with real eye apertures; actual fine curve hair; cloth/formed-shell geometry. No reused rejected geometry and no projected concept.','rigs':0,'animations':0,'head_vertices':len(verts),'head_triangles':len(data['faces']),'objects':len(sc.objects),'reference':'assets/concepts/player-four-view-v2.png','render':str(OUT/'previews/static_bust_feasibility_v1.png')}
 (OUT/'technical-facts.json').write_text(json.dumps(report,indent=2))

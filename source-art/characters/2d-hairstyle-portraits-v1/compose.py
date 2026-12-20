@@ -4,6 +4,12 @@ import json
 import numpy as np
 from scipy import ndimage, optimize
 from PIL import Image, ImageDraw, ImageFilter
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 ROOT = Path(__file__).resolve().parent
 DEST = Path(__file__).resolve().parents[3] / 'src/cocos/assets/resources/portraits'
@@ -56,5 +62,5 @@ for index, style in enumerate(['curly', 'dante', 'nero', 'vergil']):
     x, y = (index % 2)*502, (index // 2)*532
     sheet.paste(Image.open(DEST / f'raphael-hair-{style}-v1.png'), (x,y+30))
     draw.text((x+15,y+8), style, fill=(229,205,155))
-sheet.resize((754,799), Image.Resampling.LANCZOS).save(ROOT / 'comparison.jpg', quality=93)
+sheet.resize((754,799), Image.Resampling.LANCZOS).save(ART_OUT / 'comparison.jpg', quality=93)
 print(json.dumps(records, indent=2))

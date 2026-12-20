@@ -5,7 +5,7 @@ import {GameSession} from '../assets/scripts/core/GameSession';
 import {SaveStore,checksum,CAMPAIGN_SAVE_PREFIX,type KeyValueStore} from '../assets/scripts/persistence/common/SaveStore';
 import {AutoSavePolicy} from '../assets/scripts/persistence/common/AutoSavePolicy';
 import {AREAS,getArea} from '../assets/scripts/data/world/WorldData';
-import {MAIN_STORY_BOSSES,MAIN_STORY_BOSS_PACKS} from '../assets/scripts/data/chapters/MainStoryBosses';
+import {combatFields} from './combat-fields';
 import {supplyDrop,supplySource} from '../assets/scripts/data/equipment/Supplies';
 const world={move:(p:any,d:any)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
 class Memory implements KeyValueStore {
@@ -17,25 +17,23 @@ class Memory implements KeyValueStore {
 }
 test('dual slots restore the newest complete revision with rewards unchanged',()=>{const m=new Memory(),s=new SaveStore(m),g=new GameSession(7,world);assert.equal(s.write(g).ok,true);g.state.player.gold=20;g.state.receipts.reward=true;assert.equal(s.write(g).ok,true);const loaded=new SaveStore(m).load(world);assert.equal(loaded.session!.state.player.gold,20);assert.equal(loaded.session!.state.receipts.reward,true);assert.equal(m.data.size,2);});
 test('compact saves refresh ordinary encounters on reload and preserve fixed kills and Boss progress',()=>{
- const game=new GameSession(7,world),arena=Object.values(AREAS).find(area=>area.enemies.some(enemy=>enemy.bossId==='BOSS_R1'))!;
- const encounter=MAIN_STORY_BOSS_PACKS.find(pack=>pack.area===MAIN_STORY_BOSSES.mordran.area)!;
- for(const flag of encounter.requires)game.state.flags[flag]=true;
- game.state.receipts['campaign:c1-exit-test']=true;
+ const game=new GameSession(7,world);
+ const arena={...AREAS.S10,enemies:combatFields.S10.enemies};
  game.enter(arena);
  const boss=game.state.enemies.find(enemy=>enemy.bossId==='BOSS_R1')!;
  boss.hp=Math.floor(boss.maxHp/2);
- const field=getArea('S02'),spawn=field.enemies.find(enemy=>enemy.packId&&supplyDrop(game.state.seed,field.id,enemy,3))!;
+ const field=getArea('S19'),spawn=field.enemies.find(enemy=>enemy.packId&&supplyDrop(game.state.seed,field.id,enemy,3))!;
  const position={x:Math.sign(-spawn.x||1)*(field.width/2-2),z:Math.sign(-spawn.z||1)*(field.depth/2-2)};
  game.enter({...field,enemies:[...field.enemies,{id:'save-guard',kind:'raider',x:0,z:3,hp:40}]},position);
  const hunted=game.state.enemies.find(enemy=>enemy.id===spawn.id)!,guard=game.state.enemies.find(enemy=>enemy.id==='save-guard')!;
  Object.assign(hunted,{hp:0,phase:'dead',diedAt:game.state.time,respawnAt:123,respawnCount:2});
  Object.assign(guard,{hp:0,phase:'dead',diedAt:game.state.time});
- const huntReceipt='hunt-cycle:S02:'+hunted.id;
+ const huntReceipt='hunt-cycle:S19:'+hunted.id;
  game.state.receipts[huntReceipt]=3;
- game.state.receipts['supply-cycle:S02:'+hunted.id]=3;
+ game.state.receipts['supply-cycle:S19:'+hunted.id]=3;
  const drop=supplyDrop(game.state.seed,field.id,hunted,3)!;
  game.state.groundLoot.push({id:'loot:'+ ++game.state.sequence,area:field.id,source:supplySource(field.id,hunted.id,3),x:spawn.x,z:spawn.z,createdAt:0,supplyVersion:3,...drop});
- game.state.receipts['kill:S02:'+guard.id]=true;
+ game.state.receipts['kill:S19:'+guard.id]=true;
  game.state.receipts['count:projectile:1']=true;
  game.state.receipts['use:action:2']='T01';
  game.state.effectCounters.oath=2;
@@ -49,7 +47,7 @@ test('compact saves refresh ordinary encounters on reload and preserve fixed kil
  assert.equal('projectiles' in saved.payload,false);
  assert.equal('count:projectile:1' in saved.payload.receipts,false);
  assert.equal('use:action:2' in saved.payload.receipts,false);
- assert.deepEqual(saved.payload.encounters.S02.find((enemy:{id:string})=>enemy.id===hunted.id),{id:hunted.id,defeated:true,diedAt:0,respawnCount:2});
+ assert.deepEqual(saved.payload.encounters.S19.find((enemy:{id:string})=>enemy.id===hunted.id),{id:hunted.id,defeated:true,diedAt:0,respawnCount:2});
  const loaded=new SaveStore(memory).load(world).session!;
  const refreshed=loaded.state.enemies.find(enemy=>enemy.id===hunted.id)!;
  assert.equal(refreshed.hp,refreshed.maxHp);

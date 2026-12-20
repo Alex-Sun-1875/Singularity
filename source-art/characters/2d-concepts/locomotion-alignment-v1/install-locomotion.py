@@ -25,6 +25,11 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ACTOR = ROOT / "src/cocos/assets/resources/flat2d/characters/raphael"
@@ -65,7 +70,7 @@ def module(name, filename):
 def install(candidate, sheets, hashes, report, common,
             status="installed four native PNGs and six bounded action records"):
     """Stage/check all writes; rollback only destinations still holding our bytes."""
-    folder = Path(tempfile.mkdtemp(prefix="locomotion-install-", dir=HERE))
+    folder = Path(tempfile.mkdtemp(prefix="locomotion-install-", dir=ART_OUT))
     entries, replaced = [], []
     for index, sheet in enumerate(sheets.values()):
         source, destination = Path(sheet["sourcePath"]), Path(sheet["runtimePath"])
@@ -142,7 +147,7 @@ def install(candidate, sheets, hashes, report, common,
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selection", type=path, default=HERE / "selection.json")
-    parser.add_argument("--report", type=path, default=HERE / "measurement-report.json")
+    parser.add_argument("--report", type=lambda value: art_work.path(ART_OUT, value), default=ART_OUT / "measurement-report.json")
     parser.add_argument("--install", action="store_true")
     args = parser.parse_args()
     common_path = HERE.parent / "identity-reference-v1/install-identity.py"

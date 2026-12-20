@@ -4,9 +4,14 @@ import hashlib,json,sys
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 DEST=ROOT/'src/cocos/assets/resources/vfx/production'
-(HERE/'assets').mkdir(exist_ok=True);(HERE/'media').mkdir(exist_ok=True)
+(HERE/'assets').mkdir(exist_ok=True);(art_work.directory(ART_OUT, 'media')).mkdir(exist_ok=True)
 source=HERE.parent/'fire-selected-reference-v18/user-selected-effect.jpg'
 reference=Image.open(source).convert('RGB')
 box=(445,242,549,430)
@@ -75,8 +80,8 @@ composite=np.sqrt(f[:,:,:3]**2*f[:,:,3,None]+bg**2*(1-f[:,:,3,None]))
 qa.paste(Image.fromarray(np.uint8(np.clip(composite,0,1)*255)),(98,54))
 projected=seal.resize((300,154),Image.Resampling.LANCZOS);qa.paste(projected,(90,490),projected)
 qa.paste(reference.crop((434,242,560,458)).resize((344,590)),(600,60))
-qa.save(HERE/'media/extraction-vs-reference.jpg',quality=95)
-record={'source':str(source.relative_to(ROOT)),'referenceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'crop':box,'method':'Gamma-2 neutral-chroma removal and a graded matte preserve the selected strand shape and its empty gaps; no saturated linear matte, repeated curtains or filled floor disc. Lower vertical continuity suppresses photographed circle contamination. Sixteen subtle periodic offsets animate the same strand shape. Small seal traces double rings, paired inner curls and axial diamonds. No image generation.','generation':'none','artAcceptance':'Local inspection pending; user approval pending','assets':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (HERE/'assets').glob('*.png')}}
+qa.save(ART_OUT/'media/extraction-vs-reference.jpg',quality=95)
+record={'source':str(art_work.relative(source, ROOT)),'referenceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'crop':box,'method':'Gamma-2 neutral-chroma removal and a graded matte preserve the selected strand shape and its empty gaps; no saturated linear matte, repeated curtains or filled floor disc. Lower vertical continuity suppresses photographed circle contamination. Sixteen subtle periodic offsets animate the same strand shape. Small seal traces double rings, paired inner curls and axial diamonds. No image generation.','generation':'none','artAcceptance':'Local inspection pending; user approval pending','assets':{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (HERE/'assets').glob('*.png')}}
 record['nativeRgbEncoding']='Stored RGB squared to compensate the measured current legacy-forward VFX transfer. The separate flame optical matte is recorded below; source/authoring comparison remains display RGB.'
 record['nativeFlameOpticalAlpha']='Flame alpha raised to 1.8 to retain bright strand cores while opening the veils between them; seal alpha unchanged.'
 (HERE/'provenance.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

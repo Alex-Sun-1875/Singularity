@@ -6,7 +6,12 @@ written. Each board records the unchanged original SHA256 and current FBX hash.
 from pathlib import Path
 import json,hashlib,textwrap,sys
 from PIL import Image,ImageDraw,ImageFont
-ROOT=Path(__file__).resolve().parents[2];OUT=ROOT/'source-art/characters/cocos/previews/runtime'
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
+
+ROOT=Path(__file__).resolve().parents[2];OUT=ROOT.parent/'Singularity-asset-archive/work/characters/previews/runtime'
 FONT=Path('C:/Windows/Fonts');REG=FONT/'segoeui.ttf';BOLD=FONT/'segoeuib.ttf'
 def font(size,bold=False):return ImageFont.truetype(str(BOLD if bold else REG),size)
 def paragraph(draw,text,xy,width,size=29,color='#38413b',bold=False):
@@ -35,9 +40,9 @@ if '--mpfb' in sys.argv:
         first=before/f'{identity}-closeup.png';last=OUT/f'{identity}-closeup.png'
         paste_fit(page,first,(50,140,660,880),True);paste_fit(page,last,(790,140,660,880),True)
         paragraph(draw,'Same verifier camera and lighting. Actual runtime LoD assets; images are scaled only. Fitted CC0 hair cards, strand maps, subtle MPFB face targets and skin detail. Volume-lock style and costumes remain authored approximations.',(50,1040),1400,25)
-        report=json.loads((ROOT/'src/cocos/assets/resources/actors'/identity/'inspection.json').read_text())
-        record={'before':str(first.relative_to(ROOT)),'beforeSha256':hashlib.sha256(first.read_bytes()).hexdigest(),'after':str(last.relative_to(ROOT)),'afterSha256':hashlib.sha256(last.read_bytes()).hexdigest(),'afterFbxSha256':report['fbxSha256'],'imageContentEdited':False,'beforeEvidence':'Archived pre-pass runtime verifier render'}
-        path=destination/f'{identity}-before-after.png';page.save(path,optimize=True);record['comparison']=str(path.relative_to(ROOT));records[identity]=record
+        report=json.loads(art_work.actor_inspection(ROOT/'src/cocos/assets/resources/actors'/identity).read_text())
+        record={'before':str(first.relative_to(OUT.parent)),'beforeSha256':hashlib.sha256(first.read_bytes()).hexdigest(),'after':str(last.relative_to(OUT.parent)),'afterSha256':hashlib.sha256(last.read_bytes()).hexdigest(),'afterFbxSha256':report['fbxSha256'],'imageContentEdited':False,'beforeEvidence':'Archived pre-pass runtime verifier render'}
+        path=destination/f'{identity}-before-after.png';page.save(path,optimize=True);record['comparison']=str(path.relative_to(OUT.parent));records[identity]=record
     cast=['raphael','mira','lorn','nightqi','kael','evelyn','captain','raider','raider-shield','raider-archer']
     front=Image.open(OUT/'raphael-front.png').convert('RGB');w,h=front.size
     sheet=Image.new('RGB',(w*5,h*2),'#303030')
@@ -55,7 +60,7 @@ for identity,reference,description,matches,gaps in [
  ('mira','explorers-v5-recast.png','Project Mira corresponds to the leftmost blonde character (Aida label) in this original sheet.','Closed blonde bob with broad waves; long burgundy split vest; off-white rolled sleeves; fitted belt and twin dagger equipment (hidden for the neutral comparison).','Hair parting, wave volume and strand detail differ from v5. Face likeness remains approximate. Vest construction, fabric folds, leather ornament and boots are simplified. The brass shoulder fastenings are a game-model adaptation.'),
 ]:
     ref=ROOT/'assets/concepts/revision-v5'/reference;ref_hash=hashlib.sha256(ref.read_bytes()).hexdigest()
-    folder=ROOT/'src/cocos/assets/resources/actors'/identity;manifest=json.loads((folder/'manifest.json').read_text());inspection=json.loads((folder/'inspection.json').read_text())
+    folder=ROOT/'src/cocos/assets/resources/actors'/identity;manifest=json.loads((folder/'manifest.json').read_text());inspection=json.loads(art_work.actor_inspection(folder).read_text())
     page=Image.new('RGB',(3200,2100),'#f2f0e9');draw=ImageDraw.Draw(page)
     draw.text((80,55),identity.title()+' — v5 design / exported Cocos FBX',font=font(58,True),fill='#202b25')
     paragraph(draw,'Original concept content is unchanged. Images are scaled only for this comparison layout; no generative edits or retouching.',(80,140),3040,29)
@@ -77,5 +82,5 @@ for identity,reference,description,matches,gaps in [
     paragraph(draw,'Actual FBX SHA256: '+inspection['fbxSha256']+' | Reference SHA256: '+ref_hash,(80,2000),3040,23)
     path=OUT/f'{identity}-v5-runtime-comparison.png';page.save(path,optimize=True)
     assert hashlib.sha256(ref.read_bytes()).hexdigest()==ref_hash
-    records[identity]={'comparison':str(path.relative_to(ROOT)),'reference':str(ref.relative_to(ROOT)),'referenceSha256':ref_hash,'fbxSha256':inspection['fbxSha256'],'referenceContentUnchanged':True}
+    records[identity]={'comparison':str(path.relative_to(OUT.parent)),'reference':str(ref.relative_to(ROOT)),'referenceSha256':ref_hash,'fbxSha256':inspection['fbxSha256'],'referenceContentUnchanged':True}
 (OUT/'comparison-record.json').write_text(json.dumps(records,indent=2));print(json.dumps(records,indent=2))

@@ -1,11 +1,13 @@
 # 剑与火 · 3D 技能动态设计稿
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 2026-11-16。独立 Three.js 设计预览，使用当前真实 3D 角色、骨骼动作和武器。**用户美术审阅待确认，尚未接入 Cocos；未打包、未升版，未进行 TapTap／真机验收。** 废弃的 `dynamic-redesign-v1` 预览可在 Git 历史中查阅。
 
 ## 查看动态稿
 
-- [四职业动态总览 GIF](media/00-four-class-overview.gif)／[WebP](media/00-four-class-overview.webp)
-- 完整技能：[战士](media/war-all-skills.webp)、[弓系](media/bow-all-skills.webp)、[火系](media/fir-all-skills.webp)、[雷系](media/thu-all-skills.webp)、[通用闪避与治疗](media/com-all-skills.webp)
+- 四职业动态总览 GIF／WebP
+- 完整技能：战士、弓系、火系、雷系、通用闪避与治疗
 - [逐项技能清单](skill-inventory.json)、[动作分段设计](motion-direction.txt)、[美术审阅与验证边界](art-review.json)
 - 当前[交互预览](http://127.0.0.1:58265/source-art/skills/dynamic-redesign-3d-v1/preview.html)可切换职业与技能、慢放、拖动时间轴或查看四职业总览。该地址依赖本机服务运行。
 

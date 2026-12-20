@@ -1,5 +1,7 @@
 # 3D 走跑节奏与步行姿势调整
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 后续双腿外撇、摆臂和完整走跑姿势已参照 2D 调整，当前动作来源与实际游戏预览见 [locomotion-v3](../3d-locomotion-v3/README.md)。本目录保留上一轮节奏调整记录。
 
 当前 3D 人物的常规跑速从 3.6 提到 5.2 米/秒（+44.4%）。保留已对齐接地的紧凑跑步动作，通过实际位移驱动播放速度：常规跑步从约 1.00× 提到 1.44×，循环约 0.93 → 0.65 秒，约 129 → 186 步/分。Shift 步行保持 1.6 米/秒。纯 2D 的原有速度维持 3.6 米/秒。
@@ -10,7 +12,7 @@
 
 [可编辑来源](raphael.blend)、[导出与校验](refine-walk.py)、[网格/权重/材质与动作保护记录](source-verification.json)。16 个网格、全部 UV/权重/材质、绑定骨架、四款发型保持；其余 12 组动作曲线保持，包括攻击、拉弓、奔跑、翻滚。背弓继续沿用 bow-back-contact-v2 中背挂点与校准。没有生成图片、新下载或新依赖。
 
-[正常速度前后对比](runtime/locomotion-comparison.webm)（60 帧/2 秒，两侧均为 30 fps；不是慢放）。[GIF](runtime/locomotion-comparison.gif)、[编码与时长校验](runtime/preview-review.json)、[实际游戏帧循环检查](runtime/live-review.json)、[三类武器正侧面与握持](runtime/poses/contact.jpg)、[48 个武器姿势检查](runtime/poses/report.json)。
+正常速度前后对比（60 帧/2 秒，两侧均为 30 fps；不是慢放）。GIF、[编码与时长校验](runtime/preview-review.json)、[实际游戏帧循环检查](runtime/live-review.json)、[三类武器正侧面与握持](runtime/poses/contact.jpg)、[48 个武器姿势检查](runtime/poses/report.json)。
 
 验证复用已有类型检查、Cocos web-mobile 构建及 Playwright 角色检查脚本；检查真实帧循环中的跑速/步频、Shift 步行、暂停恢复、挥剑，另检查三类武器挂载、四款发型、纯 2D 入口和行囊预览。[外观重导出适配器](../../../tools/model-pipeline/locomotion_refinement.py) 复用这两组已编辑动作，防止后续只更新发型时回退走路姿势；[适配器检查](check-reexport.py)。
 

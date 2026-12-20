@@ -1,4 +1,5 @@
 // Real Cocos scene, animation and combat simulation. Isolated HTTP review overrides.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -70,7 +71,7 @@ async function run(){
   console.log('Ready',variant,hash(original).slice(0,12));
   for(const id of selected)for(const take of (id==='FIR_02'?['previous','design']:['design'])){
    const def=shots[id];if(!def)throw Error('Unknown shot '+id);
-   const directory=path.join(root,'src/.tmp/fire-kit-revision-v7',probe?'probe':'final',take,id);fs.mkdirSync(directory,{recursive:true});
+   const directory=artWork.path('fire-kit-revision-v7',probe?'probe':'final',take,id);fs.mkdirSync(directory,{recursive:true});
    await page.evaluate(take=>{globalThis.fireLongBurnReview=true;applyFireKitReview(take);},take);
    const info=await page.evaluate(def=>motionStudy.select(def),{...def,id});
    const presentation=await page.evaluate(({variant,id})=>{

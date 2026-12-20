@@ -10,6 +10,12 @@ import uuid
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -77,12 +83,12 @@ def main():
         board.paste(crop, (x, 56))
     draw.text((20, 354), '贴图对照；保留原UV、岩纹与暗裂纹。实际Cocos材质画面另行验收。',
               fill='#d0c2ae', font=small)
-    sample = HERE / 'texture-comparison.png'
+    sample = ART_OUT/'texture-comparison.png'
     board.save(sample, optimize=True)
 
     provenance = {
         'method': 'deterministic Pillow/NumPy colour remapping and resizing; no generation',
-        'source': {'path': str(NATURAL.relative_to(ROOT)).replace('\\', '/'),
+        'source': {'path': str(art_work.relative(NATURAL, ROOT)).replace('\\', '/'),
                    'sha256': sha(NATURAL)},
         'mesh': {'path': 'src/cocos/assets/resources/vfx/production/meteor-rock-v9.json',
                  'unchanged': True, 'bounds': [-.5, .5],
@@ -91,7 +97,7 @@ def main():
         'colour': {'sourceLuminancePercentiles': [float(low), float(high)],
                    'stops': stops.tolist(), 'srgbPalette': palette.tolist(),
                    'retainedChroma': .12},
-        'outputs': [{'path': str(OUTPUT.relative_to(ROOT)).replace('\\', '/'),
+        'outputs': [{'path': str(art_work.relative(OUTPUT, ROOT)).replace('\\', '/'),
                      'sha256': sha(OUTPUT), 'size': [512, 512],
                      'bytes': OUTPUT.stat().st_size},
                     {'path': 'texture-comparison.png', 'sha256': sha(sample)}],

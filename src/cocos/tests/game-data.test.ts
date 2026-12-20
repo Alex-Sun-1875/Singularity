@@ -30,6 +30,12 @@ test('game tables have one root and an up-to-date offline snapshot',()=>{
  visit(scripts);
 });
 test('the shared table schema rejects incomplete data, typos and implicit type coercion',()=>{
+ const gift=input();
+ gift.welcome.pop();assert.throws(()=>validate(gift),/启程赠礼/);
+ const invalid=input();
+ invalid.welcome[2].stoneBoxes=101;assert.throws(()=>validate(invalid),/宝箱数量/);
+ const divine=input();
+ divine.guild[4].four=19;assert.throws(()=>validate(divine),/未知字段 four/);
  const {gem,...missing}=input();
  assert.throws(()=>validate(missing),/缺少源表 gem\.json/);
  assert.throws(()=>validate({...missing,gem,other:[]}),/未登记的源表 other/);
@@ -44,6 +50,11 @@ test('the shared table schema rejects incomplete data, typos and implicit type c
   const d=input();d.chest[1].guildGold=bad;assert.throws(()=>validate(d),/chest\.json 第 2 行 guildGold/);
  }
  const e=input();e.quality[0].grade='未知';assert.throws(()=>validate(e),/grade 仅允许/);
+ const f=input();f.spirit[3].fragmentGoal=f.spirit[2].fragmentGoal;
+ assert.throws(()=>validate(f),/灵兽合成所需碎片/);
+ const zero=input();zero.spirit[0].fragmentGoal=0;assert.throws(()=>validate(zero),/正数碎片门槛/);
+ const override=input();override.spirit[4].star5=35;assert.throws(()=>validate(override),/未知字段 star5/);
+ const g=input();g.spirit.pop();assert.throws(()=>validate(g),/灵兽五档品阶/);
 });
 test('Node generates deterministic tables and never overwrites a snapshot on check or invalid input',()=>{
  const dir=mkdtempSync(join(tmpdir(),'sf-tables-'));
@@ -93,7 +104,7 @@ test('every D20 face agrees with the imported treasure, synthesis and bounty tab
   }
   const terms=CONTRACT_ROWS[0];
   assert.equal(bountyGold(3,face),(face+terms.chapterBonus*2)*(face===20?terms.criticalMultiplier:1));
-  for(let level=terms.unlock;level<=80;level++)assert.equal(bountyBands(level).filter(r=>face>=r.lo&&face<=r.hi).length,1);
+  for(const legend of [false,true])assert.equal(bountyBands(legend).filter(r=>face>=r.lo&&face<=r.hi).length,1);
  }
 });
 test('synthesis full roll respects both chapter and level gates',()=>{
@@ -108,7 +119,7 @@ test('data lab is refused in minigames and release exports even if the gameplay 
  const root=mkdtempSync(join(tmpdir(),'sf-preview-'));
  try{
   const write=(path:string,content='')=>writeFileSync(join(root,path),content);
-  write('game.js',profileFor('test').marker+' quick-routes-v1-1234567890123456');
+  write('game.js',profileFor('test').marker+' egg-road-v1-1234567890123456');
   verifyBuild(root,'test');
   mkdirSync(join(root,'data-lab'));
   assert.throws(()=>verifyBuild(root,'test'),/data lab/);
@@ -127,7 +138,7 @@ test('embedding the data lab replaces the old launcher URL with a single content
  try{
   const index=join(root,'index.html');
   writeFileSync(index,'<html><body>\n<script id="sf-web-data-lab" src="./data-lab/launcher.js"></script>\n<div id="GameDiv"></div></body></html>');
-  writeFileSync(join(root,'compiled.js'),profileFor('test').marker+' quick-routes-v1-1234567890123456');
+  writeFileSync(join(root,'compiled.js'),profileFor('test').marker+' egg-road-v1-1234567890123456');
   const {embed}=require('../tools/data-lab/build.cjs');
   await embed(root);
   const version=createHash('sha256').update(readFileSync(join(root,'data-lab','launcher.js'))).digest('hex').slice(0,12);

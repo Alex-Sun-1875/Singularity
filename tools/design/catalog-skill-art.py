@@ -7,6 +7,11 @@ from pathlib import Path
 import hashlib
 import json
 from PIL import Image,ImageDraw,ImageFont,ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'source-art/skills/pure-skills-v1'
@@ -63,11 +68,11 @@ def main():
         with Image.open(OUT/entry['file']) as im:
             thumb=ImageOps.contain(im.convert('RGB'),(704,392))
             canvas.paste(thumb,(x+(720-thumb.width)//2,y+72+(392-thumb.height)//2))
-    canvas.save(OUT/'evolution-overview.jpg',quality=91)
+    canvas.save(art_work.mirror(OUT)/'evolution-overview.jpg',quality=91)
     lines=['# 六流派技能五级效果图', '',
            '2026-11-08。六张原生OpenAI image_gen云端概念板，每板从左到右展示同一代表技能的1—5级形态。角色只作稳定比例的灰衣示意，不替换当前已验收主角身份。没有启动本地模型。', '',
            '**已完成生成和概念方向审阅。** 五级形态差异清楚；高阶部分构型接近画布边缘，正式独立技能纹理、透明通道、序列帧、命中时序、镜头内遮挡与手机性能尚未验收。不能把这些静态板切成五帧当动画。', '',
-           '![六流派五级效果总览](evolution-overview.jpg)', '',
+           '![六流派五级效果总览](' + art_work.relative(art_work.mirror(OUT)/'evolution-overview.jpg', OUT).as_posix() + ')', '',
            '## 当前设计', '',
            '- [44技能、220级记录](../../../docs/design/combat-skills-v1.md)',
            '- [人物升级、四维属性与等级解锁](../../../docs/design/character-progression-v1.md)',

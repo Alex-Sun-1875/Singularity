@@ -60,7 +60,7 @@ def pitch(q,n='pelvis'):
  return math.degrees(math.atan2(-up.y,up.z))
 # Existing native authored walk, and the already-retargeted cached CMU run.
 # No new rig, retarget solver, dependency, download or runtime deformation.
-with bpy.data.libraries.load(str(ROOT/'src/.tmp/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Walk_Loop']
+with bpy.data.libraries.load(str(ROOT.parent/'Singularity-asset-archive/work/native-production/animation/native65-actions.blend'))as(src,dst):dst.actions=['UAL1__Walk_Loop']
 walk_action=dst.actions[0]
 with bpy.data.libraries.load(str(SOURCE/'candidates.blend'))as(src,dst):dst.actions=['CMU__16_36']
 run_action=dst.actions[0];source_hashes={'walk':ah(walk_action),'runUpperBody':ah(run_action)}

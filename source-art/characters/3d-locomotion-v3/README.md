@@ -1,5 +1,7 @@
 # 参考 2D 的 3D 走跑姿势调整 v3
 
+> 本页的历史预览或试稿已[移到项目外](../../../docs/assets/README.md)，可按原路径追溯。
+
 用户随后反馈身体晃动过大，已在 [v4](../3d-locomotion-v4/README.md) 收敛骨盆、躯干与头肩摆幅，脚步和速度保持。当前导出与游戏入口以 v4 为准。
 
 2026-11-10。针对背向跑步双腿外撇、步行显老的问题，参考当前 2D 的 [步行](../2d-concepts/locomotion-repair-v3/shared-body-walk.jpg)与[跑步](../2d-concepts/locomotion-repair-v3/shared-body-run.jpg)，调整整套四向可见的 3D 步态。
@@ -13,7 +15,7 @@
 
 仅替换 walk、walk_staff、run、run_staff 四个动作；16 个网格的顶点、拓扑、UV、权重、材质与骨架绑定哈希相同，四款发型及其余十个动作曲线保持。[可编辑源](raphael.blend)、[适配导出](refine.py)、[保护记录](source-verification.json)、[保存后回读](saved-source-review.json)。[外观重导出适配器](../../../tools/model-pipeline/locomotion_refinement.py)同步指向本版，避免后续改发型时回退步态。
 
-实际 Cocos 画面：[背面正常速度](runtime/back-walk-run.gif)、[侧面正常速度](runtime/side-walk-run.gif)、[背向前后帧对照](runtime/back-before-after.jpg)。动图是实际引擎 RenderTexture、30 fps 的 60 帧 / 2 秒采样；Pillow 排版与既有 ffmpeg 编码，未改播放时长。不是新生成的 2D 动画。
+实际 Cocos 画面：背面正常速度、侧面正常速度、背向前后帧对照。动图是实际引擎 RenderTexture、30 fps 的 60 帧 / 2 秒采样；Pillow 排版与既有 ffmpeg 编码，未改播放时长。不是新生成的 2D 动画。
 
 验证复用类型检查、Cocos web-mobile 构建、原有 Playwright 角色采集与正常帧循环检查。96 个方向 / 相位 / 装备画面无脚本错误，另采集 240 个连续帧；正常运行检查步行 / 跑步、暂停恢复和挥剑；默认 2D、可选 3D、四款发型和行囊预览检查通过。详见 [静帧记录](runtime/after/report.json)、[连续采样](runtime/after-motion/report.json)、[实际游戏循环](runtime/live-review.json)、[入口与换装](runtime/canonical-smoke.json)。
 

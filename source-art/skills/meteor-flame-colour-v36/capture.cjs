@@ -1,4 +1,6 @@
 // Records the actual Cocos canvas. No replacement VFX, scene fixture, or camera edits.
+const artWork = require('../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),sourceBuild=path.join(cocos,'build/concept-2d');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
@@ -16,14 +18,14 @@ const kitShots=[
 const shots=kitShots.filter(s=>only?only.split(',').includes(s.id):singleTarget?s.id==='FIR_01':s.id==='FIR_02');
 if(!shots.length)throw Error('Unknown --only skill');
 const recording=stage+(emptyGround?'-empty':singleTarget?'-single':'')+'-r'+rank;
-const output=path.join(root,'src/.tmp/meteor-flame-colour-v36',recording),reports=path.join(__dirname,recording);
+const output=artWork.path('meteor-flame-colour-v36',recording),reports=artWork.output(__dirname, recording);
 if(fs.existsSync(path.join(reports,'capture.json')))throw Error('This recording label is already complete; choose a new --stage to preserve its evidence');
 fs.mkdirSync(output,{recursive:true});fs.mkdirSync(reports,{recursive:true});
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const mainFile=()=>{const dir=path.join(build,'assets/main'),files=fs.readdirSync(dir).filter(n=>/^index(?:\..+)?\.js$/.test(n));if(files.length!==1)throw Error('Expected one unambiguous compiled main');return path.join(dir,files[0]);};
 const gameHash=sha(mainFile()),sourceHashes={};
 if(build!==sourceBuild){
- const index=path.join(__dirname,'snapshot.json');if(!fs.existsSync(index))throw Error('Frozen recording requires the completed bitwise-copy proof');
+ const index=path.join(artOutput,'snapshot.json');if(!fs.existsSync(index))throw Error('Frozen recording requires the completed bitwise-copy proof');
  const proof=JSON.parse(fs.readFileSync(index,'utf8'));if(path.resolve(root,proof.servedSnapshot??'')!==build)throw Error('Frozen snapshot proof points to a different served build');
  if(proof.compiledSha256!==gameHash)throw Error('Frozen snapshot proof main SHA does not match the served main');
  const manifest=proof.copyManifest&&path.resolve(root,proof.copyManifest);if(!manifest||!fs.existsSync(manifest)||sha(manifest)!==proof.copyManifestSha256)throw Error('Frozen snapshot copy-manifest proof is missing or changed');

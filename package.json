@@ -24,6 +24,8 @@
     "release:tap:record": "node src/cocos/tools/release-notes.cjs --record-published",
     "check:tap": "node src/cocos/tools/taptap/config.cjs --check",
     "test": "npm --prefix src/cocos test",
+    "test:auto-mainline": "npm --prefix src/cocos run test:auto-mainline --",
+    "test:auto-mainline:web": "node src/cocos/tools/browser-auto-mainline.cjs",
     "test:perf": "node src/cocos/tools/performance/run.cjs",
     "test:perf:soak": "node src/cocos/tools/performance/run.cjs --profile soak",
     "test:perf:world": "node src/cocos/tools/performance/verify-world.cjs",

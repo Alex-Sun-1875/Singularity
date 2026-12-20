@@ -1,7 +1,7 @@
 import {Node,Texture2D} from 'cc';
 import type {GameSession} from '../core/GameSession';
 import {gameResources} from '../shared/assets/GameResources';
-import {PREPARATION_SKINS,PREPARATION_DESIGN as D} from '../shared/ui/PreparationTheme';
+import {hairstyleCardArt,PREPARATION_SKINS,PREPARATION_DESIGN as D} from '../shared/ui/PreparationTheme';
 import {UI_FRAME_LAYOUT,UI_START_MENU} from '../shared/ui/UiChrome';
 import {GOLD_ROW_FRAME,UiSkin} from '../shared/ui/UiSkin';
 import {COMBAT_SKILL_LIST} from '../data/combat/PureSkills';
@@ -11,6 +11,9 @@ import {ResidentCache,type Retention} from '../shared/assets/ResidentCache';
 import {AtlasUi} from '../shared/ui/AtlasUi';
 import {regionIllustration} from '../navigation/runtime/MapPanel';
 import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
+import {rewardArt} from '../shared/ui/RewardAtlas';
+import {chestArt} from '../treasure/runtime/ChestArt';
+import {chestTiers} from '../treasure/common/BackpackChests';
 import {backpackEntryArt,isBackpackPage} from '../equipment/runtime/EquipmentPanels';
 import {backpackStockArtwork} from '../equipment/runtime/BackpackStock';
 import {EQUIPMENT_SLOT_ICONS} from '../equipment/runtime/EquipmentPresentation';
@@ -24,12 +27,12 @@ import {HAIRSTYLE_ICONS} from '../actors/runtime/Hairstyles';
 
 const ROOT='ui/quiet-bronze/';
 const skins=(names:RegExp)=>Object.entries(PREPARATION_SKINS).filter(([name])=>names.test(name)).map(([,skin])=>skin.asset);
-const chrome=[...skins(/^(header|surface|logo|rule|active|shell-rule|button-dark|button-gold|badge-gold|badge-teal)$/),D.frame.asset,
+const chrome=[...skins(/^(header|surface|logo|rule|active|shell-rule|button-dark|button-gold|badge-gold|badge-teal)$/),
  ...[D.artwork.coin,D.artwork.campfire,D.artwork.footerRule],
  UI_FRAME_LAYOUT.panelSkin,UI_FRAME_LAYOUT.panelMaterial,UI_FRAME_LAYOUT.capsuleSkin,
- 'menu-pill-inset-v5',UI_FRAME_LAYOUT.skin,'leather-inset-v8','rpg-forge-header-rule-v7',
+ 'menu-pill-inset-v5','leather-inset-v8','rpg-forge-header-rule-v7',
  PREPARATION_SKINS['selection-row'].asset];
-const dressingRoom=skins(/^dressing-(hero|room)$/);
+const dressingRoom=[...skins(/^dressing-(hero|room)$/),'opening-attire',...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
 const characterSheetChrome=[...dressingRoom,'equipment/v3/field-kit-lining',...skins(/^(identity|plaque|card|attribute-row|attribute-.+|socket|worn-socket|empty-offhand|selection-inlay)$/),...Object.values(EQUIPMENT_SLOT_ICONS).map(id=>'ui/icons/'+id)];
 const characterChrome=[...characterSheetChrome,'rpg-equipment-staff','rpg-equipment-bow','rpg-equipment-sword',
  ...['power','armor','criticalChance','speed'].map(id=>'rpg-stat-'+id+'-v3'),'ui/icons/attack','ui/icons/dash'];
@@ -40,8 +43,8 @@ const equipmentChrome=[...backpackChrome,...skins(/^(scope|scope-active|categori
  ...Object.values(D.artwork.mainWeaponIcons),D.artwork.familyPaintings.BOW];
 const skillChrome=[...skins(/^(book-row|book-row-selected|locked-skill|card|card-selected|stat-.+|info)$/),
  'rpg-skill-rank-on-v6','rpg-skill-rank-off-v6'];
-const appearanceChrome=[...dressingRoom,...skins(/^(book-row|book-row-selected)$/),'opening-attire','opening-collar',
- 'double-gold-toggle-track-v6','double-gold-toggle-thumb-v6',...Object.values(HAIRSTYLE_ICONS).filter((path):path is string=>!!path)];
+const appearanceChrome=[...dressingRoom,...skins(/^(book-row|book-row-selected)$/),...Object.keys(HAIRSTYLE_ICONS).map(hairstyleCardArt),
+ 'double-gold-toggle-track-v6','double-gold-toggle-thumb-v6'];
 const allocationChrome=skins(/^(identity|side-tab|side-tab-selected|point-counter|skill-cost|step|smoke|crest-sword|info|stat-.+)$/);
 const allocationAttributes=[...skins(/^attribute-.+$/),'rpg-stat-armor-v3','rpg-stat-criticalChance-v3'];
 const allocationSkills=skins(/^(book-row|book-row-selected)$/);
@@ -122,12 +125,16 @@ export class PreparationResources {
  async page(game:GameSession,menu:string,merchant='',priority?:number){
   if(menu==='attributes')return this.characterSheet(game,priority);
   const backpack=menu==='inventory'||menu==='equipment'?backpackEntryArt(game):undefined;
-  const stock=menu==='inventory-supplies'||menu==='inventory-materials';
+  const stock=menu==='inventory-supplies'||menu==='inventory-materials'||menu==='inventory-maps';
   const workshop=workshopPage(menu),shop=menu.startsWith('shop');
   const skills=menu==='checks'||menu==='allocation:skills'||menu.startsWith('allocation-skill:');
   const tier:Retention=workshop||shop||menu==='achievements'?'occasional':stock||backpack&&!backpack.inspecting?'frequent':'predicted';
   const art:string[]=[];
   if(backpack)art.push(...(backpack.inspecting?equipmentChrome:backpackChrome));
+  else if(menu==='inventory-maps')art.push(...stockChrome,rewardArt('map'),
+   ...chestTiers.flatMap(t=>[chestArt(t,false),chestArt(t,true)]));
+  else if(menu.startsWith('inventory-chests'))art.push('ui/icons/inventory','guide-paw-v1',gemArtworkPath(1),
+   ...skins(/^(socket|socket-selected|selection-inlay|crest-sword|dressing-room)$/),...chestTiers.flatMap(t=>[chestArt(t,false),chestArt(t,true)]));
   else if(stock)art.push(...stockChrome,...backpackStockArtwork(menu==='inventory-materials'));
   else if(menu==='appearance')art.push(...appearanceChrome);
   else if(menu==='profession')art.push(...professionChrome);

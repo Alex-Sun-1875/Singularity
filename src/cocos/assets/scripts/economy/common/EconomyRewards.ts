@@ -28,9 +28,11 @@ export function installEconomyRewards(areas:Record<string,AreaDef>):void {
    aliases.set(alias,source);if(!optional.has(source))optional.set(source,{source,weight:object.amount??1});
   }
   for(const event of Object.values(CAMPAIGN_EVENTS))if(playableArea(event.area)&&chapterForArea(event.area)===chapter&&event.gold&&!campaignExperienceQuote(event.experienceEvent??`campaign:${event.id}`).registered){const source=`campaign:${event.id}`;optional.set(source,{source,weight:event.gold});}
-  if(chapter===1)optional.set('dice:inn-lockbox',{source:'dice:inn-lockbox',weight:12});
+  if(areas['S01-T1']?.objects.some(o=>o.check==='inn-lockbox')){
+   rewards.set('dice:inn-lockbox',{source:'dice:inn-lockbox',chapter,kind:'exploration',gold:12});
+  }
   pool(chapter,'exploration',Array.from(optional.values()),policy.exploration);
-  rewards.set(journeyBossKey(chapter),{source:journeyBossKey(chapter),chapter,kind:'boss',gold:policy.boss});
+  if(mainBoss?.boss)rewards.set(journeyBossKey(chapter),{source:journeyBossKey(chapter),chapter,kind:'boss',gold:policy.boss});
  }
 }
 export const economyReward=(source:string)=>rewards.get(aliases.get(source)??source);

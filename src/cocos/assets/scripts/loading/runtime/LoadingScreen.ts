@@ -1,3 +1,4 @@
+import {guideText} from '../../progression/locales/GuideText';
 import {CompactGraphics} from '../../shared/ui/CompactGraphics';
 import {BlockInputEvents,Color,EventTouch,Graphics,Label,Node,Sprite,Tween,UITransform,sys,tween} from 'cc';
 import type {Hud} from '../../app/Hud';
@@ -6,9 +7,12 @@ import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 
 const INK=C.ink,GOLD=C.gold,MUTED=C.muted;
 const TIPS=[
+ guideText.loading[0],
  '沿道路和石阶探索。地图上的标记可帮助你找到实际可走的入口。',
  '弓按住蓄力、松手放箭。技能可按住预瞄、拖动选点，再松手释放。',
+ guideText.loading[1],
  '脱战后可随时更换装备，无需返回检查点。已领取的遗物和商人的余货会随旅途保存。',
+ guideText.loading[2],
  '一条路走不通时，试试别的办法。留意信件、侧门，以及人物愿意说出的另一条线索。',
 ];
 

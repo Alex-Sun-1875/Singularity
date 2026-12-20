@@ -1,3 +1,4 @@
+import {DEFAULT_HERO_NAME} from '../../data/chapters/chapter-01/OpeningJourney';
 import {BlockInputEvents,Button,Color,Label,Node,sys,UITransform} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
@@ -132,7 +133,7 @@ export function showJourneySaves(hud:Hud,state:SavePanelState){
   const status=d.opening?t('opening'):d.status==='dead'?t('dead'):d.status==='complete'?t('complete'):'';
   label(panel,'SaveChapter',chapter+(status?'  ·  '+status:''),infoX,heroY+26,infoW,14,C.muted);
   label(panel,'SaveLocation',location(item),infoX,heroY,infoW,21,C.goldLight);
-  label(panel,'SaveFamily','拉斐尔  ·  Lv.'+d.level+(d.family?'  ·  '+profession(item):''),infoX,heroY-27,infoW,15);
+  label(panel,'SaveFamily',(d.name??DEFAULT_HERO_NAME)+'  ·  Lv.'+d.level+(d.family?'  ·  '+profession(item):''),infoX,heroY-27,infoW,15);
   const secs=Math.floor(d.seconds),duration=pad(Math.floor(secs/3600))+':'+pad(Math.floor(secs%3600/60))+':'+pad(secs%60);
   const statsY=(heroY-heroSize/2+noticeY)/2;
   label(panel,'SaveDuration',t('playtime')+'   '+duration,cx-detailW*.21,statsY,detailW*.58,14,C.muted);

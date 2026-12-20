@@ -4,6 +4,10 @@
 
 2026-11-15按用户反馈修正公共框直边与圆角的亮度差：保留原版四个48×48圆角和全图透明通道，直边RGB按相邻圆角的切线采样连续衔接。当前运行素材与静态图集由[确定性修正脚本](../../source-art/ui/frame-edge-match-v1/prepare.py)复现，来源及哈希见[处理记录](../../source-art/ui/frame-edge-match-v1/provenance.json)；原始提取图保留在`source-art/ui/double-gold-frame-v6/`。
 
+矩形面板共用 [UI_FRAME_LAYOUT.panelSkin 和 panelSlice](../../src/cocos/assets/scripts/shared/ui/UiChrome.ts)。普通窗口调用 `UiSkin.panel`，有皮革底纹的面板通过 `UiSkin.goldFrame` 设置 `surface`。日志和地图在已有容器上叠加同一张边框。各页可以调整尺寸、内衬与内容裁切，边框贴图和九宫格切片统一维护。胶囊、装备槽和带有专属装饰的奖励插画保留各自的轮廓。
+
+更新金框后运行 `python -B source-art/ui/frame-edge-match-v1/prepare.py`。脚本检查四个圆角与直边的八处接缝，生成仅含底纹和通用金框的静态图集，并逐像素核对独立贴图与图集中的金框。
+
 ## 组件边界
 
 | 组件／配置 | 管理内容 | 页面管理内容 |

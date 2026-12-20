@@ -1,5 +1,7 @@
 // Focused post-build asset audit, reusing the installed Playwright runtime.
 // No model calls, browser uploads, generated tests or additional dependencies.
+const artWork = require('../../../../../tools/art-work.cjs');
+const artOutput = artWork.output(__dirname);
 const {chromium}=require('../../../../../src/cocos/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
@@ -34,7 +36,7 @@ const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
    textures.push({name,url,sourceSHA256:expected,runtimeSHA256:digest(bytes),matches:expected===digest(bytes)});
   }
   const report={manifestMatches,textures,errors,revision:live.manifest.localQwenInstall};
-  fs.writeFileSync(path.join(__dirname,'runtime-assets-report.json'),JSON.stringify(report,null,2));
+  fs.writeFileSync(path.join(artOutput,'runtime-assets-report.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({manifestMatches,texturesMatch:textures.every(t=>t.matches),errors,revision:report.revision},null,2));
   if(!manifestMatches||textures.some(t=>!t.matches)||errors.length)process.exitCode=1;
  }finally{await browser.close();}

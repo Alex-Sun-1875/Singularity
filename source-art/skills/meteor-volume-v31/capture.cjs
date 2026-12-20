@@ -1,4 +1,5 @@
 // Records the actual Cocos canvas. No replacement VFX, scene fixture, or camera edits.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos'),build=path.join(cocos,'build/concept-2d');
 if(fs.existsSync(path.join(cocos,'temp/taptap-build.lock')))throw Error('A Cocos build is active; wait for build-ready before recording');
@@ -13,7 +14,7 @@ const kitShots=[
 const shots=kitShots.filter(s=>only?only.split(',').includes(s.id):singleTarget?s.id==='FIR_01':!emptyGround||['FIR_01','FIR_05','FIR_02'].includes(s.id));
 if(!shots.length)throw Error('Unknown --only skill');
 const recording=stage+(emptyGround?'-empty':singleTarget?'-single':'')+'-r'+rank;
-const output=path.join(root,'src/.tmp/meteor-volume-v31',recording),reports=path.join(__dirname,recording);
+const output=artWork.path('meteor-volume-v31',recording),reports=artWork.output(__dirname, recording);
 fs.mkdirSync(output,{recursive:true});fs.mkdirSync(reports,{recursive:true});
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const mainFile=()=>{const dir=path.join(build,'assets/main');return path.join(dir,fs.readdirSync(dir).find(n=>/^index\..+\.js$/.test(n)));};

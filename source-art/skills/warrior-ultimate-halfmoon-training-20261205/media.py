@@ -5,6 +5,11 @@ import json
 from fractions import Fraction
 import av
 from PIL import Image,ImageOps
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+
 out=Path(__file__).resolve().parent
 follow='--follow' in sys.argv
 shallow='--shallow' in sys.argv
@@ -13,7 +18,8 @@ refit=fan or '--refit' in sys.argv
 if shallow:out=out.parent/'warrior-ultimate-shallow-fan'
 elif fan:out=out.parent/'warrior-ultimate-halfmoon-fan'
 elif refit:out=out.parent/'warrior-ultimate-halfmoon-reference-fit'
-tmp=out.parents[2]/(('src/.tmp/halfmoon-shallow-fan-range' if shallow else 'src/.tmp/halfmoon-fan-range' if fan else 'src/.tmp/halfmoon-refit-range' if refit else 'src/.tmp/halfmoon-training-20261205')+('' if follow else '-front'))
+out=art_work.directory(out.relative_to(art_work.REPO))
+tmp=art_work.path(('halfmoon-shallow-fan-range' if shallow else 'halfmoon-fan-range' if fan else 'halfmoon-refit-range' if refit else 'halfmoon-training-20261205')+('' if follow else '-front'))
 name='training-follow' if follow else 'training-rank5'
 paths=sorted(tmp.glob('[0-9][0-9][0-9].png'))
 report=json.loads((out/('training-follow.json' if follow else 'training.json')).read_text('utf8'))

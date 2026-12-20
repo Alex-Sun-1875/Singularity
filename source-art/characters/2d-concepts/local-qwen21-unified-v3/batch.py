@@ -10,6 +10,12 @@ import copy
 import json
 import os
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import numpy as np
@@ -32,7 +38,7 @@ def prepare_batch(acting_only=False,selected_images=None):
     for r in inv['frames']:grouped[r['image']].append(r)
     masters={d:Image.open(HERE/'approved'/f'standing-{d}.png').convert('RGBA') for d in prepare.DIRECTIONS}
     attacks={d:Image.open(HERE/'approved'/f'attack-{d}.png').convert('RGBA') for d in prepare.DIRECTIONS}
-    candidate=HERE/'candidate-runtime';candidate.mkdir(exist_ok=True)
+    candidate=ART_OUT/'candidate-runtime';candidate.mkdir(exist_ok=True)
     geometry={};reports=[];image_reports=[]
     previous=json.loads((HERE/'batch-report.json').read_text()) if acting_only or selected_images else None
     previous_phases=collections.defaultdict(list)
@@ -147,7 +153,7 @@ def prepare_batch(acting_only=False,selected_images=None):
         dest=candidate/name;dest.parent.mkdir(parents=True,exist_ok=True);page.save(dest)
         image_reports.append(dict(image=name,beforeSHA256=prepare.digest(prepare.ACTOR/name),afterSHA256=prepare.digest(dest),size=list(page.size),originalSize=list(source.size),atlasGutterAdded=gutter,outerAtlasPadding=[outer_left,outer_top,outer_right,outer_bottom]))
         print(f'Prepared {ordinal+1}/{len(grouped)} atlases; {len(reports)} physical frames',flush=True)
-    review.save(HERE/'all-assets-review-small.jpg',quality=88)
+    review.save(ART_OUT/'all-assets-review-small.jpg',quality=88)
     updated=copy.deepcopy(manifest)
     mutable={'perFrameRects','frameRectsByImage','perFrameOrigins','alphaBounds','perPhaseAlphaBounds','originMethod',
         'sourcePNGs','sourcePNGSHA256s','sourceDesign','sourceDesignSHA256','identityReference','identityReferenceSHA256',
@@ -205,7 +211,7 @@ def prepare_batch(acting_only=False,selected_images=None):
     print(json.dumps({k:v for k,v in summary.items() if k not in ('images','phases','headConnectionFallbacks')}|{'headConnectionFallbacks':len(fallback)}),flush=True)
 
 def install():
-    inv=json.loads((HERE/'inventory.json').read_text());report=json.loads((HERE/'batch-report.json').read_text());candidate=HERE/'candidate-runtime'
+    inv=json.loads((HERE/'inventory.json').read_text());report=json.loads((HERE/'batch-report.json').read_text());candidate=ART_OUT/'candidate-runtime'
     if prepare.digest(prepare.MANIFEST)!=inv['manifestSHA256']:raise RuntimeError('Runtime manifest changed; inspect before installing')
     for row in inv['images']:
         if prepare.digest(prepare.ACTOR/row['image'])!=row['sha256']:raise RuntimeError('Runtime input changed: '+row['image'])
@@ -214,10 +220,12 @@ def install():
         if prepare.digest(candidate/row['image'])!=row['afterSHA256']:raise RuntimeError('Candidate changed')
     # Stage only new bytes. The user requested direct replacement, no originals.
     paths=[(prepare.ACTOR/r['image'],candidate/r['image']) for r in report['images']]+[(prepare.MANIFEST,candidate/'manifest.json')]
-    for dest,src in paths:dest.with_name(dest.name+'.qwen-stage').write_bytes(src.read_bytes())
-    for dest,src in paths:
-        os.replace(dest.with_name(dest.name+'.qwen-stage'),dest)
-        if prepare.digest(dest)!=prepare.digest(src):raise RuntimeError('Installed byte verification failed')
+    with art_work.staging(__file__) as staging:
+        for index, (dest, src) in enumerate(paths):
+            (staging / str(index)).write_bytes(src.read_bytes())
+        for index, (dest, src) in enumerate(paths):
+            os.replace(staging / str(index), dest)
+            if prepare.digest(dest)!=prepare.digest(src):raise RuntimeError('Installed byte verification failed')
     for row in inv['images']:
         if prepare.digest(str(prepare.ACTOR/row['image'])+'.meta')!=row['metaSHA256']:raise RuntimeError('Meta changed during installation')
     report['status']='installed';report['manifestAfterSHA256']=prepare.digest(prepare.MANIFEST)

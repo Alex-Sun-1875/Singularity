@@ -1,6 +1,7 @@
 import {registerMessages} from '../../shared/i18n/Localization';
 
 const copy={
+ 'fragments':['在灵兽宝鉴中用同种碎片合成灵兽。','Combine matching fragments in the Spirit Bestiary.'],
  'closed':['宠物系统尚未开放。','Companions are not available yet.'],
  'previous':['先完成这段故事的前一步。','Finish the preceding story step first.'],
  'first':['先完成一位普通伙伴的相遇并结伴。','First finish an ordinary companion encounter and bond with it.'],

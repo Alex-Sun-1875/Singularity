@@ -4,10 +4,16 @@ from fractions import Fraction
 import json,hashlib
 import av
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
-CACHE=ROOT/'src/.tmp/fire-reference-wisps-v27';MEDIA=HERE/'media'
-r=json.loads((HERE/'capture.json').read_text(encoding='utf8'))
+CACHE=art_work.path('fire-reference-wisps-v27');MEDIA=art_work.directory(ART_OUT, 'media')
+r=json.loads((ART_OUT/'capture.json').read_text(encoding='utf8'))
 FPS=30
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -99,7 +105,7 @@ def main():
  with av.open(str(MEDIA/'normal-training-fire-jets.mp4')) as clip:
   decoded=sum(1 for _ in clip.decode(video=0));assert decoded==240
  checks['media']={'videoFrames':decoded,'videoSize':[2560,1272],'frameAlteration':'none; video encodes native canvas JPEGs only','detailPreview':'crop and resize of same real frames'}
- (HERE/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+ (ART_OUT/'verification.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
  print(json.dumps(checks,ensure_ascii=False))
 
 if __name__=='__main__':main()

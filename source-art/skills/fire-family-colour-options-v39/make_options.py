@@ -4,10 +4,16 @@ import hashlib
 import json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-OUT = HERE / 'examples'
+OUT = ART_OUT / 'examples'
 OUT.mkdir(exist_ok=True)
 REFERENCE = Path('C:/Users/Alexa/AppData/Local/Temp/codex-clipboard-5aa1e4e2-af3b-4222-9b80-1daf1ddec3b4.png')
 PROFILES = [
@@ -20,16 +26,16 @@ PROFILES = [
 ]
 SAMPLES = [
     {'id': 'FIR_02', 'name': '陨星天坠', 'detail': '地火与法阵',
-     'path': 'source-art/skills/meteor-translucent-fill-v37/final-empty-r1/media/impact-0250ms.jpg', 'crop': [0, 390, 1140, 1190]},
+     'path': '../Singularity-asset-archive/work/source-art/skills/meteor-translucent-fill-v37/final-empty-r1/media/impact-0250ms.jpg', 'crop': [0, 390, 1140, 1190]},
     {'id': 'FIR_05', 'name': '焚焰火域', 'detail': '连续火面',
-     'path': 'src/.tmp/fire-field-density-v38/after-stable/empty/045.png', 'crop': [133, 222, 575, 613]},
+     'path': '../Singularity-asset-archive/work/fire-field-density-v38/after-stable/empty/045.png', 'crop': [133, 222, 575, 613]},
     {'id': 'FIR_01', 'name': '赤焰枪', 'detail': '集中亮芯与细焰',
-     'path': 'source-art/skills/fire-reference-alignment-v32/regression-r1/media/FIR_01-projectile-native.jpg', 'crop': [895, 645, 1090, 728]},
+     'path': '../Singularity-asset-archive/work/source-art/skills/fire-reference-alignment-v32/regression-r1/media/FIR_01-projectile-native.jpg', 'crop': [895, 645, 1090, 728]},
     {'id': 'FIR_04', 'name': '烈焰喷流', 'detail': '喷焰与符纹',
-     'path': 'src/.tmp/fire-distinct-runtime-v30/final-r1/FIR_04/045.jpg', 'crop': [985, 570, 1185, 790],
+     'path': '../Singularity-asset-archive/work/fire-distinct-runtime-v30/final-r1/FIR_04/045.jpg', 'crop': [985, 570, 1185, 790],
      'protect': [[1097,570],[1185,570],[1185,760],[1143,767],[1124,725],[1115,688],[1118,650],[1100,620]]},
     {'id': 'FIR_03', 'name': '焰心护盾', 'detail': '护罩边缘与纹样',
-     'path': 'src/.tmp/fire-distinct-runtime-v30/final-r1/FIR_03/045.jpg', 'crop': [980, 390, 1325, 865],
+     'path': '../Singularity-asset-archive/work/fire-distinct-runtime-v30/final-r1/FIR_03/045.jpg', 'crop': [980, 390, 1325, 865],
      'protect': [[1138, 490], [1172, 495], [1201, 534], [1216, 580], [1200, 650], [1195, 719], [1191, 799], [1159, 822], [1117, 802], [1114, 757], [1138, 681], [1126, 623], [1100, 595], [1054, 566], [1040, 470], [1054, 468], [1085, 533], [1095, 535], [1126, 540]]},
 ]
 rgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], dtype=float)
@@ -116,7 +122,7 @@ put(d, (34, 20), '火系技能 / 统一配色候选', 35, serif=True)
 put(d, (36, 75), '四技能共用同一色阶  ·  深橙外焰 → 亮橙火身 → 明黄亮芯', 23, '#CEB888')
 put(d, (36, 113), '同一实景画面校色比较 · 选定后统一接入', 19, '#A6B0A7')
 reference = Image.open(REFERENCE).convert('RGB').crop((430, 1410, 940, 1760))
-reference.save(HERE / 'reference-crop.png')
+reference.save(ART_OUT/'reference-crop.png')
 contain(board, reference, (W-290, 18, 244, 108))
 put(d, (W-280, 129), '你标出的参考火色', 16, '#CBB88E')
 d.line((32, HEADER-1, W-32, HEADER-1), fill='#675338', width=1)
@@ -150,7 +156,7 @@ for sample, row_h in zip(SAMPLES, row_heights):
         contain(board, results[(profile['id'], sample['id'])], (x, y+12, COL, row_h-24))
     y += row_h
 put(d, (36, y+20), '同一截图局部校色 · 图标沿用现有原色 · 配色仍为候选，尚未修改游戏资源', 19, '#AEB5A7')
-board.save(HERE / 'fire-colour-options-A-B-C.png', optimize=True)
+board.save(ART_OUT/'fire-colour-options-A-B-C.png', optimize=True)
 
 # Larger individual sheets make each option easy to inspect without shrinking the grid.
 for profile in PROFILES:
@@ -168,7 +174,7 @@ for profile in PROFILES:
         sample = next(s for s in SAMPLES if s['id'] == skill)
         contain(page, results[(profile['id'], skill)], (28+i*382, 764, 360, 282))
         put(draw, (36+i*382, 1057), sample['name'], 23, serif=True)
-    page.save(HERE / ('option-'+profile['id']+'.png'), optimize=True)
+    page.save(ART_OUT/('option-'+profile['id']+'.png'), optimize=True)
 
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -181,5 +187,5 @@ record = {
     'processing': {'shapeDensityTiming': 'same source frame and crop in each option', 'sharedColourContract': 'discard old skill hues; use one luminance-ranked ramp and normalized emission across all five effects', 'floorGrid': 'warm-colour mask excludes the cool floor/grid', 'shieldPlayer': 'dark character pixels protected inside source-coordinate polygons; bright foreground flame still graded', 'hudIcons': 'existing originals, not recoloured', 'runtimeValidation': 'not performed: candidates only'},
     'pixelChecks': evidence,
 }
-(HERE / 'provenance.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-print(json.dumps({'board': str(HERE/'fire-colour-options-A-B-C.png'), 'pixels': board.size, 'profiles': [p['id'] for p in PROFILES], 'protectedPixelChecksPassed': all(r['zeroMaskPixelsUnchanged'] for r in evidence)}, ensure_ascii=False))
+(ART_OUT/'provenance.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+print(json.dumps({'board': str(ART_OUT/'fire-colour-options-A-B-C.png'), 'pixels': board.size, 'profiles': [p['id'] for p in PROFILES], 'protectedPixelChecksPassed': all(r['zeroMaskPixelsUnchanged'] for r in evidence)}, ensure_ascii=False))

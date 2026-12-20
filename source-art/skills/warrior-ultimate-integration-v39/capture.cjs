@@ -1,10 +1,11 @@
 // Real production bundle only. The disposable fixture sets actor memory and advances its real clock.
 // No preview.js, profile upload, custom effect, render callback override, or synthetic hit is injected.
+const artWork = require('../../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../../..'),cocos=path.join(root,'src/cocos');
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const build=path.resolve(root,arg('--build','src/cocos/build/concept-2d'));
-const cache=path.join(root,'src/.tmp/warrior-ultimate-integration-v39');
+const cache=artWork.path('warrior-ultimate-integration-v39');
 const {chromium}=require(path.join(cocos,'node_modules/playwright'));
 const main=path.join(build,'assets/main',fs.readdirSync(path.join(build,'assets/main')).find(n=>/^index\..+\.js$/.test(n)));
 const gameHash=crypto.createHash('sha256').update(fs.readFileSync(main)).digest('hex');

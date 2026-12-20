@@ -5,6 +5,11 @@ import json
 import shutil
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 import numpy as np
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import art_work
 
 ROOT=Path(__file__).resolve().parents[2]
 ART=ROOT/'source-art/maps/waypoints-carved-v6'
@@ -60,12 +65,12 @@ def main():
     review=Image.new('RGB',(768,768),'#444750');review.paste(face,(0,0),face);review.paste(core,(0,0),core)
     review.paste(ff.resize((192,192)),(550,320),ff.resize((192,192)))
     review.paste(fc.resize((192,192)),(550,320),fc.resize((192,192)))
-    review.save(ART/'material-review.jpg',quality=94)
+    review.save(art_work.mirror(ART)/'material-review.jpg',quality=94)
     outputs=[]
     for name in ['face','rune','glow','floor-face','floor']:
         path=RUNTIME/('waystone-'+name+'-carved-v6.png');image=Image.open(path);p=np.asarray(image,dtype=np.int16)
         error=int(np.abs(p-p[:,::-1]).max());assert error==0
-        outputs.append({'path':path.relative_to(ROOT).as_posix(),'size':list(image.size),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'rgbaMirrorMaxError':error,'alphaAbove128Fraction':float((p[:,:,3]>128).mean())})
+        outputs.append({'path':art_work.relative(path, ROOT).as_posix(),'size':list(image.size),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'rgbaMirrorMaxError':error,'alphaAbove128Fraction':float((p[:,:,3]>128).mean())})
     record={'tool':'OpenAI image_gen built-in cloud','mode':'new reference-guided painted prop','userCorrections':['bilateral symmetry','change the disliked previous style'],'reference':'original user stone-hall image, necessary 470x470 crop only','originalSource':str(SOURCE),'originalSha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'generationStatus':'succeeded','prompt':'prompt.txt','processing':'Pillow centered crop + exact left-half mirror; cold-blue incisions selected by channel excess, desaturated in diffuse and emitted on a separate alpha layer; floor medallion derived locally','artAcceptance':'material sample reviewed; runtime pending','outputs':outputs}
     (ART/'generation.json').write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 

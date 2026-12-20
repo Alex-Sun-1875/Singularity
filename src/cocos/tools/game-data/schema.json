@@ -1,12 +1,18 @@
 {
   "bounty": {
     "id": "int",
-    "level": "int",
     "one": "int",
     "two": "int",
     "three": "int",
     "four": "int",
     "five": "int"
+  },
+  "guild": {
+    "id": "int",
+    "stoneCap": "int",
+    "base": "int",
+    "bonus": "int",
+    "perfect": "int"
   },
   "chapter": {
     "id": "int",
@@ -26,6 +32,18 @@
     "dailyLimit": "int",
     "chapterBonus": "int",
     "criticalMultiplier": "int"
+  },
+  "welcome": {
+    "id": "int",
+    "stoneBoxes": "int",
+    "spiritBoxes": "int"
+  },
+  "spirit": {
+    "id": "int",
+    "fragmentGoal": "int",
+    "boxHigh": "int",
+    "ordinaryHigh": "int",
+    "standbyBase": "int"
   },
   "forge": {
     "id": "int",

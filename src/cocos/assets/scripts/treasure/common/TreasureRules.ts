@@ -92,7 +92,7 @@ const integer=(n:unknown,max:number,min=0):n is number=>typeof n==='number'&&Num
 
 /** Authenticate treasure progress against current rules and receipts. */
 export function validateTreasure(s:GameState):void {
- const fail=():never=>{throw new Error('无效的宝箱、掷骰或寻宝记录');},t=s.treasure;
+ const fail=():never=>{throw new Error('无效的宝箱或寻宝记录');},t=s.treasure;
  if(!object(t)||!keys(t,['version','tools','kits','purchases','chests'])||t.version!==1||!integer(t.tools,9999)||!integer(t.kits,9999)||!object(t.purchases)||!keys(t.purchases,['tools','kits'])||!integer(t.purchases.tools,100000)||!integer(t.purchases.kits,100000)||!object(t.chests)||Object.keys(t.chests).length>CHESTS.length)fail();
  for(const trail of TREASURE_TRAILS){
   for(const [i,clue]of trail.clues.entries())if(hasClue(s,clue.id)&&(!s.flags['visited:'+clue.area]||!clueSiteUnlocked(s,clue)||trail.clues.slice(0,i).some(c=>!hasClue(s,c.id))||trail.blueprint&&!trailDiscovered(s,trail)))fail();

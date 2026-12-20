@@ -2,6 +2,13 @@
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw, ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 base=Path(__file__).resolve().parent
 profile=json.loads((base/'swoosh-profile.json').read_text())
 def edge(u,inner):
@@ -22,4 +29,4 @@ draw.text((640,580),'月牙刀身离地舒展',font=font(24),fill='#d4a56b')
 draw.line((780,635,1030,635),fill='#d4a56b',width=4)
 draw.polygon([(1030,635),(1013,626),(1013,644)],fill='#d4a56b')
 draw.text((470,616),'整道刀气向前飞行',font=font(24),fill='#d4a56b')
-im.save(base/'shape-direction.png')
+im.save(ART_OUT/'shape-direction.png')

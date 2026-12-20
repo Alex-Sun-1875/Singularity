@@ -15,7 +15,7 @@ export class DicePanel {
   if(!view.roll){
    if(view.canCancel)buttons.push({label:'暂且离开',action:'dice:cancel',back:true});
    if(view.help)buttons.push({label:(view.help.enabled?'已采用':'采用线索')+' · '+view.help.label,action:'dice:help'});
-   buttons.push({label:view.id==='undercity-disarm'?'拆除机关':view.id==='inn-lockbox'?'打开铜簧匣':'继续调查',action:'dice:roll',primary:true});
+   buttons.push({label:view.id==='inn-lockbox'?'打开铜簧匣':'继续调查',action:'dice:roll',primary:true});
   }else{
    if(view.canReroll)buttons.push({label:'再试一次（消耗 1 余烬）',action:'dice:reroll'});
    buttons.push({label:'继续',action:'dice:continue',primary:true});

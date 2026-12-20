@@ -2,6 +2,13 @@
 from pathlib import Path
 import json
 from PIL import Image,ImageDraw,ImageFont
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+import art_work
+ART_OUT = art_work.output(__file__)
+
 base=Path(__file__).resolve().parent
 p=json.loads((base/'swoosh-profile.json').read_text())
 outer=p['outerSamples'];inner=p['innerSamples']
@@ -18,8 +25,8 @@ d.text((680,674),'三道尖端高度一致',font=font(23),fill='#d4a56b')
 d.line((700,735,1030,735),fill='#d4a56b',width=4)
 d.polygon([(1030,735),(1013,726),(1013,744)],fill='#d4a56b')
 d.text((400,715),'先后向前飞行',font=font(24),fill='#d4a56b')
-im.save(base/'shape-direction.png')
+im.save(ART_OUT/'shape-direction.png')
 ref=Image.open(base/'reference-red-outline.png').convert('RGB');dr=ImageDraw.Draw(ref)
 def source_point(q):return (round(1268+q[1]*225-1240),round(1345-q[0]*210-550))
 for curve in [outer,inner]:dr.line([source_point(q) for q in curve],fill='#67e1df',width=3)
-ref.save(base/'reference-trace-overlay.png')
+ref.save(ART_OUT/'reference-trace-overlay.png')

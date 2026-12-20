@@ -1,5 +1,6 @@
 // Local promotional capture of the current Cocos build. No runtime source changes.
 // Setup is an explicitly requested, disposable level-20 presentation fixture.
+const artWork = require('../../tools/art-work.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),http=require('node:http');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'promotion');
 const {chromium,devices}=require(path.join(root,'src/cocos/node_modules/playwright'));
@@ -11,7 +12,8 @@ const setups={
  THU:{name:'雷霆秘术',weapon:'DG_A05',area:'H14',position:{x:16,z:-39}},
 };
 if(!setups[family])throw Error('Unknown family');
-for(const dir of ['screenshots','videos/raw','records'])fs.mkdirSync(path.join(out,dir),{recursive:true});
+const raw=artWork.directory('promotion/videos/raw');
+for(const dir of ['screenshots','records'])fs.mkdirSync(path.join(out,dir),{recursive:true});
 const build=path.join(root,'src/cocos/build/'+(panelsOnly||loadingOnly?'concept-2d-promotion-ui':'concept-2d-promotion'));
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const main=path.join(build,'assets/main',fs.readdirSync(path.join(build,'assets/main')).find(n=>/^index\..*\.js$/.test(n)));
@@ -80,13 +82,13 @@ async function mainCapture(){
    };
    globalThis.promoStopRecorder=async()=>{const {recorder,writes,stream}=promoRecorder;await new Promise(r=>{recorder.onstop=r;recorder.stop();});await Promise.all(writes);for(const track of stream.getTracks())track.stop();};
   });
-  async function startRecording(name){rawFile=path.join(out,'videos/raw',name+'.webm');fs.writeFileSync(rawFile,Buffer.alloc(0));return page.evaluate(()=>promoStartRecorder());}
+  async function startRecording(name){rawFile=path.join(raw,name+'.webm');fs.writeFileSync(rawFile,Buffer.alloc(0));return page.evaluate(()=>promoStartRecorder());}
   // Capture management pages before combat, paused on the same H14 stone terrain.
   await page.evaluate(()=>{const a=findPromoApp();a.click('inventory');a.enabled=true;});await ready();
   report.panels={area:await page.evaluate(()=>findPromoApp().session.state.area),position:{x:0,z:-40},menus:['inventory','attributes','checks','profession']};
   console.log(JSON.stringify({phase:'panels',family,area:report.panels.area}));
   if(panelsOnly){
-   const panelStart=Date.now(),timeline=[],checks=[],shotDir=qaOnly?path.join(root,'src/cocos/test-results/equipment-inspection'):path.join(out,'screenshots');fs.mkdirSync(shotDir,{recursive:true});if(!qaOnly)await startRecording(family+'-panels');
+   const panelStart=Date.now(),timeline=[],checks=[],shotDir=qaOnly?artWork.directory('promotion/equipment-inspection'):path.join(out,'screenshots');fs.mkdirSync(shotDir,{recursive:true});if(!qaOnly)await startRecording(family+'-panels');
    async function shot(name,run,wait=2400){
     const start=(Date.now()-panelStart)/1000;if(run)await run();await ready();await page.waitForTimeout(650);
     checks.push(await page.evaluate(async()=>{
