@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {useBakedAnimation} from '../assets/scripts/actors/common/AnimationMode';
+import {preparePlayerClip,useBakedAnimation} from '../assets/scripts/actors/common/AnimationMode';
 test('moving ranged attacks retain one evaluator through ready combat gaps and release it for exploration',()=>{
  const mode={realtime:false};
  assert.equal(useBakedAnimation(mode,false,false),true);
@@ -24,6 +24,27 @@ test('moving ranged attacks retain one evaluator through ready combat gaps and r
  for(let i=0;i<10;i++)assert.equal(useBakedAnimation(mode,i%2===0,true),false);
  assert.equal(useBakedAnimation(mode,false,false),true);
  assert.equal(useBakedAnimation(mode,true,false),false,'authored melee always uses real-time evaluation');
+});
+test('hero clips initialize on demand and keep one evaluator per live state across combat and travel',()=>{
+ const clip={name:'run_bow'};
+ let created=0,destroyed=0;
+ const makeState=()=>({destroy(){destroyed++;}});
+ const player=()=>({
+  useBakedAnimation:true,states:new Map([[clip.name,makeState()],['idle',makeState()]]),
+  getState(name:string){return this.states.get(name)??null;},
+  createState(c:typeof clip,name:string){assert.equal(c.name,name);created++;const state=makeState();this.states.set(name,state);return state;},
+ });
+ const first=player(),second=player(),idle=first.getState('idle');
+ preparePlayerClip(first,clip);assert.equal(created,0);
+ for(let i=0;i<100;i++){
+  first.useBakedAnimation=false;preparePlayerClip(first,clip);
+  first.useBakedAnimation=true;preparePlayerClip(first,clip);
+ }
+ assert.equal(first.getState('idle'),idle);
+ assert.deepEqual([created,destroyed],[1,1]);
+ second.useBakedAnimation=false;preparePlayerClip(second,clip);
+ first.states.set(clip.name,makeState());first.useBakedAnimation=false;preparePlayerClip(first,clip);
+ assert.deepEqual([created,destroyed],[3,3]);
 });
 test('active and migrated engine settings and generated builds cannot silently restore CRP',()=>{
  const settings=JSON.parse(fs.readFileSync(path.join(__dirname,'../settings/v2/packages/engine.json'),'utf8'));

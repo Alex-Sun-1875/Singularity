@@ -33,8 +33,11 @@ import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 
 const LAYERS=[
  {id:'surface',name:'白鹿桥边境',image:'stonebridge',match:(id:string)=>/^S\d\d$/.test(id)},
+ {id:'highlands',name:'断岳高地',image:'highlands',match:(id:string)=>/^H\d\d$/.test(id)},
+ {id:'riverbend',name:'风暴河湾',image:'riverbend',match:(id:string)=>/^B\d\d$/.test(id)},
  {id:'undercity',name:'誓火深城',image:'undercity',match:(id:string)=>id.startsWith('U1-')},
-];
+ {id:'necropolis',name:'沉钟禁域',image:'necropolis',match:(id:string)=>id.startsWith('U2-')},
+].filter(layer=>CHAPTER_THREE_OPEN||!['riverbend','necropolis'].includes(layer.id));
 function layerFor(id:string):number{const parent=visitParent(id)??dungeonPlan(id)?.parent??id,index=LAYERS.findIndex(layer=>layer.match(parent.startsWith('S')?parent.slice(0,3):parent));return Math.max(0,index);}
 export function regionIllustration(id:string){
  return 'atlas/'+LAYERS[layerFor(id)].image;

@@ -197,6 +197,7 @@ export const dungeonPlan=(id:string):DungeonPlan|undefined=>Object.prototype.has
 export function installPalaceDungeons(areas:Record<string,AreaDef>){
  for(const plan of Object.values(PALACE_DUNGEONS)){
   const parent=areas[plan.parent],entry=plan.exterior;
+  if(!parent)continue;
   parent.exits.push({id:'door-descend-'+plan.id,to:plan.id,label:'沿石阶进入'+plan.name,x:entry.x,z:entry.z-.9,entry:{...plan.spawn},
    doorway:{threshold:entry,direction:{x:0,z:1}}});
   const obstacles:Obstacle[]=plan.rock.map(rect=>({...rect,height:4.5,kind:'dungeon-rock'}));

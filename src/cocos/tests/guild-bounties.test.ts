@@ -19,8 +19,12 @@ import {navigationGuidance} from '../assets/scripts/journey/common/JourneyGuide'
 import {Automation} from '../assets/scripts/automation/common/Automation';
 import {availableRoutes} from '../assets/scripts/automation/common/AutomationRoute';
 import {bountyBox,boxChoices,discovery,opening,guildVault,guildLoot,validateVault,guildSource,openGuildBox} from '../assets/scripts/treasure/common/GuildVault';
+import {DUPLICATE_MATERIAL} from '../assets/scripts/data/treasure/BountyChests';
+import {equipmentStackLimit} from '../assets/scripts/data/equipment/Equipment';
 import {equipmentD20} from '../assets/scripts/equipment/common/EquipmentRandom';
 import {startCheckpoint} from '../assets/scripts/debug/common/QuickJourney';
+import {EGG_DELIVERY} from '../assets/scripts/data/chapters/chapter-01/EggRoad';
+import {campaignStageKey} from '../assets/scripts/data/journey/CampaignStages';
 import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
 const inn=AREAS[INN],board=inn.objects.find(o=>o.id===BOARD)!,mira=inn.objects.find(o=>o.id===MIRA)!;
 const world:WorldQuery={height:()=>0,visible:()=>true,move:(p,d)=>({x:p.x+d.x,z:p.z+d.z})};
@@ -37,8 +41,8 @@ function session(level=30,seed=73013,clock=()=>monday,complete=true){
  const g=new GameSession(seed,world,clock),s=g.state;
  g.enter(inn,mira);g.interact(mira);g.choose('accept');s.flags['egg-road-cart']=true;
  awardXp(s.progression,'fixture',cumulativeXp(level));
- if(level>=11){s.progression.secondChapter=true;s.progression.level=level;s.flags.m4_bridge_open=true;}
- if(complete&&level>=20){s.receipts['journey:stage:v2:c2-contact']=true;s.receipts['journey:boss:2']=true;}
+ if(level>=11){s.receipts[campaignStageKey(EGG_DELIVERY)]=true;s.flags['egg-road-gate']=true;s.flags.m4_bridge_open=true;}
+ if(complete&&level>=20){s.receipts[campaignStageKey('c2-contact')]=true;s.receipts['journey:boss:2']=true;}
  g.enter(inn,board);return g;
 }
 function visit(g:GameSession){
@@ -48,6 +52,10 @@ function accept(g:GameSession,job:GuildJob,mode='sign',plan=''){
  visit(g);
  const action=g.state.dialogue!.options.find(o=>o.id.startsWith(mode+':'+job+':'));
  assert.ok(action,job);g.choose(action.id+plan);
+ if(legendary(job)||plan==='/both'){
+  const reward=g.state.dialogue?.options.find(o=>o.id.endsWith('/weaponBox'));
+  assert.ok(reward,job);g.choose(reward.id);
+ }
 }
 function complete(g:GameSession){
  const b=g.state.bounty!;
@@ -141,6 +149,12 @@ test('chapter gates, slot ten warning, and legend-first rotation through normal 
   const g=session(level,712,()=>monday,done);
   assert.equal(g.mercenaries.guildOffers().length,n+2);
  }
+ const beforeHandoff=session(20,712,()=>monday,false);
+ beforeHandoff.state.receipts['journey:boss:2']=true;
+ assert.ok(!beforeHandoff.mercenaries.guildOffers().some(o=>legendary(o.kind)));
+ const beforeBoss=session(20,712,()=>monday,false);
+ beforeBoss.state.receipts[campaignStageKey('c2-contact')]=true;
+ assert.ok(!beforeBoss.mercenaries.guildOffers().some(o=>legendary(o.kind)));
  const g=session(20);
  accept(g,'whistle','run:best','/both');
  const b=g.state.bounty!;
@@ -287,19 +301,33 @@ test('one real chapter-three save keeps all 90 receipts, letters, opened boxes a
  const view=()=>guildVault(g.state,g.bountyLedger().week);
  assert.equal(g.bountyLedger().serial,90);
  const boxes=view().boxes;
- assert(boxes.length>=18);
+ assert.equal(boxes.length,90);
+ const received=new Set<string>();
  for(const box of boxes){
+  const bank={...g.state.gems.bank},fragments={...g.state.spirits?.fragments};
   g.backpackAction('open:'+box.id);
+  if(box.category==='weaponBox')g.choose('weapon:'+box.id+':sword');
   const draw=opening(g.state,box.id)!;
   assert.equal(draw.rolls.length,box.tier===5?1:2);
   g.choose('view:'+box.id);
   if(g.state.dialogue?.options.some(o=>o.id==='next:'+box.id))g.choose('next:'+box.id);
   g.choose('pay:'+box.id);g.choose('leave');
   const paid=opening(g.state,box.id)!;assert(paid.paid);
-  if(!paid.duplicate)assert(g.state.inventory[guildLoot(g.state,box,paid).item]);
+  const loot=guildLoot(g.state,box,paid);
+  if(box.category==='stoneBox'){
+   assert.ok(Object.keys(loot.bank).length);
+   for(const [key,count] of Object.entries(loot.bank))assert.equal(g.state.gems.bank[key],(bank[key]??0)+count);
+  }else if(box.category==='spiritBox'){
+   assert.ok(loot.spirit);
+   const id=loot.spirit.id;
+   assert.equal(g.state.spirits?.fragments[id],(fragments[id]??0)+loot.pieces);
+  }else if(!paid.duplicate){
+   assert.equal(box.category,'weaponBox');
+   assert.ok(g.state.inventory[loot.item]);received.add(loot.item);
+  }
  }
  g=restore(g);
- const item=Object.keys(g.state.inventory).find(id=>id.startsWith('GUILD_'));assert(item);
+ const item=[...received].find(id=>id!==g.state.equipment.weapon);assert.ok(item);
  assert(g.equip(item));g=restore(g);
  assert(Object.values(g.state.equipment).includes(item));
  assert.equal(view().boxes.filter(b=>!opening(g.state,b.id)?.paid).length,0);
@@ -308,20 +336,21 @@ test('a validated legend, forced single die and capacity failure keep one select
  const g=checkpoint();
  accept(g,'kiln');const r=complete(g);
  const b=bountyBox(r)!;assert.equal(b.tier,5);
- g.backpackAction('open:'+b.id);g.choose('view:'+b.id);
- const d=opening(g.state,b.id)!;assert.equal(d.rolls.length,1);
- g.choose('next:'+b.id);
- const held=opening(g.state,b.id)!;
- const iron=g.state.player.iron;g.state.player.iron=9999;
- const ledger=g.state.gems.transactions.length;
+ const s=g.state,held=openGuildBox(s,b,'sword');
+ assert.equal(held.rolls.length,1);assert.equal(held.weapon,'sword');
+ const {item,quality}=guildLoot(s,b,held),material=DUPLICATE_MATERIAL[quality];
+ // A separate reward fills the last slot between locking the draw and claiming it.
+ const count=s.inventory[item]??0;
+ s.inventory[item]=equipmentStackLimit(item);s.player[material]=9999;
+ g.backpackAction('open:'+b.id);g.choose('pay:'+b.id);
+ assert.deepEqual(opening(s,b.id),held);assert.equal(s.player[material],9999);
+ g.choose('leave');s.player[material]=0;
+ if(count)s.inventory[item]=count;else delete s.inventory[item];
+ g.backpackAction('open:'+b.id);g.choose('pay:'+b.id);
+ assert.ok(opening(s,b.id)?.paid);assert.deepEqual(opening(s,b.id)?.rolls,held.rolls);
+ assert.equal(s.inventory[item],count+1);assert.equal(s.player[material],0);
  g.choose('pay:'+b.id);
- assert.equal(g.state.gems.transactions.length,ledger);
- assert.deepEqual(opening(g.state,b.id),held);
- g.state.player.iron=iron;g.backpackAction('open:'+b.id);
- g.choose('pay:'+b.id);
- assert(g.state.inventory[guildLoot(g.state,b,held).item]);
- assert.equal(g.state.gems.transactions.length,ledger+1);
- GameSession.restore(g.snapshot(),world);
+ assert.equal(GameSession.restore(g.snapshot(),world).state.inventory[item],count+1);
 });
 test('weekly room can award a divine chest and one chosen usable artifact, independent of fixed world chests',()=>{
  const week=guildWeek(Math.floor(monday/day)),id='m'+week+'-0';

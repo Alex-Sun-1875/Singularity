@@ -57,6 +57,9 @@ from pathlib import Path
 from minigame import resources as r
 
 source = r.PROJECT
+startup = json.loads((source / 'assets/startup/white-stag.jpg.meta').read_text())
+scene = json.loads((source / 'assets/FirstChapter.scene').read_text())
+assert [e['startupArtwork']['__uuid__'] for e in scene if 'startupArtwork' in e] == [startup['subMetas']['6c48a']['uuid']]
 with tempfile.TemporaryDirectory() as output:
     r.PROJECT = Path(output)
     marker = Path('assets/scripts/shared/assets/BundleAssetReferences.ts.meta')
@@ -79,16 +82,29 @@ with tempfile.TemporaryDirectory() as output:
                 assert uuid not in routes and uuid not in prefab, file
                 parent = next(p for p in packs.values() if file.startswith(p['path']+'/'))
                 assert Path(file).name in r.pack_exclusions(parent), file
+        # Regional survey files must stay outside the playable chapter bundles.
+        assert 'atlas/city' not in routes
+        for region in ('4','50','51','6','70','71','80','81','82'):
+            assert 'expedition/'+region+'/' not in routes
         assert 'dungeon-relic-command.png' in excluded
         assert ('terrain-v1/dungeon-relic-command"' in routes) == web
         assert 'terrain-v1/dungeon-furnishings-command"' in routes
         assert 'terrain-v1/crown-buildings"' in routes
         assert ('terrain-v1/vault-streets"' in routes) == (mode == 'test')
         assert {'atlas', 'expedition'} <= set(profile['excludedResourceTrees'])
-        assert not {'atlas-highlands','atlas-riverbend','atlas-necropolis','boss-hrag','boss-grey-captain','boss-tide-gargoyle','boss-sunken-harbor-knight','boss-broken-sails-mother','boss-ash-tide-commander'} & packs.keys()
+        assert {'boss-hrag','boss-sunken-harbor-knight'} <= packs.keys()
+        assert {'boss-grey-captain','boss-tide-gargoyle'} <= packs.keys()
+        for name in ['boss-broken-sails-mother','boss-ash-tide-commander','river-surfaces','river-riverbend','river-shoals','river-fen','river-dockyard','river-sanctum']:
+            assert (name in packs) == (mode == 'test'), name
         assert not any(name.startswith('egg-road-') for name in packs)
         assert 'map-atlas' not in packs and 'indoor-scenes' not in packs
         groups = {g['name']:g for g in profile['selectivePacks']}
+        assert startup['uuid'] not in routes
+        for stem, bundle in [('split-peaks','loading-highlands'),('storm-estuary','loading-riverbend')]:
+            key = 'ui/loading/'+stem+'/texture'
+            assert (key in routes) == (bundle in groups) == (mode == 'test' or stem == 'split-peaks'), key
+            if bundle in groups:
+                assert {f.stem for f in r.selective_sources(groups[bundle])} == {stem}
         # UI UUID routing must not create reverse dependencies on the residual panel bundle.
         ui_exclusions=set(r.pack_exclusions(packs['panel-art']))
         for bundle,marker in [
@@ -108,7 +124,7 @@ with tempfile.TemporaryDirectory() as output:
         assert not {'double-gold-frame-rpg-v4.png','unified-gold-panel-v13.png'} & boot_ui
         for folder, prefix, shared, third in [
             ('expedition/interiors', 'indoor', 'house store archive crypt derelict herbs gears gilded', 'lamp bell-hall bell-crypt'),
-            ('atlas', 'atlas', 'world stonebridge undercity', ''),
+            ('atlas', 'atlas', 'world stonebridge highlands undercity', 'riverbend necropolis'),
         ]:
             for style in (shared+' '+third).split():
                 key = folder+'/'+style+'/texture'

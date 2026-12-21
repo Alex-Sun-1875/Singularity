@@ -25,7 +25,7 @@ import {actionReleaseAt,bowDrawProgress,bowShotProgress,movingAimYaw,staffAttack
 import {bossActionFraction,bossActionPose,sampleBossAction} from './BossActionPresentation';
 import {PlayerCombatLocomotion} from './PlayerCombatLocomotion';
 import {whirlwindPose} from '../../combat/common/WhirlwindSkill';
-import {useBakedAnimation} from '../common/AnimationMode';
+import {preparePlayerClip,useBakedAnimation} from '../common/AnimationMode';
 import {chapterTwoEnemyRetired} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {peacefulBossRetirements} from '../../campaign/common/PeacefulBosses';
 import {chapterTwoSideQuestNpcVisible} from '../../data/chapters/chapter-02/ChapterTwoSideQuests';
@@ -531,15 +531,13 @@ export class Actors {
   const previousState=actor.state,previousClip=actor.clips[previousState],previous=previousClip&&animation.getState(previousClip.name);
   const time=previous?.time??0,speed=previous?.speed??1,wrap=previous?.wrapMode;
   animation.stop();animation.useBakedAnimation=baked;
-  // Imported states were initialized for baked sampling. Recreate them through
-  // the public API so the new real-time states own proper curve evaluators.
-  for(const clip of Object.values(actor.clips))animation.createState(clip,clip.name);
+  if(previousClip)preparePlayerClip(animation,previousClip);
   // Resume the outgoing pose before cross-fading the incoming action. A new
   // evaluator otherwise enters with no previous state and snaps on the first shot.
   if(previousClip){animation.play(previousClip.name);const resumed=animation.getState(previousClip.name);if(resumed){resumed.time=time;resumed.speed=speed;if(wrap!==undefined)resumed.wrapMode=wrap;resumed.sample();}}
   actor.state=previousClip?previousState:'';actor.actionId=undefined;
  }
- private play(actor:Actor,state:string,restart=false){if(actor.state===state&&!restart)return;actor.model.setRotationFromEuler(0,(actor.metadata.modelYaw??0)+(state==='attack_bow'?actor.metadata.cocosBinding?.bowAimYawCorrectionDegrees??0:0),0);const clip=actor.clips[state];if(!clip||!actor.animation){console.error('[Actor] missing animated clip',actor.id,state,Object.keys(actor.clips));return;}const sword=state.startsWith('attack_sword'),fromSword=actor.state.startsWith('attack_sword');const fade=actor.id==='player'?(sword?(fromSword?MELEE_TRANSITION_SECONDS:.055):state.startsWith('idle')&&fromSword?.10:state.startsWith('attack')&&(actor.speed??0)>.08?.08:state.startsWith('attack')||state==='dodge'||state==='spell'||state==='hit'?.035:state.startsWith('run')||state.startsWith('walk')?.06:.08):.10;actor.animation.crossFade(clip.name,fade);const anim=actor.animation.getState(clip.name);if(anim){anim.wrapMode=state.startsWith('idle')||state.startsWith('run')||state.startsWith('walk')?AnimationClip.WrapMode.Loop:AnimationClip.WrapMode.Normal;if(restart)anim.time=0;}actor.state=state;actor.clock=0;actor.paused=false;}
+ private play(actor:Actor,state:string,restart=false){if(actor.state===state&&!restart)return;actor.model.setRotationFromEuler(0,(actor.metadata.modelYaw??0)+(state==='attack_bow'?actor.metadata.cocosBinding?.bowAimYawCorrectionDegrees??0:0),0);const clip=actor.clips[state];if(!clip||!actor.animation){console.error('[Actor] missing animated clip',actor.id,state,Object.keys(actor.clips));return;}const sword=state.startsWith('attack_sword'),fromSword=actor.state.startsWith('attack_sword');const fade=actor.id==='player'?(sword?(fromSword?MELEE_TRANSITION_SECONDS:.055):state.startsWith('idle')&&fromSword?.10:state.startsWith('attack')&&(actor.speed??0)>.08?.08:state.startsWith('attack')||state==='dodge'||state==='spell'||state==='hit'?.035:state.startsWith('run')||state.startsWith('walk')?.06:.08):.10;if(actor.id==='player')preparePlayerClip(actor.animation,clip);actor.animation.crossFade(clip.name,fade);const anim=actor.animation.getState(clip.name);if(anim){anim.wrapMode=state.startsWith('idle')||state.startsWith('run')||state.startsWith('walk')?AnimationClip.WrapMode.Loop:AnimationClip.WrapMode.Normal;if(restart)anim.time=0;}actor.state=state;actor.clock=0;actor.paused=false;}
  private syncPlayerWeapon(actor:Actor,id:string,stowed=false):string {
   const family=weaponFamily(id),kind=weaponAttachmentKind(id)==='greatsword'&&actor.weapons.greatsword?'greatsword':family;
   if(kind==='bow')stowed=false;

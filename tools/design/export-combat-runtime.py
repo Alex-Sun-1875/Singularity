@@ -9,12 +9,14 @@ from __future__ import annotations
 import json
 import argparse
 import re
+import xml.etree.ElementTree as ET
+from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "source-art/skills/pure-skills-v2"
 TARGET = ROOT / "src/cocos/assets/scripts"
-DESTINATIONS = {"PureSkills.ts":"data/combat", "Campaign.ts":"data/campaign", "EquipmentCatalog.ts":"data/equipment"}
+DESTINATIONS = {"PureSkills.ts":"data/combat", "Campaign.ts":"data/campaign", "CampaignGeography.ts":"data/world", "EquipmentCatalog.ts":"data/equipment"}
 
 
 REVISIONS = TARGET / 'data/equipment/EquipmentText.json'
@@ -30,6 +32,46 @@ def emit(output: Path, text: str) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     newline = '\r\n' if before and b'\r\n' in output.read_bytes() else '\n'
     output.write_text(text, encoding='utf-8', newline=newline)
+
+
+def patch_rows(rows: list[dict], edits: dict) -> None:
+    index = {item['id']: item for item in rows}
+    for key, fields in edits.items():
+        row = index[key]
+        for field, value in fields.items():
+            if value is None:
+                del row[field]
+            else:
+                row[field] = value
+
+
+def story_literals(records: list[dict]) -> str:
+    # Only allow named references to the existing boss registry and the locale lookup.
+    text = literal(records)
+    text = re.sub(r'"@boss:([a-z]+)\.(id|level|firstClearExperience|area)"',
+                  r'MAIN_STORY_BOSSES.\1.\2', text)
+    return re.sub(r'"@bossName:([a-z]+)"', r"combatText('boss.\1Name')", text)
+
+
+def apply_story_revisions(campaign: dict, revision: dict) -> list[dict]:
+    patch_rows(campaign['levels'], revision['levels'])
+    patch_rows(campaign['bosses'], revision['bosses'])
+    rows = campaign['levels']
+    at = next(i for i, level in enumerate(rows) if level['id'] == 'H17') + 1
+    for entry in revision['highland']:
+        data = dict(entry)
+        boss = '@boss:' + data.pop('boss')
+        rows.insert(at, dict(id=boss+'.area', encounter=boss+'.id', encounterLevel=boss+'.level', **data))
+        at += 1
+    extra = []
+    for entry in revision['storyBosses']:
+        data = dict(entry)
+        key = data.pop('key')
+        boss = '@boss:' + key
+        data.setdefault('firstClearExperience', boss+'.firstClearExperience')
+        extra.append(dict(id=boss+'.id', arena=boss+'.area', name='@bossName:'+key, level=boss+'.level',
+                          mandatory=True, **data))
+    return extra
 
 
 def literal(value: object) -> str:
@@ -59,6 +101,57 @@ def apply_runtime_revision(skills: dict, filename: str) -> None:
         skills["styles"][style].update(patch)
     skills["rules"].update(revision.get("rules", {}))
     skills["progression"].update(revision.get("progression", {}))
+
+
+def chapter_level_group(level: dict) -> tuple[int, str]:
+    region = level['region']
+    if region == 'U1':
+        highland = {'U1-06', 'U1-07', 'U1-08', 'U1-09', 'U1-10'}
+        return (2 if level['id'] in highland else 1), 'UNDERGROUND'
+    if region == 'U2':
+        return 3, 'UNDERGROUND'
+    return {'R1': 1, 'R2': 2, 'R3': 3, 'R4': 6}[region], 'SURFACE'
+
+
+def export_chapter_levels(levels: list[dict], header: str) -> tuple[str, str]:
+    """Keep catalog iteration order while writing each chapter's map descriptions once."""
+    imports = ["import {borderCampaignLevels} from '../chapters/chapter-01/EggRoad';\n"]
+    ordered = ['...borderCampaignLevels()']
+    files: dict[int, list[str]] = {}
+    occurrences: dict[tuple[int, str], int] = {}
+    for group, rows in groupby(levels, chapter_level_group):
+        chapter, kind = group
+        if chapter not in (2, 3):
+            continue
+        count = occurrences.get(group, 0) + 1
+        occurrences[group] = count
+        name = f'CHAPTER_{chapter}_{kind}_LEVELS' + (f'_{count}' if count > 1 else '')
+        files.setdefault(chapter, []).append(f'export const {name}:CampaignLevelDef[] = {story_literals(list(rows))};\n')
+        imports.append(f"import {{{name}}} from '../chapters/chapter-{chapter:02d}/MapCatalog';\n")
+        ordered.append('...'+name)
+    for chapter, declarations in files.items():
+        output = TARGET / f'data/chapters/chapter-{chapter:02d}/MapCatalog.ts'
+        extra = "import {MAIN_STORY_BOSSES} from '../MainStoryBosses';\n" if chapter == 2 else ''
+        emit(output, header + "import type {CampaignLevelDef} from '../../campaign/Campaign';\n"
+             + extra + '\n' + '\n'.join(declarations))
+    return ''.join(imports), '[\n ' + ',\n '.join(ordered) + ',\n]'
+
+
+def export_crown_map(coordinates: dict, edges: list[dict], header: str) -> None:
+    """Keep the surveyed streets, but take their chapter and names from the eight-chapter atlas."""
+    source = ROOT / 'source-art/maps/oathfall-atlas-v3/regions.js'
+    regions = json.loads(source.read_text(encoding='utf-8').split('const regions = ')[1].strip().rstrip(';'))
+    districts = {}
+    for site, location in regions['6']['sites'].items():
+        for key, name, *_ in location['spots']:
+            if re.fullmatch(r'F[0-9]{2}', key):
+                districts[key] = dict(id=key, name=name, site=site, atlas=coordinates[key])
+    if set(districts) != {key for key in coordinates if key.startswith('F')}:
+        raise ValueError('Black Crown districts differ between the survey and the regional atlas')
+    roads = [edge for edge in edges if edge['a'] in districts and edge['b'] in districts]
+    emit(TARGET / 'data/chapters/chapter-06/MapCatalog.ts', header
+         + 'export const CROWN_DISTRICTS = ' + literal([districts[key] for key in sorted(districts)]) + ';\n'
+         + 'export const CROWN_ROADS = ' + literal(roads) + ';\n')
 
 
 def apply_runtime_revisions(skills: dict) -> None:
@@ -275,23 +368,51 @@ export interface CampaignEquipmentDef {id:string;name:string;effect:string;regio
 export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:string;experience:number;minimumMainOnlyLevel:number}
 '''
     # Only reusable combat templates belong to the combat export.
-    bosses = [boss for boss in campaign['bosses'] if boss['id'].startswith('ELITE_')]
+    story = json.loads((TARGET / 'data/campaign/StoryRevisions.json').read_text(encoding='utf-8'))
+    additional_bosses = apply_story_revisions(campaign, story)
+    # The fourth chapter is still outside the playable campaign.
+    campaign['bosses'] = [boss for boss in campaign['bosses'] if boss['id'] != 'BOSS_R4']
+    events = [dict(event, mainQuestId=reward["id"]) for reward in campaign["mainRewards"] for event in reward["experienceEvents"]]
     for piece in campaign['legacyEquipment'] + campaign['newEquipment'] + campaign['retainedLegendaries']:
         if piece['id'] in revision['equipmentText']:
             piece['effect'] = revision['equipmentText'][piece['id']]
-    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../world/MonsterEcology';\n"
-          + "import {borderCampaignLevels} from '../chapters/chapter-01/EggRoad';\n"
-          + campaign_types
+    level_imports, level_list = export_chapter_levels(campaign['levels'], header)
+    write("Campaign.ts", header + "import {MONSTER_ENEMIES} from '../world/MonsterEcology';\n" + level_imports
+          + "import {MAIN_STORY_BOSSES} from '../chapters/MainStoryBosses';\n"
+          + "import {combatText} from '../../combat/locales';\n" + campaign_types
           + "export const CAMPAIGN_REGIONS:CampaignRegionDef[] = " + literal(campaign["regions"]) + ";\n"
-          + "export const CAMPAIGN_LEVEL_LIST:CampaignLevelDef[] = borderCampaignLevels();\n"
+          + "export const CAMPAIGN_LEVEL_LIST:CampaignLevelDef[] = " + level_list + ";\n"
           + "export const CAMPAIGN_LEVELS:Record<string,CampaignLevelDef> = Object.fromEntries(CAMPAIGN_LEVEL_LIST.map(level=>[level.id,level]));\n"
           + "export const CAMPAIGN_COMMON_ENEMIES:CampaignEnemyDef[] = " + literal(campaign["enemies"]) + ";\n"
-          + "export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = " + literal(bosses) + ";\n"
+          + "export const CAMPAIGN_BOSSES:CampaignEnemyDef[] = " + story_literals(additional_bosses + campaign["bosses"]) + ";\n"
           + "export const CAMPAIGN_ENEMY_TEMPLATES:Record<string,CampaignEnemyDef> = Object.fromEntries([...CAMPAIGN_COMMON_ENEMIES,...CAMPAIGN_BOSSES,...MONSTER_ENEMIES].map(enemy=>[enemy.id,enemy]));\n"
           + "export const CAMPAIGN_EQUIPMENT:CampaignEquipmentDef[] = " + literal(campaign["legacyEquipment"] + campaign["newEquipment"] + campaign["retainedLegendaries"]) + ";\n"
+          + "export const MAIN_REWARDS = " + literal(campaign["mainRewards"]) + ";\n"
           + "export const SIDE_REWARDS = " + literal(campaign["sideRewards"]) + ";\n"
-          + "export const MAIN_XP_EVENTS:MainExperienceEvent[] = " + "[];\n"
+          + "export const MAIN_XP_EVENTS:MainExperienceEvent[] = " + literal(events) + ";\n"
           + "export const CAMPAIGN_RULES = " + literal(campaign["rules"]) + ";\n")
+    # Keep the escort roads authored by EggRoad and the highland and river routes from the atlas.
+    coordinates, edges = {}, []
+    for svg in sorted((ROOT / "source-art/maps/world-atlas-v3").glob("*geographic-plan.svg")):
+        tree = ET.parse(svg)
+        for element in tree.iter():
+            attrs = element.attrib
+            if "data-place" in attrs:
+                marker = next((child for child in element if child.tag.endswith(("ellipse", "circle"))), None)
+                if marker is not None:
+                    coordinates[attrs["data-place"]] = {"x": round(float(marker.attrib["cx"]) / 24, 3), "z": round((1600 - float(marker.attrib["cy"])) / 16, 3)}
+            if "data-a" in attrs and "data-b" in attrs:
+                edges.append({"a": attrs["data-a"], "b": attrs["data-b"], "conditional": attrs.get("data-kind") != "walk-both"})
+    coordinates.update(story['positions'])
+    export_crown_map(coordinates, edges, header)
+    active = {key for key in coordinates if key.startswith(('H', 'B', 'U2-')) or key in {f'U1-{i:02d}' for i in range(6, 11)}}
+    coordinates = {key: point for key, point in coordinates.items() if key in active}
+    edges = [edge for edge in edges if (edge['a'] in active or edge['b'] in active)
+             and not edge['a'].startswith('F') and not edge['b'].startswith('F')]
+    write("CampaignGeography.ts", header
+          + "import type {Point} from '../../core/Contracts';\n"
+          + "export const CAMPAIGN_ATLAS:Record<string,Point> = " + literal(coordinates) + ";\n"
+          + "export const CAMPAIGN_ROADS:{a:string;b:string;conditional:boolean}[] = " + literal(edges) + ";\n")
     equipment = []
     set_ids = {"誓卫": "oath", "逐风": "wind", "寻宝客": "seeker", "灰烬": "ember", "沉钟": "bell", "缄印": "seal"}
     for source in campaign["legacyEquipment"] + campaign["newEquipment"] + campaign["retainedLegendaries"]:
@@ -319,7 +440,7 @@ export interface MainExperienceEvent {id:string;mainQuestId:string;trigger:strin
     write("EquipmentCatalog.ts", header
           + "import type {ItemDef} from './Equipment';\n"
           + "export const EQUIPMENT_CATALOG:ItemDef[] = " + literal(equipment) + ";\n")
-    print(f"Exported {len(order)} skills / {len(order)*5} ranks, {len(equipment)} equipment, {len(campaign['enemies'])} archetypes and {len(bosses)} elite templates")
+    print(f"Exported {len(order)} skills / {len(order)*5} ranks, {len(equipment)} equipment, {len(campaign['enemies'])} archetypes and {len(campaign['bosses']) + len(additional_bosses)} boss templates")
 
 
 if __name__ == "__main__":

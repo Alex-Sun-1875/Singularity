@@ -24,7 +24,7 @@ interface HuntRecord {cycle:number;count:number;rewards:number;shardRewards:0}
 export interface GemGrant {source:string;shards:number;drills:number}
 export interface GemPending {gold:number;drills:number;bank:Record<string,number>}
 export type GemActionKind='open'|'inlay'|'extract'|'synthesis'|'exchange'|'transfer'|'recycle'|'claim'|'redeem'|'purchase'|'loot'|'bounty';
-export interface GemTransaction {bounty?:BountyReceipt;request:string;kind:GemActionKind;stage:number;gold:number;rules:4|5|6|7;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
+export interface GemTransaction {bounty?:BountyReceipt;request:string;kind:GemActionKind;stage:number;gold:number;rules:4|5|7;score?:number;level?:number;chapter?:number;merchant?:string;product?:string;quantity?:number;item?:string;hole?:number;stat?:GemStat;tier?:number;from?:string;to?:string;claim?:GemPending;source?:string;bank?:Record<string,number>}
 /** Pending crystals carry the source of the reward or refund. */
 export interface GemState {version:3;revision:number;shards:number;drills:number;bank:Record<string,number>;items:Record<string,ItemGems>;hunts:Record<string,HuntRecord>;grants:GemGrant[];transactions:GemTransaction[];pending:GemPending;pendingSources:Record<string,Record<string,number>>}
 export interface GemQuote {allowed:boolean;reason:string;reasonKey:string;token:string;gold:number;refundGold:number;drills:number;shards:number;units:number;stock:number;result:number;bank?:Record<string,number>;claim?:GemPending;item?:string;hole?:number;opened?:number;gem?:SocketGem|null;previous?:SocketGem|null;stat?:GemStat;tier?:number;fromUnits?:number;toUnits?:number;synthesisCap?:number;from?:string;to?:string;source?:ItemGems;target?:ItemGems;returned?:number;investment?:number}
@@ -77,7 +77,7 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
   if(stableBank(received)!==stableBank(record.received)||stableBank(overflow)!==stableBank(record.pending))throw new Error('reason.invalid');
  }else if(t.kind==='bounty'){
   const b=t.bounty;
-  if(!b||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls',...(b.kind?['kind','policy']:[]),...(isGuildJob(b.kind)?['variant']:[]),...(b.guild===1?['guild']:[]),...(b.reward?['reward']:[]),...(b.spiritRule?['spiritRule']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
+  if(!b||b.guild!==1||!validBountySelection(b)||!keys(b,['serial','area','level','chapter','lucky','day','outcome','rolls','kind','policy',...(isGuildJob(b.kind)?['variant']:[]),'guild',...(b.reward?['reward']:[]),...(b.spiritRule?['spiritRule']:[])])||!playableArea(b.area)||!integer(b.day,1000000)||typeof b.lucky!=='boolean'||b.level!==level||level<BOUNTY_LEVEL||b.chapter!==t.chapter||!['paid','won','lost'].includes(b.outcome))throw new Error('reason.invalid');
   const draw=bountyRoll(s.seed,b,b.outcome);
   if(draw.pursue!==(b.outcome!=='paid')||JSON.stringify(b.rolls)!==JSON.stringify([...draw.first,...draw.second]))throw new Error('reason.invalid');
   charge(g,'drills',-1);
@@ -114,8 +114,7 @@ function apply(g:GemState,t:GemTransaction,s:GemHostState):number {
   put(g.bank,input,-cost);
   if(payout.units){
    const output=gemBankKey(t.stat,payout.tier),room=GEM_POLICY.capacity-(g.bank[output]??0);
-   // Only historical rewards can split a gem into crystal units.
-   const stored=Math.min(payout.units,t.rules===6?room:Math.floor(room/base)*base);
+   const stored=Math.min(payout.units,Math.floor(room/base)*base);
    if(stored)put(g.bank,output,stored);
    holdCrystal(g,output,payout.units-stored,t.request);
   }
@@ -231,7 +230,7 @@ export class GemWorkshop {
   const {serial,area,level,chapter,lucky,phase:outcome}=b,draw=bountyRoll(s.seed,b,outcome);
   const dock=isGuildJob(b.kind)?b.kind:undefined;
   if(dock&&b.variant!==guildVariant(ledger.completed[dock]))return;
-  const bounty:BountyReceipt={guild:1,...(b.spiritRule?{spiritRule:b.spiritRule}:{}),serial,area,level,chapter,lucky,...(b.reward?{reward:b.reward}:{}),...(b.kind?{kind:b.kind,policy:b.policy}:{}),...(dock?{variant:b.variant}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
+  const bounty:BountyReceipt={guild:1,...(b.spiritRule?{spiritRule:b.spiritRule}:{}),serial,area,level,chapter,lucky,...(b.reward?{reward:b.reward}:{}),kind:b.kind,policy:b.policy,...(dock?{variant:b.variant}:{}),outcome,day:ledger.day,rolls:[...draw.first,...draw.second]};
   const t:GemTransaction={request:`gem-bounty:${s.sequence+1}`,kind:'bounty',stage:gemTierForLevel(level),level,chapter,gold:-draw.gold,rules:5,bounty};
   const next=copy(this.g);
   try{
@@ -265,7 +264,7 @@ export function validateGems(s:GemHostState){
  const completed=emptyCounts();let lastLegendDay=-1;
  for(const [transactionIndex,t]of g.transactions.entries()){
   creditCultivation(transactionIndex);
-  if(!object(t)||!['open','inlay','extract','synthesis','transfer','recycle','claim','redeem','purchase','loot','bounty'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||(t.kind==='synthesis'?t.rules!==6&&t.rules!==7:t.rules!==(t.kind==='redeem'?4:5)))return fail();
+  if(!object(t)||!['open','inlay','extract','synthesis','transfer','recycle','claim','redeem','purchase','loot','bounty'].includes(t.kind)||!integer(t.stage,gemTierCap(s),1)||!integer(Math.abs(t.gold),GOLD_CAPACITY)||(t.kind==='synthesis'?t.rules!==7:t.rules!==(t.kind==='redeem'?4:5)))return fail();
   const expected=['request','kind','stage','gold','rules',...(t.kind==='redeem'?['source','bank']:['level','chapter',...(t.kind==='bounty'?['bounty']:t.kind==='loot'?['source','bank']:t.kind==='purchase'?['merchant','product','quantity']:t.kind==='claim'?['claim']:t.kind==='transfer'?['from','to']:t.kind==='synthesis'?['stat','tier','score']:t.kind==='recycle'?['item']:t.kind==='inlay'?['item','hole','stat','tier']:['item','hole'])])];if(!keys(t,expected)||t.kind!=='redeem'&&(!integer(t.level,s.progression.level,1)||t.stage!==gemTierForLevel(t.level)))return fail();
   const m=new RegExp(`^gem-${t.kind}:(\\d+)$`).exec(t.request),n=Number(m?.[1]);if(!m||!integer(n,s.sequence,1)||n<=sequence||requests.has(t.request)||s.receipts[t.request]!==gemSignature(t))return fail();requests.add(t.request);sequence=n;
   if(t.kind==='synthesis'){

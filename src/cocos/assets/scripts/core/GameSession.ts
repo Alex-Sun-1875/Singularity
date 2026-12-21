@@ -1,4 +1,4 @@
-import {escortSteps,EGG_ORDER,EGG_DELIVERY,ESCORT_PAY} from '../data/chapters/chapter-01/EggRoad';
+import {retiredGateHunter,pendingEscortStep,escortSteps,EGG_ORDER,EGG_DELIVERY,ESCORT_PAY} from '../data/chapters/chapter-01/EggRoad';
 import {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS} from '../data/combat/CombatParameters';
 export {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS};
 import {visitFor} from '../data/world/VisitCatalog';
@@ -35,7 +35,7 @@ import {CultivationRewards} from '../crafting/common/CultivationRewards';
 import {bountyLedger,bountyRoll,bountyTarget,bountyWanted,guildStop,guildSiteId,requiresCapture,isBountyTarget,type BountyOrder} from '../automation/common/Bounty';
 import {GUILD_POSTINGS,isGuildJob} from '../data/automation/GuildPostings';
 import {GemWorkshop,freshGems,itemGemBonus,type GemState} from '../gems/common/GemWorkshop';
-import {changeSpirit,upgradeSpiritContracts,type SpiritAction} from '../pets/common/SpiritContract';
+import {changeSpirit,type SpiritAction} from '../pets/common/SpiritContract';
 import {changeWelcome,type WelcomeAction,type SpiritCollection} from '../economy/common/WelcomeDraw';
 import {Redemptions,freshRedemptions,redemptionEquipmentSourceLabel,type RedemptionState} from '../redemption/common/Redemption';
 import {gemCapacity} from '../data/gems/Gems';
@@ -85,7 +85,8 @@ import {playableArea,chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS} from '../da
 import {COMBAT_LOADOUTS,professionAcceptsItem,prepareCombatLoadout,activateCombatLoadout,weaponCombatFamily,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {huntingExperienceView,takeCombatExperience,ensureDailyExperience} from '../progression/common/HuntingExperience';
 import {huntingKillExperience} from '../data/progression/HuntingExperience';
-import {CAMPAIGN_STAGE_GROUPS,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../data/journey/CampaignStages';
+import {highlandMainStoryResponse,HRAG_HUNT_OPEN,NAILOS_KEY} from '../data/chapters/chapter-02/MainBossStory';
+import {BORDER_RULE,legacyEscortComplete,CAMPAIGN_STAGE_GROUPS,nextCampaignStage,campaignStageKey,campaignStageDone,campaignStageSatisfied,campaignStageExperience,campaignChapterReady} from '../data/journey/CampaignStages';
 import {BossLoot,bossRewardKind,bossTimeSeconds} from '../equipment/common/BossLoot';
 import {bossDiceReservation,equipmentDropBlocked} from '../equipment/common/EquipmentLootPools';
 import {releasedEquipmentChapter} from '../data/equipment/EquipmentLifecycle';
@@ -265,6 +266,7 @@ export class GameSession {
   constructor(seed:number, private world:WorldQuery,private calendarNow:()=>number=Date.now) {
   const n=Number.isFinite(seed)?Math.floor(Math.abs(seed))%2147483646+1:73014;
   this.state={achievements:{},opening:{step:'appearance',hair:'dante'},treasure:freshTreasure(),redemption:freshRedemptions(),pets:freshPets(),gems:freshGems(),forging:freshForging(),dice:freshDiceState(),version:3,progression:freshProgression(),combat:freshCombat(),seed:n,area:'S01-T1',time:0,sequence:0,revision:0,status:'playing',player:{x:0,z:0,hp:120,maxHp:120,focus:100,maxFocus:100,resourceVersion:1,staminaPotions:2,manaPotions:2,healthPotions:3,focusPotions:2,gold:0,iron:0,runes:0,cores:0,angle:0,hurtTime:0,shield:0,movingTime:0},enemies:[],encounters:{},projectiles:[],fireZones:[],barrels:[],flags:{},inventory:{W01:1,W07:1,W11:1},provenance:{W01:'initial',W07:'initial',W11:'initial'},pending:{},equipment:{weapon:'W01',offhand:null,head:null,chest:null,hands:null,feet:null,ringLeft:null,ringRight:null,necklace:null,spells:[null,null]},dialogue:null,action:null,cooldowns:{},receipts:{initial:true,[OPENING_SOURCE]:true,'lifecycle:v3':true},merchantStock:Object.fromEntries(Object.entries(MERCHANTS).map(([id,m])=>[id,{...m.stock}])),discoveredMerchants:[],checkpoint:{area:'S01-T1',x:0,z:0},dropRolls:{},movedDistance:0,effectCounters:{},enemyHazards:[],groundLoot:[]};
+  this.state.receipts[BORDER_RULE]=true;
   for(const key of CAMPAIGN_RULE_RECEIPTS)this.state.receipts[key]=true;
   prepareCombatLoadout(this.state.combat,this.state.equipment.weapon,this.state.progression);
  }
@@ -485,6 +487,9 @@ export class GameSession {
   this.state.enemies=(this.state.flags[`visited:${area.id}`]&&this.state.encounters[area.id]?clone(this.state.encounters[area.id]):area.enemies.filter(e=>earlyEnemyActive(e.id,this.state.flags)).map(e=>this.spawn(e))).filter(enemy=>!chapterTwoEnemyRetired(this.state,enemy.id));
   this.chapterTwoAnchor=undefined;
   this.syncHuntingPacks();
+  // A cached area can gain guards or story bosses while the player is away.
+  // Guidance runs before the next tick, including on a waypoint arrival.
+  if(this.state.encounters[area.id])this.syncEarlyEnemies();
   deployChainwellGuards(this.state,e=>this.spawn(e));
   // Scenery may have changed since this encounter was saved. Repair only living
   // actors inside a collider; retain health, deaths, respawn clocks and rewards.
@@ -503,7 +508,9 @@ export class GameSession {
    }
   }
   if(!fastTravel)this.pruneSupplies(true);
-  if(!fastTravel)this.respawnHunts();
+  // Resolve eligible packs before the first guidance query, even after
+  // teleporting. The scene transition still rolls back on a failed load.
+  this.respawnHunts();
   this.state.encounters[area.id]=clone(this.state.enemies);
   this.state.projectiles=[];this.state.fireZones=[];this.state.action=null;this.state.dialogue=null;this.previous={x:0,z:0};this.merchant=null;this.merchantAnchor=null;this.navigation.clear();
   this.state.barrels=area.obstacles.filter(o=>o.kind==='barrel').map((o,i)=>({id:`${area.id}:barrel:${i}`,x:o.x,z:o.z,fuse:-1,exploded:!!this.state.flags[`${area.id}:barrel:${i}:exploded`]}));
@@ -845,7 +852,7 @@ export class GameSession {
   if(!d)return status(false,false,campaignText('event.unavailable'));
   if(!s.progression.secondChapter&&CHAPTER_TWO_SIDE_QUEST_EVENTS.some(event=>event.id===id))return status(false,false,sideQuestText('require.chapterOpen'));
   if(d.chapterTwoAction){const available=chapterTwoActionAvailability(s,d.chapterTwoAction);if(!requirementsOnly&&d.area!==s.area)return status(false,false,campaignText('event.unavailable'));if(!requirementsOnly&&available.available&&!this.safe())return status(false,false,campaignText('event.leaveCombat'));return {...available,confirmLabel:encounterText('choice.confirm')};}
-  if(s.receipts[`campaign:${id}`])return status(false,true,d.completionText??d.choices?.find(c=>c.id===s.receipts[`campaign:choice:${id}`])?.text??campaignText('event.complete',{label:d.label}));
+  if(s.receipts[`campaign:${id}`])return status(false,true,highlandMainStoryResponse(id,s.flags)??d.completionText??d.choices?.find(c=>c.id===s.receipts[`campaign:choice:${id}`])?.text??campaignText('event.complete',{label:d.label}));
   if(!requirementsOnly&&d.area!==s.area)return status(false,false,campaignText('event.unavailable'));
   // Creator's loose spread transform treats Set as one array element; materialise it explicitly.
   const describe=(flags:string[])=>Array.from(new Set(flags.map(flag=>d.prerequisiteHints?.[flag]??Object.values(CAMPAIGN_EVENTS).find(event=>event.sets?.includes(flag))?.label??campaignText('event.requires'))));
@@ -875,8 +882,10 @@ export class GameSession {
   const done=(reason=worldText('interaction.completed',{label:o.label}))=>status(false,true,reason,true);
   const locked=(reason:string)=>status(false,false,reason);
   if(o.id.startsWith('egg-road-')&&!s.flags[o.id]){
-   const pending=escortSteps.find(step=>!s.flags[step.id]);
-   if(pending&&pending.id!==o.id)return locked('请先'+pending.label);
+   const pending=pendingEscortStep(s);
+   if(!pending)return locked('护送已完成');
+   if(pending.guard&&!s.flags['boss_defeated:'+pending.guard.id])return locked('请先击败'+pending.guard.name);
+   if(pending.id!==o.id)return locked('请先'+pending.label);
   }
   if(a==='pet_journey'){const access=this.petJourneys.availability(o.id);return status(access.available,access.completed,access.reason,access.completed);}
   if(a==='campaign_event')return {...this.campaignEventAvailability(o.eventId??''),readOnly:false};
@@ -1020,7 +1029,8 @@ export class GameSession {
  awardExperience(source:string):boolean{const event=MAIN_XP_EVENTS.find(e=>e.id===source);if(!event)return false;return this.gainExperience(source,event.experience);}
  huntingExperience(){return huntingExperienceView(this.state.receipts,this.calendarNow(),this.state.progression.level);}
  private gainExperience(source:string,amount:number,repeat=false,idleHunting=false){
-  const quote=campaignExperienceQuote(source,amount,this.state.progression.xpReceipts);amount=quote.amount;
+  const quote=campaignExperienceQuote(source,amount);amount=quote.amount;
+  if(quote.chapter===1&&quote.category==='main'&&source.startsWith('enemy:')&&legacyEscortComplete(this.state))return false;
   const p=this.state.progression;
   if(ensureDailyExperience(this.state.receipts,this.calendarNow(),p.level))this.changed();
   if(!repeat&&p.xpReceipts[source]!==undefined)return false;
@@ -1043,8 +1053,9 @@ export class GameSession {
   if(p.secondChapter&&!p.ultimateGiftClaimed){p.ultimateGiftClaimed=true;this.state.combat.charge=0;}
   this.changed();this.emit('experience',p.level>=PLAYER_MAX_LEVEL?'已满级 · 任务与奖励照常结算':`经验 +${earned}`,{id:source,value:earned,level:p.level,levels,category:quote.category});
   if(levels>0){
-   const message=previousUltimate===null&&this.state.combat.ultimate!==null?'level.reachedUltimate':'level.reached';
-   this.emit('level_up',preparationText(message,{level:p.level,health:this.state.player.maxHp-previousMaxHp,attributes:p.unspentPoints-previousAttributes,skills:p.skillPoints-previousSkills}),{fromLevel:previousLevel,level:p.level,levels,maxHp:this.state.player.maxHp,attributePoints:p.unspentPoints-previousAttributes,skillPoints:p.skillPoints-previousSkills,at:{x:this.state.player.x,z:this.state.player.z}});
+   const learned=this.state.combat.activeSlots.flatMap(id=>id&&PURE_SKILLS[id].unlockLevel>previousLevel?[PURE_SKILLS[id].name]:[]);
+   const message=previousUltimate===null&&this.state.combat.ultimate!==null?'level.reachedUltimate':learned.length?'level.reachedSkill':'level.reached';
+   this.emit('level_up',preparationText(message,{level:p.level,skill:learned.join('、'),health:this.state.player.maxHp-previousMaxHp,attributes:p.unspentPoints-previousAttributes,skills:p.skillPoints-previousSkills}),{fromLevel:previousLevel,level:p.level,levels,maxHp:this.state.player.maxHp,attributePoints:p.unspentPoints-previousAttributes,skillPoints:p.skillPoints-previousSkills,at:{x:this.state.player.x,z:this.state.player.z}});
   }
   if(levels>0)this.spendAutomaticSkillPoints();
   return true;
@@ -1056,8 +1067,15 @@ export class GameSession {
     if(!campaignChapterReady(this.state,stage.chapter)||!campaignStageSatisfied(this.state,stage))break;
     const source=campaignStageKey(stage.id),experience=campaignStageExperience(stage);this.state.receipts[source]=true;
     if(experience)this.gainExperience(source,experience);
-
-
+    if(stage.id===EGG_DELIVERY)this.state.flags['journey:chapter:1:complete']=true;
+    if(stage.id==='c2-contact'&&!CHAPTER_THREE_OPEN){
+     this.state.flags['journey:preview-complete']=true;
+     this.emit('journey_complete','断岳山驿的交接已完成，第二章主线结束。');
+    }
+    if(stage.chapter>1){
+     this.cultivation.reward(source,stage.chapter);
+     this.emit('quest',stage.name+'完成',{id:stage.id});
+    }
     this.changed();
    }
   }
@@ -1567,6 +1585,8 @@ export class GameSession {
    const key='interaction:'+s.area+':'+def.id;
    if(!s.receipts[key]){
     const amount=def.id===EGG_ORDER?ESCORT_PAY.advance:def.id===EGG_DELIVERY?ESCORT_PAY.balance:0;
+    if(def.id===EGG_DELIVERY)s.flags[NAILOS_KEY]=true;
+    if(def.id==='egg-road-mine')s.flags.e02_open=true;
     s.receipts[key]=true;s.flags[def.id]=true;this.syncCampaignStages();
     if(amount)creditGold(s,amount);
     if(amount)this.emit('reward','金币 +'+amount,{id:def.id,value:amount});
@@ -1709,12 +1729,26 @@ export class GameSession {
   if(d.id==='escort'&&id==='shop'&&s.flags[EGG_ORDER]){const anchor=this.areaDef?.objects.find(o=>o.action==='offer'&&o.merchant==='mira');if(anchor&&dist(s.player,anchor)<=1.35&&this.visible(s.player,anchor)&&this.safe()){this.merchant='mira';this.merchantAnchor=anchor;if(!s.discoveredMerchants.includes('mira'))s.discoveredMerchants.push('mira');s.dialogue=null;this.emit('shop',MERCHANTS.mira.name,{id:'mira'});this.changed();return this.drain();}}
   s.dialogue=null;this.previous={x:0,z:0};this.changed();return this.drain();
  }
+ private chapterGate(target:string):string|null {
+  const chapter=chapterForArea(target);
+  if(!chapter)return '后续章节尚未开放，敬请期待';
+  if(chapter===2&&!campaignChapterReady(this.state,2)){
+   if(this.state.receipts[campaignStageKey(EGG_DELIVERY)]===true&&!this.state.progression.secondChapter)return worldText('gate.highlandLevel');
+   return '先护送弥菈到关外驯兽营并交差';
+  }
+  if(chapter===3&&!campaignChapterReady(this.state,3))return '需要达到 20 级，击败赫拉格并在断岳山驿交接外闸钥匙';
+  if(target==='B10'&&!this.state.receipts[campaignStageKey('c3-crane')])return '先在潮闸船坞放下接近桥';
+  return null;
+ }
  exitRequirement(exit:ExitDef):string|null {
-  if(!playableArea(exit.to))return '后续章节尚未开放，敬请期待';
-  if(exit.requires&&!this.state.flags[exit.requires]){
+  const gate=this.chapterGate(exit.to);if(gate)return gate;
+  if(exit.requires&&!this.state.flags[exit.requires]&&!(exit.requires.startsWith('egg-road-')&&legacyEscortComplete(this.state))){
+   if(exit.requires===HRAG_HUNT_OPEN)return '在桥后武备台整备，与伊妲和布伦商定救援分工';
+   if(exit.requires==='early:c2-command-source')return '先在石梁前哨核对号令与旧档';
+   if(exit.requires==='m4_bridge_open')return '先到断岳前堡放下矿桥';
    if(exit.requires===EGG_ORDER)return worldText('interaction.innExit');
    if(exit.requires==='e03_open')return '从鸣岩洞厅一侧打开石门';
-   if(exit.requires==='e02_open')return '从断镐石场一侧放下矿梯';
+   if(exit.requires==='e02_open')return '在断链矿廊松开锁链，或从断镐石场放下矿梯';
    if(exit.requires==='e01_open')return '从断轮磨坊一侧拉开插销';
    return this.questObjective();
   }
@@ -1724,7 +1758,9 @@ export class GameSession {
  objective():string {return this.questObjective();}
  explorationGuide():string {return this.questObjective();}
  questObjective():string {
-  return escortSteps.find(step=>!this.state.flags[step.id])?.label??'护送完成 · 可沿原路返回';
+  const step=!this.state.receipts[campaignStageKey(EGG_DELIVERY)]&&pendingEscortStep(this.state);
+  if(step&&(!step.guard||this.state.flags['boss_defeated:'+step.guard.id]))return step.label;
+  return nextCampaignStage(this.state)?.name??'当前主线已完成';
  }
 
  private fastTravelOrigin:{state:GameState;area:AreaDef}|undefined;
@@ -1733,7 +1769,7 @@ export class GameSession {
   // Boss directory travel checks the defeated target separately from map unlocks.
   const waypoint=authoredWaypoint(area),point=bossKey?waypoint?.point??area.spawn:waypoint?.point;
   const blocked=(reason:string)=>({available:false,reason});
-  if(!playableArea(area.id))return blocked(mapText('map.notUnlocked'));
+  const gate=this.chapterGate(area.id);if(gate)return blocked(gate);
   if(!point||(bossKey?!boss||!s.flags[`visited:${area.id}`]:!waypointUnlocked(s.flags,area)))return blocked(mapText('map.notUnlocked'));
   if(this.fastTravelOrigin)return blocked(mapText('map.busy'));
   if(s.status==='dead'||s.player.hp<=0)return blocked(mapText('map.dead'));
@@ -1804,10 +1840,22 @@ export class GameSession {
  serializeSnapshot():string{return JSON.stringify(this.prepareSnapshot());}
  snapshot():GameState{return JSON.parse(this.serializeSnapshot());}
  static restore(snapshot:unknown,world:WorldQuery,calendarNow:()=>number=Date.now):GameSession {
-  validateSnapshot(snapshot);
-  const game=new GameSession(snapshot.seed-1,world,calendarNow);
-  const s=game.state=clone(snapshot);
-  if(upgradeSpiritContracts(s.spirits))game.changed();
+  const verified=validatedJourney(snapshot);
+  const game=new GameSession(verified.seed-1,world,calendarNow);
+  const s=game.state=clone(verified);
+  if(!s.receipts[BORDER_RULE]){
+   s.receipts[BORDER_RULE]=true;
+   // In-memory checkpoints can still contain the full pre-duel roster.
+   if(s.encounters.S10)s.encounters.S10=s.encounters.S10.filter(e=>!retiredGateHunter(e.id));
+   if(s.area==='S10')s.enemies=s.enemies.filter(e=>!retiredGateHunter(e.id));
+   if(!legacyEscortComplete(s)){
+    // Old stages had no XP. Replay settlement from proven interactions in
+    // order, keeping the advance, opened passages and all inventory intact.
+    for(const step of escortSteps)delete s.receipts[campaignStageKey(step.id)];
+    game.syncCampaignStages();
+   }
+   game.changed();
+  }
   if(recordPetChapterEntry(s))game.changed();
   // Resume current-format durable state; in-flight input and effects never resume.
   s.dialogue=null;s.action=null;s.projectiles=[];s.fireZones=[];s.combat.casts=[];
@@ -1818,9 +1866,29 @@ export class GameSession {
  }
 }
 
+// Only the free ranks whose old thresholds were 5/4/6 can be missing.
+function refreshBorderSkills(value:unknown):unknown {
+ const s=value as GameState,p=s?.progression;
+ if(!s?.receipts||s.receipts[BORDER_RULE]||!record(p?.learned)||!s.combat?.family||!Number.isInteger(p.level)||p.level<2||p.level>5)return value;
+ const learned={...p.learned};
+ for(const kit of Object.values(COMBAT_LOADOUTS)){
+  for(const [slot,level,old] of [[1,2,5],[2,3,4],[3,5,6]]){
+   const id=kit.activeSlots[slot];
+   if(id&&p.level>=level&&p.level<old&&learned[id]===0)learned[id]=1;
+  }
+ }
+ const kit=COMBAT_LOADOUTS[s.combat.family];
+ if(!kit||!Array.isArray(s.combat.activeSlots))return value;
+ const activeSlots=[...s.combat.activeSlots] as CombatState['activeSlots'];
+ for(const [slot,id] of kit.activeSlots.entries())if(id&&learned[id]===1&&p.learned[id]===0&&activeSlots[slot]===null)activeSlots[slot]=id;
+ const combat={...s.combat,activeSlots};
+ return {...s,progression:{...p,learned},combat};
+}
+
 /** Reject malformed/unknown snapshots before any state is installed or written. */
-export function validateSnapshot(value:unknown):asserts value is GameState {
- const fail=()=>{throw new Error('无效或不支持的首章存档');};
+export function validateSnapshot(value:unknown):asserts value is GameState {validatedJourney(value);}
+function validatedJourney(value:unknown):GameState {
+ const fail=()=>{throw new Error('无效或不支持的旅程存档');};
  // Avoid allocating entry pairs and callbacks for every object in a whole save.
  const jsonSafe=(v:unknown,depth=0):boolean=>{
   if(depth>=20)return false;
@@ -1834,8 +1902,10 @@ export function validateSnapshot(value:unknown):asserts value is GameState {
   return true;
  };
  if(!jsonSafe(value))return fail();
+ value=refreshBorderSkills(value);
  validateCurrentSnapshot(value);
  if(!playableArea(value.area)||CAMPAIGN_RULE_RECEIPTS.some(key=>value.receipts[key]!==true))return fail();
  if(!QUICK_TEST&&Object.keys(value.receipts).some(id=>id.startsWith('quick:')))return fail();
  if(value.progression.totalXp>PLAYER_MAX_XP)throw new Error('存档等级超出当前版本上限');
+ return value;
 }

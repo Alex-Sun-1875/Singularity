@@ -195,8 +195,8 @@ export function renderPlan(id,v,r,summary,set,open,startRoll,icon){
     '按当前等级击杀 '+v.enemy+' 级'+(v.elite?'精英怪':'普通怪')+'，每次获得 '+f(stat(1))+' 经验'+outside(Math.max(v.level,v.target,v.enemy)));
    section('当前与目标对比',tableView(['成长项目','当前 '+v.level+' 级','目标 '+v.target+' 级'],[
     [decorate(elem('span','属性点'),'strength'),from[3],row[3]],[decorate(elem('span','可开孔数'),'drill'),from[4],row[4]],
-    ['宝石等级上限',decorate(elem('span',from[5]),'tier-'+from[5]),decorate(elem('span',row[5]),'tier-'+row[5])],[decorate(elem('span','累计经验'),'xp'),from[1],row[1]]
-   ]),note('每日战斗经验额度按当天初始等级锁定。达到测试档等级上限后，剩余额度归零。'));
+    ['同级普通怪经验',from[6],row[6]],['宝石等级上限',decorate(elem('span',from[5]),'tier-'+from[5]),decorate(elem('span',row[5]),'tier-'+row[5])],[decorate(elem('span','累计经验'),'xp'),from[1],row[1]]
+   ]),note('经验立即结算，主动巡猎可持续升级。挂机另有每日额度和衰减。'));
    break;
   }
   case 'economy':{

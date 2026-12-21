@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {MAIN_STORY_BOSSES,mainStoryBossExperience} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {GameSession} from '../assets/scripts/core/GameSession';
 import type {AreaDef,WorldQuery} from '../assets/scripts/core/Contracts';
+import {EGG_ORDER} from '../assets/scripts/data/chapters/chapter-01/EggRoad';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {CAMPAIGN_CHAPTER_BUDGETS,CAMPAIGN_PACING,CAMPAIGN_RULE_RECEIPTS} from '../assets/scripts/data/progression/CampaignProgression';
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,campaignStageExperienceView,validateCampaignExperienceReceipts} from '../assets/scripts/data/progression/CampaignExperience';
-import {CAMPAIGN_STAGES,campaignStageActions} from '../assets/scripts/data/journey/CampaignStages';
+import {CAMPAIGN_STAGES,campaignStageActions,campaignStageKey} from '../assets/scripts/data/journey/CampaignStages';
 import {awardXp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {campaignSourceMaterials} from '../assets/scripts/progression/common/CampaignRewards';
 import {CAMPAIGN_EVENTS} from '../assets/scripts/data/campaign/CampaignEvents';
@@ -31,12 +32,12 @@ test('arrival is ready before the first gameplay tick and never replays a comple
  game.enter(AREAS['S01-T1']);
  const time=game.state.time;
  game.campaign.queueArrival();
- assert.deepEqual(game.campaign.pending().map(scene=>scene.id),['border-arrival']);
+ assert.deepEqual(game.campaign.pending().map(scene=>scene.id),['egg-road-opening']);
  assert.equal(game.state.time,time);
  const revision=game.contentRevision;
  game.campaign.queueArrival();
  assert.equal(game.contentRevision,revision);
- assert.ok(game.campaign.finish('border-arrival'));
+ assert.ok(game.campaign.finish('egg-road-opening'));
  const resumed=GameSession.restore(game.snapshot(),world);
  resumed.campaign.queueArrival();
  assert.deepEqual(resumed.campaign.pending(),[]);
@@ -46,11 +47,28 @@ test('arrival is ready before the first gameplay tick and never replays a comple
 });
 
 test('special quest notices follow journal discovery and remove completed objectives',()=>{
- const game=new GameSession(73014,world),s=game.state;
+ const game=new GameSession(2,world),s=game.state;
  assert.deepEqual(specialQuestNotices(game),[]);
  assert.equal(journalEntry(game,'side:clock'),null);
 
- s.flags[CLOCK_QUEST.hidden]=true;
+ const cavern=AREAS['U1-02'],echo=cavern.objects.find(o=>o.eventId==='clock-echo')!;
+ game.enter(cavern,echo);game.interact(echo);
+ assert.ok(s.flags[CLOCK_QUEST.hidden]);
+ const discovered=GameSession.restore(game.snapshot(),world);
+ for(const id of CLOCK_QUEST.steps){
+  const area=AREAS[CAMPAIGN_EVENTS[id].area],mark=area.objects.find(o=>o.eventId===id)!;
+  discovered.enter(area,mark);
+  assert.ok(discovered.interactionVisible(mark),id);
+  discovered.interact(mark);
+  assert.equal(discovered.state.receipts['campaign:'+id],true);
+ }
+ const complete=GameSession.restore(discovered.snapshot(),world);
+ assert.equal(journalEntry(complete,'side:clock')?.status,'completed');
+ assert.ok(!specialQuestNotices(complete).some(n=>n.id==='side:clock'));
+
+ // A flag alone must never create an unopenable prompt for a retired quest.
+ s.flags['dg:dawn-found']=true;
+ assert.equal(journalEntry(game,'side:dawn'),null);
  s.receipts['treasure:lead:oath']='event';
  s.receipts['treasure:lead:highland-balance']='event';
  assert.deepEqual(specialQuestNotices(game).map(({id,artifact})=>[id,artifact]),[['treasure-trail:oath',true],['side:clock',false]]);
@@ -72,7 +90,12 @@ test('special quest notices follow journal discovery and remove completed object
 
 test('current saves retain chapter rewards and its authored encounters',()=>{
  const game=new GameSession(73014,world);
- game.enter(AREAS.S02);assert.ok(game.journey.complete('border-traces'));
+ for(const [id,step] of [['S01-T1',EGG_ORDER],['S01','egg-road-cart'],['S02','egg-road-bridge']]){
+  const area=AREAS[id],clue=area.objects.find(o=>o.id===step)!;
+  game.enter(area,clue);game.interact(clue);
+  assert.equal(game.state.receipts[campaignStageKey(step)],true);
+ }
+ assert.equal(game.state.progression.totalXp,165);
  const restored=GameSession.restore(game.snapshot(),world);
  assert.equal(restored.state.progression.totalXp,game.state.progression.totalXp);
  for(const key of CAMPAIGN_RULE_RECEIPTS){
@@ -254,7 +277,7 @@ test('the quarry errand records active wild kills and keeps the return marker cl
  assert.equal(restored.highlandErrands.view()?.claimable,true);
 });
 
-test('registered main stages cover chapter growth while exploration adds an optional reward pool',()=>{
+test('registered stages and optional exploration reward progress alongside hunting',()=>{
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,days)=>n+days,0),CAMPAIGN_PACING.activeDays);
  for(const {chapter} of CAMPAIGN_CHAPTER_BUDGETS.filter(phase=>phase.released)){
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
@@ -270,10 +293,10 @@ test('registered main stages cover chapter growth while exploration adds an opti
   }
   assert.equal(previous,budget.experience.entryTotalXp+budget.experience.mainXp);
  }
- assert.ok(campaignStageExperienceView('c1-exit')!.targetTotalXp>=cumulativeXp(10));
- assert.equal(cumulativeXp(20)-campaignStageExperienceView('c2-pressure')!.targetTotalXp,6766);
+ assert.ok(campaignStageExperienceView('egg-road-beacon')!.targetTotalXp<cumulativeXp(10));
+ assert.ok(campaignStageExperienceView('c2-pressure')!.targetTotalXp<cumulativeXp(20));
  const {nailos,gareth,hrag}=MAIN_STORY_BOSSES;
- for(const [stage,boss] of [['c1-nailos',nailos],['c2-gareth',gareth],['c2-hrag',hrag]] as const){
+ for(const [stage,boss] of [['egg-road-sluice',nailos],['c2-gareth',gareth],['c2-hrag',hrag]] as const){
   const source=mainStoryBossExperience(boss);
   assert.ok(campaignStageExperienceView(stage)!.sources.some(row=>row.source===source&&row.amount>0),stage);
  }
@@ -297,7 +320,7 @@ test('registered main stages cover chapter growth while exploration adds an opti
 
 test('a real inspect pays once through re-entry, snapshot restore, next day and clock rollback',()=>{
  let now=Date.UTC(2026,10,17,4),game=new GameSession(73014,world,()=>now);
- const area=AREAS['S01-T1'],object=area.objects.find(object=>object.id==='t1-guestbook')!;
+ const area=AREAS.S14,object=area.objects.find(object=>object.id==='s14-huntroute')!;
  assert.ok(object);game.enter(area,{x:object.x,z:object.z});
  const source=`explore:${area.id}:${object.id}`,quote=campaignExperienceQuote(source),materials=campaignSourceMaterials(source),before=purse(game);
  assert.equal(quote.registered,true);game.interact(object);
@@ -312,7 +335,7 @@ test('a real inspect pays once through re-entry, snapshot restore, next day and 
 });
 
 test('a real cache has a durable exploration proof and rejects forged amounts or unknown exploration IDs',()=>{
- let game=new GameSession(73014,world),area=AREAS['S01-T3'],object=area.objects.find(object=>object.id==='find-j08')!;
+ let game=new GameSession(73014,world),area=AREAS.H13,object=area.objects.find(object=>object.id==='campaign-find-J02')!;
  assert.ok(object);game.enter(area,{x:object.x,z:object.z});
  const source=`explore:${area.id}:${object.id}`,quote=campaignExperienceQuote(source),before=game.state.progression.totalXp;
  game.interact(object);assert.equal(game.state.progression.totalXp-before,quote.amount);
@@ -325,8 +348,8 @@ test('a real cache has a durable exploration proof and rejects forged amounts or
 });
 
 
-test('existing campaign events award former crafted equipment once and the two safety routes share one weapon',()=>{
- // Controlled cleared-event fixtures include planning areas, not a playable future route.
+test('chapter two and three equipment events pay once and lock the chosen archive item',()=>{
+ // Isolate event settlement from the preceding battles.
  const game=new GameSession(73014,world);
  const perform=(id:string,choice?:string)=>{
   const def=CAMPAIGN_EVENTS[id],object=AREAS[def.area].objects.find(object=>object.action==='campaign_event'&&object.eventId===id)!;
@@ -344,10 +367,14 @@ test('existing campaign events award former crafted equipment once and the two s
  perform('u204-recipe');assert.equal(game.state.inventory.J04,1);assert.equal(game.state.provenance.J04,'campaign:u204-recipe');
  game.interact(AREAS['U2-04'].objects.find(o=>o.eventId==='u204-recipe')!);assert.equal(game.state.inventory.J04,1);
  perform('m5-archive','DR3-01');assert.equal(game.state.inventory.A16,1);assert.equal(game.state.provenance.A16,'campaign:m5-archive');
- perform('f04-safety');assert.equal(game.state.inventory.W05,1);const firstSource=game.state.provenance.W05,firstPurse=purse(game);
- perform('f07-safety');assert.equal(game.state.inventory.W05,1);assert.equal(game.state.provenance.W05,firstSource);assert.deepEqual(purse(game),firstPurse);
- assert.equal(game.state.receipts['campaign:f04-safety'],true);assert.equal(game.state.receipts['campaign:f07-safety'],true);
- const restored=GameSession.restore(game.snapshot(),world);assert.equal(restored.state.inventory.W05,1);assert.equal(restored.state.inventory.J04,1);assert.equal(restored.state.inventory.A16,1);
+ const firstPurse=purse(game);
+ const archive=AREAS['U2-06'].objects.find(o=>o.eventId==='m5-archive')!;
+ assert.equal(game.state.inventory['DR3-01'],1);
+ game.interact(archive);game.choose('equipment:DR3-02');
+ assert.equal(game.state.inventory['DR3-02'],undefined);assert.deepEqual(purse(game),firstPurse);
+ const restored=GameSession.restore(game.snapshot(),world);
+ for(const id of ['W04','J04','A16','DR3-01'])assert.equal(restored.state.inventory[id],1,id);
+ assert.equal(restored.state.inventory['DR3-02'],undefined);
 });
 
 test('highland hunting rolls once per cleared pack and can drop every unchosen H03 option',()=>{

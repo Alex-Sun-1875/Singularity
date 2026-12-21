@@ -105,7 +105,7 @@ export class AutomationHud {
     ...(s.paused?[{label:tr('action.resume'),action:'auto:resume',icon:'automation-battle-v5',selected:true}]:[]),
     {label:tr('action.stop'),action:'auto:stop',icon:'automation-battle-v5',selected:false},
    ]:[
-    {label:tr(s.waitingMain?'task.cancelWait':'mode.character'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},
+    {label:tr(s.waitingMain?'task.cancelWait':'mode.quest'),action:s.waitingMain?'auto:stop':'auto:quest',icon:'automation-battle-v5',selected:s.mode==='quest'},
     {label:tr('mode.hunt'),action:'auto:idle',icon:'automation-hunt-v5',selected:s.mode==='idle'},
     {label:tr('mode.bounty'),action:'auto:bounty',icon:'rpg-coin-v2',selected:s.mode==='bounty'},
    ];

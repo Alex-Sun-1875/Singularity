@@ -13,13 +13,18 @@ export const guideIcons:Record<GuideTopic,string>={
  navigation:'automation-compass-v5',bounty:'rpg-coin-v2',pets:'guide-paw-v1',
 };
 const backgrounds:Record<GuideTopic,string>={
- story:'story',combat:'combat',bounty:'growth',pets:'story',treasure:'growth',
- hunt:'story',growth:'growth',dice:'gate',navigation:'navigation',
+ story:'story',combat:'combat',bounty:'growth',pets:'portraits/spirit-fox-ready',treasure:'growth',
+ hunt:'ford',growth:'growth',dice:'gate',navigation:'navigation',
 };
 export const openingBackdrop=(topic?:GuideTopic)=>topic?backgrounds[topic]:'gate';
-export const guideIllustrations:Partial<Record<GuideTopic,string>>={
- bounty:'guild-wanted-v1',hunt:'guild-hunt-v1',treasure:'ui/treasure-v2/chest-bronze-closed',
-};
+export const backdropArt=(id:string)=>id.includes('/')?id:'opening-'+id;
+export const guideBounties=['wanted','hunt'] as const;
+export const guideModes=[
+ {key:'mode.quest',icon:guideIcons.combat},
+ {key:'mode.hunt',icon:guideIcons.hunt},
+ {key:'mode.bounty',icon:guideIcons.bounty},
+] as const;
+export const lockboxArt='ui/treasure-v2/chest-bronze-closed';
 export const openLockboxArt='ui/treasure-v2/chest-bronze-open';
 export function openingWeaponArt(o:OpeningJourney){
  const item=EQUIPMENT[openingWeapon(o.family!,o.score!)];
@@ -51,10 +56,11 @@ export function openingArtwork(o:OpeningJourney){
     paths.push('opening-gate','skill-soft-shadow-v17',S.socket.asset,S['book-row'].asset,...Object.values(guideIcons));
     break;
    }
-   const illustration=guideIllustrations[topic];
-   if(illustration)paths.push(illustration);
-   if(topic==='treasure')paths.push(openLockboxArt);
-   paths.push('opening-'+openingBackdrop(topic),'start-menu-rule-v8','skill-soft-shadow-v17',S.rule.asset);
+   if(topic==='story')paths.push(guideIcons.story,'rpg-campfire-v2');
+   if(topic==='bounty')paths.push(...guideBounties.map(kind=>'guild-'+kind+'-v1'),S.socket.asset);
+   if(topic==='treasure')paths.push(lockboxArt,openLockboxArt);
+   if(topic==='navigation')paths.push(...guideModes.map(mode=>mode.icon));
+   paths.push(backdropArt(openingBackdrop(topic)),'start-menu-rule-v8','skill-soft-shadow-v17',S.rule.asset);
    if(topic==='dice')paths.push('ui/treasure-v2/chest-closed','ui/treasure-v2/veil','ui/treasure-v2/lucky-crest','ui/treasure-v2/choice-light','ui/treasure-v2/choice-star');
    else paths.push('rpg-skill-group-rule-v6');
    if(topic==='growth')weapon();

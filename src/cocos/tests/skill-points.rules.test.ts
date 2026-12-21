@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
-import {awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel,progressionView,creditedXp} from '../assets/scripts/progression/common/Progression';
+import {huntingKillExperience} from '../assets/scripts/data/progression/HuntingExperience';
+import {takeCombatExperience,huntingExperienceView,validateHuntingExperience} from '../assets/scripts/progression/common/HuntingExperience';
+import {remainingPlayerXp,awardXp,cumulativeXp,xpToNext,baseMaxHp,skillPower,validateProgression,freshProgression,attributePointBudget,skillPointBudget,combatBudgetLevel,progressionView,creditedXp} from '../assets/scripts/progression/common/Progression';
 import {BUILD_PROFILE} from '../assets/scripts/shared/BuildProfile';
-import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS} from '../assets/scripts/data/progression/CampaignProgression';
+import {PLAYER_MAX_LEVEL,PLAYER_MAX_XP,CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,CAMPAIGN_TOTAL_EXPERIENCE,CAMPAIGN_PACING,CAMPAIGN_CHAPTER_BUDGETS} from '../assets/scripts/data/progression/CampaignProgression';
 import {campaignExperienceQuote,campaignExperienceSources,campaignExperienceView,installCampaignExperience,validateCampaignExperienceReceipts} from '../assets/scripts/data/progression/CampaignExperience';
+import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
+import {startCheckpoint} from '../assets/scripts/debug/common/QuickJourney';
 import {JOURNEY_TASKS} from '../assets/scripts/data/journey/ChapterJourney';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {COMBAT_SKILLS} from '../assets/scripts/data/combat/PureSkills';
@@ -47,7 +51,7 @@ test('XP spends new skill points in combat without changing the accepted cast or
  validateProgression(p);
 });
 test('over-budget, locked, fractional and stale preview plans make no mutation',()=>{
- const g=fresh(4),p=g.state.progression,before=JSON.stringify(p);assert.equal(g.applySkillPlan({...p.learned,WAR_01:5}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_02:2}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_01:1.5}),false);assert.equal(JSON.stringify(p),before);
+ const g=fresh(4),p=g.state.progression,before=JSON.stringify(p);assert.equal(g.applySkillPlan({...p.learned,WAR_01:5}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_04:2}),false);assert.equal(g.applySkillPlan({...p.learned,WAR_01:1.5}),false);assert.equal(JSON.stringify(p),before);
  const token=g.skillPlanToken();level(g,11);assert.equal(g.applySkillPlan({...p.learned,WAR_01:2},token),false);assert.equal(p.learned.WAR_01,1);
 });
 test('combat blocks allocation at a checkpoint and both point plans can be changed away from it after disengaging',()=>{
@@ -110,9 +114,9 @@ test('obsolete combat, resource, gem and pet formats are rejected',()=>{
  assert.throws(()=>validateSnapshot({...snapshot,pets:{...snapshot.pets,version:1}}));
 });
 test('fixed profession slots and passives unlock in place and reject all replacement actions',()=>{
- const unlocks=[[2,4],[1,5],[3,6]] as const;
+ const unlocks=[[1,2],[2,3],[3,5]] as const;
  for(const family of Object.keys(COMBAT_LOADOUTS) as CombatFamily[]){
-  const g=fresh(3),kit=COMBAT_LOADOUTS[family];
+  const g=fresh(1),kit=COMBAT_LOADOUTS[family];
   assert.ok(g.applyCombatLoadout(family),family);
   for(const [slot,unlockLevel] of unlocks){
    const id=kit.activeSlots[slot]!;
@@ -170,7 +174,10 @@ test('fixed slots, investments, resources and cooldown debt survive restore',()=
 
 function skillBattle(family:CombatFamily,plan:Record<string,number>={},count=1,level=40){
  const g=fresh(level);assert.ok(g.applyCombatLoadout(family));assert.ok(g.applySkillPlan({...g.state.progression.learned,...plan}));
- g.enter(area(Array.from({length:count},(_,i)=>({id:'target'+i,kind:'raider' as const,x:i===0?0:(i%2?-.25:.25),z:1.2+i*.08,hp:100000,trainingDummy:true}))));return g;
+ g.enter(area(Array.from({length:count},(_,i)=>({id:'target'+i,kind:'raider' as const,x:i===0?0:(i%2?-.25:.25),z:1.2+i*.08,hp:100000,trainingDummy:true}))));
+ // The saved cast needs a registered map ID. Only the authored dummies belong to this test arena.
+ g.state.enemies=g.state.enemies.filter(e=>e.trainingDummy);
+ assert.equal(g.state.enemies.length,count);return g;
 }
 function completedSkill(g:GameSession,id:string,seconds=4.2){
  const events=g.castSkill(id,{x:0,z:1.2},0);let releasedCooldown:number|undefined=events.some(e=>e.type==='skill_release'&&e.skillId===id)?g.state.combat.cooldowns[id]:undefined;
@@ -293,23 +300,28 @@ test('normal recovery requires resources and checkpoint stock is a floor, not th
 
 
 test('journey pays the same quoted reward shown in its preview exactly once and rejects forged or obsolete amounts',()=>{
- const g=fresh(1),key='journey:task:border-traces',task=JOURNEY_TASKS[0];g.enter({...area(),id:'S02'});
+ const g=startCheckpoint(CHECKPOINTS.find(n=>n.id==='highland-front@11')!,'WAR',world);
+ const task=JOURNEY_TASKS.find(t=>t.id==='highland-front')!,key='journey:task:'+task.id;
+ g.enter(AREAS[task.area],g.state.player);
+ const before=g.snapshot();
  const reward=g.journey.rewardView(task),expected=campaignExperienceQuote(key,task.experience).amount;
- assert.equal(reward.experience,expected);assert.ok(g.journey.complete(task.id));assert.equal(g.state.progression.xpReceipts[key],expected);assert.equal(g.state.player.gold,reward.gold);assert.equal(g.state.player.iron,reward.iron);assert.equal(g.state.player.runes,reward.runes);assert.equal(g.state.player.cores,reward.cores);
+ assert.equal(reward.experience,expected);assert.ok(g.journey.complete(task.id));assert.equal(g.state.progression.xpReceipts[key],expected);assert.equal(g.state.player.gold-before.player.gold,reward.gold);assert.equal(g.state.player.iron-before.player.iron,reward.iron);assert.equal(g.state.player.runes-before.player.runes,reward.runes);assert.equal(g.state.player.cores-before.player.cores,reward.cores);
  assert.equal(g.journey.complete(task.id),false);const restored=GameSession.restore(g.snapshot(),world),p=restored.state.progression;
- assert.equal(p.totalXp,expected);assert.deepEqual(GameSession.restore(restored.snapshot(),world).state.progression,p);
+ assert.equal(p.totalXp-before.progression.totalXp,expected);assert.deepEqual(GameSession.restore(restored.snapshot(),world).state.progression,p);
  const forged=restored.snapshot();forged.progression.xpReceipts[key]++;forged.progression.totalXp++;assert.throws(()=>GameSession.restore(forged,world));
- const obsolete=restored.snapshot();obsolete.progression.xpReceipts[key]=150;obsolete.progression.totalXp=150;assert.throws(()=>GameSession.restore(obsolete,world));
- const adjustment=restored.snapshot();adjustment.progression.xpReceipts['balance:journey-experience:v1:border-traces']=1;adjustment.progression.totalXp++;assert.throws(()=>GameSession.restore(adjustment,world));
+ const obsolete=restored.snapshot();obsolete.progression.xpReceipts[key]=150;obsolete.progression.totalXp=before.progression.totalXp+150;assert.throws(()=>GameSession.restore(obsolete,world));
+ const adjustment=restored.snapshot();adjustment.progression.xpReceipts['balance:journey-experience:v1:highland-front']=1;adjustment.progression.totalXp++;assert.throws(()=>GameSession.restore(adjustment,world));
 });
 
 
 test('eighty levels preserve authored early XP and use bounded combat and point growth',()=>{
- assert.equal(CAMPAIGN_MAX_LEVEL,80);assert.equal(CAMPAIGN_TOTAL_EXPERIENCE,939730);
+ assert.equal(CAMPAIGN_MAX_LEVEL,80);assert.equal(CAMPAIGN_TOTAL_EXPERIENCE,cumulativeXp(80));
  assert.deepEqual(CAMPAIGN_PHASES.map(p=>[p.level,p.endLevel]),[[1,10],[11,20],[21,30],[31,40],[41,50],[51,60],[61,70],[71,80]]);
- assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),[1]);
- for(let i=1;i<=20;i++)assert.equal(xpToNext(i),100+55*(i-1)+25*(i-1)**2);
- assert.equal(xpToNext(21)-xpToNext(20),150);assert.equal(xpToNext(79)-xpToNext(78),150);assert.equal(xpToNext(80),0);
+ assert.deepEqual(CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter),BUILD_PROFILE.name==='test'?[1,2,3]:[1,2]);
+ for(let i=1;i<5;i++)assert.equal(xpToNext(i),100+55*(i-1)+25*(i-1)**2);
+ for(let i=5;i<=30;i++)assert.ok(xpToNext(i)>xpToNext(i-1));
+ assert.deepEqual([5,10,20,30].map(cumulativeXp),[1080,20200,138200,371400]);
+ assert.equal(xpToNext(79)-xpToNext(78),150);assert.equal(xpToNext(80),0);
  assert.deepEqual([20,30,40,50,60,70,80].map(combatBudgetLevel),[20,24,28,32,35,38,40]);
  assert.equal(combatBudgetLevel(25),22);assert.equal(attributePointBudget(80),316);assert.equal(skillPointBudget(80,true),51);
  const p=freshProgression();awardXp(p,'fixture:early',cumulativeXp(20));assert.equal(p.unspentPoints,76);assert.equal(p.skillPoints,21);
@@ -340,18 +352,18 @@ test('normal rewards stop at the released level cap and a partially credited tas
 });
 
 
-test('released main stages cover progression and exploration adds thirty percent without future or random sources',()=>{
+test('released chapters split leveling between main, optional and repeatable sources',()=>{
  installCampaignExperience(AREAS);
  assert.equal(CAMPAIGN_PACING.chapterActiveDays.reduce((n,d)=>n+d,0),77);assert.deepEqual(CAMPAIGN_PACING.chapterEndDays,[6,15,26,38,50,63,77,90]);
  for(const {chapter} of CAMPAIGN_PHASES.filter(phase=>phase.released)){
   const view=campaignExperienceView(chapter)!,budget=CAMPAIGN_CHAPTER_BUDGETS[chapter-1];
   assert.equal(view.main.availableXp,budget.experience.mainXp);assert.equal(view.exploration.availableXp,budget.experience.requiredXp*.3);
-  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.mainXp+budget.experience.uniqueExplorationXp);assert.equal(view.freeCombat.requiredXp,0);assert.ok(view.exploration.sourceCount>0);
+  assert.equal(view.main.availableXp+view.exploration.availableXp,budget.experience.mainXp+budget.experience.uniqueExplorationXp);assert.equal(view.main.availableXp+view.exploration.availableXp+view.freeCombat.targetXp,view.requiredXp);assert.ok(view.freeCombat.targetXp>0);assert.ok(view.exploration.sourceCount>0);
  }
  assert.equal(campaignExperienceSources(4).length,0);assert.equal(campaignExperienceQuote('campaign:u108-exit-check').registered,BUILD_PROFILE.name!=='release');assert.equal(campaignExperienceQuote('M8_XP_1').amount,0);
  assert.equal(campaignExperienceQuote('campaign:dg-dawn-return',350).registered,false);assert.equal(campaignExperienceQuote('campaign:field-bell-return',1200).registered,false);
- assert.ok(campaignExperienceView(1)!.unallocatedExtra.some(entry=>entry.source==='campaign:dg-dawn-return'));
- assert.equal(campaignExperienceQuote('enemy:S13:campaign-S13-ELITE_01-1',228).registered,false);
+ assert.ok(campaignExperienceSources(1).every(entry=>!entry.source.startsWith('campaign:')&&!entry.source.includes(':egg-road-')||entry.category==='main'));
+ assert.equal(campaignExperienceQuote('enemy:S13:campaign-S13-ELITE_01-1',228).amount,920);
  const first=campaignExperienceSources().map(entry=>[entry.source,entry.amount]);installCampaignExperience(AREAS);assert.deepEqual(campaignExperienceSources().map(entry=>[entry.source,entry.amount]),first);
 });
 
@@ -360,4 +372,47 @@ test('exploration receipts require actual one-time completion and normal builds 
  assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount},{}));validateCampaignExperienceReceipts({[object.source]:object.amount},{[object.proofKey!]:true});
  assert.throws(()=>validateCampaignExperienceReceipts({[object.source]:object.amount+1},{[object.proofKey!]:true}));assert.throws(()=>validateCampaignExperienceReceipts({'explore:U2-01:unopened':1},{}));
  const receipts={[enemy.proofKey!]:true};assert.throws(()=>validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts));validateCampaignExperienceReceipts({[enemy.source]:enemy.amount*5},receipts,undefined,5);
+});
+
+test('经验立即入账并解锁技能，一次性首胜不可重领，满级只记录溢出',()=>{
+ const p=freshProgression();
+ assert.equal(awardXp(p,'first-clear',cumulativeXp(10),false,PLAYER_MAX_LEVEL),9);
+ assert.equal(p.level,10);assert.equal(p.unspentPoints,attributePointBudget(10));
+ assert.equal(awardXp(p,'first-clear',cumulativeXp(10),false,PLAYER_MAX_LEVEL),0);
+ assert.equal(p.totalXp,cumulativeXp(10));
+ assert.equal(awardXp(p,'quest',remainingPlayerXp(p)+50,false,PLAYER_MAX_LEVEL),PLAYER_MAX_LEVEL-10);
+ assert.equal(p.level,PLAYER_MAX_LEVEL);
+ assert.equal(p.totalXp,PLAYER_MAX_XP);assert.equal(p.discardedXp!.quest,50);
+ assert.equal(remainingPlayerXp(p),0);validateProgression(p);
+});
+
+test('主动巡猎可持续升级，挂机额度和强化材料加成分别生效',()=>{
+ const r:Record<string,number>={},now=1767225600000;
+ assert.equal(takeCombatExperience(r,now,1,1000,PLAYER_MAX_XP,true),1000);
+ assert.equal(takeCombatExperience(r,now,6,10,PLAYER_MAX_XP,true),0);
+ const normal=huntingKillExperience(12,12),elite=huntingKillExperience(12,12,true);
+ assert.equal(elite,normal*4);
+ assert.equal(takeCombatExperience(r,now,12,elite,PLAYER_MAX_XP),elite);
+ const view=huntingExperienceView(r,now,12);
+ assert.ok(view.materialBoost&&!view.capped);
+ assert.ok(view.remaining>=PLAYER_MAX_XP-view.earned);
+ assert.equal(takeCombatExperience(r,now,12,elite,3),3);validateHuntingExperience(r);
+});
+
+test('新档奖励无时间条件，走路和等待不会增加经验，读档不会再发放',()=>{
+ const g=new GameSession(317,world);
+ g.enter(AREAS['S01-T1']);
+ for(const cmd of ['profession','family:WAR','weapon','roll'])assert.ok(g.advanceOpening(cmd));
+ assert.ok(g.claimOpeningWeapon());assert.ok(g.advanceOpening('start'));
+ g.enter(area());
+ const p=g.state.progression;
+ assert.equal(g.state.time,0);
+ assert.ok(g['gainExperience']('fixture:one-off',cumulativeXp(10)+1));
+ assert.equal(p.level,10);assert.ok(g.state.combat.ultimate);
+ const xp=p.totalXp;
+ g.advance(3,{x:0,z:0});g.advance(1,{x:1,z:0});
+ assert.equal(p.totalXp,xp);
+ const restored=GameSession.restore(g.snapshot(),world);
+ assert.equal(restored['gainExperience']('fixture:one-off',xp),false);
+ assert.deepEqual(restored.state.progression,p);
 });

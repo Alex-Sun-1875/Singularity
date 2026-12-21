@@ -3,7 +3,7 @@ const art = {
   tide:'../../../src/cocos/assets/resources/atlas/necropolis.png',
   dragon:'../oathfall-atlas-v2/08-sunshackle.png'
 };
-const chapters = ['','','','沉钟回响','灰烬王座','诸城烽火','黑冠围城','永夜降临','破晓之战'];
+const chapters = ['','','','沉钟回响','沉没王座','诸城烽火','黑冠围城','永夜降临','破晓之战'];
 const limits = {
   med:'先把炉力分给医院',iron:'先把炉力分给军械工场',dawn:'在破晓露台决定天火的去留',
   ship:'先在归帆镇举起岸灯',people:'病船先靠岸才有向导',echo:'让维克听完船歌',port:'先夺回百桅沉刑场',ferry:'请渡船人接应',

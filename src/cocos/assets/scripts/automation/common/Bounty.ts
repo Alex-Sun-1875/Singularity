@@ -9,16 +9,15 @@ export {BOUNTY_LIMIT,BOUNTY_LEVEL};
 
 export type BountyKind=typeof BOUNTY_KINDS[number]|GuildJob;
 export type BountyPolicy=typeof BOUNTY_POLICIES[number];
-// Old alternating orders have neither field. Their deterministic streams and receipts stay unchanged.
-export interface BountyTerms {spiritRule?:2;reward?:ChestType;kind?:BountyKind;variant?:number;policy?:BountyPolicy;serial:number;area:string;level:number;chapter:number;lucky:boolean}
+export interface BountyTerms {spiritRule?:2;reward?:ChestType;kind:BountyKind;variant?:number;policy:BountyPolicy;serial:number;area:string;level:number;chapter:number;lucky:boolean}
 export type BountyOutcome='paid'|'won'|'lost';
 export interface BountyOrder extends BountyTerms {
  rotate?:boolean;fallback?:BountyKind;continuous?:boolean;site:number;phase:'track'|'fight'|'pursuit'|BountyOutcome;remaining:number;
 }
 export interface BountyReceipt extends BountyTerms {guild?:1;day:number;outcome:BountyOutcome;rolls:number[]}
 export const bountyTarget=(order:BountyOrder)=>'bounty:'+order.serial+':'+(order.phase==='pursuit'?'pursuit':'contract')+(isGuildJob(order.kind)?':'+order.site:'');
-export const bountyWanted=(order:BountyTerms)=>order.kind?order.kind==='wanted'||isGuildJob(order.kind)&&GUILD_POSTINGS[order.kind].chase==='R1-1':order.serial%2===0;
-export const bountyCategory=(b:BountyTerms)=>b.reward??postingChest(b.kind??(bountyWanted(b)?'wanted':'hunt'));
+export const bountyWanted=(order:BountyTerms)=>order.kind==='wanted'||isGuildJob(order.kind)&&GUILD_POSTINGS[order.kind].chase==='R1-1';
+export const bountyCategory=(b:BountyTerms)=>b.reward??postingChest(b.kind);
 export const guildStop=(b:BountyOrder)=>isGuildJob(b.kind)?GUILD_POSTINGS[b.kind].routes[b.variant!]?.[b.site]:undefined;
 export const guildSiteId=(b:BountyOrder)=>'guild-site:'+b.serial+':'+b.site;
 export const requiresCapture=(b:BountyOrder)=>guildStop(b)?.capture??bountyWanted(b);
@@ -31,12 +30,12 @@ export function guildTerms(level:number,job:GuildJob){
 }
 export const bountyReady=(order:BountyOrder)=>order.phase==='paid'||order.phase==='won'||order.phase==='lost';
 export function validBountySelection(o:BountyTerms){
- if('spiritRule' in o&&(o.spiritRule!==2||!o.kind||bountyCategory(o)!=='spiritBox'))return false;
+ if(!o.kind||!o.policy||!BOUNTY_POLICIES.includes(o.policy))return false;
+ if(bountyCategory(o)==='spiritBox'?o.spiritRule!==2:'spiritRule' in o)return false;
  if(o.reward!==undefined&&(!legendary(o.kind)||!CHEST_TYPES.includes(o.reward)))return false;
- if(isGuildJob(o.kind))return !!o.policy&&BOUNTY_POLICIES.includes(o.policy)&&Number.isInteger(o.variant)&&
+ if(isGuildJob(o.kind))return Number.isInteger(o.variant)&&
   o.variant!>=0&&o.variant!<3&&o.area===GUILD_POSTINGS[o.kind].area&&o.level>=boardFor(o.kind).level&&o.level<=boardFor(o.kind).cap&&o.chapter===boardFor(o.kind).chapter;
- return o.variant===undefined&&(o.kind===undefined&&o.policy===undefined||
-  !!o.kind&&BOUNTY_KINDS.includes(o.kind)&&!!o.policy&&BOUNTY_POLICIES.includes(o.policy));
+ return o.variant===undefined&&BOUNTY_KINDS.includes(o.kind);
 }
 export const isBountyTarget=(id:string)=>id.startsWith('bounty:');
 

@@ -167,12 +167,13 @@ async function main(){
    await run('Check release source snapshot',node,[tool('release-notes.cjs'),'--verify-source',notesDirectory,...platformArgs]);
    for(const file of ['RELEASE_NOTES.md','source-manifest.json','release-changes.json'])fs.copyFileSync(path.join(notesDirectory,file),path.join(target.notesOutsideProject?delivery:build,file));
   }
+  if(!preview)require('../startup-posters.cjs').installStartupPosters(build,options.profile);
   await run('Check renderer/startup',node,[tool('render-policy.cjs'),'--build',build]);
   await run('Check exported WASM',node,[tool('prepare-navigation-wasm.cjs'),'--build',build]);
   const notices=path.join(project,'build-templates/web-desktop/THIRD_PARTY_NOTICES.txt');if(fs.existsSync(notices))fs.copyFileSync(notices,path.join(build,'THIRD_PARTY_NOTICES.txt'));
   if(preview){
    const index=path.join(build,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace('<head>','<head><script>globalThis.__SINGULARITY_BUNDLE_PREVIEW__=true;</script>'));
-   await run('Copy preview branding',node,[tool('copy-branding.cjs'),build]);
+   await run('Copy preview branding',node,[tool('copy-branding.cjs'),build,options.profile]);
    if(options.profile==='test')await run('Embed Web test tools',node,[tool('web-test/embed.cjs'),build]);
   }else{
    await run('Verify native ASTC textures',python,[tool('minigame/texture-audit.py'),build,'--report',path.join(logs,'native-textures.json')]);

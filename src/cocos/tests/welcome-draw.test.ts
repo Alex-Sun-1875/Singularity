@@ -7,18 +7,18 @@ import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
 import {welcomeView,spiritProgress,fuseSpirit,type SpiritCollection,type WelcomeAction} from '../assets/scripts/economy/common/WelcomeDraw';
 import {SPIRIT_BESTIARY} from '../assets/scripts/data/pets/SpiritBestiary';
 import {backpackChests,backpackNotice,backpackTabNotices} from '../assets/scripts/treasure/common/BackpackChests';
-import {WELCOME_STACKS} from '../assets/scripts/data/treasure/WelcomeChests';
+import {chestBatchSize,WELCOME_STACKS} from '../assets/scripts/data/treasure/WelcomeChests';
 import {bountyBox,boxChoices,guildLoot,guildSource,opening,openGuildBox,creditSpirit} from '../assets/scripts/treasure/common/GuildVault';
 import {INN,MIRA} from '../assets/scripts/journey/common/MercenaryContracts';
 import {equipmentD20} from '../assets/scripts/equipment/common/EquipmentRandom';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 
-import {auditSpirits,changeSpirit,spiritContract,standbyBonus,upgradeSpiritContracts,type SpiritAction} from '../assets/scripts/pets/common/SpiritContract';
+import {auditSpirits,changeSpirit,spiritContract,standbyBonus,type SpiritAction} from '../assets/scripts/pets/common/SpiritContract';
 import {petOutgoingDamage,petIncomingDamage} from '../assets/scripts/pets/common/PetBenefits';
-import {bountyRoll} from '../assets/scripts/automation/common/Bounty';
+import {bountyRoll,validBountySelection} from '../assets/scripts/automation/common/Bounty';
 
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),height:()=>0,visible:()=>true};
-const one={kind:'open',count:1} as const,ten={kind:'open',count:10} as const,resume={kind:'resume'} as const;
+const one={kind:'open',count:1} as const,ten={kind:'open',count:10} as const;
 function journey(seed=2){
  const g=new GameSession(seed-1,world);
  g.enter(AREAS.S01);
@@ -54,13 +54,12 @@ test('first departure issues five independent grades per category once, without 
  }
  assert.equal(act(g,'weaponBox',one),false);
  assert.equal(act(g,'wp0',ten),false);
- assert.equal(act(g,'wp1',{kind:'open',count:2 as 1}),false);
+ assert.equal(act(g,'wp1',{kind:'open',count:2}),false);
  const rev=g.state.revision,before=g.snapshot();
  assert.equal(act(g,'wg2',ten,()=>false),false);
  assert.deepEqual(g.snapshot(),before);
  assert.ok(act(g,'wg2',ten));
  assert.equal(g.welcomeChests('wg2',ten,rev,()=>true),false);
- assert.equal(act(g,'wg2',resume),false);
  finishChoices(g,'wg2');
  assert.equal(g.state.gems.transactions.length,10);
  assert.equal(g.advanceOpening('start'),false);
@@ -78,8 +77,8 @@ test('all 200 chests survive SaveStore with 100 variable shard awards and exact 
  const pieces=[0,0,0,0,0];
  for(const {id,category,boxes} of WELCOME_STACKS){
   for(let left=boxes.length;left>0;){
-   const size=left>=10?10:1;
-   assert.ok(act(g,id,size===10?ten:one,save),id);left-=size;
+   const size=chestBatchSize(left);
+   assert.ok(act(g,id,{kind:'open',count:size},save),id);left-=size;
    const current=stack(g,id);
    assert.equal(current.batch.length,size);
    assert.equal(current.remaining,left);
@@ -109,7 +108,6 @@ test('all 200 chests survive SaveStore with 100 variable shard awards and exact 
  assert.deepEqual(g.state.gems.bank,bank);
  assert.ok(Object.values(bank).reduce((a,b)=>a+b,0)>100*GEM_POLICY.exchangeUnits);
  assert.equal(g.state.gems.transactions.length,100);
- assert.equal(act(g,'wp5',resume),false);
 });
 test('every tier rolls quantity, never species selection, including a perfect roll',()=>{
  for(const stack of WELCOME_STACKS.filter(s=>s.category==='spiritBox')){
@@ -131,44 +129,13 @@ test('every tier rolls quantity, never species selection, including a perfect ro
   }
  }
 });
-test('legacy pending selections and the old 20/20/20/20/20 entitlement survive, even across batch boundaries',()=>{
- const g=journey(14);
- delete g.state.opening.spiritGift;
- assert.deepEqual(welcomeView(g.state).stacks.map(r=>r.remaining),Array(10).fill(20));
- assert.ok(act(g,'wp5',ten));
- // Recreate a pre-auto-award save with the entire batch still unpaid.
- delete g.state.spirits;
- for(const {box,draw} of stack(g,'wp5').batch){
-  delete draw.spiritRule;delete draw.duplicate;draw.paid=false;
-  g.state.receipts[guildSource(box.id)]=JSON.stringify(draw);
- }
- validateSnapshot(g.snapshot());
- assert.ok(stack(g,'wp5').needsResume);
- assert(!act(g,'wp5',resume,()=>false));
- assert.deepEqual(welcomeView(g.state).fragments,{});
- assert.ok(act(g,'wp5',resume));
- assert(!act(g,'wp5',resume));
- const first=stack(g,'wp5').batch[0];
- assert.deepEqual(first.draw.rolls,[20]);
- assert.equal(boxChoices(first.box,first.draw),5);
- assert.equal(act(g,'wp5',{kind:'pick',position:0,index:5}),false);
- assert.ok(act(g,'wp5',{kind:'pick',position:0,index:1}));
- const restored=GameSession.restore(g.snapshot(),world);
- const row=stack(restored,'wp5'),{box,draw}=row.batch[0];
- assert.ok(row.pending);assert.deepEqual(draw.rolls,[20]);
- assert.equal(guildLoot(restored.state,box,draw).spirit?.id,'tiger');
- const before=restored.snapshot();
- assert.equal(act(restored,'wp5',{kind:'confirm',position:0},()=>false),false);
- assert.deepEqual(restored.snapshot(),before);
- finishChoices(restored,'wp5');
- assert.ok(welcomeView(restored.state).fragments.tiger);
- assert.equal(Object.values(restored.state.spirits!.fragments).reduce((a,b)=>a+b,0),10);
- assert(act(restored,'wp5',ten));
- assert.equal(stack(restored,'wp5').batch[9].box.id,'wp5-20');
- assert(!stack(restored,'wp5').pending);
- assert(!act(restored,'wp5',resume));
- validateSnapshot(restored.snapshot());
+test('an old welcome entitlement cannot restore a previous stack size',()=>{
+ const g=journey(14),save=g.snapshot();
+ delete save.opening.spiritGift;
+ assert.throws(()=>GameSession.restore(save,world));
+ assert.deepEqual(welcomeView(g.state).stacks.map(row=>row.remaining),WELCOME_STACKS.map(row=>row.boxes.length));
 });
+
 test('divine chests keep the same random target and quantity through reload',()=>{
  const g=journey(14);
  assert.ok(act(g,'wp5',ten));
@@ -238,7 +205,7 @@ test('a mixed ten-open pays eight fixed gems now and confirms each chosen stat e
  assert.equal(restored.state.gems.transactions.length,20);
  validateSnapshot(restored.snapshot());
 });
-test('a legacy fixed batch is resumed once, including save failure and reload',()=>{
+test('reject a previously unpaid fixed batch without crediting it again',()=>{
  const id='wp1',g=journey();
  assert(act(g,id,ten));
  const credited=g.snapshot();
@@ -247,14 +214,8 @@ test('a legacy fixed batch is resumed once, including save failure and reload',(
   draw.paid=false;delete draw.duplicate;
   legacy.receipts[guildSource(box.id)]=JSON.stringify(draw);
  }
- const restored=GameSession.restore(legacy,world);
- assert(stack(restored,id).needsResume);
- assert(!act(restored,id,resume,()=>false));
- assert(stack(restored,id).needsResume);
- assert(act(restored,id,resume));
- assert.deepEqual(restored.state.spirits,credited.spirits);
- assert(!act(restored,id,resume));
- validateSnapshot(restored.snapshot());
+ assert.throws(()=>GameSession.restore(legacy,world));
+ assert.deepEqual(GameSession.restore(credited,world).state.spirits,credited.spirits);
 });
 test('a full gem ledger cannot consume part of a ten-open',()=>{
  const g=journey();
@@ -312,7 +273,7 @@ test('fusion combines welcome and bounty fragments atomically, without spending 
  const initial=g.state.spirits!.fragments.fox!;
  for(let serial=1;serial<=100&&(g.state.spirits!.fragments.fox??0)<Math.max(10,initial+1);serial++){
   const s=g.state;
-  s.bounty={serial,area:'S01',kind:'hunt',chapter:1,level:1,policy:'safe',lucky:false,site:0,remaining:60,phase:'paid'};
+  s.bounty={serial,area:'S01',kind:'hunt',chapter:1,level:1,policy:'safe',spiritRule:2,lucky:false,site:0,remaining:60,phase:'paid'};
   const b=bountyBox(g.gems.settleBounty(1000+Math.floor((serial-1)/10))!)!;
   if(b.tier!==1)continue;
   const r=openGuildBox(s,b);
@@ -366,6 +327,54 @@ test('single and ten openings share rolls, the lucky ring grants two dice except
  }
 });
 
+test('last 2–9 chests open together, restore pending choices and keep independent awards',()=>{
+ for(const id of ['wp5','wg1'])for(let count=2;count<10;count++){
+  const g=journey(count+10);
+  while(stack(g,id).remaining>count){
+   assert(act(g,id,stack(g,id).remaining-count>=10?ten:one));
+   finishChoices(g,id);
+  }
+  assert.equal(chestBatchSize(stack(g,id).remaining),count);
+  const before=g.snapshot(),single=GameSession.restore(before,world);
+  for(const wrong of [0,-1,1.5,NaN,10,count+1,...(count>2?[count-1]:[])]){
+   assert(!act(g,id,{kind:'open',count:wrong}));
+  }
+  const batch={kind:'open',count} as const,rev=g.state.revision;
+  assert(!act(g,id,batch,()=>false));
+  assert.deepEqual(g.snapshot(),before);
+  assert(act(g,id,batch));
+  assert(!g.welcomeChests(id,batch,rev,()=>true));
+  const restored=GameSession.restore(g.snapshot(),world),result=stack(restored,id);
+  assert.equal(result.batch.length,count);assert.equal(result.remaining,0);
+  for(const {draw} of result.batch){
+   assert(act(single,id,one));
+   assert.deepEqual(stack(single,id).batch[0].draw.rolls,draw.rolls);
+   finishChoices(single,id);
+  }
+  finishChoices(restored,id);
+  assert.deepEqual(single.state.spirits,restored.state.spirits);
+  assert.deepEqual(single.state.gems.bank,restored.state.gems.bank);
+  assert(!act(restored,id,one));
+  validateSnapshot(restored.snapshot());
+ }
+});
+
+test('short batches remain valid when a later bounty adds a chest to that stack',()=>{
+ const g=journey(237),inn=AREAS[INN];
+ g.enter(inn,inn.objects.find(o=>o.id===MIRA)!);
+ const order={serial:1,area:'S01',kind:'hunt',chapter:1,level:1,policy:'safe',spiritRule:2,lucky:false,site:0,remaining:60,phase:'paid'} as const;
+ const id='wp'+bountyRoll(g.state.seed,order).tier;
+ while(stack(g,id).remaining>4)assert(act(g,id,stack(g,id).remaining>=14?ten:one));
+ assert(act(g,id,{kind:'open',count:4}));
+ g.state.bounty={...order};
+ const box=bountyBox(g.gems.settleBounty(1000)!)!;
+ assert.equal(id,'wp'+box.tier);
+ const resumed=GameSession.restore(g.snapshot(),world);
+ assert.equal(backpackChests(resumed.state,-1).rows.find(r=>r.id===id)!.remaining,1);
+ assert(act(resumed,id,one));
+ validateSnapshot(resumed.snapshot());
+});
+
 test('the backpack clears its notice immediately after the last fixed reward',()=>{
  const g=journey();
  const bag=()=>backpackChests(g.state,g.bountyLedger().week);
@@ -381,20 +390,20 @@ test('the backpack clears its notice immediately after the last fixed reward',()
  const resumed=GameSession.restore(g.snapshot(),world);
  assert(!backpackNotice(resumed));
  assert.deepEqual(backpackTabNotices(resumed.state),{packChests:false,packMaps:false});
- assert(!act(resumed,'wp5',resume));
  validateSnapshot(resumed.snapshot());
 });
 
 test('a backpack ten-open can cross the welcome and contract boundary without splitting payouts',()=>{
  const g=journey(237),inn=AREAS[INN];
  g.enter(inn,inn.objects.find(o=>o.id===MIRA)!);
- g.state.bounty={serial:1,area:'S01',kind:'hunt',chapter:1,level:1,policy:'safe',lucky:false,site:0,remaining:60,phase:'paid'};
+ g.state.bounty={serial:1,area:'S01',kind:'hunt',chapter:1,level:1,policy:'safe',spiritRule:2,lucky:false,site:0,remaining:60,phase:'paid'};
  const box=bountyBox(g.gems.settleBounty(1000)!)!,id='wp'+box.tier;
  const row=(session:GameSession)=>backpackChests(session.state,-1).rows.find(r=>r.id===id)!;
- // The old stack has 20 welcome boxes plus one ordinary order.
- delete g.state.opening.spiritGift;
- assert.equal(row(g).remaining,21);
- for(const change of [ten,one,ten])assert(act(g,id,change));
+ const totalBoxes=WELCOME_STACKS.find(row=>row.id===id)!.boxes.length+1;
+ assert.equal(row(g).remaining,totalBoxes);
+ assert.ok(totalBoxes>=10);
+ while(row(g).remaining>10)assert(act(g,id,row(g).remaining>=20?ten:one));
+ assert(act(g,id,ten));
  assert.deepEqual([row(g).remaining,row(g).pending],[0,0]);
  assert.equal(row(g).stack!.batch[9].box.id,box.id);
  g.backpackAction('open:'+box.id);assert(!g.state.dialogue);
@@ -402,7 +411,6 @@ test('a backpack ten-open can cross the welcome and contract boundary without sp
  bad.receipts[guildSource(box.id)]=JSON.stringify({...opening(bad,box.id),paid:false,duplicate:false});
  assert.throws(()=>validateSnapshot(bad));
  const resumed=GameSession.restore(before,world);
- assert(!act(resumed,id,resume));
  assert.deepEqual(row(resumed).stack!.batch,row(g).stack!.batch);
  assert(row(resumed).stack!.batch.every(x=>x.draw.paid));
  const total=row(g).stack!.boxes.reduce((v,b)=>v+Math.ceil(opening(g.state,b.id)!.rolls[0]/4),0);
@@ -431,13 +439,7 @@ test('unowned trade, fusion, contract and reserve deployment are atomic and surv
  const legacy=structuredClone(f);
  delete legacy.spirits!.contractVersion;
  delete legacy.spirits!.fusionCosts;
- // Old saves paid 20 for a fox plus 5 for the first star. Preserve the old fusion price.
- const legacyLeft=raw.fox!+action.amount-25;
- legacy.spirits!.fragments.fox=legacyLeft;
- const resumed=GameSession.restore(legacy,world);
- assert.equal(resumed.state.spirits!.fragments.fox,legacyLeft+5);
- assert.deepEqual(GameSession.restore(resumed.snapshot(),world).state.spirits,resumed.state.spirits);
- assert.equal(legacy.spirits!.fragments.fox,legacyLeft);
+ assert.throws(()=>GameSession.restore(legacy,world));
  assert(!g.spiritAction({kind:'train',id:'fox'},g.state.revision,()=>false));assert.deepEqual(g.snapshot(),f);
  assert(run({kind:'train',id:'fox'}));
  assert.equal(petOutgoingDamage(g.state,100),100);
@@ -476,109 +478,36 @@ test('all 20 spirits charge the same for each star, including fusion, for exactl
   assert.equal(changeSpirit({...c,fragments:{[e.id]:999}},{kind:'train',id:e.id}),undefined);
  }
 });
-test('old saves keep paid stars, return the old five-shard fee once and reject forged values',()=>{
+test('current contracts reject retired prices, missing rank records and historical fields',()=>{
+ const e=SPIRIT_BESTIARY.find(entry=>entry.id==='fox')!;
  const source={fox:100};
- for(const [rank,spent] of [0,5,15,30,50,80].entries()){
-  const c:SpiritCollection={fragments:{fox:80-spent},owned:{fox:true},...(rank?{contracts:{fox:rank}}:{})};
+ let c=fuseSpirit({fragments:source},e.id)!;
+ for(let rank=1;rank<=5;rank++){
   auditSpirits(c,source);
-  assert.equal(upgradeSpiritContracts(c),rank>0);auditSpirits(c,source);
-  assert.equal(spiritContract(SPIRIT_BESTIARY[0],c).rank,Math.max(1,rank));
-  assert.equal(upgradeSpiritContracts(c),false);
-  assert.equal(c.fragments.fox,80-spent+(rank?5:0));
+  for(const version of [undefined,2,3,5]){
+   const historical={...c,contractVersion:version} as unknown as SpiritCollection;
+   assert.throws(()=>auditSpirits(historical,source));
+  }
+  for(const field of ['legacyRanks','v3Ranks'])assert.throws(()=>auditSpirits({...c,[field]:{fox:rank}},source));
+  for(const field of ['owned','contracts','fusionCosts','contractVersion'] as const){
+   const incomplete=structuredClone(c);
+   delete incomplete[field];
+   assert.throws(()=>auditSpirits(incomplete,source));
+  }
   assert.throws(()=>auditSpirits({...c,fragments:{fox:c.fragments.fox!+1}},source));
-  assert.throws(()=>auditSpirits({...c,contractVersion:5} as unknown as SpiritCollection,source));
+  if(rank<5)c=changeSpirit(c,{kind:'train',id:'fox'})!;
  }
 });
-test('legacy tier costs and new fusions coexist without changing old balances or stars',()=>{
- const earned={fox:20,dragon:110,monkey:165};
- const old:SpiritCollection={fragments:{fox:0,dragon:0,monkey:165},owned:{fox:true,dragon:true},
-  contracts:{fox:1,dragon:2},contractVersion:2};
- auditSpirits(old,earned);
- let c=changeSpirit(old,{kind:'fuse',id:'monkey'})!;
- assert.deepEqual(c.fragments,{fox:0,dragon:0,monkey:135});
- assert.deepEqual(c.fusionCosts,{monkey:30});
- for(let star=2;star<=5;star++)c=changeSpirit(c,{kind:'train',id:'monkey'})!;
- auditSpirits(c,earned);
- assert.deepEqual(c.contracts,{fox:1,dragon:2,monkey:5});
- assert.equal(c.fragments.monkey,15);
- assert.throws(()=>auditSpirits({...c,fusionCosts:{dragon:25,monkey:30}},earned));
-});
-test('v2 unlocks and paid stars retain their price, then each new star costs the current tier rate',()=>{
- const oldCosts=[0,0,10,25,45,75];
- for(const e of SPIRIT_BESTIARY)for(let rank=1;rank<=5;rank++){
-  const source={[e.id]:250},left=250-25-oldCosts[rank];
-  const c:SpiritCollection={contractVersion:2,owned:{[e.id]:true},fusionCosts:{[e.id]:25},
-   contracts:{[e.id]:rank},fragments:{[e.id]:left},standby:[e.id]};
-  auditSpirits(c,source);
-  assert(upgradeSpiritContracts(c));
-  assert(!upgradeSpiritContracts(c));
-  assert.equal(c.fragments[e.id],left);
-  assert.deepEqual(c.standby,[e.id]);
-  assert.equal(spiritContract(e,c).rank,rank);
-  auditSpirits(c,source);
-  assert.throws(()=>auditSpirits({...c,legacyRanks:{[e.id]:rank+1}},source));
-  assert.throws(()=>auditSpirits({...c,legacyRanks:{[e.id]:0}},source));
-  assert.throws(()=>auditSpirits({...c,fragments:{[e.id]:left+1}},source));
-  let state=c;
-  for(let i=rank;i<5;i++){
-   const cost=spiritContract(e,state).needed;
-   assert(cost>0);
-   const before=state.fragments[e.id]!;
-   state=changeSpirit(state,{kind:'train',id:e.id})!;
-   assert.equal(state.fragments[e.id],before-cost);
-   assert.equal(state.legacyRanks?.[e.id],rank);
-   auditSpirits(state,source);
-   assert(!upgradeSpiritContracts(state));
-  }
- }
-});
-test('v3 preserves each old price and rank, even across earlier migrations, then charges the new price',()=>{
- const totals=[[25,35,45,55,65],[35,45,55,65,75],[45,55,65,75,85],[48,68,88,109,130],[50,84,118,153,188]];
- for(const {id,stars} of SPIRIT_BESTIARY)for(const [i,paid] of totals[stars-1].entries()){
-  const rank=i+1,source={[id]:300},old:SpiritCollection={contractVersion:3,owned:{[id]:true},
-   fusionCosts:{[id]:totals[stars-1][0]},contracts:{[id]:rank},fragments:{[id]:300-paid},standby:[id]};
-  auditSpirits(old,source);
-  assert(upgradeSpiritContracts(old));
-  assert(!upgradeSpiritContracts(old));
-  assert.equal(old.fragments[id],300-paid);
-  assert.equal(old.contracts?.[id],rank);assert.deepEqual(old.standby,[id]);
-  auditSpirits(old,source);
-  assert.throws(()=>auditSpirits({...old,v3Ranks:{[id]:rank+1}},source));
-  assert.throws(()=>auditSpirits({...old,fragments:{[id]:301-paid}},source));
-  let c=old;
-  for(let r=rank;r<5;r++){
-   c=changeSpirit(c,{kind:'train',id})!;
-   assert.equal(c.fragments[id],300-paid-(r+1-rank)*10*stars);
-   auditSpirits(c,source);
-  }
- }
- // A dragon fused at the flat price, trained to two stars in v2 and three in v3.
- const source={dragon:169,fox:10};
- const mixed:SpiritCollection={fragments:{dragon:100,fox:10},owned:{dragon:true},fusionCosts:{dragon:25},
-  contracts:{dragon:3},contractVersion:3,legacyRanks:{dragon:2}};
- auditSpirits(mixed,source);
- let c=fuseSpirit(mixed,'fox')!;
- assert.throws(()=>auditSpirits({...c,v3Ranks:{dragon:1}},source));
- for(let i=0;i<2;i++)c=changeSpirit(c,{kind:'train',id:'dragon'})!;
- assert.deepEqual(c.fragments,{dragon:0,fox:0});
- assert.deepEqual(c.contracts,{dragon:5,fox:1});
- auditSpirits(c,source);
-});
-for(const version of [2,3] as const)test('a v'+version+' save backed by actual paid boxes restores, upgrades, and restores again',()=>{
+for(const version of [2,3] as const)test('a v'+version+' save backed by actual paid boxes is rejected without migration',()=>{
  const g=journey(38);
  for(let i=0;i<3;i++){assert(act(g,'wp1',ten));assert(!stack(g,'wp1').pending);}
  const save=g.snapshot(),c=save.spirits!;
  const amount=Math.floor(c.fragments.hare!/2);
  c.exchanges=[{from:'hare',to:'fox',amount}];
  c.fragments.hare!-=amount*2;c.fragments.fox!+=amount-25;
- c.contractVersion=version;c.fusionCosts={fox:25};c.contracts={fox:1};c.owned={fox:true};
- const restored=GameSession.restore(save,world);
+ Object.assign(c,{contractVersion:version});c.fusionCosts={fox:25};c.contracts={fox:1};c.owned={fox:true};
+ assert.throws(()=>GameSession.restore(save,world));
  assert.equal(save.spirits!.contractVersion,version);
- assert.equal(restored.state.spirits!.contractVersion,4);
- assert(restored.spiritAction({kind:'train',id:'fox'},restored.state.revision,()=>true));
- const again=GameSession.restore(restored.snapshot(),world);
- assert.equal(again.state.spirits!.fragments.fox,c.fragments.fox!-10);
- assert.deepEqual(again.state.spirits,restored.state.spirits);
 });
 test('a four-spirit save can add, persist and replace a fifth standby but never a sixth',()=>{
  const g=journey(1),store=new SaveStore(storage());
@@ -615,7 +544,7 @@ test('a four-spirit save can add, persist and replace a fifth standby but never 
  assert(Math.abs(petOutgoingDamage(replaced.state,100)-102.35)<1e-6);
  assert.equal(replaced.petCombatView(),null);
 });
-test('spirit bounty cutoffs, ring, pursuit exclusion and old signed orders use their locked rules',()=>{
+test('spirit bounty cutoffs, ring and pursuit exclusion require current signed terms',()=>{
  const order={serial:1,level:1,chapter:1,area:'S01',kind:'hunt',policy:'best',lucky:false,spiritRule:2} as const;
  for(let face=1;face<=20;face++){
   let seed=1;while(equipmentD20(seed,'bounty:1:gold:1')!==face)seed++;
@@ -627,6 +556,7 @@ test('spirit bounty cutoffs, ring, pursuit exclusion and old signed orders use t
    assert.equal(legend.first.length,1);assert.equal(legend.tier,face<=10?4:5);assert(!legend.pursue);
   }
   const {spiritRule,...legacy}=order;
-  assert.equal(bountyRoll(seed,legacy).tier,[14,17,19,20].findIndex(n=>face<=n)+1);
+  assert.ok(validBountySelection(order));
+  assert.equal(validBountySelection(legacy),false);
  }
 });

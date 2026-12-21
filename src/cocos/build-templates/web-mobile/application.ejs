@@ -19,7 +19,12 @@ export class Application {
     }
 
     onPostSystemInit () {
-        // do custom logic
+        cc.director.once(cc.Director.EVENT_AFTER_SCENE_LAUNCH, () => {
+            cc.director.once(cc.Director.EVENT_AFTER_DRAW, () => {
+                const poster = document.getElementById('StartupPoster');
+                if (poster) poster.remove();
+            });
+        });
     }
 
     start () {

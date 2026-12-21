@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-21",
+  "tool": "Built-in image_gen.imagegen",
+  "useCase": "illustration-story",
+  "operation": "Three original illustrations generated from text based on the game locations. No reference uploads.",
+  "export": "sips JPEG, 1280×720 quality 91 for engine textures, 768×432 quality 53 for the host startup image. Mobile texture preset ASTC 4×4.",
+  "records": [
+    {
+      "chapter": 1,
+      "prompt": "Use case: illustration-story. A finished, original full-bleed 16:9 landscape illustration for a horizontal mobile fantasy RPG loading screen, one continuous vista without any lettering. Exquisite, believable old-world European fantasy environment painting with a hand painted gouache and oil concept art touch, subtle broken brushwork, controlled edges, finely observed materials, luminous rich local colours, clean atmospheric depth with blue-green cool shadow against honey-white light. Immersive cinematic composition on an epic scale with ONE strong, easily readable focal silhouette, even as a thumbnail. A close dark foreground frames the view at the edges, luminous detailed middle distance, pale distant layers. Keep key subjects within the middle 60% of height for cropping to ultrawide. Leave the bottom 23 percent calm and in deep naturally textured cool shadow for future separately drawn subtitles. Fill edge to edge. No UI, typography, signage, writing, marks, borders, frames, map view, aerial view, modern details, crowds, black bars or watermarks.\nChapter I, The White Stag at the Crossing. Looking from the cool dappled shade underneath a huge spring oak, across a clear jade river in a sunlit green limestone valley. A single noble WHITE stag standing in graceful full profile on an old rough oak landing stage just left of centre, lifting his head and looking toward the right, fine branching natural antlers silhouetted against deep green foliage. He is the unmistakable hero of the painting, anatomically accurate and slender, about one third of the image height including antlers, all four hooves firmly planted. His white reflection ripples in the water. Across the river to the right a beautiful pale stone multi-arch bridge leads to a medieval hamlet with terracotta roofs and a small bell tower. A few luminous spring leaves and white wildflowers catch sun in the shadows. Fresh green, clear turquoise, blue sky and soft inviting warm morning light. The first hint of enchantment in an otherwise grounded pastoral landscape.",
+      "source": {
+        "file": "source-art/ui/chapter-loading/white-stag.png",
+        "bytes": 3306718,
+        "sha256": "5cb3bf247caddc53c991e23aee404848042ba08716df0f78668633f806981250",
+        "width": 1672,
+        "height": 941
+      },
+      "runtime": {
+        "file": "src/cocos/assets/startup/white-stag.jpg",
+        "bytes": 569930,
+        "sha256": "5dcd5ebb6cd123cfcebe3f10cb2452b32e1ccefbaa4a8660eadaf9f3861794a6",
+        "width": 1280,
+        "height": 720,
+        "uuid": "77bf8a5e-021d-48b2-aff0-4ce447010da2"
+      },
+      "host": {
+        "file": "src/cocos/build-templates/wechatgame/white-stag.jpg",
+        "bytes": 102029,
+        "sha256": "effed51bfe39fb88e5a8e271fc54fd01f296010076a3c679829203c70caf346a",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
+      "chapter": 2,
+      "prompt": "Use case: illustration-story. A finished, original full-bleed 16:9 landscape illustration for a horizontal mobile fantasy RPG loading screen, one continuous vista without any lettering. Exquisite, believable old-world European fantasy environment painting with a hand painted gouache and oil concept art touch, subtle broken brushwork, controlled edges, finely observed materials, luminous rich local colours, clean atmospheric depth with blue-green cool shadow against honey-white light. Immersive cinematic composition on an epic scale with ONE strong, easily readable focal silhouette, even as a thumbnail. A close dark foreground frames the view at the edges, luminous detailed middle distance, pale distant layers. Keep key subjects within the middle 60% of height for cropping to ultrawide. Leave the bottom 23 percent calm and in deep naturally textured cool shadow for future separately drawn subtitles. Fill edge to edge. No UI, typography, signage, writing, marks, borders, frames, map view, aerial view, modern details, crowds, black bars or watermarks.\nChapter II, The Split Peaks. From a rocky high mountain trail next to an old wooden ore wagon in shadow at far left, the eye goes along an astonishing slender monumental stone arch viaduct spanning a sheer rust-coloured DRY chasm in the middle distance. Its single huge arch is the focal silhouette. At its right end a compact ironworkers' town of slate roofs built into the cliff, smoking medieval furnace chimneys with warm orange glints. On the left below the bridge two terraced circular open mining pits spiral down among dry rock folds. Layered razor-edged violet and steel-blue peaks disappearing into bright alpine cloud beyond. Late afternoon sunlight breaking over the ridge rakes across weathered red sienna rock and pale bridge. Strong diagonal design, tangible dizzying depth, windswept larches and sparse warm grasses. This is a working mountain pass with a magnificent history. No water, no modern equipment or railway, no lava or fantasy floating islands.",
+      "source": {
+        "file": "source-art/ui/chapter-loading/split-peaks.png",
+        "bytes": 3105012,
+        "sha256": "747c0a7aae2c1ae2fc2440e3cd0dbac095bae7a62798ec381ab585064ebb99e3",
+        "width": 1672,
+        "height": 941
+      },
+      "runtime": {
+        "file": "src/cocos/assets/resources/ui/loading/split-peaks.jpg",
+        "bytes": 501974,
+        "sha256": "c385e777e8fecdd6917f8f7e1f57b964acd1920c4724af67c1e52868d9e1a7c7",
+        "width": 1280,
+        "height": 720,
+        "uuid": "1d72e084-8299-4f0e-bb3b-94d43a78cd4a"
+      },
+      "host": {
+        "file": "src/cocos/build-templates/wechatgame/split-peaks.jpg",
+        "bytes": 87439,
+        "sha256": "4c945c63a36a6a1ffb51f09de7f415925ba83026aa547a050a51cae049a9eea5",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
+      "chapter": 3,
+      "prompt": "Use case: illustration-story. A finished, original full-bleed 16:9 landscape illustration for a horizontal mobile fantasy RPG loading screen, one continuous vista without any lettering. Exquisite, believable old-world European fantasy environment painting with a hand painted gouache and oil concept art touch, subtle broken brushwork, controlled edges, finely observed materials, luminous rich local colours, clean atmospheric depth with blue-green cool shadow against honey-white light. Immersive cinematic composition on an epic scale with ONE strong, easily readable focal silhouette, even as a thumbnail. A close dark foreground frames the view at the edges, luminous detailed middle distance, pale distant layers. Keep key subjects within the middle 60% of height for cropping to ultrawide. Leave the bottom 23 percent calm and in deep naturally textured cool shadow for future separately drawn subtitles. Fill edge to edge. No UI, typography, signage, writing, marks, borders, frames, map view, aerial view, modern details, crowds, black bars or watermarks.\nChapter III, The Storm Estuary. Seen from between old timber mooring piles and a coil of wet rope in shadow on a low ruined pier close to the water, a graceful wooden merchant brig at centre-right with two great billowing warm ivory sails heels across choppy teal water on the edge of a receding storm. Its sunstruck linen sails against the slate blue towering cloudbank are the signature silhouette of the painting. Swirling small gulls, silver foam, streaks of light on the bay guide the eye towards a stepped medieval harbour town perched on the left rocky shore crowned with an old copper bell in an open stone belfry. A single tiny amber beacon shines above a breakwater. Reed beds and rocky islets, shafts of pearly sunlight, gusting rain visible only far off, huge sense of fresh wind and travel. A luminous, clear silver, deep marine turquoise and indigo palette lifted with warm sails. No pirate imagery, no flags with symbols, no sea monsters.",
+      "source": {
+        "file": "source-art/ui/chapter-loading/storm-estuary.png",
+        "bytes": 2843540,
+        "sha256": "6dd31ee08a4dea00062e09866f22a705df6241ca61835d9d33c4f1f00bbe1c24",
+        "width": 1672,
+        "height": 941
+      },
+      "runtime": {
+        "file": "src/cocos/assets/resources/ui/loading/storm-estuary.jpg",
+        "bytes": 432448,
+        "sha256": "6970a2371684cecb09e886f46eb160d52301bb474bd6e8c4de3d1d39eda406c6",
+        "width": 1280,
+        "height": 720,
+        "uuid": "ff52c8e7-b4ef-4d24-9e5f-dca0b6098881"
+      },
+      "host": {
+        "file": "src/cocos/build-templates/wechatgame/storm-estuary.jpg",
+        "bytes": 74262,
+        "sha256": "cf3870e2f0cade16c71429560c16e1e5cecae7ba02be59bca4643f73be70625c",
+        "width": 768,
+        "height": 432
+      }
+    }
+  ]
+}

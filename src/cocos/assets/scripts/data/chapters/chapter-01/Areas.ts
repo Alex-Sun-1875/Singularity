@@ -52,7 +52,6 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     building('猎人营屋','house',-31,-27,20,14,6),building('晾皮棚','tent',-44,-23,14,10,4),
     building('岩脊巡林亭','tower',33,28,12,12,10),
   ],[
-    evidence('s05-prints','树根间的白毛',17,8,'白毛挂在树根背风的一面。你抬头听了一阵，北边的磨坊竟一点水声也没有。'),
   ],[],[obstacle('tree',45,-37,4,4,10),obstacle('tree',-47,41,4,4,11),obstacle('tree',47,13,5,5,12),obstacle('rock',36,-40,8,5,3)]),
 
   S06: area('S06','芦苇避居营','芦苇丛深处的高台上，避雨屋还生着火。','camp','marsh',126,108,p(73,10),[
@@ -86,27 +85,25 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
   ],[],
   [obstacle('crate',-49,32,4,6,2),obstacle('barrel',8,17,2,2,2),obstacle('wall',49,28,3,22,3)]),
 
-  S10: area('S10','裂隘关','两座关墙之间，守门人正给最后一辆马车放行。','camp','stone',144,136,p(24,91),[
+  S10: area('S10','裂隘关','两座关墙之间，最后一辆马车停在铁闸前。','camp','stone',144,136,p(24,91),[
     building('北岭关墙西段','gate',-29,30,28,12,10),building('北岭关墙东段','gate',29,30,28,12,10),
     building('扣货值房','house',-31,-31,18,14,7),building('哨关修整棚','tent',32,-31,18,14,5),
   ],[
     evidence('s10-pillar-marks','石墩上的撞痕',-11,-12,'两排新鲜的齿痕留在横杆内侧。守门人说，是一头狼咬开了拴马的绳子。'),
     object('s10-cp','关前安全转角','checkpoint',0,-23,'石墙挡住了风，适合停下来整备。'),
   ],[],
-  [obstacle('pillar',-3,0,1.4,1.4,2.8),obstacle('pillar',3,0,1.4,1.4,2.8),obstacle('barrel',19,13,2,2,2)],p(0,-23),true),
+  [obstacle('pillar',-11,12,1.4,1.4,2.8),obstacle('pillar',11,12,1.4,1.4,2.8),obstacle('barrel',19,13,2,2,2)],p(0,-23),true),
 
   S11: area('S11','松岬哨塔','哨塔下的路往西折向裂隘关。','ruin','stone',132,124,p(52,87),[
     building('松岬塔基','tower',-30,40,13,11,14),building('塔旁守夜屋','house',-44,34,15,12,6),
     building('断桥旧亭','ruin',-24,-29,12,10,4),
   ],[
-    evidence('s11-fire','熄灭的火盆',-14,18,'炭灰还是热的。守望人把最后几根引火木带下了塔，给过关的人照路。'),
   ],[],[obstacle('rock',45,-24,8,14,5),obstacle('wall',29,41,20,2,2),obstacle('tree',-48,41,4,4,8)]),
 
   S12: area('S12','铁誓残院','石廊穿过坍塌的礼堂，另一端可以看见采石场。','ruin','stone',144,132,p(77,78),[
     building('坍塌礼堂','ruin',-32,30,28,20,10),building('誓院记录侧室','ruin',33,30,22,16,6),
     building('南侧檐廊残段','ruin',-34,-14,24,10,5),
   ],[
-    evidence('s12-light','檐下的灯油',-12,4,'油碟边有一圈干净的爪印。风吹过石廊时，灯芯微微发红。'),
   ],[],
   [obstacle('rock',-45,-28,9,10,4),obstacle('wall',-34,43,30,2,3),obstacle('rock',46,43,6,6,4)]),
 
@@ -114,7 +111,6 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     building('露天采面旧支架','workshop',-33,31,24,18,8),building('工役登记棚','house',34,31,20,16,6),
     building('吊料机房','workshop',34,-30,20,16,7),
   ],[
-    evidence('s13-rope','磨亮的绞把',-33,15,'绞把旁有人写下了下井的路。先下矿梯，再沿西廊走，暗仓那边有出口。'),
   ],[],
   [obstacle('rock',-48,-25,9,22,7),obstacle('crate',47,-30,4,5,2),obstacle('rock',48,44,7,8,6)]),
 
@@ -122,6 +118,7 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     building('湿林主宅','house',-35,32,26,20,11),building('独立账房','house',35,32,22,18,7),
     building('林边马厩','barn',-35,-31,24,16,8),building('庄园守门屋','gate',35,-31,20,14,7),
   ],[
+    evidence('s14-huntroute','被转卖的猎径副图',-35,18,'猎径上标着几户人家的藏身处。账房低声说：“带去鹰背岩林的登记台，把这张猎契销了，督猎就得撤走。”'),
     evidence('s14-note','潮湿的纸条',15,0,'“粮车留在门外。让孩子先进来。”落款被水泡开了。'),
   ],[],
   [obstacle('wall',-54,29,2,32,3),obstacle('wall',54,29,2,32,3),obstacle('tree',57,-45,4,4,10)]),
@@ -228,14 +225,12 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     building('旧账架室','house',-30,27,22,16,5),building('看守卸货房','workshop',31,27,22,16,6),
     building('侧道货物棚','barn',31,-28,22,16,6),
   ],[
-    evidence('u101-ledger','潮湿的货单',-30,15,'一批旧铁门经这里送往沉钟闸室。收货人一栏画着一只手。'),
   ],[],
   [obstacle('rock',-47,-26,9,24,6),obstacle('crate',45,28,4,6,3)]),
 
   'U1-11': area('U1-11','沉钟闸室','南侧干阶通向旧排水绞盘，东面有一条水渠。','underground','cave',96,112,p(6.12,47.46),[
     building('沉钟闸架','ruin',19,39,10,6,5),building('旧排水绞盘','workshop',-23,37,7,5,4),
   ],[
-    evidence('u111-reflection','绞盘下的水光',-23,31,'绞盘上已经没有铁链，水里却垂着一道链影。你伸手一碰，影子碎成几片。'),
     object('u111-stair-rest','闸室入口的石阶平台','checkpoint',5,-43,'入口的石壁挡住了闸室里的动静，可以在灯下整备，再沿原路回暗仓。'),
   ],[],[
     obstacle('rock',-24,-39,25,30,6),obstacle('rock',24,-39,25,30,6),
@@ -252,11 +247,10 @@ export const BORDER_AREAS: Record<string, AreaDef> = {
     evidence('u102-mark','洞厅刻箭',-15,4,'箭头指向东北的石门。门闩松动了，可以从这里推开。'),
   ],[],[obstacle('rock',43,-24,12,22,8),obstacle('rock',-43,0,9,18,5)]),
 
-  'U1-03': area('U1-03','断链矿廊','支架间的矿道通往暗仓，北侧有一架固定梯。','underground','cave',144,116,p(80,57),[
+  'U1-03': area('U1-03','断链矿廊','支架间的矿道通往暗仓，北侧的矿梯被锁链吊起。','underground','cave',144,116,p(80,57),[
     building('西段支护工房','workshop',-33,27,24,16,6),building('矿梯机台','tower',33,27,16,16,10),
     building('东段旧工具间','house',33,-27,22,16,5),
   ],[
-    evidence('u103-mark','矿工的记号',-14,0,'“上面的梯子收走了就往西走。暗仓南边的石阶通磨坊。”'),
   ],[],
   [obstacle('rock',-49,-27,10,24,7),obstacle('wall',34,42,22,2,4)]),
 

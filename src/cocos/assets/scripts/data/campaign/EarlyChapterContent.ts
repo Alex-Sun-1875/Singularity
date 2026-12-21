@@ -3,6 +3,8 @@ import type {CampaignEventDef,CampaignChoiceDef} from './CampaignEvents';
 import {registerEarlyChapterText,type EarlyChapterMessage} from '../../campaign/locales/EarlyChapterText';
 import {isEarlyStateProp} from '../../campaign/common/EarlyChapterState';
 import {CHAPTER_EXPEDITIONS,expeditionClueId,expeditionEventId,expeditionPoint} from '../chapters/chapter-02/ChapterExpeditions';
+import {HIGHLAND_FRONT_IDA,HIGHLAND_FRONT_TAREK,HIGHLAND_RETURN_DRILL,HIGHLAND_RETURN_ROTATION,highlandMainStoryDescription} from '../chapters/chapter-02/MainBossStory';
+import {BORDER_FOREMAN,MAIN_STORY_BOSS_PACKS} from '../chapters/MainStoryBosses';
 
 type Extra=Omit<Partial<CampaignEventDef>,'id'|'area'|'label'|'description'|'objectiveHint'>&{objectiveHint?:readonly [string,string]};
 const messages:EarlyChapterMessage[]=[];
@@ -14,11 +16,39 @@ function event(id:string,area:string,label:string,description:string,english:str
  const result:CampaignEventDef={id,area,label:message(id+'.title',label,english),description:message(id+'.body',description,englishBody),sets:[flag(id)],...extra,objectiveHint:extra.objectiveHint?message(id+'.objectiveHint',...extra.objectiveHint):undefined};
  names.set(result,{label:id+'.title',description:id+'.body',objectiveHint:extra.objectiveHint?id+'.objectiveHint':undefined});return result;
 }
+const main=(...args:Parameters<typeof event>)=>event(...args);
 const side=(...args:Parameters<typeof event>)=>{const result=event(...args);result.optional=true;return result;};
 const controls=(id:string,correct:{label:string;body:string;en:string;enBody:string},wrong:{label:string;body:string;en:string;enBody:string}):CampaignChoiceDef[]=>[
  choice(id,'safe',correct.label,correct.body,correct.en,correct.enBody),
  choice(id,'retry',wrong.label,wrong.body,wrong.en,wrong.enBody,[],true),
 ];
+
+/** Main-route actions supplement the ten stable Journey task receipts. */
+export const EARLY_MAIN_EVENTS:CampaignEventDef[]=[
+ main('c2-front-voices','H01','问清末班工匠去了哪里','伊妲：「熔镜事故那晚，我在驿门接人。末班有两个名字没人应。」\n塔克：「我签的是车数，交回来的报告上却写着『全部离场』。」布伦把驿图转过来，点了点工位和军械共用的线路：「灯一灭，末班的人怎么走？」','Find out what happened to the last shift','Ida: “I met the evacuees at the inn the night the mirror failed. Two people on the last shift never answered.”\nTarek: “I signed for the wagons. The report that came back said ‘all clear.’” Bren turns the map and traces the power line shared by the workshop and the armory. “How were they supposed to get out when the lights died?”',{requires:['journey:task:highland-front'],at:{x:22,z:-12},choices:[
+  choice('c2-front-voices','ida','请伊妲带上撤离名册','伊妲圈出末班两个空格：「交接岗留过一盏灯。去问守灯的人。」','Ask Ida to bring the evacuation list','Ida circles two blanks on the last shift. “The handover post kept a lamp lit. Ask the person who tended it.”',[HIGHLAND_FRONT_IDA]),
+  choice('c2-front-voices','tarek','请塔克带上他签过的事故报告','塔克把报告折到签名那一页：「我跟你走。那晚漏问的话，到了路口我来问。」','Ask Tarek to bring the report he signed','Tarek folds the report open at his signature. “I’ll go with you. At the road I’ll ask what I should have asked that night.”',[HIGHLAND_FRONT_TAREK]),
+ ]}),
+ main('c2-order-seal','H01','比对征用令的日期与封印','征用令上的班组印记晚于签发日期。保留封扣和两个日期，才能在路口问清是谁改了报告。','Compare the order date and seal','The crew’s seal was made after the order was issued. Keep the seal and both dates so the road watch can identify the amendment.',{requires:[flag('c2-front-voices')],at:{x:-24,z:-8},descriptionFor:flags=>highlandMainStoryDescription('c2-order-seal',flags),choices:controls('c2-order-seal',{label:'保留封扣，分别记录两处日期',body:'封扣和两个日期都留了下来。布伦指出押运车的交接点，叫你去找当晚留守的人。',en:'Preserve the seal and record both dates',enBody:'Both dates and the seal survive intact. Bren marks the wagon handover and tells you who was on watch.'},{label:'先撕去错印再核对',body:'伊妲按住纸角：「这是末班的章。刮了它，谁都能说那页早就写好了。」',en:'Tear off the mistaken stamp first',enBody:'Ida presses down the corner. “That was the last shift’s seal. Scrape it off and anyone could claim the entry was written before the accident.”'})}),
+ main('c2-order-road','H02','在交接路口核验原令','拾荒兽围着一辆熄火的货车。清出道路后，和当晚留守的工匠核对新封泥、出车时间和漏记的两个人。','Verify the order at the handover road','Scavengers circle an abandoned wagon. Clear the road, then ask the worker on watch about the new seal, when the wagon left, and the two people missing from the report.',{requires:[flag('c2-order-seal')],defeatIds:['early-order-a','early-order-b'],at:{x:22,z:-12}}),
+ main('c2-stop-west','H03','先断开西侧过载镜组','西侧镜架的红色读数来自军用抽取线，出口灯只需要少量余热。先断开军用抽取，再固定镜架，避免让整个撤离通道陷入黑暗。','Disconnect the west military draw','The military circuit is overloaded, while the exit lamps need only waste heat. Disconnect the military draw first.',{requires:['journey:task:highland-workers'],at:{x:-22,z:8},choices:controls('c2-stop-west',{label:'切断军用抽取，保留出口照明',body:'过载读数下降，出口灯仍然亮着。工匠可以沿灯架离开。',en:'Disconnect military extraction and keep the exit lights',enBody:'The overload falls while the exit lights remain on.'},{label:'把军用和照明总线同时切断',body:'工位会失去全部照明。先按管线标记分开两条支路，再重新操作。',en:'Cut both power branches at once',enBody:'That would darken the evacuation route. Separate the two marked branches first.'})}),
+ main('c2-stop-east','H03','从另一侧确认工位已经停稳','西侧停机后，走到东侧读取残余压力。把释放轮停在回退刻线，不追求把压力强行压到零；工位必须还能安全恢复。','Verify the workshop from the east','Read the residual pressure from the other side and stop at the reversible mark rather than forcing it to zero.',{requires:[flag('c2-stop-west')],at:{x:24,z:12}}),
+ main('c2-witness-safe','H06','把证人交给他认可的接应者','证人拒绝再被当作征用名单的一项。请他自己核对接应者，确认能从同一条路返回，再交出你记录的口述副本。','Let the witness choose the receiving party','Ask the witness to verify the receiving party and return route before sharing a copy of the testimony.',{requiresReceipts:{'chapter2:quarry-rescue:choice':'witness'},at:{x:22,z:-10},sets:[flag('c2-witness-safe'),'early:main-c2-evidence-safe']}),
+ main('c2-ledger-safe','H07','让货签在现场得到公开核验','货签记着不存在的班次和同一批被重复征用的工具。把副本给工匠保留，再让前哨值守者核对原件，不要求销毁证据才放行。','Verify the cargo tags openly','Let the workers keep a copy, then compare the tags with the outposts records without destroying the evidence.',{requiresReceipts:{'chapter2:quarry-rescue:choice':'ledger'},at:{x:-24,z:10},sets:[flag('c2-ledger-safe'),'early:main-c2-evidence-safe']}),
+ main('c2-post-settle','H07','前哨放行以后仍要有人接应','无论你通过交涉、切警报还是战斗进入前哨，留在近侧的人仍需要明确去向。把撤离人数与封存军械分开登记，再恢复一条回程线。','Settle the outpost after passage','After parley, sabotage or battle, separate the evacuation list from sealed armaments and reopen a return line.',{requires:['journey:task:highland-ridge'],at:{x:24,z:12},choices:[choice('c2-post-settle','people','先安排居民接应，再封存军械','近侧居民有了不穿过军械场的接应点。军械另行封存，不再混入人员名单。','Arrange reception before sealing the armaments','Residents have a receiving point away from the armaments yard.',['early:post-people']),choice('c2-post-settle','isolate','先隔离异常军械，再开放接应线','异常军械被隔离在值守者看得到的位置，居民沿另一侧返回。两条记录都保留。','Isolate unstable armaments before opening reception','Armaments are isolated under observation while residents use the other route.',['early:post-isolate'])]}),
+ main('c2-command-source','H07','查清谁在停机后要求继续抽取','布伦从石柜里找到两份记录。旧刻写着「留出口灯，人员先行。外侧可以中止接触」。事故报告在「全部离场」后添了「继续抽取」，用的正是路口核过的末班印。\n塔克指着自己的签名：「这句话让值守的人继续拉电。把我的签名和旧刻一起抄下来。」','Find who ordered extraction to continue','Bren finds two records in the cabinet. The old engraving reads, “Keep the exit lamps lit. People leave first. Contact can be ended from outside.” The accident report adds “continue extraction” after “all clear,” under the seal checked at the road.\nTarek points to his own signature. “The watch kept the power on because of that line. Copy my signature alongside the old order.”',{requires:[flag('c2-post-settle')],at:{x:-22,z:-8},choices:controls('c2-command-source',{label:'把旧刻和带签名的加注一并抄下',body:'伊妲抄下旧刻上的撤离和中止条件。塔克在自己的签名旁补上末班漏记的两个人。布伦说，照旧刻的限制去试三誓阵。',en:'Copy the engraving and the signed amendment',enBody:'Ida copies the old evacuation and withdrawal terms. Tarek adds the two omitted names beside his signature. Bren will test those terms at the array.'},{label:'只摘下「继续抽取」那一句',body:'布伦指向两处刻痕：「那句是后来加的。再看看旧刻，三誓阵认的是上面原有的命令。」',en:'Copy only “continue extraction”',enBody:'Bren points between the two records. “That was added later. Read the old engraving again. The array answers to the orders cut there.”'})}),
+ main('c2-oath-aftermath','U1-06','让阵列停止后的现场回应选择','停机或战斗都已经解决了阵列。现在确认工位照明、通道与旧记录仍能分别保存，避免把击败守卫当作完成所有善后。','Inspect the array after resolution','After shutdown or battle, preserve the lighting, passage and records as separate outcomes.',{requires:['journey:task:highland-oath'],at:{x:22,z:-8},choices:[choice('c2-oath-aftermath','seal','封住危险供能，保留通道','危险的抽取线被封住，工位通道仍可折返，旧记录保存在只读侧。','Seal the unsafe draw while retaining passage','Unsafe extraction is sealed, with passage and read-only records retained.',['early:oath-sealed']),choice('c2-oath-aftermath','record','保留隔离的只读供能记录','你保留只读记录，同时把控制侧隔离；这份记录不授予任何人的控制权。','Keep isolated read-only power records','The control side is isolated. Read-only records grant no control over the sentinels.',['early:oath-read-only'])]}),
+ main('c2-pressure-return','U1-07','从退路核验泄压能否真正回退','泄压后沿侧廊走到回退轮，分别核验关闭与恢复两道刻线。中止不会伤害工位，也不会把留守者重新锁进炉内。','Test pressure recovery from the fallback','Walk to the return wheel and verify shutdown and restoration marks without trapping anyone in the furnace.',{requires:['u107_furnace_stopped',flag('c2-oath-aftermath')],at:{x:24,z:12}}),
+ main('c2-contact-failsafe','U1-08','试拉外闸，让出口灯继续亮','核心重复了旧名册上的错字。伊妲收起纸，请你在外侧试拉闸柄，看看声音能否停下、出口灯能否继续亮。','Test the outside lever and keep the lamps lit','The core repeats a misspelled name from the old roll. Ida asks you to pull the outside lever and check that the voice stops while the exit lamps stay lit.',{requires:['m4_contact'],at:{x:24,z:12},descriptionFor:flags=>highlandMainStoryDescription('c2-contact-failsafe',flags),choices:[
+  choice('c2-contact-failsafe','pause','拉闸结束接触，暂不约下次','闸柄落下。那个名字只念到一半，出口灯还亮着。伊妲合上记录簿，把排期那格留空。','End contact and leave the next session unscheduled','The lever drops. The name cuts off halfway through while the exit lamps stay lit. Ida closes the log with the next session blank.',['early:contact-paused']),
+  choice('c2-contact-failsafe','consent','拉闸结束接触，下次到场后重新问过每个人','闸柄落下，声音停了，出口灯还亮。布伦在下一页写下：「有人喊停，外闸照拉。要重开，先问过每个人。」','End contact and ask for everyone’s consent next time','The lever drops. The voice stops and the exit lamps stay lit. Bren writes, “If anyone calls stop, pull the outside lever. Ask everyone before opening contact again.”',['early:contact-consent']),
+ ]}),
+ main('c2-inn-return','H01','更正事故记录，交接外闸钥匙','塔克带回那份写着「全部离场」的原报告，伊妲逐行读回撤离名单。布伦把外闸钥匙放到桌上，等你和大家定下值守的人。','Correct the accident record and hand over the outside key','Tarek brings back the original “all clear” report and Ida reads back the evacuation roll. Bren sets the outside gate key on the table and waits for everyone to agree who keeps it.',{requires:[flag('c2-contact-failsafe'),flag('c2-pressure-return'),'early:main-c2-evidence-safe'],at:{x:22,z:-12},descriptionFor:flags=>highlandMainStoryDescription('c2-inn-return',flags),experience:1600,gold:220,iron:16,runes:4,cores:1,choices:[
+  choice('c2-inn-return','rotation','请伊妲和塔克先排起双人轮班','伊妲和塔克各守一处，任何一人都可以叫停。布伦看着他们交接了第一班钥匙。','Put Ida and Tarek on the first shared watch','Ida and Tarek watch separate posts and either can call a stop. Bren oversees the first handoff of the key.',[HIGHLAND_RETURN_ROTATION]),
+  choice('c2-inn-return','drill','让守灯人保管钥匙，请她和女儿带大家演练','守灯人拿走钥匙。她女儿报灯号，塔克试闸，伊妲沿还亮着的灯清点回程的人。','Give the key to the lamplighter and let her family lead a drill','The lamplighter takes the key. Her daughter calls the signal, Tarek tests the lever, and Ida counts everyone along the lit return route.',[HIGHLAND_RETURN_DRILL]),
+ ]}),
+];
+
 export interface EarlySideQuest {id:string;chapter:number;name:string;reward:string;steps:readonly string[]}
 export const EARLY_SIDE_EVENTS:CampaignEventDef[]=[
  side('side-lantern-request','S06','艾娜：营地的第二盏灯','奥林回营后，艾娜发现旧诱兽线仍指向帐篷背面。她不希望父亲再次独自去守路，请你们一起核验新的值守路线。','Eina: The camps second lamp','After Orins return, Eina finds an old lure line still pointing at the camp. Check a new watch route together.',{requires:['dg:letter-complete'],at:{x:22,z:-12},actor:'early-npc-eina',actorModel:'npc-eina'}),
@@ -105,6 +135,53 @@ export const EARLY_EXPLORATION_EVENTS:CampaignEventDef[]=EARLY_INVESTIGATIONS.fl
  ];
 });
 
+const fieldPoint=(id:string,area:string,after:string,at:Point,zh:[string,string],en:[string,string],control?:[Parameters<typeof controls>[1],Parameters<typeof controls>[2]])=>
+ main(id,area,...zh,...en,{requires:[after],at,...(control?{choices:controls(id,...control)}:{})});
+
+/** Short field actions connect the active fronts and the evacuation work. */
+EARLY_MAIN_EVENTS.push(
+ fieldPoint('c2-field-cargo','H11',flag('c2-order-road'),{x:-26,z:-12},['查铁契公署的两套货号','路口原令写的是器械，公署却把轮值工匠列进了同一批次。核对外墙货牌，追查交接簿。'],['Read the two freight numbers','The order lists machines. The yard tags put workers in the same shipment. Read the tags before checking the register.']),
+ fieldPoint('c2-field-yard','H11',flag('c2-field-cargo'),{x:26,z:12},['清出公署交接院，保留原簿','在交接院击退看守与游荡兽，再比对原簿的空栏和实际货位。把工匠从器械转运项中分开。'],['Secure the contract yard and retain the register','Clear the guards and wildlife, then compare empty ledger entries with the marked bays. Separate workers from machinery transfers.']),
+ fieldPoint('c2-field-hoist-mark','H05','journey:task:highland-hunt',{x:-23,z:11},['沿井架读停机卡位','抬升回程仍被载荷压着。先观察近侧停机刻线，再绕到井口侧检查避让槽。'],['Inspect the hoist stop mark','The return path is still loaded. Read the near stop mark before checking the recess at the shaft.']),
+ fieldPoint('c2-field-hoist','H05',flag('c2-field-hoist-mark'),{x:24,z:-12},['打开封炉矿井的检修面','击退井架下的兽群和矿械，确认载荷已停在白线，再开放井侧检修面。'],['Open the mine service landing','Drive off the beasts and machinery. Confirm that the load rests within the white line before opening the service landing.'],[
+  {label:'先落卡销固定载荷，再开检修面',body:'载荷固定，检修面朝远离井口的一侧打开。',en:'Pin the load, then open the service landing',enBody:'The load is pinned and the landing opens away from the shaft.'},
+  {label:'先打开检修面，再尝试卡住载荷',body:'载荷仍在移动。先用白线旁的卡销固定。',en:'Open the landing before pinning the load',enBody:'The load is still moving. Secure the pin beside the white mark first.'},
+ ]),
+ fieldPoint('c2-field-beacon-mark','H14','early:main-c2-evidence-safe',{x:-24,z:-9},['找到岩林中断掉的路标','从工匠留下的记号找到受损的避难方向牌。油灯还亮着，破坏集中在支路接头。'],['Find the broken sign in the ridge woods','Follow the workers marks to the shelter sign. Its lamp still works. The damage is at the branch fitting.']),
+ fieldPoint('c2-field-beacon','H14',flag('c2-field-beacon-mark'),{x:24,z:13},['清理岩林岔口并复位路标','清除岔口的两群游荡怪，转回受损的路标，给撤离者留出避开军车的方向。'],['Clear the ridge junction and reset the sign','Clear both groups of wildlife. Turn the damaged sign back so evacuees can avoid the army wagons.']),
+ fieldPoint('c2-field-carving','H13',flag('c2-field-beacon'),{x:-24,z:-11},['从风蚀石廊读第一段誓文','新令牌只抄了高处的末行。沿保护工匠的原刻寻找下半段，记下证据的石面位置。'],['Read the first oath in the wind-cut gallery','The new token quotes only the upper line. Record the original worker-protection clause and where it is carved.']),
+ fieldPoint('c2-field-inscription','H13',flag('c2-field-carving'),{x:24,z:12},['清出石廊远端，完成誓文拓记','击退远端游荡群，从背风面拓下能中止接触的原文，另记现代供能批注。'],['Clear the far gallery and copy the oath','Drive off the wildlife. Copy the original right to end contact and record the modern power annotation separately.']),
+ fieldPoint('c2-field-supply','H12',flag('c2-field-inscription'),{x:-24,z:12},['核对北岗的临时军需签','同一箱零件在北岗签成了两班矿工。读出两个出发点，去装卸面保住原签。'],['Check the north-post freight tags','One crate has been logged as two mining crews. Read both dispatch points and recover the original tags at the loading yard.']),
+ fieldPoint('c2-field-outpost','H12',flag('c2-field-supply'),{x:24,z:-12},['清出北岗装卸面，留下公开副本','击退装卸面警戒组和附近游荡兽，核对铆钉下的原号，把证据抄在值守台。'],['Clear the north-post loading yard and leave a public copy','Defeat the yard guard and nearby wildlife. Match the riveted number and leave a copy with the watch.']),
+ fieldPoint('c2-field-rope-mark','H15',flag('c2-command-source'),{x:-24,z:-12},['看清吊崖货索和撤离索','两条索在崖边交叉，只有靠山一条留有独立锚扣。标出受力方向，再去远端固定撤离索。'],['Distinguish the freight and evacuation ropes','The two lines cross at the cliff. Only the uphill line has a separate anchor. Read the load direction before securing the far end.']),
+ fieldPoint('c2-field-rope','H15',flag('c2-field-rope-mark'),{x:24,z:13},['夺回远端锚扣，接上撤离索','清理堵在吊崖锚点的怪群并打退巡逻兵。使用独立锚扣，把撤离索从货索上解开。'],['Clear the far anchor and secure the evacuation line','Clear the creatures and drive off the patrol. Secure the evacuation line to its independent anchor.']),
+ fieldPoint('c2-field-roadpost','H16',flag('c2-field-rope'),{x:-24,z:12},['沿古道路碑核对送令方向','路碑的老刻线指向回程，补画的新箭头却指向废窑。保留两重描线，沿新线找供能分支。'],['Read the dispatch directions on the old road','The original road mark points back, while the new arrow points to the kiln. Record both and trace the new power branch.']),
+ fieldPoint('c2-field-kiln-intake','H17',flag('c2-field-roadpost'),{x:-22,z:-15},['观察废窑新旧两条引火槽','冷灰覆盖着旧槽，新槽还残留军用抽取的红渣。沿残渣找源头，保留旧槽供回撤照明。'],['Compare old and new kiln channels','The old channel holds cold ash. Red slag marks the military branch. Trace it while preserving the old lighting line.']),
+ fieldPoint('c2-field-kiln','H17',flag('c2-field-kiln-intake'),{x:24,z:-12},['击退东窑敌群，封存抽取支线','在东侧清出窑口兽群和控制面。把新支线封在红线外，带着证据从古道回撤。'],['Clear the east kiln and isolate extraction','Clear the wildlife and control point on the east side. Seal the new branch outside the red mark and take the evidence back along the old road.']),
+ fieldPoint('c2-field-road-return','H16',flag('c2-field-kiln'),{x:22,z:-10},['更新古道的回撤记号','带回东侧接头实样，划清已停机的窑口与北侧兽穴。把可回撤的一侧留给后面的工匠。'],['Update the old roads return marks','Bring back the east junction sample. Mark the shut kiln and the northern den separately so workers can take the safe return.']),
+ fieldPoint('c2-field-winch-mark','U1-09','u107_furnace_stopped',{x:-24,z:-10},['到悬链井核对回程井标','炉槽已降压。沿旧工作道到悬链井，先看负载牌与应急照明，找出不会重新加压的回程。'],['Check the return marks at the winch shaft','The furnace is depressurised. Read the shaft load plate and emergency lamps before opening a route that leaves it that way.']),
+ fieldPoint('c2-field-winch','U1-09',flag('c2-field-winch-mark'),{x:24,z:12},['清出悬链井，试开回程拉杆','清理井台的巡检机与野兽，再试开回程拉杆，确认照明保持、旧炉读数不升。'],['Clear the winch platform and test its return lever','Clear the machines and wildlife, then test the return lever. Check that the lamps stay on and furnace pressure stays down.'],[
+  {label:'接应急余热线，再轻拉回程杆',body:'灯亮，回程杆可动，旧炉没有重新加压。',en:'Connect emergency heat and ease the return lever',enBody:'The lamp stays on, the lever moves, and furnace pressure holds.'},
+  {label:'重新接通炉压，强行拉开回程杆',body:'炉压开始上升。松杆，切换到应急余热线。',en:'Reconnect furnace pressure and force the lever',enBody:'Pressure begins to rise. Release the lever and switch to emergency heat.'},
+ ]),
+);
+
+for(const expedition of CHAPTER_EXPEDITIONS){
+ const {id,title,briefing,briefingAt,opensAfter,clues,controls:sites}=expedition;
+ const brief=expeditionEventId(id,'brief');
+ EARLY_MAIN_EVENTS.push(main(brief,clues[0].area,title[0],briefing[0],title[1],briefing[1],{requires:[opensAfter],at:expeditionPoint(briefingAt)}));
+ for(const [index,site] of sites.entries()){
+  const area=clues[index+1].area,controlId=expeditionEventId(id,'control-'+index),clearId=expeditionEventId(id,'clear-'+index);
+  const choices=controls(controlId,
+   {label:site.right[0],body:site.result[0],en:site.right[1],enBody:site.result[1]},
+   {label:site.wrong[0],body:site.retry[0],en:site.wrong[1],enBody:site.retry[1]});
+  EARLY_MAIN_EVENTS.push(
+   main(controlId,area,site.title[0],site.prompt[0],site.title[1],site.prompt[1],{at:expeditionPoint(site.at),requires:[flag(brief)],requiresReceipts:{['treasure:clue:'+expeditionClueId(id,index)]:true},choices}),
+   main(clearId,area,site.clearTitle[0],site.response[0],site.clearTitle[1],site.response[1],{at:expeditionPoint(site.responseAt),requires:[flag(controlId)]}),
+  );
+ }
+}
+
 interface EarlyPack {area:string;requires:string[];enemies:EnemySpawn[]}
 const pack=(area:string,requires:string[],prefix:string,templateId:string,level:number):EarlyPack=>({area,requires,enemies:[{id:'early-'+prefix+'-a',kind:'raider',templateId,contentId:templateId,level,x:-24,z:18},{id:'early-'+prefix+'-b',kind:'raider',templateId,contentId:templateId,level,x:-19,z:19}]});
 const pacingPack=(area:string,eventId:string,requires:string[],level:number,at:Point,templates:string[]):EarlyPack=>({
@@ -113,22 +190,52 @@ const pacingPack=(area:string,eventId:string,requires:string[],level:number,at:P
   x:at.x+(index%3-1)*6,z:at.z+Math.floor(index/3)*15,
  })),
 });
-const pacingPacks:Record<string,EarlyPack>={};
+const pacingPacks:Record<string,EarlyPack>={
+ 'c2-stop-west':pacingPack('H03','c2-stop-west',['journey:task:highland-workers'],12,{x:-3,z:13},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
+ 'c2-quarry-survey':pacingPack('H04','c2-quarry-survey',[],14,{x:-12,z:-16},['BEAST_SCREE_HOUND','BEAST_SCREE_HOUND','MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER']),
+ 'c2-oath-aftermath':pacingPack('U1-06','c2-oath-aftermath',['journey:task:highland-oath'],17,{x:18,z:9},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB']),
+ 'c2-pressure-return':pacingPack('U1-07','c2-pressure-return',['u107_furnace_stopped'],18,{x:13,z:12},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER','BEAST_ASH_SPITTER']),
+};
+const fieldPack=(area:string,eventId:string,after:string,level:number,at:Point,templates:string[]):EarlyPack=>({
+ ...pacingPack(area,eventId,[flag(after)],level,at,templates),
+});
+Object.assign(pacingPacks,{
+ 'c2-field-yard':fieldPack('H11','c2-field-yard','c2-field-cargo',12,{x:18,z:4},['R2-2','R2-1','R2-3','R2-3']),
+ 'c2-field-hoist':fieldPack('H05','c2-field-hoist','c2-field-hoist-mark',14,{x:19,z:-12},['MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','R2-3']),
+ 'c2-field-outpost':fieldPack('H12','c2-field-outpost','c2-field-supply',15,{x:18,z:-6},['R2-2','R2-4','R2-1','R2-3']),
+ 'c2-field-rope':fieldPack('H15','c2-field-rope','c2-field-rope-mark',17,{x:18,z:9},['R2-2','R2-1','R2-3','R2-3']),
+ 'c2-field-kiln':fieldPack('H17','c2-field-kiln','c2-field-kiln-intake',17,{x:17,z:-12},['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER','BEAST_ROCK_SCORPION']),
+ 'c2-field-winch':fieldPack('U1-09','c2-field-winch','c2-field-winch-mark',18,{x:18,z:10},['MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','R2-4','BEAST_ASH_SPITTER']),
+});
+for(const {id,clues,controls:sites} of CHAPTER_EXPEDITIONS)for(const [index,site] of sites.entries()){
+ const controlId=expeditionEventId(id,'control-'+index),eventId=expeditionEventId(id,'clear-'+index);
+ pacingPacks[eventId]={...pacingPack(clues[index+1].area,eventId,[flag(controlId)],site.guardLevel,expeditionPoint(site.guardAt),[...site.guards])};
+}
 export function pacingFightEnemies(eventId:string):readonly EnemySpawn[]{
  return pacingPacks[eventId]?.enemies??[];
 }
 export function validatePacingFightProgress(receipts:Record<string,string|number|boolean>):void {
  for(const [eventId,fight] of Object.entries(pacingPacks)){
-  const resolved=`campaign:${eventId}`;
+  const resolved=eventId==='c2-quarry-survey'?'chapter2:quarry-rescue:survey':`campaign:${eventId}`;
   if(receipts[resolved]===true&&fight.enemies.some(enemy=>receipts[`kill:${fight.area}:${enemy.id}`]!==true))throw new Error('章节狩猎缺少真实击杀凭证');
  }
 }
 export const EARLY_CONTENT_PACKS:EarlyPack[]=[
+ ...MAIN_STORY_BOSS_PACKS,
+ // The high road stays optional. The sentry and the two guards defend
+ // different bends, away from the packs on the valley floor.
+ {area:'S08',requires:[],enemies:[
+  {id:'s08-pass-warden',kind:'raider',templateId:'R1-1',contentId:'R1-1',level:4,x:35,z:-5},
+  {id:'s08-pit-archer',kind:'archer',templateId:'R1-4',contentId:'R1-4',level:4,x:15,z:-6},
+  {id:'campaign-S08-R1-1-3',kind:'raider',templateId:'R1-1',contentId:'R1-1',level:4,x:14,z:-10},
+ ]},
  pack('S19',[flag('side-lantern-request')],'lantern','BEAST_DUSK_HOUND',6),
  pack('S07',[flag('side-water-request')],'water','BEAST_CAVE_SPIDER',6),
  pack('S08',[flag('side-valley-request')],'valley','BEAST_RED_FANG',7),
+ pack('H02',[flag('c2-order-seal')],'order','BEAST_SCREE_HOUND',11),
  pack('H04',[flag('side-repairs-request')],'repairs','BEAST_CAVE_SPIDER',14),
  pack('H17',[flag('side-ledger-number')],'ledger','BEAST_ROCK_SCORPION',16),
+ ...Object.values(pacingPacks),
 ];
 const packsByEnemy=new Map(EARLY_CONTENT_PACKS.flatMap(p=>p.enemies.map(enemy=>[enemy.id,p] as const)));
 const packsByArea=new Map<string,typeof EARLY_CONTENT_PACKS>();
@@ -139,9 +246,9 @@ for(const pack of EARLY_CONTENT_PACKS){
 }
 export function earlyEnemyActive(id:string,flags:Record<string,boolean>){
  const pack=packsByEnemy.get(id);
- return !pack||pack.requires.every(key=>flags[key]);
+ return !pack||pack.requires.every(key=>flags[key])||id===BORDER_FOREMAN.spawn&&!!flags['egg-road-delivery'];
 }
-export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>,enemies:readonly {id:string;hp?:number;respawnSeconds?:number}[],result:EnemySpawn[]=[]):EnemySpawn[]{
+export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,receipts:Record<string,string|number|boolean>,enemies:readonly {id:string;bossId?:string;hp?:number;respawnSeconds?:number}[],result:EnemySpawn[]=[]):EnemySpawn[]{
  result.length=0;
  const packs=packsByArea.get(area.id);
  if(!packs)return result;
@@ -151,7 +258,7 @@ export function earlyPendingSpawns(area:AreaDef,flags:Record<string,boolean>,rec
   if(!earlyEnemyActive(pack.enemies[0].id,flags))continue;
   const start=result.length;
   for(const enemy of pack.enemies){
-   if(!enemies.some(current=>current.id===enemy.id)&&receipts[`kill:${area.id}:${enemy.id}`]!==true)result.push(enemy);
+   if(!enemies.some(current=>current.id===enemy.id||enemy.bossId&&current.bossId===enemy.bossId)&&receipts[`kill:${area.id}:${enemy.id}`]!==true)result.push(enemy);
   }
   const pending=result.length-start;
   if(!pending)continue;
@@ -172,10 +279,10 @@ const clearAt=(area:AreaDef,p:Point,radius=1.6)=>Math.abs(p.x)<area.width/2-5&&M
 const STATE_COURTYARD_POINTS:Record<string,Point>={
  'side-water-turn':{x:0,z:-4},'side-lantern-lamp':{x:0,z:-4},
  'side-forge-bench-test':{x:-12,z:-4},'side-repairs-settle':{x:12,z:-4},'side-ledger-settle':{x:0,z:10},
- 'side-water-request':{x:6.3,z:1.65},'side-water-settle':{x:3.6,z:2.75},
+ 'c1-town-return':{x:-6.7,z:-3.9},'side-water-request':{x:6.3,z:1.65},'side-water-settle':{x:3.6,z:2.75},
  'explore-return-tools-survey':{x:-3.1,z:3.4},'explore-return-tools-operate':{x:7.25,z:4.0},
- 'field-lamp-fallback':{x:-12,z:-14},'side-repairs-lamp':{x:12,z:-14},
-
+ 'c2-stop-west':{x:-12,z:-4},'c2-stop-east':{x:12,z:-4},'field-lamp-fallback':{x:-12,z:-14},'side-repairs-lamp':{x:12,z:-14},
+ 'c2-pressure-return':{x:0,z:-4},'c2-contact-failsafe':{x:0,z:-4},'c2-post-settle':{x:0,z:-4},
 };
 export function earlyStateCutoutClear(area:AreaDef,p:Point):boolean {
  // Mirrors FlatWorldLayers' facing-card span for positionCamera's (15,20,18)
@@ -197,7 +304,7 @@ function freePoint(area:AreaDef,desired:Point,occupied:Point[],stateProp=false):
 /** Install after the ordinary campaign and ecology. Packs stay dormant until
  * their saved trigger, and their static identities remain available to saves. */
 export function installEarlyChapterContent(areas:Record<string,AreaDef>):void {
- const all=[...EARLY_SIDE_EVENTS,...EARLY_EXISTING_SIDE_EVENTS,...EARLY_EXPLORATION_EVENTS];
+ const all=[...EARLY_MAIN_EVENTS,...EARLY_SIDE_EVENTS,...EARLY_EXISTING_SIDE_EVENTS,...EARLY_EXPLORATION_EVENTS];
  for(const area of Object.values(areas)){
   const authored=new Set(all.filter(def=>def.area===area.id).map(def=>'event-'+def.id));
   const occupied:Point[]=area.objects.filter(object=>!authored.has(object.id)).map(object=>({x:object.x,z:object.z}));

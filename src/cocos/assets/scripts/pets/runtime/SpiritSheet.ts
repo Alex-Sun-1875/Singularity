@@ -22,12 +22,12 @@ export const spiritTone=(entry:SpiritEntry)=>tierColors[entry.stars];
 export const tierColor=(entry:SpiritEntry)=>F.color(spiritTone(entry));
 const frames=new FrameCache();
 type Art='portrait'|'ready'|'scene';
-const atlas='portraits/spirit-bestiary-v1';
+export const SPIRIT_PORTRAITS='portraits/spirit-bestiary-v1';
 
 // Crop the source rectangle instead of distorting the art or creating a mask per card.
 async function paint(sprite:Sprite,e:SpiritEntry,aspect:number,mode:Art){
  const owner=sprite.node,wide=e.stars===1&&mode!=='portrait';
- const path=wide?'portraits/spirit-'+e.id+'-'+mode:atlas;
+ const path=wide?'portraits/spirit-'+e.id+'-'+mode:SPIRIT_PORTRAITS;
  const sheet=await UiSkin.frame(path,0,owner);
  if(!isValid(owner,true))return;
  const key=path+':'+e.id+':'+aspect.toFixed(4);
@@ -46,17 +46,17 @@ async function paint(sprite:Sprite,e:SpiritEntry,aspect:number,mode:Art){
 }
 function art(node:Node,e:SpiritEntry,w:number,h:number,mode:Art){
  const image=node.addComponent(Sprite);image.sizeMode=Sprite.SizeMode.CUSTOM;
- void paint(image,e,w/h,mode).catch(error=>{
+ const ready=paint(image,e,w/h,mode).catch(error=>{
   if(!isValid(node,true))return;
-  if(mode!=='portrait'&&e.stars===1)void paint(image,e,w/h,'portrait').catch(err=>console.warn('[SpiritPortrait]',err));
+  if(mode!=='portrait'&&e.stars===1)return paint(image,e,w/h,'portrait').catch(err=>console.warn('[SpiritPortrait]',err));
   else console.warn('[SpiritPortrait]',error);
  });
- return image;
+ return {image,ready};
 }
 export function spiritPortrait(hud:Hud,entry:SpiritEntry){
  return (parent:Node,size:number)=>{
   const node=hud.node('SpiritPortrait',parent,0,0,size,size);
-  art(node,entry,size,size,'portrait');return node;
+  return art(node,entry,size,size,'portrait').ready;
  };
 }
 export type SpiritFilter='all'|'attack'|'guard'|'owned'|'ready'|'train';
@@ -123,7 +123,7 @@ export class SpiritSheet extends RpgPanel {
   this.line(this.panel,text,(this.headLeft+this.headRight)/2,this.headerY+4*this.u,this.headRight-this.headLeft,20,C.goldLight);
  }
  photo(parent:Node,e:SpiritEntry,x:number,y:number,w:number,h:number,mode:Art='portrait'){
-  return art(this.hud.node('SpiritPortrait',parent,x,y,w,h),e,w,h,mode);
+  return art(this.hud.node('SpiritPortrait',parent,x,y,w,h),e,w,h,mode).image;
  }
  skin(id:keyof typeof SPIRIT_ART,parent:Node,x:number,y:number,w:number,h:number,tint:Color=Color.WHITE){
   const node=this.hud.node('SpiritArt:'+id,parent,x,y,w,h),s=node.addComponent(Sprite);

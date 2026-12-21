@@ -6,9 +6,9 @@ const messages = {
     "冒险日志",
     "Adventure journal"
   ],
-  "ui.riverTitle": ["护送完成","Escort completed"],
-  "ui.riverFinish": ["弥菈已经抵达关外驯兽营。","Mira has arrived at the camp."],
-  "ui.finishDescription": ["护送委托已结清，可以沿原路返回。","The escort is complete. You can retrace your steps."],
+  "ui.riverTitle": ["第三章 · 沉钟回响完成","Chapter 3 · Echoes of the Sunken Bell Complete"],
+  "ui.riverFinish": ["归帆镇收回了名册。你可以继续调查河湾、挑战首领或完成支线。第四章敬请期待。","The roll is back in town. Explore the bay, revisit bosses or finish side quests. Chapter 4 is coming soon."],
+  "ui.finishDescription": ["断岳山驿的交接已完成，可以继续探索高地和完成支线。","The highland handover is complete. You can keep exploring or finish side quests."],
   "ui.tab.main": [
     "主线",
     "Main"

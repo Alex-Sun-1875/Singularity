@@ -3,7 +3,7 @@ import type {Hud} from '../../app/Hud';
 import {gemBank,showRewardPanel,type RewardAction,type RewardItem} from '../../shared/ui/RewardPanel';
 import {welcomeText as t} from '../../shared/i18n/WelcomeDrawText';
 import {rewardText as R} from '../../shared/i18n/RewardText';
-import {WELCOME_STACKS} from '../../data/treasure/WelcomeChests';
+import {chestBatchSize,WELCOME_STACKS} from '../../data/treasure/WelcomeChests';
 import {spiritNotes} from '../../pets/locales/SpiritBestiaryText';
 import {spiritPortrait} from '../../pets/runtime/SpiritBestiaryPanel';
 import {backpackStack,type WelcomeAction} from '../../economy/common/WelcomeDraw';
@@ -53,8 +53,9 @@ export function renderGiftPanel(hud:Hud,game:GameSession,menu:string){
  if(next)actions.push({label:choose,action:base+':'+next.i});
  else{
   // Keep the previous quantity as the primary action.
-  if(remaining)actions.push({label:t.more,action:cmd('open')+':1'});
-  if(remaining>=10)actions.splice(single?1:0,0,{label:t.moreTen,action:cmd('open')+':10'});
+  const count=chestBatchSize(remaining);
+  if(remaining)actions.push({label:t.more(1),action:cmd('open')+':1'});
+  if(count>1)actions.splice(single?1:0,0,{label:t.more(count),action:cmd('open')+':'+count});
   if(pet)actions.push({label:t.album,action:'spirit-bestiary'});
  }
  actions.push({label:t.pack,action:list});
@@ -78,8 +79,7 @@ export function giftCommand(game:GameSession,menu:string,action:string,save:()=>
  const result=prefix==='gifts'&&current===id&&page==='result';
  if(!stack||(!grid&&!result)||game.state.revision!==Number(rev))return;
  let change:WelcomeAction|undefined;
- if(cmd==='gift-open'&&position===undefined&&(a==='1'||a==='10'))change={kind:'open',count:a==='1'?1:10};
- if(cmd==='gift-resume'&&grid)change={kind:'resume'};
+ if(cmd==='gift-open'&&position===undefined&&b===undefined&&String(Number(a))===a)change={kind:'open',count:Number(a)};
  if(result&&position!==undefined&&position===a){
   if(cmd==='gift-pick')change={kind:'pick',position:Number(a),index:Number(b)};
   if(cmd==='gift-confirm')change={kind:'confirm',position:Number(a)};
@@ -89,8 +89,9 @@ export function giftCommand(game:GameSession,menu:string,action:string,save:()=>
  const {batch,pending}=backpackStack(game.state,stack);
  const base='gifts:'+id+':result';
  const resultMenu=change.kind==='pick'?menu:pending&&batch.length===1?base+':0':base;
- if(change.kind!=='open'||change.count!==1)return {resultMenu};
- const entry=batch[0];
- const [score,second]=entry.draw.rolls;
- return {resultMenu,roll:{request:'welcome:'+entry.box.id,score,second,title:chestLabel(stack.tier,stack.category),label:t.result,resultMenu}};
+ if(change.kind!=='open')return {resultMenu};
+ const first=batch[0],single=batch.length===1;
+ const title=chestLabel(stack.tier,stack.category)+(single?'':' ×'+batch.length);
+ return {resultMenu,roll:{request:'welcome:'+first.box.id,score:first.draw.rolls[0],second:first.draw.rolls[1],
+  batch:single?undefined:batch.map(entry=>entry.draw.rolls).sort((a,b)=>Math.max(...b)-Math.max(...a)),title,label:t.result,resultMenu}};
 }

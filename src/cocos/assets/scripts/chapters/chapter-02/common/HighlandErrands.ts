@@ -1,7 +1,7 @@
 import type {AreaDef,InteractionDef,Point} from '../../../core/Contracts';
 import type {GameState} from '../../../core/GameSession';
 import {HUNT_ENCOUNTERS} from '../../../data/world/MonsterEcology';
-import {CAMPAIGN_PHASES} from '../../../data/progression/CampaignProgression';
+import {CAMPAIGN_PHASES,HIGHLAND_ERRAND_XP} from '../../../data/progression/CampaignProgression';
 import {remainingPlayerXp} from '../../../progression/common/Progression';
 import {highlandErrandText as T,type HighlandErrandTextKey} from '../locales/HighlandErrandText';
 import {HighlandPatrol,HIGHLAND_PATROL_DAILY,installHighlandPatrol,validateHighlandPatrol} from './HighlandPatrol';
@@ -14,7 +14,7 @@ const ERRANDS:readonly Errand[]=[
  {id:'salvage',sites:[{area:'H04',at:{x:-33,z:-12},label:'salvage0'},{area:'H05',at:{x:22,z:-17},label:'salvage1'}]},
  {id:'watch',sites:[{area:'H04',at:{x:-21,z:-16},label:'watch0'},{area:'H04',at:{x:-32,z:18},label:'watch1'}],hunt:{quota:4,areas:['H04','H05']}},
 ];
-export const HIGHLAND_ERRAND_XP=1200;
+export {HIGHLAND_ERRAND_XP};
 export const HIGHLAND_ERRAND_BOARD={id:'highland-errand-board',area:'H01'};
 export const HIGHLAND_ERRAND_DIALOGUE='highland-errand:board';
 const ACTIVE='highland-errand:active',CLAIM='highland-errand:claim:',XP='highland-errand:xp:';

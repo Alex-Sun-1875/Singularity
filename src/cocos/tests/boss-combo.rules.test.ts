@@ -9,13 +9,20 @@ import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {combatFields} from './combat-fields';
 import {awardXp,baseMaxHp,cumulativeXp} from '../assets/scripts/progression/common/Progression';
 import {activateCombatLoadout,COMBAT_LOADOUTS,prepareCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
-import {mainStoryBoss,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/data/chapters/MainStoryBosses';
+import {mainStoryBoss,MAIN_STORY_BOSS_PACKS,MAIN_STORY_BOSSES,MAIN_STORY_BOSS_TIMING} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {mainBossEquipment,mainBossEquipmentSource} from '../assets/scripts/equipment/common/BossLoot';
 import {HRAG_ID,HRAG_MOVES} from '../assets/scripts/data/chapters/chapter-01/bosses/hrag/Hrag';
 import {GARETH_CHARGE,GARETH_ID,GARETH_JAVELIN,GARETH_SABRE,GARETH_SHORT_CHARGE,GARETH_SPEAR} from '../assets/scripts/data/chapters/chapter-03/bosses/sunken-harbor-knight/Gareth';
 import {MORDRAN_AXE,MORDRAN_CUTOFF,MORDRAN_CLEAVE,MORDRAN_RAGE,MORDRAN_SWEEP,MORDRAN_THROW} from '../assets/scripts/data/chapters/chapter-01/bosses/grey-captain/GreyCaptain';
 import {NAILOS_HOOK,NAILOS_ID,NAILOS_STONE,NAILOS_WING} from '../assets/scripts/data/chapters/chapter-03/bosses/tide-gargoyle/Nailos';
 import type {GameEvent,Point,WorldQuery} from '../assets/scripts/core/Contracts';
+
+// An isolated fight starts after its corresponding story trigger.
+function enterFight(game:GameSession,area:typeof AREAS[string],entry?:Point){
+ for(const pack of MAIN_STORY_BOSS_PACKS)if(pack.area===area.id)
+  for(const flag of pack.requires)game.state.flags[flag]=true;
+ game.enter(area,entry);
+}
 
 function preparePlayerLevel(game:GameSession,level:number){
  const {progression,player,combat}=game.state;
@@ -262,7 +269,7 @@ test('Gareth’s returning sabre hits once per wave and a flank breaks the secon
 function encounter(area:string,id:string,move:string,range:number,lowHealth=false,runSpeed=3.6){
  const world={move:(p:Point,d:Point)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
  const game=new GameSession(381,world);
- game.enter(combatFields[area]);
+ enterFight(game,combatFields[area]);
  const state=game.state,boss=state.enemies.find(e=>e.bossId===id)!;
  assert.ok(boss);
  state.enemies=[boss];
@@ -373,7 +380,7 @@ test('Hrag fireballs graze toward a moving player, but can be outrun sideways or
   game.enter(AREAS.S01);
   preparePlayerLevel(game,14);
   const state=game.state;
-  game.enter(combatFields[MAIN_STORY_BOSSES.hrag.area]);
+  enterFight(game,combatFields[MAIN_STORY_BOSSES.hrag.area]);
   const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
   state.enemies=[boss];
   state.combat.activeSlots=['WAR_03',null,null,null];
@@ -590,7 +597,7 @@ test('Hrag can land both claws without bypassing a roll, shield or unrelated hit
   let stop:Point|undefined;
   const world={move:(p:Point,d:Point)=>p===stop?{x:p.x,z:p.z}:{x:p.x+d.x,z:p.z+d.z},visible:()=>true,height:()=>0};
   const game=new GameSession(2,world),state=game.state;
-  game.enter(combatFields[MAIN_STORY_BOSSES.hrag.area]);
+  enterFight(game,combatFields[MAIN_STORY_BOSSES.hrag.area]);
   const boss=state.enemies.find(e=>e.bossId===HRAG_ID)!;
   const player=state.player;
   const move=mode==='pounce'?HRAG_MOVES.hunt:HRAG_MOVES.claw;
@@ -646,7 +653,7 @@ test('starter gear can damage through both story boss phase thresholds and finis
   game.enter({...AREAS.S01,enemies:[],objects:[],spawn:{x:0,z:0}});
   preparePlayerLevel(game,story.level);
   assert.equal(s.equipment.weapon,'W01');
-  game.enter({...arena,enemies:[{...spawn,x:0,z:1.7}]},{x:0,z:0});
+  enterFight(game,{...arena,enemies:[{...spawn,x:0,z:1.7}]},{x:0,z:0});
   const boss=s.enemies.find(enemy=>enemy.id===story.spawn)!;
   for(const fraction of [.5,.25,0]){
    const threshold=Math.floor(boss.maxHp*fraction);
@@ -1097,7 +1104,7 @@ test('story bosses cap opening cadence at 24 per minute at both distances and th
   const counts=[2,7].map(range=>{
    const game=new GameSession(381,world),s=game.state;
    // Isolate continuous in-range combat from walls and the arena's return trigger.
-   game.enter({...area,width:10000,depth:10000,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
+   enterFight(game,{...area,width:10000,depth:10000,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
    const boss=s.enemies.find(e=>e.id===spawn.id)!;
    s.enemies=[boss];delete boss.bossHome;
    boss.hp=Math.floor(boss.maxHp*fraction);s.player.hp=s.player.maxHp=20000;
@@ -1143,7 +1150,7 @@ test('story rematches share the first life health and opening cadence cap in eve
   assert.deepEqual(enemyDefense(retry,true),{...rematchDefense,armor:swordArmor},story.id);
   for(const phase of [0,1,2] as const)for(const range of [2,7])for(const hz of [30,60,120]){
    const game=new GameSession(381,world),s=game.state;
-   game.enter({...area,width:10000,depth:10000,enemies:[rematchSpawn]},{x:spawn.x,z:spawn.z-range});
+   enterFight(game,{...area,width:10000,depth:10000,enemies:[rematchSpawn]},{x:spawn.x,z:spawn.z-range});
    const boss=s.enemies.find(e=>e.id===spawn.id)!;
    assert.equal(boss.maxHp,retry.maxHp,story.id);
    s.enemies=[boss];delete boss.bossHome;
@@ -1230,7 +1237,7 @@ test('all four story bosses release a telegraphed attack before a sprinting bow 
   state.equipment.weapon=COMBAT_LOADOUTS.BOW.weapon;
   prepareCombatLoadout(state.combat,state.equipment.weapon,state.progression,'BOW');
   const spawn=area.enemies.find(e=>e.id===story.spawn)!;
-  game.enter({...area,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
+  enterFight(game,{...area,enemies:[spawn]},{x:spawn.x,z:spawn.z-range});
   const boss=state.enemies.find(e=>e.id===spawn.id)!;
   state.enemies=[boss];boss.hp=Math.round(boss.maxHp*fraction);
   boss.angle=boss.targetAngle=Math.PI;

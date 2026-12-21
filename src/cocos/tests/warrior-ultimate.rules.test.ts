@@ -28,6 +28,9 @@ function battle(rank:number,targets:Target[],seed=73014,minimum=rank){
  activateCombatLoadout(game.state.combat,game.state.progression);
  assert.ok(game.applySkillPlan({...game.state.progression.learned,WAR_01:minimum,WAR_02:rank,WAR_04:rank,WAR_05:rank}));
  game.enter(area(targets.map(t=>({...t,kind:'raider' as const,hp:100000,trainingDummy:true,trainingAttacks:false}))));
+ // The saved cast needs a registered map ID. Only the authored dummies belong to this test arena.
+ game.state.enemies=game.state.enemies.filter(e=>e.trainingDummy);
+ assert.equal(game.state.enemies.length,targets.length);
  game.state.combat.passiveSlots=[null,null];
  const events=game.castSkill('WAR_05',{x:0,z:12},0);
  const cast=game.state.combat.casts.find(c=>c.skillId==='WAR_05') as WaveCast|undefined;

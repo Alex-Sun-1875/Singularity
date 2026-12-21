@@ -44,7 +44,10 @@ test('level one can sign either field bounty, retain the order and still browse 
   const g=session(1);
   g.interact(board);
   assert.deepEqual(g.mercenaries.guildOffers().map(o=>o.kind),['wanted','hunt']);
-  assert.equal(g.mercenaries.postings().length,2);
+  const postings=g.mercenaries.postings();
+  assert.deepEqual(postings.map(p=>p.job.id),['trail','watch','sweep']);
+  const watch=postings.find(p=>p.job.enemy==='ranged')!;
+  assert.ok(AREAS[watch.area].enemies.some(e=>e.packId&&e.kind==='archer'));
   const action=g.state.dialogue!.options.find(o=>o.id.startsWith('sign:'+kind+':'));
   assert.ok(action);g.choose(action.id);
   const b=g.state.bounty!;

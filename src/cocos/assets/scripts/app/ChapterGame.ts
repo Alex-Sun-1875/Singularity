@@ -130,6 +130,7 @@ import {DicePanel} from '../dice/runtime/DicePanel';
 import {SurfaceMaterials} from '../world/runtime/SurfaceMaterials';
 import {navigationText as mapText} from '../navigation/locales';
 import {LoadingScreen} from '../loading/runtime/LoadingScreen';
+import {startupChapter,StartupChapterPreference} from '../loading/runtime/StartupChapter';
 import {showLoginScreen} from '../login/runtime/LoginScreen';
 import {adventureJournalRoute} from '../journey/common/AdventureJournalRoutes';
 import {LocalCartography} from '../navigation/runtime/LocalCartography';
@@ -157,6 +158,7 @@ const EXPLORATION_CAMERA_HEIGHT=4.6;
 const LAST_QUICK_JOURNEY='sword-fire.last-verification';
 @ccclass('ChapterGame')
 export class ChapterGame extends Component {
+ @_decorator.property(Texture2D) private startupArtwork:Texture2D|null=null;
  session:GameSession;store:SaveStore;platform:PlatformServices;world:SceneBuilder;actors:Actors|FlatActors|Player3DActors;effects:Effects;hud:Hud;dicePanel:DicePanel;camera:Camera;capsule:CapsuleCharacterController;
  private readonly flatMode=usesAssetBundles||htmlPreviewOption('view')==='2d';
  // The painted world uses the native 3D hero by default; sprite comparison is explicit.
@@ -177,7 +179,7 @@ export class ChapterGame extends Component {
  private campaignView:CampaignPresentation|undefined;
  // Long-lived presenters share callbacks created outside rebuild's async scope.
  // Otherwise their closures can keep previous presenters and whole maps alive.
- private readonly campaignFinished=(id:string)=>{this.session.campaign.finish(id);this.clearInput(false);this.automation.resumeAfter('story');this.save();if((id==='river-home'||id==='highland-victory'&&BUILD_PROFILE.name==='release'&&this.session.state.flags['journey:preview-complete'])&&this.automation.mode!=='quest')this.open('journey-finish');};
+ private readonly campaignFinished=(id:string)=>{this.session.campaign.finish(id);this.clearInput(false);this.automation.resumeAfter('story');this.save();if((id==='river-home'||id==='early-inn'&&BUILD_PROFILE.name==='release'&&this.session.state.flags['journey:preview-complete'])&&this.automation.mode!=='quest')this.open('journey-finish');};
  private readonly campaignSound=(cue:string)=>this.play(cue==='bells'?'bells':cue==='alarm'?'complete':cue==='command'?'spell':'interact');
  private readonly campaignArmy=(beat:CampaignBeat|undefined,time:number)=>{if(this.actors instanceof FlatActors||this.actors instanceof Player3DActors)this.actors.presentCampaign(beat,time,this.session);};
  private readonly presentationSource=()=>this.actors.playerPresentation();
@@ -225,7 +227,7 @@ export class ChapterGame extends Component {
  private opening?:OpeningPanel;
  private nameEditor?:HeroNameEditor;
  private workshopSelection?:{merchant:string;item:string};
- private workshopRoll?:{request:string;score:number;second?:number;title?:string;resultMenu:string;label:string};
+ private workshopRoll?:{request:string;score:number;second?:number;batch?:number[][];title?:string;resultMenu:string;label:string};
  private welcomeNotice?:GameSession;
  private guideTime=0;private guideArea='';private trackedTaskId:string|undefined;private sceneInteraction:SceneInteraction|undefined;
  private blockedNavigation:{guide:JourneyGuidance;returnMenu:string}|undefined;
@@ -274,6 +276,7 @@ export class ChapterGame extends Component {
  private previousPhysicsAutoSimulation:boolean|undefined;
  private equipmentPreparing=false;
  private viewportCleanup:(()=>void)|undefined;
+ private readonly startupPreference=new StartupChapterPreference();
  private startupStarted=0;
  private traceStartup(stage:string){if(this.startupStarted)console.info('[Startup]',stage,Date.now()-this.startupStarted,'ms');}
  async start(){
@@ -289,7 +292,7 @@ export class ChapterGame extends Component {
    this.mapResources.expirePrediction();
    if(!this.menu&&!this.preparingPage)this.preparationResources.trim();
   },5);
-  this.loadingScreen=new LoadingScreen(this.hud);this.dicePanel=new DicePanel(this.hud);this.treasurePanel=new TreasurePanel(this.hud);this.d20Panel=new D20RollPanel(this.hud);
+  this.loadingScreen=new LoadingScreen(this.hud,this.startupArtwork);this.dicePanel=new DicePanel(this.hud);this.treasurePanel=new TreasurePanel(this.hud);this.d20Panel=new D20RollPanel(this.hud);
   this.platform=new PlatformServices(()=>{if(!this.platform?.auth.ready||this.updatePromptVisible){this.clearInput(true,'auth');this.campaignView?.suspend();}this.modalKey='';this.renderModal();if(this.platform?.updates.status==='failed')this.say(this.platform.updates.message,8);});
   try{setLocale(this.platform.getItem(LOCALE_PREFERENCE));}catch{/* Story language defaults to Chinese if storage is unavailable. */}
   try{this.hud.reducedMotion=this.platform.getItem('sword-fire-ui-reduced-motion')==='1';}catch{/* Cosmetic preferences cannot prevent boot. */}
@@ -300,7 +303,7 @@ export class ChapterGame extends Component {
    if(this.destroyed)return;
    const device=director.root?.device,record={version:BUILD_INFO.version,area:this.session?.state.area??null,time:Date.now(),level:warning?.level??null,gfxBytes:device?{...device.memoryStatus}:null};
    console.warn('[MemoryPressure]',JSON.stringify(record));
-   this.mapResources.trimNeighbors();
+   this.mapResources.trimNeighbors();this.loadingScreen.trimArtwork();
    // Mounted frames have independent leases. Do not invalidate a page handoff in progress.
    this.pendingPressure=this.preparingPage;
    if(!this.pendingPressure)this.preparationResources.trim(true);
@@ -339,7 +342,7 @@ export class ChapterGame extends Component {
  private async reloadJourney(){
   this.loading=true;
   try{
-   this.hud.clearModal();this.loadingScreen.show(-1,'正在准备旅途');
+   this.hud.clearModal();this.loadingScreen.enterArea(AREAS[this.session.state.area]);
    // Draw the loading cover before rebuilding the scene on the main thread.
    await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
    if(this.destroyed)return;
@@ -370,15 +373,17 @@ export class ChapterGame extends Component {
    cam.lookAt(new Vec3(-15,-19.35,-18));this.followCameraRotation.set(cam.rotation);this.followCameraUpY=cam.up.y;
    const sun=new Node('Daylight');scene.addChild(sun);sun.setRotationFromEuler(-55,-35,0);const light=sun.addComponent(DirectionalLight);this.keyLight=light;light.color=new Color(255,240,215);light.illuminance=50000;light.shadowEnabled=true;light.shadowDistance=sys.isMobile?28:45;light.shadowNormalBias=.015;light.shadowPcf=sys.isMobile?1:2;if(sys.isMobile)light.csmLevel=1;
    const globals=scene.globals;globals.ambient.skyColor=new Vec4(.75,.79,.84,1);globals.ambient.skyIllum=25000;globals.ambient.groundAlbedo=new Vec4(.43,.43,.42,1);globals.shadows.enabled=false;globals.shadows.type=1;globals.shadows.shadowMapSize=sys.isMobile?1024:2048;globals.skybox.enabled=false;globals.fog.enabled=false;
-   if(this.flatMode&&!this.modelPlayer)this.hud.setFlatPortrait(null);this.loadingScreen.show(.04,'正在准备旅途');this.audio=this.node.addComponent(AudioSource);this.combatAudio=new CombatAudio(this.node,this.platform);this.audioFamily=weaponCombatFamily(this.session.state.equipment.weapon,this.session.state.combat);void this.combatAudio.prepare(this.audioFamily);
+   if(this.flatMode&&!this.modelPlayer)this.hud.setFlatPortrait(null);this.loadingScreen.show(.04);this.audio=this.node.addComponent(AudioSource);this.combatAudio=new CombatAudio(this.node,this.platform);this.audioFamily=weaponCombatFamily(this.session.state.equipment.weapon,this.session.state.combat);void this.combatAudio.prepare(this.audioFamily);
    for(const id of ['step','hit','spell','interact','complete','dice','bells'])resources.load(`audio/${id}`,AudioClip,(err,clip)=>{if(!err)this.sounds.set(id,clip);});
    input.on(Input.EventType.KEY_DOWN,this.keyDown,this);input.on(Input.EventType.KEY_UP,this.keyUp,this);input.on(Input.EventType.MOUSE_MOVE,this.mouseMove,this);input.on(Input.EventType.MOUSE_DOWN,this.mouseDown,this);input.on(Input.EventType.MOUSE_UP,this.mouseUp,this);input.on(Input.EventType.MOUSE_WHEEL,this.mouseWheel,this);
    for(const type of [Input.EventType.TOUCH_START,Input.EventType.TOUCH_MOVE,Input.EventType.TOUCH_END,Input.EventType.TOUCH_CANCEL] as const)input.on(type,this.movementTouch,this);
    if(DEV)(globalThis as any).__chapter={app:this,areas:AREAS,get state(){return (this as any).app.session.state;},wasm:{setEnabled:setComputationWasmEnabled,inspect:navigationWasmState},inspect:()=>({area:this.session.state.area,actors:this.actors?.inspect(),ready:!!this.actors&&!this.loading&&!this.failure,menu:this.menu,objective:this.session.objective(),errors:this.failure})};
    this.bootPrepared=true;
   }
-  this.loading=true;this.loadingScreen.show(.04,'正在准备旅途');
-  await loadBundleWithDependencies('resources');if(this.destroyed)return;this.traceStartup('base-bundle-ready');this.loadingScreen.show(.16,'正在展开石桥边地');
+  this.loading=true;this.loadingScreen.show(.04);
+  if(this.hasJourney&&!this.store.recoveryRequired)this.loadingScreen.startJourney(startupChapter(this.session.state));
+  else this.loadingScreen.startJourney(1);
+  await loadBundleWithDependencies('resources');if(this.destroyed)return;this.traceStartup('base-bundle-ready');this.loadingScreen.show(.16);
   // Hero imports can overlap construction of the painted map. Retain a failed
   // import until the character build consumes it, even if the map finishes later.
   const heroReady=this.modelPlayer?Actors.preload('raphael',this.session.state.equipment.weapon):undefined;
@@ -386,7 +391,7 @@ export class ChapterGame extends Component {
   const startup=[
    this.flatMode?Promise.resolve():SurfaceMaterials.load(),SceneBuilder.preload(this.flatMode),Effects.preload(),
   ];
-  let ready=0;await Promise.all(startup.map(task=>task.then(()=>{if(!this.startupFailure&&!this.destroyed)this.loadingScreen.show(.16+(++ready)*.44/startup.length,'正在布置场景与特效');})));
+  let ready=0;await Promise.all(startup.map(task=>task.then(()=>{if(!this.startupFailure&&!this.destroyed)this.loadingScreen.show(.16+(++ready)*.44/startup.length);})));
   this.traceStartup('scene-assets-ready');
   if(this.destroyed)return;
   await this.rebuild(false,heroReady);
@@ -404,6 +409,10 @@ export class ChapterGame extends Component {
  private townBlock?:StonebridgeBlock;
  private npcInteraction?:InteractionDef;
  private async rebuild(fastTravel=false,heroReady?:Promise<void>){
+  // Cover the outgoing world before any teardown or asynchronous field preparation.
+  const practice=this.trainingRange;
+  let area=practice?.map??getArea(this.session.state.area);
+  this.loadingScreen.enterArea(area);
   this.walkingDoor=undefined;this.townBlock?.destroy(this.world);this.townBlock=undefined;
   this.npcInteraction=undefined;
   const firstPageReady=this.menu==='opening'?this.opening?.prepare(this.session.state.opening):
@@ -414,8 +423,7 @@ export class ChapterGame extends Component {
   this.combatFocus=null;
   const retainedPlayer=this.modelPlayer&&this.actors instanceof Player3DActors?this.actors.takePlayer():undefined;
   this.loading=true;this.combatAudio?.clear();this.clearInput(false);this.campaignView?.destroy();this.campaignView=undefined;this.impact?.destroy();this.impact=undefined;this.sceneInteraction?.destroy();this.sceneInteraction=undefined;this.treasureView?.destroy();this.treasureView=undefined;this.groundLootView?.destroy();this.groundLootView=undefined;this.taskPresence?.destroy();this.taskPresence=undefined;this.portalHud?.destroy();this.portalHud=undefined;this.enemyFeedback?.destroy();this.enemyFeedback=undefined;this.actors?.destroy();this.effects?.destroy();this.flatWorld?.destroy();this.flatWorld=undefined;this.nativePortals?.destroy();this.nativePortals=undefined;this.flatPortrait?.destroy();this.flatPortrait=undefined;this.petCompanion?.destroy();this.petCompanion=undefined;this.world?.destroy();
-  const practice=this.trainingRange,entry={x:this.session.state.player.x,z:this.session.state.player.z};
-  let area=practice?.map??getArea(this.session.state.area);
+  const entry={x:this.session.state.player.x,z:this.session.state.player.z};
   const district=!practice&&riverDistrict(area.id);
   const visit=!practice&&visitFor(area.id);
   if(district||visit)this.mapResources.select(area,id=>AREAS[id]);
@@ -423,7 +431,8 @@ export class ChapterGame extends Component {
   if(this.destroyed)return;
   if(field)area=field.area;
   const mountWorld=(definition:AreaDef)=>{
-   this.loadingScreen?.show(.64,'正在进入'+definition.name);
+   this.loadingScreen.enterArea(definition);
+   this.loadingScreen.show(.64);
    if(!field)this.mapResources.select(practice?{...definition,exits:[]}:definition,id=>AREAS[id]);
    this.world=new SceneBuilder(director.getScene()!,definition,this.flatMode,this.mapResources,field?()=>0:undefined);
    if(field){
@@ -460,7 +469,7 @@ export class ChapterGame extends Component {
    treasureReady=treasure.build().catch(error=>{presentationFailure=String(error);console.error('[Treasure] Presentation load failed',error);});
   }
   let portraitReady:Promise<void>|undefined;
-  const progress=(done:number,total:number)=>{if(!this.destroyed)this.loadingScreen?.show(.68+.30*done/total,'正在准备人物 '+done+' / '+total);};
+  const progress=(done:number,total:number)=>{if(!this.destroyed)this.loadingScreen?.show(.68+.30*done/total);};
   try{
    if(this.actors instanceof Player3DActors)await this.actors.build(this.session,progress,heroReady);
    else await this.actors.build(this.session,progress);
@@ -476,7 +485,7 @@ export class ChapterGame extends Component {
   // texture on the first size-dirty frame without destroying the old color.
   director.getScene()!.globals.shadows.enabled=true;
   this.bindCampaign();
-  this.loadingScreen?.show(.98,'正在完成场景准备');this.positionCamera(1);
+  this.loadingScreen?.show(.98);this.positionCamera(1);
   await Promise.all([this.effects.prepareShaders(this.session.state.player,this.session),this.enemyFeedback.prepareTextGlyphs(),this.combatAudio?.prepare(audioFamily,true),portraitReady]);
   if(this.destroyed)return;
   this.traceStartup('combat-ready');
@@ -525,7 +534,7 @@ export class ChapterGame extends Component {
  private async loadTownDoorway(block:StonebridgeBlock,id:string){
   this.loading=true;
   this.clearInput(false);
-  this.loadingScreen.show(-1,'正在进入'+AREAS[id].name);
+  this.loadingScreen.enterArea(AREAS[id]);
   try{
    const target=await block.loadSection(id,this.session);
    if(!target||this.destroyed||this.townBlock!==block)return;
@@ -578,6 +587,7 @@ export class ChapterGame extends Component {
   if(!game.fastTravel(destination,bossKey))return false;
   this.automation.pause('menu');
   this.loading=true;travel.busy=true;travel.error='';this.modalKey='';if(backgroundTravel){this.menu='';this.hud.clearModal();}else this.renderModal();
+  this.loadingScreen.enterArea(destination);
   try{
    await new Promise<void>(resolve=>director.once(Director.EVENT_AFTER_DRAW,resolve));
    await this.rebuild(true);
@@ -593,7 +603,7 @@ export class ChapterGame extends Component {
    if(this.destroyed)return false;
    console.warn('[Map] Fast travel failed; restoring origin',error);
    this.failure='';
-   try{await this.rebuild(true);}catch(recoveryError){console.error('[Map] Origin presentation unavailable',recoveryError);this.loading=false;this.failure='旅途资源载入失败，请返回后重试。';}
+   try{await this.rebuild(true);}catch(recoveryError){console.error('[Map] Origin presentation unavailable',recoveryError);this.loadingScreen.hide();this.loading=false;this.failure='旅途资源载入失败，请返回后重试。';}
    travel.busy=false;travel.error=mapText('map.failure');this.menu=routed?'':bossKey?'bosses':'journal';this.modalKey='';
    if(routed&&!this.failure)this.automation.resumeAfter('menu');
    this.renderModal();if(backgroundTravel)this.say(travel.error,6);
@@ -864,6 +874,7 @@ export class ChapterGame extends Component {
    }
    this.quickReturn=origin??previous;this.quickPanel=undefined;this.saved='验证进度已保存';this.autosave.committed(true);
    this.rememberJourney(chartId(session.state));
+   this.startupPreference.remember(this.platform,session.state);
    this.swapping=false;this.click('begin');
    if(!this.menu&&previous.auto)this.click('auto:quest');
   }catch(error){
@@ -894,6 +905,7 @@ export class ChapterGame extends Component {
    if(this.destroyed)return;
    this.quickPanel=undefined;this.quickReturn=undefined;this.swapping=false;this.autosave.committed(true);
    this.rememberJourney('');
+   this.startupPreference.remember(this.platform,previous.session.state);
    this.modalKey='';this.renderModal();
    if(!this.store.titleChanged()){
     this.click('begin');if(previous.auto&&!this.menu)this.click('auto:quest');
@@ -960,6 +972,7 @@ export class ChapterGame extends Component {
   }
   const r=this.store.write(this.session);this.saved=r.ok?'已保存 ✓':'尚未保存';this.autosave.committed(r.ok);
   if(r.ok){
+   this.startupPreference.remember(this.platform,this.session.state);
    if(this.saveWarning&&this.toast===this.saveWarning){this.toast='';this.toastTime=0;}
    this.saveWarning='';this.syncAchievements();
   }else{
@@ -1007,7 +1020,7 @@ export class ChapterGame extends Component {
     if(e.type==='travel'&&block&&inStonebridge(id)){
      const section=block.section(id);
      if(section)this.enterTownSection(section);else void this.loadTownDoorway(block,id);
-    }else void this.rebuild();
+    }else void this.rebuild().catch(error=>this.showJourneyLoadFailure(error));
     saveRequested=true;
    }
    if(e.type==='mercenary_progress'){
@@ -1660,6 +1673,7 @@ export class ChapterGame extends Component {
    const r=normal.startFresh(fresh);
    if(!r.ok){this.restartError=r.error||'新旅程未创建，请重试。';this.modalKey='';this.renderModal();return;}
    this.store=normal;this.quickReturn=undefined;this.rememberJourney('');
+   this.startupPreference.remember(this.platform,fresh.state);
    this.hasJourney=true;this.restartError='';this.returnToMainMenu=false;this.automation.stop();this.bossTravelArea='';this.trackedTaskId=undefined;
    this.hud.clearEquipmentPickups();this.hud.setGuidance(null);this.toast='';this.toastTime=0;this.page=0;this.merchant='';this.combatAudio?.clear();
    this.session=fresh;this.saved='已保存 ✓';this.autosave.committed(true);this.syncAchievements();this.startOpening();this.music?.start();
@@ -1711,9 +1725,11 @@ export class ChapterGame extends Component {
     this.say(this.saveWarning||welcomeText.failed);this.modalKey='';this.renderModal();return;
    }
    if(result.roll){
-    this.workshopRoll=result.roll;this.play('dice');this.modalKey='';this.renderModal();return;
+    this.workshopRoll=result.roll;this.play('dice');this.modalKey='';this.renderModal();
+    const target=result.resultMenu;
+    this.predictPages([r=>r.page(this.session,target,'',-1)],0);
+    return;
    }
-   if(action.startsWith('gift-open:'))this.play('dice');
    this.open(result.resultMenu);return;
   }
   if(action.startsWith('pet-commit:')){
@@ -2061,6 +2077,7 @@ export class ChapterGame extends Component {
  }
  private async switchJourney(loaded:GameSession|null,warning?:string,stayInManager=false){
   if(!stayInManager)this.rememberJourney(loaded&&verification(loaded.state)?chartId(loaded.state):'');
+  if(!this.store.recoveryRequired)this.startupPreference.remember(this.platform,loaded?.state);
   LocalCartography.flush(this.session);
   this.automation.stop();this.bossTravelArea='';this.trackedTaskId=undefined;
   this.hud.clearEquipmentPickups();this.hud.setGuidance(null);this.combatAudio?.clear();
@@ -2150,7 +2167,7 @@ export class ChapterGame extends Component {
    if(state.status!=='failed'){
     // Keep the existing game/menu visible during foreground checks. Access
     // remains gated until the official host callback confirms the session.
-    if(!this.session&&this.modalKey!=='auth:pending'){this.modalKey='auth:pending';this.loadingScreen?.show(-1,'正在准备旅途');}
+    if(!this.session&&this.modalKey!=='auth:pending'){this.modalKey='auth:pending';this.loadingScreen?.show(-1);}
     this.loadingScreen?.update();
     return;
    }
@@ -2247,7 +2264,7 @@ export class ChapterGame extends Component {
   }
   if(workshop&&canPresent){
    const title=workshop.title??(workshop.resultMenu.startsWith('gem-synthesis-result:')?gemText('synthesis.title'):'装备强化');
-   this.d20Panel.show(workshop.request,workshop.score,'workshop-roll:result',workshop.label,undefined,title,workshop.second);return;
+   this.d20Panel.show(workshop.request,workshop.batch??workshop.score,'workshop-roll:result',workshop.label,undefined,title,workshop.second);return;
   }
   const treasure=canPresent?this.session.treasure.chestView():null;
   if(treasure?.stage==='roll'&&treasure.score!==null){

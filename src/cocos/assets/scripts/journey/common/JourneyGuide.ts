@@ -1,10 +1,12 @@
-import {eggRoadTarget,escortSteps} from '../../data/chapters/chapter-01/EggRoad';
+import {STAGE_RECOMMENDED_LEVELS,PLAYER_MAX_LEVEL,cumulativeXp} from '../../data/progression/CampaignProgression';
+import {EGG_DELIVERY,eggRoadTarget,escortSteps} from '../../data/chapters/chapter-01/EggRoad';
 import type {AreaDef,Point,WorldQuery} from '../../core/Contracts';
 import type {EnemyState,GameSession} from '../../core/GameSession';
 import type {NavigationTarget} from '../../automation/common/Automation';
 import {availableRoutes,enemyApproachPath,exitBlockage,routeBlockage,pathBlockage,type NavigationBlockage} from '../../automation/common/AutomationRoute';
 import {chapterForArea,PLAYABLE_CHAPTERS,JOURNEY_TASKS,type JourneyTask} from '../../data/journey/ChapterJourney';
-import {HUNTING_GROUNDS,HUNT_ENCOUNTERS} from '../../data/world/MonsterEcology';
+import {authoredWaypoint} from '../../navigation/common/FastTravel';
+import {HUNTING_GROUNDS,HUNT_ENCOUNTERS,HUNT_RESPAWN_DISTANCE} from '../../data/world/MonsterEcology';
 import {journeyText as tr} from '../locales';
 import {chapterTwoEncounterView,chapterTwoEnemyRetired} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
 import {OATH_SEQUENCE} from '../../data/chapters/chapter-02/ChapterTwoEncounters';
@@ -12,7 +14,7 @@ import {CHAPTER_TWO_SIDE_QUEST_EVENTS,CHAPTER_TWO_SIDE_QUESTS} from '../../data/
 import {FIELD_QUEST_EVENTS,FIELD_QUESTS} from '../../data/campaign/FieldQuests';
 import {campaignPrerequisiteTargets} from '../../campaign/common/CampaignNavigation';
 import {campaignExperienceSources,type CampaignExperienceSource} from '../../data/progression/CampaignExperience';
-import {CAMPAIGN_STAGES,nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone} from '../../data/journey/CampaignStages';
+import {campaignStageKey,CAMPAIGN_STAGES,nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone} from '../../data/journey/CampaignStages';
 import {CAMPAIGN_EVENTS} from '../../data/campaign/CampaignEvents';
 import {earlyEnemyActive,pacingFightEnemies} from '../../data/campaign/EarlyChapterContent';
 import {campaignPatrolMembers,remainingPatrol} from '../../data/chapters/chapter-02/ChapterPatrols';
@@ -147,18 +149,75 @@ function guidancePath(game:GameSession,area:AreaDef,world:WorldQuery|undefined,t
  if(cache.routes.size>=64)cache.routes.delete(cache.routes.keys().next().value!);
  cache.routes.set(key,path);return path;
 }
-/** One actionable destination. No saved tutorial mode, input capture, or quest locks. */
+// Only revisit an empty field if a whole pack can actually appear on
+// arrival. An expired timer on one member does not make a pack ready.
+function patrolReady(area:AreaDef,roster:readonly EnemyState[],now:number){
+ const landing=authoredWaypoint(area)?.point??area.spawn;
+ const slots=HUNT_ENCOUNTERS[area.id];
+ const checked=new Set<string>();
+ for(const enemy of roster){
+  const pack=enemy.packId;
+  if(!pack||enemy.hp>0||(enemy.respawnAt??Infinity)>now||checked.has(pack))continue;
+  checked.add(pack);
+  if(roster.every(other=>{
+   if(other.packId!==pack||other.hp>0)return true;
+   if((other.respawnAt??Infinity)>now)return false;
+   const slot=slots.find(spawn=>spawn.id===other.id&&spawn.packId===pack);
+   return slot&&distance(slot,landing)>=HUNT_RESPAWN_DISTANCE&&!roster.some(e=>e.hp>0&&distance(e,slot)<1.3);
+  }))return true;
+ }
+ return false;
+}
+let surveySites:CampaignExperienceSource[]|undefined;
+function patrolGuidance(game:GameSession,areas:Record<string,AreaDef>,world:WorldQuery|undefined,options:JourneyGuidanceOptions){
+ const s=game.state,p=s.progression;
+ if(!options.automatic&&s.opening.step!=='complete')return;
+ const stage=nextCampaignStage(s),goal=stage?STAGE_RECOMMENDED_LEVELS[stage.id]:PLAYER_MAX_LEVEL;
+ if(!goal||p.level>=goal||!game.huntingExperience().remaining)return;
+ // Take a one-time public investigation along the way. Hidden chests,
+ // story choices and optional opponents remain the player's decision.
+ surveySites??=campaignExperienceSources().filter(e=>e.category==='exploration'&&e.source.startsWith('explore:'));
+ for(const site of surveySites){
+  if(site.area!==s.area||p.xpReceipts[site.source]||options.skip?.has('source:'+site.source)||options.skip?.has('object:'+site.objectId))continue;
+  const object=areas[s.area].objects.find(o=>o.id===site.objectId&&o.action==='inspect');
+  if(!object||!game.interactionVisible(object)||object.evidence&&s.flags[object.evidence]||game.interactionAvailability(object).completed)continue;
+  const guide=navigationGuidance(game,areas,world,{area:s.area,point:object,label:site.label,objectId:object.id,explorationSource:site.source,journey:true});
+  if(guide&&!guide.blocked)return guide;
+ }
+ // A patrol never waits for a respawn. Re-evaluate real remaining enemies
+ // and reachable roads, including the way back to earlier hunting grounds.
+ const routes=availableRoutes(game,areas);
+ const fields=Object.entries(HUNTING_GROUNDS).flatMap(([id,ground])=>{
+  if(!areas[id]||!routes.has(id)||!HUNT_ENCOUNTERS[id]?.length||ground.level>p.level)return [];
+  const local=id===s.area,roster=local?s.enemies:s.encounters[id];
+  if(roster&&!roster.some(e=>e.respawnSeconds&&e.hp>0)&&(local||!patrolReady(areas[id],roster,s.time)))return [];
+  const score=(p.level-ground.level)*3+routes.get(id)!.length-(local?6:0);
+  return [{id,live:local?s.enemies.filter(e=>e.respawnSeconds&&e.hp>0):undefined,score}];
+ }).sort((a,b)=>a.score-b.score);
+ for(const {id,live} of fields){
+  const point=live?live.sort((a,b)=>distance(s.player,a)-distance(s.player,b)).find(e=>guidancePath(game,areas[id],world,e).length):HUNT_ENCOUNTERS[id][0];
+  if(!point)continue;
+  const label=tr('patrol.field',{level:goal,area:areas[id].name});
+  const guide=navigationGuidance(game,areas,world,{area:id,point,label,journey:true});
+  if(guide&&!guide.blocked)return {...guide,kind:'hunt' as const,progress:tr('patrol.remaining',{xp:cumulativeXp(goal)-p.totalXp}),reminder:tr('patrol.hint'),detail:tr('patrol.hint')};
+ }
+}
 export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,world?:WorldQuery,taskId?:string,preference=game.journey.tracking(),chapterId=chapterForArea(game.state.area),options:JourneyGuidanceOptions={}):JourneyGuidance|null {
  const s=game.state,p=s.player,local=areas[s.area];if(!local)return null;
- if(!taskId||escortSteps.some(step=>step.id===taskId)){
+ if(preference!=='hunt'&&(!taskId||options.automatic)){
+  const patrol=patrolGuidance(game,areas,world,options);
+  if(patrol)return patrol;
+ }
+ if(preference!=='hunt'&&(!taskId||escortSteps.some(step=>step.id===taskId))&&!s.receipts[campaignStageKey(EGG_DELIVERY)]){
   const target=eggRoadTarget(s,areas);
-  return target?navigationGuidance(game,areas,world,target):null;
+  if(!target?.enemyId)return target?navigationGuidance(game,areas,world,target):null;
+  // Boss steps use the same combat/navigation logic as later chapters.
  }
  // Share one fresh regional search across all candidate hunting grounds.
  let routes:ReturnType<typeof availableRoutes>|undefined;
  const routeTo=(id:string)=>{if(id===s.area)return [];routes??=availableRoutes(game,areas);return routes.get(id)??null;};
  const nextStage=preference!=='hunt'?nextCampaignStage(s):undefined,stage=nextStage&&campaignChapterReady(s,nextStage.chapter)?nextStage:undefined;
- const mainChapter=options.automatic?stage?.chapter:undefined;
+ const mainChapter=options.automatic||!taskId&&preference!=='hunt'?stage?.chapter:undefined;
  const chapter=PLAYABLE_CHAPTERS.find(c=>c.id===(mainChapter??chapterId));if(!chapter)return null;
  const selected=JOURNEY_TASKS.find(t=>t.id===taskId&&(mainChapter===undefined||t.chapter===mainChapter)&&game.journey.currentTask(t.chapter)?.id===t.id);
  let task=selected??game.journey.currentTask(chapter.id),kind:JourneyGuidance['kind']='task';
@@ -319,9 +378,8 @@ export function journeyGuidance(game:GameSession,areas:Record<string,AreaDef>,wo
     if(task.goal==='hunt'&&!enemies.length){hunting(task.area);instruction=task.name;detail=`狩猎 ${game.journey.progress(task)}/${task.kills} · 离出生点20米等待补充`;}
    }
   }else detail='前往'+areas[task.area].name;
- }else if(!s.receipts[`journey:boss:${chapter.id}`]){
-  if(chapter.id===1&&s.progression.level<chapter.endLevel&&s.area!==chapter.arena)preparation(chapter.endLevel);
-  else {kind='boss';const boss=s.area===chapter.arena?s.enemies.find(e=>e.hp>0&&e.bossId===chapter.boss):undefined;
+ }else if(chapter.boss&&!s.receipts[`journey:boss:${chapter.id}`]){
+  {kind='boss';const boss=s.area===chapter.arena?s.enemies.find(e=>e.hp>0&&e.bossId===chapter.boss):undefined;
    target={area:chapter.arena,point:boss??areas[chapter.arena].enemies.find(e=>e.bossId===chapter.boss)??areas[chapter.arena].spawn,label:chapter.bossName};instruction='挑战'+chapter.bossName;detail=s.progression.level<chapter.endLevel?tr('growth.boss',{level:chapter.endLevel,current:s.progression.level}):'共同关底 · 胜利即可通关';}
  }else if(nextChapter){
   task=game.journey.currentTask(nextChapter.id);const area=areas[task?.area??nextChapter.arena],object=task&&area?.objects.find(o=>o.eventId===task!.id);

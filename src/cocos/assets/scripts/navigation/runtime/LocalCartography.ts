@@ -17,7 +17,7 @@ import {groundNoise} from '../../world/runtime/GroundVariation';
 import {Navigation} from './Navigation';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 
-type Memory={cells:Map<string,Set<string>>;lastArea:string;last:Point;lastWrite:number;dirty:boolean};
+type Memory={cells:Map<string,Set<string>>;lastArea:string;last:Point;lastAttempt:number;dirty:boolean};
 const CELL=3;
 function chartGrid(width:number,depth:number){
  const x0=Math.floor(-width/2/CELL),z0=Math.floor(-depth/2/CELL);
@@ -126,7 +126,7 @@ export class LocalCartography {
  }
  private static memory(game:GameSession):Memory{
   let memory=this.memories.get(game);if(memory)return memory;
-  memory={cells:new Map(),lastArea:'',last:{x:Infinity,z:Infinity},lastWrite:0,dirty:false};
+  memory={cells:new Map(),lastArea:'',last:{x:Infinity,z:Infinity},lastAttempt:-Infinity,dirty:false};
   try{const data=JSON.parse((verification(game.state)?testStorage('quick'):platformStorage).getItem('sword-fire-chart:'+chartId(game.state))||'{}');
    for(const [id,values]of Object.entries(data))if(AREAS[id]&&Array.isArray(values)&&values.length<=10000){
     if(values.every(v=>typeof v==='number'&&Number.isInteger(v))){
@@ -158,17 +158,29 @@ export class LocalCartography {
    candidates.push(p);keys.push(key);
   }
   const visibility=visible.visibleMany(s.player,candidates);for(let i=0;i<candidates.length;i++)if(visibility[i]){cells.add(keys[i]);changed=true;}
-  memory.dirty ||= changed;if(memory.dirty&&Date.now()-memory.lastWrite>4500)this.flush(game);return changed;
+  memory.dirty ||= changed;
+  if(memory.dirty){
+   const elapsed=Date.now()-memory.lastAttempt;
+   if(elapsed<0||elapsed>=4500)this.flush(game);
+  }
+  return changed;
  }
  static flush(game=this.current):void{
   if(!game||game===this.preview||riverArea(game.state.area))return;const memory=this.memory(game);if(!memory.dirty)return;
+  // The host writes synchronously. Pace failed writes too, keeping the chart
+  // dirty for the next interval or an explicit flush on map/session changes.
+  memory.lastAttempt=Date.now();
   try{
    const data:Record<string,number[]>={};for(const [id,cells]of memory.cells){const a=AREAS[id],grid=chartGrid(a.width,a.depth),{x0,z0,nx,nz}=grid,words=new Array(grid.words).fill(0);for(const key of cells){const[x,z]=key.split(',').map(Number),ix=x-x0,iz=z-z0;if(ix<0||ix>=nx||iz<0||iz>=nz)continue;const i=iz*nx+ix;words[Math.floor(i/32)]|=1<<(i%32);}data[id]=words;}
    const charts=verification(game.state)?testStorage('quick'):platformStorage;
-   const key='sword-fire-chart:'+chartId(game.state),old=JSON.parse(charts.getItem('sword-fire-chart-index')||'[]'),index=Array.isArray(old)?old.filter(k=>typeof k==='string'&&/^sword-fire-chart:\d+$/.test(k)&&k!==key):[];
+   const key='sword-fire-chart:'+chartId(game.state),raw=charts.getItem('sword-fire-chart-index'),old=JSON.parse(raw||'[]'),index=Array.isArray(old)?old.filter(k=>typeof k==='string'&&/^sword-fire-chart:\d+$/.test(k)&&k!==key):[];
    // One chart per journey, including the current journey and all three backups.
-   charts.setItem(key,JSON.stringify(data));for(const stale of index.slice(0,-HISTORY_LIMIT))charts.removeItem(stale);charts.setItem('sword-fire-chart-index',JSON.stringify(index.slice(-HISTORY_LIMIT).concat(key)));memory.dirty=false;memory.lastWrite=Date.now();
-  }catch{/* Keep the in-memory chart when browser storage is unavailable. */}
+   charts.setItem(key,JSON.stringify(data));
+   for(const stale of index.slice(0,-HISTORY_LIMIT))charts.removeItem(stale);
+   const next=JSON.stringify(index.slice(-HISTORY_LIMIT).concat(key));
+   if(raw!==next)charts.setItem('sword-fire-chart-index',next);
+   memory.dirty=false;
+  }catch{/* Keep the in-memory chart when storage is unavailable. */}
  }
  static exitRevealed(area:string,exit:ExitDef,game=this.current):boolean{
   const hint=UNDERGROUND_ACCESS[exit.id]?.hintFlag;

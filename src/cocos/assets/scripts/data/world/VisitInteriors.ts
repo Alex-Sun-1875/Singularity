@@ -15,8 +15,8 @@ function stance(room:AreaDef,x:number,z:number):Point{
  throw new Error('No walkable approach in '+room.id);
 }
 
-export function installVisits(areas:Record<string,AreaDef>){
- for(const [id,{parent,name,style,notes,resident,landing}] of Object.entries(VISITS)){
+export function installVisits(areas:Record<string,AreaDef>,visits=VISITS){
+ for(const [id,{parent,name,style,notes,resident,landing}] of Object.entries(visits)){
   const field=areas[parent];
   if(!field)continue;
   const plan=interiorPlan({site:id,room:style==='bell-hall'||style==='bell-crypt'?[style,name]:[style,name,notes[0],notes[1],notes[2]]});

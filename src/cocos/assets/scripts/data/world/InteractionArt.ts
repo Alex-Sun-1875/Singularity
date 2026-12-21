@@ -62,13 +62,15 @@ const actions:Readonly<Record<string,Prop>>={
 // sites before event families, e.g. a bell's counterweight is part of its frame.
 const sites:Readonly<Record<string,Prop>>={
  [WHITE_STAG.site]:'white-stag','egg-road-tracks':'branch','egg-road-rope':'drum','egg-road-gate':'orders',
+ 'egg-road-birch':'branch','egg-road-ledger':'orders','egg-road-sluice':'drum','egg-road-mine':'mooring',
+ 'egg-road-quarry':'drum','egg-road-oil':'lamp','egg-road-beacon':'lamp',
  's06-cook':'cook','u101-living':'cook','u104-bread':'bread','dg-clock-axis':'gear',
  'side-valley-tracks':'snag','field-hunt-tracks':'branch',
  'river-reeds':'rushes','investigate-B13':'rushes',
  's01-streets':'direction','s01-memorial':'stele','s01-riverwall':'stele',
  's02-manifest':'lectern','s02-rope':'mooring','s02-slope':'wreck','c1-warning':'direction',
  's03-witness':'board','s03-graves':'stele','s03-dated-grave':'stele','s03-hedge':'direction',
- 's04-hammer':'wheel','s04-blind':'banner','s05-prints':'branch','s05-keeper':'direction',
+ 's04-hammer':'wheel','s04-blind':'banner','s05-keeper':'direction',
  's06-reed':'rushes','s06-routes':'mail','s07-huntbook':'lectern','s07-latch':'bolt','s07-receipts':'orders',
  's08-fault':'ledge','s08-drag':'haul','s09-payroll':'board','s09-sideentry':'banner','s09-order':'orders',
  's10-pillar-marks':'stele','s10-detention':'orders','s11-horizon':'scope','s11-stair':'cairn',

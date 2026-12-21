@@ -43,10 +43,14 @@ const buildMode=audit?'audit':guestTest?'guest-test':profile.name;
 const builtAt=new Date().toISOString();
 const converterVersion=require(path.join(extension,'package.json')).version;
 const packageFilename=`${release.projectName}_${release.version}.zip`;
+require('tsx/cjs');
+const {CAMPAIGN_PHASES}=require('../../assets/scripts/data/progression/CampaignProgression.ts');
+const playableChapters=CAMPAIGN_PHASES.filter(p=>p.released).map(p=>p.chapter);
+const plannedChapters=CAMPAIGN_PHASES.filter(p=>!p.released).map(p=>p.chapter);
 const releaseInfo={schemaVersion:1,projectName:release.projectName,title:release.title,version:release.version,
  platform:'TapTap-minigame',buildMode,buildProfile:profile,releaseNotes,builtAt,timeZone:'UTC',packageFilename,
  miniAppId:audit?null:release.miniAppId,orientation:release.orientation,cocosVersion:'3.8.8',converterVersion,
- contentScope:{playableChapters:[1,2],plannedChapters:[3,4,5,6,7,8]},
+ contentScope:{playableChapters,plannedChapters},
  loginMode:guestTest?'guest':'platform',localSaveOnly:true,
  loginProvider:'taptap-minigame',customAuthService:false,identityExchange:false,localBlockers:release.localBlockers,
  platformValidated:false,uploadPerformed:false};
@@ -90,7 +94,7 @@ fs.writeFileSync(path.join(source,'BUILD_README.txt'),[
  `快速验证：${profile.quickVerification?'主菜单、暂停或设置 → 旅途，验证旅程独立保存':'未开放'}。`,
  `构建时间：${builtAt}（UTC）；Cocos Creator 3.8.8；官方转换器 ${converterVersion}`,
  `MiniApp ID：${releaseInfo.miniAppId||'未绑定，仅本地审计'}`,
- profile.name==='release'?'内容范围：第一、二章可玩，后续章节敬请期待。':'内容范围：第一至三章可玩，后续章节敬请期待。',
+ `本包开放第${playableChapters.join('、')}章。`,
  guestTest?'登录模式：游客测试，未登录 TapTap；仅使用本机存档，不提供云存档或跨设备同步。':'登录模式：冷启动及回前台先静默调用 tap.checkSession；登录态失效后调用 tap.login，仅失败时显示重试提示。无需自建登录服务。',
  '账号边界：未执行服务端 code2Session，不取得 openid、不创建游戏账号或自定义 token；不以临时 code 标识玩家。本机存档尚未按账号隔离或接入云同步。',
  '完整 ZIP 包含官方转换器导出的全部游戏文件和分包。打包工具逐文件核对无损压缩结果，上传时直接选择版本目录下的 ZIP。',

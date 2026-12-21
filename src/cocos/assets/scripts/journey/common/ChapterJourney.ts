@@ -1,5 +1,5 @@
 import {claimEconomyGold,economyReward} from '../../economy/common/EconomyRewards';
-import {nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../../data/journey/CampaignStages';
+import {legacyEscortComplete,nextCampaignStage,nextCampaignStageAction,campaignChapterReady,campaignStageDone,CAMPAIGN_STAGES} from '../../data/journey/CampaignStages';
 import {equipmentGrowthPlan} from '../../data/equipment/CampaignEquipmentGrowth';
 import {journeyText as tr} from '../locales';
 import type {GameState,EnemyState} from '../../core/GameSession';
@@ -50,7 +50,6 @@ export class ChapterJourney {
   claimEconomyGold(this.s,key);
   for(const kind of ['iron','runes','cores'] as const)this.s.player[kind]=Math.min(9999,this.s.player[kind]+materials[kind]);this.host.changed();
   this.host.emit('chapter_clear',tr('life.chapterCleared',{chapter:id}),{chapter:id});
-  if(PLAYABLE_CHAPTERS.length===2&&PLAYABLE_CHAPTERS.every(c=>this.s.receipts[journeyBossKey(c.id)])){this.s.flags['journey:preview-complete']=true;this.host.emit('journey_complete','第一、第二章关底已击败。后续章节敬请期待。');}
  }
  rewardAvailable(chapter:number,route:string){return false;}
  claim(chapter:number,route:string,item:string){return false;}
@@ -58,7 +57,7 @@ export class ChapterJourney {
  claimLifecycle(group:string,item:string){return false;}
  select(route:string){if(!['task','hunt','mixed'].includes(route))return false;this.s.receipts['journey:tracking']=route;this.host.changed();return true;}
  tracking(){return this.s.receipts['journey:tracking']==='task'?'task':this.s.receipts['journey:tracking']==='hunt'?'hunt':'mixed';}
- taskHint(){return nextCampaignStage(this.s)?.name??'护送完成 · 可沿原路返回';}
+ taskHint(){return nextCampaignStage(this.s)?.name??'当前主线已完成';}
  waitForMainStory(){
   if(remainingPlayerXp(this.s.progression)>0||nextCampaignStage(this.s))return false;
   const last=CAMPAIGN_STAGES.filter(stage=>campaignChapterReady(this.s,stage.chapter)&&campaignStageDone(this.s,stage)).pop();
@@ -77,7 +76,7 @@ export class ChapterJourney {
   if(this.s.receipts[WAITING_MAIN]===undefined)return false;
   delete this.s.receipts[WAITING_MAIN];this.host.changed();return true;
  }
- chapters(){return JOURNEY_CHAPTERS.map(c=>({...c,complete:!!this.s.receipts[journeyBossKey(c.id)]&&CAMPAIGN_STAGES.filter(stage=>stage.chapter===c.id).every(stage=>campaignStageDone(this.s,stage))}));}
+ chapters(){return JOURNEY_CHAPTERS.map(c=>({...c,complete:c.available&&(!c.boss||c.id===1&&legacyEscortComplete(this.s)||!!this.s.receipts[journeyBossKey(c.id)])&&CAMPAIGN_STAGES.filter(stage=>stage.chapter===c.id).every(stage=>campaignStageDone(this.s,stage))}));}
 }
 export function validateJourneyProgress(s:GameState){
  const fail=()=>{throw new Error('无效的章节旅程记录');};

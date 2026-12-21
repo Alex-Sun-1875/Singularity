@@ -98,7 +98,16 @@ export class TreasureSystem {
    if(d.sealed)continue;
    const id=treasureCheckId(d.id,'spot');if(s.dice.records[id])continue;
    const context:CheckContext={mode:'normal',modifiers:skillModifiers('insight'),helpDie:false,helpLabel:null},roll=drawCheckRoll(s.seed,id,1,TREASURE_CHECKS[id].dc,context);
-   s.dice.records[id]={area:d.area,sourceId:chestObjectId(d.id),context,rolls:[roll],committed:true};s.flags[`check:${id}:${roll.success?'passed':'failed'}`]=true;this.host.changed();if(roll.success)this.found(d,'spot');
+   s.dice.records[id]={area:d.area,sourceId:chestObjectId(d.id),context,rolls:[roll],committed:true};
+   const source='check:'+id;
+   s.flags[source+(roll.success?':passed':':failed')]=true;
+   if(roll.success&&d.inspirationOnSpot&&!s.receipts['inspiration:'+source]){
+    s.dice.earned.push(source);
+    s.receipts['inspiration:'+source]=true;
+    s.dice.inspiration=Math.min(4,s.dice.inspiration+1);
+   }
+   this.host.changed();
+   if(roll.success)this.found(d,'spot');
   }
  }
  context(id:string):CheckContext|null {

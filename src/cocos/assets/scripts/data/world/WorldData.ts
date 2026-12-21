@@ -1,16 +1,36 @@
 import {installEconomyRewards} from '../../economy/common/EconomyRewards';
+import {installEarlyChapterContent} from '../campaign/EarlyChapterContent';
+import {installCampaignExperience} from '../progression/CampaignExperience';
+import type { AreaDef, ExitDef, Point } from '../../core/Contracts';
+import {installJourney} from '../journey/ChapterJourney';
+import {installCampaign} from './CampaignWorld';
+import {undergroundAccessPiers} from './UndergroundAccess';
+import {installVisits} from './VisitInteriors';
+import {installRiverFields} from '../chapters/chapter-03/RiverFields';
+import {installUndercityPassages} from './UndercityPassages';
+import {installPalaceDungeons} from './PalaceDungeons';
+import {CAMPAIGN_EVENTS} from '../campaign/CampaignEvents';
+import {CAMPAIGN_ENEMY_TEMPLATES} from '../campaign/Campaign';
+import {FIELD_DISCOVERIES} from '../campaign/FieldQuests';
+import {worldText} from '../../world/locales';
+import {installCampaignScenes} from '../cinematics/CampaignScenes';
+import {installMonsterEcology} from './MonsterEcology';
+import {installBossRematches,installGrowingSources,GROWING_SCENES} from '../equipment/GrowingEquipment';
+import {installCampaignCombat} from '../campaign/CampaignBattles';
+import {installSideBosses,placeSideBossRematches} from '../chapters/chapter-02/SideBosses';
+import {installTreasure} from '../treasure/TreasureCatalog';
+import {installHighlandErrands} from '../../chapters/chapter-02/common/HighlandErrands';
+
 import {installPetJourneys} from '../pets/PetJourneys';
 import {p} from './AreaDefinitions';
 import {TOWN_DOOR_WIDTH} from './Travel';
-import {undergroundAccessPiers} from './UndergroundAccess';
-import {installVisits} from './VisitInteriors';
-import type {AreaDef,ExitDef,Point} from '../../core/Contracts';
 import {BORDER_AREAS,R1_ROADS} from '../chapters/chapter-01/Areas';
 import {installRoadHunts} from './MonsterEcology';
 import {installEggRoad,roadHunts} from '../chapters/chapter-01/EggRoad';
 
+import {BELL_VAULT_AREAS} from '../chapters/chapter-03/Areas';
 export {R1_ROADS};
-export const AREAS:Record<string,AreaDef>={...BORDER_AREAS};
+export const AREAS:Record<string,AreaDef>={...BORDER_AREAS,...BELL_VAULT_AREAS};
 
 type Side = 'north'|'east'|'south'|'west';
 function sideToward(from: AreaDef, to: AreaDef): Side {
@@ -95,15 +115,44 @@ passage('U1-01','U1-04',p(0,56),p(0,-62),'u1-corridor-0104','顺着面包气味�
 passage('U1-02','U1-04',p(0,56),p(-70,0),'u1-corridor-0204','沿干坡去余火居所','从居所侧门去鸣岩洞厅');
 passage('U1-04','U1-05',p(70,0),p(-72,0),'u1-corridor-0405','穿过工作带去铁锁监区','沿检修通道回余火居所');
 
-for(const area of Object.values(AREAS)){
- area.campaignRegion=area.id.startsWith('U1-')?'U1':'R1';
- for(const exit of area.exits)area.obstacles.push(...undergroundAccessPiers(exit));
-}
+for(const area of Object.values(BORDER_AREAS))area.campaignRegion=area.id.startsWith('U1-')?'U1':'R1';
 installEggRoad(AREAS);
+passage('S15','U2-01',p(-15,30),p(0,-50),'E04','沿稳定干阶进入西北前厅','沿干阶回古渠泵院');
+installCampaign(AREAS);
+installUndercityPassages(AREAS);
+for(const area of Object.values(AREAS))for(const exit of area.exits)area.obstacles.push(...undergroundAccessPiers(exit));
+installMonsterEcology(AREAS);
 installRoadHunts(AREAS,roadHunts);
+installCampaignCombat(AREAS);
+installSideBosses(AREAS);
+installGrowingSources(AREAS);
+installJourney(AREAS);
+installCampaignScenes(AREAS);
+installEarlyChapterContent(AREAS);
+installBossRematches(AREAS);
+placeSideBossRematches(AREAS);
 installPetJourneys(AREAS);
-installVisits(AREAS);
+installHighlandErrands(AREAS);
+installRiverFields(AREAS);
+// Prerequisites name their real source and location rather than internal flag IDs.
+for(const event of Object.values(CAMPAIGN_EVENTS))for(const flag of [...event.requires??[],...event.requiresAny??[]]){
+ if(event.prerequisiteHints?.[flag])continue;
+ const source=Object.values(CAMPAIGN_EVENTS).find(e=>e.sets?.includes(flag)||e.choices?.some(c=>c.sets.includes(flag)));
+ const legacy:Record<string,string>={workers_released:'release_workers',gate_raised:'captain_gate'};
+ const clue=Object.values(AREAS).flatMap(area=>area.objects.filter(o=>o.evidence===flag||legacy[flag]&&o.action===legacy[flag]).map(object=>({area,object})))[0];
+ const area=source?AREAS[source.area]:clue?.area,label=source?.label??clue?.object.label;
+ const boss=flag.startsWith('boss_defeated:')?flag.slice(14):'',arena=boss?Object.values(AREAS).find(a=>a.enemies.some(e=>e.bossId===boss)):undefined;
+ const discovery=FIELD_DISCOVERIES.find(d=>d.flag===flag),scene=GROWING_SCENES.find(s=>s.flag===flag);
+ const hint=area&&label?worldText('interaction.prerequisite',{area:area.name,label}):arena?worldText('interaction.defeat',{area:arena.name,label:CAMPAIGN_ENEMY_TEMPLATES[boss]?.name??arena.name}):discovery?worldText('interaction.discovery',{chapter:discovery.chapter,name:discovery.name}):scene?worldText('interaction.investigate',{area:AREAS[scene.area].name,label:scene.label}):flag==='workers_returned'?worldText('interaction.returnWorkers'):undefined;
+ if(hint)(event.prerequisiteHints??={})[flag]=hint;
+}
+
+
+installCampaignExperience(AREAS);
 installEconomyRewards(AREAS);
+installPalaceDungeons(AREAS);
+installVisits(AREAS);
+installTreasure(AREAS);
 
 export function getArea(id: string): AreaDef {
   const found = AREAS[id];

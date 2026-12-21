@@ -64,6 +64,14 @@ function check(project,build){
    if(!firstScreenImport)throw Error('Startup policy: missing project first-screen entry');
    const firstScreenPath=path.join(build,firstScreenImport[2].endsWith('.js')?firstScreenImport[2]:firstScreenImport[2]+'.js');
    const firstScreen=fs.readFileSync(firstScreenPath,'utf8');
+   // Creator rewrites the poster filename and its reference together when MD5 caching is on.
+   if(!entrySource.includes('__SINGULARITY_POSTER__'))throw Error('Startup policy: missing build-scoped poster preference');
+   for(const name of require('./startup-posters.cjs').posters){
+    const posterName=new RegExp("['\"]("+name+"(?:\\.[a-z0-9]+)?\\.jpg)['\"]").exec(firstScreen)?.[1];
+    const poster=posterName&&path.join(build,posterName);
+    if(!poster||!fs.existsSync(poster)||!fs.readFileSync(poster).equals(fs.readFileSync(path.join(project,'build-templates/wechatgame',name+'.jpg'))))
+     throw Error('Startup policy: missing or stale local poster '+name);
+   }
    for(const name of settings)assertMinigameStartupPolicy(JSON.parse(fs.readFileSync(path.join(src,name),'utf8')),firstScreen);
   }
  }

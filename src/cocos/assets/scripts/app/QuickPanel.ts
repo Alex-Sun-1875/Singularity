@@ -11,6 +11,7 @@ import {applyRpgFont} from '../shared/ui/RpgFont';
 import type {MenuRow} from '../shared/ui/MenuPanel';
 import {COMBAT_LOADOUTS,type CombatFamily} from '../progression/common/CombatLoadouts';
 import {attributePointBudget,skillPointBudget,PLAYER_MAX_LEVEL} from '../data/progression/CampaignProgression';
+import {firstChapter} from '../journey/locales/ChapterStoryText';
 import {AREAS} from '../data/world/WorldData';
 import {playableArea,chapterForArea} from '../data/journey/ChapterJourney';
 import {MAIN_STORY_BOSSES} from '../data/chapters/MainStoryBosses';
@@ -20,14 +21,14 @@ import {verification,recoverNode,ORIGIN,type Locator} from '../debug/common/Quic
 import type {SaveCatalog,SaveEntry} from '../persistence/common/SaveStore';
 import {BOSS_RESPAWN_SECONDS} from '../data/equipment/EquipmentLifecycle';
 
-const chapters=['','第一章 · 护蛋之路'];
+const chapters=['',firstChapter.zh.title,'第二章 · 群山战火','第三章 · 沉钟回响'];
 const duration=(seconds:number)=>!seconds?'立即':seconds%60===0?seconds/60+' 分钟':seconds+' 秒';
 const place=(id:string)=>AREAS[id]?.name??id;
 const families:CombatFamily[]=['WAR','BOW','FIR','THU'];
 const targets=()=>{
  const result=[{id:'*',name:'全部首领',image:'',chapter:2}];
  for(const [image,b] of Object.entries(MAIN_STORY_BOSSES)){
-  if(playableArea(b.area))result.push({id:b.id,name:CAMPAIGN_ENEMY_TEMPLATES[b.id]?.name??b.id,image,chapter:b.chapter});
+  if(b.chapter>1&&playableArea(b.area))result.push({id:b.id,name:CAMPAIGN_ENEMY_TEMPLATES[b.id]?.name??b.id,image,chapter:b.chapter});
  }
  for(const area of Object.values(AREAS))if(playableArea(area.id))for(const e of area.enemies){
   if(!e.bossId||e.respawnSeconds||result.some(r=>r.id===e.bossId))continue;

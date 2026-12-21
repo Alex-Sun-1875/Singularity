@@ -285,6 +285,7 @@ async function compareRules(){
    for(let level=1;level<=cap;level++)for(const elite of [false,true]){
     const view=run({level,enemy:level,elite,target:cap});
     const xp=PLAYER_MAX_XP-cumulativeXp(level);
+    assert.equal(view.rows[level-1][6],level===cap?0:huntingKillExperience(level,level));
     assert.equal(view.stats[0][1],xp);
     assert.equal(view.stats[1][1],takeCombatExperience({},0,level,huntingKillExperience(level,level,elite),xp));
     if(level===cap){assert.equal(view.stats[2][1],0);assert.equal(view.rows[cap-1][2],0);}
@@ -696,7 +697,7 @@ async function testPlans(page,open){
  await field('id').selectOption('BOW_02');
  assert.equal((await values())[3],'2');
  assert.match(await headline(),/连穿箭/);
- assert.match(await page.locator('.lead').innerText(),/解锁等级 5 级/);
+ assert.match(await page.locator('.lead').innerText(),/解锁等级 2 级/);
  await page.locator('.comparison button').last().tap();
  assert.equal((await values())[3],'6');
  await field('id').selectOption('THU_02');

@@ -23,7 +23,7 @@ import {SPIRIT_RULES,spiritBoost,spiritCosts} from '../../assets/scripts/data/pe
 import {spiritLabels} from '../../assets/scripts/pets/locales/SpiritBestiaryText';
 import {spiritTarget} from '../../assets/scripts/economy/common/WelcomeDraw';
 import {forgingPool,forgingRolls,forgingRange,forgingAmount,forgingValue,FORGING_STAT_NAMES,forgingCost,forgingThreshold,FORGING_RANK_LEVELS,forgingAffixCount} from '../../assets/scripts/data/crafting/EquipmentForging';
-import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,PLAYER_MAX_LEVEL,xpToNext,cumulativeXp,attributePointBudget} from '../../assets/scripts/data/progression/CampaignProgression';
+import {CAMPAIGN_MAX_LEVEL,CAMPAIGN_PHASES,PLAYER_MAX_LEVEL,PLAYER_MAX_XP,xpToNext,cumulativeXp,attributePointBudget} from '../../assets/scripts/data/progression/CampaignProgression';
 import {huntingExperienceView} from '../../assets/scripts/progression/common/HuntingExperience';
 import {huntingKillExperience,dailyCombatExperienceCap} from '../../assets/scripts/data/progression/HuntingExperience';
 import {resolveDamage,resolvePlayerDamage,defensePenetration} from '../../assets/scripts/data/combat/CombatBalance';
@@ -250,12 +250,12 @@ add('growth','等级成长','trend','data/progression/CampaignProgression',[
  ({level,target,enemy,elite})=>{
  const xp=Math.max(0,cumulativeXp(target)-cumulativeXp(level));
  // A fresh day's remaining budget is zero at the test cap. Higher rows describe the eight-chapter plan.
- const daily=level>PLAYER_MAX_LEVEL?dailyCombatExperienceCap(level):huntingExperienceView({},0,level).remaining;
+ const daily=level>PLAYER_MAX_LEVEL?dailyCombatExperienceCap(level):Math.min(PLAYER_MAX_XP-cumulativeXp(level),huntingExperienceView({},0,level).remaining);
  const kill=Math.min(daily,huntingKillExperience(enemy,level,elite));
  return {levelCap:PLAYER_MAX_LEVEL,stats:[[target>PLAYER_MAX_LEVEL?'规划所需经验':'升级还需经验',xp],['当前每次击杀',kill,'经验'],['当日可获战斗经验',daily],['目标等级属性点',attributePointBudget(target),'点']],
- columns:['等级','累计经验','下级经验','属性点','可开孔数','宝石上限'],
- rows:range(CAMPAIGN_MAX_LEVEL).map(l=>[l,cumulativeXp(l),l===PLAYER_MAX_LEVEL?0:xpToNext(l),attributePointBudget(l),gemSocketCapForLevel(l),gemTierForLevel(l)]),picked:target-1,
- note:'测试档当前开放至 '+PLAYER_MAX_LEVEL+' 级，满级后不再获得战斗经验。更高等级仅用于规划。按刚升级、当日首次战斗计算，未计挂机衰减。'};
+ columns:['等级','累计经验','下级经验','属性点','可开孔数','宝石上限','同级普通怪经验'],
+ rows:range(CAMPAIGN_MAX_LEVEL).map(l=>[l,cumulativeXp(l),l===PLAYER_MAX_LEVEL?0:xpToNext(l),attributePointBudget(l),gemSocketCapForLevel(l),gemTierForLevel(l),l===PLAYER_MAX_LEVEL||l===CAMPAIGN_MAX_LEVEL?0:huntingKillExperience(l,l)]),picked:target-1,
+ note:'经验获得后立即结算。主线之外，可通过猎群、精英、支线和探索升级。测试档当前开放至 '+PLAYER_MAX_LEVEL+' 级，满级后不再获得战斗经验。更高等级仅用于规划。按刚升级、当日首次战斗计算，未计挂机衰减。'};
 });
 
 add('economy','章节经济','coins','data/economy/Economy',[ch,num('share','探索完成度 %',50,0,100)],

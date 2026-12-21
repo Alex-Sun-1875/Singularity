@@ -7,13 +7,9 @@ type Exchange={from:Id;to:Id;amount:number};
 export interface SpiritCollection {
  fragments:Fragments;
  owned?:Partial<Record<Id,true>>;
- // Previously unlocked spirits without a price record keep their original tier cost.
  fusionCosts?:Fragments;
  contracts?:Fragments;
- contractVersion?:2|3|4;
- // Preserve the last star paid under each retired price schedule.
- legacyRanks?:Fragments;
- v3Ranks?:Fragments;
+ contractVersion?:4;
  exchanges?:Exchange[];
  standby?:Id[];
 }
@@ -50,7 +46,6 @@ export function standbyBonus(c:SpiritCollection|undefined,role:SpiritEntry['role
 export function fuseSpirit(current:SpiritCollection|undefined,id:string):SpiritCollection|undefined{
  const entry=spiritById(id);
  if(!entry||!current)return;
- current=currentPrices(current);
  const {ready,count,required}=spiritProgress(entry,current);
  if(!ready)return;
  return {...current,fragments:{...current.fragments,[entry.id]:count-required},owned:{...current.owned,[entry.id]:true},
@@ -70,7 +65,6 @@ function exchange(f:Fragments,{from,to,amount}:Exchange){
 export function changeSpirit(c:SpiritCollection|undefined,action:SpiritAction):SpiritCollection|undefined{
  const e=spiritById(action.id);
  if(!e||!c)return;
- c=currentPrices(c);
  if(action.kind==='fuse')return fuseSpirit(c,e.id);
  const {owned,count,rank,active,needed}=spiritContract(e,c);
  if(action.kind==='trade'){
@@ -91,70 +85,18 @@ export function changeSpirit(c:SpiritCollection|undefined,action:SpiritAction):S
  }
 }
 
-// Frozen historical totals, excluding fusion. V1 also charged five for the first star.
-const paidV1=[0,5,15,30,50,80] as const;
-const paidV2=[0,0,10,25,45,75] as const;
-// V3 charged by tier. These amounts are only for replaying old receipts.
-const pricesV3=[
- [25,10,10,10,10],[35,10,10,10,10],[45,10,10,10,10],
- [48,20,20,21,21],[50,34,34,35,35],
-] as const;
-function currentPrices(c:SpiritCollection):SpiritCollection{
- if(!c.contracts||c.contractVersion===4)return c;
- if(c.contractVersion===3)return {...c,v3Ranks:{...c.contracts},contractVersion:4};
- const fragments={...c.fragments};
- for(const {id} of SPIRIT_BESTIARY){
-  const rank=c.contracts[id];
-  if(rank&&!c.contractVersion)fragments[id]!+=paidV1[rank]-paidV2[rank];
- }
- return {...c,fragments,legacyRanks:{...c.contracts},contractVersion:4};
-}
-export function upgradeSpiritContracts(c?:SpiritCollection){
- if(!c)return false;
- const next=currentPrices(c);
- if(next===c)return false;
- Object.assign(c,next);
- return true;
-}
-function recordedFusion(c:SpiritCollection,{id,stars}:SpiritEntry){
- if(c.contractVersion===2||c.legacyRanks?.[id])return 25;
- if(c.contractVersion===3||c.v3Ranks?.[id])return pricesV3[stars-1][0];
- return spiritTarget(stars);
-}
-function paidForTraining(c:SpiritCollection,{id,stars}:SpiritEntry,rank:number){
- if(!c.contractVersion)return paidV1[rank];
- if(c.contractVersion===2)return paidV2[rank];
- const v2=c.legacyRanks?.[id]??1;
- const v3=c.contractVersion===3?rank:c.v3Ranks?.[id]??v2;
- const paidV3=pricesV3[stars-1].slice(v2,v3).reduce<number>((sum,n)=>sum+n,0);
- return paidV2[v2]+paidV3+(rank-v3)*spiritTarget(stars);
-}
-
 // All sources come from paid boxes. Reapply trades before subtracting permanent
 // unlocks and ranks, since neither of those actions can ever produce shards.
 export function auditSpirits(c:SpiritCollection|undefined,fromBoxes:Fragments){
  const fail=():never=>{throw new Error('无效的灵兽碎片或开箱记录');};
  const record=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v);
- if(!c||!record(c)||Object.keys(c).some(k=>!['fragments','owned','fusionCosts','contracts','contractVersion','legacyRanks','v3Ranks','exchanges','standby'].includes(k))||
+ if(!c||!record(c)||Object.keys(c).some(k=>!['fragments','owned','fusionCosts','contracts','contractVersion','exchanges','standby'].includes(k))||
     !Object.keys(fromBoxes).length||!record(c.fragments))return fail();
- if('contractVersion' in c&&((c.contractVersion!==2&&c.contractVersion!==3&&c.contractVersion!==4)||!c.contracts))return fail();
- for(const field of ['legacyRanks','v3Ranks'] as const){
-  if(!(field in c))continue;
-  const ranks=c[field],minVersion=field==='v3Ranks'?4:3;
-  if(!c.contractVersion||c.contractVersion<minVersion||!ranks||!record(ranks)||!Object.keys(ranks).length)return fail();
-  for(const [id,rank] of Object.entries(ranks)){
-   const e=spiritById(id);
-   if(!e||!Number.isInteger(rank)||rank<1||rank>(c.contracts?.[e.id]??0))return fail();
-   if(field==='v3Ranks'&&rank<(c.legacyRanks?.[e.id]??1))return fail();
-  }
- }
- if('fusionCosts' in c){
-  if(!c.contractVersion||!c.fusionCosts||!record(c.fusionCosts)||!Object.keys(c.fusionCosts).length)return fail();
-  for(const key of Object.keys(c.fusionCosts)){
-   const e=spiritById(key);
-   if(!e||c.owned?.[e.id]!==true||!c.contracts?.[e.id])return fail();
-   if(c.fusionCosts[e.id]!==recordedFusion(c,e))return fail();
-  }
+ if('owned' in c||'contracts' in c||'contractVersion' in c||'fusionCosts' in c){
+  if(c.contractVersion!==4||!c.owned||!c.contracts||!c.fusionCosts||
+    !record(c.owned)||!record(c.contracts)||!record(c.fusionCosts)||!Object.keys(c.owned).length)return fail();
+  const ids=Object.keys(c.owned);
+  if(Object.keys(c.contracts).length!==ids.length||Object.keys(c.fusionCosts).length!==ids.length)return fail();
  }
  const expected={...fromBoxes};
  if('exchanges' in c){
@@ -163,20 +105,15 @@ export function auditSpirits(c:SpiritCollection|undefined,fromBoxes:Fragments){
    if(!record(op)||Object.keys(op).length!==3||!Number.isSafeInteger(op.amount)||!exchange(expected,op))fail();
   }
  }
- for(const field of ['owned','contracts'] as const){
-  if(!(field in c))continue;
-  const map=c[field];
-  if(!map||!record(map)||!Object.keys(map).length)return fail();
-  for(const key of Object.keys(map)){
-   const entry=spiritById(key);
-   if(!entry||c.owned?.[entry.id]!==true)return fail();
-   const id=entry.id,rank=c.contracts?.[id]??0;
-   if(field==='contracts'&&(!Number.isInteger(rank)||rank<1||rank>SPIRIT_ROWS.length))fail();
-   const cost=field==='owned'?(c.fusionCosts?.[id]??entry.stars*20):
-    paidForTraining(c,entry,rank);
-   if((expected[id]??0)<cost)fail();
-   expected[id]=expected[id]!-cost;
-  }
+ for(const key of Object.keys(c.owned??{})){
+  const entry=spiritById(key);
+  if(!entry||c.owned?.[entry.id]!==true)return fail();
+  const id=entry.id,rank=c.contracts?.[id]??0;
+  const costs=spiritCosts(entry.stars);
+  if(!Number.isInteger(rank)||rank<1||rank>costs.length||c.fusionCosts?.[id]!==spiritTarget(entry.stars))fail();
+  const cost=costs.slice(0,rank).reduce<number>((sum,value)=>sum+value,0);
+  if((expected[id]??0)<cost)fail();
+  expected[id]=expected[id]!-cost;
  }
  if('standby' in c&&(!Array.isArray(c.standby)||c.standby.length>SPIRIT_RULES.slots||
     new Set(c.standby).size!==c.standby.length||c.standby.some(id=>!spiritById(id)||c.owned?.[id]!==true)))fail();

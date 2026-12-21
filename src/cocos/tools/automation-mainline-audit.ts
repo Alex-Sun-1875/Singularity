@@ -20,8 +20,9 @@ interface AuditCase {
  reload?:boolean;
 }
 
-const chapterTwo=CAMPAIGN_STAGES.filter(stage=>stage.chapter===2);
-const finishKey=campaignStageKey('c2-contact');
+const throughRiver=process.argv.includes('--through-river');
+const checkedStages=CAMPAIGN_STAGES.filter(stage=>stage.chapter===2||throughRiver&&stage.chapter===3);
+const finishKey=campaignStageKey(throughRiver?'c3-return':'c2-contact');
 const defaultCheckpoint='highland-front@11';
 const dt=.05;
 
@@ -85,7 +86,7 @@ function audit(spec:AuditCase){
  function diagnostic(){
   const s=game.state,p=s.player;
   return {
-   objective:actionKey(game),area:s.area,level:s.progression.level,time:Math.round(s.time),
+   objective:actionKey(game),area:s.area,level:s.progression.level,time:Math.round(s.time),xp:s.progression.totalXp,
    hp:Math.round(p.hp),maxHp:p.maxHp,potions:p.healthPotions,position:{x:p.x,z:p.z},
    status:automation.status,pause:automation.pauseReason,dialogue:s.dialogue?.id,
    enemies:s.enemies.filter(enemy=>enemy.hp>0).map(enemy=>({id:enemy.id,hp:enemy.hp,distance:Math.round(Math.hypot(enemy.x-p.x,enemy.z-p.z))}))
@@ -102,18 +103,29 @@ function audit(spec:AuditCase){
   let action=actionKey(game),lastProgress=game.state.time,lastReport=game.state.time;
   let ledgerSelected=false,battleSelected=false,reloads=0,lastLoadedStage=nextCampaignStage(game.state)?.id;
   let stepsWalked=0,transfers=0,waypoints=0,interactions=0;
-  for(let frame=0;frame<350000;frame++){
-   const s=game.state;
+  const frameLimit=1100000;
+  let previousTime=-1,stalled=0,lastLevel=0,previousXp=0;
+  for(let frame=0;frame<frameLimit;frame++){
+   const s=game.state,p=s.progression;
+   if(previousTime===s.time){
+    if(++stalled>60)fail('Automation kept changing objectives or areas without advancing game time');
+   }else{previousTime=s.time;stalled=0;}
+   if(p.level!==lastLevel){
+    lastLevel=p.level;
+    console.log(JSON.stringify({family:spec.family,level:p.level,seconds:s.time,xp:p.totalXp}));
+   }
+   if(p.totalXp!==previousXp){previousXp=p.totalXp;lastProgress=s.time;}
    if(s.status==='dead')fail('Player died during automatic battle');
    if(s.receipts[finishKey]===true){
-    if(!chapterTwo.every(stage=>campaignStageDone(s,stage))||s.receipts['journey:boss:2']!==true||!s.flags.m4_contact)
+    if(!checkedStages.every(stage=>campaignStageDone(s,stage))||s.receipts['journey:boss:2']!==true||!s.flags.m4_contact)
      fail('Final handover is missing a chapter or boss receipt');
+    if(throughRiver&&(s.receipts['journey:boss:3']!==true||nextCampaignStage(s)))fail('River story did not finish');
     if(spec.ledger&&s.receipts['chapter2:quarry-rescue:choice']!=='ledger')fail('Ledger branch was not selected');
     if(spec.oathBattle&&s.receipts['chapter2:oath-array:resolved']!=='battle')fail('Oath battle branch was not completed');
     const restored=GameSession.restore(game.snapshot(),world);
     if(restored.state.receipts[finishKey]!==true)fail('Final handover did not survive save validation');
     console.log(JSON.stringify({
-     pass:true,case:spec,stages:chapterTwo.length,branch:s.receipts['chapter2:quarry-rescue:choice'],oath:s.receipts['chapter2:oath-array:resolved'],
+     pass:true,case:spec,stages:checkedStages.length,branch:s.receipts['chapter2:quarry-rescue:choice'],oath:s.receipts['chapter2:oath-array:resolved'],
      nextStage:nextCampaignStage(s)?.id,level:s.progression.level,seconds:Math.round(s.time),
      interactions,transfers,waypoints,reloads,stepsWalked,hp:pct(s.player.hp,s.player.maxHp)
     }));
@@ -124,7 +136,7 @@ function audit(spec:AuditCase){
     action=current;lastProgress=s.time;
     console.log(JSON.stringify({family:spec.family,advance:action,area:s.area,level:s.progression.level,time:Math.round(s.time)}));
    }
-   if(s.time-lastProgress>600)fail('No main-story action advanced for 600 simulated seconds');
+   if(s.time-lastProgress>600)fail('No main-story or XP progress for 600 simulated seconds');
    if(s.time-lastReport>90){
     lastReport=s.time;
     console.log(JSON.stringify({family:spec.family,progress:diagnostic()}));

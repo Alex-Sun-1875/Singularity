@@ -11,7 +11,9 @@ import {ResidentCache,type Retention} from '../shared/assets/ResidentCache';
 import {AtlasUi} from '../shared/ui/AtlasUi';
 import {regionIllustration} from '../navigation/runtime/MapPanel';
 import {EquipmentArt} from '../equipment/runtime/EquipmentArt';
-import {rewardArt} from '../shared/ui/RewardAtlas';
+import {REWARD_RIM,rewardArt} from '../shared/ui/RewardAtlas';
+import {WELCOME_STACKS} from '../data/treasure/WelcomeChests';
+import {SPIRIT_PORTRAITS} from '../pets/runtime/SpiritSheet';
 import {chestArt} from '../treasure/runtime/ChestArt';
 import {chestTiers} from '../treasure/common/BackpackChests';
 import {backpackEntryArt,isBackpackPage} from '../equipment/runtime/EquipmentPanels';
@@ -105,7 +107,7 @@ export class PreparationResources {
   if(!['WAR','BOW','FIR','THU','COM'].includes(family))return;
   await finishPage([this.preloadSkills(family),this.preloadTextures(['rpg-profession-'+(family==='COM'?'war':family.toLowerCase())+'-v1'],'predicted')]);
  }
- needs(menu:string){return isBackpackPage(menu)||['journal','attributes','appearance','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
+ needs(menu:string){return isBackpackPage(menu)||menu.startsWith('gifts:')||['journal','attributes','appearance','equipment-catalog','profession','checks','achievements','shop','shop-categories'].includes(menu)||menu.startsWith('shop:')||menu.startsWith('shop-item:')||menu.startsWith('allocation:')||menu.startsWith('allocation-skill:')||workshopPage(menu);}
  title(){
   const {title,subtitle,rule,primary,secondary}=UI_START_MENU;
   return this.frames('Title','occasional',owner=>finishPage([title,subtitle,rule,primary,secondary].map(id=>UiSkin.frame(ROOT+id,0,owner))))
@@ -124,6 +126,16 @@ export class PreparationResources {
  }
  async page(game:GameSession,menu:string,merchant='',priority?:number){
   if(menu==='attributes')return this.characterSheet(game,priority);
+  if(menu.startsWith('gifts:')){
+   // Share the in-flight frames with the throw. Direct batch opens and revisits
+   // keep the preceding page covered until the same artwork is available.
+   const id=menu.split(':')[1],pets=WELCOME_STACKS.find(stack=>stack.id===id)?.category==='spiritBox';
+   const art=[REWARD_RIM,rewardArt('vault'),ROOT+'leather-inset-v8',ROOT+UI_START_MENU.primary,ROOT+UI_START_MENU.secondary];
+   return finishPage([
+    this.frames('ChestReceipt','predicted',owner=>finishPage(art.map(path=>UiSkin.frame(path,0,owner)))),
+    this.preloadTextures(pets?[SPIRIT_PORTRAITS]:gemImages,'predicted',priority),
+   ]);
+  }
   const backpack=menu==='inventory'||menu==='equipment'?backpackEntryArt(game):undefined;
   const stock=menu==='inventory-supplies'||menu==='inventory-materials'||menu==='inventory-maps';
   const workshop=workshopPage(menu),shop=menu.startsWith('shop');

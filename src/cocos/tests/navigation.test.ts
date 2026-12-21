@@ -208,6 +208,47 @@ test('an idle Hrag can be approached from a rim connector just outside its arena
  boss.hp--;boss.phase='approach';
  assert.deepEqual(enemyApproachPath(game,world,boss,true),[],'engaged combat must still respect the arena boundary');
 });
+test('自动任务先走到 12 米外的首领装备处，正常拾取后才推进，手动模式不接管',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(p,q)=>[p,q]};
+ const game=new GameSession(217,world),auto=new Automation(),s=game.state;
+ game.enter(AREAS.H19,{x:-14,z:25});s.enemies=[];
+ const drop={id:'loot:61482',area:'H19',item:'LC2_T_L_BOW',source:'boss:fixed:2:LC2_T_L',x:-6.455,z:37.674,createdAt:s.time};
+ s.groundLoot.push(drop);
+ const distance=()=>Math.hypot(s.player.x-drop.x,s.player.z-drop.z);
+ assert.ok(distance()>12);
+ assert.deepEqual(auto.update(game,world,AREAS,.05).input,{x:0,z:0});
+ assert.equal(s.inventory[drop.item],undefined);
+ auto.setMode('quest');
+ for(let i=0;i<150&&s.groundLoot.includes(drop);i++){
+  const step=auto.update(game,world,AREAS,.05);
+  assert.ok(!step.travel&&!step.waypoint&&!step.interact);
+  if(step.pickup)auto.observeLoot(game.pickupLoot(step.pickup));
+  auto.observeLoot(game.advance(.05,step.input));
+ }
+ assert.ok(distance()<=1.35);
+ assert.equal(s.inventory[drop.item],1);
+ assert.equal(s.provenance[drop.item],drop.source);
+ assert.ok(!s.groundLoot.includes(drop));
+ game.pickupLoot(drop.id);
+ assert.equal(s.inventory[drop.item],1);
+});
+
+test('不可达的首领装备不隔墙拾取，也不阻断任务；普通远处掉落不绕路',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>false,height:()=>0,path:()=>[]};
+ const g=new GameSession(217,world),a=new Automation();
+ g.enter(AREAS.H19,{x:-14,z:25});g.state.enemies=[];
+ a.setMode('quest');
+ const drop={id:'loot:61482',area:'H19',item:'LC2_T_L_BOW',source:'boss:fixed:2:LC2_T_L',x:-6.455,z:37.674,createdAt:0};
+ g.state.groundLoot.push(drop);
+ assert.equal(a['collect'](g,world,.05,true),null);
+ assert.equal(a['collect'](g,{...world,path:(p,q)=>[p,q]},.05,true),null);
+ g.state.groundLoot=[{...drop,id:'loot:61483',source:'regional:hunt:H19',item:'W09'}];
+ const open={...world,visible:()=>true,path:(p:Point,q:Point)=>[p,q]};
+ assert.equal(a['collect'](g,open,.05,true),null);
+ assert.equal(a['collect'](g,open,.05),null);
+ assert.equal(g.state.inventory[drop.item],undefined);
+});
+
 test('an unreachable live main boss pauses with a route reason and resumes after the route opens',()=>{
  let accessible=false;
  const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(a,b)=>accessible?[a,b]:[]};
@@ -275,6 +316,29 @@ test('H14 guidance skips the embedded nearest monster and retains genuine blocke
  embedded.x=home.x+3;
  const recovered=journeyGuidance(game,AREAS,world,undefined,'hunt',2)!;
  assert.equal(recovered.blocked,false);assert.equal(recovered.targetId,embedded.id,'moving targets are rechecked');
+});
+
+test('弓手的回风隼沿同群多目标方向出手，实际击中一线四只',()=>{
+ const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0,path:(p,q)=>[p,q]};
+ const game=new GameSession(217,world),auto=new Automation();
+ game.enter(AREAS['S01-T1']);
+ for(const key of ['profession','family:BOW','weapon','roll'])assert.ok(game.advanceOpening(key));
+ assert.ok(game.claimOpeningWeapon());assert.ok(game.advanceOpening('start'));
+ game['gainExperience']('fixture:level',cumulativeXp(7));
+ const group=[[-2,0],[0,3],[0,4.4],[0,5.8],[0,7]];
+ const area:AreaDef={...AREAS.S19,id:'test-range',enemies:group.map(([x,z],i)=>({
+  x,z,id:'a'+i,packId:'hunt-test',hp:9999,kind:'raider',respawnSeconds:300,
+ })),objects:[],obstacles:[],spawn:{x:0,z:0},exits:[],buildings:[]};
+ game.enter(area);auto.setMode('idle');
+ game.state.combat.cooldowns.BOW_02=5;
+ for(const e of game.state.enemies){e.phase='recovery';e.phaseTime=5;}
+ const step=auto.update(game,world,{...AREAS,[area.id]:area},.05);
+ assert.equal(step.input.aim,0);
+ const hits=new Set();
+ for(let i=0;i<45;i++)for(const e of game.advance(.05,i===0?step.input:{x:0,z:0})){
+  if(e.type==='skill_hit'&&e.skillId==='BOW_06')hits.add(e.targetId);
+ }
+ assert.deepEqual(hits,new Set(['a1','a2','a3','a4']));
 });
 
 test('automation walks to a firing position and lands real bow damage without crossing a low barrier',()=>{

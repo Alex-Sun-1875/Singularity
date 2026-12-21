@@ -5,7 +5,10 @@ import {BlockInputEvents,Button,Color,Director,director,EditBox,Graphics,isValid
 import type {Hud} from '../../app/Hud';
 import {DEFAULT_HERO_NAME,HERO_NAME_LIMIT,validHeroName,OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,OPENING_SOURCE,openingWeapon,type OpeningJourney} from '../../data/chapters/chapter-01/OpeningJourney';
 import {hasAttackEchoes} from '../../combat/common/CombatEchoes';
-import {guideIcons,guideIllustrations,openLockboxArt,openingArtwork,openingArtPath,openingBackdrop,openingShade as shade,openingSkills as skillsFor,openingWeaponArt} from './OpeningArtwork';
+import {backdropArt,guideBounties,guideIcons,guideModes,lockboxArt,openLockboxArt,openingArtwork,openingArtPath,openingBackdrop,openingShade as shade,openingSkills as skillsFor,openingWeaponArt} from './OpeningArtwork';
+import {BORDER_AREAS} from '../../data/chapters/chapter-01/Areas';
+import {automationText} from '../../automation/locales';
+import {mercenaryText} from '../../journey/locales/MercenaryText';
 import {hairstyleCardArt} from '../../shared/ui/PreparationTheme';
 import {COMBAT_SKILL_ICONS} from '../../combat/runtime/CombatSkillIcons';
 import type {D20RollPanel} from '../../dice/runtime/D20RollPanel';
@@ -18,6 +21,7 @@ import {CompactMask as Mask} from '../../shared/ui/CompactMask';
 import {qualityFeedbackRole} from '../../shared/ui/FeedbackPalette';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
+import {firstChapter} from '../../journey/locales/ChapterStoryText';
 import {startMenuText} from '../../journey/locales/StartMenuText';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {UiSkin} from '../../shared/ui/UiSkin';
@@ -161,18 +165,33 @@ export class OpeningPanel {
    const node=UiSkin.sprite(cover,shade,w,h).node;
    node.setPosition(x,y);node.angle=angle;
   };
-  const aspect=id==='gate'?1536/432:1536/426;
-  const h=Math.max(height,width/aspect),w=h*aspect;
-  const focus=id==='gate'?.65:id==='growth'?.74:.79;
-  const target=this.root.position.x+((id==='gate'?604:667)-422)*u;
-  const x=Math.max((width-w)/2,Math.min((w-width)/2,target-(focus-.5)*w));
-  UiSkin.asset(cover,'opening-'+id,w,h,false).node.setPosition(x,0);
-  // Fade the brightest scenery behind the copy, tab row and footer.
+  const picture=openingArtPath(backdropArt(id)),fox=id===openingBackdrop('pets');
+  if(fox){
+   // Keep the fox's ears below the header rule and fade the 3:2 painting into the copy.
+   const top=height/2-this.root.position.y+(this.headerRule-195)*u;
+   const w=(height-top)*1.5;
+   const left=Math.max(width/2-w,this.root.position.x+(661-422)*u-w*.54);
+   UiSkin.sprite(cover,picture,w,height-top).node.setPosition(left+w/2,-top/2);
+   // The subtitle gradient peaks at 84% opacity. Two passes hide the hard edge.
+   for(let i=0;i<2;i++)gradient(height,w*.47,left+w*.235,0,-90);
+  }else if(id==='ford'){
+   // Keep the wolf in view and the unrelated ring on the far right offscreen.
+   const aspect=1540/430,w=Math.max(height*aspect*1.04,width/.57);
+   UiSkin.sprite(cover,picture,w,w/aspect).node.setPosition(width/2-(.59-.5)*w,0);
+  }else{
+   const aspect=id==='gate'?1536/432:1536/426;
+   const h=Math.max(height,width/aspect),w=h*aspect;
+   const focus=id==='gate'?.65:id==='growth'?.74:.79;
+   const target=this.root.position.x+((id==='gate'?604:667)-422)*u;
+   const x=Math.max((width-w)/2,Math.min((w-width)/2,target-(focus-.5)*w));
+   UiSkin.sprite(cover,picture,w,h).node.setPosition(x,0);
+  }
+  // Fade the brightest scenery behind the copy, header and footer.
   gradient(height,width*.74,-width*.13,0,-90);
   gradient(width,height*.54,0,height*.23,180);
   gradient(width,height*.44,0,-height*.28,0);
   UiSkin.asset(cover,'skill-soft-shadow-v17',width*.84,height*1.32,false).node.setPosition(-width*(guide?.24:.32),0);
-  if(guide)UiSkin.asset(cover,'skill-soft-shadow-v17',width*1.45,height*.48,false).node.setPosition(width*.22,height*.345);
+  if(guide&&!fox)UiSkin.asset(cover,'skill-soft-shadow-v17',width*1.45,height*.48,false).node.setPosition(width*.22,height*.345);
  }
  private shellRule(page:number,y:number){
   // Leave the left half of the painted hall unobstructed.
@@ -458,17 +477,67 @@ export class OpeningPanel {
    this.text(title,left+17,row,74,14,C.goldLight);
    this.text(body,left+99,row,367,14,C.ink,'left',42);
   });
-  const art=guideIllustrations[t.id];
-  if(art){
-   const w=230,h=Math.min(168,this.footerRule-top-114);
-   UiSkin.sprite(this.area('GuideIllustration',546,top+29,w,h),openingArtPath(art),w*this.u,h*this.u,Color.WHITE,'contain');
+  const mid=(top+this.footerRule)/2-18;
+  let caption=t.caption;
+  if(t.id==='story')this.escortRoute(mid);
+  if(t.id==='bounty'){
+   guideBounties.forEach((kind,i)=>{
+    const x=590+142*i;
+    this.choiceFrame(x-66,mid-80,132,136,false);
+    this.art('guild-'+kind+'-v1',x-63,mid-77,126,130);
+    this.text(mercenaryText(kind,{},'zh-CN'),x-65,mid+73,130,16,C.ink,'center');
+   });
   }
-  if(t.id==='growth')this.displayWeapon(o,654,y+59,240);
+  if(t.id==='navigation'){
+   guideModes.forEach(({key,icon},i)=>{
+    const x=661+(i-1)*92;
+    this.art('skill-soft-shadow-v17',x-87,mid-63,174,167);
+    this.art(icon,x-26,mid-28,52,52);
+    this.mapLabel(automationText(key),x,mid+41);
+   });
+  }
+  if(t.id==='growth'){
+   this.displayWeapon(o,661,mid,240);
+   caption+=' · '+EQUIPMENT[openingWeapon(o.family!,o.score!)].name;
+  }
   this.art('skill-soft-shadow-v17',502,this.footerRule-77,318,74);
   if(t.id==='treasure'){
-   this.smallButton('inspect',guideText.inspect,571,this.footerRule-40,180);
-   this.hit('inspect',546,top+29,230,this.footerRule-40-this.minHit/2-this.gap-top-29);
-  }else this.caption(t.caption,661,this.footerRule-40,274,17);
+   const buttonY=Math.min(this.footerRule-40,this.bodyBottom-this.minHit/2);
+   const w=230,hitH=buttonY-this.minHit/2-this.gap-top-18,h=Math.min(168,hitH);
+   UiSkin.sprite(this.area('GuideIllustration',546,top+18+(hitH-h)/2,w,h),lockboxArt,w*this.u,h*this.u,Color.WHITE,'contain');
+   this.smallButton('inspect',guideText.inspect,571,buttonY,180);
+   this.hit('inspect',546,top+18,w,hitH);
+  }else this.caption(caption,661,this.footerRule-40,274,17);
+ }
+ private mapLabel(value:string,x:number,y:number){
+  this.art('skill-soft-shadow-v17',x-83,y-26,166,52);
+  const label=this.text(value,x-51,y,102,16,C.ink,'center');
+  label.enableOutline=true;label.outlineColor=C.dark;label.outlineWidth=this.u;
+ }
+ private escortRoute(mid:number){
+  // A schematic of the main stops, independent of map discovery and navigation.
+  const u=this.u,g=this.area('EscortRoute',0,mid,0,0).addComponent(CompactGraphics);
+  const stops=[
+   {area:'S01-T1',x:745,y:44,icon:guideIcons.story},
+   {area:'S07',x:564,y:0,icon:''},
+   {area:'S09',x:686,y:-63,icon:'rpg-campfire-v2'},
+  ];
+  const [inn,mill,camp]=stops;
+  for(const [color,thickness] of [[C.dark,4],[C.goldLight,2]] as const){
+   g.strokeColor=color;g.lineWidth=thickness*u;
+   g.moveTo(inn.x*u,-inn.y*u);
+   g.bezierCurveTo(706*u,-u,617*u,-18*u,mill.x*u,-mill.y*u);
+   g.bezierCurveTo(488*u,40*u,640*u,36*u,camp.x*u,-camp.y*u);
+   g.stroke();
+  }
+  stops.forEach(({x,y,icon,area})=>{
+   const r=icon?19:7;
+   g.fillColor=C.dark;g.circle(x*u,-y*u,r*u);g.fill();
+   g.strokeColor=C.gold;g.lineWidth=1.6*u;g.circle(x*u,-y*u,r*u);g.stroke();
+   if(icon)this.art(icon,x-14,mid+y-14,28,28);
+   else{g.fillColor=C.goldLight;g.circle(x*u,-y*u,3*u);g.fill();}
+   this.mapLabel(BORDER_AREAS[area].name,x,mid+y+(icon?34:27));
+  });
  }
  private smallButton(action:string,label:string,x:number,y:number,w:number){
   const u=this.u,node=this.area('opening:'+action,x,y-this.minHit/2,w,this.minHit);
@@ -504,7 +573,7 @@ export class OpeningPanel {
   const skip=this.area('SkipGuideRoll',-422,-195,1688,780);
   skip.addComponent(BlockInputEvents);skip.on(Node.EventType.TOUCH_END,()=>this.dice.skip());
   const reveal=this.root=this.area('GuideResult',0,0,844,390);
-  this.text(band.quality+'装备',135,293,574,16,F.color(qualityFeedbackRole(band.quality)),'center');
+  this.text(guideText.trialResult(score,band.quality,pair),135,293,574,16,F.color(qualityFeedbackRole(band.quality)),'center');
   this.smallButton('trial-close','返回介绍',332,338,180);
   this.dice.rollIn(host,476*u,304*u,u,pair?'guide:pair':'guide:single',trial.gold,{silver:pair?trial.silver:undefined,reveal});
  }
@@ -537,7 +606,7 @@ export class OpeningPanel {
   const family=o.family!,score=o.score;
   const item=EQUIPMENT[openingWeapon(family,score??1)];
   const left=57,top=this.headerRule+43,center=616,dieY=200;
-  this.text('第一章 · 护蛋之路',left,top,145,15,C.goldLight);
+  this.text(firstChapter.zh.title,left,top,145,15,C.goldLight);
   {
    this.art('rpg-skill-group-rule-v6',left+135,top-4,112,8).angle=180;
    this.text('领取'+roles[family].weapon,left-1,top+44,310,36,C.ink);

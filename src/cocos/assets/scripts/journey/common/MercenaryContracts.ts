@@ -14,7 +14,7 @@ import {availableRoutes} from '../../automation/common/AutomationRoute';
 import {creditGold} from '../../economy/common/GoldWallet';
 import {AREAS} from '../../data/world/WorldData';
 import {HUNT_ENCOUNTERS,HUNTING_GROUNDS} from '../../data/world/MonsterEcology';
-import {campaignChapterReady} from '../../data/journey/CampaignStages';
+import {campaignChapterReady,campaignStageKey} from '../../data/journey/CampaignStages';
 import {chapterForArea} from '../../data/journey/ChapterJourney';
 import {guildSteps,mercenaryText as T} from '../locales/MercenaryText';
 import {boardFor,legendary,type GuildBoard,GUILD_BOARDS,GUILD_JOBS,GUILD_POSTINGS,isGuildJob} from '../../data/automation/GuildPostings';
@@ -24,7 +24,8 @@ export {INN};
 export const BOARD='journey-board:S01-T1',MIRA='t1-mira';
 export const GUILD='mercenary:guild',ROLL='mercenary:roll',RESULT='mercenary:result';
 export function boardOpen(s:GameState,g:GuildBoard){
- return !g.legend&&s.progression.level>=g.level&&campaignChapterReady(s,g.chapter);
+ if(s.progression.level<g.level||!campaignChapterReady(s,g.chapter))return false;
+ return !g.legend||s.receipts[campaignStageKey('c2-contact')]===true&&s.receipts['journey:boss:2']===true;
 }
 export function guildName(b:BountyTerms){
  return isGuildJob(b.kind)?T(b.kind):T(bountyWanted(b)?'outlaw':'wolf');

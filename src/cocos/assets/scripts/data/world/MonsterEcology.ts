@@ -135,9 +135,9 @@ export const HUNTING_GROUNDS:Record<string,{level:number;packs:string[][]}>={
  H14:{level:18,packs:[['BEAST_ASH_ALPHA','BEAST_FROST_HOUND','BEAST_QUARRY_MAW'],['BEAST_ASH_SPITTER','BEAST_FROST_HOUND','BEAST_FROST_HOUND']]},
  H15:{level:18,packs:[['BEAST_QUARRY_MAW','BEAST_QUARRY_MAW','BEAST_FROST_HOUND'],['MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER','BEAST_FROST_HOUND']]},
  H17:{level:19,packs:[['BEAST_ASH_ALPHA','BEAST_QUARRY_MAW','BEAST_FROST_HOUND'],['BEAST_ASH_SPITTER','BEAST_QUARRY_MAW','BEAST_FROST_HOUND'],['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER']]},
- 'U1-01':{level:6,packs:[['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB'],['BEAST_MIRE_SPITTER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB']]},
+ 'U1-01':{level:5,packs:[['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB'],['BEAST_MIRE_SPITTER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB']]},
  'U1-02':{level:7,packs:[['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','BEAST_HOUND'],['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','BEAST_MIRE_SPITTER']]},
- 'U1-03':{level:8,packs:[['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB'],['BEAST_IRON_HIDE','BEAST_HOUND','BEAST_HOUND']]},
+ 'U1-03':{level:7,packs:[['MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB'],['BEAST_IRON_HIDE','BEAST_HOUND','BEAST_HOUND']]},
  'U1-06':{level:16,packs:[['MACHINE_CINDER_CRAWLER','MACHINE_SCRAP_SCARAB','MACHINE_SCRAP_SCARAB'],['BEAST_QUARRY_MAW','MACHINE_CINDER_CRAWLER','BEAST_FROST_HOUND']]},
  'U1-07':{level:19,packs:[['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_ASH_SPITTER'],['BEAST_ASH_ALPHA','BEAST_QUARRY_MAW','BEAST_FROST_HOUND']]},
  'U1-09':{level:18,packs:[['MACHINE_CINDER_CRAWLER','MACHINE_CINDER_CRAWLER','BEAST_FROST_HOUND'],['BEAST_ASH_SPITTER','BEAST_QUARRY_MAW','BEAST_FROST_HOUND']]},
@@ -178,12 +178,17 @@ function installHuntingGrounds(areas:Record<string,AreaDef>,skip?:Set<string>){
   // Give each member 20% more room while retaining the same pack shape.
   const formation=[{x:0,z:-2.52},{x:-1.8,z:-1.56},{x:1.8,z:-1.56},{x:-2.52,z:.24},{x:0,z:-.36},{x:2.52,z:.24},{x:-1.2,z:1.68},{x:1.2,z:1.68}];
   for(const [pack,templates]of ground.packs.entries()){
-   const gate=gates[pack%gates.length]??area.spawn,d=Math.hypot(gate.x,gate.z)||1,inward={x:-gate.x/d,z:-gate.z/d},inset=25+Math.floor(pack/Math.max(1,gates.length))*18;
+   // Both southern stairs open onto the same narrow landing. The second
+   // pack guards the east gallery on the return from the sluice.
+   const approach=id==='U1-01'&&pack===1?gates.find(exit=>exit.to==='U1-03'):undefined;
+   const gate=approach??gates[pack%gates.length]??area.spawn,d=Math.hypot(gate.x,gate.z)||1,inward={x:-gate.x/d,z:-gate.z/d},inset=25+Math.floor(pack/Math.max(1,gates.length))*18;
    const desired={x:gate.x+inward.x*inset,z:gate.z+inward.z*inset};
    // Ranged members occupy the back row, within the same AoE-sized footprint.
    const order=templates.map((original,slot)=>({template:variedHuntMember(id,ground.level,pack,slot,original),slot,original})).sort((a,b)=>Number(a.template.includes('SPITTER'))-Number(b.template.includes('SPITTER'))||a.slot-b.slot);
    const positions=(center:{x:number;z:number})=>order.map((_,i)=>({x:center.x+inward.z*formation[i].x+inward.x*formation[i].z,z:center.z-inward.x*formation[i].x+inward.z*formation[i].z}));
-   const valid=(p:{x:number;z:number})=>Math.abs(p.x)<area.width/2-5&&Math.abs(p.z)<area.depth/2-5&&Math.hypot(p.x-area.spawn.x,p.z-area.spawn.z)>16&&!barriers.some(o=>Math.abs(p.x-o.x)<o.width/2+1&&Math.abs(p.z-o.z)<o.depth/2+1)&&!area.exits.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<18)&&!area.objects.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<(o.actor||o.action==='checkpoint'?16:3))&&!area.enemies.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<2)&&!placed.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<10);
+   // Keep routine patrols outside a boss's engagement area, especially the
+   // Ridgebreaker at the northern approach to H17.
+   const valid=(p:{x:number;z:number})=>Math.abs(p.x)<area.width/2-5&&Math.abs(p.z)<area.depth/2-5&&Math.hypot(p.x-area.spawn.x,p.z-area.spawn.z)>16&&!barriers.some(o=>Math.abs(p.x-o.x)<o.width/2+1&&Math.abs(p.z-o.z)<o.depth/2+1)&&!area.exits.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<18)&&!area.objects.some(o=>Math.hypot(p.x-o.x,p.z-o.z)<(o.actor||o.action==='checkpoint'?16:3))&&!area.enemies.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<(e.bossId?20:2))&&!placed.some(e=>Math.hypot(p.x-e.x,p.z-e.z)<10);
    const candidates=[desired];for(let r=3;r<=36;r+=3)for(let a=0;a<16;a++)candidates.push({x:desired.x+Math.cos(a*Math.PI/8)*r,z:desired.z+Math.sin(a*Math.PI/8)*r});
    const center=candidates.find(p=>!barriers.some(o=>Math.abs(p.x-o.x)<o.width/2+3&&Math.abs(p.z-o.z)<o.depth/2+3)&&positions(p).every(valid));
    if(!center)throw new Error(`No safe hunting pack: ${id}/${pack}`);
@@ -192,26 +197,29 @@ function installHuntingGrounds(areas:Record<string,AreaDef>,skip?:Set<string>){
   }
   HUNT_ENCOUNTERS[id]=placed;area.enemies.push(...placed);
  }
- if(skip)return;
+
  // Story actions still operate their original mechanisms, while walking routes use levels.
  for(const area of Object.values(areas))for(const exit of area.exits){
+  if(!areas[exit.to]||locationEntryLevel(exit.to)===1)continue;
   exit.requiredLevel=locationEntryLevel(exit.to);
   exit.label=`${UNDERGROUND_ACCESS[exit.id]?.name??'前往'+areas[exit.to].name}${exit.requiredLevel>1?` · Lv${exit.requiredLevel}`:''}`;
  }
 }
 export function installMonsterEcology(areas:Record<string,AreaDef>){
- for(const [id,spawns]of Object.entries(MONSTER_ENCOUNTERS))for(const enemy of spawns)if(!areas[id].enemies.some(e=>e.id===enemy.id))areas[id].enemies.push({...enemy});
+ for(const [id,spawns]of Object.entries(MONSTER_ENCOUNTERS))if(areas[id]&&locationEntryLevel(id)>1)for(const enemy of spawns)if(!areas[id].enemies.some(e=>e.id===enemy.id))areas[id].enemies.push({...enemy});
  areas.H17.objects.push({id:'beast-h17-warning',action:'inspect',label:'兽穴警示 · 裂岳獠王',evidence:'ridgebreaker-tracks',x:-6,z:25,radius:2.5,description:'北侧废窑传来刨地声。獠王冲撞前会压低獠牙，最后一步锁定方向；向侧面让开，趁它收势、肩甲张开时反击。半血后会前扑追击再重踏，两段分别预警。狩猎可获540经验、120金币、铁4与一份高地装备；可以沿两侧道路绕行。'});
  if(CHAPTER_THREE_OPEN)installRiverEncounters(areas);
- installHuntingGrounds(areas);
+
 }
 
 /** Escort encounters use their surveyed positions instead of a random formation. */
-export function installRoadHunts(areas:Record<string,AreaDef>,route:readonly Pick<import('../chapters/chapter-01/EggRoad').RoadStop,'id'|'level'|'packs'>[]){
+export function installRoadHunts(areas:Record<string,AreaDef>,route:readonly Required<Pick<import('../chapters/chapter-01/EggRoad').RoadStop,'id'|'level'|'packs'>>[]){
  const dedicated=new Set(route.map(stop=>stop.id));
  installHuntingGrounds(areas,dedicated);
  for(const {id,level,packs} of route){
   if(!packs.length){delete HUNTING_GROUNDS[id];continue;}
+  if(packs.some(pack=>pack.length!==HUNT_PACK_SIZE)||areas[id].enemies.length+packs.length*HUNT_PACK_SIZE>HUNT_SCENE_BUDGET)
+   throw new Error('Invalid road hunting formation: '+id);
   const members:EnemySpawn[]=[];
   HUNTING_GROUNDS[id]={level,packs:packs.map(pack=>pack.map(([template])=>template))};
   packs.forEach((pack,i)=>pack.forEach(([template,x,z],j)=>{

@@ -155,16 +155,18 @@ test('title management protects the loaded backup, rejects stale actions and del
 test('manual backups are idempotent and damaged backups cannot replace a working journey',()=>{
  const m=new Memory(),store=new SaveStore(m),g=new GameSession(5,world);
  assert.ok(store.write(g).ok);
- const key=CAMPAIGN_SAVE_PREFIX+'.a',legacy=JSON.parse(m.getItem(key)!);
+ const key=CAMPAIGN_SAVE_PREFIX+'.a',current=m.getItem(key)!,legacy=JSON.parse(current);
  delete legacy.savedAt;m.setItem(key,JSON.stringify(legacy));
- assert.equal(store.catalog().entries[0].time,0);
+ assert.equal(new SaveStore(m).load(world).session,null);
+ m.setItem(key,current);
+ assert.ok(store.catalog().entries[0].time>0);
  for(let n=0;n<2;n++)assert.ok(store.manage('copy','current',store.catalog().stamp,world).ok);
  assert.equal(store.catalog().entries.length,2);
  const backup=store.catalog().entries[1].id;
  m.setItem(CAMPAIGN_SAVE_PREFIX+'.'+backup,'{broken');
  assert.equal(store.catalog().entries[1].detail,undefined);
  assert.equal(store.manage('load',backup,store.catalog().stamp,world).ok,false);
- assert.equal(m.getItem(key),JSON.stringify(legacy));
+ assert.equal(m.getItem(key),current);
  assert.equal(store.manage('delete',backup,store.catalog().stamp,world).ok,true);
 });
 test('a full store can commit a larger journey in the alternate slot and reload it without touching the previous save',()=>{

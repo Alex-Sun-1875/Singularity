@@ -9,7 +9,7 @@ import {ACHIEVEMENTS} from '../../data/achievements/AchievementCatalog';
 import {decodeJourneySnapshot,encodeJourneySnapshot,refreshReloadedEncounters} from './JourneySnapshot';
 
 /** New campaign rules use their own slots; historical saves are not migrated. */
-export const CAMPAIGN_SAVE_PREFIX='sword-fire.egg-road-v2';
+export const CAMPAIGN_SAVE_PREFIX='sword-fire.egg-road-v3';
 
 export interface KeyValueStore {
  getItem(key:string):string|null;
@@ -19,7 +19,7 @@ export interface KeyValueStore {
 }
 export interface SaveResult {ok:boolean;error?:string;warning?:string}
 export interface LoadResult {session:GameSession|null;warning?:string}
-interface Envelope {version:2;revision:number;payload:unknown;hash:string;savedAt?:number}
+interface Envelope {version:2;revision:number;payload:unknown;hash:string;savedAt:number}
 export const HISTORY_LIMIT=3;
 export interface SaveEntry {
  id:string;time:number;current:boolean;
@@ -79,14 +79,15 @@ function verifiedSlot(raw:string,quick=false){
  const info=quick&&QUICK_TEST?quickHeader(raw):null;
  const e=readEnvelope(info?raw.slice(raw.indexOf('\n')+1):raw);
  if(info&&info.revision!==e.revision)throw new Error('quick revision');
- const fields=e?.savedAt===undefined?'hash,payload,revision,version':'hash,payload,revision,savedAt,version';
+ const fields='hash,payload,revision,savedAt,version';
  if(!e||e.version!==2||Object.keys(e).sort().join(',')!==fields||!Number.isSafeInteger(e.revision)||e.revision<1||typeof e.hash!=='string')throw new Error('envelope');
  const content=JSON.stringify(e.payload);
  if(content===undefined||checksum(content)!==e.hash)throw new Error('envelope');
  const snapshot=decodeJourneySnapshot(e.payload);validateSnapshot(snapshot);
  if(quick?!info||!verification(snapshot):Object.keys(snapshot.receipts).some(k=>k.startsWith('quick:')))throw new Error('journey scope');
- const time=e.savedAt??0;
- return {snapshot,revision:e.revision,time:Number.isSafeInteger(time)&&time>0&&time<=8640000000000000?time:0};
+ const time=e.savedAt;
+ if(!Number.isSafeInteger(time)||time<=0||time>8640000000000000)throw new Error('save timestamp');
+ return {snapshot,revision:e.revision,time};
 }
 
 /** Alternating verified whole-state commits. No pointer file can invalidate both slots. */

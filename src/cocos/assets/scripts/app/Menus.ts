@@ -130,7 +130,7 @@ export function renderMenu(hud:Hud,game:GameSession,menu:string,failure:string,p
  }
  if(menu==='campaign-log'){const scenes=CAMPAIGN_SCENES.filter(d=>s.receipts[`campaign:seen:${d.id}`]);hud.showList(ct('ui.logTitle'),ct('ui.logDescription'),scenes.map(d=>({label:ct(d.title),detail:ct('ui.chapter',{chapter:d.chapter,area:getArea(d.area).name}),action:'campaign-log:'+d.id})),[{label:encounterText('ui.taskPanel'),action:'journey'},{label:ct('ui.return'),action:'close'}]);return;}
  if(menu.startsWith('campaign-log:')){const d=campaignScene(menu.slice(13));if(d&&s.receipts[`campaign:seen:${d.id}`])hud.show(ct(d.title),d.beats.map(b=>`${game.heroText(ct(b.speaker))}: ${game.heroText(ct(b.text))}`).join('\n\n'),[{back:true,label:ct('ui.logIndex'),action:'campaign-log'},{label:ct('ui.return'),action:'close'}]);return;}
- if(menu==='journey-finish'){hud.show('护送完成',encounterText('ui.finishDescription'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
+ if(menu==='journey-finish'){hud.show(BUILD_PROFILE.name==='release'?'前两章战役完成':encounterText('ui.riverTitle'),encounterText(BUILD_PROFILE.name==='release'?'ui.finishDescription':'ui.riverFinish'),[{label:encounterText('ui.tab.side'),action:'journey-tasks:side'},{label:taskPanelText('tab.chapters'),action:'journey-tasks:chapters'},{label:'继续探索',action:'close'}]);return;}
  if(menu.startsWith('journey')){renderJourney(hud,game,menu);return;}
  if(menu==='map'){hud.atlas(game,visited);return;}
  if(menu==='navigation'){

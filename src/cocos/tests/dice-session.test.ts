@@ -1,6 +1,7 @@
 import {economyReward} from '../assets/scripts/economy/common/EconomyRewards';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
+import {chestById,chestObjectId,traceObjectId,treasureCheckId,TREASURE_CHECKS} from '../assets/scripts/data/treasure/TreasureCatalog';
 import {getArea} from '../assets/scripts/data/world/WorldData';
 import {drawCheckRoll,skillModifiers} from '../assets/scripts/progression/common/SkillChecks';
 import {SaveStore} from '../assets/scripts/persistence/common/SaveStore';
@@ -44,9 +45,25 @@ test('two exhausted inspiration points cannot be replenished by rest or stale re
 test('available Lorn guidance is optional, locked after rolling and persists its actual d4',()=>{
  const g=game() as any;g.state.discoveredMerchants.push('lorn');openBox(g);assert.equal(g.diceView().help.enabled,false);g.toggleCheckHelp();assert.equal(g.diceView().help.enabled,true);g.rollCheck();const roll=g.diceView().roll;assert.ok(roll.assist>=1&&roll.assist<=4);g.toggleCheckHelp();assert.equal(g.diceView().help.enabled,true);assert.equal(g.equip('W07'),false);assert.equal(g.rest(),false);validateSnapshot(g.snapshot());
 });
-test('accepted successful evidence gives inspiration once and cannot farm investigation rewards',()=>{
- let seed=1;while(!drawCheckRoll(seed+1,'grave-record',1,11,{mode:'normal',modifiers:skillModifiers('investigation'),helpDie:false,helpLabel:null}).success)seed++;
- const g=game(seed) as any,o=getArea('S03').objects.find(o=>o.id==='s03-dated-grave')!;g.enter(getArea('S03'),o);g.interact(o);g.rollCheck();g.finishCheck();assert.equal(g.state.dice.inspiration,3);assert.equal(g.state.flags.independent_clue,true);g.interact(o);g.finishCheck();assert.equal(g.state.dice.inspiration,3);assert.equal(g.state.dice.earned.length,1);validateSnapshot(g.snapshot());
+function inspectGrave(success:boolean){
+ const site=chestById('grave-cache')!,area=getArea(site.area),id=treasureCheckId(site.id,'spot');
+ const context={mode:'normal' as const,modifiers:skillModifiers('insight'),helpDie:false,helpLabel:null};
+ let seed=1;while(drawCheckRoll(seed+1,id,1,TREASURE_CHECKS[id].dc,context).success!==success)seed++;
+ const g=game(seed);g.enter(area,site.at);g.treasure.observe();
+ const record=g.state.dice.records[id];
+ assert.ok(record.committed);assert.equal(record.rolls[0].success,success);
+ return {g,area,site,id};
+}
+test('finding the hidden grave cache grants inspiration once across visits and reloads',()=>{
+ const {g,area,site,id}=inspectGrave(true);
+ const source='check:'+id;
+ assert.equal(g.state.treasure.chests[site.id].foundBy,'spot');
+ assert.equal(g.state.dice.inspiration,3);assert.deepEqual(g.state.dice.earned,[source]);
+ const copy=GameSession.restore(g.snapshot(),world);
+ copy.enter(getArea('S01'));copy.treasure.observe();copy.enter(area,site.at);copy.treasure.observe();
+ assert.deepEqual(copy.state.dice,g.state.dice);
+ const forged=copy.snapshot();delete forged.receipts['inspiration:'+source];
+ assert.throws(()=>validateSnapshot(forged));
 });
 test('dual-slot save store writes and restores unaccepted dice results atomically',()=>{
  const memory=new Map<string,string>(),kv={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);}},store=new SaveStore(kv),g=game() as any;openBox(g);g.rollCheck();if(!g.diceView().roll.success)g.rollCheck(true,1);assert.equal(store.write(g).ok,true);const restored=new SaveStore(kv).load(world).session!;assert.deepEqual(restored.state.dice,g.state.dice);assert.equal(restored.state.player.gold,g.state.player.gold);
@@ -55,9 +72,18 @@ test('malformed active sources, impossible balance and invented bonuses are reje
  const g=game() as any;openBox(g);g.rollCheck();const alter=(mutate:(s:any)=>void)=>{const s=g.snapshot();mutate(s);assert.throws(()=>validateSnapshot(s));};
  alter(s=>s.dice.active.area='S20');alter(s=>s.dice.inspiration=4);alter(s=>s.dice.records['inn-lockbox'].context.modifiers[0].value=20);alter(s=>s.dice.active.id='unbuilt-check');alter(s=>s.dice.records['inn-lockbox'].rolls[0].total=999);
 });
-test('a failed precision disarm costs focus but the authored side corridor still resolves rescue',()=>{
- let seed=1;while(drawCheckRoll(seed+1,'undercity-disarm',1,14,{mode:'normal',modifiers:skillModifiers('sleight'),helpDie:false,helpLabel:null}).success)seed++;
- const g=game(seed) as any,meeting=getArea('U1-04').objects.find(o=>o.action==='meeting')!;g.enter(getArea('U1-04'),meeting);g.interact(meeting);g.choose('cooperate');assert.equal(g.state.flags.meeting,true);
- const area=getArea('U1-05'),precision=area.objects.find(o=>o.id==='u105-precision-disarm')!;g.enter(area,precision);g.interact(precision);g.rollCheck();g.finishCheck();assert.equal(g.state.player.focus,80);assert.equal(g.state.flags.trap_disabled,undefined);
- const side=area.objects.find(o=>o.id==='u105-trap')!;g.enter(area,side);g.interact(side);assert.equal(g.state.flags.trap_disabled,true);const workers=area.objects.find(o=>o.action==='release_workers')!;g.enter(area,workers);g.interact(workers);assert.equal(g.state.flags.workers_released,true);validateSnapshot(g.snapshot());
+test('a failed perception check stays final while a local search can still unlock the chest',()=>{
+ const {g,area,site,id}=inspectGrave(false);
+ const copy=GameSession.restore(g.snapshot(),world);
+ copy.enter(area,site.at);copy.treasure.observe();
+ assert.deepEqual(copy.state.dice.records[id],g.state.dice.records[id]);
+ const trace=area.objects.find(o=>o.id===traceObjectId(site.id))!;
+ const chest=area.objects.find(o=>o.id===chestObjectId(site.id))!;
+ assert.ok(!copy.interactionVisible(chest));assert.ok(copy.interactionVisible(trace));
+ copy.interact(trace);copy.choose('search');
+ assert.equal(copy.state.treasure.chests[site.id].foundBy,'search');
+ assert.equal(copy.state.dice.inspiration,2);assert.deepEqual(copy.state.dice.earned,[]);
+ copy.choose('roll-open');copy.choose('reveal');
+ assert.equal(copy.treasure.chestView()?.stage,'loot');
+ assert.equal(copy.state.dice.records[id].rolls.length,1);validateSnapshot(copy.snapshot());
 });

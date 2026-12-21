@@ -1,6 +1,9 @@
-import {ESCORT_PAY,EGG_ORDER,EGG_DELIVERY} from '../../data/chapters/chapter-01/EggRoad';
+import {CAMPAIGN_ENEMY_TEMPLATES} from '../../data/campaign/Campaign';
+import {peacefulBossRetired} from '../../campaign/common/PeacefulBosses';
+import {chapterTwoBattleStopped} from '../../chapters/chapter-02/common/ChapterTwoEncounters';
+import {escortSteps,ESCORT_PAY,EGG_ORDER,EGG_DELIVERY} from '../../data/chapters/chapter-01/EggRoad';
 import {specialTreasureQuests,treasureJournal} from '../../treasure/common/TreasureJournal';
-import {CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone,campaignStageExperience,campaignChapterReady,campaignStageKey,nextCampaignStage,type CampaignStage} from '../../data/journey/CampaignStages';
+import {legacyEscortComplete,CAMPAIGN_STAGES,campaignStageDone,campaignStageActions,campaignStageActionDone,campaignStageExperience,campaignChapterReady,campaignStageKey,nextCampaignStage,type CampaignStage} from '../../data/journey/CampaignStages';
 import {creditedXp,remainingPlayerXp} from '../../progression/common/Progression';
 import {GUILD,guildDestination,guildName,guildGoal,contractDestination} from './MercenaryContracts';
 import {isGuildJob,GUILD_POSTINGS} from '../../data/automation/GuildPostings';
@@ -49,13 +52,21 @@ const liveChapter=(id:number)=>JOURNEY_CHAPTERS.some(chapter=>chapter.id===id&&c
 const chapterUnlocked=(game:GameSession,id:number)=>liveChapter(id)&&campaignChapterReady(game.state,id);
 const areaKnown=(context:Context,id:string)=>context.known.has(id);
 
+// A discovery may outlive its map content. Only advertise quests with a real journal destination.
+function sideQuestAvailable(quest:typeof SIDE_QUESTS[number]){
+ return liveChapter(quest.chapter)&&quest.steps.every(id=>{
+  const event=SIDE_EVENTS.find(event=>event.id===id);
+  return !!event&&playableArea(event.area)&&AREAS[event.area]?.objects.some(o=>o.eventId===id);
+ });
+}
+
 export interface SpecialQuestNotice {id:string;title:string;artifact:boolean}
 export function specialQuestNotices(game:GameSession):SpecialQuestNotice[]{
  const s=game.state,notices:SpecialQuestNotice[]=specialTreasureQuests(s);
  const forge=game.highlandErrands.patrol.forgeView();
  if(forge&&!forge.done)notices.unshift({id:'side:highland-patrol-forge',title:highlandErrandText('patrolArtifact'),artifact:true});
  for(const quest of SIDE_QUESTS){
-  if('hidden'in quest&&s.flags[quest.hidden]&&liveChapter(quest.chapter)&&quest.steps.some(id=>s.receipts['campaign:'+id]!==true)){
+  if('hidden'in quest&&s.flags[quest.hidden]&&sideQuestAvailable(quest)&&quest.steps.some(id=>s.receipts['campaign:'+id]!==true)){
    notices.push({id:'side:'+quest.id,title:quest.name,artifact:false});
   }
  }
@@ -162,13 +173,52 @@ function sideEntry(context:Context,quest:typeof SIDE_QUESTS[number]):JournalEntr
  mapAction(result);
  return result;
 }
+// Optional opponents belong to the nearby story beat. Keep peaceful
+// resolutions valid and leave the primary automatic objective unchanged.
+const encounterLeads:Record<string,readonly [area:string,boss:string,hint:string]>={
+ 'c2-workshop':['H05','SIDE_C2_FORGE','封炉矿井里还有一批被扣下的工料。'],
+ 'c2-evidence':['U1-09','SIDE_C2_ORDERS','沿绞盘井追查失踪的军令。'],
+ 'c2-post':['H07','SIDE_C2_BRIDGE','查看石梁旁的截路记录。'],
+ 'c2-command':['H14','ELITE_02','可迎战督猎，也可带湿林庄园的猎径副图去登记台缴销猎契。'],
+ 'c2-gareth':['H17','BEAST_RIDGEBREAKER','沿废窑的兽迹追查军械去向。'],
+ 'c2-oath':['U1-06','ELITE_06','可挑战锁卫，或按顺序解除三誓阵。'],
+ 'c2-pressure':['U1-07','ELITE_05','可正面迎战，也可先沿检修路泄压停炉。'],
+ 'c2-bridge':['H08','BOSS_R2','过桥前可挑战守桥铠卫。'],
+ 'c3-gate':['U2-03','ELITE_07','可先击退镇守，再开闸。沿侧面泄压也能安全通过。'],
+ 'c3-mirrors':['U2-07','ELITE_08','可先挑战守秘者，或绕到侧廊关闭镜阵。'],
+ 'c3-reeds':['B14','ELITE_03','可先迎战打捞王，或核对归帆镇的返还凭据。'],
+};
+function addEncounterLead(context:Context,owner:JournalEntry,stage:CampaignStage){
+ const lead=encounterLeads[stage.id];if(!lead)return;
+ const [id,boss,hint]=lead,area=AREAS[id],s=context.game.state;
+ const spawn=area?.enemies.find(e=>e.bossId===boss);
+ if(!spawn||s.flags['boss_defeated:'+boss]||peacefulBossRetired(s,spawn.id)||chapterTwoBattleStopped(s,id))return;
+ const name=CAMPAIGN_ENEMY_TEMPLATES[boss].name;
+ owner.sections.push(section('encounter','section.current',`可选挑战 · ${area.name} · ${name}\n${hint}`));
+ const site=target(context,owner,owner.id+':encounter',id,name,spawn);
+ if(site){site.status='available';addTarget(owner,site);}
+}
 function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
  const game=context.game,s=game.state,done=campaignStageDone(s,stage),current=nextCampaignStage(s)?.id===stage.id,unlocked=chapterUnlocked(game,stage.chapter);
- const result=entry('stage:'+stage.id,'main',stage.chapter,stage.name,done?'completed':current&&unlocked?'active':'locked',stage.story);
- const actions=campaignStageActions(s,stage),next=actions.find(value=>!campaignStageActionDone(s,value));
+ const stop=stage.chapter===1?escortSteps.find(step=>step.id===stage.id):undefined;
+ const title=stop?.guard&&(done||s.flags['boss_defeated:'+stop.guard.id])?stop.label:stage.name;
+ const result=entry('stage:'+stage.id,'main',stage.chapter,title,done?'completed':current&&unlocked?'active':'locked',stage.story);
+ const actions=campaignStageActions(s,stage),next=done?undefined:actions.find(value=>!campaignStageActionDone(s,value));
  result.sections.push(section('current','section.current',done?text('reward.received'):!unlocked?text(stage.chapter===3?'gate.river':'gate.chapter'):current?stage.story:text('gate.previous')));
  const gold=stage.id===EGG_ORDER?ESCORT_PAY.advance:stage.id===EGG_DELIVERY?ESCORT_PAY.balance:0;
- if(gold)result.sections.push(section('reward','section.reward',gold+' 枚金币'));
+ const rewards:string[]=[];
+ const remaining=remainingPlayerXp(s.progression);
+ const firstClear=stop?.guard&&!done&&!s.flags['boss_defeated:'+stop.guard.id]?Math.min(remaining,stop.guard.xp):0;
+ const experience=done?(creditedXp(s.progression,campaignStageKey(stage.id))??0):Math.min(remaining-firstClear,campaignStageExperience(stage));
+ if(stage.chapter>1){
+  rewards.push(text('reward.stage',{experience,tier:stage.chapter}),text('reward.once'));
+ }else{
+  if(firstClear)rewards.push(text('reward.firstClear',{experience:firstClear}));
+  if(stage.id===EGG_DELIVERY)rewards.push(text('reward.key'));
+  if(experience)rewards.push(text('reward.action',{experience}));
+  if(gold)rewards.push(text('reward.coins',{gold}));
+ }
+ if(rewards.length)result.sections.push(section('reward','section.reward',rewards.join('\n')));
  for(let i=0;i<actions.length;i++){
   const action=actions[i],completed=campaignStageActionDone(s,action),active=current&&next===action,area=AREAS[action.area];
   const event=action.eventId?CAMPAIGN_EVENTS[action.eventId]:undefined,task=action.taskId?JOURNEY_TASKS.find(task=>task.id===action.taskId):undefined;
@@ -188,6 +238,7 @@ function stageEntry(context:Context,stage:CampaignStage):JournalEntry {
    for(const site of encounter.targets)addTarget(result,{...site,entryId:result.id});
   }
  }
+ if(current&&!done&&unlocked)addEncounterLead(context,result,stage);
  if(current&&!done&&unlocked)result.actions.unshift({id:result.id+':go',label:text('action.go'),action:'journey-go',primary:true});
  mapAction(result);return result;
 }
@@ -195,9 +246,20 @@ function chapterEntry(context:Context,chapter:typeof JOURNEY_CHAPTERS[number],ch
  const display=journeyChapterDisplay(chapter),unlocked=chapterUnlocked(context.game,chapter.id),stages=CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter.id),done=stages.filter(stage=>campaignStageDone(context.game.state,stage)).length,status:JournalStatus=!chapter.available?'upcoming':done===stages.length?'completed':unlocked?'active':'locked';
  const result=entry(`chapter:${chapter.id}`,'chapter',chapter.id,display.title,status,display.story);if(!chapter.available)return result;
  const current=children.find(child=>child.chapter===chapter.id&&child.kind==='main'&&child.status==='active');
+ if(chapter.id>1){
+ const won=!!context.game.state.receipts[journeyBossKey(chapter.id)];
+ result.sections.push(section('progress','section.progress',text('progress.chapter',{done,total:stages.length,boss:text(won?'boss.complete':'boss.pending')})+'\n'+text('boss.rule')));
+ result.sections.push(section('current','section.current',!unlocked?text(chapter.id===3?'gate.river':'gate.chapter'):current?.title??text('empty.current')));
+ result.sections.push(section('reward','section.reward',pacingText('gearSummary')));
+ }else{
+ if(legacyEscortComplete(context.game.state)){
+  const remaining=escortSteps.filter(step=>step.guard&&!context.game.state.flags['boss_defeated:'+step.guard.id]);
+  if(remaining.length)result.sections.push(section('revisit','section.current','可回访挑战\n'+remaining.map(step=>AREAS[step.area].name+' · '+step.guard!.name).join('\n')));
+ }
  result.sections.push(section('progress','section.progress',`护送进度 ${done} / ${stages.length}`));
- result.sections.push(section('current','section.current',current?.title??'护送完成 · 可沿原路返回'));
+ result.sections.push(section('current','section.current',current?.title??'已取得急信，可前往断岳山驿'));
  result.sections.push(section('reward','section.reward',`订金 ${ESCORT_PAY.advance} 枚金币，交差后再付 ${ESCORT_PAY.balance} 枚。`));
+ }
  for(const stage of stages){const child=children.find(child=>child.id==='stage:'+stage.id)!;result.updates.push({id:child.id,title:child.title,text:child.statusText,status:child.status==='completed'?'completed':child.status==='active'?'current':'locked',targetIds:child.targets.map(target=>target.id)});}
  const relevant=children.filter(child=>child.chapter===chapter.id&&(child.kind==='main'||child.kind==='side'));relevant.sort((a,b)=>Number(b.status==='active')-Number(a.status==='active'));for(const child of relevant)for(const site of child.targets)addTarget(result,site);
  if(current)result.actions.push(...current.actions.filter(action=>action.primary));
@@ -236,7 +298,7 @@ export function boardEntries(game:GameSession):JournalEntry[]{
  * progress writes live here; explicit action strings use existing controllers. */
 export function journalEntries(game:GameSession):JournalEntry[] {
  const c=context(game),stories:JournalEntry[]=CAMPAIGN_STAGES.filter(stage=>liveChapter(stage.chapter)).map(stage=>stageEntry(c,stage));
- for(const quest of SIDE_QUESTS){if(!liveChapter(quest.chapter)||!quest.steps.every(id=>SIDE_EVENTS.some(event=>event.id===id&&playableArea(event.area)&&AREAS[event.area]?.objects.some(o=>o.eventId===id))))continue;const item=sideEntry(c,quest);if(item)stories.push(item);}
+ for(const quest of SIDE_QUESTS){if(!sideQuestAvailable(quest))continue;const item=sideEntry(c,quest);if(item)stories.push(item);}
  // The board owns unsigned postings. The journal only sees signed receipts.
  const signed=game.mercenaries.entries().map(contract=>({item:commissionEntry(contract,true),ready:contract.ready,dest:contractDestination(game.state,contract)}));
  const order=game.state.bounty;

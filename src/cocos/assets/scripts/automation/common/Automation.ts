@@ -8,7 +8,7 @@ import {interactionApproachPath,interactionInRange} from '../../navigation/commo
 import type {BossDirectory} from '../../combat/common/BossDirectory';
 import {bossText} from '../../combat/locales/bosses';
 import type {GameSession,EnemyState} from '../../core/GameSession';
-import {EQUIPMENT,type EquipmentSlot} from '../../data/equipment/Equipment';
+import {EQUIPMENT,isEpicOrHigher,type EquipmentSlot} from '../../data/equipment/Equipment';
 import {recommendedEquipmentChange} from '../../equipment/common/EquipmentRecommendation';
 import {equipmentRandomWord} from '../../equipment/common/EquipmentRandom';
 import {bossArena,bossDisengaged,enemyHurtRadius,enemyContains,enemyProfile,type BossArena} from '../../combat/common/EnemyCombat';
@@ -340,11 +340,16 @@ export class Automation {
   if(targetChapter!==undefined){this.questChapter=targetChapter;this.questTaskId=next?.taskId;}
   this.guidance=guide;
  }
- private collect(game:GameSession,world:WorldQuery,dt:number):AutomationStep|null {
+ private collect(game:GameSession,world:WorldQuery,dt:number,priorityOnly=false):AutomationStep|null {
   const s=game.state,p=s.player,now=s.time;
-  if(s.action||s.enemies.some(e=>e.hp>0&&distance(p,e)<10&&this.visible(world,p,e)))return null;
-  const nearby=game.nearbyLoot()[0];if(nearby){this.status=tr('loot.collect',{mode:this.modeLabel});return {input:still(),pickup:nearby.id};}
-  const drops=s.groundLoot.filter(d=>d.area===s.area&&game.canPickupLoot(d)&&(this.blocked.get(d.id)??0)<=now&&(this.mode==='idle'||distance(p,d)<=12)).sort((a,b)=>distance(p,a)-distance(p,b));
+  // A boss or elite can die far from the next objective. Claim its actual
+  // ground drop before going to the quest marker, even outside the usual scan.
+  const eligible=(d:typeof s.groundLoot[number])=>d.area===s.area&&(this.blocked.get(d.id)??0)<=now&&
+   (priorityOnly?d.source.startsWith('boss:')||isEpicOrHigher(EQUIPMENT[d.item]?.quality):this.mode==='idle'||distance(p,d)<=12)&&game.canPickupLoot(d);
+  if(!s.groundLoot.some(eligible)||s.enemies.some(e=>e.hp>0&&distance(p,e)<10&&this.visible(world,p,e)))return null;
+  if(s.action)return priorityOnly?{input:still()}:null;
+  const nearby=game.nearbyLoot().find(eligible);if(nearby){this.status=tr('loot.collect',{mode:this.modeLabel});return {input:still(),pickup:nearby.id};}
+  const drops=s.groundLoot.filter(eligible).sort((a,b)=>distance(p,a)-distance(p,b));
   for(const drop of drops.slice(0,3)){const frame=this.walk(game,world,drop,dt);if(frame){this.status=tr('loot.approach',{mode:this.modeLabel});return {input:frame};}this.blocked.set(drop.id,now+8);this.resetRoute();}
   return null;
  }
@@ -488,6 +493,10 @@ export class Automation {
    }
   }
   const preparation=this.prepareProgression(game);if(preparation)return preparation;
+  if(this.mode!=='manual'&&(!this.destination||this.destination.journey||this.destination.bossKey)){
+   const priority=this.collect(game,world,dt,true);
+   if(priority){this.interactionStarted=-1;return priority;}
+  }
   const destinationTask=JOURNEY_TASKS.find(task=>task.id===this.destination?.taskId);
   if(this.mode==='quest'&&destinationTask&&game.journey.taskDone(destinationTask)){this.destination=null;this.resetRoute();this.objectiveAt=0;}
   if(this.destination){
@@ -767,6 +776,11 @@ export class Automation {
     if(def.damageRole==='single'||id==='WAR_02'){coverageCache.set(id,best);return best;}
     const points:Point[]=[best.point];
     if(g?.origin==='aimPoint')points.push(...nearby.filter(e=>distance(p,e)<=rank.castRangeMetres).slice(0,8));
+    // Try firing through other members of this pack, without redirecting
+    // a boss shot or aiming at an unrelated group.
+    if((id==='BOW_02'||id==='BOW_06')&&enemy.packId&&!enemy.bossId){
+     points.push(...nearby.filter(e=>e!==enemy&&e.packId===enemy.packId&&distance(p,e)<=rank.castRangeMetres-.1));
+    }
     for(const point of points){
      const angle=Math.atan2(point.x-p.x,point.z-p.z),origin=g?.origin==='caster'?p:point;
      let count=nearby.filter(e=>{
@@ -779,7 +793,7 @@ export class Automation {
       if(g?.kind==='meleeFan'||g?.kind==='boundedArcFan')return distance(origin,e)<=(g.radiusMetres??rank.radiusMetres)+r&&Math.abs(Math.atan2(Math.sin(Math.atan2(x,z)-angle),Math.cos(Math.atan2(x,z)-angle)))<=(g.angleDegrees??0)*Math.PI/360;
       return distance(origin,e)<=(g?.radiusMetres??rank.radiusMetres)+r;
      }).length;
-     count=Math.min(count,rank.targetLimit??def.maxTargets??Infinity);
+     count=Math.min(count,g?.totalTargetLimit??rank.targetLimit??def.maxTargets??Infinity);
      if(count>best.count)best={count,point:{x:point.x,z:point.z},angle};
     }
     coverageCache.set(id,best);return best;

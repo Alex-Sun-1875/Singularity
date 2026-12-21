@@ -1,0 +1,83 @@
+{
+  "levels": {
+    "H08": {
+      "kind": "主线机关／可选精英",
+      "objective": "带沉钟闸钥回来，清理绞盘旁的桥哨，解除联锁并放桥",
+      "reward": "桥后武备在H09；前堡北台精英最高掉落史诗",
+      "route": "检修道通往沉钟泄洪闸；矿桥放下后双向通行"
+    }
+  },
+  "highland": [
+    {
+      "boss": "gareth",
+      "region": "R2",
+      "name": "沉渡旧栈桥",
+      "kind": "主线战斗",
+      "objective": "取回封航军令，送走山道撤离船",
+      "reward": "主线首领战利品",
+      "route": "从吊崖道进入，沿岸原路折返",
+      "recommendedLevel": [
+        16,
+        18
+      ]
+    },
+    {
+      "boss": "hrag",
+      "region": "R2",
+      "name": "沉钟泄洪闸",
+      "kind": "章节关底",
+      "objective": "在泄洪闸击败赫拉格，解除下游威胁",
+      "reward": "第二章关底首胜与主线首领战利品",
+      "route": "在军械岸整备后从断岳前堡进入，战后沿检修干阶折返",
+      "recommendedLevel": [
+        20,
+        20
+      ]
+    }
+  ],
+  "bosses": {
+    "BOSS_R1": {
+      "firstClearExperience": 1200,
+      "runtimeStatus": "chapter one gate encounter"
+    },
+    "ELITE_01": {
+      "firstClearExperience": 540,
+      "mandatory": true,
+      "runtimeStatus": "chapter one quarry encounter"
+    },
+    "BOSS_R2": {
+      "rewardEvent": null,
+      "fixedLoot": null,
+      "mandatory": false,
+      "runtimeStatus": "optional elite encounter"
+    },
+    "ELITE_06": {
+      "name": "断誓锁卫"
+    }
+  },
+  "storyBosses": [
+    {
+      "key": "nailos",
+      "region": "U1",
+      "hp": 192,
+      "baseDamage": 19
+    },
+    {
+      "key": "gareth",
+      "region": "R2",
+      "hp": 2800,
+      "baseDamage": 20,
+      "firstClearExperience": 1150
+    }
+  ],
+  "positions": {
+    "H18": {
+      "x": 56.5,
+      "z": 36.5
+    },
+    "H19": {
+      "x": 50.5,
+      "z": 46.5
+    }
+  }
+}

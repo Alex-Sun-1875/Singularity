@@ -22,17 +22,14 @@ export function lockBounty(s:GameState,b:GuildBox,rolls:number[],reserved:Set<st
  }
  return r;
 }
-// A pending legacy perfect roll retains the original choice and one-piece reward.
-const legacyChoice=(r:GuildDraw)=>r.spiritRule===undefined&&Math.max(...r.rolls)===20;
 export function bountyChoices(b:GuildBox,r:GuildDraw){
  const p=contents(b,r);
  if(b.category==='stoneBox'&&p.chooseStat)return GEM_STATS.length;
- if(b.category==='spiritBox'&&legacyChoice(r))return spirits(p.stars).length;
  if(b.category==='weaponBox'&&p.chooseWeapon)return candidates(b,r).length;
  return 1;
 }
 export function validBountyDraw(b:GuildBox,r:GuildDraw){
- if('spiritRule' in r&&(b.category!=='spiritBox'||r.spiritRule!==2))return false;
+ if(b.category==='spiritBox'?r.spiritRule!==2:'spiritRule' in r)return false;
  if(r.bow!==false||!Number.isInteger(r.mask)||!Number.isInteger(r.index)||r.index<0)return false;
  if(b.category==='weaponBox'){
   if(!r.weapon||!WEAPON_TYPES.includes(r.weapon)||r.mask<1||r.mask>=1<<weapons(b,r).length)return false;
@@ -49,11 +46,11 @@ export function bountyLoot(seed:number,key:string,b:GuildBox,r:GuildDraw){
   for(let i=0;i<p.stones;i++)gems.push(p.stoneTier);
  }else if(b.category==='spiritBox'){
   const pool=spirits(p.stars);
-  spirit=pool[legacyChoice(r)?r.index:pick(pool.length)];
+  spirit=pool[pick(pool.length)];
  }else{
   const pool=candidates(b,r);
   item=pool[p.chooseWeapon?r.index:pick(pool.length)];
  }
- return {quality:p.quality,item,bank,gems,spirit,pieces:spirit?(r.spiritRule===2?p.pieces:1):0,gold:0,iron:0,runes:0,cores:0,healthPotions:0,
+ return {quality:p.quality,item,bank,gems,spirit,pieces:spirit?p.pieces:0,gold:0,iron:0,runes:0,cores:0,healthPotions:0,
   chooseGem:b.category==='stoneBox'&&p.chooseStat,chooseItem:b.category==='weaponBox'&&p.chooseWeapon};
 }

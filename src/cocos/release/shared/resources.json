@@ -5,6 +5,12 @@
   "engineWasmSubpackage": true,
   "computationWasm": true,
   "packs": [
+    {"path": "expedition/surfaces", "name": "river-surfaces", "excludeFromRelease": true, "includeFiles": ["stonebridge-shore.jpg", "stonebridge-barley.jpg", "crypt-fractured-bed.jpg", "crypt-salvaged-flags.jpg"]},
+    {"path": "expedition/3", "name": "river-riverbend", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png", "scenery.png", "riverbank.effect"]},
+    {"path": "expedition/31", "name": "river-shoals", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/32", "name": "river-fen", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/33", "name": "river-dockyard", "excludeFromRelease": true, "includeFiles": ["plan.json", "objects.json", "layers.png", "light.png"]},
+    {"path": "expedition/34", "name": "river-sanctum", "excludeFromRelease": true, "includeFiles": ["chasm.jpg", "plan.json", "objects.json", "layers.png", "light.png", "scenery.png"]},
     {
       "path": "ui/quiet-bronze",
       "name": "panel-art",
@@ -311,7 +317,15 @@
     },
     {
       "path": "ui/boss-awareness",
-      "name": "boss-art"
+      "name": "boss-art",
+      "releaseExcludeFiles": ["verify-ash.png", "verify-map3.png", "verify-sails.png"]
+    },
+    {
+      "path": "chapters/chapter-01/bosses/hrag",
+      "name": "boss-hrag",
+      "excludeFiles": ["appearance/hrag-base.glb"],
+      "referencedImagesOnly": true,
+      "additionalImages": ["vfx/*.png"]
     }
   ],
   "collections": [
@@ -331,7 +345,7 @@
     {
       "path": "chapters/chapter-01/bosses",
       "namePrefix": "boss-",
-      "exclude": ["hrag", "grey-captain"],
+      "exclude": ["hrag"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     },
@@ -344,8 +358,7 @@
     {
       "path": "chapters/chapter-03/bosses",
       "namePrefix": "boss-",
-      "exclude": ["ash-tide-commander", "broken-sails-mother", "sunken-harbor-knight", "tide-gargoyle"],
-      "releaseExcludeFolders": [ "deepgate-keeper", "runic-custodian", "salvage-king"],
+      "releaseExcludeFolders": ["ash-tide-commander", "broken-sails-mother", "deepgate-keeper", "runic-custodian", "salvage-king"],
       "referencedImagesOnly": true,
       "additionalImages": ["vfx/*.png"]
     },
@@ -544,6 +557,9 @@
       ]
     },
     {"name": "atlas-world", "sources": ["atlas/world.jpg"]},
+    {"name": "atlas-highlands", "sources": ["atlas/highlands.png"]},
+    {"name": "atlas-riverbend", "sources": ["atlas/riverbend.png"], "excludeFromRelease": true},
+    {"name": "atlas-necropolis", "sources": ["atlas/necropolis.png"], "excludeFromRelease": true},
     {"name": "atlas-undercity", "sources": ["atlas/undercity.png"]},
     {"name": "atlas-stonebridge", "sources": ["atlas/stonebridge.png"]},
     {"name": "stonebridge-inn", "sources": ["flat2d/terrain-v1/third-cup.png"]},
@@ -745,6 +761,8 @@
         "ui/loading/stonebridge-valley": "ui/loading/stonebridge-valley-preview"
       }
     },
+    {"name": "loading-highlands", "sources": ["ui/loading/split-peaks.jpg"]},
+    {"name": "loading-riverbend", "sources": ["ui/loading/storm-estuary.jpg"], "excludeFromRelease": true},
     {
       "name": "boot-sounds",
       "sources": [

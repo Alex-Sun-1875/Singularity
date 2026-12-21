@@ -467,7 +467,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "direction",
     "offensive": true,
-    "unlockLevel": 5,
+    "unlockLevel": 2,
     "damageRole": "area"
   },
   {
@@ -673,7 +673,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "self",
     "offensive": false,
-    "unlockLevel": 4,
+    "unlockLevel": 3,
     "damageRole": "support"
   },
   {
@@ -879,7 +879,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "self",
     "offensive": true,
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "area"
   },
   {
@@ -1857,7 +1857,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "missingTargetDamageRedistributed": false
     },
     "counterplay": "首箭按原方向飞行；每段路线在换目标时冻结，侧移离开瞄点或利用遮挡可中断连穿。只有真实接触才继续转向，不追着移动目标不断修正方向，也不穿墙。",
-    "unlockLevel": 5,
+    "unlockLevel": 2,
     "damageRole": "area"
   },
   {
@@ -2502,7 +2502,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "direction",
     "offensive": true,
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "control"
   },
   {
@@ -2720,7 +2720,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "wallHitEndsProjectile": true,
       "returnFlight": false
     },
-    "unlockLevel": 4,
+    "unlockLevel": 3,
     "damageRole": "support"
   },
   {
@@ -3869,7 +3869,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "self",
     "offensive": false,
-    "unlockLevel": 4,
+    "unlockLevel": 3,
     "damageRole": "support"
   },
   {
@@ -4089,7 +4089,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "point",
     "offensive": true,
-    "unlockLevel": 5,
+    "unlockLevel": 2,
     "damageRole": "area",
     "counterplay": "横向避开前方一列地面喷焰；释放后位置固定，不随施法者移动，不穿越地形。"
   },
@@ -4307,7 +4307,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     "targetingMode": "point",
     "offensive": true,
     "counterplay": "离开固定火域可避持续伤害与减速；同一施法者的火域不叠加。",
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "control"
   },
   {
@@ -5092,7 +5092,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "blockedEdges": "omit; do not connect through walls",
       "edgeSelectionRevalidatedPerPulse": true
     },
-    "unlockLevel": 5,
+    "unlockLevel": 2,
     "damageRole": "area"
   },
   {
@@ -5542,7 +5542,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
       "blockedEdges": "omit; do not connect through walls",
       "edgeSelectionRevalidatedPerPulse": true
     },
-    "unlockLevel": 6,
+    "unlockLevel": 5,
     "damageRole": "area"
   },
   {
@@ -5746,7 +5746,7 @@ export const COMBAT_SKILL_LIST:CombatSkillDef[] = [
     ],
     "targetingMode": "self",
     "offensive": false,
-    "unlockLevel": 4,
+    "unlockLevel": 3,
     "damageRole": "support",
     "followUpReductionPercent": 0.25
   },

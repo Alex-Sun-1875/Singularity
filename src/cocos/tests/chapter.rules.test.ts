@@ -5,6 +5,10 @@ import { freshEnemyState, GameSession, validateSnapshot } from '../assets/script
 import {activateCombatLoadout} from '../assets/scripts/progression/common/CombatLoadouts';
 import {EQUIPMENT,equipmentGrowthStats,equipmentStackLimit,equipmentWeaponStrength} from '../assets/scripts/data/equipment/Equipment';
 import {awardXp,cumulativeXp,baseMaxHp} from '../assets/scripts/progression/common/Progression';
+import {EGG_ORDER,EGG_DELIVERY,ESCORT_PAY} from '../assets/scripts/data/chapters/chapter-01/EggRoad';
+import {campaignStageKey,nextCampaignStage} from '../assets/scripts/data/journey/CampaignStages';
+import {CHECKPOINTS} from '../assets/scripts/shared/QuickData';
+import {startCheckpoint} from '../assets/scripts/debug/common/QuickJourney';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {CAMPAIGN_BATTLES,campaignFighter} from '../assets/scripts/data/campaign/CampaignBattles';
 import {enemyContentHealth,enemyDamageMultiplier} from '../assets/scripts/data/combat/EnemyBalance';
@@ -281,11 +285,15 @@ test('cultivation opens by character level, retains early gems and replays separ
  assert.equal(workshop.open('DG_A01',1).reasonKey,'reason.socketLocked');assert.match(materials.synthesis(1).reason,/Lv20/);
  const extract=workshop.remove('DG_A01',0);assert.ok(extract.allowed);assert.ok(workshop.extract('DG_A01',0,extract.token));
  const exchange=workshop.exchange(stat);assert.equal(exchange.allowed,false);assert.equal(exchange.reasonKey,'reason.shopOnly');
- raise(15);assert.equal(workshop.synthesis(stat,1).reasonKey,'reason.maxTier');raise(16);g.enter(AREAS.S10);
+ raise(15);assert.equal(workshop.synthesis(stat,1).reasonKey,'reason.maxTier');raise(16);g.enter(AREAS.H01);
  const compose=workshop.synthesis(stat,1);assert.ok(compose.allowed,compose.reason);assert.ok(workshop.synthesize(stat,1,compose.token));q=workshop.inset('DG_A01',0,stat,2);assert.ok(q.allowed,q.reason);assert.ok(workshop.inlay('DG_A01',0,stat,2,q.token));
  assert.notEqual(workshop.open('DG_A01',1).reasonKey,'reason.socketLocked');assert.equal(workshop.open('DG_A01',2).reasonKey,'reason.socketLocked');validateGems(s);
  const transaction=s.gems.transactions.find(t=>t.kind==='inlay'&&t.tier===2)!;transaction.level=15;s.receipts[transaction.request]=gemSignature(transaction);assert.throws(()=>validateGems(s));transaction.level=16;s.receipts[transaction.request]=gemSignature(transaction);validateGems(s);
+ s.inventory.W01=4;
+ const parts=materials.dismantling('W01','stack');
+ assert.ok(parts.allowed,parts.reason);assert.ok(materials.dismantle('W01','stack',parts.token));
  raise(20);const stone=materials.synthesis(1);assert.ok(stone.allowed,stone.reason);assert.ok(materials.synthesize(1,stone.token));validateForging(s);
+ // Isolated progression can exercise the higher tiers beyond the current campaign cap.
  raise(48);assert.equal(gemTierCap(s),4);assert.equal(itemGemView(s,'DG_A01')!.socketCap,3);assert.equal(workshop.open('DG_A01',3).reasonKey,'reason.socketLocked');
  raise(50);assert.notEqual(workshop.open('DG_A01',3).reasonKey,'reason.socketLocked');
 });
@@ -296,7 +304,7 @@ test('gem synthesis consumes the same materials and fee on failure, normal succe
   const g=new GameSession(seed,world),s=g.state;
   g.enter(AREAS.S02);
   awardXp(s.progression,'fixture:synthesis',cumulativeXp(16)-s.progression.totalXp);
-  g.enter(AREAS.S10);s.discoveredMerchants.push('jeweler');s.player.gold=9999;
+  g.enter(AREAS.H01);s.discoveredMerchants.push('jeweler');s.player.gold=9999;
   const workshop=new GemWorkshop({state:()=>s,atMira:()=>true,availability:()=>({available:true,reason:''}),shopAvailability:()=>({available:true,reason:''}),id:(prefix:string)=>prefix+':'+(++s.sequence),changed:()=>{},recalculate:()=>{},emit:()=>{}});
   assert.ok(workshop.purchase('jeweler','GEM_power_1',3));
   const before=s.player.gold,compose=workshop.synthesis('power',1);
@@ -310,11 +318,9 @@ test('gem synthesis consumes the same materials and fee on failure, normal succe
   assert.equal(s.gems.bank['power:1']??0,0);
   assert.equal(s.gems.bank['power:2']??0,received);
   validateGems(s);
-  // Existing receipts retain the old guaranteed and double payouts.
   const legacy=structuredClone(s),old=legacy.gems.transactions[legacy.gems.transactions.length-1];
-  old.rules=6;legacy.receipts[old.request]=gemSignature(old);legacy.gems.bank['power:2']=face===20?10:5;
-  validateGems(legacy);
-  legacy.gems.bank['power:2']++;assert.throws(()=>validateGems(legacy));
+  Object.assign(old,{rules:6});legacy.receipts[old.request]=gemSignature(old);legacy.gems.bank['power:2']=face===20?10:5;
+  assert.throws(()=>validateGems(legacy));
  }
 });
 
@@ -436,9 +442,53 @@ test('equipment queries enforce the selected slot, level and two-handed offhand 
 });
 
 test('new journey has three free weapon families and four regular slots and an independent level-gated ultimate',()=>{const g=new GameSession(1,world);g.enter(area());for(const id of ['W01','W07','W11'])assert.equal(g.state.inventory[id],1);assert.equal(g.state.inventory.T01,undefined);assert.deepEqual(g.state.combat.activeSlots,['WAR_01',null,null,null]);assert.equal(g.state.inventory.A05,undefined);});
-test('reject then independent discovery permits progress without contract gold',()=>{const g=new GameSession(1,world);g.enter(area());at(g,'offer');g.choose('reject');assert.equal(g.state.player.gold,0);at(g,'independent_clue');at(g,'recover');at(g,'offer');g.choose('accept');assert.equal(g.state.player.gold,0);assert.equal(g.state.receipts.design_reward_coin_ch01_obj01,undefined);assert.ok(g.state.flags.recovered);});
-test('contract choices do not mint gold and copy changes later knowledge',()=>{const g=new GameSession(1,world);g.enter(area());at(g,'offer');g.choose('ask_letter');g.choose('accept');at(g,'offer');g.choose('accept');assert.equal(g.state.player.gold,0);g.choose('leave');assert.ok(g.state.flags.saw_copy);at(g,'recover');at(g,'letter');g.choose('read_letter');at(g,'meeting');assert.match(g.state.dialogue!.text,/身份|姓名|谁/);});
-test('captain defeat alone does not grant W02 and chapter one does not finish the whole campaign',()=>{const g=new GameSession(1,world);g.enter(area('S10',[{id:'captain',kind:'captain',x:0,z:1,hp:6}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);assert.ok(g.state.flags.captain_defeated);assert.equal(g.state.inventory.W02,undefined);at(g,'captain_gate');assert.equal(g.state.inventory.W02,1);at(g,'recover');at(g,'letter');g.choose('read_letter');at(g,'finish');assert.equal(g.state.flags.chapter1_complete,undefined);at(g,'meeting');g.choose('cooperate');at(g,'release_workers');at(g,'disable_trap');at(g,'finish');assert.ok(g.state.flags.chapter1_complete);assert.equal(g.state.flags.complete,undefined);assert.equal(g.state.status,'playing');assert.equal(g.state.inventory.T03,undefined);GameSession.restore(g.snapshot(),world);});
+function atPass(){
+ const node=CHECKPOINTS.find(n=>n.id==='boss_defeated:BOSS_R1@10')!;
+ const g=startCheckpoint(node,'WAR',world);
+ const arena=AREAS.S10,gate=arena.objects.find(o=>o.id==='egg-road-gate')!;
+ g.enter(arena,gate);
+ const boss=g.state.enemies.find(e=>e.bossId===MAIN_STORY_BOSSES.mordran.id)!;
+ assert.ok(boss.hp>0);assert.ok(!g.interactionAvailability(gate).available);
+ return {g,boss,gate};
+}
+
+test('declining the escort keeps the reward and road locked until the player returns',()=>{
+ const inn=AREAS['S01-T1'],offer=inn.objects.find(o=>o.action==='offer')!;
+ const g=new GameSession(1,world);g.enter(inn,offer);
+ g.interact(offer);g.choose('leave');
+ assert.equal(g.state.player.gold,0);assert.ok(!g.state.flags[EGG_ORDER]);
+ assert.ok(inn.exits.every(e=>g.exitRequirement(e)));
+ const resumed=GameSession.restore(g.snapshot(),world);resumed.enter(inn,offer);
+ resumed.interact(offer);resumed.choose('accept');
+ assert.equal(resumed.state.player.gold,ESCORT_PAY.advance);
+ assert.ok(inn.exits.every(e=>!resumed.exitRequirement(e)));
+ assert.equal(nextCampaignStage(resumed.state)?.id,'egg-road-cart');
+});
+test('the conversation and the order share one advance, even after a reload',()=>{
+ const inn=AREAS['S01-T1'],order=inn.objects.find(o=>o.id===EGG_ORDER)!,offer=inn.objects.find(o=>o.action==='offer')!;
+ const g=new GameSession(3,world);g.enter(inn,order);g.interact(order);
+ const resumed=GameSession.restore(g.snapshot(),world);resumed.enter(inn,offer);
+ resumed.interact(offer);
+ assert.deepEqual(resumed.state.dialogue?.options.map(o=>o.id),['shop','leave']);
+ resumed.choose('accept');resumed.choose('leave');resumed.enter(inn,order);resumed.interact(order);
+ assert.equal(resumed.state.player.gold,ESCORT_PAY.advance);
+ assert.equal(resumed.state.receipts[campaignStageKey(EGG_ORDER)],true);
+});
+test('defeating Mordran unlocks the pass but only delivery completes chapter one',()=>{
+ const {g,boss,gate}=atPass();
+ boss.hp=0;g.advance(.05,{x:0,z:0});
+ for(const id of [...g.bossLoot.waitingDice])g.bossLoot.claimDice(id);
+ assert.ok(g.state.flags['boss_defeated:'+boss.bossId]);assert.ok(!g.state.flags[gate.id]);
+ assert.ok(!g.journey.chapters()[0].complete);
+ g.interact(gate);assert.equal(nextCampaignStage(g.state)?.id,EGG_DELIVERY);
+ const camp=AREAS.S09,delivery=camp.objects.find(o=>o.id===EGG_DELIVERY)!;
+ g.enter(camp,delivery);
+ const gold=g.state.player.gold;g.interact(delivery);g.interact(delivery);
+ assert.equal(g.state.player.gold,gold+ESCORT_PAY.balance);
+ assert.ok(g.journey.chapters()[0].complete);
+ assert.equal(g.state.status,'playing');assert.equal(g.state.flags.complete,undefined);
+ assert.equal(nextCampaignStage(GameSession.restore(g.snapshot(),world).state)?.id,'c2-front');
+});
 test('walls and range prevent interaction and exit commits',()=>{const g=new GameSession(1,{...world,visible:()=>false});const a=area();a.exits=[{id:'e',x:0,z:0,to:'S02',label:'road',entry:{x:0,z:0}}];g.enter(a);at(g,'cache',{item:'gold',amount:15});assert.equal(g.state.player.gold,0);g.travel(a.exits[0]);assert.equal(g.state.area,a.id);});
 test('sword waits for its active phase and one critical or normal swing hits once',()=>{const g=new GameSession(1,world);g.enter(area('S02',[{id:'r',kind:'raider',x:0,z:1,hp:72}]));const events=g.advance(.02,{x:0,z:0,attack:true});assert.equal(g.state.enemies[0].hp,72);events.push(...g.advance(.23,{x:0,z:0}));const hits=events.filter(e=>e.type==='hit'&&e.id==='r'),body=hits.filter(e=>e.source!=='echo'),shadows=hits.filter(e=>e.source==='echo');assert.equal(body.length,1);assert.equal(shadows.length,1);const [low,high]=g.progressionView().attackPower,multiplier=body[0].critical?1.5:1;assert.ok(Number(body[0].value)>=Math.round(low*multiplier)&&Number(body[0].value)<=Math.round(high*multiplier));assert.equal(shadows[0].value,Math.round(Number(body[0].value)*.2));assert.equal(72-g.state.enemies[0].hp,Number(body[0].value)+Number(shadows[0].value));assert.equal(g.state.combat.charge,0);assert.equal(g.state.player.focus,100);});
 test('bow and staff emit real projectiles and released skills retain cooldown through rest and restore',()=>{const g=new GameSession(1,world);g.enter(area());assert.ok(g.equip('W07'));tick(g,.9,{x:0,z:0,attack:true});assert.equal(g.state.projectiles.length,0);g.advance(.02,{x:0,z:0});tick(g,.13);assert.equal(g.state.projectiles[0].kind,'arrow');tick(g,1);assert.ok(g.equip('W11'));g.advance(.02,{x:0,z:0,attack:true});tick(g,.21);assert.equal(g.state.projectiles[g.state.projectiles.length-1].kind,'staff');tick(g,.7);g.castSkill('FIR_01',{x:0,z:5});const first=g.state.action!.id;tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.castSkill('FIR_01',{x:0,z:5});assert.equal(g.state.action!.id,first);tick(g,3.1);assert.ok(g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(g,.8);g.rest();assert.ok(g.state.combat.cooldowns.FIR_01>0);const remaining=g.state.combat.cooldowns.FIR_01;const restored=GameSession.restore(g.snapshot(),world);assert.equal(restored.state.combat.cooldowns.FIR_01,remaining);assert.ok(!restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(restored,remaining+.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));assert.equal(restored.state.inventory.T01,undefined);});
@@ -483,7 +533,18 @@ test('merchant stock is atomic and rest does not restock',()=>{
 test('snapshot validation rejects nonfinite, unknown catalog and forged reward ownership',()=>{const g=new GameSession(1,world);g.enter(area());for(const change of [(s:any)=>s.player.hp=Infinity,(s:any)=>s.inventory.A05=1,(s:any)=>s.inventory.W02=1,(s:any)=>s.inventory.T01=13,(s:any)=>s.recipes=[]]){const s=g.snapshot();change(s);assert.throws(()=>GameSession.restore(s,world));}});
 
 test('heavy damage interrupts a skill before release and permits free pre-release retry; a successful retry starts cooldown',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.enter(area('S02',[{id:'shield',kind:'shield',x:0,z:1}]));const e=g.state.enemies[0];e.phase='active';e.attackKind='charge';e.phaseTime=.2;e.targetAngle=Math.PI;e.angle=Math.PI;g.castSkill('FIR_01',{x:0,z:5});g.advance(.02,{x:0,z:0});assert.equal(g.state.action,null);assert.equal(g.state.combat.cooldowns.FIR_01??0,0);assert.equal(g.state.projectiles.length,0);assert.equal(g.state.inventory.T01,undefined);assert.ok(g.state.player.hp<120);assert.ok(g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(g,.8);assert.ok(g.state.combat.cooldowns.FIR_01>0);assert.ok(!g.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));});
-test('simultaneous lethal fire retains captain defeat through retry and waits for gate',()=>{const g=new GameSession(1,world);const a=area('S10',[{id:'captain',kind:'captain',x:0,z:1,hp:6}]);g.enter(a);g.state.player.hp=3;g.state.fireZones.push({id:'fire',x:0,z:0,remaining:4,tick:0,radius:1.1});g.advance(.3,{x:0,z:0});assert.equal(g.state.status,'dead');assert.ok(g.state.flags.captain_defeated);assert.equal(g.state.inventory.W02,undefined);g.retry();g.enter(a,{x:0,z:0});at(g,'captain_gate');assert.equal(g.state.inventory.W02,1);assert.equal(g.state.enemies[0].hp,0);});
+test('simultaneous lethal fire retains the pass victory through retry without bypassing the gate',()=>{
+ const {g,boss,gate}=atPass(),s=g.state;
+ // Put both targets in one fire tick, without a chase or a second attack.
+ Object.assign(s.player,{x:boss.x,z:boss.z,hp:1,shield:0});boss.hp=1;
+ s.fireZones.push({id:'fire',x:boss.x,z:boss.z,remaining:4,tick:0,radius:3});
+ g.advance(.3,{x:0,z:0});assert.equal(s.status,'dead');
+ assert.ok(s.flags['boss_defeated:'+boss.bossId]);assert.ok(!s.flags[gate.id]);
+ g.retry();g.enter(AREAS.S10,gate);
+ assert.equal(s.enemies.find(e=>e.id===boss.id)?.hp,0);
+ g.interact(gate);assert.ok(s.flags[gate.id]);assert.ok(!s.flags[EGG_DELIVERY]);
+ validateSnapshot(g.snapshot());
+});
 test('primary, dodge, ultimate and equipment cooldown debt survives retry and restore',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W11');g.castSkill('FIR_01',{x:0,z:5});tick(g,.3);assert.ok(g.state.combat.cooldowns.FIR_01>0);g.state.player.hp=0;g.advance(.02,{x:0,z:0});g.retry();assert.ok(g.state.combat.cooldowns.FIR_01>0);const saved=g.snapshot();saved.combat.cooldowns.FIR_01=2;saved.combat.cooldowns.COM_01=1;saved.combat.cooldowns.skillRetry=.35;saved.combat.cooldowns.A07=3;saved.combat.ultimateLock=1.5;const restored=GameSession.restore(saved,world);assert.equal(restored.combatSkillView().find(v=>v.id==='FIR_01')!.cooldown,2);assert.equal(restored.combatSkillView().find(v=>v.id==='COM_01')!.cooldown,1);assert.equal(restored.state.combat.ultimateLock,1.5);assert.equal(restored.state.combat.cooldowns.A07,3);assert.ok(!restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));tick(restored,2.02);assert.ok(restored.castSkill('FIR_01',{x:0,z:5}).some(e=>e.type==='skill_cast'));assert.equal(g.state.inventory.T01,undefined);});
 test('projectiles stop at walls instead of dealing ranged damage through cover',()=>{const w={...world,visible:(a:any,b:any)=>!(Math.min(a.z,b.z)<.6&&Math.max(a.z,b.z)>=.6)};const g=new GameSession(1,w);const a=area();g.enter(a);g.equip('W11');a.enemies=[{id:'r',kind:'raider',x:0,z:1.2,hp:72}];g.enter(a);g.state.enemies.push({...({id:'r',kind:'raider',x:0,z:1.2,hp:72,maxHp:72,angle:0,phase:'idle',phaseTime:10,attackCount:0,targetAngle:0,attackKind:'swing',struck:false,markedUntil:0,lightningUntil:0,pushImmuneUntil:0,staggerProtectedUntil:0,halfAnnounced:false} as any)});g.advance(.02,{x:0,z:0,attack:true});tick(g,.6);assert.equal(g.state.enemies[0].hp,72);assert.equal(g.state.projectiles.length,0);});
 test('walking away from a merchant cannot submit a remote purchase',()=>{const g=new GameSession(1,world);g.enter(area());g.state.player.gold=200;at(g,'offer');g.choose('accept');at(g,'merchant',{merchant:'mira'});tick(g,1,{x:1,z:0});assert.equal(g.buy('mira','J03'),false);assert.equal(g.state.player.gold,200);});
@@ -491,9 +552,27 @@ test('return to a previous area preserves its own defeated encounter after trave
 test('supply barrels are inspectable and never create combat explosion chains',()=>{const g=new GameSession(1,world),a=area();a.obstacles=[{kind:'barrel',x:0,z:1,width:.4,depth:.4,height:1}];g.enter(a);const before=g.state.player.hp;at(g,'barrel',{z:1});const events=g.advance(1,{x:0,z:0,attack:true});assert.equal(events.filter(e=>e.type==='fuse'||e.type==='explosion').length,0);assert.ok(g.state.barrels.every(b=>!b.exploded&&b.fuse<0));assert.equal(g.state.player.hp,before);});
 test('malformed nested records and inconsistent encounter ownership are rejected',()=>{const g=new GameSession(1,world);g.enter(area('S02',[{id:'r',kind:'raider',x:5,z:5}]));for(const change of [(s:any)=>s.enemies[0].extra={x:Infinity},(s:any)=>s.enemies=[],(s:any)=>s.equipment.extra='W01',(s:any)=>s.player.maxHp=160]){const snapshot=g.snapshot();change(snapshot);assert.throws(()=>GameSession.restore(snapshot,world));}});
 test('recover requires the cart guards defeated even when they stand farther away',()=>{const g=new GameSession(1,world);g.enter(area('S07',[{id:'guard',kind:'raider',x:10,z:0}]));at(g,'recover');assert.equal(g.state.flags.recovered,undefined);assert.equal(g.state.player.gold,0);});
-test('meeting does not claim undisclosed identity when independent explorers never met Mira',()=>{const g=new GameSession(1,world);g.enter(area('U1-04'));at(g,'meeting');assert.doesNotMatch(g.state.dialogue!.text,/承认|接约前已读/);});
+test('the initial offer does not disclose the parcel or allow shopping before acceptance',()=>{
+ const inn=AREAS['S01-T1'],offer=inn.objects.find(o=>o.action==='offer')!;
+ const g=new GameSession(1,world);g.enter(inn,offer);g.interact(offer);
+ assert.equal(g.state.dialogue?.id,'escort');
+ assert.doesNotMatch(g.state.dialogue!.text,/龙蛋|读过|抄件/);
+ assert.deepEqual(g.state.dialogue!.options.map(o=>o.id),['accept','leave']);
+ assert.ok(!g.choose('shop').some(e=>e.type==='shop'));
+ assert.deepEqual(g.state.discoveredMerchants,[]);
+});
 test('NightQi shop is unlocked by discovering her and Mira alone requires a contract',()=>{const g=new GameSession(1,world);g.enter(area());at(g,'merchant',{merchant:'nightqi'});assert.ok(g.state.discoveredMerchants.includes('nightqi'));at(g,'merchant',{merchant:'mira'});assert.ok(!g.state.discoveredMerchants.includes('mira'));});
-test('workers can leave after clearing guards without forcing optional trap disarm',()=>{const g=new GameSession(1,world);g.enter(area('U1-05'));at(g,'meeting');g.choose('star_copy');at(g,'release_workers');assert.ok(g.state.flags.trap_handled);assert.equal(g.state.flags.trap_disabled,undefined);});
+test('rescue at the mill opens the ledger objective without the retired prison side route',()=>{
+ const node=CHECKPOINTS.find(n=>n.id==='egg-road-rope@4')!;
+ const g=startCheckpoint(node,'BOW',world),mill=AREAS.S07,rope=mill.objects.find(o=>o.id===node.stage)!;
+ g.enter(mill,rope);g.interact(rope);
+ assert.equal(nextCampaignStage(g.state)?.id,'egg-road-ledger');
+ assert.ok(!g.state.flags.trap_disabled&&!g.state.flags.workers_released);
+ const stairs=mill.exits.find(e=>e.to==='U1-01')!;
+ Object.assign(g.state.player,{x:stairs.x,z:stairs.z});
+ assert.ok(g.travel(stairs).some(e=>e.type==='travel'));
+ g.enter(AREAS[stairs.to],stairs.entry);validateSnapshot(g.snapshot());
+});
 test('input cancellation discards bow aim without turning it into a release',()=>{const g=new GameSession(1,world);g.enter(area());g.equip('W07');tick(g,1,{x:0,z:0,attack:true});g.cancelInput();g.advance(.2,{x:0,z:0});assert.equal(g.state.projectiles.length,0);assert.equal(g.state.action,null);});
 test('Mira shop is reachable through her real offer dialogue after accepting',()=>{
  const g=new GameSession(1,world),a=AREAS['S01-T1'],mira=a.objects.find(o=>o.id==='t1-mira')!;
@@ -502,7 +581,26 @@ test('Mira shop is reachable through her real offer dialogue after accepting',()
  assert.ok(g.choose('shop').some(e=>e.type==='shop'));assert.ok(g.buy('mira','J03'));
 });
 test('canonical fixed reward receipts survive renamed scene object IDs',()=>{const g=new GameSession(1,world);g.enter(area());at(g,'cache',{id:'find-w08',item:'W08'});assert.equal(g.state.receipts.design_reward_ch01_oath_sword,true);at(g,'cache',{id:'find-a01',item:'A01'});assert.equal(g.state.receipts.design_find_a01,true);});
-test('the pass guard and hidden cache settle without independent legendary rolls',()=>{const run=()=>{const g=new GameSession(91,world);g.enter(area('S10',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));g.advance(.02,{x:0,z:0,attack:true});tick(g,.25);at(g,'cache',{id:'find-w08',item:'W08'});return g;};const g=run(),first=structuredClone(g.state.dropRolls);assert.equal(g.state.receipts['kill:S10:pass-warden'],true);assert.equal(g.state.inventory.W08,1);assert.ok(Object.keys(first).some(k=>k.startsWith('regional:')));assert.equal(Object.keys(first).filter(k=>k.startsWith('pass:')||k.startsWith('cache:')).length,0);assert.deepEqual(run().state.dropRolls,first);const loaded=GameSession.restore(g.snapshot(),world);loaded.enter(area('S10',[{id:'pass-warden',kind:'raider',x:0,z:1,hp:20}]));at(loaded,'cache',{id:'find-w08',item:'W08'});assert.deepEqual(loaded.state.dropRolls,first);});
+test('a cleared hunting pack gets one regional roll and a fixed cache never rolls again',()=>{
+ const run=()=>{
+  const g=new GameSession(91,world);g.enter(AREAS.S02);
+  const pack=g.state.enemies.find(e=>e.packId)!.packId;
+  const members=g.state.enemies.filter(e=>e.packId===pack);
+  for(const enemy of members)enemy.hp=0;
+  g.advance(.05,{x:0,z:0});
+  const rolls=Object.keys(g.state.dropRolls);
+  assert.deepEqual(rolls.filter(id=>id.startsWith('regional:')),['regional:hunt:S02:'+pack]);
+  assert.ok(!rolls.some(id=>id.startsWith('pass:')||id.startsWith('cache:')));
+  return g;
+ };
+ const g=run(),first=structuredClone(g.state.dropRolls);
+ assert.deepEqual(run().state.dropRolls,first);
+ const field=AREAS.H13,cache=field.objects.find(o=>o.item==='J02')!;
+ g.enter(field,cache);g.interact(cache);
+ assert.equal(g.state.inventory.J02,1);assert.deepEqual(g.state.dropRolls,first);
+ const loaded=GameSession.restore(g.snapshot(),world);loaded.enter(field,cache);loaded.interact(cache);
+ assert.equal(loaded.state.inventory.J02,1);assert.deepEqual(loaded.state.dropRolls,first);
+});
 test('inventing a source string does not legitimize forged armor or a legendary',()=>{const g=new GameSession(1,world);g.enter(area());for(const id of ['A01','L01']){const s=g.snapshot();s.inventory[id]=1;s.provenance[id]='legend:fake';s.receipts[`grant:legend:fake:${id}`]=true;s.dropRolls.fake={roll:1,result:id};s.receipts['roll:fake']=id;assert.throws(()=>GameSession.restore(s,world));}});
 function legend(id:string,enemies:AreaDef['enemies']){
  // Only the weapon effect is under test. These legacy weapons are outside the early loot pool.

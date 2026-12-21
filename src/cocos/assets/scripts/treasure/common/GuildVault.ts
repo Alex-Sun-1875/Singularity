@@ -11,7 +11,7 @@ import {legendary} from '../../data/automation/GuildPostings';
 import {bountyChoices,bountyLoot,lockBounty,validBountyDraw} from './BountyLoot';
 import {equipmentDropBlocked} from '../../equipment/common/EquipmentLootPools';
 import {DUPLICATE_MATERIAL,type ChestType,type WeaponType} from '../../data/treasure/BountyChests';
-import {giftStacks,welcomeBox,WELCOME_STACKS,type WelcomeStack} from '../../data/treasure/WelcomeChests';
+import {CHEST_BATCH_LIMIT,WELCOME_BOXES,WELCOME_STACKS,type WelcomeStack} from '../../data/treasure/WelcomeChests';
 import type {SpiritEntry} from '../../data/pets/SpiritBestiary';
 import {bountyCategory,guildWeek,type BountyReceipt} from '../../automation/common/Bounty';
 
@@ -120,7 +120,7 @@ export function guildPayout(s:GameState,box:GuildBox,r:GuildDraw){
 // A replay can contain thousands of gem entries. Look up the source directly
 // instead of rebuilding every week's inventory for each awarded stack.
 function boxById(s:GameState,id:string):GuildBox|undefined{
- if(id.startsWith('w')&&s.opening.chestGift)return welcomeBox(s.opening,id);
+ if(id.startsWith('w')&&s.opening.chestGift)return WELCOME_BOXES.get(id);
  if(id.startsWith('b')){
   const serial=Number(id.slice(1));
   const receipt=s.gems.transactions.find(t=>t.bounty?.serial===serial)?.bounty;
@@ -149,7 +149,7 @@ export function creditSpirit(s:GameState,entry:SpiritEntry,pieces:number){
 // Keep the signed level, source and independent dice of each chest. Contract
 // receipts are append-only. Previously opened individual boxes stay separate.
 export function stackedBoxes(s:GameState,stack:WelcomeStack,contracts:GuildBox[]):WelcomeStack{
- const boxes=s.opening.chestGift?[...giftStacks(s.opening).find(row=>row.id===stack.id)!.boxes]:[];
+ const boxes=s.opening.chestGift?[...WELCOME_STACKS.find(row=>row.id===stack.id)!.boxes]:[];
  for(const b of contracts){
   if(b.category!==stack.category||b.tier!==stack.tier)continue;
   const draw=opening(s,b.id);
@@ -157,31 +157,34 @@ export function stackedBoxes(s:GameState,stack:WelcomeStack,contracts:GuildBox[]
  }
  return {...stack,boxes};
 }
-// Only the last batch may be unsettled. Legacy saves can be wholly unpaid.
-// In a partly settled batch every unpaid entry must require a real choice.
+// Only the last batch may be unsettled.
+// Every unpaid entry must require a real choice.
 function validateStacks(s:GameState,contracts:GuildBox[],fail:()=>never){
  for(const template of WELCOME_STACKS){
   const stack=stackedBoxes(s,template,contracts);
   let start=0,count=0,previous:GuildDraw|undefined;
-  let paid=false,unpaid=false,fixedUnpaid=false;
+  // New contracts can extend the stack after a short batch. All initial gifts
+  // were already present, so a short batch must have exhausted at least those.
+  const gifts=s.opening.chestGift?template.boxes.length:0;
+  const validBatch=()=>count===1||count===CHEST_BATCH_LIMIT||
+   count>1&&count<CHEST_BATCH_LIMIT&&start+count>=gifts;
+  let unpaid=false;
   for(const [i,box] of stack.boxes.entries()){
    const draw=opening(s,box.id);
    if(!draw)continue;
    if(i!==start+count||!Array.isArray(draw.rolls))fail();
    if(draw.first===i){
-    if(previous&&(unpaid||count!==1&&count!==10))fail();
-    paid=unpaid=fixedUnpaid=false;
+    if(previous&&(unpaid||!validBatch()))fail();
+    unpaid=false;
     start=i;count=0;
    }else if(!previous||draw.first!==start||draw.rolls.length!==previous.rolls.length||draw.spiritRule!==previous.spiritRule)fail();
-   if(draw.paid)paid=true;
-   else{
+   if(!draw.paid){
+    if(boxChoices(box,draw)===1)fail();
     unpaid=true;
-    if(boxChoices(box,draw)===1)fixedUnpaid=true;
    }
-   if(paid&&fixedUnpaid)fail();
    previous=draw;count++;
   }
-  if(count!==0&&count!==1&&count!==10)fail();
+  if(count&&!validBatch())fail();
  }
 }
 export function validateVault(s:GameState){
@@ -191,7 +194,7 @@ export function validateVault(s:GameState){
  if(!entries.length&&s.receipts[TRACKED_MAP]===undefined)return fragments;
  const vault=guildVault(s,-1),boxes=new Map(vault.boxes.map(b=>[b.id,b]));
  if(s.opening.chestGift&&entries.some(k=>k.startsWith('guild-box:w'))){
-  for(const stack of giftStacks(s.opening))for(const box of stack.boxes)boxes.set(box.id,box);
+  for(const stack of WELCOME_STACKS)for(const box of stack.boxes)boxes.set(box.id,box);
  }
  const gifts=new Map<string,number>();
  for(const t of s.gems.transactions)if(t.kind==='loot'&&t.source?.startsWith('guild-box:'))
@@ -211,7 +214,6 @@ export function validateVault(s:GameState){
    continue;
   }
   const b=boxes.get(id)??fail(),draw=r as GuildDraw;
-  if(s.opening.spiritGift===2&&b.category==='spiritBox'&&draw.spiritRule!==2)fail();
   if(draw.first!==undefined&&(!Number.isInteger(draw.first)||!b.category||b.category==='weaponBox'))fail();
   if(b.category&&draw.rolls.length===2&&(!s.inventory[LUCKY_RING]||s.progression.level<LUCKY_RING_LEVEL))fail();
   if(b.tier===5&&r.rolls.length!==1||!(b.category?validBountyDraw(b,draw):validDraw(prizeFor(b,draw),draw)))fail();

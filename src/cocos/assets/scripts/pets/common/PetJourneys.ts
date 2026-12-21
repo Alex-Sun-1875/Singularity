@@ -3,7 +3,7 @@ import type {EnemySpawn,InteractionDef,Point,WorldQuery} from '../../core/Contra
 import type {EnemyState,GameState} from '../../core/GameSession';
 import {petSpecies,type PetSpeciesId,type PetSkillId} from '../../data/pets/Pets';
 import {petAccess,petAvailable} from './PetAccess';
-import {PET_JOURNEYS,PET_JOURNEY_STEPS,petJourney,petJourneyStep,petJourneyObject,petTrialKinds,petTrialEnemyId,petTrialSpawns,petTrialBaseHp,type PetJourneyStep,type PetTrialKind} from '../../data/pets/PetJourneys';
+import {PET_JOURNEYS,PET_JOURNEY_STEPS,petJourney,petJourneyStep,petJourneyStepsIn,petJourneyObject,petTrialKinds,petTrialEnemyId,petTrialSpawns,petTrialBaseHp,type PetJourneyStep,type PetTrialKind} from '../../data/pets/PetJourneys';
 import {petJourneyText as t} from '../locales/PetJourneyText';
 
 type Category='exploration'|'rescue'|'combat'|'mechanism';
@@ -63,7 +63,10 @@ export class PetJourneys {
  constructor(private host:Host){}
  private get s(){return this.host.state();}
  private notify(text:string){this.host.emit('pet_journey',text);}
- private current(species:string){return petJourney(species)?.steps.find(step=>!completed(this.s,step));}
+ private current(species:string){
+  const steps=petJourney(species)?.steps;if(!steps)return;
+  for(let i=0;i<steps.length;i++)if(!completed(this.s,steps[i]))return steps[i];
+ }
  private requirement(step:PetJourneyStep){
   const pets=this.s.pets;
   if(this.s.opening.chestGift&&step.phase==='acquisition')return 'fragments';
@@ -144,13 +147,17 @@ export class PetJourneys {
  }
  observeCombat(){
   if(!petAvailable(this.s))return;const s=this.s;
-  for(const step of PET_JOURNEY_STEPS){if(step.area!==s.area||step.kind!=='combat'||!s.receipts[waveKey(step)]||completed(s,step))continue;
+  const steps=petJourneyStepsIn(s.area);
+  for(let i=0;i<steps.length;i++){
+   const step=steps[i];if(step.kind!=='combat'||!s.receipts[waveKey(step)]||completed(s,step))continue;
    petTrialKinds(step).forEach((_,index)=>{const enemy=enemyFor(s,step,index),key=defeatedKey(step,index);if(!s.receipts[key]&&enemy&&validPetJourneyEnemy(s,enemy)&&enemy.hp===0&&enemy.phase==='dead'&&enemy.diedAt!==undefined&&enemy.diedAt<=s.time){s.receipts[key]=JSON.stringify({v:1,at:enemy.diedAt});this.host.changed();}});
   }
  }
  step(dt:number){
   if(!petAvailable(this.s)||!Number.isFinite(dt)||dt<=0)return;const s=this.s;if(s.status==='dead'||s.player.hp<=0||s.dialogue||s.dice.active)return;
-  for(const step of PET_JOURNEY_STEPS){if(step.kind!=='escort'||step.area!==s.area||!s.receipts[escortKey(step)]||completed(s,step)||!beforeDone(s,step)||step.phase==='training'&&s.pets.active!==step.species)continue;
+  const steps=petJourneyStepsIn(s.area);
+  for(let i=0;i<steps.length;i++){
+   const step=steps[i];if(step.kind!=='escort'||!s.receipts[escortKey(step)]||completed(s,step)||!beforeDone(s,step)||step.phase==='training'&&s.pets.active!==step.species)continue;
    const e=parse<Escort>(s.receipts[escortKey(step)]);if(!e||e.next>=3||distance(s.player,e)>5||!this.host.safe())continue;const target=step.route[e.next];if(!target)continue;
    if(s.enemies.some(enemy=>enemy.hp>0&&distance(enemy,e)<6&&this.host.world().visible(e,enemy)))continue;
    const world=this.host.world(),path=world.path?.(e,target),next=path?.find(point=>distance(e,point)>.35)??target,d=distance(e,next);if(d>.01){const travel=Math.min(d,Math.min(dt,.1)*1.65),moved=world.move({x:e.x,z:e.z},{x:(next.x-e.x)/d*travel,z:(next.z-e.z)/d*travel},.3);e.metres+=distance(e,moved);e.x=moved.x;e.z=moved.z;}
@@ -160,7 +167,9 @@ export class PetJourneys {
  }
  escortView():{species:PetSpeciesId;at:Point;walking:boolean}|null {
   if(!petAvailable(this.s)||this.s.status==='dead')return null;
-  for(const step of PET_JOURNEY_STEPS){if(step.area!==this.s.area||!(step.kind==='invite'||step.kind==='escort'))continue;
+  const steps=petJourneyStepsIn(this.s.area);
+  for(let i=0;i<steps.length;i++){
+   const step=steps[i];if(step.kind!=='invite'&&step.kind!=='escort')continue;
    if(step.kind==='escort'&&!this.s.receipts[escortKey(step)]||step.phase==='training'&&this.s.pets.active!==step.species)continue;
    if(completed(this.s,step)||!beforeDone(this.s,step))continue;
    const e=step.kind==='escort'?parse<Escort>(this.s.receipts[escortKey(step)]):null;if(e&&e.next<3)return {species:step.species,at:{x:e.x,z:e.z},walking:this.host.safe()&&distance(e,this.s.player)<=5};

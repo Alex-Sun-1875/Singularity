@@ -92,5 +92,7 @@ export function growingJournal(area:string,flags:Record<string,boolean>,receipts
 }
 export function installGrowingSources(areas:Record<string,AreaDef>){
  for(const s of GROWING_SCENES)areas[s.area].objects.push({id:`growing-scene:${s.id}`,eventId:s.id,action:'growing_scene',label:s.label,description:'调查此处以寻找隐藏任务的线索。',x:s.x,z:s.z,radius:1.35});
+}
+export function installBossRematches(areas:Record<string,AreaDef>){
  for(const area of Object.values(areas))for(const e of area.enemies)if(e.bossId)area.objects.push({id:`growing-rematch:${e.bossId}`,eventId:e.id,action:'growing_rematch',label:equipmentText(mainBossChapter(e.bossId)?'loot.mainRematchLabel':'loot.randomRematchLabel'),description:equipmentText(mainBossChapter(e.bossId)?'loot.mainRematchSource':mainStoryBoss(e.bossId)?'loot.randomRematchSource':'loot.eliteRematchSource',{hours:BOSS_RESPAWN_SECONDS/3600}),x:area.spawn.x+3,z:area.spawn.z,radius:1.35});
 }

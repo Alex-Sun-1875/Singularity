@@ -22,7 +22,9 @@ const chapterRow=(game:GameSession,chapter:JourneyChapter):MenuRow=>{
  if(!chapter.available)return {label:display.title,detail:display.story,action};
  const stages=CAMPAIGN_STAGES.filter(stage=>stage.chapter===chapter.id);
  const done=stages.filter(stage=>campaignStageDone(game.state,stage)).length;
- const progress='护送进度 '+done+' / '+stages.length,goal=game.questObjective();
+ const current=stages.find(stage=>!campaignStageDone(game.state,stage));
+ const progress='主线进度 '+done+' / '+stages.length;
+ const goal=!campaignChapterReady(game.state,chapter.id)?(chapter.id===2?'护送弥菈到关外驯兽营并交差':'完成第二章交接并达到 20 级'):current?panelText('current',{name:current.name}):panelText('chapterFinished');
  return {label:display.title,detail:display.story+'\n'+progress+'\n'+goal,action};
 };
 /** One task workspace: chapter stories, main objectives and optional stories. */

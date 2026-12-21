@@ -75,8 +75,7 @@ export function advanceOpening(o:OpeningJourney,command:string,seed:number):bool
 
 export function validOpening(o:OpeningJourney,seed:number,receipt:unknown):boolean {
  if(!o||Object.keys(o).some(k=>!['step','hair','family','score','topic','name','chestGift','spiritGift'].includes(k))||!OPENING_HAIR.includes(o.hair)||!['appearance','profession','weapon','result','guide','complete'].includes(o.step))return false;
- if('spiritGift' in o&&(o.spiritGift!==2||!o.chestGift))return false;
- if('chestGift' in o&&(o.chestGift!==true||o.step!=='complete'))return false;
+ if(o.step==='complete'?o.chestGift!==true||o.spiritGift!==2:'chestGift' in o||'spiritGift' in o)return false;
  if(o.name!==undefined&&!validHeroName(o.name))return false;
  if(o.topic!==undefined&&(o.step!=='guide'||!GUIDE_TOPICS.includes(o.topic)))return false;
  if(o.family===undefined?o.step!=='appearance'&&o.step!=='profession':!OPENING_FAMILIES.includes(o.family))return false;

@@ -19,8 +19,9 @@ import {applyRpgFont} from './RpgFont';
 import {UiSkin} from './UiSkin';
 import {UI_COLORS as C} from './UiTheme';
 
+type RewardPortrait=(parent:Node,size:number)=>Promise<void>;
 export interface RewardItem extends RewardStack {
- portrait?:(parent:Node,size:number)=>void;
+ portrait?:RewardPortrait;
  tile?:{action?:string;badge?:string};
 }
 export function rewardSurface(parent:Node,w:number,h:number,unit:number,compact=false){
@@ -31,7 +32,7 @@ export function rewardSurface(parent:Node,w:number,h:number,unit:number,compact=
 }
 export interface RewardAction {label:string;action:string;disabled?:boolean;onClick?:()=>void;}
 export interface RewardView {
- portrait?:(parent:Node,size:number)=>void;
+ portrait?:RewardPortrait;
  title:string;source?:string;scene?:'ferry'|'castle'|'vault'|'forge';
  items:RewardItem[];heading?:string;letter?:string;note?:string;actions:RewardAction[];
 }
@@ -73,7 +74,7 @@ export function gemBank(bank:Record<string,number>,pending:Record<string,number>
  return items;
 }
 export function rewardIcon(parent:Node,item:RewardItem,size:number){
- if(item.portrait){item.portrait(parent,size);return;}
+ if(item.portrait)return item.portrait(parent,size);
  const gear=item.equipment&&EQUIPMENT[item.equipment];
  if(gear){
   UiSkin.sprite(parent,'ui/treasure-v2/choice-light',size*1.55,size*1.28,new Color(242,195,116,106));
@@ -115,7 +116,15 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
  const panel=hud.node('RewardPanel',root,(left+right-hud.width)/2,(top+bottom-hud.height)/2,w,h);
  const y=(offset:number)=>h/2-offset*scale*u;
  rewardSurface(panel,w,h,u);
- UiSkin.sprite(panel,rewardArt(view.scene??'castle'),w-9*u,82*scale*u).node.setPosition(0,y(41)-4.5*u);
+ const frame=panel.getComponent(DoubleGoldFrame)!;
+ const scene=rewardArt(view.scene??'castle');
+ const pending:Promise<unknown>[]=[frame.ready,UiSkin.frame(scene,0,panel)];
+ UiSkin.sprite(panel,scene,w-9*u,82*scale*u).node.setPosition(0,y(41)-4.5*u);
+ function icon(parent:Node,item:RewardItem,size:number,portrait?:RewardPortrait){
+  const painting=portrait?portrait(parent,size):rewardIcon(parent,item,size);
+  if(painting)pending.push(painting);
+  else if(item.icon)pending.push(UiSkin.frame(item.icon,0,parent));
+ }
  const gold=new Color(255,216,137),ivory=new Color(251,235,202);
  function label(name:string,value:string,x:number,offset:number,span:number,size:number,color:Color,lines=1,align=Label.HorizontalAlign.CENTER){
   const font=size*u*Math.max(.84,scale),line=font*1.23;
@@ -160,7 +169,7 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
    }
    const iconSize=Math.min(cw*.55,(grid.rows===1?48:40)*scale);
    const token=hud.node('RewardIcon',cell,0,ch*.21*u,iconSize*u,iconSize*u);
-   rewardIcon(token,item,iconSize*u);
+   icon(token,item,iconSize*u);
    const amount='×'+(item.quantity??1);
    const name=action?item.label+' '+amount:item.label;
    label('RewardName',name,x,offset+rowH*.11,cw-5,13,item.icon?.includes('gem-jewels')?new Color(173,219,244):ivory);
@@ -185,11 +194,10 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
    const cell=Math.min(163,span/items.length);
    items.forEach((item,index)=>{
     const x=mid+(index-(items.length-1)/2)*cell;
-    const portrait=view.items.length===1&&(view.portrait||view.items[0].portrait);
+    const portrait=view.items.length===1?view.portrait??view.items[0].portrait:undefined;
     const size=Math.min((total>3?55:portrait?56:65)*scale,cell*.73);
     const n=hud.node('RewardIcon',panel,x*u,y(140),size*u,size*u);
-    if(portrait)portrait(n,size*u);
-    else rewardIcon(n,item,size*u);
+    icon(n,item,size*u,portrait);
     const gear=item.equipment&&EQUIPMENT[item.equipment];
     const ink=gear?F.color(qualityFeedbackRole(gear.quality)):item.icon?.includes('gem-jewels')?new Color(173,219,244):ivory;
     const wrap=item.label.length>8&&item.label.length*12>cell-4;
@@ -206,6 +214,7 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
   rules.rect((24-width/2)*u,y(contentH),(width-48)*u,.8*u);rules.fill();
   if(view.letter){
    const x=96;
+   pending.push(UiSkin.frame(rewardArt('letter'),0,panel));
    UiSkin.sprite(panel,rewardArt('letter'),61*u,45*scale*u,Color.WHITE,'contain').node.setPosition(-x*u,y(contentH+27));
    label('RewardLetter',T.letter(view.letter),50,contentH+17,204,16,gold,1,Label.HorizontalAlign.LEFT);
    label('RewardLetterHelp',T.letterHelp,50,contentH+37,204,13,ivory,1,Label.HorizontalAlign.LEFT);
@@ -215,11 +224,13 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
  const buttonY=-h/2+(hit/2+11)*u;
  function button(option:RewardAction,x:number,span:number,primary:boolean){
   const n=hud.node(option.action,panel,x*u,buttonY,span*u,hit*u);
-  n.addComponent(GoldMenuButton).configure({label:option.label,width:span*u,height:hit*u,unit:u,primary,
+  const face=n.addComponent(GoldMenuButton);
+  face.configure({label:option.label,width:span*u,height:hit*u,unit:u,primary,
    disabled:option.disabled,visualHeight:44*u,pixelScale:span>=120 ? .58*u:undefined,fontSize:(actionCount===1&&primary?19:15)*u},()=>{
     if(!isValid(root,true)||!root.parent)return;
     if(option.onClick)option.onClick();else hud.actions.click(option.action);
    });
+  pending.push(face.ready);
   n.getComponentInChildren(Label)!.overflow=Label.Overflow.SHRINK;
  }
  const {side,actionWidth,step}=rewardFooter(width,hit,actionCount,multi);
@@ -230,5 +241,11 @@ export function showRewardPanel(hud:Hud,view:RewardView,page=0){
   marker.enableOutline=true;marker.outlineColor=C.dark;marker.outlineWidth=1.5*u;
  }
  view.actions.forEach((action,i)=>button(action,(i-(actionCount-1)/2)*step,actionWidth,i===0));
- panel.getComponent(DoubleGoldFrame)?.bringBorderToFront();
+ frame.bringBorderToFront();
+ // Keep the input blocker live, but never expose a partial receipt or invisible buttons.
+ // A missing decoration must not prevent the player from leaving the result.
+ panel.active=false;
+ void Promise.allSettled(pending).then(()=>{
+  if(isValid(panel,true)&&isValid(root,true)&&root.parent===hud.modal)panel.active=true;
+ });
 }

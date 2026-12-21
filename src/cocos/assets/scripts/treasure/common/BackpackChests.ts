@@ -1,5 +1,5 @@
 import type {GameSession,GameState} from '../../core/GameSession';
-import {WELCOME_STACKS,giftStacks} from '../../data/treasure/WelcomeChests';
+import {WELCOME_STACKS} from '../../data/treasure/WelcomeChests';
 import {backpackStack} from '../../economy/common/WelcomeDraw';
 import {discovery,guildVault,opening,type GuildBox} from './GuildVault';
 
@@ -38,7 +38,7 @@ export function backpackChests(s:GameState,week:number){
 
 function giftNotice(s:GameState){
  // Only the last batch can contain an unconfirmed choice, even if its last box was paid.
- return !!s.opening.chestGift&&giftStacks(s.opening).some(({boxes})=>{
+ return !!s.opening.chestGift&&WELCOME_STACKS.some(({boxes})=>{
   const last=opening(s,boxes[boxes.length-1].id);
   return !last?.paid||boxes.slice(last.first).some(b=>!opening(s,b.id)?.paid);
  });

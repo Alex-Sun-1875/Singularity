@@ -6,6 +6,7 @@
 
 | 查什么 | 正式文档 |
 |---|---|
+| 八章地图、原画、实景、路线与开放范围 | [八章地图索引](../maps/README.md) |
 | 前两章的主线、隐藏与神秘任务、四件固定奖励及随机神器 | [前两章的四件遗物](early-chapter-relics.md) |
 | 升级的 8 个点如何分、战士如何同时成长攻击与防御、三个资源条如何影响打法 | [职业成长与两章战斗平衡](class-attributes-and-encounters-v2.md) |
 | 主线 Boss 首战与复战、普通怪与整群的清场节奏 | [首领阶段与节奏](boss-phase-cadence.md) · [普通敌人](class-attributes-and-encounters-v2.md#普通敌人) |

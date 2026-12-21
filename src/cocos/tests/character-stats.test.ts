@@ -33,7 +33,7 @@ test('class changes use the equipped weapon family and matching unmodified attri
  for(const [family,kind,attribute] of [['BOW','bow','dexterity'],['FIR','staff','intellect'],['THU','staff','intellect'],['WAR','sword','strength']] as const){
   const weapon=Object.values(EQUIPMENT).find(i=>i.kind===kind&&!i.exclusiveFamily)!;
   s.equipment.weapon=weapon.id;
-  prepareCombatLoadout(s,weapon.id,s.progression,family);
+  prepareCombatLoadout(s.combat,weapon.id,s.progression,family);
   const {rows,primary}=view(g),p=g.progressionView();
   assert.equal(primary,attribute);
   assert.equal(+rows[0].value,p.attack.levelAttack+primaryAttack(p.baseAttributes[primary]));

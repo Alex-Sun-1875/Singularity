@@ -1,5 +1,5 @@
 import {CAMPAIGN_MAX_LEVEL,PLAYER_MAX_LEVEL} from '../../data/progression/CampaignProgression';
-import {HUNT_EXPERIENCE_POLICY as POLICY,dailyCombatExperienceCap} from '../../data/progression/HuntingExperience';
+import {HUNT_EXPERIENCE_POLICY as POLICY,dailyCombatExperienceCap,materialBoostThreshold} from '../../data/progression/HuntingExperience';
 
 type Receipts=Record<string,string|number|boolean>;
 const DAY='hunt:daily:day',EARNED='hunt:daily:earned',CARRY='hunt:daily:carry';
@@ -18,8 +18,8 @@ export function huntingExperienceView(receipts:Receipts,now:number,level=1){
  const remaining=Math.max(0,cap-actualEarned),idleRemaining=Math.max(0,POLICY.dailyCap-oldIdle);
  const rate=!remaining||!idleRemaining?0:POLICY.rates[Math.min(POLICY.rates.length-1,Math.floor(idleEarned/POLICY.dailyCap*POLICY.rates.length))];
  const maxLevel=level>=PLAYER_MAX_LEVEL;
- const materialBoost=remaining<=0;
- return {day,startingLevel,earned,actualEarned,cap,remaining:maxLevel?0:remaining,rate:maxLevel?0:rate,idleEarned,idleCap:POLICY.dailyCap,idleRemaining:maxLevel?0:idleRemaining,capped:materialBoost,materialBoost,maxLevel};
+ const materialBoost=actualEarned>=materialBoostThreshold(startingLevel);
+ return {day,startingLevel,earned,actualEarned,cap,remaining:maxLevel?0:remaining,rate:maxLevel?0:rate,idleEarned,idleCap:POLICY.dailyCap,idleRemaining:maxLevel?0:idleRemaining,capped:remaining<=0,materialBoost,maxLevel};
 }
 /** Freeze the shared allowance at the first playing step/award of the day. */
 export function ensureDailyExperience(receipts:Receipts,now:number,level:number){

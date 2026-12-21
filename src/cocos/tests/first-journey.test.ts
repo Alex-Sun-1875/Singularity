@@ -4,12 +4,15 @@ import {GameSession,validateSnapshot} from '../assets/scripts/core/GameSession';
 import type {WorldQuery} from '../assets/scripts/core/Contracts';
 import {AREAS} from '../assets/scripts/data/world/WorldData';
 import {GUIDE_TOPICS,OPENING_SOURCE} from '../assets/scripts/data/chapters/chapter-01/OpeningJourney';
+import {automationText} from '../assets/scripts/automation/locales';
+import {automationAdText} from '../assets/scripts/automation/locales/AutomationAdText';
 import {guideDetails,topics} from '../assets/scripts/progression/locales/GuideText';
 import {PET_CHAPTER_ENTRY_RECEIPT} from '../assets/scripts/pets/common/PetAccess';
 import {Navigation} from '../assets/scripts/navigation/runtime/Navigation';
 import {getTerrain} from '../assets/scripts/world/runtime/Terrain';
 import {PET_SPECIES} from '../assets/scripts/data/pets/Pets';
-import {chapterForArea} from '../assets/scripts/data/journey/ChapterJourney';
+import {chapterForArea,JOURNEY_CHAPTERS} from '../assets/scripts/data/journey/ChapterJourney';
+import {cinematicText} from '../assets/scripts/cinematics/locales';
 import type {PetAction} from '../assets/scripts/pets/common/PetSystem';
 
 const world:WorldQuery={move:(p,d)=>({x:p.x+d.x,z:p.z+d.z}),visible:()=>true,height:()=>0};
@@ -26,6 +29,27 @@ test('opening and field manual expose all three rows in the saved topic order',(
   assert.ok(topic.name&&topic.summary&&topic.title&&guideDetails(topic.id),topic.id);
   assert.equal(topic.intro.split('\n').length,2,topic.id);
  }
+});
+test('the navigation guide and time prompts use the three automation menu labels in order',()=>{
+ const modes=[automationText('mode.quest'),automationText('mode.hunt'),automationText('mode.bounty')];
+ assert.deepEqual(modes,['任务','挂机','悬赏']);
+ const guide=topics.find(t=>t.id==='navigation')!;
+ const labels=guide.facts.flatMap(([,line])=>Array.from(line.matchAll(/「([^」]+)」/g),m=>m[1]));
+ assert.deepEqual(labels,[automationText('mode.task'),...modes]);
+ for(const key of ['description','expired'] as const)assert.ok(automationAdText(key).includes(modes.join('、')));
+ assert.equal(automationAdText('startQuest'),'开始任务');
+});
+test('the guide, journal and opening cinematic agree on the first chapter without revealing the parcel',()=>{
+ const story=topics.find(t=>t.id==='story')!;
+ assert.equal(JOURNEY_CHAPTERS[0].name,'兽潮之夜');
+ assert.equal(story.caption,'第一章 · '+JOURNEY_CHAPTERS[0].name);
+ assert.equal(cinematicText('scene.egg-road-opening.title',{},'zh-CN'),story.caption);
+ for(const locale of ['zh-CN','en'] as const){
+  const title=cinematicText('scene.egg-road-opening.title',{},locale);
+  assert.equal(title,cinematicText('scene.border-arrival.title',{},locale));
+  assert.ok(title.endsWith(cinematicText('ui.journey',{},locale)));
+ }
+ assert.doesNotMatch(JSON.stringify(story)+guideDetails('story'),/龙蛋|护蛋/);
 });
 test('opening name and each guide section resume without rerolling or granting another weapon',()=>{
  let g=journey();

@@ -5,6 +5,7 @@ import {AREAS} from '../../data/world/WorldData';
 import {backpackSheet,renderBackpackGrid} from '../../equipment/runtime/EquipmentPanels';
 import {backpackPropertyCard} from '../../equipment/runtime/EquipmentPropertyCard';
 import {GUILD_MAP_LEVEL,WEEKLY_ORDERS,MAP_ROOMS,guildTier} from '../../data/automation/GuildRewards';
+import {chestBatchSize} from '../../data/treasure/WelcomeChests';
 import {CHEST_GRADES,bountyContents} from '../../data/treasure/BountyChests';
 import {equipmentIconFrame} from '../../equipment/runtime/EquipmentIconFrame';
 import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
@@ -65,7 +66,7 @@ export function renderBackpackChests(hud:Hud,game:GameSession,id?:string){
  const artHeight=h*.44;
  P.art(ui,info,'dressing-room',0,(h-artHeight)/2,infoW/u,artHeight/u);
  UiSkin.sprite(info,chestArt(tier,!!pending),infoW*.45,artHeight*.8,Color.WHITE,'contain').node.setPosition(0,h*.26);
- const choosing=stack?.pending&&!stack.needsResume;
+ const choosing=stack?.pending;
  line(info,pending?(choosing?t.pending:t.held)+' ×'+pending:'未开 ×'+remaining,infoW*.34,h*.425,infoW*.3,14,C.goldLight);
  line(info,chestLabel(tier,category),0,-h*.015,infoW*.95,20,tones[tier]);
  P.rule(ui,info,0,-h*.10,infoW/u-28);
@@ -86,13 +87,14 @@ export function renderBackpackChests(hud:Hud,game:GameSession,id?:string){
  ui.text(ui.panel,summary,ui.x(186),ui.footerY,244*u,28*u,C.goldLight,15*u).horizontalAlign=Label.HorizontalAlign.LEFT;
  if(single||pending||category==='weaponBox'){
   const position=choosing&&stack.pendingCount===1?stack.batch.findIndex(e=>!e.draw.paid):-1;
-  const action=single?'pack:open:'+single.id:stack?.needsResume?'gift-resume:'+selected.id+':'+s.revision:
+  const action=single?'pack:open:'+single.id:
    'gifts:'+selected.id+':result'+(position>=0?':'+position:'');
   footer(choosing?(category==='spiritBox'?t.choosePet:t.chooseGem):pending?t.resume:'选择武器类型',716,228,action,!!single||!!pending,true);
  }else{
   const cmd='gift-open:'+selected.id+':'+s.revision+':';
-  footer(t.single,607,142,cmd+'1',remaining>0,remaining<10);
-  footer(t.ten,759,142,cmd+'10',remaining>=10,true);
+  const count=chestBatchSize(remaining);
+  footer(t.open(1),count>1?607:759,142,cmd+'1',remaining>0,count<=1);
+  if(count>1)footer(t.open(count),759,142,cmd+count,true,true);
  }
 }
 

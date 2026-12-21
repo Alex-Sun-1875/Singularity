@@ -7,7 +7,7 @@ import {HIGHLAND_BLUEPRINT_CACHES,type HighlandBlueprintCache} from '../chapters
 
 export type ChestTier=1|2|3|4|5;
 export type TreasureMethod='survey'|'disarm'|'lock'|'force'|'spot';
-export interface ChestDef {id:string;area:string;chapter:1|2|3;tier:ChestTier;hidden:boolean;trap:boolean;breakable:boolean;chain?:string;sealed?:boolean;blueprint?:HighlandBlueprintCache;at:Point}
+export interface ChestDef {id:string;area:string;chapter:1|2|3;tier:ChestTier;hidden:boolean;inspirationOnSpot?:true;trap:boolean;breakable:boolean;chain?:string;sealed?:boolean;blueprint?:HighlandBlueprintCache;at:Point}
 export interface TreasureClue {id:string;area:string;chapter?:1|2|3;name:TreasureTextKey;text:TreasureTextKey;at:Point;searchHint?:TreasureTextKey;mechanism?:{controlEvent:string;clearEvent:string}}
 export interface TreasureLead {
  title:TreasureTextKey;direction:TreasureTextKey;nearby:TreasureTextKey;
@@ -23,9 +23,9 @@ export const TREASURE_POLICY={initialTools:3,toolBundle:3,toolPrice:15,kitPrice:
 export const CHESTS:ChestDef[]=[
  {id:'town-supplies',area:'S01',chapter:1,tier:1,hidden:false,trap:false,breakable:true,at:{x:28,z:-23}},
  {id:'ferry-iron',area:'S02',chapter:1,tier:2,hidden:false,trap:false,breakable:true,at:{x:-41,z:27}},
- {id:'grave-cache',area:'S03',chapter:1,tier:2,hidden:true,trap:false,breakable:true,at:{x:36,z:37}},
+ {id:'grave-cache',area:'S03',chapter:1,tier:2,hidden:true,inspirationOnSpot:true,trap:false,breakable:true,at:{x:36,z:37}},
  {id:'forest-cache',area:'S04',chapter:1,tier:1,hidden:true,trap:false,breakable:true,at:{x:-52,z:-8}},
- {id:'military-pay',area:'S07',chapter:1,tier:3,hidden:true,trap:true,breakable:true,chain:'military',at:{x:-45,z:32}},
+ {id:'military-pay',area:'S07',chapter:1,tier:3,hidden:true,trap:true,breakable:true,chain:'military',at:{x:-44,z:28}},
  {id:'quarry-cache',area:'S13',chapter:1,tier:3,hidden:false,trap:true,breakable:true,at:{x:47,z:-35}},
  {id:'highland-supplies',area:'H01',chapter:2,tier:1,hidden:false,trap:false,breakable:true,at:{x:-45,z:24}},
  {id:'worksite-cache',area:'H04',chapter:2,tier:2,hidden:true,trap:false,breakable:true,at:{x:38,z:15}},

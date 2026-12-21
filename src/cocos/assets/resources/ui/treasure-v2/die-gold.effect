@@ -8,6 +8,7 @@ CCEffect %{
       properties:
         pose: { value: [0, 0, 0, 1] }
         framing: { value: [1, 0, 0, 0] }
+        cell: { value: [0, 0, 1, 1] }
         carving: { value: white }
 }%
 
@@ -16,7 +17,7 @@ CCProgram treasure-die-vs %{
 in vec3 a_position;
 in vec3 a_normal;
 in vec2 a_texCoord;
-uniform TreasureDieUniforms { vec4 pose; vec4 framing; };
+uniform TreasureDieUniforms { vec4 pose; vec4 framing; vec4 cell; };
 #define parallax framing.y
 out vec3 position;
 out vec3 rest;
@@ -28,14 +29,15 @@ vec3 turn(vec3 v) {
 }
 vec4 vert(){
   position=turn(a_position); rest=a_position; direction=turn(a_normal); marking=a_texCoord;
-  return vec4(position.xy*0.822,-position.z*0.52,1.0-position.z*parallax);
+  float w=1.0-position.z*parallax;
+  return vec4(position.xy*0.822*cell.zw+cell.xy*w,-position.z*0.52,w);
 }
 }%
 
 CCProgram treasure-die-fs %{
 precision highp float;
 uniform sampler2D carving;
-uniform TreasureDieUniforms { vec4 pose; vec4 framing; };
+uniform TreasureDieUniforms { vec4 pose; vec4 framing; vec4 cell; };
 #define focus framing.x
 #define parallax framing.y
 in vec3 position;

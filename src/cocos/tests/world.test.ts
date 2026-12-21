@@ -4,6 +4,7 @@ import {courtOffsetZ,townGround} from '../assets/scripts/data/world/StonebridgeT
 import {roomCameraFrame,visitCameraFrame} from '../assets/scripts/navigation/runtime/RoomCamera';
 import {innBoard} from '../assets/scripts/world/runtime/ThirdCupInn';
 import {crossedDoor,townFooting,TOWN_FLOOR_RISE} from '../assets/scripts/world/runtime/DoorThreshold';
+import {playableArea} from '../assets/scripts/data/journey/ChapterJourney';
 import {EGG_ORDER} from '../assets/scripts/data/chapters/chapter-01/EggRoad';
 import {SHOP_SERVICES} from '../assets/scripts/data/trading/Shops';
 import {riverDistrict} from '../assets/scripts/data/chapters/chapter-03/RiverFields';
@@ -51,8 +52,8 @@ test('town districts and the first underground loop preserve the geography graph
     assert.deepEqual(room.exits.filter(e=>e.to!=='S01').map(e=>e.to),[]);
   }
   const underground = new Set(Object.values(AREAS).filter(area => area.id.startsWith('U1-')&&!dungeonPlan(area.id)).flatMap(area => area.exits.filter(exit => exit.to.startsWith('U1-')&&!dungeonPlan(exit.to)).map(exit => edge(area.id, exit.to))));
-  assert.deepEqual([...underground].sort(),['01|02','01|03','01|04','01|11','02|04','04|05'].map(pair=>pair.split('|').map(id=>'U1-'+id).join('|')));
-  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(visits1)].sort());
+  assert.deepEqual([...underground].sort(),['01|02','01|03','01|04','01|11','02|04','03|06','03|09','04|05','05|06','05|07','06|07','06|09','07|08','08|09','08|10'].map(pair=>pair.split('|').map(id=>'U1-'+id).join('|')));
+  assert.deepEqual(Object.keys(AREAS).sort(),[...CAMPAIGN_LEVEL_LIST.map(area=>area.id),...Object.keys(VISITS),...Object.keys(PALACE_DUNGEONS).filter(id=>AREAS[PALACE_DUNGEONS[id].parent])].sort());
   for(const [id,visit] of Object.entries(visits1)){
     assert.ok(getArea(visit.parent).exits.some(exit=>exit.to===id&&exit.visit==='enter'));
     assert.deepEqual(getArea(id).exits.map(exit=>exit.to),[visit.parent]);
@@ -79,13 +80,16 @@ test('escort characters appear at their new landmarks and old story actions rema
   assert.equal(new Set(all.filter(object => object.evidence).map(object => object.evidence)).size, all.filter(object => object.evidence).length);
 });
 
-test('permanent equipment sources remain finite and do not duplicate merchant stock', () => {
+test('fixed map rewards and merchant anchors match the active chapters', () => {
   const caches = objects().filter(object => object.action === 'cache' && object.item && /^[WAJT]\d\d$/.test(object.item));
-  const sources: Record<string,string> = { W08:'S08', A01:'S09', A02:'S11', A06:'S05', A09:'S18', A14:'S20', J08:'S01-T3',J01:'B04',W12:'B08',A03:'B08',J02:'H13',W14:'F11',A15:'U2-07',J07:'F17' };
+  const sources: Record<string,string> = {J01:'B04',W12:'B08',A03:'B08',J02:'H13',A15:'U2-07'};
   assert.deepEqual(caches.map(object => object.item).sort(), Object.keys(sources).sort());
   for (const cache of caches) assert.equal(cache.area, sources[cache.item!]);
   assert.ok(!caches.some(cache=>cache.item?.startsWith('T')));
-  assert.ok(getArea('S07').objects.some(object=>object.eventId==='s07-skill-archive'));
+  const mill=getArea('S07').objects;
+  assert.ok(mill.some(o=>o.id==='egg-road-rope'));
+  assert.ok(mill.some(o=>o.action==='treasure_chest'&&o.eventId==='military-pay'));
+  assert.ok(!mill.some(o=>o.eventId==='s07-skill-archive'));
   assert.ok(!objects().some(object => object.action === 'cache' && ['A10','A13','J03','W02','T03'].includes(object.item!)));
   assert.deepEqual(objects().filter(object => object.merchant).map(object => [object.area,object.merchant]).sort(), Object.entries(SHOP_SERVICES).filter(([,s])=>AREAS[s.area]).map(([id,s])=>[s.area,id]).sort());
 });
@@ -352,7 +356,7 @@ test('encounters leave safe entrances, NPC positions and checkpoints and keep th
   const boss = getArea('S10');
   assert.deepEqual(boss.enemies.map(enemy => enemy.kind), ['captain']);
   const {hrag,nailos}=MAIN_STORY_BOSSES;
-  for(const [id,areaId] of [...CAMPAIGN_BOSSES.map(def=>[def.id,def.arena!] as const),[hrag.id,hrag.area] as const]){
+  for(const [id,areaId] of [...CAMPAIGN_BOSSES.filter(def=>def.arena&&playableArea(def.arena)).map(def=>[def.id,def.arena!] as const),[hrag.id,hrag.area] as const]){
     const arena=getArea(areaId);
     const spawn=arena.enemies.find(enemy=>enemy.bossId===id);
     assert.ok(spawn,`${id} appears in its real arena`);

@@ -30,8 +30,18 @@ build('white_tiger',[{area:'S02',kind:'observe',label:t('record1')},{area:'S10',
 build('dragon',[{area:'S10',kind:'observe',label:t('record1')},{area:'S07',kind:'observe',label:t('record2')},{area:'S10',kind:'observe',label:t('record3')},{area:'S10',kind:'combat',label:t('guard'),trial:'guard'},{area:'S02',kind:'mechanism',label:t('adapt'),trial:'adapt'},{area:'S01',kind:'escort',label:t('cooperate'),trial:'cooperate'}]);
 export const PET_JOURNEYS:readonly PetJourneyDefinition[]=definitions;
 export const PET_JOURNEY_STEPS:readonly PetJourneyStep[]=definitions.flatMap(def=>def.steps);
-export const petJourney=(species:string)=>PET_JOURNEYS.find(def=>def.species===species);
-export const petJourneyStep=(id:string)=>PET_JOURNEY_STEPS.find(step=>step.id===id);
+// Keep references in authored order. installPetJourneys fills in the points later.
+const journeysBySpecies=new Map<string,PetJourneyDefinition>(definitions.map(def=>[def.species,def]));
+const stepsById=new Map(PET_JOURNEY_STEPS.map(step=>[step.id,step]));
+const stepsByArea=new Map<string,PetJourneyStep[]>();
+for(const step of PET_JOURNEY_STEPS){
+ const steps=stepsByArea.get(step.area);
+ if(steps)steps.push(step);else stepsByArea.set(step.area,[step]);
+}
+const noSteps:readonly PetJourneyStep[]=[];
+export const petJourneyStepsIn=(area:string):readonly PetJourneyStep[]=>stepsByArea.get(area)??noSteps;
+export const petJourney=(species:string)=>journeysBySpecies.get(species);
+export const petJourneyStep=(id:string)=>stepsById.get(id);
 export const petJourneyObject=(id:string)=>{const direct=petJourneyStep(id);if(direct)return {step:direct,part:-1};const match=/^(petj:[a-z_]+:\d+):switch:([0-2])$/.exec(id),step=match&&petJourneyStep(match[1]);return step?.kind==='mechanism'?{step,part:Number(match![2])}:undefined;};
 export const petTrialEnemyId=(step:PetJourneyStep,index:number)=>`petj-trial-${step.species}-${step.index}-${index}`;
 export const petTrialKinds=(step:PetJourneyStep):EnemySpawn['kind'][]=>step.phase==='training'?['raider','shield','archer']:['raider','archer'];
