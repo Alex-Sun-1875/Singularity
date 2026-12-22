@@ -8,8 +8,8 @@ from collections import Counter
 from pathlib import Path
 from PIL import Image
 
-PROJECT = Path(__file__).resolve().parents[1]
-POLICY = PROJECT / 'release/shared/texture-compression.json'
+from minigame.texture_policy import POLICY, PROJECT, scenery_images
+
 SETTINGS = PROJECT / 'settings/v2/packages/builder.json'
 
 
@@ -55,6 +55,9 @@ def prepare(write=False):
     default = policy['defaultPreset']
     if default not in presets:
         raise ValueError('Missing default texture preset ' + default)
+    scenery = policy['taptapScenery']
+    targets = scenery_images(policy)
+    bases = {custom: base for base, custom in scenery['presets'].items()}
     used, counts, changed = set(), Counter(), []
     for path in sorted((PROJECT / 'assets').rglob('*.meta')):
         original = json.loads(path.read_bytes())
@@ -77,9 +80,14 @@ def prepare(write=False):
             # stays uncompressed on Web through the native-only default.
             preset = old.get('presetId') if old.get('useCompressTexture') else default
             preset = policy.get('presetAliases', {}).get(preset, preset)
+            # Always derive from the original preset, even after a path is removed
+            # from the policy. Web fallback and sampler data stay with the source.
+            preset = bases.get(preset, preset)
             if preset not in presets:
                 raise ValueError(f'Unknown texture preset {preset} in {path}')
             used.add(preset)
+            if path.with_suffix('') in targets and entry is original:
+                preset = scenery['presets'][preset]
             counts[entry['importer']] += 1
             if not old.get('useCompressTexture') or old.get('presetId') != preset:
                 user['compressSettings'] = {**old, 'useCompressTexture': True, 'presetId': preset}
@@ -96,11 +104,17 @@ def prepare(write=False):
         options['miniGame'] = {policy['miniGameFormat']: {'quality': quality}}
         if key in policy.get('presetNames', {}):
             preset['name'] = policy['presetNames'][key]
+    for custom, base in bases.items():
+        options = dict(presets[base]['options'])
+        options['miniGame'] = {scenery['format']: {'quality': scenery['quality']}}
+        suffix = 'Web ASTC and PNG' if 'web' in options else 'original Web image'
+        presets[custom] = {'name': 'TapTap scenery ASTC 6x6 / ' + suffix, 'options': options}
     if settings != original:
         changed.append(SETTINGS)
         if write:
             update_json(SETTINGS, original, settings)
-    print(json.dumps({'format': 'ASTC 4x4', 'sourceImages': dict(counts),
+    print(json.dumps({'defaultFormat': policy['miniGameFormat'], 'sourceImages': dict(counts),
+                      'tapTapScenery': len(targets), 'sceneryFormat': scenery['format'],
                       'changedFiles': len(changed), 'written': write}))
     if not write and changed:
         raise SystemExit('Texture policy is not applied. Run prepare-mobile-textures.py --write')

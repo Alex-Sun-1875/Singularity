@@ -39,6 +39,10 @@
 
 室内底图按样式分到 `indoor-*`，世界图和地区图分到 `atlas-*`。前两章共用的图保留在正式包，第三章专用分包通过 `excludeFromRelease` 整组排除。两类目录都在 `excludedResourceTrees` 中，避免退回默认资源包。石桥镇的旅店和商铺内饰各自按需加载。新增分组后运行 `python3 src/cocos/tools/taptap/prepare.py --routes-only --platform web-mobile`，同步 UUID 路由和引用预制体。
 
+TapTap 的地图、场景和背景按[贴图策略](../../src/cocos/release/shared/texture-compression.json)中 `taptapScenery.sources` 选择 ASTC 6×6（thorough），路径从 `assets/` 起算。其余贴图包括界面、角色和地形控制图使用 ASTC 4×4。保留原图尺寸、采样和 Web 预设，微信在独立导出目录中恢复原有 4×4。每个小游戏包中每张贴图只保留一种规格。
+
+调整范围后用 `python3 src/cocos/tools/prepare-mobile-textures.py --write` 同步预设和元数据，去掉 `--write` 可核对是否一致。导出检查按源图 UUID 校验每级 mip 的格式和尺寸。TapTap 完整 ZIP 的统计见 `checks/final-textures.json`。验收时对照同位置的地图细线、建筑透明边缘和背景渐变，分别统计 ZIP 占用和基础层块数据量。
+
 TapTap 保留转换器原始 `game.zip`。报告工具核对游戏目录，省略重复的目录记录并用标准 DEFLATE 重新打包。逐文件解压字节一致且整体更小时才采用优化包。版本目录下的 ZIP、SHA-256、分包大小和上传设置均以最终文件为准。`report.json` 中 `converterZipBytes` 和 `losslessBytesSaved` 分别记录原包大小和压缩节省量。按需加载减少单次请求涉及的分包体积，不能计入完整 ZIP 的节省量。
 
 ## 版本与产物

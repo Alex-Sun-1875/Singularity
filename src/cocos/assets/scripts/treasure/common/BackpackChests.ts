@@ -1,3 +1,4 @@
+import {unopenedVictories} from './BossClaims';
 import type {GameSession,GameState} from '../../core/GameSession';
 import {WELCOME_STACKS} from '../../data/treasure/WelcomeChests';
 import {backpackStack} from '../../economy/common/WelcomeDraw';
@@ -46,7 +47,7 @@ function giftNotice(s:GameState){
 export function backpackTabNotices(s:GameState){
  // Discovery receipts survive a week change. Unsearched weekly maps never light a badge.
  const {boxes,maps}=guildVault(s,-1);
- const packChests=giftNotice(s)||boxes.some(b=>b.category&&!opening(s,b.id)?.paid);
+ const packChests=giftNotice(s)||unopenedVictories(s).length>0||boxes.some(b=>b.category&&!opening(s,b.id)?.paid);
  const packMaps=boxes.some(b=>!b.category&&!opening(s,b.id)?.paid)||maps.some(m=>!!discovery(s,m.id));
  return {packChests,packMaps};
 }

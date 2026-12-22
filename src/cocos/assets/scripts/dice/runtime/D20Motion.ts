@@ -32,3 +32,21 @@ export const D20Motion={
   };
  },
 };
+
+// The last retained face reaches its final position before the action becomes available.
+export const D20Reveal={
+ lap:880,end:1020,batchPause:240,stagger:24,
+ start(duration:number,batch?:number[][],second?:number){
+  const pair=batch?batch.some(group=>group.length>1):second!==undefined;
+  return duration-(pair?D20Motion.reveal:batch?this.batchPause:0);
+ },
+ frame(age:number){
+  const t=clamp(age/this.lap);
+  return {
+   phase:t-.185*Math.sin(2*Math.PI*t)/(2*Math.PI),
+   glow:ease(age/86)*(1-.21*ease((age-360)/(this.end-360))),
+   spark:ease(age/48)*(1-ease((age-this.lap)/(this.end-this.lap))),
+   caption:ease(age/155),
+  };
+ },
+};

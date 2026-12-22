@@ -33,7 +33,7 @@ const INSETS:Record<string,readonly number[]>={
  'rpg-tab-selected-v3':[24,24,12,12],'rpg-button-gold-v3':[24,24,12,12],'rpg-button-dark-v3':[24,24,12,12],'rpg-selection-frame-v3':[24,24,18,18],
  'menu-panel-frame-v5':[40,40,40,40],'menu-panel-inset-v5':[40,40,40,40],
  'menu-pill-frame-v5':[64,64,64,64],'menu-pill-inset-v5':[64,64,64,64],
- [UI_FRAME_LAYOUT.panelSkin]:panelInsets,[UI_FRAME_LAYOUT.panelMaterial]:panelInsets,
+ [UI_FRAME_LAYOUT.panelMaterial]:panelInsets,
  'start-menu-primary-v8':[54,54,12,12],'start-menu-secondary-v8':[54,54,12,12],
  'bar-track':[24,24,8,8],'divider-horizontal':[8,8,4,4],'divider-vertical':[4,4,8,8],
 };
@@ -113,9 +113,9 @@ export class UiSkin {
   const sliced=mode===true;
   const node=new Node('Skin:'+path);node.layer=parent.layer;parent.addChild(node);
   // Nine-slice caps are drawn at the requested logical scale, independently of the hit target.
-  const pixel=pixelScale??(path.startsWith(ROOT)?.5:1);node.addComponent(UITransform).setContentSize(w/pixel,h/pixel);node.setScale(pixel,pixel,1);
+  const pixel=pixelScale??(path.startsWith(ROOT)||path===REWARD_RIM ? .5 : 1);node.addComponent(UITransform).setContentSize(w/pixel,h/pixel);node.setScale(pixel,pixel,1);
   const sprite=node.addComponent(Sprite);sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;sprite.type=sliced?Sprite.Type.SLICED:Sprite.Type.SIMPLE;sprite.color=tint;
-  const inset=sliced&&path!==ROOT+UI_FRAME_LAYOUT.panelSkin&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
+  const inset=sliced&&path!==REWARD_RIM&&!path.startsWith('ui/combat-relief/rpg-')?12:0;
   const pending=this.frame(path,inset,node),ready=this.readyFrame(path,inset,node);
   // Use the original frame size for both cached sprites and first-time loads.
   const assign=(frame:SpriteFrame)=>{
@@ -133,11 +133,11 @@ export class UiSkin {
   return this.sprite(parent,GOLD_ROW_FRAME,w,h,Color.WHITE,true,.5);
  }
  // panel-surface is a neutral 3.5% polish; the parent Graphics owns its semantic base fill.
- static asset(parent:Node,id:string,w:number,h:number,mode:boolean|'contain'=true,pixelScale?:number):Sprite{return this.sprite(parent,ROOT+id,w,h,Color.WHITE,mode,pixelScale);}
+ static asset(parent:Node,id:string,w:number,h:number,mode:boolean|'contain'=true,pixelScale?:number):Sprite{return this.sprite(parent,id.startsWith('ui/')?id:ROOT+id,w,h,Color.WHITE,mode,pixelScale);}
  /** Shadow-free HUD cards use logical corners independent of their width and content. */
  static hudCard(parent:Node,w:number,h:number,logicalPixel:number,kind:'status'|'quest'='status'):void {
   const f=kind==='quest'?UI_QUEST_ROW_FRAME:UI_HUD_CARD_FRAME;
-  this.panel(parent,w,h,C.inset,'panel',false,f.radius*logicalPixel/f.sourceRadius,f.skin,true);
+  this.goldFrame(parent,w,h,{fill:C.inset,pixelScale:Math.min(f.radius*logicalPixel/26,h/128),surface:{skin:'leather-inset-v8',tint:new Color(255,245,230,90),inset:2*logicalPixel}});
   if(kind==='status')this.asset(parent,STATUS_ENGRAVING,w,h,true,1/3);
  }
  /** One component owns menu metal, material, shadow and optional crest. */

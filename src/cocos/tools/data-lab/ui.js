@@ -1,4 +1,4 @@
-import {decorate,labelArt} from './resources.mjs?v=__REVISION__';
+import {artSource,decorate,labelArt} from './resources.mjs?v=__REVISION__';
 export const $=id=>document.getElementById(id);
 export const elem=(tag,text,cls)=>{
  const node=document.createElement(tag);
@@ -33,7 +33,7 @@ export function tableView(columns,rows,picked){
 }
 export function art(name){
  const img=elem('img');
- img.alt='';img.src='./'+name+'.png?v=__REVISION__';
+ img.alt='';img.src=artSource(name);
  return img;
 }
 export function tabs(choices,key,select){

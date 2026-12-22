@@ -45,7 +45,8 @@ function showLoot(h:Host,b:GuildBox,r:GuildDraw){
  h.show(VAULT_LOOT,chestLabel(b.tier,b.category),summary.join(' · ')+'\n'+lines.join(' · '),choices);
  if(h.game.state.dialogue)vaultReceipts.set(h.game.state.dialogue,{id:b.id,box:b});
 }
-function release(h:Host,b:GuildBox,r:GuildDraw){
+export function releaseBox(h:Pick<Host,'game'|'grant'>,b:GuildBox,r:GuildDraw){
+ if(r.paid)return false;
  const s=h.game.state,p=s.player,key=guildSource(b.id);
  const {loot,duplicate}=guildPayout(s,b,r),{gold,iron}=loot;
  if(gold>GOLD_PENDING_LIMIT-pendingGold(s)||p.iron+iron>9999||p.runes+loot.runes>9999||p.cores+loot.cores>9999)return false;
@@ -91,12 +92,12 @@ export function vaultAction(h:Host,action:string){
   const weapon=WEAPON_TYPES.find(type=>type===choice);
   if(box.category==='weaponBox'?cmd!=='weapon'||!weapon:cmd!=='open')return;
   const draw=openGuildBox(s,box,weapon);
-  if(boxChoices(box,draw)===1)release(h,box,draw);
+  if(boxChoices(box,draw)===1)releaseBox(h,box,draw);
   h.show(VAULT_ROLL,title,'',[['view:'+id,T('viewLoot')]]);return;
  }
  // A reveal is read-only. Retry a blocked or legacy award only on reopening.
  if(cmd==='pay'||cmd==='open'&&boxChoices(box,r)===1){
-  const paid=release(h,box,r);
+  const paid=releaseBox(h,box,r);
   if(!paid&&cmd==='pay')h.emit('notice',T('fullBag'));
   showLoot(h,box,paid?opening(s,id)!:r);return;
  }

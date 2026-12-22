@@ -2,6 +2,7 @@ import {picture as resource,decorate,labelArt,chestArt,guildChestArt,equipmentAr
 import {$,elem,format as f,art,button,details,tableView,tabs} from './ui.mjs?v=__REVISION__';
 
 export const descriptions={
+ 'boss-chests':'各档首领的伤害、独立宝箱分布与武器品质。',
  welcome:'查看首次启程赠送的五档灵石、灵宠宝箱，以及各档开箱收益。',
  bounty:'查看悬赏交单奖励，或按天统计多笔交单的收益。',
  chest:'地图和行会宝箱共用装备、宝石与自选规则，金币与材料按来源结算。',
@@ -18,6 +19,7 @@ export const descriptions={
  editor:'修改只对本次调试生效，刷新页面后还原。不会写入游戏或存档。'
 };
 const lookup={
+ 'boss-chests':'各箱独立掉落概率',
  welcome:'每箱的点数与收益',
  bounty:'各点数的交单奖励',chest:'各点数的开箱奖励',forge:'各阶材料与解锁条件',combat:'不同防御值的伤害',
  skills:'各阶技能参数',growth:'各等级的成长数据',economy:'各章节收入',pets:'各阶研究花费',proposal:'各点数的宝箱奖励'
@@ -197,6 +199,13 @@ export function renderPlan(id,v,r,summary,set,open,startRoll,icon){
     [decorate(elem('span','属性点'),'strength'),from[3],row[3]],[decorate(elem('span','可开孔数'),'drill'),from[4],row[4]],
     ['同级普通怪经验',from[6],row[6]],['宝石等级上限',decorate(elem('span',from[5]),'tier-'+from[5]),decorate(elem('span',row[5]),'tier-'+row[5])],[decorate(elem('span','累计经验'),'xp'),from[1],row[1]]
    ]),note('经验立即结算，主动巡猎可持续升级。挂机另有每日额度和衰减。'));
+   break;
+  }
+  case 'boss-chests':{
+   const names=['普通','困难','史诗'];
+   title('icon:box',names[v.difficulty]+'首领 · 第 '+v.chapter+' 章','每战必掉武器宝箱，另外两类分别判定。');
+   section('每次击败后获得宝箱的概率',tabs(names.map((n,i)=>[i,n]),v.difficulty,difficulty=>set({difficulty})),
+    pairs(rows.map(([type,miss])=>[type+'宝箱',(100-parseInt(miss))+'%'])));
    break;
   }
   case 'economy':{

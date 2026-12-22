@@ -14,6 +14,7 @@ import {FeedbackView as F} from '../../shared/ui/FeedbackView';
 import {applyRpgFont} from '../../shared/ui/RpgFont';
 import {bossPortrait,bossStatus} from './BossPresentation';
 import {bossText as tr} from '../locales/bosses';
+import {mainStoryBoss} from '../../data/chapters/MainStoryBosses';
 import {bossRewardSummary} from './BossRewardPresentation';
 import {ButtonSurface} from '../../shared/ui/ButtonSurface';
 
@@ -38,7 +39,8 @@ export class BossPanel {
   entries.forEach((entry,i)=>{const row=this.rows.get(entry.key)!,status=bossStatus(entry),y=-(i*60+26)*this.hud.uiUnit;if(row.node.position.y!==y)row.node.setPosition(0,y);row.entry=entry;row.primary.string=status.primary;row.secondary.string=status.secondary;F.tint(row.primary,status.role);F.tint(row.secondary,status.role);row.selection.active=entry.key===this.selected;});
   const row=entries.find(e=>e.key===this.selected),reachable=row&&availableRoutes(this.game,AREAS,row.area).has(row.area);
   this.follow.setLabel(tr(row?.followed?'followed':'follow'));this.follow.setInteractable(!!row);
-  this.go.setLabel(tr(row?.state==='cooldown'?'early':'go'));this.go.setInteractable(!!reachable);
+  const challenge=row&&mainStoryBoss(row.spawn.bossId)&&row.state!=='alive';
+  this.go.setLabel(tr(challenge?'chooseDifficulty':row?.state==='cooldown'?'early':'go'));this.go.setInteractable(!!reachable);
   this.loot?.setLabel(tr('loot.button',{count:pending}));
   this.detail.string=!row?'':(!reachable?tr('blocked'):tr(row.spawn.respawnSeconds&&['waiting','cooldown'].includes(row.state)?'waitDetail':row.state==='cooldown'?'cooldown':row.state==='ready'?'entrance':'approach',{place:row.place}))+(bossRewardSummary(row.spawn)?'\n'+bossRewardSummary(row.spawn):'');
  }

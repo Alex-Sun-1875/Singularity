@@ -22,8 +22,7 @@ import {EQUIPMENT_SLOT_ICONS} from '../equipment/runtime/EquipmentPresentation';
 import {EQUIPMENT} from '../data/equipment/Equipment';
 import {shopProducts} from '../data/trading/Shops';
 import {SUPPLIES} from '../data/equipment/Supplies';
-import {gemArtworkPath} from '../gems/runtime/GemArtwork';
-import {GEM_TIERS} from '../data/gems/Gems';
+import {GEM_ATLAS} from '../gems/runtime/GemArtwork';
 import {ACHIEVEMENT_ICONS} from '../achievements/runtime/AchievementPanel';
 import {HAIRSTYLE_ICONS} from '../actors/runtime/Hairstyles';
 
@@ -63,7 +62,6 @@ const workshopChrome=[...skins(/^(book-row|book-row-selected)$/),'rpg-anvil-v2',
  'stage','limit','coin','iron'].map(id=>'rpg-forge-'+id+'-v7')];
 const workshopPage=(menu:string)=>menu.startsWith('forge')||menu==='gems'||menu.startsWith('gems:');
 const iconPath=(id:string)=>'ui/combat-relief/'+COMBAT_SKILL_ICONS[id];
-const gemImages=GEM_TIERS.map(tier=>gemArtworkPath(tier));
 const textureBytes=(texture:Texture2D)=>texture.getGFXTexture()?.size??0;
 // This limit covers decoded page textures only. Equipment frames have a separate entry limit.
 const PAGE_TEXTURE_BUDGET=24*1024*1024;
@@ -133,7 +131,7 @@ export class PreparationResources {
    const art=[REWARD_RIM,rewardArt('vault'),ROOT+'leather-inset-v8',ROOT+UI_START_MENU.primary,ROOT+UI_START_MENU.secondary];
    return finishPage([
     this.frames('ChestReceipt','predicted',owner=>finishPage(art.map(path=>UiSkin.frame(path,0,owner)))),
-    this.preloadTextures(pets?[SPIRIT_PORTRAITS]:gemImages,'predicted',priority),
+    this.preloadTextures(pets?[SPIRIT_PORTRAITS]:[GEM_ATLAS],'predicted',priority),
    ]);
   }
   const backpack=menu==='inventory'||menu==='equipment'?backpackEntryArt(game):undefined;
@@ -145,7 +143,7 @@ export class PreparationResources {
   if(backpack)art.push(...(backpack.inspecting?equipmentChrome:backpackChrome));
   else if(menu==='inventory-maps')art.push(...stockChrome,rewardArt('map'),
    ...chestTiers.flatMap(t=>[chestArt(t,false),chestArt(t,true)]));
-  else if(menu.startsWith('inventory-chests'))art.push('ui/icons/inventory','guide-paw-v1',gemArtworkPath(1),
+  else if(menu.startsWith('inventory-chests'))art.push('ui/icons/inventory','guide-paw-v1',GEM_ATLAS,
    ...skins(/^(socket|socket-selected|selection-inlay|crest-sword|dressing-room)$/),...chestTiers.flatMap(t=>[chestArt(t,false),chestArt(t,true)]));
   else if(stock)art.push(...stockChrome,...backpackStockArtwork(menu==='inventory-materials'));
   else if(menu==='appearance')art.push(...appearanceChrome);
@@ -156,7 +154,7 @@ export class PreparationResources {
   else if(menu==='journal')art.push(GOLD_ROW_FRAME);
   else if(menu!=='equipment-catalog')art.push(...equipmentChrome);
   if(workshop)art.push(...workshopChrome);
-  if(menu==='gems'||menu.startsWith('gems:'))art.push(...gemImages);
+  if(menu==='gems'||menu.startsWith('gems:'))art.push(GEM_ATLAS);
   const loads=[this.preloadCommon(priority),this.preloadTextures(art,tier,priority)];
   if(shop)loads.push(this.preloadShop(merchant));
   if(skills)loads.push(this.preloadSkills(game.state.combat.family,priority));
@@ -166,7 +164,7 @@ export class PreparationResources {
  private preloadShop(merchant:string){
   const products=shopProducts(merchant);
   return finishPage([
-   this.preloadTextures(products.flatMap(p=>p.supply?[SUPPLIES[p.supply].groundArt]:p.kind==='gem'?[gemArtworkPath(p.tier!)]:[]),'occasional'),
+   this.preloadTextures(products.flatMap(p=>p.supply?[SUPPLIES[p.supply].groundArt]:p.kind==='gem'?[GEM_ATLAS]:[]),'occasional'),
    this.preloadItems(products.flatMap(p=>p.item?[p.item]:[]),'occasional')
   ]);
  }

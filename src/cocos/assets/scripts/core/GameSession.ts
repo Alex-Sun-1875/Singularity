@@ -1,3 +1,6 @@
+import {changeBossChests,type BossChestCommand} from '../treasure/common/BossClaims';
+import {BOSS_DAMAGE,DIFFICULTIES,type Difficulty} from '../data/treasure/BossChests';
+import {unlockedDifficulty} from '../treasure/common/BossVault';
 import {retiredGateHunter,pendingEscortStep,escortSteps,EGG_ORDER,EGG_DELIVERY,ESCORT_PAY} from '../data/chapters/chapter-01/EggRoad';
 import {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS} from '../data/combat/CombatParameters';
 export {ENEMY_ARCHER_START_RANGE,ENEMY_ARCHER_SHOT_RANGE,DISENGAGEMENT_SECONDS,BASIC_ATTACK,LOOT_PICKUP_RADIUS,CORPSE_SECONDS};
@@ -336,6 +339,22 @@ export class GameSession {
   if(s.status==='dead'||s.dialogue||s.dice.active)return [];
   this.mercenaries.backpack(action);
   return this.drain();
+ }
+ bossChests(action:BossChestCommand,save:()=>boolean){
+  const s=this.state;
+  if(s.status==='dead'||s.dialogue||s.dice.active)return false;
+  const next={...s,receipts:{...s.receipts},inventory:{...s.inventory},provenance:{...s.provenance},
+   player:{...s.player},dice:{...s.dice,gear:{...s.dice.gear}},gems:clone(s.gems),...(s.spirits?{spirits:clone(s.spirits)}:{})};
+  const oldDirty=this.dirty,version=this.contentVersion,count=this.events.length;
+  this.state=next;
+  let saved=false;
+  try{
+   if(!changeBossChests(this,action,(id,key)=>this.grant(id,1,key)))return false;
+   this.changed();saved=save();return saved;
+  }finally{
+   this.events.length=count;
+   if(!saved){this.state=s;this.dirty=oldDirty;this.contentVersion=version;}
+  }
  }
  welcomeChests(id:string,action:WelcomeAction,revision:number,save:()=>boolean):boolean{
   const s=this.state;
@@ -1347,7 +1366,7 @@ export class GameSession {
   if(pressureSource&&bossDefense(pressureSource)){
    const c=pressureSource.combat;
    const pressure=story?.phaseDamage??BOSS_INCOMING;
-   if(story)damage*=storyRematch?story.rematchImpact:story.firstChallengeImpact;
+   if(story)damage*=(storyRematch?story.rematchImpact:story.firstChallengeImpact)*BOSS_DAMAGE[pressureSource?.bossDifficulty??0]/100;
    damage*=c?.finalTriggered?pressure.final:c?.halfTriggered?pressure.second:pressure.opening;
   }
   // Preserve small armor differences across repeated hits in sustained fights.
@@ -1594,7 +1613,7 @@ export class GameSession {
    }
    this.emit('inspect',def.description,{id:def.id});return this.drain();
  }
- interact(object:InteractionDef):GameEvent[]{
+ interact(object:InteractionDef,difficulty:Difficulty=0):GameEvent[]{
   const s=this.state,p=s.player;if(s.status==='dead'||s.dialogue||s.dice.active)return [];
   if(!point(object)||!interactionInRange(this.world,p,object)){this.emit('notice','靠近并绕过阻挡后交互');return this.drain();}
   const def=this.areaDef?.objects.find(o=>o.id===object.id);if(this.areaDef?.objects.length&&(!def||def.action!==object.action))return [];
@@ -1612,7 +1631,7 @@ export class GameSession {
   else if(a==='hunting_guide'){this.emit('hunting_open');}
   else if(a==='journey_task'){const task=this.journey.currentTask();if(!this.safe())this.emit('notice','先离开敌人的攻击范围');else if(this.journey.complete(object.eventId??''))this.campaign.task(object.eventId??'');else this.emit('notice',task?.goal==='hunt'?`本地游荡怪 ${this.journey.progress(task)} / ${task.kills}，达成后自动结算`:'先完成前一任务；本地固定守军与增援结束后自动结算');}
   else if(a==='growing_scene'){if(!this.safe()){this.emit('notice','先离开敌人的攻击范围再调查');return this.drain();}this.growingLoot.scene(object.eventId??'');}
-  else if(a==='growing_rematch'){this.growingRematch(object.eventId??'');}
+  else if(a==='growing_rematch'){this.growingRematch(object.eventId??'',difficulty);}
   else if(a==='campaign_event'&&object.eventId){this.beginCampaignEvent(object.eventId);}
   else if(a==='skill_archive'){this.gainExperience(`archive:${s.area}:${object.id}`,s.area.startsWith('U2')?900:s.area.startsWith('H')?450:220);this.emit('inspect','永久技能档案已记录，按角色等级开放技能');}
   else if(a==='dice_check'&&object.check){this.beginCheck(object.check,object.id);}
@@ -1631,16 +1650,17 @@ export class GameSession {
   if(['inspect','secret_pass'].includes(a)&&s.receipts[`interaction:${s.area}:${object.id}`]===true)this.gainExperience(`explore:${s.area}:${object.id}`,0);
   return this.drain();
  }
- private growingRematch(id:string){
+ private growingRematch(id:string,difficulty:Difficulty){
   if(chapterTwoBattleStopped(this.state,this.state.area)){this.emit('notice',encounterText('event.oathDone'));return;}
   const s=this.state,index=s.enemies.findIndex(e=>e.id===id),enemy=s.enemies[index];
   if(!enemy?.bossId||enemy.hp>0||chainwellTarget(s.enemies,id)!==enemy||peacefulBossRetired(s,enemy.id)||!s.flags[`boss_defeated:${enemy.bossId}`]&&!s.receipts[`kill:${s.area}:${enemy.id}`]){this.emit('notice',gearText('loot.rematchFirst'));return;}
   if(!this.safe()){this.emit('notice',gearText('loot.rematchSafe'));return;}
+  if(!DIFFICULTIES.includes(difficulty)||difficulty>unlockedDifficulty(s,enemy.bossId))return;
   if(!this.bossLoot.beginRematch(enemy.bossId)){const seconds=this.bossLoot.view(enemy.bossId).remaining;this.emit('notice',gearText('loot.rematchWait',{time:`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}));return;}
   const authored=this.areaDef?.enemies.find(e=>e.id===id);if(!authored)return;
   this.combatRules.resetTransient();this.enemyRules.reset();s.projectiles=[];s.fireZones=[];
   const lootChapter=mainStoryBoss(authored.bossId)?.chapter??releasedEquipmentChapter(s.progression.level);
-  s.enemies[index]=this.spawn({...authored,level:this.bossLoot.rematchLevel(authored),lootChapter,respawnCount:(enemy.respawnCount??0)+1});
+  s.enemies[index]=this.spawn({...authored,level:this.bossLoot.rematchLevel(authored),lootChapter,...(difficulty?{bossDifficulty:difficulty}:{}),respawnCount:(enemy.respawnCount??0)+1});
   deployChainwellGuards(s,e=>this.spawn(e));
   this.changed();this.emit('notice',gearText(bossRewardKind(enemy)==='fixed'?'loot.mainRematchStarted':'loot.rematchStarted'));
  }

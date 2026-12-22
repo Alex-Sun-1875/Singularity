@@ -71,7 +71,11 @@ function impactDamage(damage:number,e:EnemyState|undefined,moveId:string|undefin
  return damage*(move?.bossImpactMultiplier??1)*(move?.steps[stepIndex]?.bossImpactMultiplier??1);
 }
 /** Named bosses can override the underlying enemy template. */
-export const enemyProfile=(e:Pick<EnemyState,'templateId'|'bossId'|'contentId'>)=>e.bossId&&ENEMY_COMBAT_PROFILES[e.bossId]||ENEMY_COMBAT_PROFILES[e.templateId??e.contentId??''];
+import {epicHrag,CHALLENGE_PURSUIT} from '../../data/combat/BossChallenge';
+export const enemyProfile=(e:Pick<EnemyState,'templateId'|'bossId'|'contentId'|'bossDifficulty'>)=>{
+ const p=e.bossId&&ENEMY_COMBAT_PROFILES[e.bossId]||ENEMY_COMBAT_PROFILES[e.templateId??e.contentId??''];
+ return p&&e.bossDifficulty===2?epicHrag(p):p;
+};
 type BossWeaponGrip='both'|'left'|'right'|'empty';
 export function enemyWeaponGrip(e:EnemyState,projectiles:readonly ProjectileState[]):BossWeaponGrip{
  const available=(hand:BossWeaponHand)=>
@@ -781,7 +785,8 @@ export class EnemyCombat {
  const pressureReady=distantPressure&&eligible(distantPressure)?distantPressure:undefined;
  const interceptId=p.bossTactics?.retreatInterceptId;
  const retreatSpeed=d>0?((player.x-e.x)*this.playerVelocity.x+(player.z-e.z)*this.playerVelocity.z)/d:0;
- const intercept=interceptId&&d>=BOSS_PRESSURE_DISTANCE&&(retreatSpeed>1.4||c.lastMoveId===rangedId)?p.attacks[interceptId]:undefined;
+ const pursuit=!!e.bossDifficulty&&!!c.halfTriggered;
+ const intercept=interceptId&&d>=(pursuit?CHALLENGE_PURSUIT.distance:BOSS_PRESSURE_DISTANCE)&&(retreatSpeed>(pursuit?CHALLENGE_PURSUIT.retreatSpeed:1.4)||c.lastMoveId===rangedId)?p.attacks[interceptId]:undefined;
  const rangedChoice=rangedReady&&inRange(rangedReady)?rangedReady:undefined;
  const pressureChoice=pressureReady&&inRange(pressureReady)?pressureReady:undefined;
  const otherInRange=(a:EnemyAttackDef)=>a.id!==c.lastMoveId&&inRange(a);
@@ -823,7 +828,7 @@ export class EnemyCombat {
  if(!nearest&&!ranged&&!distantPressure){e.phase='idle';this.keepRange(e,p,dt);return true;}
  if(!nearest||d>this.startRange(nearest,p.movement.stationary)){
   e.phase=p.movement.stationary?'idle':'approach';
-  const pursuitSpeed=startIntervals?this.playerRunSpeed+BOSS_PURSUIT_SPEED_BONUS[bossPhase(c)]:0;
+  const pursuitSpeed=startIntervals?this.playerRunSpeed+BOSS_PURSUIT_SPEED_BONUS[bossPhase(c)]+(pursuit?CHALLENGE_PURSUIT.extraSpeed:0):0;
   this.moveToward(e,player,dt,Math.max(approachSpeed,pursuitSpeed));return true;
  }
  if(d<nearest.minRange){this.keepRange(e,p,dt,nearest.minRange+.2);return true;}

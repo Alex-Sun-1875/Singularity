@@ -49,8 +49,8 @@ export function materials(values:Materials,pending:Materials={}):RewardItem[]{
  }
  return items;
 }
-export function gemReward(tier:number,stat?:GemStat,quantity=1,group?:string):RewardItem{
- return {icon:gemArtworkPath(tier),label:tier+'级'+(stat?GEM_STAT_NAMES[stat]:'')+'宝石',quantity,group};
+export function gemReward(tier:number,stat:GemStat,quantity=1,group?:string):RewardItem{
+ return {icon:gemArtworkPath(tier,stat),label:tier+'级'+GEM_STAT_NAMES[stat]+'宝石',quantity,group};
 }
 export function gearReward(id:string,group?:string):RewardItem{
  const item=EQUIPMENT[id];return {label:item?.name??id,equipment:id,value:item?.quality,group};

@@ -1,4 +1,4 @@
-import {decorate} from './resources.mjs?v=__REVISION__';
+import {decorate,gemSource} from './resources.mjs?v=__REVISION__';
 
 // Keep the controls mounted while the user types, changes a roll.
 export function mountGems({$,elem,icon,format,values,startRoll}){
@@ -16,14 +16,15 @@ export function mountGems({$,elem,icon,format,values,startRoll}){
   control.dispatchEvent(new Event(control.tagName==='SELECT'?'change':'input'));
  }
  simulate.onclick=startRoll;
- function art(id,tier,count){
+ function art(id,tier,stat,count){
   const box=$(id);
-  if(box.dataset.tier===String(tier)&&box.childElementCount===count)return;
+  if(box.dataset.tier===String(tier)&&box.dataset.stat===stat&&box.childElementCount===count)return;
   box.dataset.tier=tier;
+  box.dataset.stat=stat;
   box.replaceChildren();
   for(let i=0;i<count;i++){
    const img=elem('img');
-   img.src='./tier-'+tier+'.png?v=__REVISION__';img.alt='';
+   img.src=gemSource(tier,stat);img.alt='';
    box.append(img);
   }
  }
@@ -31,8 +32,8 @@ export function mountGems({$,elem,icon,format,values,startRoll}){
   const target=fields.tier.querySelector('[name=tier]');
   for(const option of target.options)option.disabled=+option.value>cap;
   if(values.tier!==tier)target.value=values.tier=tier;
-  art('gem-material',tier-1,inputGems<=3?inputGems:1);
-  art('gem-product',tier,1);
+  art('gem-material',tier-1,stat,inputGems<=3?inputGems:1);
+  art('gem-product',tier,stat,1);
   $('gem-cost').textContent=(tier-1)+' 级宝石 × '+format(inputGems);
   $('gem-type').textContent='同属性 · '+attribute;
   $('gem-fee').textContent=format(fee)+' 金币';

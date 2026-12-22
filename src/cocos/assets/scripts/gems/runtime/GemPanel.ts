@@ -17,7 +17,7 @@ import {gemText as t,type GemMessageKey} from '../locales';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {PreparationControls as Controls} from '../../shared/ui/PreparationControls';
-import {drawGemIcon} from './GemIcon';
+import {mountGemArtwork} from './GemIcon';
 import {gemArtworkPath} from './GemArtwork';
 import {UI_COLORS as C} from '../../shared/ui/UiTheme';
 import {FeedbackView as F} from '../../shared/ui/FeedbackView';
@@ -47,7 +47,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
  };
  if(menu.startsWith('gem-stock:')){
   const rows:MenuRow[]=[];
-  for(let tier=5;tier>=1;tier--)for(const stat of GEM_STATS){const count=stock(game,stat,tier);if(count)rows.push({image:gemArtworkPath(tier),label:gemName(tier)+' · '+statName(stat),detail:gemValueText(stat,tier)+'\n'+t('inventory.units',{count,gems:Math.floor(count/5),remaining:count%5})+' · '+(tier<=v.tierCap?t('inventory.ready'):t('inventory.locked',{level:GEM_TIER_LEVELS[tier]})),action:'gem-stock:'+id,disabled:true});}
+  for(let tier=5;tier>=1;tier--)for(const stat of GEM_STATS){const count=stock(game,stat,tier);if(count)rows.push({image:gemArtworkPath(tier,stat),label:gemName(tier)+' · '+statName(stat),detail:gemValueText(stat,tier)+'\n'+t('inventory.units',{count,gems:Math.floor(count/5),remaining:count%5})+' · '+(tier<=v.tierCap?t('inventory.ready'):t('inventory.locked',{level:GEM_TIER_LEVELS[tier]})),action:'gem-stock:'+id,disabled:true});}
   show(t('inventory.title'),t('inventory.description'),rows.length?rows:[{label:t('inventory.empty'),detail:'',action:'gem-stock:'+id,disabled:true}],[back,{label:t('action.pending'),action:'gem-pending:'+id}]);return true;
  }
  if(menu.startsWith('gem-sources:')){
@@ -64,7 +64,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   const pending=pendingGemView(game.state),q=game.gems.claimPending(),rows:MenuRow[]=[];
   if(pending.gold)rows.push({label:t('pending.gold',{count:pending.gold}),detail:'',action:'gem-pending:'+id,disabled:true});
   if(pending.drills)rows.push({label:t('pending.drills',{count:pending.drills}),detail:'',action:'gem-pending:'+id,disabled:true});
-  for(const [key,count]of Object.entries(pending.bank)){const [stat,tier]=key.split(':');rows.push({image:gemArtworkPath(Number(tier)),label:t('pending.crystal',{name:statName(stat as GemStat),tier:tierName(Number(tier)),count}),detail:'',action:'gem-pending:'+id,disabled:true});}
+  for(const [key,count]of Object.entries(pending.bank)){const [stat,tier]=key.split(':');rows.push({image:gemArtworkPath(Number(tier),stat as GemStat),label:t('pending.crystal',{name:statName(stat as GemStat),tier:tierName(Number(tier)),count}),detail:'',action:'gem-pending:'+id,disabled:true});}
   show(t('pending.title'),t('pending.summary',{gold:pending.gold,drills:pending.drills,crystals:pending.totalUnits})+'\n'+t('pending.claimPreview',{gold:q.refundGold,drills:q.returned??q.drills,crystals:q.result})+'\n'+t('pending.description')+(q.allowed?'':'\n'+(pending.available?reason(q):t('pending.empty'))),rows.length?rows:[{label:t('pending.empty'),detail:'',action:'gem-pending:'+id,disabled:true}],[back,{label:t('action.sources'),action:'gem-sources:'+id},{label:t('pending.claim'),action:`gem-claim:${id}:${q.token}`,primary:true,disabled:!q.allowed}]);return true;
  }
  if(menu.startsWith('gem-exchange:')){show(t('sources.title'),t('sources.description'),[{label:t('action.exchange'),detail:t('exchange.description'),action:'shop'}]);return true;}
@@ -99,7 +99,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
  if(menu.startsWith('gem-synthesis:')){
   const rows:MenuRow[]=[];
   for(let tier=1;tier<v.tierCap;tier++)for(const stat of GEM_STATS){
-   const q=game.gems.synthesis(stat,tier);rows.push({image:gemArtworkPath(tier),label:gemName(tier)+' → '+gemName(tier+1)+' · '+statName(stat),detail:quoteDetail(q,synthesisCost(tier,q.gold)+'\n'+synthesisStock(tier,q.stock)),action:`gem-synthesis-preview:${id}:${stat}:${tier}`,disabled:!q.allowed});
+   const q=game.gems.synthesis(stat,tier);rows.push({image:gemArtworkPath(tier,stat),label:gemName(tier)+' → '+gemName(tier+1)+' · '+statName(stat),detail:quoteDetail(q,synthesisCost(tier,q.gold)+'\n'+synthesisStock(tier,q.stock)),action:`gem-synthesis-preview:${id}:${stat}:${tier}`,disabled:!q.allowed});
   }
   const cap=gemSynthesisCap(v.tierCap,shopChapter(game.state));
   const next=cap===v.tierCap?gemNextUnlock(game.state.progression.level):undefined;
@@ -146,7 +146,7 @@ export function renderGemPanel(hud:Hud,game:GameSession,menu:string):boolean {
   }
   const rows:MenuRow[]=[];
   if(current){const q=game.gems.remove(id,hole);rows.push({label:t('action.remove'),detail:quoteDetail(q,t('cost.free')),action:`gem-remove:${id}:${hole}:${q.token}`,disabled:!q.allowed});}
-  for(let tier=1;tier<=v.tierCap;tier++)for(const stat of GEM_STATS){const q=game.gems.inset(id,hole,stat,tier);rows.push({image:gemArtworkPath(tier),label:gemName(tier)+' · '+statName(stat),detail:quoteDetail(q,gemValueText(stat,tier,v.units)+' · '+t('cost.inset',{units:q.units,tier:tierName(tier),gold:q.gold})+'\n'+t('balance.tier',{tier:tierName(tier),count:q.stock})),action:`gem-preview:${id}:${hole}:${stat}:${tier}`,disabled:!q.allowed});}
+  for(let tier=1;tier<=v.tierCap;tier++)for(const stat of GEM_STATS){const q=game.gems.inset(id,hole,stat,tier);rows.push({image:gemArtworkPath(tier,stat),label:gemName(tier)+' · '+statName(stat),detail:quoteDetail(q,gemValueText(stat,tier,v.units)+' · '+t('cost.inset',{units:q.units,tier:tierName(tier),gold:q.gold})+'\n'+t('balance.tier',{tier:tierName(tier),count:q.stock})),action:`gem-preview:${id}:${hole}:${stat}:${tier}`,disabled:!q.allowed});}
   show(t('slot.select',{number:hole+1}),item.name+'\n'+(current?t('slot.current',{name:statName(current.stat),tier:tierName(current.tier)}):t('slot.none'))+' · '+t('slot.units',{units:v.units}),rows,[back,{label:t('exchange.title'),action:'shop'}]);return true;
  }
  renderSockets(hud,game,id);return true;
@@ -169,7 +169,7 @@ function renderSockets(hud:Hud,game:GameSession,id:string){
  for(let hole=0;hole<v.capacity;hole++){
   const gem=v.sockets[hole],open=hole<v.opened,locked=hole>=v.socketCap,n=ui.button(ui.panel,'',start+hole*(tileW+gap),cardY,tileW,`gem-select:${id}:${hole}`,true,false,cardH,undefined,'catalog');Controls.cardBackground(ui,n,tileW/u,cardH/u,!!gem);
   const number=ui.text(n,t('slot.number',{number:hole+1}),0,cardH/2-13*u,tileW-8*u,20*u,C.muted,11.5*u);number.horizontalAlign=Label.HorizontalAlign.CENTER;
-  if(gem){const shape=hud.node('GemCrystal',n,0,4*u,38*u,38*u);drawGemIcon(ui,shape,gem.tier);}
+  if(gem){const shape=hud.node('GemCrystal',n,0,4*u,38*u,38*u);mountGemArtwork(shape,gem.tier,gem.stat,40*u);}
   else{const empty=ui.text(n,open?'◇':'○',0,6*u,tileW-8*u,38*u,open?C.gold:F.color('text.disabled'),31*u);empty.horizontalAlign=Label.HorizontalAlign.CENTER;}
   const status=ui.text(n,gem?gemName(gem.tier)+'\n'+statName(gem.stat):locked?t('slot.locked',{level:GEM_SOCKET_LEVELS[hole]}):t(open?'slot.empty':'slot.closed'),0,-cardH/2+18*u,tileW-8*u,30*u,gem?C.ink:open?C.gold:F.color('text.disabled'),11.5*u);status.horizontalAlign=Label.HorizontalAlign.CENTER;
  }

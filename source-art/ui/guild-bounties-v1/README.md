@@ -69,5 +69,5 @@
 ## 美术与组件来源
 
 - [悬赏主题原画](double-oath.png)由内置 OpenAI `image_gen` 云端生成。[完整生成提示词](art-prompt.txt)。尺寸 2172 × 724，SHA-256 为 `d7dcb4c783cb959fda642c8cbfb82f9a3f65cb2141777f6153088d5ab156563d`。布局用 CSS 分别取景左侧人物、中央戒指和右侧狼。投掷页的透明戒指图标取自同一张原画的中央双骰戒指，按戒身轮廓裁出，保留金银两颗印骰。已查看原画及手机尺寸下的脸部、双印与戒身轮廓，等待用户评审。
-- 框体、页头、原版标志、按钮、选中内衬、衬线字体和金币来自 [quiet-bronze](../../../src/cocos/assets/resources/ui/quiet-bronze/)，字体按[原授权](../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-serif-v2-license.txt)使用。宝石为[现有五阶图标](../../../src/cocos/assets/resources/equipment/gem-jewels-v1/)。版式参照[冒险日志 v6](../adventure-journal-v6/README.md)。
+- 框体、页头、原版标志、按钮、选中内衬、衬线字体和金币来自 [quiet-bronze](../../../src/cocos/assets/resources/ui/quiet-bronze/)，字体按[原授权](../../../src/cocos/assets/resources/ui/quiet-bronze/rpg-serif-v2-license.txt)使用。宝石为[此方案使用的五阶图标](../../equipment/field-kit-icons/gem-jewels-v1/)。版式参照[冒险日志 v6](../adventure-journal-v6/README.md)。
 - 桌面纹理、场景衬底和 D20 的几何、光影与动效来自[宝箱与 D20 定稿](../treasure-v2/README.md)。双投复用同一绘制入口，第二枚以冷银色显示。动画沿用[项目原有金骰](../treasure-v2/d20-motion.gif)的正面比例及画面中轴。矿火征途剑与山桥破阵剑示例沿用[项目装备图标](../../../src/cocos/assets/resources/equipment/v3/runtime-icons/)。脚本从 [D20Motion.ts](../../../src/cocos/assets/scripts/dice/runtime/D20Motion.ts)导出 `motion.js`，离线演示和 Cocos 共用滚动与弹跳曲线，双骰择优在离线稿可见。

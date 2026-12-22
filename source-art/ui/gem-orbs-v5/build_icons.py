@@ -11,7 +11,7 @@ ART_OUT = art_work.output(__file__)
 
 here=Path(__file__).resolve().parent
 root=here.parents[2]
-target=root/'src/cocos/assets/resources/equipment/gem-orbs-v5'
+target=ART_OUT/'gem-orbs-v5'
 target.mkdir(parents=True,exist_ok=True)
 source=Image.open(here/'ruby-original.png').convert('RGBA')
 source.putalpha(source.getchannel('A').point(lambda a:0 if a<20 else a))
@@ -50,5 +50,5 @@ for i,name in enumerate(colors):
     board.paste(large,(i*128+9,3),large);board.paste(small,(i*128+40,126),small)
 board.save(ART_OUT/'preview.jpg',quality=94)
 Image.fromarray(np.round(mask[:,:,0]*255).astype('uint8')).save(here/'interior-color-mask.png')
-(here/'processing.json').write_text(json.dumps({'colors':colors,'output':str(art_work.relative(target, root)).replace('\\','/'),'files':report,'maskedOnly':True,'unchangedExteriorPixels':int((mask[:,:,0]==0).sum()),'sameAlphaAllColors':True},indent=2)+'\n',encoding='utf-8')
+(ART_OUT/'processing.json').write_text(json.dumps({'colors':colors,'output':str(art_work.relative(target, root)).replace('\\','/'),'files':report,'maskedOnly':True,'unchangedExteriorPixels':int((mask[:,:,0]==0).sum()),'sameAlphaAllColors':True},indent=2)+'\n',encoding='utf-8')
 print(json.dumps({'icons':len(report),'runtimeBytes':sum(r['bytes'] for r in report),'metalOutsideMaskUnchanged':True}))

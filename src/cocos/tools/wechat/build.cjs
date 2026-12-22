@@ -30,6 +30,12 @@ function syncInput(source,destination){
   // Creator's per-platform preset takes priority over the CLI bundle flags.
   const settings=JSON.parse(input.toString('utf8'));
   settings.bundleConfig.custom.default.configs.miniGame.overwriteSettings.wechatgame={compressionType:'merge_dep',isRemote:true};
+  // The two channels share source UUIDs. Restore each scenery preset's
+  // original 4x4 settings only in the isolated WeChat Creator project.
+  const {taptapScenery}=require('../../release/shared/texture-compression.json');
+  const presets=settings.textureCompressConfig.userPreset;
+  for(const [base,variant] of Object.entries(taptapScenery.presets))
+   presets[variant].options.miniGame=presets[base].options.miniGame;
   input=Buffer.from(JSON.stringify(settings,null,2)+'\n');
  }
  if(fs.existsSync(destination)&&fs.statSync(destination).size===input.length&&input.equals(fs.readFileSync(destination)))return;

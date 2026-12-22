@@ -1,0 +1,82 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: perfect-vs:vert
+      frag: perfect-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      rasterizerState: { cullMode: none }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: one
+          blendDst: one_minus_src_color
+          blendSrcAlpha: zero
+          blendDstAlpha: one
+      properties:
+        extent: { value: [158, 99, 99, 88] }
+        light: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram perfect-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  out vec2 uv;
+  vec4 vert () {
+    uv = a_texCoord;
+    return cc_matViewProj * vec4(a_position, 1.0);
+  }
+}%
+
+CCProgram perfect-fs %{
+  precision highp float;
+  in vec2 uv;
+  uniform Perfect {
+    vec4 extent;
+    vec4 light;
+  };
+  float star (vec2 p) {
+    vec2 q = abs(p);
+    return 1.0 - smoothstep(0.74, 1.08, q.x + q.y + 17.0*q.x*q.y);
+  }
+  vec4 frag () {
+    // Screen blend only behind the original mesh. Feather the outer bounds of the slot.
+    vec2 pos = 2.0*uv - 1.0;
+    vec2 p = pos*extent.xy;
+    vec2 d = p/extent.zw;
+    float q = dot(d,d);
+    float mini = step(extent.x,130.0);
+    float tight = step(extent.y,96.0);
+    float edge = (1.0-smoothstep(0.72,1.0,abs(pos.x))) *
+                 (1.0-smoothstep(0.61+0.08*tight,1.0,abs(pos.y)));
+    vec3 color = vec3(0.912,0.687,0.292)*exp(-0.38*q-0.49*q*q)*edge*light.x;
+    vec2 radius = mix(vec2(87.0,86.0),vec2(82.0),tight);
+    if (mini < 0.5) {
+      vec2 fixedA = p + (radius+4.0)*vec2(0.866025,0.5);
+      vec2 fixedB = p - (radius+12.0)*vec2(0.8788,0.478);
+      float stars = star(fixedA/vec2(4.3,5.5)) + star(fixedB/vec2(3.4,4.35));
+      color += vec3(1.0,0.98,0.81)*stars*light.w;
+    }
+    if (light.z > 0.0) {
+      // A short, tapered sweep just behind the travelling spark. No closed line.
+      vec2 orbit = p/radius;
+      vec2 front = vec2(cos(light.y),sin(light.y));
+      vec2 local = orbit - front;
+      float along = dot(orbit,front);
+      float behind = dot(orbit, vec2(front.y,-front.x));
+      float start = smoothstep(-2.68,-2.56,light.y-asin(clamp(behind,0.0,0.95)));
+      float tail = start * smoothstep(0.0,0.11,behind) * smoothstep(0.48,1.0,along);
+      float dist = (length(orbit)-0.983)*84.0;
+      float soft = exp(-0.012*dist*dist);
+      vec3 trail = vec3(0.82,0.47,0.09)*soft + vec3(1.0,0.93,0.65)*exp(-0.085*dist*dist);
+      vec2 diff = local*radius;
+      float r = dot(diff,diff);
+      vec3 head = vec3(1.0,0.69,0.22)*exp(-0.005*r)*0.75 + vec3(1.0,0.98,0.9) *
+                  (star(diff/vec2(7.2,8.6)) + exp(-0.077*r));
+      float margin = 1.0-smoothstep(extent.y-5.0,extent.y,abs(p.y));
+      color += (head+trail*tail)*light.z*margin;
+    }
+    return vec4(min(color,vec3(1.0)),1.0);
+  }
+}%

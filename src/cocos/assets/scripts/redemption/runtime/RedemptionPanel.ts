@@ -141,7 +141,7 @@ export function renderRedemptionMenu(hud:Hud,game:GameSession,menu:string,v:Rede
  const recordRows=(record:Pick<ReturnType<GameSession['redemption']['records']>[number],'weapon'|'gems'|'rewards'>):MenuRow[]=>[
   ...(record.weapon?[{label:t('confirm.weapon',{name:EQUIPMENT[record.weapon]?.name??record.weapon}),detail:EQUIPMENT[record.weapon]?.description??'',action:route('records'),disabled:true}]:[]),
   ...(record.rewards??[]).map(reward=>({label:rewardLabel(reward),detail:'',action:route('records'),disabled:true})),
-  ...record.gems.map(g=>({image:gemArtworkPath(g.tier),label:t('confirm.gem',{name:gemName(g.tier),tier:GEM_TIER_NAMES[g.tier],count:g.units/5,units:g.units}),detail:gemValueText(g.stat,g.tier)+'\n'+t('gem.unlock',{level:GEM_TIER_LEVELS[g.tier]}),action:route('records'),disabled:true})),
+  ...record.gems.map(g=>({image:gemArtworkPath(g.tier,g.stat),label:t('confirm.gem',{name:gemName(g.tier),tier:GEM_TIER_NAMES[g.tier],count:g.units/5,units:g.units}),detail:gemValueText(g.stat,g.tier)+'\n'+t('gem.unlock',{level:GEM_TIER_LEVELS[g.tier]}),action:route('records'),disabled:true})),
  ];
  const pending=game.gems.claimPending(),pendingButton:MenuChoice={label:t('records.claimPending'),action:ui('collect:'+pending.token),disabled:!pending.allowed};
  if(v.savePending){
@@ -174,11 +174,11 @@ export function renderRedemptionMenu(hud:Hud,game:GameSession,menu:string,v:Rede
  if(menu.startsWith(route('gem:'))){
   const index=Math.max(0,Math.min(q.gemChoices.length-1,Number(menu.slice(route('gem:').length))||0)),tier=q.gemChoices[index];
   if(!tier){show(t('confirm.title'),q.reason,[]);return true;}
-  show(t('gem.title',{number:index+1}),`${campaign.name}\n`+t('gem.hint',{total:q.gemChoices.length,tier:gemLevelName(tier)})+'\n'+(q.compensation?t('weapon.compensation')+'\n':'')+gemRule(),GEM_STATS.map(stat=>({image:gemArtworkPath(tier),label:gemName(tier)+(v.selection.gems[index]===stat?' · '+t('weapon.selected'):''),detail:gemValueText(stat,tier),action:ui(`gem:${index}:${stat}`)})),[{back:true,label:t('action.back'),action:campaign.weapon&&!q.compensation?route('weapon'):'redemption'}]);return true;
+  show(t('gem.title',{number:index+1}),`${campaign.name}\n`+t('gem.hint',{total:q.gemChoices.length,tier:gemLevelName(tier)})+'\n'+(q.compensation?t('weapon.compensation')+'\n':'')+gemRule(),GEM_STATS.map(stat=>({image:gemArtworkPath(tier,stat),label:gemName(tier)+(v.selection.gems[index]===stat?' · '+t('weapon.selected'):''),detail:gemValueText(stat,tier),action:ui(`gem:${index}:${stat}`)})),[{back:true,label:t('action.back'),action:campaign.weapon&&!q.compensation?route('weapon'):'redemption'}]);return true;
  }
  const rows:MenuRow[]=(campaign.rewards??[]).map(reward=>({label:rewardLabel(reward),detail:'',action:route('confirm'),disabled:true}));
  if(campaign.weapon&&!q.compensation){const item=EQUIPMENT[v.selection.weapon??''];rows.push({label:item?t('confirm.weapon',{name:item.name}):t('weapon.title'),detail:item?weaponDetail(item.id,game.state.progression.level):t('selection.missing'),action:route('weapon')});}
- q.gemChoices.forEach((tier,i)=>{const stat=v.selection.gems[i];rows.push({image:stat?gemArtworkPath(tier):undefined,label:t('gem.change',{number:i+1,name:stat?gemName(tier):'—',tier:gemLevelName(tier)}),detail:stat?gemValueText(stat,tier)+'\n'+t('gem.unlock',{level:GEM_TIER_LEVELS[tier]}):t('selection.missing'),action:route('gem:'+i)});});
+ q.gemChoices.forEach((tier,i)=>{const stat=v.selection.gems[i];rows.push({image:stat?gemArtworkPath(tier,stat):undefined,label:t('gem.change',{number:i+1,name:stat?gemName(tier):'—',tier:gemLevelName(tier)}),detail:stat?gemValueText(stat,tier)+'\n'+t('gem.unlock',{level:GEM_TIER_LEVELS[tier]}):t('selection.missing'),action:route('gem:'+i)});});
  const body=`${campaign.name}\n${t('confirm.code',{code:campaign.code})}\n${q.compensation?t('weapon.compensation')+'\n':''}${t('confirm.rule')}${q.allowed?'':'\n'+q.reason}${v.feedback?'\n'+v.feedback:''}`;
  show(t('confirm.title'),body,rows,[back,{label:t('action.confirm'),action:ui('claim:'+q.token),primary:true,disabled:!q.allowed}]);return true;
 }

@@ -292,6 +292,7 @@ def prepare_resource_routes(profile):
             if folder.is_dir() and folder.name not in collection.get('exclude', []):
                 packs.append({'path': folder.relative_to(RESOURCE_ROOT).as_posix(),
                               'name': collection['namePrefix'] + folder.name.lower().replace('_', '-'),
+                              **({'includeFiles': collection['includeFiles']} if 'includeFiles' in collection else {}),
                               'referencedImagesOnly': collection.get('referencedImagesOnly', False),
                               'additionalImages': collection.get('additionalImages', [])})
     groups, asset_routes = selective_packs(profile)

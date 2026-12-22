@@ -5,7 +5,7 @@ export const GEM_STATS=['power','maxHp','armor','criticalChance','criticalDamage
 export type GemStat=typeof GEM_STATS[number];
 export type GemTier=1|2|3|4|5;
 export const GEM_STAT_NAMES:Record<GemStat,string>={power:'攻击力',maxHp:'生命上限',armor:'护甲',criticalChance:'暴击率',criticalDamage:'暴击伤害'};
-/** Names and artwork identify the gem's level; its effect remains a separate field. */
+/** The cut and rim identify tier, the crystal color identifies the stat. */
 export const GEM_TIERS=[1,2,3,4,5] as const;
 export const GEM_LEVEL_NAMES=['','一','二','三','四','五'] as const;
 export const gemLevelName=(tier:number)=>GEM_LEVEL_NAMES[tier]??String(tier);

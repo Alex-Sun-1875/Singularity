@@ -606,16 +606,34 @@ function legend(id:string,enemies:AreaDef['enemies']){
  // Only the weapon effect is under test. These legacy weapons are outside the early loot pool.
  const g=new GameSession(1,world);g.enter(area());g.state.inventory[id]=1;g.state.provenance[id]='fixture:legacy-weapon';assert.ok(g.equip(id));g.enter(area('S02',enemies));return g;
 }
+// Snapshot fixtures from the pre-chest build. These rolls may still be in
+// the player's queue at upgrade, but new kills must never create them.
+function restoreLegacyRoll(game:GameSession,roll:number,result:string,cycle=0,faces?:number[]){
+ const s=game.snapshot(),b=s.area==='S10'?MAIN_STORY_BOSSES.mordran:MAIN_STORY_BOSSES.sails;
+ const source='boss:v3:'+s.area+':'+b.spawn+':dice:'+cycle;
+ delete s.receipts['victory:c'+b.id+'-'+cycle];
+ for(const [key,item] of Object.entries(s.receipts))if(key.startsWith('boss:fixed:')&&!key.endsWith(':meta')){
+  s.groundLoot.push({id:'loot:'+(++s.sequence),item:String(item),x:b.level,z:0,source:key,area:s.area,createdAt:0});
+ }
+ s.dropRolls[source]={roll,result};s.receipts['roll:'+source]=result;
+ s.receipts[source+':meta']=JSON.stringify([11,cycle,b.chapter,'WAR',0,0,cycle+1,b.id,s.area,b.spawn,...(faces?[faces]:[])]);
+ s.receipts[source+':dice-state']=0;
+ if(result!=='none')s.receipts['boss-dice:reserved:'+result]=source;
+ s.receipts['boss:v3:draws']=cycle+1;s.receipts['boss:v3:epic-misses']=result==='none'?1:0;s.receipts['boss:v3:legend-misses']=0;
+ return s;
+}
 test('two pending chapter-three boss rolls reserve different artifacts and can be claimed in either order after restore',()=>{
  let now=Date.now(),g=new GameSession(7451,world,()=>now);
  const arena=AREAS['U2-05'],spawn=arena.enemies.find(e=>e.bossId==='BEAST_SAILS')!,rematch=arena.objects.find(o=>o.action==='growing_rematch'&&o.eventId===spawn.id)!;
  const defeat=()=>{g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});};
  g.state.flags.m5_archive=g.state.flags.core_plans_known=true;g.enter(arena,spawn);defeat();
+ g=GameSession.restore(restoreLegacyRoll(g,20,'DG_A04'),world,()=>now);g.enter(arena,spawn);
  const first=g.bossLoot.diceView(g.bossLoot.waitingDice[0])!;
  assert.equal(first.score,20);assert.equal(first.tier,3);assert.equal(first.item,'DG_A04');
  assert.equal(g.state.inventory[first.item],undefined);
  now+=(BOSS_LOOT_POLICY.respawnSeconds+1)*1000;
  Object.assign(g.state.player,{x:rematch.x,z:rematch.z});g.interact(rematch);defeat();
+ g=GameSession.restore(restoreLegacyRoll(g,20,'DG_A01',1),world,()=>now);g.enter(arena,rematch);
  const second=g.bossLoot.diceView(g.bossLoot.waitingDice[1])!;
  assert.equal(second.score,20);assert.equal(second.tier,3);assert.ok(second.item);assert.notEqual(first.item,second.item);
  g=GameSession.restore(g.snapshot(),world,()=>now);g.enter(arena,rematch);
@@ -629,9 +647,10 @@ test('two pending chapter-three boss rolls reserve different artifacts and can b
  GameSession.restore(g.snapshot(),world,()=>now);
 });
 test('boss dice socketing materials enter the existing ledger once and survive restore',()=>{
- const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!,g=new GameSession(2,world);
+ const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;let g=new GameSession(2,world);
  g.enter(arena,spawn);
  g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
+ g=GameSession.restore(restoreLegacyRoll(g,17,'none'),world);g.enter(arena,spawn);
  const source=g.bossLoot.waitingDice[0],before=g.state.gems.drills;
  assert.equal(g.bossLoot.diceView(source)?.score,17);
  assert.equal(g.revealBossDice(source).view?.drills,2);
@@ -639,14 +658,17 @@ test('boss dice socketing materials enter the existing ledger once and survive r
  assert.equal(g.state.gems.drills,before+2);
  assert.equal(GameSession.restore(g.snapshot(),world).state.gems.drills,before+2);
 });
-test('boss loot locks the original gold face and the lucky silver face at defeat',()=>{
+test('legacy boss loot locks the original gold face and the lucky silver face at defeat',()=>{
  const arena=AREAS.S10,spawn=arena.enemies.find(e=>e.bossId==='BOSS_R1')!;
  const defeat=(lucky:boolean)=>{
   const g=new GameSession(13,world);
   g.enter(arena,spawn);
   g.state.equipment.ringRight=lucky?LUCKY_RING:null;
   g.state.enemies.find(e=>e.id===spawn.id)!.hp=0;g.advance(.02,{x:0,z:0});
-  return g;
+  g.state.equipment.ringRight=null;
+  g.state.player.maxHp=equippedMaxHealth(g.state);
+  g.state.player.hp=Math.min(g.state.player.hp,g.state.player.maxHp);
+  return GameSession.restore(lucky?restoreLegacyRoll(g,18,'LC1_B_E',0,[12,18]):restoreLegacyRoll(g,12,'none'),world);
  };
  const single=defeat(false),pair=defeat(true),source=pair.bossLoot.waitingDice[0];
  single.state.equipment.ringRight=LUCKY_RING;

@@ -4,9 +4,9 @@ import {RESOURCE_RULES} from '../../combat/common/ClassResource';
 import {COMBAT_BALANCE} from '../../data/combat/CombatBalance';
 import type {GameSession} from '../../core/GameSession';
 import {MATERIAL_TIER_NAMES,materialName,materialStock} from '../../crafting/common/CultivationRewards';
-import {GEM_STATS,GEM_TIERS,GEM_STAT_NAMES,gemBankKey,gemName,gemValueText} from '../../data/gems/Gems';
+import {GEM_STATS,GEM_TIERS,GEM_TIER_NAMES,GEM_STAT_NAMES,gemBankKey,gemName,gemValueText} from '../../data/gems/Gems';
 import {gemText} from '../../gems/locales';
-import {gemArtworkPath} from '../../gems/runtime/GemArtwork';
+import {GEM_ATLAS,gemArtworkPath} from '../../gems/runtime/GemArtwork';
 import {PREPARATION_DESIGN as D} from '../../shared/ui/PreparationTheme';
 import {PreparationSkin as P} from '../../shared/ui/PreparationSkin';
 import {RpgPanel} from '../../shared/ui/RpgPanel';
@@ -33,7 +33,7 @@ type StockItem={
 };
 
 export function backpackStockArtwork(materials:boolean):string[]{
- return materials?[IRON_ART,...GEM_TIERS.map(gemArtworkPath)]:Object.values(SUPPLIES).map(item=>item.groundArt);
+ return materials?[IRON_ART,GEM_ATLAS]:Object.values(SUPPLIES).map(item=>item.groundArt);
 }
 
 function supplyItems(game:GameSession):StockItem[]{
@@ -60,7 +60,7 @@ function materialItems(game:GameSession):StockItem[]{
  for(const tier of GEM_TIERS)for(const stat of GEM_STATS){
   const count=s.gems.bank[gemBankKey(stat,tier)]??0;
   if(count)items.push({id:'gem:'+gemBankKey(stat,tier),name:gemName(tier),group:'gem',kind:GEM_STAT_NAMES[stat],count,
-   image:gemArtworkPath(tier),caption:GEM_STAT_NAMES[stat],
+   image:gemArtworkPath(tier,stat),caption:GEM_STAT_NAMES[stat]+' '+GEM_TIER_NAMES[tier],
    detail:gemText('inventory.units',{count,gems:Math.floor(count/5),remaining:count%5})+'\n'+gemValueText(stat,tier)});
  }
  return items;
@@ -106,10 +106,13 @@ export function renderBackpackStock(hud:Hud,game:GameSession,materials:boolean){
    itemId:item=>'inventory-stock:'+item.id,quality:()=>'普通',
    inspect:(item,inlay)=>showStockPropertyCard(ui,inlay,item),
    decorate:(item,button,content,size,cell)=>{
-    const art=size*(item.caption ? .65 : .86);
-    mountStockArtwork(content,item,art,0,(item.caption?2:-2)*u);
+    // Keep the upper point and rim clear of the quantity, even on three-digit stacks.
+    const gem=item.group==='gem'&&!!item.image;
+    const art=size*(gem ? .56 : item.caption ? .65 : .86);
+    mountStockArtwork(content,item,art,0,(gem?0:item.caption?2:-2)*u);
     if(item.caption||!item.image){
-     const l=ui.text(button,item.caption??item.name,0,item.image?-cell/2+10*u:-4*u,cell-7*u,item.image?16*u:32*u,C.ink,12*u);
+     const captionY=item.image?-cell/2+(gem?9:10)*u:-4*u;
+     const l=ui.text(button,item.caption??item.name,0,captionY,cell-7*u,item.image?16*u:32*u,C.ink,12*u);
      l.enableWrapText=!item.image&&!!item.caption;l.overflow=Label.Overflow.SHRINK;
      l.horizontalAlign=Label.HorizontalAlign.CENTER;l.enableOutline=true;l.outlineColor=C.dark;l.outlineWidth=2;
     }

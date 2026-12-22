@@ -47,7 +47,11 @@ async function compile(dest){
  const symbols=read(path.join(__dirname,'materials.svg'));
  const digest=crypto.createHash('sha256').update(compiled.outputFiles[0].contents).update(dice.outputFiles[0].contents).update(symbols);
  for(const file of webFiles)digest.update(read(path.join(__dirname,file)));
- const art=['equipment/v3/lucky-ring.png',...tables.gem.map(row=>'equipment/gem-jewels-v1/tier-'+row.id+'.png'),
+ // The lab uses individual img elements. Export their crops from the same regions as UiSkin.
+ const {GEM_ATLAS,gemRegions}=require('tsx/cjs/api').require('../../assets/scripts/gems/runtime/GemArtwork.ts',__filename);
+ const sheet=fs.readFileSync(path.join(project,'assets/resources',GEM_ATLAS+'.png'));
+ digest.update(sheet).update(JSON.stringify(gemRegions));
+ const art=['equipment/v3/lucky-ring.png',
   ...['health','focus'].map(kind=>'equipment/supplies-v2/'+kind+'-bottle.png'),
   ...fs.readdirSync(path.join(project,'assets/resources/ui/combat-relief')).filter(f=>/^rpg-.*\.png$/.test(f)).map(f=>'ui/combat-relief/'+f),
   ...['sword','bow','staff','offhand','chest','feet','hands','head','necklace','ring'].map(kind=>'ui/quiet-bronze/rpg-equipment-'+kind+'.png'),
@@ -59,6 +63,12 @@ async function compile(dest){
  const hash=digest.digest('hex').slice(0,10);
  fs.mkdirSync(dest,{recursive:true});
  for(const file of art)fs.copyFileSync(file,path.join(dest,path.basename(file)));
+ const {Resvg}=require('@resvg/resvg-js');
+ const image='<image width="'+sheet.readUInt32BE(16)+'" height="'+sheet.readUInt32BE(20)+'" href="data:image/png;base64,'+sheet.toString('base64')+'"/>';
+ for(const [id,{rect}] of Object.entries(gemRegions)){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+rect.join(' ')+'">'+image+'</svg>';
+  fs.writeFileSync(path.join(dest,path.basename(id)+'.png'),new Resvg(svg).render().asPng());
+ }
  // Existing preview processes may still serve .js as text/plain on Windows.
  for(const file of webFiles)fs.writeFileSync(path.join(dest,file.replace(/\.js$/,'.mjs')),read(path.join(__dirname,file)).replaceAll('__REVISION__',hash).replace('<!--resource-symbols-->',symbols));
  fs.writeFileSync(path.join(dest,'d20.mjs'),dice.outputFiles[0].contents);

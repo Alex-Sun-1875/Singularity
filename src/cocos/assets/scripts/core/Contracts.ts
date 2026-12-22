@@ -10,7 +10,7 @@ export interface InteractionDef extends Point {
   departAfterInspect?: number;
   actor?: string; actorModel?:string; npcId?:string; item?: string; amount?: number; merchant?: string; evidence?: string; check?:string; eventId?:string;
 }
-export interface EnemySpawn extends Point { id: string; kind: 'raider'|'shield'|'archer'|'captain'; hp?: number; contentId?:string; level?:number; bossId?:string; templateId?:string; respawnSeconds?:number; packId?:string;lootChapter?:number; trainingDummy?:boolean; trainingAttacks?:boolean; trainingEnemy?:boolean }
+export interface EnemySpawn extends Point { id: string; kind: 'raider'|'shield'|'archer'|'captain'; hp?: number; contentId?:string; level?:number; bossId?:string; templateId?:string; respawnSeconds?:number; packId?:string;lootChapter?:number;bossDifficulty?:0|1|2; trainingDummy?:boolean; trainingAttacks?:boolean; trainingEnemy?:boolean }
 export interface AreaDef {
   id: string; name: string; subtitle: string; kind: 'town'|'wild'|'camp'|'ruin'|'underground'|'interior';
   palette: 'meadow'|'forest'|'stone'|'marsh'|'cave'|'warm';

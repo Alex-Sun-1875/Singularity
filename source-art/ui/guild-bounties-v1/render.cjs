@@ -27,9 +27,9 @@ function portable(story='preview'){
  const css=read('style.css').replace("--art:url('double-oath.png')","--art:none")
   .replace(/url\('([^']+)'\)/g,(_,f)=>'url('+embed(f)+')')
   +(story==='preview'?'\n.relic,.cover .paint,.ringart,.clue .mini{background-image:url('+embed('double-oath.png')+')}':'');
- const gems=[null,...[1,2,3,4,5].map(t=>embed(resources+'equipment/gem-jewels-v1/tier-'+t+'.png'))];
+ const gems=[null,...[1,2,3,4,5].map(t=>embed('../../equipment/field-kit-icons/gem-jewels-v1/tier-'+t+'.png'))];
  const js=read(story+'.js')
-   .replace("artRoot+'equipment/gem-jewels-v1/tier-'+n+'.png",()=>JSON.stringify(gems)+"[n]+'")
+   .replace("gemRoot+'tier-'+n+'.png",()=>JSON.stringify(gems)+"[n]+'")
    .replace(/skin\+'(rpg-coin-v2|prep-logo-v5)\.png/g,(_,f)=>"'"+embed(skin+f+'.png'));
  const license=read(skin+'rpg-serif-v2-license.txt');
  const html=read(story==='preview'?'index.html':'dice-review.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')

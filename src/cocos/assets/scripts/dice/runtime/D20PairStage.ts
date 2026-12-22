@@ -9,6 +9,7 @@ export class D20PairStage {
  readonly duration=M.pairSettled;
  private readonly sides;
  private readonly winner;
+ get perfectFaces(){return this.winner.face===20?[this.winner]:[];}
  private readonly highlight;
  private frozen=false;
  private sweep=0;
@@ -24,7 +25,7 @@ export class D20PairStage {
    const holder=hud.node('D20Face',root,0,18*u,476*u,304*u);
    const opacity=root.addComponent(UIOpacity);
    const die=new TreasureDie(holder,assets,476*u,304*u,u,side,M.pair,i,finishes[i]);
-   return {root,opacity,die,face,offset:(i-(faces.length-1)/2)*(faces.length===3?1.72:2)};
+   return {root,holder,opacity,die,face,offset:(i-(faces.length-1)/2)*(faces.length===3?1.72:2)};
   });
   this.winner=this.sides[winner];
   // A legendary bounty can compare two dice without a lucky ring.

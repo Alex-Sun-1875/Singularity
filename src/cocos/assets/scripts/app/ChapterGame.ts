@@ -144,6 +144,12 @@ import {roomCameraFrame,visitCameraFrame} from '../navigation/runtime/RoomCamera
 import {skillFramingPoints,rangedCameraFrame} from '../navigation/runtime/RangedCamera';
 import {nearestBoss,bossKind,bossName} from '../combat/common/BossAwareness';
 import {BossDirectory} from '../combat/common/BossDirectory';
+import {mainStoryBoss} from '../data/chapters/MainStoryBosses';
+import {DIFFICULTIES,type Difficulty} from '../data/treasure/BossChests';
+import {unlockedDifficulty,victory} from '../treasure/common/BossVault';
+import {unopenedVictories} from '../treasure/common/BossClaims';
+import {showChallenge} from '../combat/runtime/BossChallengePanel';
+import {BossChestsPanel} from '../combat/runtime/BossChestsPanel';
 import {BossPanel} from '../combat/runtime/BossPanel';
 import {bossText} from '../combat/locales/bosses';
 import {EnemyCombatFeedback} from '../combat/runtime/EnemyCombatFeedback';
@@ -318,7 +324,7 @@ export class ChapterGame extends Component {
   this.automationTime?.flush();
   this.nameEditor?.suspend();this.opening?.suspendName();
   if(this.hud)suspendRedemptionInput(this.hud);
-  this.music?.setSuspended(true);this.combatAudio?.setSuspended(true);this.campaignView?.suspend();this.diceKeys.clear();this.clearInput(true,'background');this.hud?.collapseAutomation();this.sceneInteraction?.update(null,true);this.save();
+  this.d20Panel?.silence();this.music?.setSuspended(true);this.combatAudio?.setSuspended(true);this.campaignView?.suspend();this.diceKeys.clear();this.clearInput(true,'background');this.hud?.collapseAutomation();this.sceneInteraction?.update(null,true);this.save();
  }
  private returnToForeground(){
   if(!this.background)return;this.background=false;this.resetFrameTime=true;
@@ -374,7 +380,7 @@ export class ChapterGame extends Component {
    const sun=new Node('Daylight');scene.addChild(sun);sun.setRotationFromEuler(-55,-35,0);const light=sun.addComponent(DirectionalLight);this.keyLight=light;light.color=new Color(255,240,215);light.illuminance=50000;light.shadowEnabled=true;light.shadowDistance=sys.isMobile?28:45;light.shadowNormalBias=.015;light.shadowPcf=sys.isMobile?1:2;if(sys.isMobile)light.csmLevel=1;
    const globals=scene.globals;globals.ambient.skyColor=new Vec4(.75,.79,.84,1);globals.ambient.skyIllum=25000;globals.ambient.groundAlbedo=new Vec4(.43,.43,.42,1);globals.shadows.enabled=false;globals.shadows.type=1;globals.shadows.shadowMapSize=sys.isMobile?1024:2048;globals.skybox.enabled=false;globals.fog.enabled=false;
    if(this.flatMode&&!this.modelPlayer)this.hud.setFlatPortrait(null);this.loadingScreen.show(.04);this.audio=this.node.addComponent(AudioSource);this.combatAudio=new CombatAudio(this.node,this.platform);this.audioFamily=weaponCombatFamily(this.session.state.equipment.weapon,this.session.state.combat);void this.combatAudio.prepare(this.audioFamily);
-   for(const id of ['step','hit','spell','interact','complete','dice','bells'])resources.load(`audio/${id}`,AudioClip,(err,clip)=>{if(!err)this.sounds.set(id,clip);});
+   for(const id of ['step','hit','spell','interact','complete','bells'])resources.load(`audio/${id}`,AudioClip,(err,clip)=>{if(!err)this.sounds.set(id,clip);});
    input.on(Input.EventType.KEY_DOWN,this.keyDown,this);input.on(Input.EventType.KEY_UP,this.keyUp,this);input.on(Input.EventType.MOUSE_MOVE,this.mouseMove,this);input.on(Input.EventType.MOUSE_DOWN,this.mouseDown,this);input.on(Input.EventType.MOUSE_UP,this.mouseUp,this);input.on(Input.EventType.MOUSE_WHEEL,this.mouseWheel,this);
    for(const type of [Input.EventType.TOUCH_START,Input.EventType.TOUCH_MOVE,Input.EventType.TOUCH_END,Input.EventType.TOUCH_CANCEL] as const)input.on(type,this.movementTouch,this);
    if(DEV)(globalThis as any).__chapter={app:this,areas:AREAS,get state(){return (this as any).app.session.state;},wasm:{setEnabled:setComputationWasmEnabled,inspect:navigationWasmState},inspect:()=>({area:this.session.state.area,actors:this.actors?.inspect(),ready:!!this.actors&&!this.loading&&!this.failure,menu:this.menu,objective:this.session.objective(),errors:this.failure})};
@@ -698,7 +704,7 @@ export class ChapterGame extends Component {
     if(!(await this.travelToArea(fresh.area,target.bossKey))||this.destroyed)return;
     fresh=this.bosses.navigation(this.session,target.bossKey,this.query);if(!fresh){this.say(bossText('blocked'));return;}
    }
-   target=fresh;
+   target={...fresh,bossDifficulty:target.bossDifficulty};
   }
   this.workshopSelection=selection;this.session.endMerchantVisit();
   this.bossTravelArea=this.session.state.area;
@@ -997,6 +1003,11 @@ export class ChapterGame extends Component {
   }
   this.automation.observeLoot(events);
   let saveRequested=this.autosave.observe(events);
+  const won=events.find(e=>e.type==='boss_chests');
+  if(won?.id){
+   saveRequested=true;
+   if(!this.trainingRange&&(!this.automation.active||this.automation.bossChallenge))this.victoryNotice={game:this.session,id:won.id};
+  }
   const preserveExplorationInspect=events.some(event=>event.type==='experience'&&event.category==='exploration');
   let lastExplorationInspection:GameEvent|undefined,lastLevelUp:GameEvent|undefined;
   this.trainingRange?.observe(events);
@@ -1112,9 +1123,50 @@ export class ChapterGame extends Component {
   const view=questReward(this.session.state,before,events,source);
   if(view)this.presentSummary(view);
  }
+ private challenge?:{game:GameSession;id:string;difficulty:Difficulty;details:boolean;object?:InteractionDef;route?:NavigationTarget};
+ private chiefLoot?:BossChestsPanel;
+ private victoryNotice?:{game:GameSession;id:string};
+ private chooseChallenge(id:string,object?:InteractionDef,route?:NavigationTarget){
+  this.challenge={game:this.session,id,object,route,difficulty:0,details:false};
+  this.open('chief');
+ }
+ private chiefAction(command:string){
+  if(this.loading||this.failure||this.trainingRange||this.session.state.status==='dead'||this.session.state.dialogue)return;
+  if(command==='bag'&&this.menu.startsWith('inventory-chests')){
+   const win=unopenedVictories(this.session.state)[0];if(!win)return;
+   this.chiefLoot=new BossChestsPanel(this.session,win,true);this.open('chief-loot');return;
+  }
+  const c=this.challenge,loot=this.chiefLoot;
+  if(this.menu==='chief'&&c?.game===this.session){
+   const [cmd,arg]=command.split(':');
+   if(cmd==='back'&&!c.details){this.challenge=undefined;this.open(c.route?'bosses':'');return;}
+   if(cmd==='back')c.details=false;
+   if(cmd==='detail')c.details=true;
+   if(cmd==='difficulty'&&DIFFICULTIES.includes(Number(arg) as Difficulty))c.difficulty=Number(arg) as Difficulty;
+   if(cmd==='fight'&&!c.details&&c.difficulty<=unlockedDifficulty(this.session.state,c.id)){
+    this.challenge=undefined;
+    this.open('');
+    if(c.route)void this.startNavigation({...c.route,bossDifficulty:c.difficulty});
+    else if(c.object){
+     this.process(this.session.interact(c.object,c.difficulty));this.save();
+    }
+    return;
+   }
+  }else if(this.menu==='chief-loot'&&loot?.game===this.session){
+   const next=loot.action(command,()=>this.save(),this.d20Panel);
+   if(next==='wait')return;
+   if(next==='dismiss'){this.chiefLoot=undefined;this.d20Panel.clear();this.open(loot.fromBag?'inventory-chests':'');return;}
+  }else return;
+  this.modalKey='';this.renderModal();
+ }
  private performInteraction(object:InteractionDef,shopMenu?:string){
   const before=questBalance(this.session.state);
-  const events=this.session.interact(object);
+  if(object.action==='growing_rematch'&&this.session.interactionAvailability(object).available){
+   const id=this.session.state.enemies.find(e=>e.id===object.eventId)?.bossId;
+   if(id&&mainStoryBoss(id)&&!this.automation.active){this.chooseChallenge(id,object);return;}
+  }
+  const route=this.automation.destination;
+  const events=this.session.interact(object,route?.bossKey&&route.objectId===object.id?route.bossDifficulty:0);
   this.npcInteraction=(object.actor||object.npcId)&&(this.session.state.dialogue||events.some(event=>event.type==='shop'))?object:undefined;
   this.receiptForInteraction(before,events,object.label);
   this.process(events,false,shopMenu);
@@ -1272,6 +1324,10 @@ export class ChapterGame extends Component {
    }
    return;
   }
+  if(action.startsWith('chief:')||this.menu==='chief'||this.menu==='chief-loot'){
+   if(action==='close'||action.startsWith('chief:'))this.chiefAction(action==='close'?'back':action.slice(6));
+   return;
+  }
   if(action==='bounty-notice'){
    const game=this.session,s=game.state;
    if(this.menu||this.loading||this.failure||this.trainingRange||this.hud.portrait||s.status==='dead'||s.dialogue||s.dice.active||this.campaignView?.active||s.progression.level<BOUNTY_LEVEL)return;
@@ -1321,7 +1377,7 @@ export class ChapterGame extends Component {
     this.bossDice=undefined;this.d20Panel.clear();this.open(request.fromDirectory?'bosses':'');return;
    }
    if(action==='boss-dice:roll'&&request.stage==='ready'){
-    request.stage='dice';this.play('dice');this.modalKey='';this.renderModal();return;
+    request.stage='dice';this.modalKey='';this.renderModal();return;
    }
    const showResult=action==='boss-dice:result'&&request.stage==='dice'&&this.d20Panel.finished(request.source);
    if(showResult||action==='boss-dice:claim'&&request.stage==='result'){
@@ -1536,6 +1592,9 @@ export class ChapterGame extends Component {
    if(this.bosses.dismiss(key))this.hud.setBossAwareness(null,this.bosses.count||this.session.bossLoot.waitingDice.length);
    const row=this.bosses.find(this.session,key);if(!row){this.say(bossText('outOfRange'));return;}
    const target=this.bosses.navigation(this.session,key,this.session.state.area===row.area?this.query:undefined);if(!target){this.say(bossText('blocked'));return;}
+   if(row.spawn.bossId&&mainStoryBoss(row.spawn.bossId)&&row.state!=='alive'){
+    this.chooseChallenge(row.spawn.bossId,undefined,target);return;
+   }
    this.startNavigation(target);return;
   }
   if(action==='supplies'){if(this.failure||this.menu||this.session.state.dialogue||this.hud.portrait||this.aiming||this.heldAttack||this.campaignView?.active)return;this.hud.toggleSupplyBelt();return;}
@@ -1725,7 +1784,7 @@ export class ChapterGame extends Component {
     this.say(this.saveWarning||welcomeText.failed);this.modalKey='';this.renderModal();return;
    }
    if(result.roll){
-    this.workshopRoll=result.roll;this.play('dice');this.modalKey='';this.renderModal();
+    this.workshopRoll=result.roll;this.modalKey='';this.renderModal();
     const target=result.resultMenu;
     this.predictPages([r=>r.page(this.session,target,'',-1)],0);
     return;
@@ -1944,9 +2003,7 @@ export class ChapterGame extends Component {
    }
    return;
   }
-  if(panel.browse(o,command)){
-   if(command==='trial-single'||command==='trial-pair')this.play('dice');
-  }else{
+  if(!panel.browse(o,command)){
    if(command==='claim'&&o.step==='result'){
     void this.equipOpeningWeapon(panel);return;
    }
@@ -1960,7 +2017,7 @@ export class ChapterGame extends Component {
     this.hasJourney=hadJourney;this.session.state.opening=before;panel.error=this.saveWarning||'保存失败，请检查存储空间后重试';
    }else{
     panel.error='';panel.restore=undefined;
-    if(command==='roll'){panel.rolling=true;this.play('dice');}
+    if(command==='roll')panel.rolling=true;
     if(command==='profession')this.d20Panel.preload();
     if(command==='start'){
      if(!this.quickReturn)this.rememberJourney('');
@@ -2151,7 +2208,7 @@ export class ChapterGame extends Component {
  }
  private showWorkshopRoll(request:string,score:number,resultMenu:string,label:string){
   this.workshopRoll={request,score,resultMenu,label};
-  this.save();this.play('dice');this.modalKey='';this.renderModal();
+  this.save();this.modalKey='';this.renderModal();
  }
  private renderModal(){
   if(!this.hud||this.destroyed)return;
@@ -2211,6 +2268,16 @@ export class ChapterGame extends Component {
    if(this.modalKey!==key){this.modalKey=key;this.hud.show(guide.instruction,body,[{back:true,label:journeyText('block.back'),action:'navigation-blocked:back'},{label:journeyText('block.quests'),action:'journey-current'}]);}return;
   }
   const s=this.session.state,d=s.dialogue;
+  if((this.menu==='chief'||this.menu==='chief-loot')&&!this.loading&&!this.failure&&s.status!=='dead'){
+   const key=[this.menu,this.hud.width,this.hud.height,this.hud.uiUnit].join('|');
+   if(this.modalKey===key)return;
+   this.modalKey=key;this.dicePanel?.clear();
+   if(this.menu==='chief'&&this.challenge?.game===this.session){
+    const c=this.challenge;this.d20Panel.clear();showChallenge(this.hud,this.session,c.id,c.difficulty,c.details);return;
+   }
+   if(this.menu==='chief-loot'&&this.chiefLoot?.game===this.session){this.chiefLoot.render(this.hud,this.d20Panel);return;}
+   this.menu='';
+  }
   if(this.menu==='reward-summary'&&this.rewardSummary&&!this.loading&&!this.failure&&s.status!=='dead'){
    if(this.modalKey!=='reward-summary'){this.modalKey='reward-summary';this.dicePanel?.clear();this.d20Panel.clear();showRewardPanel(this.hud,this.rewardSummary);}
    return;
@@ -2441,6 +2508,10 @@ export class ChapterGame extends Component {
   if(this.workshopRoll){
    if(this.diceKeys.has(e.keyCode))return;this.diceKeys.add(e.keyCode);
    if(e.keyCode===KeyCode.ENTER||e.keyCode===KeyCode.SPACE||e.keyCode===KeyCode.ESCAPE)this.click('workshop-roll:result');
+   return;
+  }
+  if(this.menu==='chief'||this.menu==='chief-loot'){
+   if(e.keyCode===KeyCode.ESCAPE)this.click('chief:back');
    return;
   }
   if(this.menu==='boss-dice'){
@@ -2855,7 +2926,7 @@ export class ChapterGame extends Component {
     const destination=this.automation.destination;
     if(destination?.bossKey&&this.bossTravelArea!==this.session.state.area){
      this.bossTravelArea=this.session.state.area;const fresh=this.bosses.navigation(this.session,destination.bossKey,this.query);
-     if(fresh){this.automation.destination=fresh;this.guideTime=1;}else this.automation.pauseNavigation(bossText('blocked'));
+     if(fresh){this.automation.destination={...fresh,bossDifficulty:destination.bossDifficulty};this.guideTime=1;}else this.automation.pauseNavigation(bossText('blocked'));
     }
     const step=this.automation.update(this.session,this.query,AREAS,Math.min(dt,.1));frame=step.input;
     if(step.bountyReceipt){
@@ -2956,6 +3027,13 @@ export class ChapterGame extends Component {
   this.sceneInteraction?.update(hideInteraction?null:this.interaction().prompt??null,hideInteraction);
   const noticesVisible=!paused&&!this.trainingRange&&!this.hud.automationExpanded&&!this.hud.modal.children.length&&!this.campaignView?.active&&s.status!=='dead';
   // The first simulation step can enqueue the opening weapon and its equip message.
+  if(this.victoryNotice&&noticesVisible&&!this.automation.active&&this.session.canApproachInteraction()&&!s.action){
+   const pending=this.victoryNotice;this.victoryNotice=undefined;
+   const win=pending.game===this.session&&victory(s,pending.id);
+   if(win&&unopenedVictories(s).some(v=>v.id===win.id)){
+    this.chiefLoot=new BossChestsPanel(this.session,win,false);this.open('chief-loot');
+   }
+  }
   if(this.welcomeNotice&&noticesVisible&&!this.hud.hasPickupNotice&&!this.toast){
    if(this.welcomeNotice===this.session)this.say(welcomeText.gift(WELCOME.gems,WELCOME.pets),6,'state.ready');
    this.welcomeNotice=undefined;

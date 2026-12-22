@@ -36,6 +36,8 @@
         "rpg-equipment-showcase-sword-v5.png",
         "rpg-outer-frame-v3.png",
         "gold-frame-capsule-atlas-v1.provenance.json",
+        "double-gold-frame-v6.png",
+        "gold-frame-panel-atlas-v1.png",
         "gold-frame-panel-atlas-v1.provenance.json",
         "hud-panel-atlas-v1.provenance.json",
         "clean-gold-medallion-v11.png",
@@ -316,9 +318,13 @@
       "name": "dice-art"
     },
     {
+      "path": "ui/boss-challenge", "name": "boss-challenge-art",
+      "includeFiles": ["badges.png"]
+    },
+    {
       "path": "ui/boss-awareness",
       "name": "boss-art",
-      "releaseExcludeFiles": ["verify-ash.png", "verify-map3.png", "verify-sails.png"]
+      "includeFiles": ["alpha.png", "boss-entry.png", "captain.png", "golem.png", "row.png", "row-selected.png", "tool-face.png"]
     },
     {
       "path": "chapters/chapter-01/bosses/hrag",
@@ -329,6 +335,7 @@
     }
   ],
   "collections": [
+    {"path": "ui/boss-scenes", "namePrefix": "boss-scene-", "includeFiles": ["scene.png"], "releaseExcludeFolders": ["ash", "sails"]},
     {
       "path": "flat2d/characters",
       "namePrefix": "cast-",
@@ -624,12 +631,12 @@
     },
     {
       "name": "boot-ui",
+      "excludeSources": ["ui/quiet-bronze/double-gold-frame-v6.png"],
       "sources": [
         "ui/quiet-bronze/leather-inset-v8.png",
         "ui/quiet-bronze/rpg-forge-header-rule-v7.png",
         "ui/quiet-bronze/hud-panel-atlas-v1.png",
         "ui/quiet-bronze/hud-feedback-atlas-v1.png",
-        "ui/quiet-bronze/gold-frame-panel-atlas-v1.png",
         "ui/quiet-bronze/rpg-serif-v2.ttf",
         "ui/quiet-bronze/unified-gold-ring-v16.png",
         "ui/quiet-bronze/hud-skill-face-v19.png",
@@ -764,6 +771,10 @@
     {"name": "loading-highlands", "sources": ["ui/loading/split-peaks.jpg"]},
     {"name": "loading-riverbend", "sources": ["ui/loading/storm-estuary.jpg"], "excludeFromRelease": true},
     {
+      "name": "dice-sounds",
+      "sources": ["audio/dice.wav", "audio/dice-*.wav"]
+    },
+    {
       "name": "boot-sounds",
       "sources": [
         "audio/step.wav",
@@ -771,7 +782,6 @@
         "audio/spell.wav",
         "audio/interact.wav",
         "audio/complete.wav",
-        "audio/dice.wav",
         "audio/bells.wav"
       ]
     }

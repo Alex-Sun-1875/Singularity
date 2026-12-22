@@ -1,11 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {challengeBadge,rewardRegions} from '../assets/scripts/shared/ui/RewardAtlas';
+import {MAIN_STORY_BOSSES} from '../assets/scripts/data/chapters/MainStoryBosses';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {GUIDE_TOPICS,OPENING_BANDS,OPENING_FAMILIES,OPENING_HAIR,type OpeningJourney} from '../assets/scripts/data/chapters/chapter-01/OpeningJourney';
 import {openingArtwork,openingArtPath,openingWeaponArt} from '../assets/scripts/progression/runtime/OpeningArtwork';
 import {PREPARATION_SKINS} from '../assets/scripts/shared/ui/PreparationTheme';
+
+test('challenge textures keep one runtime size and three non-overlapping badge cells',()=>{
+ const dimensions=(asset:string)=>{
+  const png=readFileSync('assets/resources/'+asset+'.png');
+  return [png.readUInt32BE(16),png.readUInt32BE(20)];
+ };
+ for(const boss of Object.keys(MAIN_STORY_BOSSES))assert.deepEqual(dimensions('ui/boss-scenes/'+boss+'/scene'),[640,640]);
+ const badges='ui/boss-challenge/badges';
+ assert.deepEqual(dimensions(badges),[576,192]);
+ for(let i=0;i<3;i++)assert.deepEqual(rewardRegions[challengeBadge(i)],{path:badges,rect:[192*i,0,192,192]});
+});
 
 test('the first opening screen prepares every portrait without requesting later pages',()=>{
  const paths=new Set(openingArtwork({step:'appearance',hair:'nero'}));
@@ -120,7 +133,24 @@ with tempfile.TemporaryDirectory() as output:
             for f in group_files:
                 assert 'ui/quiet-bronze/'+f.stem+'/texture' in routes, f
         boot_ui = {f.name for f in r.selective_sources(groups['boot-ui'])}
-        assert {'double-gold-frame-v6.png','gold-frame-panel-atlas-v1.png','leather-inset-v8.png','rpg-forge-header-rule-v7.png'} <= boot_ui
+        assert {'double-gold-inset-v6.png','leather-inset-v8.png','rpg-forge-header-rule-v7.png'} <= boot_ui
+        obsolete = {'double-gold-frame-v6.png','gold-frame-panel-atlas-v1.png'}
+        assert not (obsolete & boot_ui) and obsolete <= ui_exclusions
+        assert all('ui/quiet-bronze/'+Path(n).stem+'"' not in routes for n in obsolete)
+        assert (r.RESOURCE_ROOT/'ui/treasure-v2/double-gold-reward-v1.png').is_file()
+        def shipped_pngs(name):
+            pack = packs[name]
+            base = r.RESOURCE_ROOT / pack['path']
+            return {p.relative_to(base).as_posix() for p in base.rglob('*.png')} - set(r.pack_exclusions(pack))
+        assert {k for k in shipped_pngs('equipment-art') if k.startswith('gem-')} == {'gem-jewels-v2.png'}
+        assert not any(k.startswith('verify-') for k in shipped_pngs('boss-art'))
+        assert shipped_pngs('boss-challenge-art') == {'badges.png'}
+        scenes = {n for n in packs if n.startswith('boss-scene-')}
+        expected = {'nailos','mordran','gareth','hrag'} | ({'ash','sails'} if mode == 'test' else set())
+        assert scenes == {'boss-scene-'+n for n in expected}
+        assert all(shipped_pngs(n) == {'scene.png'} for n in scenes)
+        if mode == 'release':
+            assert {'ui/boss-scenes/ash','ui/boss-scenes/sails'} <= set(profile['excludedResourceTrees'])
         assert not {'double-gold-frame-rpg-v4.png','unified-gold-panel-v13.png'} & boot_ui
         for folder, prefix, shared, third in [
             ('expedition/interiors', 'indoor', 'house store archive crypt derelict herbs gears gilded', 'lamp bell-hall bell-crypt'),

@@ -1,8 +1,11 @@
-import type {Node} from 'cc';
-import {UiSkin} from '../../shared/ui/UiSkin';
+import {GEM_STATS,GEM_TIERS,type GemStat} from '../../data/gems/Gems';
 
-// Gem color and cut identify tier. The saved stat is independent.
-export const gemArtworkPath=(tier:number)=>'equipment/gem-jewels-v1/tier-'+tier;
-export function mountGemArtwork(parent:Node,tier:number,size:number){
- const icon=UiSkin.sprite(parent,gemArtworkPath(tier),size,size);icon.node.name='GemCrystalArtwork';return icon.node;
-}
+export const GEM_ATLAS='equipment/gem-jewels-v2';
+export const gemArtworkPath=(tier:number,stat:GemStat)=>GEM_ATLAS+'/'+stat+'-'+tier;
+
+// Rows select crystal color, columns select the cut and metalwork.
+const tile=200,offset=12;
+export const gemRegions:Record<string,{path:string;rect:readonly [number,number,number,number]}>={};
+GEM_STATS.forEach((stat,row)=>GEM_TIERS.forEach((tier,column)=>{
+ gemRegions[gemArtworkPath(tier,stat)]={path:GEM_ATLAS,rect:[offset+tile*column,offset+tile*row,tile,tile]};
+}));

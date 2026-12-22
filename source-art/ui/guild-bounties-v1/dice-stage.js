@@ -8,11 +8,11 @@ const DiceStage=(()=>{
   ring:loadArt('lucky-ring.png'),
   sword:loadArt('../../../src/cocos/assets/resources/equipment/v3/runtime-icons/art_sword_3.png'),
   legend:loadArt('../../../src/cocos/assets/resources/equipment/v3/runtime-icons/art_sword_4.png'),
-  1:loadArt('../../../src/cocos/assets/resources/equipment/gem-jewels-v1/tier-1.png'),
-  2:loadArt('../../../src/cocos/assets/resources/equipment/gem-jewels-v1/tier-2.png'),
-  3:loadArt('../../../src/cocos/assets/resources/equipment/gem-jewels-v1/tier-3.png'),
-  4:loadArt('../../../src/cocos/assets/resources/equipment/gem-jewels-v1/tier-4.png'),
-  5:loadArt('../../../src/cocos/assets/resources/equipment/gem-jewels-v1/tier-5.png')
+  1:loadArt('../../equipment/field-kit-icons/gem-jewels-v1/tier-1.png'),
+  2:loadArt('../../equipment/field-kit-icons/gem-jewels-v1/tier-2.png'),
+  3:loadArt('../../equipment/field-kit-icons/gem-jewels-v1/tier-3.png'),
+  4:loadArt('../../equipment/field-kit-icons/gem-jewels-v1/tier-4.png'),
+  5:loadArt('../../equipment/field-kit-icons/gem-jewels-v1/tier-5.png')
  };
  const loaded=Promise.all([...Object.values(icons).map(i=>i.decode()),field.decode(),veil.decode(),button.decode(),document.fonts.load('16px Rpg')]);
  const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>{const f=clamp(x);return f*f*(3-2*f)};

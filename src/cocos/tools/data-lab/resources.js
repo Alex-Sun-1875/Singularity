@@ -20,6 +20,14 @@ const materials=new Set(['rune','core','drill','essence']);
 export const chestArt=tier=>'chest'+['','-bronze','-silver','','-dragon','-divine'][tier]+'-closed';
 export const guildChestArt=name=>chestArt(['','普通','精良','稀有','史诗','神铸'].indexOf(name));
 export const equipmentArt=slot=>slot?'rpg-equipment-'+(slot.startsWith('ring')?'ring':slot):'gift';
+export function gemSource(tier,stat){
+ return './'+stat+'-'+tier+'.png?v=__REVISION__';
+}
+export function artSource(name){
+ const tier=/^tier-([1-5])$/.exec(name);
+ if(tier)return gemSource(tier[1],document.querySelector('#inputs [name=stat]')?.value||'power');
+ return './'+name+'.png?v=__REVISION__';
+}
 export function picture(key){
  const ns='http://www.w3.org/2000/svg';
  let image;
@@ -33,7 +41,7 @@ export function picture(key){
  }else{
   image=document.createElement('img');
   image.alt='';
-  image.src='./'+(pictures[key]||key)+'.png?v=__REVISION__';
+  image.src=artSource(pictures[key]||key);
  }
  image.setAttribute('class','resource');
  image.setAttribute('aria-hidden','true');
@@ -53,6 +61,7 @@ const labels={
  'Ⅰ 级':'tier-1','Ⅱ 级':'tier-2','Ⅲ 级':'tier-3','Ⅳ 级':'tier-4','Ⅴ 级':'tier-5'
 };
 export function labelArt(name){
+ if(['武器宝箱','灵石宝箱','灵宠宝箱'].includes(name))return chestArt({'武器宝箱':5,'灵石宝箱':3,'灵宠宝箱':4}[name]);
  const tier=/^([1-5]) 级宝石$/.exec(name);
  return tier?'tier-'+tier[1]:Object.hasOwn(labels,name)?labels[name]:null;
 }
@@ -73,6 +82,7 @@ export function statArt(id,result){
   case 'combat':return ['hit','level','rpg-equipment-sword','armor'];
   case 'skills':return result.passive?[result.skillArt,'book','level','rank']:[result.skillArt,result.resourceKind||'power','timer','target'];
   case 'growth':return ['xp','hit','calendar','strength'];
+  case 'boss-chests':return ['hit',chestArt(3),'rank',chestArt(5)];
   case 'economy':return ['gold','gold','gold','gold'];
   case 'maps':return ['home','door','hit',chestArt(1)];
   case 'pets':return ['gold','essence','bond','rank'];

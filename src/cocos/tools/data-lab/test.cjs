@@ -486,6 +486,11 @@ async function test(){
   assert(await sample.isHidden());
   assert.match(await page.locator('#gem-unlock').innerText(),/按 5 级上限试算/);
   await page.locator('[name=stat]').selectOption('criticalChance');
+  for(const [id,tier] of [['material',4],['product',5]]){
+   const gem=page.locator('#gem-'+id+' img').first();
+   await gem.evaluate(img=>img.decode());
+   assert.match(await gem.getAttribute('src'),new RegExp('criticalChance-'+tier+'[.]png'));
+  }
   assert.match(await page.locator('#gem-effect').innerText(),/%/);
   await page.emulateMedia({reducedMotion:'reduce'});
   await simulate.tap();

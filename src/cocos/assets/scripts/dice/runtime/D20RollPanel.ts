@@ -1,5 +1,5 @@
 import {rewardArt} from '../../shared/ui/RewardAtlas';
-import {BlockInputEvents,Label,Node,isValid,sys} from 'cc';
+import {BlockInputEvents,EffectAsset,Label,Node,isValid,sys} from 'cc';
 import type {Hud} from '../../app/Hud';
 import {GoldMenuButton} from '../../shared/ui/GoldMenuButton';
 import {rewardIcon,type RewardItem} from '../../shared/ui/RewardPanel';
@@ -11,11 +11,14 @@ import {loadTreasureDie,TREASURE_ART,TreasureDie,type TreasureDieAssets} from '.
 
 import {D20BatchStage} from './D20BatchStage';
 import {D20PairStage} from './D20PairStage';
-import {D20Motion} from './D20Motion';
+import {gameResources} from '../../shared/assets/GameResources';
+import {D20Motion,D20Reveal} from './D20Motion';
+import {D20Perfect,type PerfectCaption} from './D20Perfect';
+import {D20Sound,throwSound} from './D20Sound';
 
 const ROLL_MOTION_MS=D20Motion.single,RESULT_PAUSE_MS=D20Motion.settled-ROLL_MOTION_MS;
 type RollTiming={rollMs:number;settledMs:number};
-type Motion={id:string;score:number;batch?:number[][];side:number;elapsed:number;finished:boolean;timing?:RollTiming;second?:number;third?:number;lucky?:boolean};
+type Motion={id:string;score:number;batch?:number[][];side:number;elapsed:number;finished:boolean;timing?:RollTiming;second?:number;third?:number;lucky?:boolean;still?:boolean;started?:boolean;announced?:boolean};
 
 function luckyDiceCrest(parent:Node,x:number,y:number,width:number){
  const crest=UiSkin.sprite(parent,TREASURE_ART+'lucky-crest',width,width*72/372);
@@ -33,6 +36,10 @@ export class D20RollPanel {
  private assets?:TreasureDieAssets;
  private pending?:Promise<TreasureDieAssets>;
  private side=1;
+ private perfect?:D20Perfect;
+ private effect?:EffectAsset;
+ private loadingEffect=false;
+ private readonly sound=new D20Sound();
  private destroyed=false;
  private reportedLoadError=false;
  constructor(private readonly hud:Hud){}
@@ -46,7 +53,21 @@ export class D20RollPanel {
   }).catch(error=>{this.pending=undefined;throw error;});
  }
  private report(error:unknown){if(!this.reportedLoadError){this.reportedLoadError=true;console.warn('[Rewards] Animation artwork unavailable',error);}}
+ private warm(motion?:Motion){
+  this.sound.preload(motion?throwSound(!!motion.timing,motion.batch,motion.second,motion.third):'dice');
+  this.sound.preload('dice-perfect');
+  if(this.effect||this.loadingEffect)return;
+  this.loadingEffect=true;
+  gameResources.load(TREASURE_ART+'perfect',EffectAsset,(error,effect)=>{
+   this.loadingEffect=false;
+   if(this.destroyed||error)return;
+   effect.addRef();this.effect=effect;
+   this.perfect?.attach(effect);
+  });
+ }
+ silence(){this.sound.stop();}
  preload(){
+  this.warm();
   if(this.assets)return;
   return this.pending??this.prepare().catch(error=>this.report(error));
  }
@@ -96,8 +117,11 @@ export class D20RollPanel {
   }
   // Keep the top of the settled dice clear of the crest and caption in short viewports.
   const compression=Math.max(0,303-h/u),stageScale=motion.batch?1:Math.max(.58,1-compression/(crest?275:420));
-  const header=motion.batch?(crest?94:64)*u:0;
-  const host=this.hud.node('D20RollStage',root,x,top-(h+header)/2-(motion.batch?0:((crest?12:0)+(1-stageScale)*56)*u),w,h-header);
+  // Keep the same stage dimensions on ordinary throws. Reserve space for the
+  // caption in every batch, without revealing a winning result before it stops.
+  const header=motion.batch?(crest?86:61)*u:0;
+  const stageH=motion.batch?Math.max(h*.4,h-header-51*u):h;
+  const host=this.hud.node('D20RollStage',root,x,top-header-stageH/2-(motion.batch?0:((crest?12:0)+(1-stageScale)*56)*u),w,stageH);
   host.setScale(stageScale,stageScale,1);
   const hit=Math.max(48*u,this.hud.touchTargetSize);
   const reveal=action?this.hud.node(action,root,x,bottom+hit/2,180*u,hit):undefined;
@@ -115,13 +139,16 @@ export class D20RollPanel {
    }
    reveal.active=false;
   }
-  this.mountRoll(root,host,w,h-header,u,motion,reveal,crest);
+  const compact=!!prizes?.length;
+  this.mountRoll(root,host,w,stageH,u,motion,{parent:root,x,y:bottom+(compact?94:81)*u,size:(compact?20:29)*u},reveal,crest);
  }
 
  skip(){
   const motion=this.motion;
   if(!this.die||!motion||motion.finished)return;
-  motion.elapsed=this.die.duration;this.die.draw(motion.score,motion.elapsed);
+  this.sound.stop();
+  motion.still=true;
+  motion.elapsed=this.die.duration;this.die.draw(motion.score,motion.elapsed);this.showPerfect(motion);
  }
 
  /** An embedded stage keeps the committed throw in the scene across layout changes. */
@@ -133,12 +160,20 @@ export class D20RollPanel {
   this.root=host;
   this.reveal=example?.reveal;
   if(this.reveal)this.reveal.active=false;
-  this.mountRoll(host,host,w,h,u,this.motion,this.reveal);
+  this.mountRoll(host,host,w,h,u,this.motion,{parent:host,x:0,y:-h*.39,size:(example?23:20)*u},this.reveal);
  }
- private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,reveal?:Node,crest?:Node){
+ /** Different chest tiers can mix gold-only and lucky pairs in a single batch. */
+ rollChests(host:Node,w:number,h:number,u:number,id:string,batch:number[][],reveal:Node,crest?:Node){
+  if(this.motion?.id!==id)this.motion={id,score:batch[0][0],side:1,elapsed:0,finished:this.hud.reducedMotion,batch};
+  this.root=host;this.reveal=reveal;reveal.active=false;
+  this.mountRoll(host,host,w,h,u,this.motion,{parent:host,x:0,y:-h/2-10*u,size:18*u},reveal,crest);
+ }
+ private mountRoll(root:Node,host:Node,w:number,h:number,u:number,motion:Motion,caption:PerfectCaption,reveal?:Node,crest?:Node){
+  this.warm(motion);
   // Fetch the two sheets during the committed throw. Results still work if a load needs retrying.
   for(const tile of ['die','vault'])void UiSkin.frame(rewardArt(tile),0,root).catch(()=>{});
   const cleanup=this.disposeRoot=()=>{
+   this.perfect?.destroy();this.perfect=undefined;this.sound.stop();
    this.hud.modalDisposers.delete(cleanup);this.die?.destroy();this.die=undefined;this.reveal=undefined;this.root=undefined;this.disposeRoot=undefined;
   };
   this.hud.modalDisposers.add(cleanup);
@@ -149,6 +184,18 @@ export class D20RollPanel {
     ?new TreasureDie(host,assets,w,h,u,motion.side,motion.timing?.rollMs??ROLL_MOTION_MS)
     :new D20PairStage(this.hud,host,assets,u,motion.score,motion.second,motion.third,motion.lucky,crest);
    this.die.draw(motion.score,motion.finished?this.die.duration:motion.elapsed);
+   const faces=this.die instanceof TreasureDie?(motion.score===20?[{holder:host,die:this.die}]:[]):this.die.perfectFaces;
+   if(faces.length){
+    const start=D20Reveal.start(this.die.duration,motion.batch,motion.second);
+    this.perfect=new D20Perfect(this.hud,faces,caption,!!motion.batch,!!crest||!!motion.lucky,start);
+    if(this.effect)this.perfect.attach(this.effect);
+   }
+   if(!motion.started){
+    motion.started=true;
+    if(motion.finished)motion.still=true;
+    else this.sound.roll(root,throwSound(!!motion.timing,motion.batch,motion.second,motion.third));
+   }
+   this.showPerfect(motion);
    if(motion.finished&&reveal)reveal.active=true;
   };
   const fallback=(error:unknown)=>{
@@ -162,15 +209,31 @@ export class D20RollPanel {
   else void this.prepare().then(mount).catch(fallback);
  }
 
+ private showPerfect(motion:Motion){
+  const perfect=this.perfect;
+  if(!perfect||perfect.complete)return;
+  const age=motion.still?D20Reveal.end:motion.elapsed-perfect.start;
+  if(age<0)return;
+  perfect.draw(age);
+  if(!motion.announced&&this.root){
+   motion.announced=true;
+   this.sound.perfect(this.root);
+  }
+ }
  update(dt:number){
-  const die=this.die,motion=this.motion;if(!die||!motion||motion.finished)return;
+  const die=this.die,motion=this.motion;if(!die||!motion)return;
+  if(motion.finished&&(!this.perfect||this.perfect.complete))return;
   const settled=!motion.batch&&motion.second===undefined?(motion.timing?.settledMs??RESULT_PAUSE_MS):0;
   const previous=motion.elapsed;motion.elapsed+=1000*dt;
+  if(previous<120&&motion.elapsed>=120)this.sound.expire();
   if(previous<die.duration)die.draw(motion.score,Math.min(motion.elapsed,die.duration));
-  if(motion.elapsed>=die.duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}
+  this.showPerfect(motion);
+  // Only the opening tutorial auto-advances. Interactive rolls keep the original button timing.
+  if(!this.reveal&&this.perfect&&!this.perfect.complete)return;
+  if(!motion.finished&&motion.elapsed>=die.duration+settled){motion.finished=true;if(this.reveal)this.reveal.active=true;}
  }
  clear(){this.disposeRoot?.();this.motion=undefined;}
  destroy(){
-  this.destroyed=true;this.clear();this.assets?.carving.decRef();this.assets?.effect.decRef();this.assets=undefined;
+  this.destroyed=true;this.clear();this.sound.destroy();this.effect?.decRef();this.effect=undefined;this.assets?.carving.decRef();this.assets?.effect.decRef();this.assets=undefined;
  }
 }

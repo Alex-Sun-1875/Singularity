@@ -250,7 +250,6 @@ def frame_pair_atlases():
     """Shared frame pairs at original RGBA size, retaining native nine-slicing."""
     paths, regions = {}, {}
     for shape, height, names in [
-        ('panel', 512, ['double-gold-inset-v6', 'double-gold-frame-v6']),
         ('capsule', 128, ['menu-pill-inset-v5', 'menu-pill-frame-v5']),
     ]:
         atlas = Image.new('RGBA', (516 * len(names), height + 4))

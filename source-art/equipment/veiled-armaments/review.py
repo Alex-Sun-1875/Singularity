@@ -8,7 +8,7 @@ import art_work
 ART_OUT = art_work.output(__file__)
 
 D=Path(__file__).resolve().parent
-root=D.parents[2]/'src/cocos/assets/resources/equipment/gem-jewels-v1'
+root=D.parent/'field-kit-icons/gem-jewels-v1'
 def font(n,b=False):return ImageFont.truetype('C:/Windows/Fonts/'+('msyhbd.ttc' if b else 'msyh.ttc'),n)
 im=Image.new('RGB',(1100,572),'#17191e');draw=ImageDraw.Draw(im)
 draw.text((40,28),'宝石与镶口',font=font(33,True),fill='#ede5d8');draw.text((1058,48),'剑与火   /   装备美术',font=font(17),anchor='rm',fill='#bcb19d')

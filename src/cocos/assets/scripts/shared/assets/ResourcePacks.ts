@@ -225,6 +225,18 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "cast-u2-4"
   },
   {
+    "prefix": "ui/boss-scenes/mordran/",
+    "bundle": "boss-scene-mordran"
+  },
+  {
+    "prefix": "ui/boss-scenes/gareth/",
+    "bundle": "boss-scene-gareth"
+  },
+  {
+    "prefix": "ui/boss-scenes/nailos/",
+    "bundle": "boss-scene-nailos"
+  },
+  {
     "prefix": "actors/appearance-v3/",
     "bundle": "hero-appearance"
   },
@@ -237,6 +249,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "native-materials"
   },
   {
+    "prefix": "ui/boss-scenes/sails/",
+    "bundle": "boss-scene-sails"
+  },
+  {
     "prefix": "actors/props-native/",
     "bundle": "native-weapons"
   },
@@ -247,6 +263,14 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
   {
     "prefix": "flat2d/waypoints-v1/",
     "bundle": "waystones"
+  },
+  {
+    "prefix": "ui/boss-scenes/hrag/",
+    "bundle": "boss-scene-hrag"
+  },
+  {
+    "prefix": "ui/boss-scenes/ash/",
+    "bundle": "boss-scene-ash"
   },
   {
     "prefix": "ui/skill-paintings/",
@@ -263,6 +287,10 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
   {
     "prefix": "ui/boss-awareness/",
     "bundle": "boss-art"
+  },
+  {
+    "prefix": "ui/boss-challenge/",
+    "bundle": "boss-challenge-art"
   },
   {
     "prefix": "audio/combat-v12/",
@@ -2395,14 +2423,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "boot-ui",
     "uuid": "c131132a-46cf-426a-a772-14db77c9f9f1@6c48a"
   },
-  "ui/quiet-bronze/double-gold-frame-v6": {
-    "bundle": "boot-ui",
-    "uuid": "9d7fa2d5-1a02-451a-ae76-ddc12f8b9d7b"
-  },
-  "ui/quiet-bronze/double-gold-frame-v6/texture": {
-    "bundle": "boot-ui",
-    "uuid": "9d7fa2d5-1a02-451a-ae76-ddc12f8b9d7b@6c48a"
-  },
   "ui/quiet-bronze/double-gold-inset-v6": {
     "bundle": "boot-ui",
     "uuid": "f1a2579f-1ce1-4a8f-bbe8-fc69baf9308b"
@@ -2474,14 +2494,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "ui/quiet-bronze/gold-frame-capsule-atlas-v1/texture": {
     "bundle": "boot-ui",
     "uuid": "6af547b0-2eb0-59a1-a8ec-a16460b70eb0@6c48a"
-  },
-  "ui/quiet-bronze/gold-frame-panel-atlas-v1": {
-    "bundle": "boot-ui",
-    "uuid": "1a802fe7-9289-5ec3-902b-2dc41b45e6f6"
-  },
-  "ui/quiet-bronze/gold-frame-panel-atlas-v1/texture": {
-    "bundle": "boot-ui",
-    "uuid": "1a802fe7-9289-5ec3-902b-2dc41b45e6f6@6c48a"
   },
   "ui/quiet-bronze/hud-feedback-atlas-v1": {
     "bundle": "boot-ui",
@@ -3155,6 +3167,34 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "loading-riverbend",
     "uuid": "ff52c8e7-b4ef-4d24-9e5f-dca0b6098881@6c48a"
   },
+  "audio/dice-batch": {
+    "bundle": "dice-sounds",
+    "uuid": "eb7c355f-5ce2-459b-baae-a820d2344333"
+  },
+  "audio/dice-boss": {
+    "bundle": "dice-sounds",
+    "uuid": "5e7da9e6-a7a9-4011-8fed-73e22c91d706"
+  },
+  "audio/dice-lucky-batch": {
+    "bundle": "dice-sounds",
+    "uuid": "cfd85818-daa4-4a33-9ad4-f49e22337421"
+  },
+  "audio/dice-pair": {
+    "bundle": "dice-sounds",
+    "uuid": "40a65703-79f8-4353-81ec-ccd8eb799f3a"
+  },
+  "audio/dice-perfect": {
+    "bundle": "dice-sounds",
+    "uuid": "0a51eea6-47d9-4803-837e-4891a280a43f"
+  },
+  "audio/dice-triple": {
+    "bundle": "dice-sounds",
+    "uuid": "1a1e9993-1b5e-47bc-a668-7c21f20da0ad"
+  },
+  "audio/dice": {
+    "bundle": "dice-sounds",
+    "uuid": "d5e3914c-3f23-48e6-8727-0c2c8cf1a439"
+  },
   "audio/bells": {
     "bundle": "boot-sounds",
     "uuid": "4a55f8fe-b4ef-413a-9f6d-68cd56868c9d"
@@ -3162,10 +3202,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "audio/complete": {
     "bundle": "boot-sounds",
     "uuid": "8b4d5646-be18-4349-a11a-cde8a2b8d9b2"
-  },
-  "audio/dice": {
-    "bundle": "boot-sounds",
-    "uuid": "d5e3914c-3f23-48e6-8727-0c2c8cf1a439"
   },
   "audio/hit": {
     "bundle": "boot-sounds",

@@ -1,3 +1,4 @@
+import {BOSS_DAMAGE,BOSS_DROPS,bossChances} from '../../assets/scripts/data/treasure/BossChests';
 import {COMBAT_SKILL_ICONS} from '../../assets/scripts/combat/runtime/CombatSkillIcons';
 import {PROFILES} from '../../assets/scripts/data/combat/CombatParameters';
 import {PET_SKILLS,PET_RESEARCH_COSTS,PET_PROMOTIONS,petSignatureGrowth,PET_POLICY} from '../../assets/scripts/data/pets/Pets';
@@ -265,6 +266,15 @@ add('economy','章节经济','coins','data/economy/Economy',[ch,num('share','探
  columns:['章节','主线','首领','固定','探索上限','预计总额','状态'],
  rows:CHAPTER_ECONOMY.map(x=>[x.chapter,x.main,x.boss,x.fixed,x.exploration,expected(x),x.released?'测试开放':'规划中']),picked:chapter-1,
  note:'按各章完整预算计算，主线、首领、固定奖励计满。普通击杀、重复悬赏和商店支出另计。'};
+});
+
+add('boss-chests','首领宝箱','box','data/treasure/BossChests',[ch,choose('difficulty','首领难度',[[0,'普通'],[1,'困难'],[2,'史诗']],2)],
+ ({chapter,difficulty})=>{
+ const p=bossChances(difficulty,chapter);
+ return {stats:[['首领伤害',BOSS_DAMAGE[difficulty],'%'],['三箱同时掉落',p.three,'%'],['史诗及以上武器',p.high,'%'],['神器',p.quality.神器,'%']],
+ columns:['类别','未掉落','普通','精良','稀有','史诗','神铸'],
+ rows:BOSS_DROPS[difficulty].map((r,i)=>[['武器','灵石','灵宠'][i],...r.map(n=>n*5+'%')]),
+ note:'每行分别判定。武器基础概率按单次开箱计算，未计保底和首通附奖。'+Object.entries(p.quality).map(([q,n])=>q+' '+n+'%').join(' · ')};
 });
 
 add('maps','地图资源','map','data/world/WorldData',[choose('area','地点',Object.values(AREAS).map(a=>[a.id,a.name+' / '+a.id]),'S01-T1')],

@@ -1,3 +1,5 @@
+import {recordVictory,validateVictories,victories,victoryBoxes} from '../../treasure/common/BossVault';
+import {opening} from '../../treasure/common/GuildVault';
 import {BOSS_LOOT_POLICY} from '../../data/equipment/BossDrops';
 export {BOSS_LOOT_POLICY};
 import {verification,interval,ROUND,INTERVAL} from '../../debug/common/QuickState';
@@ -199,10 +201,13 @@ export class BossLoot {
     const source=mainBossEquipmentSource(main.chapter,reward.group);
     if(s.receipts[source]!==undefined)continue;
     s.receipts[source]=reward.item;s.receipts[source+':meta']=JSON.stringify([1,style,e.id]);
-    this.host.grant(reward.item,source,e);
+    // Bind the first-clear item now. The weapon chest delivers it on opening.
    }
   }
-  this.draw(e,chapter,inMainArena?MAIN_DICE:ELITE_DICE);
+  if(inMainArena){
+   const v=recordVictory(s,e,mainRewardStyle(s,main.chapter));
+   this.host.emit('boss_chests',undefined,{id:v.id});
+  }else this.draw(e,chapter,ELITE_DICE);
   s.receipts[`${key}:life`]=cycle;
   const now=this.host.now(),observed=bossTimeSeconds(s,now);
   s.receipts[CLOCK]=observed;
@@ -264,7 +269,13 @@ function validChoice(s:GameState,id:string,data:BossRecord){
 export function validBossEquipmentSource(s:GameState,id:string,source:string){const data=readBossRecord(s,source);return !!data&&data.r.result===id&&(!isDice(data.m[0])||s.receipts[source+':dice-state']===2)&&validChoice(s,id,data);}
 export function validateBossLoot(s:GameState){
  const fail=()=>{throw new Error('无效的Boss战利品或刷新记录');};
- for(const key of Object.keys(s.receipts))if(key.startsWith('boss:fixed:')){const source=key.endsWith(':meta')?key.slice(0,-5):key,item=s.receipts[source];if(typeof item!=='string'||!validMainBossEquipmentSource(s,item,source)||!s.inventory[item]&&!s.groundLoot.some(d=>d.item===item&&d.source===source))return fail();}
+ const latestChest=validateVictories(s),pendingFixed=new Set<string>();
+ for(const v of victories(s)){
+  const b=mainStoryBoss(v.boss)!;
+  if(!v.cycle&&b.final&&!opening(s,victoryBoxes(s,v)[0].id)?.paid)
+   for(const reward of mainBossEquipment(b.chapter,v.style))pendingFixed.add(mainBossEquipmentSource(b.chapter,reward.group));
+ }
+ for(const key of Object.keys(s.receipts))if(key.startsWith('boss:fixed:')){const source=key.endsWith(':meta')?key.slice(0,-5):key,item=s.receipts[source];if(typeof item!=='string'||!validMainBossEquipmentSource(s,item,source)||!pendingFixed.has(source)&&!s.inventory[item]&&!s.groundLoot.some(d=>d.item===item&&d.source===source))return fail();}
  for(const main of PLAYABLE_CHAPTERS){const enemy=(s.area===main.arena?s.enemies:s.encounters[main.arena]??[]).find(e=>e.bossId===main.boss);if(enemy&&s.receipts[`kill:${main.arena}:${enemy.id}`]===true)for(const reward of mainBossEquipment(main.id,'WAR')){if(typeof s.receipts[mainBossEquipmentSource(main.id,reward.group)]!=='string')return fail();}}
  for(const [key,value]of Object.entries(s.receipts))if(key.startsWith('boss:v3:')){
   if(key.endsWith(':meta')){if(typeof value!=='string'||value.length>300||!s.dropRolls[key.slice(0,-5)])return fail();continue;}
@@ -297,6 +308,10 @@ export function validateBossLoot(s:GameState){
  for(const [key,value] of Object.entries(s.receipts)){
   if(key.startsWith(bossDiceReservation(''))&&reservations.get(key.slice(bossDiceReservation('').length))!==value)return fail();
   if(key.startsWith('boss:v3:')&&key.endsWith(':dice-state')&&!diceSources.has(key.slice(0,-11)))return fail();
+ }
+ if(latestChest&&latestChest[0]>(latest?.m[6]??0)){
+  if(latestChest[0]!==s.receipts[DRAWS]||latestChest[1]!==s.receipts[EPIC]||latestChest[2]!==s.receipts[LEGEND])return fail();
+  return;
  }
  if(latest&&(latest.m[6]!==Number(s.receipts[DRAWS])||Number(s.receipts[EPIC])!==(latest.tier>=1?0:latest.m[4]+1)||Number(s.receipts[LEGEND])!==nextLegendMisses(latest.m,latest.tier)))return fail();
  if(!latest&&Number(s.receipts[DRAWS]??0)!==0)return fail();

@@ -1,3 +1,4 @@
+import {REWARD_RIM} from './RewardAtlas';
 import {UI_METRICS as M} from './UiMetrics';
 import {CompactGraphics} from './CompactGraphics';
 import {Color,Graphics,Node} from 'cc';
@@ -9,7 +10,7 @@ export const UI_FRAME_GOLD={
 };
 
 /** Shared skin geometry. Control measurements are logical screen units. */
-export const UI_FRAME_LAYOUT={panelSkin:'double-gold-frame-v6',panelSlice:48,panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:M.radius.panel,padding:M.space.section,hit:M.touch.minimum,gap:M.touch.gap,closeInset:M.space.control,closeGlyph:14} as const;
+export const UI_FRAME_LAYOUT={panelSkin:REWARD_RIM,panelSlice:48,panelMaterial:'double-gold-inset-v6',crestSkin:'double-gold-stag-v6',crestShadowSkin:'double-gold-stag-shadow-v11',crestWidth:118,crestHeight:72,crestOffset:12,crestShadowPadding:4,capsuleSkin:'menu-pill-frame-v5',cornerRadius:M.radius.panel,padding:M.space.section,hit:M.touch.minimum,gap:M.touch.gap,closeInset:M.space.control,closeGlyph:14} as const;
 
 /** Paint samples from double-gold-frame-v6, shared with the baked HUD and square frames. */
 export const UI_ANTIQUE_METAL={groove:new Color(64,51,33),inner:new Color(128,99,60),

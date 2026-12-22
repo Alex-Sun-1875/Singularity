@@ -578,15 +578,15 @@ const messages = {
     "Fixed main-boss first-victory equipment"
   ],
   "boss.fixedRules": [
-    "击败本章关底时，首胜掉落固定装备。首胜和再战都参加主线首领的随机掉落，固定装备只结算一次。",
-    "The chapter finale drops fixed equipment on the first win. Every victory grants random boss loot. Fixed equipment is awarded once."
+    "主线首领必掉武器宝箱，灵石和灵宠宝箱分别判定。关底首胜的固定装备随武器宝箱领取。",
+    "A weapon chest is guaranteed. Gem and spirit chests roll separately. Open the first finale chest to receive its fixed gear."
   ],
   "boss.fixedShort": [
-    "关底首胜遗物 · 额外战利品",
-    "First-win relic · Bonus loot"
+    "必掉武器宝箱 · 关底首胜附奖",
+    "Weapon chest · First-clear bonus"
   ],
   "boss.unseen": ["尚未揭晓的遗物","An unrevealed relic"],
-  "boss.earlyDice": ["主线首领首胜和再战均有 {artifact}% 概率掉落神器。获得史诗或神器时，有机会额外获得开孔材料 ×2。每 {epic} 次至少一件史诗或以上，前两章无随机传奇和传奇保底。","Main bosses have a {artifact}% artifact chance on every win. Epic or Artifact drops may include 2 bonus drills. Epic or better within {epic} victories. No random Legendaries or Legendary pity in Chapters 1–2."],
+  "boss.earlyDice": ["普通、困难、史诗每战开出神器的基础概率分别为 {artifact}%、2%、3%。每开 {epic} 个首领武器箱至少获得一件史诗或以上武器，前两章无随机传奇。","Base Artifact chances are {artifact}%, 2% and 3%. Epic or better within {epic} draws. No random Legendary gear in the first two chapters."],
   "boss.randomTitle": [
     "主线首领随机装备",
     "Random main-boss equipment"
@@ -596,16 +596,16 @@ const messages = {
     "Both main bosses in a chapter share a pool. First wins and rematches can drop legendary gear and artifacts."
   ],
   "boss.randomRates": [
-    "基础概率：史诗 {epic}% · 传奇 {legendary}% · 神器 {artifact}%",
-    "Base rates: Epic {epic}% · Legendary {legendary}% · Artifact {artifact}%"
+    "普通难度基础概率为史诗 {epic}%、传奇 {legendary}%、神器 {artifact}%。困难与史诗难度的神器概率为 2% 和 3%。",
+    "Normal rates are {epic}% Epic, {legendary}% Legendary and {artifact}% Artifact. Hard and Epic have 2% and 3% Artifact rates."
   ],
   "boss.randomPity": [
     "史诗及以上最迟第 {epic} 次、传奇及以上最迟第 {legendary} 次；神器无保底。",
     "Epic or better within {epic} wins, Legendary or better within {legendary} wins."
   ],
   "boss.randomShort": [
-    "主线首领 · 随机掉落",
-    "Main boss · Random loot"
+    "主线首领 · 武器宝箱",
+    "Main boss · Weapon chest"
   ],
   "boss.eliteTitle": ["精英装备", "Elite equipment"],
   "boss.eliteShort": ["精英 · 最高史诗", "Elite · Epic gear at most"],
@@ -615,6 +615,7 @@ const messages = {
     "尚未掉落的装备按{style}预览；已结算装备保持原结果。",
     "Unissued gear is previewed for {style}; issued gear retains its original result."
   ],
+  "boss.pendingBox": ["首胜装备待领取 · 背包 → 宝箱 → 首领宝箱","Claim first-clear gear in Bag → Chests → Boss chests"],
   "boss.pendingGround": [
     "首胜装备已掉落 · 留在场景待拾取",
     "First-victory gear dropped · Waiting on the ground"
@@ -624,12 +625,12 @@ const messages = {
     "Owned"
   ],
   "boss.awarded": [
-    "首胜奖励已结算",
-    "First-victory reward already issued"
+    "首胜奖励已记录",
+    "First victory recorded"
   ],
   "boss.awaitFirstWin": [
-    "首次击败主线首领后自动掉落",
-    "Drops after the first main-boss victory"
+    "首次击败后随武器宝箱领取",
+    "Open the first weapon chest to claim"
   ],
   "boss.fixedNoClaim": [
     "此页查看固定掉落，无需领取任务装备。",
@@ -684,8 +685,8 @@ const messages = {
     "Chapter {chapter} · Fixed gear and random pool"
   ],
   "boss.mainCompletion": [
-    "关底首胜获得固定装备，首胜与再战均有额外战利品",
-    "Fixed gear on the first clear. Every victory grants bonus loot."
+    "每战必掉武器宝箱，关底首胜装备随箱领取",
+    "Every victory grants a weapon chest. Open the first to receive fixed gear."
   ],
   "boss.state": [
     "首领状态",

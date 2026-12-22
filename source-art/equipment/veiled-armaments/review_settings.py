@@ -32,7 +32,7 @@ for i,((x,y),label) in enumerate(zip(centers,labels)):
 d.line((32,340,w-34,340),fill='#494440')
 text(32,355,'养成宝石',18,'#d0b88b')
 for i in range(5):
-    col=32+i*224;im=Image.open(res/f'gem-jewels-v1/tier-{i+1}.png').convert('RGBA').resize((101,101),Image.Resampling.LANCZOS)
+    col=32+i*224;im=Image.open(root.parent/f'field-kit-icons/gem-jewels-v1/tier-{i+1}.png').convert('RGBA').resize((101,101),Image.Resampling.LANCZOS)
     place(im,(col+17,394));text(col+122,429,['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][i],23,'#b7aa95')
 d.line((32,509,w-34,509),fill='#494440')
 text(32,542,'48 px 装备格',17,'#d0b88b')

@@ -2,8 +2,6 @@
 from pathlib import Path
 import hashlib
 import json
-import runpy
-import sys
 
 import numpy as np
 from PIL import Image
@@ -50,21 +48,7 @@ for side in (matched, matched[::-1], matched.swapaxes(0, 1), matched[:, ::-1].sw
     for join in (EDGE, side.shape[1] - EDGE):
         assert np.array_equal(side[:EDGE, join - 1], side[:EDGE, join]), 'Gold border seam'
 
-# Use the existing native atlas recipe so Web and TapTap use identical pixels.
-tools = ROOT / 'src/cocos/tools'
-sys.path.insert(0, str(tools))
-recipe = runpy.run_path(str(tools / 'build-hud-render-assets.py'))
-sys.path.pop(0)
-recipe['frame_pair_atlases']()
-atlas_path = OUTPUT.parent / 'gold-frame-panel-atlas-v1.png'
-atlas = Image.open(atlas_path).convert('RGBA')
-assert atlas.size == (1032, 516), 'Expected one inset and one shared panel frame'
-assert atlas.crop((518, 2, 1030, 514)).tobytes() == matched.tobytes()
-atlas_manifest_path = atlas_path.with_suffix('.provenance.json')
-atlas_manifest = json.loads(atlas_manifest_path.read_text(encoding='utf-8'))
-atlas_manifest['visualAcceptance'] = 'Source frame edge correction: source-art/ui/frame-edge-match-v1/art-review.json; Web screenshots recorded separately from TapTap device acceptance.'
-atlas_manifest_path.write_text(json.dumps(atlas_manifest, indent=2) + '\n', encoding='utf-8')
-
+# Only design references use the old rim. The game loads the reward rim directly.
 def horizontal_peak(image, y, x):
     strip = image[y:y + 18, x:x + 1, :3].astype(float)
     return round(float((strip @ np.array([.2126, .7152, .0722])).max()), 2)
@@ -76,7 +60,6 @@ manifest = {
     'sourceSha256': digest(SOURCE),
     'output': str(OUTPUT.relative_to(ROOT).as_posix()),
     'outputSha256': digest(OUTPUT),
-    'atlasSha256': digest(atlas_path),
     'preserved': ['all four 48x48 corner RGBA pixels', 'all alpha values', '512x512 size', '48px slice insets', 'existing asset UUIDs'],
     'topOuterLipPeakLuminance': {
         'cornerLeft': horizontal_peak(original, 0, 47),
@@ -84,7 +67,6 @@ manifest = {
         'middleBefore': horizontal_peak(original, 0, 256),
         'middleAfter': horizontal_peak(matched, 0, 256),
     },
-    'atlasFrameMatchesSource': True,
     'artReview': 'Recorded separately in art-review.json',
 }
 (HERE / 'provenance.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')

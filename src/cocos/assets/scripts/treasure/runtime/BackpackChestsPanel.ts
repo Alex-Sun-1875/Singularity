@@ -1,3 +1,4 @@
+import {bossChestCount} from '../common/BossClaims';
 import {ButtonComponent as Button,Color,Label,type Node} from 'cc';
 import type {Hud} from '../../app/Hud';
 import type {GameSession} from '../../core/GameSession';
@@ -41,7 +42,7 @@ export function renderBackpackChests(hud:Hud,game:GameSession,id?:string){
  chestTiers.forEach((tier,i)=>line(grid,T(CHEST_GRADES[i]),col(i),h/2-head/2,cellW,16,tones[tier]));
  names.forEach((name,i)=>{
   const y=row(i);
-  const icon=i===0?UiSkin.sprite(grid,gemArtworkPath(1),25*u,25*u,Color.WHITE,'contain'):
+  const icon=i===0?UiSkin.sprite(grid,gemArtworkPath(1,'maxHp'),25*u,25*u,Color.WHITE,'contain'):
    UiSkin.asset(grid,i===1?'guide-paw-v1':'prep-crest-sword-v5',26*u,26*u,'contain');
   icon.node.setPosition(-224*u,y);
   line(grid,name,-190*u,y,43*u,16);
@@ -85,6 +86,8 @@ export function renderBackpackChests(hud:Hud,game:GameSession,id?:string){
  const summary='未开 '+bag.remaining+'    ·    待处理 '+bag.pending;
  UiSkin.sprite(ui.panel,chestArt(tier,false),38*u,30*u,Color.WHITE,'contain').node.setPosition(ui.x(40),ui.footerY);
  ui.text(ui.panel,summary,ui.x(186),ui.footerY,244*u,28*u,C.goldLight,15*u).horizontalAlign=Label.HorizontalAlign.LEFT;
+ const count=bossChestCount(s);
+ if(count)footer('首领宝箱 ×'+count,367,156,'chief:bag');
  if(single||pending||category==='weaponBox'){
   const position=choosing&&stack.pendingCount===1?stack.batch.findIndex(e=>!e.draw.paid):-1;
   const action=single?'pack:open:'+single.id:

@@ -33,7 +33,7 @@ export {availableRoute} from './AutomationRoute';
 
 export type AutomationMode='manual'|'quest'|'idle'|'bounty';
 export type AutomationPause='manual'|'menu'|'story'|'dialogue'|'dice'|'choice'|'background'|'auth'|'portrait'|'failure'|'blocked'|'ad-time';
-export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;bountyRoute?:boolean;guildSiteId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
+export interface NavigationTarget {area:string;point:Point;label:string;exitId?:string;objectId?:string;bountyRoute?:boolean;guildSiteId?:string;taskId?:string;stageId?:string;bossKey?:string;bossLife?:number;bossDifficulty?:0|1|2;enemyId?:string;journey?:boolean;sideQuest?:boolean;explorationSource?:string;patrolEventId?:string;entranceHint?:string}
 export interface AutomationStep {input:InputFrame;travel?:ExitDef;waypoint?:string;pickup?:string;equip?:{item:string;slot:EquipmentSlot};prepare?:boolean;interact?:string;notice?:string;bountyReceipt?:{record:BountyReceipt;heldGold:number};save?:boolean}
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const still=():InputFrame=>({x:0,z:0});

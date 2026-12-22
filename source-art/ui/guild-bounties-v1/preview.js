@@ -12,7 +12,8 @@ const icons={
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
 };
 function icon(id){return '<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(id==='back'?2.16:1.85)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[id]+'"/></svg>'}
-const gem=n=>'<img alt="" draggable="false" src="'+artRoot+'equipment/gem-jewels-v1/tier-'+n+'.png">';
+const gemRoot='../../equipment/field-kit-icons/gem-jewels-v1/';
+const gem=n=>'<img alt="" draggable="false" src="'+gemRoot+'tier-'+n+'.png">';
 const coin=v=>'<span class="coins"><img alt="" draggable="false" src="'+skin+'rpg-coin-v2.png">'+v+'</span>';
 const tiers=['','一级','二级','三级','四级','五级'];
 const rows={

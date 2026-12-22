@@ -1,8 +1,10 @@
 import type {Node} from 'cc';
-import type {Hud} from '../../app/Hud';
-import {mountGemArtwork} from './GemArtwork';
+import type {GemStat} from '../../data/gems/Gems';
+import {UiSkin} from '../../shared/ui/UiSkin';
+import {gemArtworkPath} from './GemArtwork';
 
-/** Shared socket/shop crystal. Tier is a numeral, separate from equipment quality. */
-export function drawGemIcon(ui:{scale:number;hud:Hud},parent:Node,tier:number):void {
- mountGemArtwork(parent,tier,40*ui.scale);
+export function mountGemArtwork(parent:Node,tier:number,stat:GemStat,size:number){
+ const icon=UiSkin.sprite(parent,gemArtworkPath(tier,stat),size,size);
+ icon.node.name='GemCrystalArtwork';
+ return icon.node;
 }
