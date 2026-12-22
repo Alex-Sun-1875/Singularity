@@ -25,10 +25,6 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "boss-furnace-colossus"
   },
   {
-    "prefix": "chapters/chapter-04/bosses/ironthorn-jailer/",
-    "bundle": "boss-ironthorn-jailer"
-  },
-  {
     "prefix": "chapters/chapter-02/bosses/cargo-reclaimer/",
     "bundle": "boss-cargo-reclaimer"
   },
@@ -177,20 +173,8 @@ export const RESOURCE_PACKS:readonly {prefix:string;bundle:string}[] = [
     "bundle": "cast-r3-4"
   },
   {
-    "prefix": "flat2d/characters/r4-1/",
-    "bundle": "cast-r4-1"
-  },
-  {
-    "prefix": "flat2d/characters/r4-2/",
-    "bundle": "cast-r4-2"
-  },
-  {
     "prefix": "flat2d/characters/r4-3/",
     "bundle": "cast-r4-3"
-  },
-  {
-    "prefix": "flat2d/characters/r4-4/",
-    "bundle": "cast-r4-4"
   },
   {
     "prefix": "flat2d/characters/u1-1/",
@@ -1835,14 +1819,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "indoor-bell-crypt",
     "uuid": "579ae97c-0f16-53e8-a01a-c66d6415cabe@6c48a"
   },
-  "flat2d/world/house-natural-v3": {
-    "bundle": "regional-buildings",
-    "uuid": "bb480f84-b5d4-4eb2-b29f-43b1bd9aa818"
-  },
-  "flat2d/world/house-natural-v3/texture": {
-    "bundle": "regional-buildings",
-    "uuid": "bb480f84-b5d4-4eb2-b29f-43b1bd9aa818@6c48a"
-  },
   "flat2d/world/structures-natural-v3": {
     "bundle": "regional-buildings",
     "uuid": "6c396677-d6f5-4816-8668-cb5e349225a2"
@@ -1875,14 +1851,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
     "bundle": "regional-terrain",
     "uuid": "61926d64-0b5b-5bf8-822d-19016d807f29@6c48a"
   },
-  "flat2d/terrain-v1/crown-borough-streets": {
-    "bundle": "regional-terrain",
-    "uuid": "14462ba1-eb70-42b0-8af6-d6eeeb973909"
-  },
-  "flat2d/terrain-v1/crown-borough-streets/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "14462ba1-eb70-42b0-8af6-d6eeeb973909@6c48a"
-  },
   "flat2d/terrain-v1/crown-buildings": {
     "bundle": "regional-terrain",
     "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae"
@@ -1890,46 +1858,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/crown-buildings/texture": {
     "bundle": "regional-terrain",
     "uuid": "4402c7ea-45f2-5d23-9258-40d14bd090ae@6c48a"
-  },
-  "flat2d/terrain-v1/crown-citadel-streets": {
-    "bundle": "regional-terrain",
-    "uuid": "2035dc4a-9d9a-4c28-bc23-244cebdbafa9"
-  },
-  "flat2d/terrain-v1/crown-citadel-streets/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "2035dc4a-9d9a-4c28-bc23-244cebdbafa9@6c48a"
-  },
-  "flat2d/terrain-v1/crown-court-streets": {
-    "bundle": "regional-terrain",
-    "uuid": "171ac98c-1fb3-482a-962b-a1ed3c5b2e2c"
-  },
-  "flat2d/terrain-v1/crown-court-streets/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "171ac98c-1fb3-482a-962b-a1ed3c5b2e2c@6c48a"
-  },
-  "flat2d/terrain-v1/crown-furniture-streets": {
-    "bundle": "regional-terrain",
-    "uuid": "74e084c2-1c86-4c3e-95f9-f427526dc0f6"
-  },
-  "flat2d/terrain-v1/crown-furniture-streets/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "74e084c2-1c86-4c3e-95f9-f427526dc0f6@6c48a"
-  },
-  "flat2d/terrain-v1/crown-setts": {
-    "bundle": "regional-terrain",
-    "uuid": "2fb8f0e6-4b11-4e48-938b-0c464eb38161"
-  },
-  "flat2d/terrain-v1/crown-setts/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "2fb8f0e6-4b11-4e48-938b-0c464eb38161@6c48a"
-  },
-  "flat2d/terrain-v1/crown-works-streets": {
-    "bundle": "regional-terrain",
-    "uuid": "1ed18dde-5f72-472f-a735-4209b4466450"
-  },
-  "flat2d/terrain-v1/crown-works-streets/texture": {
-    "bundle": "regional-terrain",
-    "uuid": "1ed18dde-5f72-472f-a735-4209b4466450@6c48a"
   },
   "flat2d/terrain-v1/earth-v3": {
     "bundle": "regional-terrain",
@@ -2246,14 +2174,6 @@ export const RESOURCE_ASSET_PACKS:Readonly<Record<string,{bundle:string;uuid:str
   "flat2d/terrain-v1/dungeon-relic-armory/texture": {
     "bundle": "dungeon-terrain",
     "uuid": "bb4bf65d-10c8-4b52-962d-3b15490436eb@6c48a"
-  },
-  "flat2d/terrain-v1/dungeon-relic-command": {
-    "bundle": "dungeon-terrain",
-    "uuid": "c0cfd12b-5bd6-4957-9671-d5f1a959dfa5"
-  },
-  "flat2d/terrain-v1/dungeon-relic-command/texture": {
-    "bundle": "dungeon-terrain",
-    "uuid": "c0cfd12b-5bd6-4957-9671-d5f1a959dfa5@6c48a"
   },
   "flat2d/terrain-v1/dungeon-relic-mirror": {
     "bundle": "dungeon-terrain",
